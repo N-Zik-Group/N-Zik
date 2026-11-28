@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">从当前本地个人资料中删除保存的照片。</string>
     <string name="profile_photo_set">设置</string>
     <string name="profile_remove_confirmation">删除此配置文件？</string>
+    <string name="profile_remove_named_confirmation">删除配置文件“%1$s”？</string>
     <string name="profile_rename">重命名</string>
     <string name="profile_restart_required">这需要重启应用程序</string>
     <string name="profile_share_downloads">共享下载</string>
