@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Choose a translation language</string>
     <!-- Album -->
     <string name="album_action_bookmark">Označi album</string>
     <string name="album_action_open">Idi na album</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Unlink from Youtube Library</string>
     <string name="playlist_bookmark_unsupported_message">Cannot bookmark Liked Songs or Episodes playlist</string>
     <string name="playlist_create_dialog_title">Направи Нову Плејлисту</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist saved locally. YouTube publication could not be confirmed.</string>
     <string name="playlist_delete_all_confirmation_count_format">Are you sure you want to delete ALL %d playlists?</string>
     <string name="playlist_delete_confirmation">Da li zaista želite da obrišete ovu plejlistu?</string>
     <string name="playlist_delete_dialog_title">Delete playlist</string>
     <string name="playlist_deletion_failed">Couldn’t delete the playlist from this device.</string>
+    <string name="playlist_add_source_incomplete">Only the tracks available so far can be added.</string>
     <string name="playlist_deletion_partial">Some playlists were deleted from this device.</string>
     <string name="playlist_deletion_local_success">Deleted from this device.</string>
     <string name="playlist_deletion_remote_success">Deleted from YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Playlist Right Swipe</string>
     <string name="playlist_selection_action_deselect">Poništi</string>
     <string name="playlist_shuffle_positions_confirmation">Da li zaista želite da promenite numeraciju pozicija na ovoj plejlisti?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">At least two songs are needed to shuffle positions.</string>
     <string name="playlist_contains_song">Already in this playlist</string>
     <string name="playlist_song_already_present">Pesma je prisutna na jednoj od Plejlista</string>
     <string name="playlist_top">Vrh Plejliste</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Speak now</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Do you really want to delete this song? It will be deleted from database.\nThis action is irreversible.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Delete “%1$s” from the library and remove its audio file from this device? This action is irreversible.</string>
     <string name="song_delete_dialog_title">Delete songs</string>
     <string name="song_metadata_update_action_open">Open update dialog</string>
     <string name="song_metadata_updated_count">Updated %1$d songs</string>
