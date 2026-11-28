@@ -47,6 +47,7 @@ internal fun rememberCollectionFavoritesButton(
     enabled: Boolean = true,
     collectionKey: Any? = null,
     likeStates: Map<String, Boolean?>? = null,
+    requestAllowed: () -> Boolean = { true },
 ): Button {
     val context = LocalContext.current.applicationContext
     val menuState = LocalMenuState.current
@@ -94,10 +95,13 @@ internal fun rememberCollectionFavoritesButton(
 
     val canAct = enabled && songIds.isNotEmpty() && observedStates != null && !busy && pending == null
     val onOpen by rememberUpdatedState<() -> Unit> {
-        if (canAct) {
+        if (canAct && requestAllowed()) {
             menuState.hide()
             runAction {
-                pending = withContext(NzikDispatchers.DATA) { CollectionFavorites.resolve(context, songIds) }
+                val selection = withContext(NzikDispatchers.DATA) {
+                    if (requestAllowed()) CollectionFavorites.resolve(context, songIds) else null
+                }
+                if (requestAllowed()) pending = selection
             }
         }
     }
@@ -108,13 +112,13 @@ internal fun rememberCollectionFavoritesButton(
             change = selection.change,
             onDismiss = { pending = null },
             onConfirm = {
-                if (pending == selection && !busy) {
+                if (pending == selection && !busy && requestAllowed()) {
                     pending = null
                     runAction {
                         val changed = withContext(NzikDispatchers.DATA) {
-                            CollectionFavorites.apply(context, itemsBySongId, selection)
+                            if (requestAllowed()) CollectionFavorites.apply(context, itemsBySongId, selection) else 0
                         }
-                        if (changed > 0) {
+                        if (changed > 0 && requestAllowed()) {
                             Toaster.s(
                                 if (selection.change.like) R.string.library_favorites_added
                                 else R.string.library_favorites_removed

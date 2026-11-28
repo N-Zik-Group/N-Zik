@@ -1,11 +1,16 @@
 package app.n_zik.android.ui.screens.playlist
 
 import app.n_zik.android.components.menu.playlist.toOnlinePlaylistMenuContent
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -117,6 +122,68 @@ class PlaylistContinuationTest {
         assertEquals("second", partial.continuation)
         assertNull(complete.continuation)
         assertEquals(listOf("A", "B"), complete.items?.map { it.key })
+    }
+
+    @Test
+    fun `complete and partial cached pages belong to their profile and session transition`() {
+        val scope = PlaylistBrowseScope(ProfileStorageIdentity("profile", "current"), 8)
+        val partial = PlaylistBrowseCache(scope, firstPage(), setOf("old-token"))
+        val complete = partial.copy(page = firstPage().copy(songsContinuation = null))
+
+        for (cache in listOf(partial, complete)) {
+            assertEquals(cache, cache.forScope(scope))
+            assertNull(cache.forScope(scope.copy(generation = 9)))
+            assertNull(cache.forScope(scope.copy(generation = 10)))
+            assertNull(cache.forScope(scope.copy(profile = ProfileStorageIdentity("other", "current"))))
+            assertNull(cache.forScope(scope.copy(profile = ProfileStorageIdentity("profile", "replaced"))))
+            assertNull(cache.forScope(null))
+        }
+    }
+
+    @Test
+    fun `account switch during a continuation discards the response without using its token`() = runTest {
+        var isCurrent = true
+        val started = CompletableDeferred<Unit>()
+        val reply = CompletableDeferred<PlaylistContinuationPage>()
+        val completedTokens = mutableSetOf<String>()
+        val requested = mutableListOf<String>()
+        val published = mutableListOf<Innertube.SongItem>()
+        val load = async {
+            try {
+                loadPlaylistContinuations(
+                    firstPage(),
+                    requestNextPage = { token ->
+                        requested += token
+                        started.complete(Unit)
+                        Result.success(reply.await())
+                    },
+                    completedTokens = completedTokens,
+                    onSongsLoaded = published::addAll,
+                    requestAllowed = { isCurrent },
+                )
+                "completed"
+            } catch (_: CancellationException) {
+                "cancelled"
+            }
+        }
+        started.await()
+        isCurrent = false
+        reply.complete(PlaylistContinuationPage(listOf(song("other-account")), "third"))
+
+        assertEquals("cancelled", load.await())
+        assertEquals(listOf("second"), requested)
+        assertEquals(emptySet<String>(), completedTokens)
+        assertEquals(emptyList<Innertube.SongItem>(), published)
+    }
+
+    @Test
+    fun `complete linked import uses the source tracks including explicit entries`() {
+        val tracks = listOf(song("explicit").copy(explicit = true), song("clean"), song("clean"))
+        val complete = firstPage().copy(songs = tracks, songsContinuation = null)
+
+        assertEquals(tracks, complete.completeImportTracks())
+        assertNull(firstPage().completeImportTracks())
+        assertNull(complete.copy(guestBrowseLocale = YouTubeLocale("FR", "fr")).completeImportTracks())
     }
 
     private fun firstPage() = PlaylistPage(

@@ -1,16 +1,32 @@
 package app.n_zik.android.ui.screens.playlist
 
+import android.content.SharedPreferences
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.innertube.Innertube
 
 @ExperimentalTextApi
 @ExperimentalFoundationApi
@@ -25,8 +41,9 @@ fun PlaylistScreen(
     maxDepth: Int? = null,
     miniPlayer: @Composable () -> Unit = {},
 ) {
+    val preview = LocalThemePreview.current
+    val browseScope = if (preview == null) rememberPlaylistBrowseScope() else null
     val saveableStateHolder = rememberSaveableStateHolder()
-    //PersistMapCleanup(tagPrefix = "playlist/$browseId")
 
     Skeleton(
         navController,
@@ -38,14 +55,33 @@ fun PlaylistScreen(
     ) { currentTabIndex ->
         saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
             when (currentTabIndex) {
-                0 -> PlaylistSongList(
-                    navController = navController,
-                    browseId = browseId,
-                )
+                0 -> if (preview != null || browseScope != null) {
+                    key(browseId, browseScope) {
+                        PlaylistSongList(navController, browseId, browseScope)
+                    }
+                }
             }
         }
     }
 }
 
-
+@Composable
+private fun rememberPlaylistBrowseScope(): PlaylistBrowseScope? {
+    val context = LocalContext.current.applicationContext
+    var profileId by remember(context) { mutableStateOf(getActiveProfile(context)) }
+    DisposableEffect(context) {
+        val preferences = context.profilePreferences
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == activeProfileKey || changedKey == null) profileId = getActiveProfile(context)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        profileId = getActiveProfile(context)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val owner = remember(context, profileId) {
+        ProfileWorkOwner.capture(context)?.takeIf { ProfileWorkOwner.isBound(context, it) }
+    }
+    val generation by Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    return owner?.let { PlaylistBrowseScope(it, generation) }
+}
 

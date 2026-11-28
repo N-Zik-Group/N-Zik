@@ -100,6 +100,16 @@ import org.robolectric.annotation.Config
 // JUnit entrypoints synchronously bridge Room's suspend transaction API.
 @androidx.media3.common.util.UnstableApi
 class PlaylistSourceRefreshTest {
+    @Test fun `matching a local import transfers its protection to the matched video`() {
+        val prior = PlaylistSourceSnapshot(
+            songIds = setOf("remote", "matched"),
+            localAdditions = setOf("spotify", "another"),
+        )
+        val matched = prior.replaceLocalAddition("spotify", "matched")
+        assertEquals(setOf("matched", "another"), matched.localAdditions)
+        assertEquals(prior.songIds, matched.songIds)
+        assertEquals(matched, matched.replaceLocalAddition("remote", "replacement"))
+    }
     @get:Rule val compose = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var db: DatabaseInitializer
@@ -411,9 +421,9 @@ class PlaylistSourceRefreshTest {
         val candidates = db.playlistTable.findMusicBookmarkRows("VLPLsource", firstAccount).first()
         assertEquals(listOf(owned.id, copy.id), candidates.map { it.playlist.id })
         val draft = Playlist(name = "Source", browseId = "VLPLsource")
-        assertEquals(owned.copy(isYoutubePlaylist = false), toggleOnlinePlaylistBookmark(request, draft, true))
+        assertEquals(owned.copy(isYoutubePlaylist = false), toggleOnlinePlaylistBookmark(request, draft, true)?.playlist)
         assertNull(db.playlistTable.findMusicBookmarkByBrowseId("VLPLsource", firstAccount).first())
-        assertEquals(owned, toggleOnlinePlaylistBookmark(request, draft, false))
+        assertEquals(owned, toggleOnlinePlaylistBookmark(request, draft, false)?.playlist)
 
         active = secondSession
         assertNull(toggleOnlinePlaylistBookmark(request, draft, true))
@@ -434,12 +444,25 @@ class PlaylistSourceRefreshTest {
         val request = requireNotNull(PlaylistBookmarkRequest.capture(context))
         val draft = Playlist(name = "Source", browseId = "VLPLsource")
 
-        assertEquals(row.copy(isYoutubePlaylist = false), toggleOnlinePlaylistBookmark(request, draft, true))
+        assertEquals(row.copy(isYoutubePlaylist = false), toggleOnlinePlaylistBookmark(request, draft, true)?.playlist)
         assertNull(db.playlistTable.findMusicBookmarkByBrowseId("PLsource").first())
-        assertEquals(row, toggleOnlinePlaylistBookmark(request, draft, false))
+        assertEquals(row, toggleOnlinePlaylistBookmark(request, draft, false)?.playlist)
         assertEquals(listOf(row), db.playlistTable.getAll())
         assertEquals(listOf("original"), ids(row))
         assertNull(db.playlistSourceStateTable.find(row.id))
+    }
+
+    @Test
+    // The synchronous JUnit entry waits for the bookmark transaction.
+    fun `a bookmark of loaded tracks saves the membership in source order`() = runBlocking {
+        val request = requireNotNull(PlaylistBookmarkRequest.capture(context))
+        val draft = Playlist(name = "Source", browseId = "VLPLnewsource")
+        val bookmark = requireNotNull(toggleOnlinePlaylistBookmark(
+            request, draft, wasBookmarked = false,
+            completeTracks = listOf(media("second"), media("first")),
+        ))
+
+        assertEquals(listOf("second", "first"), ids(bookmark.playlist))
     }
 
     @Test fun `matching legacy provenance is imported once and foreign legacy provenance is ignored`() = runBlocking {

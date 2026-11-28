@@ -144,16 +144,17 @@ class OnlinePlaylistItemMenu private constructor(
 ) : Menu {
 
     private val ownerProfile = getActiveProfile(appContext())
+    private val browseGeneration = Innertube.browseSessionGeneration.value
 
     companion object {
         @Composable
-        operator fun invoke(navController: NavController, playlist: Innertube.PlaylistItem): OnlinePlaylistItemMenu =
-            OnlinePlaylistItemMenu(
-                navController = navController,
-                playlist = playlist,
-                menuState = LocalMenuState.current,
-                styleState = rememberPreference(menuStyleKey, MenuStyle.List)
-            )
+        operator fun invoke(navController: NavController, playlist: Innertube.PlaylistItem): OnlinePlaylistItemMenu {
+            val menuState = LocalMenuState.current
+            val styleState = rememberPreference(menuStyleKey, MenuStyle.List)
+            return remember(navController, playlist, menuState, styleState) {
+                OnlinePlaylistItemMenu(navController, playlist, menuState, styleState)
+            }
+        }
     }
 
     private data class MenuSection(val title: Int, val actions: List<MenuIcon>)
@@ -194,6 +195,7 @@ class OnlinePlaylistItemMenu private constructor(
         metadataLoading: Boolean,
         thumbnailUrl: String?,
         songs: List<Song>?,
+        completeMusicTracks: List<Song>?,
         contentLoadFailed: Boolean,
         owner: PlaylistOwner?,
         onExistingPodcastImport: () -> Unit,
@@ -292,7 +294,9 @@ class OnlinePlaylistItemMenu private constructor(
                         color = colorPalette().favoritesIcon,
                         enabled = !bookmarkBusy,
                         onClick = {
-                            if (bookmarkBusy || !canBookmark) return@IconButton
+                            if (bookmarkBusy || !canBookmark || Innertube.browseSessionGeneration.value != browseGeneration) {
+                                return@IconButton
+                            }
                             if (isPodcast) {
                                 bookmarkBusy = true
                                 coroutineScope.launch {
@@ -336,14 +340,20 @@ class OnlinePlaylistItemMenu private constructor(
                             bookmarkBusy = true
                             NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                                 try {
-                                    val updated = toggleOnlinePlaylistBookmark(request, draft, isBookmarked) ?: return@launch
+                                    val tracks = completeMusicTracks?.map { it.asMediaItem }
+                                    val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, tracks) ?: return@launch
+                                    val updated = result.playlist
                                     if (!request.isCurrent()) return@launch
                                     if (updated.isYoutubePlaylist) {
                                         MyDownloadHelper.downloadBookmarkedPlaylist(request.app, sourceId, updated)
                                     }
                                     if (!request.isCurrent()) return@launch
-                                    Toaster.s(if (updated.isYoutubePlaylist) R.string.library_favorites_added
-                                        else R.string.library_favorites_removed)
+                                    if (result.remoteSyncFailed) {
+                                        Toaster.w(R.string.library_collection_favorites_sync_failed)
+                                    } else {
+                                        Toaster.s(if (updated.isYoutubePlaylist) R.string.library_favorites_added
+                                            else R.string.library_favorites_removed)
+                                    }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (error: Exception) {
@@ -384,8 +394,18 @@ class OnlinePlaylistItemMenu private constructor(
     @Composable
     override fun MenuComponent() {
         if (!ObserveMenuProfile(ownerProfile, menuState::hide)) return
+        val menuEntry = LocalMenuEntry.current
+        val currentGeneration by Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+        if (currentGeneration != browseGeneration) {
+            LaunchedEffect(menuEntry) {
+                if (menuEntry == null || menuState.containsEntry(menuEntry)) menuState.hide()
+            }
+            return
+        }
         val binder = LocalPlayerServiceBinder.current
         val context = LocalContext.current
+        val app = context.applicationContext
+        val profile = remember(app) { ProfileWorkOwner.capture(app) } ?: return
         val offlineMode by OfflineMode.rememberEnabled()
 
         val kind = if (isPodcastBrowseId(playlist.key)) LibraryBrowseKind.Podcast else LibraryBrowseKind.Playlist
@@ -398,6 +418,8 @@ class OnlinePlaylistItemMenu private constructor(
         val shareUrl = onlinePlaylistShareUrl(sourceId)
         val isPodcastSource = isPodcastBrowseId(sourceId.removePrefix(MODIFIED_PREFIX))
         val sourceChanged = sourceId != playlist.key
+        fun ownsSource(): Boolean = Innertube.browseSessionGeneration.value == browseGeneration &&
+            currentSourceId == sourceId && ProfileWorkOwner.isBound(app, profile)
 
         var fetchedSongs by remember(sourceId) { mutableStateOf<List<Song>?>(null) }
         var partialSongs by remember(sourceId) { mutableStateOf<List<Song>?>(null) }
@@ -419,11 +441,11 @@ class OnlinePlaylistItemMenu private constructor(
             savedPlaylistId?.let { Database.songPlaylistMapTable.allSongsOf(it) } ?: flowOf(null)
         }.collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
         val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
-        val importableSongs = remember(fetchedSongs, parentalControlEnabled) {
+        val visibleFetchedSongs = remember(fetchedSongs, parentalControlEnabled) {
             fetchedSongs?.filterNot { parentalControlEnabled && it.title.hasExplicitPrefix() }
         }
-        val menuSongs = remember(importableSongs, savedSongs, parentalControlEnabled) {
-            importableSongs ?: savedSongs?.filterNot { parentalControlEnabled && it.title.hasExplicitPrefix() }
+        val menuSongs = remember(visibleFetchedSongs, savedSongs, parentalControlEnabled) {
+            visibleFetchedSongs ?: savedSongs?.filterNot { parentalControlEnabled && it.title.hasExplicitPrefix() }
         }
         val songs by rememberMenuSongs(menuSongs)
         val contentUnavailable = contentLoadFailed || offlineMode
@@ -435,23 +457,25 @@ class OnlinePlaylistItemMenu private constructor(
             if (offlineMode) return@LaunchedEffect
             contentLoadFailed = false
             if (isPodcastSource) partialSongs = null
-            withContext(NzikDispatchers.DATA) {
-                val result = loadOnlinePlaylistContent(
+            fun fetchAllowed() = ownsSource() && !OfflineMode.enabled(app)
+            val result = withContext(NzikDispatchers.DATA) {
+                loadOnlinePlaylistContent(
                     sourceId.removePrefix(MODIFIED_PREFIX),
-                    fetchAllowed = { !OfflineMode.enabled(context) },
+                    fetchAllowed = ::fetchAllowed,
                 )
-                currentCoroutineContext().ensureActive()
-                if (result != null) {
-                    displayTitle = menuMetadataValue(result.title) ?: displayTitle
-                    displayAuthor = result.author.takeIf { !it.isNullOrBlank() } ?: displayAuthor
-                    ownerChannel = result.channel ?: ownerChannel
-                    displayThumbnailUrl = result.thumbnailUrl.takeIf { !it.isNullOrBlank() } ?: displayThumbnailUrl
-                }
-                sourceContent = result
-                fetchedSongs = result?.songs
-                partialSongs = result?.takeIf { it.songs == null }?.availableSongs
-                contentLoadFailed = result?.songs == null
             }
+            currentCoroutineContext().ensureActive()
+            if (!fetchAllowed()) return@LaunchedEffect
+            if (result != null) {
+                displayTitle = menuMetadataValue(result.title) ?: displayTitle
+                displayAuthor = result.author.takeIf { !it.isNullOrBlank() } ?: displayAuthor
+                ownerChannel = result.channel ?: ownerChannel
+                displayThumbnailUrl = result.thumbnailUrl.takeIf { !it.isNullOrBlank() } ?: displayThumbnailUrl
+            }
+            sourceContent = result
+            fetchedSongs = result?.songs
+            partialSongs = result?.takeIf { it.songs == null }?.availableSongs
+            contentLoadFailed = result?.songs == null
         }
 
         val currentContent = sourceContent
@@ -469,7 +493,7 @@ class OnlinePlaylistItemMenu private constructor(
         val playlistsMenu = PlaylistsMenu.init(
             navController = navController,
             mediaItems = {
-                if (isPodcastSource && currentSourceId != sourceId) emptyList()
+                if (!ownsSource()) emptyList()
                 else {
                     val filterExplicit = isPodcastSource && context.preferences.getBoolean(parentalControlEnabledKey, false)
                     pickerSongs.orEmpty().filterNot { filterExplicit && it.title.hasExplicitPrefix() }
@@ -503,8 +527,8 @@ class OnlinePlaylistItemMenu private constructor(
         }
         
         val importStatus = when {
-            importableSongs?.isNotEmpty() == true -> CollectionImportStatus.Ready
-            importableSongs != null -> CollectionImportStatus.Empty
+            fetchedSongs?.isNotEmpty() == true -> CollectionImportStatus.Ready
+            fetchedSongs != null -> CollectionImportStatus.Empty
             contentUnavailable -> CollectionImportStatus.Unavailable
             else -> CollectionImportStatus.Loading
         }
@@ -513,20 +537,19 @@ class OnlinePlaylistItemMenu private constructor(
                 initialValue = cleanPrefix(localPlaylist?.name ?: displayTitle ?: ""),
                 unavailableMessage = importStatus.unavailableMessage,
             ) { text ->
-                if (importableSongs.isNullOrEmpty()) return@ImportPlaylistDialog
-                val importSongs = songs?.takeIf { it.isNotEmpty() } ?: return@ImportPlaylistDialog
-                val appContext = context.applicationContext
-                val owner = ProfileWorkOwner.capture(appContext) ?: return@ImportPlaylistDialog
+                if (!ownsSource()) return@ImportPlaylistDialog
+                val importSongs = fetchedSongs?.takeIf { it.isNotEmpty() } ?: return@ImportPlaylistDialog
                 val newPlaylist = Playlist(name = text, browseId = sourceId).withSourcePlaylistOwner(ownerChannel)
                 val menuKey = menuState.transitionKey
                 NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                     try {
                         val playlistId = Database.awaitWriteBatch {
-                            if (!ProfileWorkOwner.isBound(appContext, owner)) return@awaitWriteBatch null
-                            importOnlinePlaylist(newPlaylist, importSongs)
+                            if (!ownsSource()) return@awaitWriteBatch null
+                            importOnlinePlaylist(newPlaylist, importSongs, ::ownsSource)
                         }
-                        if (playlistId == null || !ProfileWorkOwner.isBound(appContext, owner)) return@launch
+                        if (playlistId == null || !ownsSource()) return@launch
                         withContext(NzikDispatchers.UI) {
+                            if (!ownsSource()) return@withContext
                             if (menuState.isCurrentMenu(menuKey)) menuState.hide()
                             Toaster.done()
                         }
@@ -534,7 +557,7 @@ class OnlinePlaylistItemMenu private constructor(
                         throw error
                     } catch (error: Exception) {
                         Timber.tag("OnlinePlaylistItemMenu").e(error, "Unable to import playlist")
-                        Toaster.e(R.string.playlist_import_failed)
+                        if (ownsSource()) Toaster.e(R.string.playlist_import_failed)
                     }
                 }
             }
@@ -547,7 +570,7 @@ class OnlinePlaylistItemMenu private constructor(
             hasTracks = !pickerSongs.isNullOrEmpty(),
             importDialogOpen = importDialog.isActive,
             openImport = importDialog::open,
-            menuEntry = LocalMenuEntry.current,
+            menuEntry = menuEntry,
             openPicker = playlistsMenu::openPicker,
         )
 
@@ -625,6 +648,7 @@ class OnlinePlaylistItemMenu private constructor(
                 metadataLoading = metadataLoading,
                 thumbnailUrl = displayThumbnailUrl,
                 songs = songs,
+                completeMusicTracks = fetchedSongs.takeUnless { isPodcastSource },
                 contentLoadFailed = contentUnavailable,
                 owner = ownerChannel,
                 onExistingPodcastImport = {
@@ -656,11 +680,16 @@ internal fun playlistMenuAuthorSubtitle(title: String?, author: String?, missing
     return distinctMenuMetadataSubtitle(title, knownAuthor)
 }
 
-internal suspend fun Database.importOnlinePlaylist(playlist: Playlist, songs: List<Song>): Long {
+internal suspend fun Database.importOnlinePlaylist(
+    playlist: Playlist,
+    songs: List<Song>,
+    requestAllowed: () -> Boolean = { true },
+): Long {
     val importSongs = songs.distinctBy(Song::id)
     require(importSongs.isNotEmpty())
     var importedId = 0L
     transaction {
+        if (!requestAllowed()) throw CancellationException("The playlist import scope changed")
         val playlistId = playlistTable.insert(playlist)
         check(playlistId > 0) { "Online playlist could not be inserted" }
         importSongs.forEachIndexed { index, song ->
@@ -668,6 +697,7 @@ internal suspend fun Database.importOnlinePlaylist(playlist: Playlist, songs: Li
             songPlaylistMapTable.mapAtPosition(song.id, playlistId, index)
         }
         seedImportedPlaylistSource(playlist.copy(id = playlistId), importSongs)
+        if (!requestAllowed()) throw CancellationException("The playlist import scope changed")
         importedId = playlistId
     }
     return importedId

@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
@@ -16,6 +17,31 @@ internal const val MIX_CONTINUATION_BATCH_SIZE = 5
 
 internal enum class PlaylistContinuationStop {
     RequestFailed, PageLimit, RepeatedToken,
+}
+
+internal data class PlaylistBrowseScope(
+    val profile: ProfileStorageIdentity,
+    val generation: Long,
+)
+
+internal data class PlaylistBrowseCache(
+    val scope: PlaylistBrowseScope?,
+    val page: PlaylistPage,
+    val completedMixTokens: Set<String> = emptySet(),
+) {
+    fun forScope(current: PlaylistBrowseScope?): PlaylistBrowseCache? = takeIf { scope == current }
+}
+
+internal fun PlaylistPage.completeImportTracks(): List<Innertube.SongItem>? =
+    songs.takeIf { songsContinuation == null && guestBrowseLocale == null }
+
+internal suspend fun <T> withCurrentPlaylistBrowse(isCurrent: () -> Boolean, load: suspend () -> T): T {
+    fun checkScope() {
+        if (!isCurrent()) throw CancellationException("The playlist browse scope changed")
+    }
+
+    checkScope()
+    return load().also { checkScope() }
 }
 
 internal fun isYouTubeMix(browseId: String): Boolean =
@@ -31,17 +57,23 @@ internal suspend fun loadPlaylistFirstPage(
 
 internal suspend fun loadPlaylistContinuations(
     firstPage: PlaylistPage,
-    requestNextPage: suspend (String) -> Result<PlaylistContinuationPage> = { token ->
-        withContext(NzikDispatchers.DATA) { YtMusic.getPlaylistContinuation(token, firstPage.guestBrowseLocale) }
-    },
+    requestNextPage: (suspend (String) -> Result<PlaylistContinuationPage>)? = null,
     maxPages: Int = PLAYLIST_CONTINUATION_LIMIT,
     completedTokens: MutableSet<String> = mutableSetOf(),
     onIncomplete: (PlaylistContinuationStop) -> Unit = {},
     onSongsLoaded: (List<Innertube.SongItem>) -> Unit = {},
+    requestAllowed: () -> Boolean = { true },
 ): PlaylistPage {
     val page = loadPlaylistTrackContinuations(
         Innertube.ItemsPage(firstPage.songs, firstPage.songsContinuation),
-        requestNextPage,
+        { token ->
+            withCurrentPlaylistBrowse(requestAllowed) {
+                if (requestNextPage != null) requestNextPage(token)
+                else withContext(NzikDispatchers.DATA) {
+                    YtMusic.getPlaylistContinuation(token, firstPage.guestBrowseLocale)
+                }
+            }
+        },
         maxPages,
         completedTokens,
         onIncomplete,
@@ -52,9 +84,7 @@ internal suspend fun loadPlaylistContinuations(
 
 internal suspend fun loadPlaylistTrackContinuations(
     firstPage: Innertube.ItemsPage<Innertube.SongItem>,
-    requestNextPage: suspend (String) -> Result<PlaylistContinuationPage> = { token ->
-        withContext(NzikDispatchers.DATA) { YtMusic.getPlaylistContinuation(token) }
-    },
+    requestNextPage: (suspend (String) -> Result<PlaylistContinuationPage>)? = null,
     maxPages: Int = PLAYLIST_CONTINUATION_LIMIT,
     completedTokens: MutableSet<String> = mutableSetOf(),
     onIncomplete: (PlaylistContinuationStop) -> Unit = {},
@@ -72,7 +102,8 @@ internal suspend fun loadPlaylistTrackContinuations(
             onIncomplete(PlaylistContinuationStop.PageLimit)
             break
         }
-        val result = requestNextPage(continuation)
+        val result = if (requestNextPage != null) requestNextPage(continuation)
+        else withContext(NzikDispatchers.DATA) { YtMusic.getPlaylistContinuation(continuation) }
         result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         val next = result.getOrNull()
         if (next == null) {

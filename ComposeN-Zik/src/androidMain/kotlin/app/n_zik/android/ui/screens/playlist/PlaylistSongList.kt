@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import app.n_zik.android.components.glass.GlassDescriptionExpansion
 import app.n_zik.android.components.glass.GlassDescriptionTranslate
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -80,6 +81,7 @@ import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.android.components.ui.UiButton
@@ -99,6 +101,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.themed.AutoResizeText
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
@@ -217,9 +220,10 @@ import java.util.Locale
 @ExperimentalComposeUiApi
 @UnstableApi
 @Composable
-fun PlaylistSongList(
+internal fun PlaylistSongList(
     navController: NavController,
     browseId: String,
+    browseScope: PlaylistBrowseScope?,
 ) {
     // Context
     val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
@@ -242,11 +246,14 @@ fun PlaylistSongList(
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
+    fun ownsBrowse(): Boolean = browseScope != null &&
+        Innertube.browseSessionGeneration.value == browseScope.generation &&
+        ProfileWorkOwner.isBound(context, browseScope.profile)
+
     val isMix = isYouTubeMix(browseId)
-    var playlistPage by persist<PlaylistPage?>("playlist/$browseId/playlistPage")
-    var completedMixTokens by key(browseId) {
-        persist("playlist/$browseId/completedMixTokens", emptySet<String>())
-    }
+    var cachedBrowse by persist<PlaylistBrowseCache>("playlist/$browseId/scopedPage")
+    val currentBrowse = cachedBrowse?.forScope(browseScope)
+    val playlistPage = currentBrowse?.page
     val playlistSongs = remember(playlistPage, parentalControlEnabled) {
         playlistPage?.songs.orEmpty()
             .fastFilter { !parentalControlEnabled || !it.explicit }
@@ -259,45 +266,53 @@ fun PlaylistSongList(
     var continuationStop by remember(browseId) { mutableStateOf<PlaylistContinuationStop?>(null) }
     var retryLoad by remember(browseId) { mutableIntStateOf(0) }
 
-    LaunchedEffect(browseId, retryLoad) {
+    LaunchedEffect(browseId, browseScope, retryLoad) {
         if (preview != null) {
             val demo = app.n_zik.android.components.settings.appearance.preview.themePreviewOnlinePlaylist()
-            playlistPage = demo
+            cachedBrowse = PlaylistBrowseCache(null, demo)
             loadedSongsCount = demo.songs.size
             return@LaunchedEffect
         }
+        val scope = browseScope ?: return@LaunchedEffect
         val cachedPage = playlistPage
         if (cachedPage != null && cachedPage.songsContinuation == null) return@LaunchedEffect
 
         initialLoadFailed = false
-        val firstPage = cachedPage ?: loadPlaylistFirstPage(browseId, allowGuestMixFallback = isMix).getOrElse { error ->
-            if (error is CancellationException) throw error
-            Timber.tag("PlaylistSongList").w(error, "Unable to load playlist tracks")
-            initialLoadFailed = true
-            return@LaunchedEffect
-        }
-        initialPlaylistDetails = firstPage
-        val loadedKeys = mutableSetOf<String>()
-        val showProgress: (List<Innertube.SongItem>) -> Unit = { songs ->
-            songs.forEach { song ->
-                if (!parentalControlEnabled || !song.explicit) loadedKeys.add(song.key)
-            }
-            loadedSongsCount = loadedKeys.size
-        }
-        showProgress(firstPage.songs)
-        continuationLoading = firstPage.songsContinuation != null
-        continuationStop = null
-        if (isMix) playlistPage = firstPage
-        val completedTokens = if (isMix) completedMixTokens.toMutableSet() else mutableSetOf()
         try {
-            playlistPage = loadPlaylistContinuations(
+            val firstPage = cachedPage ?: withCurrentPlaylistBrowse(::ownsBrowse) {
+                loadPlaylistFirstPage(browseId, allowGuestMixFallback = isMix)
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
+                Timber.tag("PlaylistSongList").w(error, "Unable to load playlist tracks")
+                initialLoadFailed = true
+                return@LaunchedEffect
+            }
+
+            if (!ownsBrowse()) return@LaunchedEffect
+            initialPlaylistDetails = firstPage
+            val loadedKeys = mutableSetOf<String>()
+            val showProgress: (List<Innertube.SongItem>) -> Unit = { songs ->
+                songs.forEach { song ->
+                    if (!parentalControlEnabled || !song.explicit) loadedKeys.add(song.key)
+                }
+                loadedSongsCount = loadedKeys.size
+            }
+            showProgress(firstPage.songs)
+            continuationLoading = firstPage.songsContinuation != null
+            continuationStop = null
+            val completedTokens = currentBrowse?.completedMixTokens.orEmpty().toMutableSet()
+            if (isMix) cachedBrowse = PlaylistBrowseCache(scope, firstPage, completedTokens.toSet())
+            val page = loadPlaylistContinuations(
                 firstPage,
                 maxPages = if (isMix) MIX_CONTINUATION_BATCH_SIZE else PLAYLIST_CONTINUATION_LIMIT,
                 completedTokens = completedTokens,
                 onIncomplete = { continuationStop = it },
                 onSongsLoaded = showProgress,
+                requestAllowed = ::ownsBrowse,
             )
-            if (isMix) completedMixTokens = completedTokens
+            if (ownsBrowse()) {
+                cachedBrowse = PlaylistBrowseCache(scope, page, if (isMix) completedTokens.toSet() else emptySet())
+            }
         } finally {
             continuationLoading = false
         }
@@ -375,7 +390,7 @@ fun PlaylistSongList(
         if (storedPlaylist.authorBrowseId == ownerId && storedPlaylist.authorName == ownerName) return@LaunchedEffect
         val table = Database.playlistTable
         withContext(NzikDispatchers.DATA) {
-            table.updateSourceAuthor(storedPlaylist.id, storedBrowseId, ownerId, ownerName)
+            if (ownsBrowse()) table.updateSourceAuthor(storedPlaylist.id, storedBrowseId, ownerId, ownerName)
         }
     }
     val thumbnailContent = adaptiveThumbnailContent(
@@ -403,6 +418,7 @@ fun PlaylistSongList(
         { collectionFavoriteSongId(it.key) })
     fun playableSelection() = selectedSongs().filter { it.key !in dislikedSongs }
     fun shuffleSelection() {
+        if (!ownsBrowse()) return
         val songs = playableSelection()
         if (songs.isEmpty()) {
             if (!itemSelector.isActive) Toaster.e(R.string.playlist_error_action_on_all_disliked_songs)
@@ -422,12 +438,13 @@ fun PlaylistSongList(
         remember(actionSongs) { actionSongs.map(Innertube.SongItem::asMediaItem) }
     } else collectionMediaItems
     val playNext = PlayNext(enabled = hasNonDislikedSongs && !ltGuestLocked && binder != null, dismissOnClick = false) {
+        if (!ownsBrowse()) return@PlayNext
         val player = binder?.player ?: return@PlayNext
         val items = playableSelection().map(Innertube.SongItem::asMediaItem).ifEmpty { return@PlayNext }
         val completeSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            if (player.addNextOffMain(items, context)) {
+            if (ownsBrowse() && player.addNextOffMain(items, context)) {
                 completeSelection()
                 if (menuState.isCurrentMenu(menuKey)) menuState.hide()
             }
@@ -440,6 +457,7 @@ fun PlaylistSongList(
             (itemSelector.isActive || (isMix && !continuationLoading) || playlistPage?.songsContinuation == null),
         collectionKey = browseId,
         likeStates = likeStatesMap,
+        requestAllowed = ::ownsBrowse,
     )
     val renamePlaylist = RenamePlaylistDialog { localPlaylist }
     val renameAuthor = RenamePlaylistAuthorDialog { localPlaylist }
@@ -453,22 +471,28 @@ fun PlaylistSongList(
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
-            val items = if (itemSelector.isActive || canAddLoadedSongs) {
+            val items = if (ownsBrowse() && (itemSelector.isActive || canAddLoadedSongs)) {
                 selectedSongs().map(Innertube.SongItem::asMediaItem)
             } else emptyList()
-            if (items.isEmpty()) null else suspend { items }
+            if (items.isEmpty()) null else suspend { items.takeIf { ownsBrowse() } }
         },
         onFailure = { error, _ -> Timber.tag("PlaylistSongList").e(error, "Could not add items to playlist") },
         itemSelector = itemSelector,
         partialSource = !itemSelector.isActive && playlistPage?.songsContinuation != null,
     )
+    var scopedPickerEntry by remember { mutableStateOf<MenuState.Entry?>(null) }
+    DisposableEffect(menuState, browseScope) {
+        onDispose {
+            if (!ownsBrowse() && scopedPickerEntry?.let(menuState::containsEntry) == true) menuState.hide()
+        }
+    }
     val offlineMode by OfflineMode.rememberEnabled()
-    val completePage = playlistPage?.takeIf { it.songsContinuation == null && it.guestBrowseLocale == null }
+    val completeImportTracks = playlistPage?.completeImportTracks()
     val canImportCollection = browseId.isNotBlank() && preview == null && !forceSongPlaceholders
     val importStatus = when {
         !canImportCollection -> CollectionImportStatus.Unavailable
-        completePage != null && playlistSongs.isEmpty() -> CollectionImportStatus.Empty
-        completePage != null -> CollectionImportStatus.Ready
+        completeImportTracks?.isEmpty() == true -> CollectionImportStatus.Empty
+        completeImportTracks != null -> CollectionImportStatus.Ready
         !offlineMode && (isInitialLoading || continuationLoading) -> CollectionImportStatus.Loading
         else -> CollectionImportStatus.Unavailable
     }
@@ -478,7 +502,7 @@ fun PlaylistSongList(
             unavailableMessage = importStatus.unavailableMessage,
         ) { text ->
             val playlist = Playlist(name = text, browseId = browseId).withSourcePlaylistOwner(sourceOwner)
-            launchLoadedPlaylistImport(context, playlist, playlistSongs.map { it.asMediaItem.asSong })
+            launchLoadedPlaylistImport(context, playlist, completeImportTracks?.map(Innertube.SongItem::asSong), ::ownsBrowse)
         }
     }
     importPlaylistDialog.RenderAboveMenu(menuState)
@@ -489,7 +513,13 @@ fun PlaylistSongList(
         hasTracks = actionSongs.isNotEmpty() && (itemSelector.isActive || canAddLoadedSongs),
         importDialogOpen = importPlaylistDialog.isActive,
         openImport = importPlaylistDialog::open,
-        openPicker = addToPlaylist::openPicker,
+        openPicker = { onReturn ->
+            if (ownsBrowse()) {
+                val menuKey = menuState.transitionKey
+                addToPlaylist.openPicker(onReturn?.let { returnToSource -> { if (ownsBrowse()) returnToSource() } })
+                if (menuState.transitionKey != menuKey) scopedPickerEntry = menuState.presentationState.second
+            }
+        },
     )
     val toolbarSurface = ToolbarSurface.ONLINE_PLAYLIST
     val toolbarOrder = toolbarSurface.visibleActions()
@@ -531,19 +561,21 @@ fun PlaylistSongList(
             label = R.string.player_action_enqueue_songs,
             dismissMenu = false,
         ) {
-            val items = playableSelection().map(Innertube.SongItem::asMediaItem)
-            val completeSelection = itemSelector.captureSelectionCompletion()
-            val menuKey = menuState.transitionKey
-            NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                if (queueMediaItemsOffMain(items, context, playNext = false) { binder?.player }) {
-                    completeSelection()
-                    if (menuState.isCurrentMenu(menuKey)) menuState.hide()
+            if (ownsBrowse()) {
+                val items = playableSelection().map(Innertube.SongItem::asMediaItem)
+                val completeSelection = itemSelector.captureSelectionCompletion()
+                val menuKey = menuState.transitionKey
+                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+                    if (ownsBrowse() && queueMediaItemsOffMain(items, context, playNext = false) { binder?.player }) {
+                        completeSelection()
+                        if (menuState.isCurrentMenu(menuKey)) menuState.hide()
+                    }
                 }
             }
         },
         ToolbarControl.SHUFFLE to collectionToolbarAction(
             ToolbarControl.SHUFFLE,
-            enabled = !toolbarLoading && hasNonDislikedSongs && !ltGuestLocked,
+            enabled = !toolbarLoading && hasNonDislikedSongs && !ltGuestLocked && binder != null,
             icon = shuffleButtonIcon(),
             onClick = ::shuffleSelection,
         ),
@@ -555,7 +587,8 @@ fun PlaylistSongList(
             selected = radioActive,
             dismissMenu = false,
         ) {
-            val applied = currentBinder.toggleCollectionRadio { playableSelection().map(Innertube.SongItem::asMediaItem) }
+            val applied = ownsBrowse() &&
+                currentBinder.toggleCollectionRadio { playableSelection().map(Innertube.SongItem::asMediaItem) }
             if (applied && menuState.isDisplayed) menuState.hide()
         },
         ToolbarControl.ADD_TO_PLAYLIST to addAction,
@@ -573,6 +606,7 @@ fun PlaylistSongList(
             onDismiss = { pendingDownloadSongs = null },
             dismissOnConfirm = false,
             onConfirm = {
+                if (!ownsBrowse()) return@ConfirmationDialog
                 if (!isNetworkConnected(context)) {
                     Toaster.noInternet()
                     return@ConfirmationDialog
@@ -585,7 +619,8 @@ fun PlaylistSongList(
                             songs = songs,
                             binder = binder,
                             context = context,
-                            downloadState = false
+                            downloadState = false,
+                            requestAllowed = ::ownsBrowse,
                         )
                     }
             }
@@ -609,7 +644,8 @@ fun PlaylistSongList(
                             songs = songs,
                             binder = binder,
                             context = context,
-                            downloadState = true
+                            downloadState = true,
+                            requestAllowed = ::ownsBrowse,
                         )
                     }
             }
@@ -796,6 +832,8 @@ fun PlaylistSongList(
                             val bookmarkAction: @Composable () -> Unit = {
                                 val isBookmarked = isPlaylistBookmarked(localPlaylist)
                                 val bookmarkEnabled = !forceSongPlaceholders && !bookmarkPending
+                                val bookmarkLabel = if (isBookmarked) R.string.library_action_remove_bookmark
+                                    else R.string.library_action_bookmark
                                 HeaderIconButton(
                                     icon = if (isBookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
                                     color = when {
@@ -803,33 +841,41 @@ fun PlaylistSongList(
                                         isBookmarked -> colorPalette().favoritesIcon
                                         else -> colorPalette().text
                                     },
-                                    contentDescription = stringResource(
-                                        if (isBookmarked) R.string.library_action_remove_bookmark else R.string.library_action_bookmark,
-                                    ),
+                                    contentDescription = stringResource(bookmarkLabel),
                                     enabled = bookmarkEnabled,
                                     modifier = Modifier.padding(horizontal = 5.dp).clip(uiRoundnessShape()),
                                     onClick = {
-                                        if (!bookmarkEnabled) return@HeaderIconButton
+                                        if (!bookmarkEnabled || !ownsBrowse()) return@HeaderIconButton
                                         val request = PlaylistBookmarkRequest.capture(context) ?: return@HeaderIconButton
                                         val loadedPage = playlistPage ?: return@HeaderIconButton
                                         val draft = Playlist(
                                             name = request.app.portablePlaylistName(loadedPage.playlist.title.orEmpty()),
                                             browseId = browseId,
                                         ).withSourcePlaylistOwner(headerPlaylist?.channel)
-                                        val completeTracks = playlistSongs.takeIf { completePage != null }
+                                        val completeTracks = completeImportTracks?.map(Innertube.SongItem::asMediaItem)
+                                        val completeVisibleTracks = playlistSongs.takeIf { completeTracks != null }
                                             ?.map(Innertube.SongItem::asMediaItem)
                                         bookmarkPending = true
                                         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                                             try {
-                                                val saved = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, completeTracks)
+                                                if (!ownsBrowse()) return@launch
+                                                val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, completeTracks)
                                                     ?: return@launch
+                                                val saved = result.playlist
                                                 if (!request.isCurrent()) return@launch
                                                 if (saved.isYoutubePlaylist) {
                                                     MyDownloadHelper.downloadBookmarkedPlaylist(
-                                                        request.app, saved.browseId, saved, completeTracks,
+                                                        request.app, saved.browseId, saved, completeVisibleTracks,
                                                     )
                                                 }
-                                                if (request.isCurrent()) Toaster.done()
+                                                if (request.isCurrent()) {
+                                                    if (result.remoteSyncFailed) {
+                                                        Toaster.w(R.string.library_collection_favorites_sync_failed)
+                                                    } else {
+                                                        Toaster.s(if (saved.isYoutubePlaylist) R.string.library_favorites_added
+                                                            else R.string.library_favorites_removed)
+                                                    }
+                                                }
                                             } catch (cancelled: CancellationException) {
                                                 throw cancelled
                                             } catch (error: Exception) {
@@ -840,9 +886,7 @@ fun PlaylistSongList(
                                             }
                                         }
                                     },
-                                    onLongClick = {
-                                        Toaster.i( R.string.playlist_action_save_to_youtube_library )
-                                    }
+                                    onLongClick = { Toaster.i(bookmarkLabel) }
                                 )
                             }
 
@@ -1045,13 +1089,13 @@ fun PlaylistSongList(
                         mediaItem = ytSong.asMediaItem,
                         modifier = Modifier.animateItem(),
                         onPlayNext = {
-                            binder?.player?.addNext(ytSong.asMediaItem)
+                            if (ownsBrowse()) binder?.player?.addNext(ytSong.asMediaItem)
                         },
                         onDownload = {
-                            startPlaylistRowDownload(context, ytSong.asMediaItem, binder?.cache)
+                            if (ownsBrowse()) startPlaylistRowDownload(context, ytSong.asMediaItem, binder?.cache)
                         },
                         onEnqueue = {
-                            binder?.player?.enqueue(ytSong.asMediaItem)
+                            if (ownsBrowse()) binder?.player?.enqueue(ytSong.asMediaItem)
                         },
                         downloadStateParam = downloadsMapState[ytSong.key]?.state ?: Download.STATE_STOPPED,
                         downloadedStateMediaParam = downloadStatesMap[ytSong.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
@@ -1068,6 +1112,7 @@ fun PlaylistSongList(
                             navController = navController,
 
                             onClick = {
+                                if (!ownsBrowse()) return@SongItem
                                 if (itemSelector.isActive) {
                                     itemSelector.toggle(song, Song::id)
                                 } else if (ytSong.key in dislikedSongs) {
@@ -1169,12 +1214,14 @@ internal suspend fun processPlaylistBatch(
     songs: List<Innertube.SongItem>?,
     binder: PlayerServiceModern.Binder?,
     context: Context,
-    downloadState: Boolean
+    downloadState: Boolean,
+    requestAllowed: () -> Boolean = { true },
 ) {
     if (songs.isNullOrEmpty()) return
 
     Database.awaitWriteBatch(retries = 1) {
         for (songItem in songs) {
+            if (!requestAllowed()) break
             val mediaItem = songItem.asMediaItem
             val existingDownload = MyDownloadHelper.downloads.value[mediaItem.mediaId]
             if (downloadState && existingDownload == null) continue

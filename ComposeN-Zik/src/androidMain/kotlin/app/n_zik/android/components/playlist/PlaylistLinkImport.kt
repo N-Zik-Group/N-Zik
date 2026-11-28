@@ -33,9 +33,12 @@ internal fun launchLoadedPlaylistImport(
     context: Context,
     playlist: Playlist,
     songs: List<Song>?,
+    requestAllowed: () -> Boolean = { true },
 ) {
     val app = context.applicationContext
     val owner = ProfileWorkOwner.capture(app) ?: return
+    fun ownsRequest() = requestAllowed() && ProfileWorkOwner.isBound(app, owner)
+    if (!ownsRequest()) return
     if (songs == null) {
         Toaster.e(R.string.playlist_import_failed)
         return
@@ -50,7 +53,7 @@ internal fun launchLoadedPlaylistImport(
             val inserted = Database.awaitWriteBatch {
                 var count = 0
                 transaction {
-                    if (!ProfileWorkOwner.isBound(app, owner)) return@transaction
+                    if (!ownsRequest()) return@transaction
                     val destination = if (playlist.id == 0L) {
                         playlist.copy(id = playlistTable.insert(playlist))
                     } else playlist
@@ -59,12 +62,12 @@ internal fun launchLoadedPlaylistImport(
                 }
                 count
             }
-            if (inserted > 0 && ProfileWorkOwner.isBound(app, owner)) Toaster.done()
+            if (inserted > 0 && ownsRequest()) Toaster.done()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             Timber.tag("PlaylistLinkImport").e(error, "Could not save the loaded collection")
-            if (ProfileWorkOwner.isBound(app, owner)) Toaster.e(R.string.playlist_import_failed)
+            if (ownsRequest()) Toaster.e(R.string.playlist_import_failed)
         }
     }
 }
