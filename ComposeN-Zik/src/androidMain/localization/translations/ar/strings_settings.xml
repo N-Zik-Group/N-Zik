@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">اختر الإعدادات التي تريد استعادتها</string>
     <string name="settings_reset_choose_scope_description">حدد قسم الإعدادات، ثم استعادة الإعدادات الافتراضية.</string>
     <string name="settings_reset_scope">إعادة تعيين كافة إعدادات %1$s (عبر الفئات)</string>
+    <string name="settings_reset_scope_confirmation">استعادة الإعدادات الافتراضية ل %1$s؟</string>
     <string name="settings_reset_scope_back">الرجوع</string>
     <string name="settings_restart_required_message">إعادة التشغيل مطلوبة</string>
     <string name="settings_restore_default_settings">استعادة الإعدادات الافتراضية</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">فحص عند بدء التشغيل</string>
     <string name="settings_local_music_scan_on_startup_description">فحص الموسيقى على الجهاز عند بدء تشغيل هذا الملف الشخصي.</string>
     <string name="settings_local_music_scan_not_run">لا توجد نتيجة مسح حتى الآن</string>
+    <string name="settings_local_music_scan_failed">تعذر مسح الموسيقى على هذا الجهاز.</string>
     <string name="settings_local_music_summary_title">ملخص مكتبة على الجهاز</string>
     <string name="settings_local_music_summary_description">شاهد الموسيقى والمجلدات المكتشفة لهذا الملف الشخصي.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
