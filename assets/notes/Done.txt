@@ -2422,6 +2422,12 @@ Fixed:
 - fix(search): separate empty suggestions from search history
   - Use the search bar spacing between the suggestions message and saved history when the suggestions request fails.
   - Place the gap above or below the message according to the profile's saved display order.
+- fix(menu): keep the profile dropdown width stable while labels scroll
+  - Size the dropdown from the localized Rescue Center label, the icon slot and the row padding. Long labels scroll inside that width.
+  - Verify the divider spans the panel and all four corners of a row receive taps.
+- fix(settings): keep the shortcut viewport full size during navigation
+  - Give the nested settings NavHost the full viewport immediately so the arriving card is visible across its width during the transition.
+  - Verify the Profiles shortcut on the Pixel and cover shortcut routing and back navigation with the existing settings tests.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
