@@ -1,7 +1,6 @@
 package app.n_zik.android.components.dialog.export
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.selection.toggleable
@@ -14,9 +13,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
@@ -40,10 +41,15 @@ import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.settings.appearance.preview.rememberThemeCollectionBackup
+import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 
 object ExportBackupDialog : ContentFramedDialog {
+    private var regularInProgress by mutableStateOf(false)
+    private var remaining by mutableIntStateOf(0)
+    private var exportProfile by mutableStateOf<ProfileStorageIdentity?>(null)
+    private var regularCompletion by mutableStateOf<Pair<BackupContent, Boolean>?>(null)
 
     override val dialogTitle: String
         @Composable
@@ -69,40 +75,61 @@ object ExportBackupDialog : ContentFramedDialog {
         var includeGitHubCredentials by rememberSaveable { mutableStateOf(false) }
         var includeProxyCredentials by rememberSaveable { mutableStateOf(false) }
 
-        var remaining by rememberSaveable { mutableIntStateOf(0) }
-        var regularInProgress by remember { mutableStateOf(false) }
         var themeStep by rememberSaveable { mutableStateOf(false) }
 
         fun finishRegularExport() {
             regularInProgress = false
             themeStep = BackupContent.Themes.isSelected(remaining)
+            if (!themeStep) exportProfile = null
             remaining = 0
         }
 
-        val exportProfileStateDialog = ExportProfileStateDialog(context, onPickerFinished = ::finishRegularExport)
+        fun stopRegularExport() {
+            regularInProgress = false
+            exportProfile = null
+            remaining = 0
+        }
+
+        fun launchRegular(action: () -> Unit) {
+            try {
+                action()
+            } catch (error: Exception) {
+                stopRegularExport()
+                Timber.tag("ExportBackupDialog").w(error, "Could not open backup destination")
+                Toaster.e(R.string.export_cached_songs_generic_error)
+            }
+        }
+
+        val exportProfileStateDialog = ExportProfileStateDialog(context, onFinished = { saved ->
+            regularCompletion = BackupContent.Profiles to saved
+        })
         fun exportProfilesOrFinish() {
             if (BackupContent.Profiles.isSelected(remaining)) {
                 remaining = remaining and BackupContent.Profiles.flag.inv()
-                exportProfileStateDialog.export()
+                launchRegular { exportProfileStateDialog.export(checkNotNull(exportProfile).id) }
             } else {
                 finishRegularExport()
             }
         }
         val exportSettingsDialog = ExportSettingsDialog(
             context,
-            onPickerFinished = { if (isActive) exportProfilesOrFinish() },
-            onWriteFailed = {
-                regularInProgress = false
-                remaining = 0
-            },
+            onFinished = { saved -> regularCompletion = BackupContent.Settings to saved },
         )
         val exportSettings = {
-            exportSettingsDialog.export(
-                includeYtbCredentials, includeDiscordCredentials, includeLastfmCredentials, includeProxyCredentials, includeGitHubCredentials
-            )
+            launchRegular {
+                val owner = checkNotNull(exportProfile)
+                exportSettingsDialog.export(
+                    includeYtbCredentials, includeDiscordCredentials, includeLastfmCredentials,
+                    includeProxyCredentials, includeGitHubCredentials,
+                    profile = owner.id, expectedGeneration = owner.generation,
+                )
+            }
         }
         val exportDatabase = rememberDatabaseExport(
-            prepare = { DatabaseBackup.prepareExport(context, getActiveProfile(context)) },
+            prepare = {
+                val owner = checkNotNull(exportProfile)
+                DatabaseBackup.prepareRescueExport(context, owner.id, owner.generation)
+            },
             context = context,
             onResult = { result ->
                 result.onFailure { error ->
@@ -110,24 +137,46 @@ object ExportBackupDialog : ContentFramedDialog {
                     Toaster.e(R.string.backup_export_database_failed)
                 }
             },
-            onPickerFinished = {
-                if (BackupContent.Settings.isSelected(remaining)) {
+            onFinished = { saved -> regularCompletion = BackupContent.Database to saved }
+        )
+
+        // Document writes may finish after the activity is recreated. Only the current
+        // host consumes their result and launches another picker.
+        LaunchedEffect(regularCompletion) {
+            val (part, saved) = regularCompletion ?: return@LaunchedEffect
+            regularCompletion = null
+            if (!isActive || !saved) {
+                stopRegularExport()
+            } else when {
+                part == BackupContent.Profiles -> finishRegularExport()
+                part == BackupContent.Database && BackupContent.Settings.isSelected(remaining) -> {
                     remaining = remaining and BackupContent.Settings.flag.inv()
                     exportSettings()
-                } else {
-                    exportProfilesOrFinish()
                 }
+                else -> exportProfilesOrFinish()
             }
-        )
+        }
 
         val includeThemes = BackupContent.Themes.isSelected(selectedOptions)
         val submitThemes = themeStep || selectedOptions == BackupContent.Themes.flag
-        val themeBackup = rememberThemeCollectionBackup(export = true, selected = includeThemes || themeStep, onComplete = {
-            if (isActive) hideDialog()
-        })
+        val themeBackup = rememberThemeCollectionBackup(
+            export = true, selected = includeThemes || themeStep,
+            expectedExportOwner = exportProfile,
+            onComplete = {
+                exportProfile = null
+                if (isActive) hideDialog()
+            },
+        )
+        val regularBusy = regularInProgress || exportDatabase.inProgress || themeBackup.inProgress
+        fun close() {
+            if (regularBusy) return
+            exportProfile = null
+            themeStep = false
+            hideDialog()
+        }
 
         DialogFrame(
-            onDismiss = ::hideDialog,
+            onDismiss = ::close,
             title = dialogTitle,
             bodyPadding = PaddingValues(0.dp),
             footer = {
@@ -135,7 +184,8 @@ object ExportBackupDialog : ContentFramedDialog {
                     buttons = listOf(
                         DialogButton(
                             text = stringResource(R.string.common_action_cancel),
-                            onClick = ::hideDialog,
+                            onClick = ::close,
+                            enabled = !regularBusy,
                             danger = true,
                         ),
                         DialogButton(
@@ -144,16 +194,23 @@ object ExportBackupDialog : ContentFramedDialog {
                             ),
                             primary = true,
                             enabled = if (submitThemes) themeBackup.canSubmit
-                                else selectedOptions != 0 && !regularInProgress && !exportDatabase.inProgress,
+                                else selectedOptions != 0 && !regularBusy,
                             textColor = colorPalette().textSecondary,
-                            onClick = {
+                            onClick = submit@{
                                 if (submitThemes) {
                                     themeBackup.submit()
                                 } else {
+                                    if (regularInProgress) return@submit
+                                    val owner = profileStorageIdentity(context, getActiveProfile(context))
+                                    if (owner == null) {
+                                        Toaster.e(R.string.export_cached_songs_generic_error)
+                                        return@submit
+                                    }
+                                    exportProfile = owner
                                     regularInProgress = true
                                     remaining = selectedOptions
                                     when {
-                                        BackupContent.Database.isSelected(remaining) -> exportDatabase.launch()
+                                        BackupContent.Database.isSelected(remaining) -> launchRegular(exportDatabase.launch)
                                         BackupContent.Settings.isSelected(remaining) -> {
                                             remaining = remaining and BackupContent.Settings.flag.inv()
                                             exportSettings()
@@ -172,8 +229,16 @@ object ExportBackupDialog : ContentFramedDialog {
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()).padding(24.dp)
             ) {
+                if (regularBusy) {
+                    Text(
+                        text = stringResource(R.string.export_running_status),
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        style = typography().s,
+                        color = colorPalette().text,
+                    )
+                }
                 if (themeStep) {
-                    themeBackup.Content()
+                    themeBackup.Content(enabled = !regularBusy)
                 } else {
                     BackupContent.entries.forEach { option ->
                         val selected = option.isSelected(selectedOptions)
@@ -181,26 +246,28 @@ object ExportBackupDialog : ContentFramedDialog {
                             label = option.labelRes,
                             description = option.exportDescriptionRes,
                             selected = selected,
-                            enabled = !regularInProgress,
+                            enabled = !regularBusy,
                             onToggle = { selectedOptions = selectedOptions xor option.flag },
                         )
-                        if (option == BackupContent.Themes && selected) themeBackup.Content()
+                        if (option == BackupContent.Themes && selected) themeBackup.Content(enabled = !regularBusy)
 
-                        AnimatedVisibility(visible = option == BackupContent.Settings && selected) {
+                        val showsCredentials = option == BackupContent.Settings && selected
+                        SettingsEntryVisibility(visible = showsCredentials) {
+                            val credentialsEnabled = showsCredentials && !regularBusy
                             Column(modifier = Modifier.padding(start = 44.dp, bottom = 8.dp)) {
-                                BackupDetailOption(stringResource(R.string.backup_include_youtube_credentials), includeYtbCredentials, !regularInProgress) {
+                                BackupDetailOption(stringResource(R.string.backup_include_youtube_credentials), includeYtbCredentials, credentialsEnabled) {
                                     includeYtbCredentials = it
                                 }
-                                BackupDetailOption(stringResource(R.string.backup_include_discord_credentials), includeDiscordCredentials, !regularInProgress) {
+                                BackupDetailOption(stringResource(R.string.backup_include_discord_credentials), includeDiscordCredentials, credentialsEnabled) {
                                     includeDiscordCredentials = it
                                 }
-                                BackupDetailOption(stringResource(R.string.backup_include_github_identity_credentials), includeGitHubCredentials, !regularInProgress) {
+                                BackupDetailOption(stringResource(R.string.backup_include_github_identity_credentials), includeGitHubCredentials, credentialsEnabled) {
                                     includeGitHubCredentials = it
                                 }
-                                BackupDetailOption(stringResource(R.string.backup_include_lastfm_credentials), includeLastfmCredentials, !regularInProgress) {
+                                BackupDetailOption(stringResource(R.string.backup_include_lastfm_credentials), includeLastfmCredentials, credentialsEnabled) {
                                     includeLastfmCredentials = it
                                 }
-                                BackupDetailOption(stringResource(R.string.backup_include_proxy_password), includeProxyCredentials, !regularInProgress) {
+                                BackupDetailOption(stringResource(R.string.backup_include_proxy_password), includeProxyCredentials, credentialsEnabled) {
                                     includeProxyCredentials = it
                                 }
                             }
@@ -210,7 +277,7 @@ object ExportBackupDialog : ContentFramedDialog {
                         label = R.string.backup_export_all,
                         description = R.string.backup_export_select_all_description,
                         selected = selectedOptions == BackupContent.all,
-                        enabled = !regularInProgress,
+                        enabled = !regularBusy,
                         onToggle = { selectedOptions = if (selectedOptions == BackupContent.all) 0 else BackupContent.all },
                     )
                 }

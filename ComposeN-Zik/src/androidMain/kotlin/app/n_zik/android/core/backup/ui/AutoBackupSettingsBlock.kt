@@ -16,7 +16,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.ImportantSettingsDescription
+import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -129,17 +129,18 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
         },
     )
 
-    AnimatedVisibility(visible = autoBackupEnabled) {
+    SettingsEntryVisibility(visible = autoBackupEnabled) {
         Column {
             OtherSettingsEntry(
                 modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_location"),
                 title = stringResource(R.string.backup_auto_location),
-                text = stringResource(R.string.settings_description_with_value, stringResource(R.string.backup_auto_location_description), if (autoBackupUri.isEmpty()) stringResource(R.string.backup_auto_location_not_set) else decodedUri),
+                text = stringResource(R.string.backup_auto_location_description),
+                selectedValueText = if (autoBackupUri.isEmpty()) stringResource(R.string.backup_auto_location_not_set) else decodedUri,
                 icon = R.drawable.folder,
                 onClick = { documentTreeLauncher.launch(null) }
             )
 
-            if (autoBackupUri.isEmpty()) {
+            SettingsEntryVisibility(visible = autoBackupUri.isEmpty()) {
                 ImportantSettingsDescription(text = stringResource(R.string.backup_auto_location_warning))
             }
 
@@ -149,12 +150,13 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
             OtherSettingsEntry(
                 modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_target"),
                 title = stringResource(R.string.backup_auto_target),
-                text = stringResource(R.string.settings_description_with_value, stringResource(R.string.backup_auto_content_format_description), targetNames.joinToString(", ")),
+                text = stringResource(R.string.backup_auto_content_format_description),
+                selectedValueText = targetNames.joinToString(", "),
                 icon = R.drawable.server,
                 onClick = { showTargetDialog = true }
             )
 
-            AnimatedVisibility(visible = BackupContent.Settings.isSelected(targetSelection)) {
+            SettingsEntryVisibility(visible = BackupContent.Settings.isSelected(targetSelection)) {
                 Column {
                     OtherSwitchSettingEntry(
                         title = stringResource(R.string.backup_include_youtube_credentials),
@@ -202,7 +204,10 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
             OtherSettingsEntry(
                 modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_max_backups"),
                 title = stringResource(R.string.backup_auto_max_backups),
-                text = stringResource(R.string.settings_description_with_value, stringResource(R.string.backup_auto_maximum_backups_description), if (autoBackupMaxBackups == -1) stringResource(R.string.common_limit_unlimited_label) else autoBackupMaxBackups.toString()),
+                text = stringResource(R.string.backup_auto_maximum_backups_description),
+                selectedValueText = if (autoBackupMaxBackups == -1) {
+                    stringResource(R.string.common_limit_unlimited_label)
+                } else autoBackupMaxBackups.toString(),
                 icon = R.drawable.server,
                 onClick = { showMaxBackupsDialog = true }
             )
@@ -221,11 +226,8 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
             OtherSettingsEntry(
                 modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_interval"),
                 title = stringResource(R.string.backup_auto_interval),
-                text = stringResource(
-                    R.string.settings_description_with_value,
-                    stringResource(R.string.backup_auto_interval_description),
-                    stringResource(AutoBackupIntervalLabels[autoBackupInterval] ?: R.string.backup_auto_interval_none),
-                ),
+                text = stringResource(R.string.backup_auto_interval_description),
+                selectedValueText = stringResource(AutoBackupIntervalLabels[autoBackupInterval] ?: R.string.backup_auto_interval_none),
                 icon = R.drawable.history,
                 onClick = { showIntervalDialog = true }
             )
@@ -245,22 +247,20 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
                 )
             }
 
-            AnimatedVisibility(visible = autoBackupInterval == BackupManager.INTERVAL_CUSTOM) {
+            SettingsEntryVisibility(visible = autoBackupInterval == BackupManager.INTERVAL_CUSTOM) {
                 Column {
                     OtherSettingsEntry(
                         title = stringResource(R.string.backup_auto_custom_interval_value),
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.backup_auto_custom_interval_value_description), autoBackupCustomIntervalValue.toString()),
+                        text = stringResource(R.string.backup_auto_custom_interval_value_description),
+                        selectedValueText = autoBackupCustomIntervalValue.toString(),
                         icon = R.drawable.time,
                         onClick = { showCustomValueDialog = true },
                         modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_custom_interval_value").padding(start = 24.dp)
                     )
                     OtherSettingsEntry(
                         title = stringResource(R.string.backup_auto_custom_interval_unit),
-                        text = stringResource(
-                            R.string.settings_description_with_value,
-                            stringResource(R.string.backup_auto_custom_interval_unit_description),
-                            stringResource(AutoBackupIntervalUnitLabels[autoBackupCustomIntervalUnit] ?: R.string.backup_auto_unit_hours),
-                        ),
+                        text = stringResource(R.string.backup_auto_custom_interval_unit_description),
+                        selectedValueText = stringResource(AutoBackupIntervalUnitLabels[autoBackupCustomIntervalUnit] ?: R.string.backup_auto_unit_hours),
                         icon = R.drawable.calendar,
                         onClick = { showCustomUnitDialog = true },
                         modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_custom_interval_unit").padding(start = 24.dp)
@@ -298,11 +298,15 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
                 )
             }
 
-            AnimatedVisibility(visible = autoBackupInterval in listOf(BackupManager.INTERVAL_DAILY, BackupManager.INTERVAL_WEEKLY, BackupManager.INTERVAL_MONTHLY)) {
+            val usesScheduledHour = autoBackupInterval in listOf(
+                BackupManager.INTERVAL_DAILY, BackupManager.INTERVAL_WEEKLY, BackupManager.INTERVAL_MONTHLY,
+            )
+            SettingsEntryVisibility(visible = usesScheduledHour) {
                 Column {
                     OtherSettingsEntry(
                         title = stringResource(R.string.backup_auto_schedule_time),
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.backup_auto_schedule_time_description), autoBackupScheduleHourLabel(autoBackupScheduleHour)),
+                        text = stringResource(R.string.backup_auto_schedule_time_description),
+                        selectedValueText = autoBackupScheduleHourLabel(autoBackupScheduleHour),
                         icon = R.drawable.time,
                         onClick = { showScheduleHourDialog = true },
                         modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_schedule_time").padding(start = 24.dp)
@@ -325,15 +329,13 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
                 )
             }
 
-            AnimatedVisibility(visible = autoBackupInterval == BackupManager.INTERVAL_WEEKLY) {
+            SettingsEntryVisibility(visible = autoBackupInterval == BackupManager.INTERVAL_WEEKLY) {
                 Column {
                     OtherSettingsEntry(
                         title = stringResource(R.string.backup_auto_schedule_day_of_week),
-                        text = stringResource(
-                            R.string.settings_description_with_value,
-                            stringResource(R.string.backup_auto_schedule_day_of_week_description),
-                            DayOfWeek.of(autoBackupScheduleDayOfWeek.takeIf { it in 1..7 } ?: 1).getDisplayName(TextStyle.FULL_STANDALONE, locale),
-                        ),
+                        text = stringResource(R.string.backup_auto_schedule_day_of_week_description),
+                        selectedValueText = DayOfWeek.of(autoBackupScheduleDayOfWeek.takeIf { it in 1..7 } ?: 1)
+                            .getDisplayName(TextStyle.FULL_STANDALONE, locale),
                         icon = R.drawable.calendar,
                         onClick = { showScheduleDayOfWeekDialog = true },
                         modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_schedule_day_of_week").padding(start = 24.dp)
@@ -356,11 +358,12 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
                 )
             }
 
-            AnimatedVisibility(visible = autoBackupInterval == BackupManager.INTERVAL_MONTHLY) {
+            SettingsEntryVisibility(visible = autoBackupInterval == BackupManager.INTERVAL_MONTHLY) {
                 Column {
                     OtherSettingsEntry(
                         title = stringResource(R.string.backup_auto_schedule_day_of_month),
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.backup_auto_schedule_day_of_month_description), autoBackupScheduleDayOfMonth.toString()),
+                        text = stringResource(R.string.backup_auto_schedule_day_of_month_description),
+                        selectedValueText = autoBackupScheduleDayOfMonth.toString(),
                         icon = R.drawable.calendar_clear,
                         onClick = { showScheduleDayOfMonthDialog = true },
                         modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_schedule_day_of_month").padding(start = 24.dp)
@@ -383,7 +386,7 @@ internal fun AutoBackupSettingsBlock(target: ProfileStorageIdentity) {
                 )
             }
 
-            AnimatedVisibility(visible = autoBackupInterval != BackupManager.INTERVAL_NONE) {
+            SettingsEntryVisibility(visible = autoBackupInterval != BackupManager.INTERVAL_NONE) {
                 Column {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("embedded.auto_backup.auto_backup_on_change"),

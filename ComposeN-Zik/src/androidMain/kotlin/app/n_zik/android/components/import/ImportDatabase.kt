@@ -35,8 +35,8 @@ class ImportDatabase private constructor(
          *
          * For the active profile the live singleton is checkpointed and closed before
          * the replacement, and the post-import side effects (rewind regeneration)
-         * run. Importing into another profile leaves the live database open. A ZIP can
-         * still replace shared artwork, including globally stored playlist thumbnails.
+         * run. Importing into another profile leaves the live database open and
+         * writes only the destination profile's artwork.
          */
         suspend fun importTo(context: Context, uri: Uri, profile: String) {
             DatabaseBackup.prepareRestore(context, uri, profile).use { restore ->
@@ -56,7 +56,7 @@ class ImportDatabase private constructor(
             Timber.tag("ImportDatabase").d("Importing database into profile '$profile' (active: $isActive)")
             val restore: suspend () -> Unit = {
                 ownedCoverMutationMutex.withLock {
-                    prepared.install {
+                    prepared.install(onCommitted = onInstalled) {
                         beforeReplace()
                         if (activeOwner != null) {
                             check(isCurrentProcessStorageProfile(context, activeOwner)) { "The import target changed" }
@@ -64,7 +64,6 @@ class ImportDatabase private constructor(
                             Database.close()
                         }
                     }
-                    onInstalled()
                 }
             }
             if (activeOwner == null) {

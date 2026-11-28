@@ -18,6 +18,10 @@ class AutoBackupWorker(
         if (!ProfileWorkOwner.exists(applicationContext, owner)) return Result.success()
         val preferences = profileDataPrefs(applicationContext, owner.id)
         if (!BackupManager.isEnabled(preferences)) return Result.success()
+        val databaseChange = BackupManager.isDatabaseChangeBackup(inputData)
+        if (preferences.getInt(BackupManager.PREF_INTERVAL, BackupManager.INTERVAL_NONE) == BackupManager.INTERVAL_NONE ||
+            (databaseChange && !preferences.getBoolean(BackupManager.PREF_DB_CHANGE, false))
+        ) return Result.success()
         Timber.tag("AutoBackup").d("AutoBackupWorker started")
         val uriString = preferences.getString(BackupManager.PREF_URI, "") ?: ""
             
@@ -32,7 +36,7 @@ class AutoBackupWorker(
         val interval = preferences.getInt(BackupManager.PREF_INTERVAL, BackupManager.INTERVAL_NONE)
         Timber.tag("AutoBackup").d("AutoBackupWorker interval after backup: $interval")
         
-        if (interval != BackupManager.INTERVAL_NONE) {
+        if (!databaseChange && interval != BackupManager.INTERVAL_NONE) {
             BackupManager.scheduleBackup(applicationContext, interval, owner)
         }
         

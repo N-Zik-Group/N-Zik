@@ -13,6 +13,8 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.LibraryBackupSchema
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.coversDir
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.setProfileShares
 import app.n_zik.android.core.rescue.RescueFiles
 import java.io.ByteArrayInputStream
@@ -141,6 +143,51 @@ class DatabaseBackupTest {
         assertEquals("keep", localCover.readText())
         assertEquals("keep", localPlaylist.readText())
         assertTrue(destination.cacheDir.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `DB only restore detaches metadata for a reused ID and preserves an identical playlist`() {
+        val source = device("source")
+        val destination = device("destination")
+        library(source, "default").use { db ->
+            db.execSQL("INSERT INTO Playlist (id, name, browseId, isEditable) VALUES (7, 'Imported', 'VLimported', 1), (8, 'Same', NULL, 1)")
+        }
+        library(destination, "default").use { db ->
+            db.execSQL("INSERT INTO Playlist (id, name, isEditable) VALUES (7, 'Previous', 1), (8, 'pinned:Same', 1), (9, 'Removed', 1)")
+        }
+        val legacy = image(destination.filesDir.resolve("thumbnail"), "playlist_7", "shared legacy")
+        val prior = image(destination.filesDir.resolve("playlist-thumbnails/default"), "playlist_7", "previous cover")
+        val same = image(destination.filesDir.resolve("playlist-thumbnails/default"), "playlist_8", "same cover")
+        val removed = image(destination.filesDir.resolve("playlist-thumbnails/default"), "playlist_9", "removed cover")
+        val prefs = profileDataPrefs(destination, "default")
+        assertTrue(prefs.edit()
+            .putString("PlaylistSongsSortBy_7", "Custom")
+            .putString("PlaylistSongsSortBy_8", "Custom")
+            .putString("PlaylistSongsSortBy_9", "Custom")
+            .putString("playlist_original_browse_id_7", "VLprevious")
+            .putLong("retired_playlist_browse_id_VLprevious", 7)
+            .putLong("retired_playlist_browse_id_VLsame", 8)
+            .putLong("retired_playlist_browse_id_VLremoved", 9)
+            .commit())
+
+        DatabaseBackup.restore(destination, "default", openInput = databaseFile(source, "default")::inputStream)
+
+        assertNull(findPlaylistThumbnail(destination, 7, "default"))
+        assertEquals(0L, prior.length())
+        assertEquals("shared legacy", legacy.readText())
+        assertEquals("same cover", same.readText())
+        assertFalse(prefs.contains("PlaylistSongsSortBy_7"))
+        assertFalse(prefs.contains("playlist_original_browse_id_7"))
+        assertFalse(prefs.contains("retired_playlist_browse_id_VLprevious"))
+        assertFalse(prefs.contains("retired_playlist_browse_id_VLremoved"))
+        assertEquals(8L, prefs.getLong("retired_playlist_browse_id_VLsame", -1))
+        assertFalse(prefs.contains("PlaylistSongsSortBy_9"))
+        assertEquals(0L, removed.length())
+        assertEquals("Custom", prefs.getString("PlaylistSongsSortBy_8", null))
+        val scope = PlaylistRestoreState.publicationScope(destination, "default", "legacy", 7)
+        assertTrue(scope.startsWith("legacy~"))
+        assertEquals("legacy", PlaylistRestoreState.publicationScope(destination, "default", "legacy", 8))
+        assertTrue(PlaylistRestoreState.publicationScope(destination, "default", "legacy", 9).startsWith("legacy~"))
     }
 
     @Test

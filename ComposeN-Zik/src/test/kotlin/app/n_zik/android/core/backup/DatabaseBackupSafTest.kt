@@ -18,6 +18,7 @@ import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.import.ImportChainRunner
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
@@ -29,6 +30,7 @@ import io.mockk.just
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.RandomAccessFile
 import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
@@ -143,6 +145,23 @@ class DatabaseBackupSafTest {
             assertPlaylist(database)
             assertArrayEquals(image, archive.getInputStream(archive.getEntry("thumbnail/playlist_7")).use { it.readBytes() })
         }
+    }
+
+    @Test
+    fun `partial automatic backup deletes the incomplete document and records the completed database`() {
+        val provider = registerProvider().apply { rejectSettingsWrite = true }
+        createLibraryWithPlaylist()
+        profileDataPrefs(context, "default").edit().putInt(BackupManager.PREF_TARGET, BackupManager.TARGET_BOTH).commit()
+
+        val success = runBlocking { BackupManager.executeBackup(context, "content://$AUTHORITY/tree/root") }
+
+        assertFalse(success)
+        assertTrue(provider.deletedIncompleteSettings)
+        assertPlaylist(provider.file)
+        val receipts = context.noBackupFilesDir.resolve("owned-auto-backups").walkTopDown().filter {
+            it.extension == "receipt"
+        }.toList()
+        assertEquals(1, receipts.size)
     }
 
     @Test
@@ -288,7 +307,11 @@ class DatabaseBackupSafTest {
     }
 
     private class TestBackupProvider(val file: File) : ContentProvider() {
-        val documentUri: Uri = Uri.parse("content://$AUTHORITY/document/backup")
+        val documentUri: Uri = Uri.parse("content://$AUTHORITY/tree/root/document/backup")
+        private val failedSettingsUri = Uri.parse("content://$AUTHORITY/tree/root/document/failed-settings")
+        var rejectSettingsWrite = false
+        var deletedIncompleteSettings = false
+            private set
         var mime: String? = null
         var displayName: String? = null
         var openCount = 0
@@ -297,14 +320,22 @@ class DatabaseBackupSafTest {
         override fun onCreate() = true
 
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+            if (method == "android:deleteDocument") {
+                @Suppress("DEPRECATION")
+                val uri = extras?.getParcelable<Uri>("uri")
+                if (uri == failedSettingsUri) deletedIncompleteSettings = true
+                return Bundle()
+            }
             if (method != "android:createDocument") return super.call(method, arg, extras)
             mime = extras?.getString("mime_type")
             displayName = extras?.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            return Bundle().apply { putParcelable("uri", documentUri) }
+            val created = if (rejectSettingsWrite && mime == "text/csv") failedSettingsUri else documentUri
+            return Bundle().apply { putParcelable("uri", created) }
         }
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             openCount++
+            if (uri == failedSettingsUri) throw FileNotFoundException("Settings provider rejected the write")
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
         }
 

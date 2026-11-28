@@ -11,6 +11,7 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.utils.Toaster
 import kotlinx.coroutines.launch
@@ -91,23 +92,7 @@ class ImportProfileState private constructor(
                 withContext(NzikDispatchers.UI) {
                     if (result.isSuccess) {
                         Timber.tag("ImportProfileState").d("Profile state imported")
-                        val applied = result.getOrNull()
-                        val profiles = applied?.profiles ?: 0
-                        val faces = applied?.faces ?: 0
-                        val names = applied?.names ?: 0
-                        val message = when {
-                            profiles > 0 ->
-                                context.resources.getQuantityString(R.plurals.backup_import_profile_state_complete_count, profiles, profiles)
-                            // A base-only archive (empty list + base face and/or name) imports
-                            // 0 profiles: say the base profile was restored instead of
-//
-                            // "0 profiles".
-                            faces > 0 || names > 0 ->
-                                context.getString(R.string.backup_import_profile_state_complete_base)
-                            else ->
-                                context.resources.getQuantityString(R.plurals.backup_import_profile_state_complete_count, 0, 0)
-                        }
-                        Toaster.i(message)
+                        notifyProfileStateImportComplete(context, result.getOrThrow())
                         onDone()
                     } else {
                         // A failed import leaves the dialog open so the user can retry.
@@ -120,6 +105,16 @@ class ImportProfileState private constructor(
     }
 
     override val supportedMimes: Array<String> = IMPORT_PROFILE_STATE_MIMES
+}
+
+internal fun notifyProfileStateImportComplete(context: Context, result: ProfileStateArchive.ApplyResult) {
+    val count = result.profiles
+    val message = if (count == 0 && (result.faces > 0 || result.names > 0)) {
+        context.getString(R.string.backup_import_profile_state_complete_base)
+    } else {
+        context.resources.getQuantityString(R.plurals.backup_import_profile_state_complete_count, count, count)
+    }
+    Toaster.i(message)
 }
 
 /** MIME types accepted by the profile state picker. */

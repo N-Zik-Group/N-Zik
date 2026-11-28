@@ -12,9 +12,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.n_zik.android.components.dialog.export.rememberDatabaseExport
 import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.DatabaseExportStaging
 import java.io.File
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,17 +35,19 @@ class DatabaseExportPickerTest {
     @Test
     fun `ZIP export requests a ZIP document and writes the prepared bytes`() {
         val activity = composeRule.activity
-        val stage = File(activity.cacheDir, "database-backup-picker-test.stage")
-        check(stage.mkdir())
+        val lease = DatabaseExportStaging.create(activity)
+        val stage = lease.directory
         val payload = byteArrayOf(0x50, 0x4b, 0x03, 0x04, 1, 2, 3)
         val stagedFile = stage.resolve("backup.zip").apply { writeBytes(payload) }
         val output = File.createTempFile("backup-picker-", ".zip", activity.cacheDir)
+        val outputAtReceipt = AtomicReference<ByteArray?>()
         try {
             composeRule.setContent {
                 val export = rememberDatabaseExport(
-                    prepare = { DatabaseBackup.Export(stagedFile, DatabaseBackup.Format.ZIP) },
+                    prepare = { DatabaseBackup.Export(stagedFile, DatabaseBackup.Format.ZIP, lease) },
                     context = activity,
                     onResult = { it.getOrThrow() },
+                    onFinished = { saved -> if (saved) outputAtReceipt.set(output.readBytes()) },
                 )
                 Button(onClick = export.launch) { Text("Export database") }
             }
@@ -50,18 +55,23 @@ class DatabaseExportPickerTest {
 
             val shadow = Shadows.shadowOf(activity)
             composeRule.waitUntil(10_000) { shadow.peekNextStartedActivityForResult() != null }
-            val picker = checkNotNull(shadow.peekNextStartedActivityForResult()?.intent)
+            val launch = checkNotNull(shadow.nextStartedActivityForResult)
+            val picker = launch.intent
             assertEquals(Intent.ACTION_CREATE_DOCUMENT, picker.action)
             assertEquals("application/zip", picker.type)
             assertTrue(picker.getStringExtra(Intent.EXTRA_TITLE).orEmpty().endsWith(".zip"))
+            assertNull(outputAtReceipt.get())
 
-            composeRule.runOnIdle {
-                shadow.receiveResult(picker, Activity.RESULT_OK, Intent().setData(Uri.fromFile(output)))
+            composeRule.activityRule.scenario.onActivity { current ->
+                assertTrue(current.activityResultRegistry.dispatchResult(
+                    launch.requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(output)),
+                ))
             }
-            composeRule.waitUntil(10_000) { !stage.exists() }
+            composeRule.waitUntil(10_000) { !stage.exists() && outputAtReceipt.get() != null }
             assertArrayEquals(payload, output.readBytes())
+            assertArrayEquals(payload, outputAtReceipt.get())
         } finally {
-            stage.deleteRecursively()
+            lease.close()
             output.delete()
         }
     }

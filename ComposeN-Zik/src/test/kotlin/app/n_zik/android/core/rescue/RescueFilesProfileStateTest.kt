@@ -73,6 +73,7 @@ class RescueFilesProfileStateTest {
         every { context.filesDir } returns filesDir
         every { context.cacheDir } returns tmp.resolve("cache").apply { mkdirs() }
         every { context.externalCacheDir } returns null
+        every { context.externalCacheDirs } returns emptyArray()
         val appInfo = mockk<android.content.pm.ApplicationInfo>()
         android.content.pm.ApplicationInfo::class.java.getDeclaredField("dataDir").apply {
             isAccessible = true

@@ -11,17 +11,16 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.encryptedPreferencesForProfile
 import app.n_zik.android.utils.getActiveProfile
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -37,13 +36,13 @@ class ExportSettingsDialog private constructor(
     private val includeProxyState: MutableState<Boolean>,
     private val includeGitHubState: MutableState<Boolean>,
     private val pendingProfile: MutableState<String?>,
+    private val pendingGeneration: MutableState<String?>,
 ) {
     companion object {
         @Composable
         operator fun invoke(
             context: Context,
-            onPickerFinished: () -> Unit = {},
-            onWriteFailed: () -> Unit = {},
+            onFinished: (Boolean) -> Unit = {},
         ): ExportSettingsDialog {
             val includeYtbState = rememberSaveable { mutableStateOf(false) }
             val includeDiscordState = rememberSaveable { mutableStateOf(false) }
@@ -51,21 +50,23 @@ class ExportSettingsDialog private constructor(
             val includeGitHubState = rememberSaveable { mutableStateOf(false) }
             val includeProxyState = rememberSaveable { mutableStateOf(false) }
             val pendingProfile = rememberSaveable { mutableStateOf<String?>(null) }
-            val scope = rememberCoroutineScope()
-            val finish by rememberUpdatedState(onPickerFinished)
-            val fail by rememberUpdatedState(onWriteFailed)
+            val pendingGeneration = rememberSaveable { mutableStateOf<String?>(null) }
+            val finish by rememberUpdatedState(onFinished)
             val launcher = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("text/csv"),
             ) { uri ->
                 val profile = pendingProfile.value
+                val generation = pendingGeneration.value
                 pendingProfile.value = null
+                pendingGeneration.value = null
                 if (uri == null) {
-                    finish()
+                    finish(false)
                     return@rememberLauncherForActivityResult
                 }
-                if (profile == null) {
+                if (profile == null || generation == null) {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
                     Toaster.e(R.string.export_cached_songs_generic_error)
-                    fail()
+                    finish(false)
                     return@rememberLauncherForActivityResult
                 }
                 val ytb = includeYtbState.value
@@ -79,7 +80,8 @@ class ExportSettingsDialog private constructor(
                         runCatching { app.encryptedPreferencesForProfile(profile) }
                     } else null
                     val result = RescueFiles.exportSettings(
-                        app, uri, encrypted, ytb, discord, lastfm, proxy, github, profile = profile,
+                        app, uri, encrypted, ytb, discord, lastfm, proxy, github,
+                        profile = profile, expectedGeneration = generation,
                     )
                     result.onFailure { error ->
                         Timber.tag("ExportSettingsDialog").e("Settings export failed: %s", error.javaClass.simpleName)
@@ -88,10 +90,10 @@ class ExportSettingsDialog private constructor(
                     withContext(NzikDispatchers.UI) {
                         result.onSuccess { outcome ->
                             if (outcome.encryptedSkipped) Toaster.w(R.string.recovery_encrypted_unavailable_warning)
-                            if (scope.isActive) finish()
+                            finish(true)
                         }.onFailure {
                             Toaster.e(R.string.export_cached_songs_generic_error)
-                            if (scope.isActive) fail()
+                            finish(false)
                         }
                     }
                 }
@@ -99,14 +101,25 @@ class ExportSettingsDialog private constructor(
             return remember(launcher, context) {
                 ExportSettingsDialog(
                     launcher, context, includeYtbState, includeDiscordState, includeLastfmState,
-                    includeProxyState, includeGitHubState, pendingProfile,
+                    includeProxyState, includeGitHubState, pendingProfile, pendingGeneration,
                 )
             }
         }
     }
 
-    fun export(includeYtb: Boolean = false, includeDiscord: Boolean = false, includeLastfm: Boolean = false, includeProxy: Boolean = false, includeGitHub: Boolean = false) {
-        pendingProfile.value = getActiveProfile(context)
+    fun export(
+        includeYtb: Boolean = false,
+        includeDiscord: Boolean = false,
+        includeLastfm: Boolean = false,
+        includeProxy: Boolean = false,
+        includeGitHub: Boolean = false,
+        profile: String = getActiveProfile(context),
+        expectedGeneration: String? = null,
+    ) {
+        val owner = checkNotNull(profileStorageIdentity(context, profile))
+        check(expectedGeneration == null || expectedGeneration == owner.generation)
+        pendingProfile.value = profile
+        pendingGeneration.value = owner.generation
         includeYtbState.value = includeYtb
         includeDiscordState.value = includeDiscord
         includeLastfmState.value = includeLastfm

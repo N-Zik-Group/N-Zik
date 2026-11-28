@@ -28,11 +28,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
+import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.import.ImportChainRunner
 import app.n_zik.android.components.onboarding.OnboardingImportScreen
+import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -52,6 +54,7 @@ import io.mockk.verify
 import java.io.ByteArrayInputStream
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,12 +131,70 @@ class ImportBackupFlowTest {
         restoreTargetChoice(fromOnboarding = true)
     }
 
+    @Test fun `recreated import host remains locked until its own restore finishes`() {
+        val archive = Uri.parse("content://backup/large-database")
+        val operation = MutableStateFlow<ImportChainRunner.Operation?>(null)
+        every { ImportChainRunner.operation } returns operation
+        every { ImportChainRunner.start(any(), any(), archive, null, null, any(), null) } answers {
+            operation.value = ImportChainRunner.Operation(arg(5))
+        }
+        openEntry(fromOnboarding = false)
+        submit(fromOnboarding = false)
+        returnPickerResult("application/zip", archive)
+        waitForTarget()
+        composeRule.onNodeWithText("Listener").performClick()
+        targetSubmit().performClick()
+        composeRule.waitUntil { operation.value != null }
+
+        composeRule.activityRule.scenario.recreate()
+        composeRule.activityRule.scenario.onActivity { installHost(it, fromOnboarding = false) }
+        composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).assertIsNotEnabled()
+        composeRule.runOnIdle { operation.value = checkNotNull(operation.value).copy(succeeded = true) }
+        composeRule.waitUntil { !ImportBackupDialog.isActive }
+    }
+
     @Test fun `settings aborts a combined import when the second picker is cancelled`() {
         cancelSecondPicker(fromOnboarding = false)
     }
 
     @Test fun `onboarding aborts a combined import when the second picker is cancelled`() {
         cancelSecondPicker(fromOnboarding = true)
+    }
+
+    @Test fun `mixed database and settings tags require separate consent before import`() {
+        val database = Uri.parse("content://backup/tagged-database")
+        val settings = Uri.parse("content://backup/tagged-settings")
+        mockkObject(RescueFiles)
+        try {
+            every { RescueFiles.documentDisplayName(any(), database) } returns
+                "${BuildConfig.APP_NAME}_listener_2026-11-28_120000_AutoBackup.zip"
+            every { RescueFiles.documentDisplayName(any(), settings) } returns
+                "${BuildConfig.APP_NAME}_default_2026-11-28_120000_Settings_AutoBackup.csv"
+            openEntry(fromOnboarding = false)
+            option(BackupContent.Settings).performClick()
+            submit(fromOnboarding = false)
+            returnPickerResult("application/zip", database)
+            returnPickerResult("text/csv", settings)
+            waitForTarget()
+            assertListenerSelected()
+            targetSubmit().performClick()
+
+            composeRule.onNodeWithText(
+                context.getString(R.string.backup_restore_mixed_profile_tags, "listener", "default", "Listener"),
+            ).assertIsDisplayed()
+            verify(exactly = 0) { ImportChainRunner.start(any(), any(), any(), any(), any(), any(), any()) }
+            composeRule.onNode(
+                hasText(context.getString(R.string.common_action_import)) and
+                    hasAnyAncestor(hasTestTag("backup.restore.mixed-profile-tags")),
+            ).performClick()
+            composeRule.runOnIdle {
+                verify(exactly = 1) {
+                    ImportChainRunner.start(any(), "listener", database, settings, null, any(), null)
+                }
+            }
+        } finally {
+            unmockkObject(RescueFiles)
+        }
     }
 
     private fun importProfilesOnly(fromOnboarding: Boolean) {
@@ -148,6 +209,8 @@ class ImportBackupFlowTest {
     }
 
     private fun verifyProfilesOnlyImport(fromOnboarding: Boolean) {
+        val archive = Uri.parse("content://backup/profiles")
+        every { ImportChainRunner.start(any(), any(), null, null, archive, any(), null) } answers { callOriginal() }
         openEntry(fromOnboarding)
         option(BackupContent.Database).assertIsOn().performClick()
         if (fromOnboarding) {
@@ -158,7 +221,6 @@ class ImportBackupFlowTest {
         option(BackupContent.Themes).assertIsOff()
         option(BackupContent.Profiles).assertIsOff().performScrollTo().performClick()
         submit(fromOnboarding)
-        val archive = Uri.parse("content://backup/profiles")
         shadowOf(context.contentResolver).registerInputStream(
             archive,
             ByteArrayInputStream("restored\tRestored Profile".encodeToByteArray()),
@@ -178,7 +240,7 @@ class ImportBackupFlowTest {
         assertEquals(if (fromOnboarding) 1 else 0, onboardingCompletions)
         assertFalse(RestartAppDialog.isActive)
         composeRule.onNodeWithText(targetTitle).assertDoesNotExist()
-        verify(exactly = 0) { ImportChainRunner.start(any(), any(), any(), any(), any(), any(), any()) }
+        verify(exactly = 1) { ImportChainRunner.start(any(), any(), null, null, archive, any(), null) }
         assertNull(shadowOf(composeRule.activity).peekNextStartedActivityForResult())
     }
 
@@ -297,7 +359,7 @@ class ImportBackupFlowTest {
 
     private fun assertListenerSelected() {
         composeRule.onNode(
-            isSelected() and hasAnySibling(hasText("Listener")),
+            isSelected() and hasAnyDescendant(hasText("Listener")),
             useUnmergedTree = true,
         ).assertExists()
     }

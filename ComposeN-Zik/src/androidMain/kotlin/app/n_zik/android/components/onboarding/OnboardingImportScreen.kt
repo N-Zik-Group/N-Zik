@@ -96,13 +96,23 @@ fun OnboardingImportScreen(
                 extraContent = {
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    ImportBackupContentOptions(flow.selectedOptions, flow.selectOptions) { flow.themeBackup.Content() }
+                    ImportBackupContentOptions(flow.selectedOptions, flow.selectOptions, enabled = !flow.inProgress) {
+                        flow.themeBackup.Content(enabled = !flow.inProgress)
+                    }
 
+                    if (flow.inProgress) {
+                        Text(
+                            stringResource(R.string.backup_import_already_running),
+                            style = typography().s,
+                            color = colorPalette().text,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     ButtonRow(listOf(
                         DialogButton(
                             text = stringResource(R.string.common_action_cancel),
                             onClick = flow.clear,
+                            enabled = !flow.inProgress,
                             danger = true,
                         ),
                         DialogButton(
@@ -123,6 +133,7 @@ fun OnboardingImportScreen(
                 description = stringResource(R.string.onboarding_restore_skip_description),
                 action = {
                     OnboardingPrimaryButton(
+                        enabled = !flow.inProgress,
                         onClick = {
                             Timber.tag("Onboarding").i("Restore step skipped, onboarding continues")
                             onComplete()

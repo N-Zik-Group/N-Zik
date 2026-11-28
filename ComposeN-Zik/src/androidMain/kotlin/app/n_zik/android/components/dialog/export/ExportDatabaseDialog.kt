@@ -30,18 +30,20 @@ internal fun rememberDatabaseExport(
     prepare: () -> DatabaseBackup.Export,
     context: Context,
     onResult: (Result<Unit>) -> Unit,
-    onPickerFinished: () -> Unit = {},
+    onFinished: (Boolean) -> Unit = {},
 ): DatabaseExportAction {
     val scope = rememberCoroutineScope()
     val resultCallback by rememberUpdatedState(onResult)
-    val finishCallback by rememberUpdatedState(onPickerFinished)
+    val finishCallback by rememberUpdatedState(onFinished)
     var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
     var preparing by remember { mutableStateOf(false) }
+    var writing by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val path = pendingPath ?: return@rememberLauncherForActivityResult
         pendingPath = null
         val uri = result.data?.data?.takeIf { result.resultCode == android.app.Activity.RESULT_OK }
+        writing = true
         // The selected document and staged file belong to this write even if the UI leaves.
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             val written = runCatching {
@@ -56,15 +58,16 @@ internal fun rememberDatabaseExport(
                     Unit
                 }
             }
-            if (uri != null || written.isFailure) {
-                withContext(NzikDispatchers.UI) { resultCallback(written) }
+            withContext(NzikDispatchers.UI) {
+                writing = false
+                if (uri != null || written.isFailure) resultCallback(written)
+                finishCallback(uri != null && written.isSuccess)
             }
         }
-        finishCallback()
     }
 
-    return DatabaseExportAction(inProgress = preparing || pendingPath != null) {
-        if (!preparing && pendingPath == null) {
+    return DatabaseExportAction(inProgress = preparing || writing || pendingPath != null) {
+        if (!preparing && !writing && pendingPath == null) {
             preparing = true
             scope.launch {
                 var prepared: DatabaseBackup.Export? = null
@@ -85,11 +88,12 @@ internal fun rememberDatabaseExport(
                     launcher.launch(intent)
                     prepared = null
                 } catch (cancelled: CancellationException) {
+                    finishCallback(false)
                     throw cancelled
                 } catch (error: Exception) {
                     pendingPath = null
                     resultCallback(Result.failure(error))
-                    finishCallback()
+                    finishCallback(false)
                 } finally {
                     preparing = false
                     withContext(NonCancellable + NzikDispatchers.DATA) { prepared?.close() }

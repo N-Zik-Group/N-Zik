@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -31,11 +32,14 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.export.ExportBackupDialog
 import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.rescue.RescueFiles
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -95,7 +99,7 @@ class BackupDialogFooterTest {
             .assertCountEquals(1)
     }
 
-    @Test fun `export all reaches profile state when the settings picker is cancelled`() {
+    @Test fun `cancelling a document picker stops the remaining export chain`() {
         val stage = File(context.cacheDir, "database-backup-all-test.stage")
         check(stage.mkdir())
         val stagedFile = stage.resolve("backup.zip").apply { writeBytes(byteArrayOf(1)) }
@@ -117,18 +121,65 @@ class BackupDialogFooterTest {
             ).performClick()
 
             val shadow = Shadows.shadowOf(composeRule.activity)
-            for (mime in listOf("application/zip", "text/csv", "text/plain")) {
-                composeRule.waitUntil(10_000) { shadow.peekNextStartedActivityForResult() != null }
-                composeRule.runOnIdle {
-                    val intent = checkNotNull(shadow.nextStartedActivityForResult?.intent)
-                    assertEquals(mime, intent.type)
-                    shadow.receiveResult(intent, Activity.RESULT_CANCELED, null)
-                }
+            composeRule.waitUntil(10_000) { shadow.peekNextStartedActivityForResult() != null }
+            composeRule.runOnIdle {
+                val intent = checkNotNull(shadow.nextStartedActivityForResult?.intent)
+                assertEquals("application/zip", intent.type)
+                shadow.receiveResult(intent, Activity.RESULT_CANCELED, null)
             }
             composeRule.waitUntil(10_000) { !stage.exists() }
+            composeRule.waitForIdle()
+            assertTrue(shadow.peekNextStartedActivityForResult() == null)
         } finally {
             unmockkObject(DatabaseBackup)
             stage.deleteRecursively()
+        }
+    }
+
+    @Test fun `settings write holds the recreated export dialog and continues to profiles`() {
+        val writing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        mockkObject(RescueFiles)
+        try {
+            every { RescueFiles.exportSettings(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+                writing.countDown()
+                check(release.await(10, TimeUnit.SECONDS))
+                Result.success(RescueFiles.SettingsOutcome(encryptedSkipped = false))
+            }
+            composeRule.activityRule.scenario.onActivity(::installRecreationHost)
+            composeRule.onNodeWithText(context.getString(BackupContent.Database.labelRes)).performClick()
+            composeRule.onNodeWithText(context.getString(R.string.settings_title)).performClick()
+            composeRule.onNodeWithText(context.getString(BackupContent.Profiles.labelRes))
+                .performScrollTo().performClick()
+            composeRule.onNodeWithText(context.getString(R.string.common_action_export)).performClick()
+
+            val original = Shadows.shadowOf(composeRule.activity)
+            composeRule.waitUntil(10_000) { original.peekNextStartedActivityForResult() != null }
+            val launch = checkNotNull(original.nextStartedActivityForResult)
+            assertEquals("text/csv", launch.intent.type)
+            composeRule.activityRule.scenario.recreate()
+            composeRule.activityRule.scenario.onActivity(::installRecreationHost)
+            composeRule.activityRule.scenario.onActivity { recreated ->
+                assertTrue(recreated.activityResultRegistry.dispatchResult(
+                    launch.requestCode, Activity.RESULT_OK, Intent().setData(Uri.parse("content://backup/settings")),
+                ))
+            }
+            composeRule.waitUntil(10_000) { writing.count == 0L }
+            composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).assertIsNotEnabled()
+            composeRule.onNodeWithText(context.getString(R.string.common_action_export)).assertIsNotEnabled()
+
+            release.countDown()
+            val recreated = Shadows.shadowOf(composeRule.activity)
+            composeRule.waitUntil(10_000) { recreated.peekNextStartedActivityForResult() != null }
+            composeRule.runOnIdle {
+                val intent = checkNotNull(recreated.nextStartedActivityForResult?.intent)
+                assertEquals("text/plain", intent.type)
+                recreated.receiveResult(intent, Activity.RESULT_CANCELED, null)
+            }
+            composeRule.waitForIdle()
+        } finally {
+            release.countDown()
+            unmockkObject(RescueFiles)
         }
     }
 

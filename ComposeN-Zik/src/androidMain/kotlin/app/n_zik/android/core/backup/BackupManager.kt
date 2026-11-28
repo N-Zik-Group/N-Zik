@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -21,6 +22,8 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -73,6 +76,15 @@ object BackupManager {
     const val UNIT_MONTHS = 5
 
     private const val WORK_NAME = "AutoBackupWorker"
+    private const val CHANGE_WORK_NAME = "AutoBackupOnDatabaseChange"
+    private const val DATABASE_CHANGE = "backup_database_change"
+    private val backupMutex = Mutex()
+
+    internal fun isDatabaseChangeBackup(input: Data): Boolean = input.getBoolean(DATABASE_CHANGE, false)
+
+    private fun cancelDatabaseChangeBackup(workManager: WorkManager, owner: ProfileStorageIdentity) {
+        workManager.cancelUniqueWork(ProfileWorkOwner.name(CHANGE_WORK_NAME, owner))
+    }
 
     internal fun calendarPreferenceRange(key: String): IntRange? = when (key) {
         PREF_SCHEDULE_HOUR -> 0..23
@@ -103,6 +115,7 @@ object BackupManager {
         val prefs = profileDataPrefs(context, owner.id)
         if (interval == INTERVAL_NONE || !isEnabled(prefs) || prefs.getString(PREF_URI, "").isNullOrBlank()) {
             workManager.cancelUniqueWork(workName)
+            cancelDatabaseChangeBackup(workManager, owner)
             return
         }
 
@@ -181,19 +194,20 @@ object BackupManager {
         val interval = prefs.getInt(PREF_INTERVAL, INTERVAL_NONE)
         if (interval == INTERVAL_NONE) return
 
-        val enabled = isEnabled(prefs) && prefs.getBoolean(PREF_DB_CHANGE, false)
+        if (!isEnabled(prefs) || !prefs.getBoolean(PREF_DB_CHANGE, false) ||
+            prefs.getString(PREF_URI, "").isNullOrBlank()
+        ) return
 
-        if (!enabled) return
-
+        val input = Data.Builder().putAll(ProfileWorkOwner.input(owner)).putBoolean(DATABASE_CHANGE, true).build()
         val request = OneTimeWorkRequestBuilder<AutoBackupWorker>()
-            .setInputData(ProfileWorkOwner.input(owner))
-            .setInitialDelay(1, TimeUnit.MINUTES) // Debounce 1 minute
+            .setInputData(input)
+            .setInitialDelay(1, TimeUnit.MINUTES)
             .build()
 
-
+        // Coalesce bursts without pushing the deadline back or replacing a running backup.
         WorkManager.getInstance(context).enqueueUniqueWork(
-            ProfileWorkOwner.name(WORK_NAME, owner),
-            ExistingWorkPolicy.REPLACE,
+            ProfileWorkOwner.name(CHANGE_WORK_NAME, owner),
+            ExistingWorkPolicy.KEEP,
             request
         )
     }
@@ -218,7 +232,10 @@ object BackupManager {
     suspend fun executeBackup(context: Context, uriString: String): Boolean =
         ProfileWorkOwner.capture(context)?.let { executeBackup(context, uriString, it) } ?: false
 
-    internal suspend fun executeBackup(context: Context, uriString: String, owner: ProfileStorageIdentity): Boolean {
+    internal suspend fun executeBackup(context: Context, uriString: String, owner: ProfileStorageIdentity): Boolean =
+        backupMutex.withLock { executeOwnedBackup(context, uriString, owner) }
+
+    private suspend fun executeOwnedBackup(context: Context, uriString: String, owner: ProfileStorageIdentity): Boolean {
         if (!ProfileWorkOwner.exists(context, owner)) return false
         Timber.tag("AutoBackup").i("Starting executeBackup to URI: $uriString")
         if (uriString.isEmpty()) return false
@@ -258,17 +275,13 @@ object BackupManager {
                         val fileName = autoBackupFileName(
                             BuildConfig.APP_NAME, profile, date, AutoBackupKind.DATABASE, export.format.extension
                         )
-                        val docUri = DocumentsContract.buildDocumentUriUsingTree(
-                            treeUri, DocumentsContract.getTreeDocumentId(treeUri)
-                        )
-                        val newDocUri = DocumentsContract.createDocument(
-                            context.contentResolver, docUri, export.format.mime, fileName
-                        )
+                        val newDocUri = writeBackupDocument(context, treeUri, export.format.mime, fileName) {
+                            export.writeTo(context, it)
+                        }
                         if (newDocUri == null) {
                             Timber.tag("AutoBackup").e("Failed to create document for database backup")
                             success = false
                         } else {
-                            export.writeTo(context, newDocUri)
                             outputs += OwnedAutoBackupRetention.Output(newDocUri, AutoBackupKind.DATABASE)
                             Timber.tag("AutoBackup").i("Database backup successful to $fileName")
                         }
@@ -280,14 +293,10 @@ object BackupManager {
                     check(ProfileWorkOwner.exists(context, owner))
                     Timber.tag("AutoBackup").d("Starting settings backup...")
                     val fileName = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.SETTINGS)
-                    val docUri = DocumentsContract.buildDocumentUriUsingTree(
-                        treeUri, DocumentsContract.getTreeDocumentId(treeUri)
-                    )
-                    val newDocUri = DocumentsContract.createDocument(
-                        context.contentResolver, docUri, "text/csv", fileName
-                    )
+                    val newDocUri = writeBackupDocument(context, treeUri, "text/csv", fileName) {
+                        exportSettings(context, it, owner, includeYtb, includeDiscord, includeLastfm, includeProxy, includeGitHub)
+                    }
                     if (newDocUri != null) {
-                        exportSettings(context, newDocUri, owner, includeYtb, includeDiscord, includeLastfm, includeProxy, includeGitHub)
                         outputs += OwnedAutoBackupRetention.Output(newDocUri, AutoBackupKind.SETTINGS)
                         Timber.tag("AutoBackup").i("Settings backup successful to $fileName")
                     } else {
@@ -311,20 +320,14 @@ object BackupManager {
                             }
                             check(ProfileWorkOwner.exists(context, owner))
                             ensureActive()
-                            val resolver = context.contentResolver
-                            val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
                             val name = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.THEMES)
-                            val document = checkNotNull(DocumentsContract.createDocument(resolver, parent, "application/zip", name))
-                            var written = false
-                            try {
-                                checkNotNull(resolver.openOutputStream(document)).use { output ->
+                            val document = writeBackupDocument(context, treeUri, "application/zip", name) { uri ->
+                                checkNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
                                     staged.inputStream().use { it.copyTo(output) }
                                 }
-                                outputs += OwnedAutoBackupRetention.Output(document, AutoBackupKind.THEMES)
-                                written = true
-                            } finally {
-                                if (!written) runCatching { DocumentsContract.deleteDocument(resolver, document) }
                             }
+                            if (document == null) success = false
+                            else outputs += OwnedAutoBackupRetention.Output(document, AutoBackupKind.THEMES)
                         } finally {
                             staged.delete()
                         }
@@ -348,28 +351,51 @@ object BackupManager {
                 }
 
                 ensureActive()
-                if (success && ProfileWorkOwner.exists(context, owner)) {
-                    runCatching {
-                        OwnedAutoBackupRetention.recordAndPrune(
-                            context, owner, treeUri, outputs, prefs.getInt(PREF_MAX_BACKUPS, 5),
-                        )
-                    }.onFailure { error ->
-                        Timber.tag("AutoBackup").w(error, "Verified backup retention could not finish")
-                    }
-                } else success = false
+                success = success && ProfileWorkOwner.exists(context, owner)
+                recordBackupOutputs(context, owner, treeUri, outputs, if (success) prefs.getInt(PREF_MAX_BACKUPS, 5) else -1)
                 Timber.tag("AutoBackup").i("executeBackup finished. Success: $success")
                 success
             } catch (cancelled: CancellationException) {
-                // Keep receipts for completed documents without pruning after cancellation.
-                runCatching {
-                    OwnedAutoBackupRetention.recordAndPrune(context, owner, treeUri, outputs, maximum = -1)
-                }.onFailure { error ->
-                    Timber.tag("AutoBackup").w(error, "Could not record completed backup documents")
-                }
+                recordBackupOutputs(context, owner, treeUri, outputs, maximum = -1)
                 throw cancelled
             } catch (e: Exception) {
+                recordBackupOutputs(context, owner, treeUri, outputs, maximum = -1)
                 Timber.tag("AutoBackup").e(e, "executeBackup failed with exception")
                 false
+            }
+        }
+    }
+
+    private fun recordBackupOutputs(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        treeUri: Uri,
+        outputs: List<OwnedAutoBackupRetention.Output>,
+        maximum: Int,
+    ) {
+        runCatching { OwnedAutoBackupRetention.recordAndPrune(context, owner, treeUri, outputs, maximum) }
+            .onFailure { Timber.tag("AutoBackup").w(it, "Verified backup retention could not finish") }
+    }
+
+    private suspend fun writeBackupDocument(
+        context: Context,
+        tree: Uri,
+        mimeType: String,
+        name: String,
+        write: suspend (Uri) -> Unit,
+    ): Uri? {
+        val resolver = context.contentResolver
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val uri = DocumentsContract.createDocument(resolver, parent, mimeType, name) ?: return null
+        var complete = false
+        try {
+            write(uri)
+            complete = true
+            return uri
+        } finally {
+            if (!complete) {
+                runCatching { check(DocumentsContract.deleteDocument(resolver, uri)) }
+                    .onFailure { Timber.tag("AutoBackup").w(it, "Could not remove an incomplete backup document") }
             }
         }
     }
@@ -421,15 +447,9 @@ object BackupManager {
     /** Writes the installed profile registry and faces as a single document. */
     private suspend fun backupProfileState(context: Context, treeUri: Uri, profile: String, date: String): Uri? {
         val fileName = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.PROFILE_STATE)
-        val docUri = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri, DocumentsContract.getTreeDocumentId(treeUri)
-        )
-        val newDocUri = DocumentsContract.createDocument(context.contentResolver, docUri, "text/plain", fileName)
-            ?: return null
-        val outStream = context.contentResolver.openOutputStream(newDocUri) ?: return null
-        outStream.use { out -> ProfileStateArchive.writeArchive(context, out) }
-        Timber.tag("AutoBackup").i("Profile state backup successful to $fileName")
-        return newDocUri
+        return writeBackupDocument(context, treeUri, "text/plain", fileName) { uri ->
+            checkNotNull(context.contentResolver.openOutputStream(uri)).use { ProfileStateArchive.writeArchive(context, it) }
+        }
     }
 
     suspend fun verifyBackupLocation(context: Context) {
@@ -467,13 +487,17 @@ object BackupManager {
                 prefs.edit().putString(PREF_URI, "").apply()
                 // Stop the backup from running and reset interval to avoid silent failures
                 prefs.edit().putInt(PREF_INTERVAL, INTERVAL_NONE).apply()
-                WorkManager.getInstance(context).cancelUniqueWork(workName)
+                val workManager = WorkManager.getInstance(context)
+                workManager.cancelUniqueWork(workName)
+                cancelDatabaseChangeBackup(workManager, owner)
             }
         } catch (e: Exception) {
             Timber.tag("AutoBackup").e(e, "Error verifying backup location")
             prefs.edit().putString(PREF_URI, "").apply()
             prefs.edit().putInt(PREF_INTERVAL, INTERVAL_NONE).apply()
-            WorkManager.getInstance(context).cancelUniqueWork(workName)
+            val workManager = WorkManager.getInstance(context)
+            workManager.cancelUniqueWork(workName)
+            cancelDatabaseChangeBackup(workManager, owner)
         }
     }
 }

@@ -2,10 +2,13 @@ package app.n_zik.android.components.dialog.export
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
@@ -29,18 +32,23 @@ class ExportProfileStateDialog private constructor(
 ) {
     companion object {
         @Composable
-        operator fun invoke(context: Context, onPickerFinished: () -> Unit = {}): ExportProfileStateDialog {
+        operator fun invoke(context: Context, onFinished: (Boolean) -> Unit = {}): ExportProfileStateDialog {
+            val finish by rememberUpdatedState(onFinished)
             return ExportProfileStateDialog(
                 context,
                 rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument("text/plain")
                 ) { uri ->
                     if (uri == null) {
-                        onPickerFinished()
+                        finish(false)
                         return@rememberLauncherForActivityResult
                     }
                     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        val result = RescueFiles.exportProfileState(context, uri)
+                        val app = context.applicationContext
+                        val result = RescueFiles.exportProfileState(app, uri)
+                        if (result.isFailure) {
+                            runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+                        }
                         withContext(NzikDispatchers.UI) {
                             if (result.isSuccess) {
                                 Timber.tag("ExportProfileStateDialog").d("Profile state exported")
@@ -51,23 +59,23 @@ class ExportProfileStateDialog private constructor(
                                 )
                                 Toaster.e(context.getString(R.string.backup_export_profile_state_failed))
                             }
+                            finish(result.isSuccess)
                         }
                     }
-                    onPickerFinished()
                 }
             )
         }
 
         /** Suggested name for the profile state export (profile-tagged, timestamped). */
-        private fun suggestedName(context: Context): String =
-            "${BuildConfig.APP_NAME}_${getActiveProfile(context)}_${fullDate()}_Profiles_Export.txt"
+        private fun suggestedName(profile: String): String =
+            "${BuildConfig.APP_NAME}_${profile}_${fullDate()}_Profiles_Export.txt"
 
         private fun fullDate(): String =
             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"))
     }
 
     /** Launches the single-step archive export. */
-    fun export() {
-        stateLauncher.launch(suggestedName(context))
+    fun export(profile: String = getActiveProfile(context)) {
+        stateLauncher.launch(suggestedName(profile))
     }
 }

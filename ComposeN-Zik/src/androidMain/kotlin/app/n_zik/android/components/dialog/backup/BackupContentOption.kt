@@ -95,6 +95,7 @@ internal fun BackupContentOption(
 internal fun ImportBackupContentOptions(
     selection: Int,
     onSelectionChange: (Int) -> Unit,
+    enabled: Boolean = true,
     themeContent: @Composable () -> Unit,
 ) {
     BackupContent.entries.forEach { option ->
@@ -103,6 +104,7 @@ internal fun ImportBackupContentOptions(
             label = option.labelRes,
             description = option.importDescriptionRes,
             selected = selected,
+            enabled = enabled,
             onToggle = { onSelectionChange(selection xor option.flag) },
         )
         if (option == BackupContent.Themes && selected) themeContent()
@@ -111,6 +113,7 @@ internal fun ImportBackupContentOptions(
         label = R.string.backup_import_all,
         description = R.string.backup_import_select_all_description,
         selected = selection == BackupContent.all,
+        enabled = enabled,
         onToggle = { onSelectionChange(if (selection == BackupContent.all) 0 else BackupContent.all) },
     )
 }

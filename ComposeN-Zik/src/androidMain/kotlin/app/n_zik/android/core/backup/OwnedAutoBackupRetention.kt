@@ -23,15 +23,22 @@ internal object OwnedAutoBackupRetention {
         if (outputs.isEmpty() || profileStorageIdentity(context, owner.id) != owner) return
         val treeId = DocumentsContract.getTreeDocumentId(tree)
         val finishedAt = System.currentTimeMillis()
-        val receipts = outputs.map { output ->
-            check(output.uri.authority == tree.authority && DocumentsContract.getTreeDocumentId(output.uri) == treeId)
-            val hash = checkNotNull(fingerprint(context, output.uri)) { "The completed backup is unreadable" }
-            Receipt(DocumentsContract.getDocumentId(output.uri), output.kind, hash, finishedAt)
-        }
         val treeKey = MessageDigest.getInstance("SHA-256").digest(tree.toString().encodeToByteArray()).hex()
         val folder = context.noBackupFilesDir.canonicalFile.resolve("owned-auto-backups/${owner.id}/${owner.generation}/$treeKey")
         check(folder.canonicalFile == folder && (folder.isDirectory || folder.mkdirs()))
-        receipts.forEach { receipt -> write(folder, receipt) }
+        var receiptFailure: Throwable? = null
+        val receipts = outputs.mapNotNull { output ->
+            runCatching {
+                check(output.uri.authority == tree.authority && DocumentsContract.getTreeDocumentId(output.uri) == treeId)
+                val hash = checkNotNull(fingerprint(context, output.uri)) { "The completed backup is unreadable" }
+                Receipt(DocumentsContract.getDocumentId(output.uri), output.kind, hash, finishedAt)
+                    .also { write(folder, it) }
+            }.onFailure { error ->
+                val first = receiptFailure
+                if (first == null) receiptFailure = error else if (first !== error) first.addSuppressed(error)
+            }.getOrNull()
+        }
+        receiptFailure?.let { throw it }
         if (maximum < 0) return
 
         val currentIds = receipts.map { it.id }.toSet()

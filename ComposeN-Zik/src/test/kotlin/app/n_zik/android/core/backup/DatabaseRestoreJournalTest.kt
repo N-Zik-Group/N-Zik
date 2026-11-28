@@ -26,6 +26,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class DatabaseRestoreJournalTest {
+    @Test
+    fun `journal budget includes both a maximum archive and its bounded restore metadata`() {
+        val maximum = DatabaseBackup.MAX_ENTRIES - 1 + DatabaseRestoreJournal.PLAYLIST_THUMBNAIL_MASK_LIMIT + 4 + 2
+        assertTrue(DatabaseRestoreJournal.isSupportedEntryCount(maximum))
+        assertFalse(DatabaseRestoreJournal.isSupportedEntryCount(maximum + 1))
+        assertFalse(DatabaseRestoreJournal.isSupportedEntryCount(0))
+    }
+
     @get:Rule val tmp = TemporaryFolder()
 
     @Test

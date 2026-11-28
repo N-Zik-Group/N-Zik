@@ -1,5 +1,7 @@
 package app.n_zik.android.core.backup
 
+import app.n_zik.android.core.profiles.profileStorageIdentity
+
 import android.content.Context
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
@@ -19,6 +21,7 @@ import app.n_zik.android.components.image.validateOwnedArtwork
 import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.LEGACY_PLAYLIST_THUMBNAIL_DIR
 import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
+import app.n_zik.android.core.profiles.playlistThumbnailDir
 import app.n_zik.android.core.profiles.playlistThumbnailName
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.rescue.RescueFiles
@@ -26,6 +29,7 @@ import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import java.io.Closeable
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.CRC32
@@ -49,7 +53,7 @@ internal object DatabaseBackup {
     private const val MAX_DATABASE = 2L * 1024 * 1024 * 1024
     private const val MAX_IMAGE = 64L * 1024 * 1024
     private const val MAX_TOTAL = 4L * 1024 * 1024 * 1024
-    private const val MAX_ENTRIES = 50_000
+    internal const val MAX_ENTRIES = 50_000
     private val coverTables = listOf("Song", "Album", "Artist")
     private val coverName = Regex("cover_[^/\\\\\\p{Cntrl}]+\\.(?:$OWNED_COVER_EXTENSION_PATTERN)")
     private val sidecars = listOf("-wal", "-shm", "-journal")
@@ -89,8 +93,13 @@ internal object DatabaseBackup {
     }
 
     @Synchronized
-    fun prepareRescueExport(context: Context, profile: String): Export =
-        DatabaseRestoreJournal.withRescueSnapshot(context) { prepareExport(context, profile) }
+    fun prepareRescueExport(context: Context, profile: String, expectedGeneration: String? = null): Export =
+        DatabaseRestoreJournal.withRescueSnapshot(context) {
+            check(expectedGeneration == null || profileStorageIdentity(context, profile)?.generation == expectedGeneration) {
+                "Export profile changed"
+            }
+            prepareExport(context, profile)
+        }
 
     /** Captures the database and only the covers associated with that snapshot. */
     @Synchronized
@@ -188,7 +197,7 @@ internal object DatabaseBackup {
         beforeReplace: () -> Unit = {},
         openInput: () -> InputStream,
     ) {
-        prepareRestore(context, profile, openInput).use { it.install(beforeReplace) }
+        prepareRestore(context, profile, openInput).use { it.install(beforeReplace = beforeReplace) }
     }
 
     internal fun prepareRestore(context: Context, uri: Uri, profile: String): Restore =
@@ -225,7 +234,8 @@ internal object DatabaseBackup {
             val database = checkNotNull(extracted[DATABASE_ENTRY]) { "Database entry is missing" }
             val images = extracted - DATABASE_ENTRY
             val targets = validateAndMapImages(context, database, images, profile)
-            return Restore(context, profile, generation, staging, database, targets)
+            val playlistIdentities = open(database, SQLiteDatabase.OPEN_READONLY).use(::playlistRestoreIdentities)
+            return Restore(context, profile, generation, staging, database, targets, playlistIdentities)
         } catch (error: Throwable) {
             runCatching { staging.close() }.onFailure(error::addSuppressed)
             throw error
@@ -239,13 +249,48 @@ internal object DatabaseBackup {
         private val staging: DatabaseRestoreJournal.ImportStage,
         private val database: File,
         private val targets: Map<File, File>,
+        private val playlistIdentities: Map<Long, PlaylistRestoreIdentity>,
     ) : Closeable {
-        fun install(beforeReplace: () -> Unit) {
+        fun install(onCommitted: () -> Unit = {}, beforeReplace: () -> Unit) {
             val dbFile = context.getDatabasePath(Database.fileNameForProfile(profile))
+            var detachedFiles = emptySet<File>()
             DatabaseRestoreJournal.install(
                 filesDir = context.filesDir,
                 database = dbFile,
                 files = targets + sidecars.associate { File(dbFile.path + it) to null } + (dbFile to database),
+                additionalFiles = {
+                    check(profileStorageGeneration(context, profile) == generation) { "The restore profile changed" }
+                    PlaylistRestoreState.finishPending(context, profile)
+                    val previous = if (dbFile.isFile) {
+                        runCatching {
+                            open(dbFile, SQLiteDatabase.OPEN_READONLY).use(::playlistRestoreIdentities)
+                        }.onFailure { Timber.tag("DatabaseBackup").w(it, "Could not verify previous playlist identities") }
+                            .getOrDefault(emptyMap())
+                    } else emptyMap()
+                    val legacy = context.filesDir.canonicalFile.resolve(LEGACY_PLAYLIST_THUMBNAIL_DIR)
+                    val owned = playlistThumbnailDir(context, profile)
+                    val thumbnailIds = (legacy.list().orEmpty().asList() + owned.list().orEmpty().asList())
+                        .filter(playlistThumbnailName::matches).mapNotNull { it.substringAfter('_').toLongOrNull() }.toSet()
+                    val displaced = displacedPlaylistIds(previous, playlistIdentities)
+                    val thumbnailsToDetach = displaced.intersect(thumbnailIds).mapNotNull { id ->
+                        val target = ownedPlaylistThumbnail(context, profile, "playlist_$id")
+                        target.takeUnless { it in targets || (it.isFile && it.length() == 0L) }
+                    }
+                    check(thumbnailsToDetach.size <= DatabaseRestoreJournal.PLAYLIST_THUMBNAIL_MASK_LIMIT) {
+                        "Too many previous playlist thumbnails to detach"
+                    }
+                    val masks = thumbnailsToDetach.associateWith { target ->
+                        staging.directory.resolve("empty-${target.name}").apply {
+                            FileOutputStream(this).use { it.fd.sync() }
+                        }
+                    }
+                    detachedFiles = masks.keys
+                    masks + PlaylistRestoreState.stage(context, profile, generation, displaced, staging.directory)
+                },
+                afterReplace = {
+                    onCommitted()
+                    PlaylistRestoreState.finishPending(context, profile)
+                },
                 beforeReplace = {
                     check(profileStorageGeneration(context, profile) == generation) { "The restore profile changed" }
                     val relocatedCovers = targets.keys.filter { it.name.startsWith("cover_") }
@@ -262,7 +307,7 @@ internal object DatabaseBackup {
                     beforeReplace()
                 },
             )
-            ArtworkRevisions.invalidateFiles(targets.keys)
+            ArtworkRevisions.invalidateFiles(targets.keys + detachedFiles)
         }
 
         override fun close() = staging.close()
@@ -459,6 +504,37 @@ internal object DatabaseBackup {
                 while (rows.moveToNext()) {
                     val name = "playlist_${rows.getString(0)}"
                     if (playlistThumbnailName.matches(name)) add(name)
+                }
+            }
+        }
+    }
+
+    private fun playlistRestoreIdentities(db: SQLiteDatabase): Map<Long, PlaylistRestoreIdentity> {
+        val fields = columns(db, "Playlist")
+        if ("id" !in fields || "name" !in fields) return emptyMap()
+        val browseId = if ("browseId" in fields) "browseId" else "NULL"
+        val mirrorFields = columns(db, "PlaylistSourceState")
+        val mirrors = if ("mirrorAccountKey" in mirrorFields && "mirrorPlaylistId" in mirrorFields) {
+            db.rawQuery("SELECT playlistId, mirrorAccountKey, mirrorPlaylistId FROM PlaylistSourceState", null).use { rows ->
+                buildMap {
+                    while (rows.moveToNext()) {
+                        if (!rows.isNull(1) && !rows.isNull(2)) put(rows.getLong(0), rows.getString(1) to rows.getString(2))
+                    }
+                }
+            }
+        } else emptyMap()
+        val tracks = mutableMapOf<Long, MutableList<String>>()
+        val mappingFields = columns(db, "SongPlaylistMap")
+        if (mappingFields.containsAll(listOf("playlistId", "songId", "position"))) {
+            db.rawQuery("SELECT playlistId, songId FROM SongPlaylistMap ORDER BY playlistId, position, songId", null).use { rows ->
+                while (rows.moveToNext()) tracks.getOrPut(rows.getLong(0)) { mutableListOf() }.add(rows.getString(1))
+            }
+        }
+        return db.rawQuery("SELECT id, name, $browseId FROM Playlist", null).use { rows ->
+            buildMap {
+                while (rows.moveToNext()) {
+                    val id = rows.getLong(0)
+                    put(id, PlaylistRestoreIdentity(rows.getString(1), rows.getString(2), tracks[id].orEmpty(), mirrors[id]))
                 }
             }
         }

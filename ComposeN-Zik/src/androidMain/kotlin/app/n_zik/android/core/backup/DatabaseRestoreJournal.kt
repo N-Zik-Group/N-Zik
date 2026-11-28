@@ -36,7 +36,11 @@ import timber.log.Timber
 internal object DatabaseRestoreJournal {
     private const val TAG = "DatabaseRestoreJournal"
     private const val VERSION = 1
-    private const val MAX_FILES = 50_004
+    internal const val PLAYLIST_THUMBNAIL_MASK_LIMIT = DatabaseBackup.MAX_ENTRIES
+    private const val DATABASE_AND_SIDECARS = 4
+    private const val PLAYLIST_RESTORE_STATE_FILES = 2
+    private const val MAX_FILES = DatabaseBackup.MAX_ENTRIES - 1 + PLAYLIST_THUMBNAIL_MASK_LIMIT +
+        DATABASE_AND_SIDECARS + PLAYLIST_RESTORE_STATE_FILES
     private const val IMPORT_PREFIX = "database-import-"
     private const val STAGE_SUFFIX = ".stage"
     private const val TRASH_SUFFIX = ".trash"
@@ -53,6 +57,7 @@ internal object DatabaseRestoreJournal {
         val databaseDir = checkNotNull(context.getDatabasePath("data.db").parentFile)
         withLock(filesDir) {
             Transaction(filesDir, databaseDir).recover()
+            PlaylistRestoreState.finishPending(context)
             ProfileStateArchive.recover(context)
             if (mainProcess && mainProcessLeases[filesDir]?.isValid != true) {
                 check(!ProfileResetSnapshot.hasPendingOperation(filesDir.resolve("rescue_backups/profiles"))) {
@@ -204,14 +209,18 @@ internal object DatabaseRestoreJournal {
         filesDir: File,
         database: File,
         files: Map<File, File?>,
+        additionalFiles: () -> Map<File, File> = { emptyMap() },
+        afterReplace: () -> Unit = {},
         beforeReplace: () -> Unit = {},
     ) {
         try {
             withLock(filesDir) {
                 val transaction = Transaction(filesDir, checkNotNull(database.parentFile))
                 transaction.recover()
+                val restoreFiles = files + additionalFiles()
                 beforeReplace()
-                transaction.install(database, files)
+                transaction.install(database, restoreFiles)
+                afterReplace()
             }
         } finally {
             cleanRetiredFiles(filesDir)
@@ -294,7 +303,7 @@ internal object DatabaseRestoreJournal {
                 val entries = DataInputStream(pending.inputStream().buffered()).use { input ->
                     check(input.readInt() == VERSION) { "Unsupported database restore journal" }
                     val count = input.readInt()
-                    check(count in 1..MAX_FILES) { "Invalid database restore journal size" }
+                    check(isSupportedEntryCount(count)) { "Invalid database restore journal size" }
                     List(count) {
                         val isDatabase = input.readBoolean()
                         val target = (if (isDatabase) databaseRoot else imageRoot).resolve(input.readUTF())
@@ -317,7 +326,7 @@ internal object DatabaseRestoreJournal {
         }
 
         fun install(database: File, files: Map<File, File?>) {
-            check(files.size in 1..MAX_FILES)
+            check(isSupportedEntryCount(files.size))
             val sources = files.entries.map { (target, source) ->
                 if (profileState) checkTarget(target)
                 target.canonicalFile to source
@@ -407,7 +416,8 @@ internal object DatabaseRestoreJournal {
                 ((parent.parentFile == imageRoot.resolve(PLAYLIST_THUMBNAIL_ROOT) &&
                     parent.name.isNotBlank() && isProfileIdSafe(parent.name)) ||
                     (recovering && parent == imageRoot.resolve(LEGACY_PLAYLIST_THUMBNAIL_DIR)))
-            check(target == path && (parent == databaseRoot || isImage || isThumbnail)) { "Invalid database restore path" }
+            check(target == path && (parent == databaseRoot || isImage || isThumbnail ||
+                PlaylistRestoreState.isJournalTarget(imageRoot, target))) { "Invalid database restore path" }
         }
 
         private fun previous(index: Int): File = journal.resolve("previous-$index")
@@ -419,6 +429,8 @@ internal object DatabaseRestoreJournal {
                 .onFailure { Timber.tag(TAG).w(it, "Could not retire database restore journal") }
         }
     }
+
+    internal fun isSupportedEntryCount(count: Int): Boolean = count in 1..MAX_FILES
 
     private fun replace(source: File, target: File) {
         if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

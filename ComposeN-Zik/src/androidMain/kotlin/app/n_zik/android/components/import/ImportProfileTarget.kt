@@ -28,8 +28,9 @@ import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -110,7 +111,10 @@ fun buildProfileTargetOptions(
  * after a database replacement or settings publication.
  */
 object ImportChainRunner {
-    private val importLock = Mutex()
+    internal data class Operation(val id: String, val succeeded: Boolean? = null)
+
+    private val mutableOperation = MutableStateFlow<Operation?>(null)
+    internal val operation = mutableOperation.asStateFlow()
 
     internal fun start(
         context: Context,
@@ -118,18 +122,21 @@ object ImportChainRunner {
         databaseUri: Uri?,
         settingsUri: Uri?,
         stateUri: Uri?,
-        onCompleted: () -> Unit,
+        operationId: String,
         themes: ThemeCollectionImport? = null,
     ) {
+        val running = Operation(operationId)
+        val previous = mutableOperation.value
+        if ((previous != null && previous.succeeded == null) || !mutableOperation.compareAndSet(previous, running)) {
+            Toaster.i(R.string.backup_import_already_running)
+            return
+        }
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            if (!importLock.tryLock()) {
-                withContext(NzikDispatchers.UI) { Toaster.i(R.string.backup_import_already_running) }
-                return@launch
-            }
+            var succeeded = false
             try {
-                runChain(context, target, databaseUri, settingsUri, stateUri, onCompleted, themes)
+                runChain(context.applicationContext, target, databaseUri, settingsUri, stateUri, { succeeded = true }, themes)
             } finally {
-                importLock.unlock()
+                mutableOperation.compareAndSet(running, running.copy(succeeded = succeeded))
             }
         }
     }
@@ -247,7 +254,10 @@ object ImportChainRunner {
                     }
                     state?.let {
                         part = profilesLabel
-                        ProfileStateArchive.apply(context, it, onInstalled = { applied += profilesLabel })
+                        val restored = ProfileStateArchive.apply(context, it, onInstalled = { applied += profilesLabel })
+                        if (!hasProfileContent) withContext(NzikDispatchers.UI) {
+                            notifyProfileStateImportComplete(context, restored)
+                        }
                     }
                 }
             }

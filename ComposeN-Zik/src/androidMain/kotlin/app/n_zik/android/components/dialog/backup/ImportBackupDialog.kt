@@ -3,6 +3,7 @@ package app.n_zik.android.components.dialog.backup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.typography
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -34,7 +36,7 @@ object ImportBackupDialog : ContentFramedDialog {
             onComplete = ::hideDialog,
         ) { flow ->
             DialogFrame(
-                onDismiss = ::hideDialog,
+                onDismiss = { if (!flow.inProgress) hideDialog() },
                 title = dialogTitle,
                 bodyPadding = PaddingValues(0.dp),
                 footer = {
@@ -43,6 +45,7 @@ object ImportBackupDialog : ContentFramedDialog {
                             DialogButton(
                                 text = stringResource(R.string.common_action_cancel),
                                 onClick = ::hideDialog,
+                                enabled = !flow.inProgress,
                                 danger = true,
                             ),
                             DialogButton(
@@ -63,7 +66,16 @@ object ImportBackupDialog : ContentFramedDialog {
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()).padding(24.dp)
                 ) {
-                    ImportBackupContentOptions(flow.selectedOptions, flow.selectOptions) { flow.themeBackup.Content() }
+                    if (flow.inProgress) {
+                        BasicText(
+                            text = stringResource(R.string.backup_import_already_running),
+                            modifier = Modifier.padding(bottom = 12.dp),
+                            style = typography().s.copy(color = colorPalette().text),
+                        )
+                    }
+                    ImportBackupContentOptions(flow.selectedOptions, flow.selectOptions, enabled = !flow.inProgress) {
+                        flow.themeBackup.Content(enabled = !flow.inProgress)
+                    }
                 }
 
                 flow.dialogs()

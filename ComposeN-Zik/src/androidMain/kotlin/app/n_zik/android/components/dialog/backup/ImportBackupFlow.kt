@@ -8,11 +8,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
@@ -30,6 +33,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.profileDisplayName
 import app.n_zik.android.utils.resolveProfileDisplayName
+import java.util.UUID
 import kotlinx.coroutines.withContext
 
 @Stable
@@ -37,12 +41,13 @@ internal class ImportBackupControls(
     val selectedOptions: Int,
     val selectOptions: (Int) -> Unit,
     val themeBackup: ThemeCollectionBackupState,
+    val inProgress: Boolean,
     val submit: () -> Unit,
     val clear: () -> Unit,
     val dialogs: @Composable () -> Unit,
 ) {
     val includeThemes get() = BackupContent.Themes.isSelected(selectedOptions)
-    val canSubmit get() = selectedOptions != 0 && (!includeThemes || themeBackup.canSubmit)
+    val canSubmit get() = !inProgress && selectedOptions != 0 && (!includeThemes || themeBackup.canSubmit)
 }
 
 @Composable
@@ -61,9 +66,7 @@ internal fun ImportBackupFlow(
 
     // Retain the pending consent and picked files across recreation.
     var crossProfilePending by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
-
-    // This picker runs on confirmation, so a recreated screen requires a fresh pick.
-    var stateCrossProfilePending by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    var mixedProfilesPending by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
 
     // Deferred per-profile chain: the picked files wait for the target-profile
     // choice before anything is written (ImportChainRunner).
@@ -72,6 +75,24 @@ internal fun ImportBackupFlow(
     var pendingDb by rememberSaveable { mutableStateOf<Uri?>(null) }
     var pendingSettings by rememberSaveable { mutableStateOf<Uri?>(null) }
     var pendingState by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var operationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var profilesOnlyOperation by rememberSaveable { mutableStateOf(false) }
+    val operation by ImportChainRunner.operation.collectAsStateWithLifecycle()
+    val complete by rememberUpdatedState(onComplete)
+    val completeProfiles by rememberUpdatedState(onProfilesImported)
+    LaunchedEffect(operationId, operation) {
+        val id = operationId ?: return@LaunchedEffect
+        val result = ImportChainRunner.operation.value
+        if (result == null || result.id != id) {
+            operationId = null
+        } else {
+            val succeeded = result.succeeded ?: return@LaunchedEffect
+            operationId = null
+            if (succeeded) {
+                if (profilesOnlyOperation) completeProfiles() else complete()
+            }
+        }
+    }
 
     // The profile tag carried by a picked file name (null when untagged / unreadable).
     fun profileTagOf(uri: Uri): String? =
@@ -84,48 +105,59 @@ internal fun ImportBackupFlow(
         pendingSettings = null
         pendingState = null
         pendingThemeRestore = null
+        crossProfilePending = null
+        mixedProfilesPending = null
         choosingTarget = false
         targetSelection = null
     }
 
     fun startImportChain(target: String) {
+        if (operationId != null) return
         val themes = pendingThemeRestore
         val db = pendingDb
         val settings = pendingSettings
         val state = pendingState
         abortChain()
+        val id = UUID.randomUUID().toString()
+        profilesOnlyOperation = state != null && db == null && settings == null && themes == null
+        operationId = id
         ImportChainRunner.start(
             context = context,
             target = target,
             databaseUri = db,
             settingsUri = settings,
             stateUri = state,
-            onCompleted = onComplete,
+            operationId = id,
             themes = themes,
         )
     }
 
-    fun showTargetDialog(preselect: String?, imported: List<Pair<String, String>>) {
+    fun confirmProfileStateOrImport(stateTag: String?, target: String) {
+        if (stateTag != null && stateTag != target) crossProfilePending = stateTag to target
+        else startImportChain(target)
+    }
+
+    fun showTargetDialog(
+        databaseTag: String?,
+        settingsTag: String?,
+        stateTag: String?,
+        imported: List<Pair<String, String>>,
+    ) {
         ImportTargetProfileDialog.show(
             options = buildProfileTargetOptions(
                 context,
                 imported,
                 context.getString(R.string.profile_base_name)
             ),
-            preselectedId = targetSelection ?: preselect,
+            preselectedId = targetSelection ?: databaseTag ?: settingsTag,
             onSelectionChanged = { targetSelection = it },
             onTarget = { target ->
                 choosingTarget = false
                 targetSelection = null
-                // The all chain's state file must carry a tag matching the chosen
-                // target, since the profile state is shared and requires consent for a mismatch.
-
-                // it in is deliberate).
-                val stateTag = pendingState?.let { profileTagOf(it) }
-                if (stateTag != null && stateTag != target) {
-                    crossProfilePending = stateTag to target
+                if (databaseTag != null && settingsTag != null && databaseTag != settingsTag) {
+                    mixedProfilesPending = arrayListOf(databaseTag, settingsTag, target, stateTag.orEmpty())
                 } else {
-                    startImportChain(target)
+                    confirmProfileStateOrImport(stateTag, target)
                 }
             },
             onDismiss = { abortChain() }
@@ -139,27 +171,32 @@ internal fun ImportBackupFlow(
     LaunchedEffect(choosingTarget) {
         if (!choosingTarget) return@LaunchedEffect
         val stateUri = pendingState
-        val taggedUri = pendingDb ?: pendingSettings
-        val (preselect, imported) = withContext(NzikDispatchers.DATA) {
-            taggedUri?.let(::profileTagOf) to
+        val databaseUri = pendingDb
+        val settingsUri = pendingSettings
+        val (tags, imported) = withContext(NzikDispatchers.DATA) {
+            Triple(databaseUri?.let(::profileTagOf), settingsUri?.let(::profileTagOf), stateUri?.let(::profileTagOf)) to
                 stateUri?.let { RescueFiles.readProfileStateEntries(context, it) }.orEmpty()
         }
+        val (databaseTag, settingsTag, stateTag) = tags
+        val preselect = databaseTag ?: settingsTag
         val withTag = if (preselect != null && imported.none { it.first == preselect }) {
             listOf(preselect to preselect) + imported
         } else {
             imported
         }
-        showTargetDialog(preselect, withTag)
+        showTargetDialog(databaseTag, settingsTag, stateTag, withTag)
     }
 
     // Profiles-only import restores the shared list and faces without a target-profile
     // question (the state is shared by every profile) and no restart on its own.
     val importProfileState = ImportProfileState(
         context,
-        onImportComplete = onProfilesImported
-    ) { tag, proceed ->
-        stateCrossProfilePending = Triple(tag, getActiveProfile(context), proceed)
-    }
+        onCancelled = ::abortChain,
+        onFilePicked = { uri ->
+            pendingState = uri
+            confirmProfileStateOrImport(profileTagOf(uri), getActiveProfile(context))
+        },
+    ) { _, _ -> }
 
     // A combined import captures the profile state file for the selected target.
     // ImportChainRunner writes it after confirmation.
@@ -201,7 +238,7 @@ internal fun ImportBackupFlow(
                 if (pendingThemeRestore != null) importProfileStateDeferred.onShortClick()
                 else importProfileState.onShortClick()
             }
-            else -> onComplete()
+            else -> complete()
         }
     }
 
@@ -217,23 +254,50 @@ internal fun ImportBackupFlow(
             }
         } else null,
     )
+    val inProgress = operationId != null || operation?.let { it.succeeded == null } == true || themeBackup.inProgress
 
     content(
         ImportBackupControls(
             selectedOptions = selectedOptions,
-            selectOptions = { selectedOptions = it },
+            selectOptions = { if (!inProgress) selectedOptions = it },
             themeBackup = themeBackup,
+            inProgress = inProgress,
             submit = {
-                abortChain()
-                regularOptions = selectedOptions and BackupContent.Themes.flag.inv()
-                if (includeThemes) themeBackup.submit() else startRegularImport()
+                if (!inProgress && operationId == null) {
+                    abortChain()
+                    regularOptions = selectedOptions and BackupContent.Themes.flag.inv()
+                    if (includeThemes) themeBackup.submit() else startRegularImport()
+                }
             },
             clear = {
-                abortChain()
-                selectedOptions = 0
+                if (!inProgress) {
+                    abortChain()
+                    selectedOptions = 0
+                }
             },
         ) {
             ImportTargetProfileDialog.Render()
+            DialogPresence(target = mixedProfilesPending) { tags ->
+                val (databaseTag, settingsTag, target, stateTag) = tags
+                ConfirmationDialog(
+                    title = stringResource(R.string.backup_action_import),
+                    modifier = Modifier.testTag("backup.restore.mixed-profile-tags"),
+                    text = stringResource(
+                        R.string.backup_restore_mixed_profile_tags,
+                        databaseTag, settingsTag,
+                        resolveProfileDisplayName(
+                            target, context.profileDisplayName(target), stringResource(R.string.profile_base_name),
+                        ),
+                    ),
+                    confirmText = stringResource(R.string.common_action_import),
+                    onDismiss = ::abortChain,
+                    onConfirm = {
+                        mixedProfilesPending = null
+                        confirmProfileStateOrImport(stateTag.takeUnless(String::isBlank), target)
+                    },
+                    dismissOnConfirm = false,
+                )
+            }
             DialogPresence(target = crossProfilePending) { (tag, targetId) ->
                 ConfirmCrossProfileImport(
                     tag = tag,
@@ -245,17 +309,6 @@ internal fun ImportBackupFlow(
                     onConfirm = {
                         crossProfilePending = null
                         startImportChain(targetId)
-                    },
-                )
-            }
-            DialogPresence(target = stateCrossProfilePending) { (tag, targetId, proceed) ->
-                ConfirmCrossProfileImport(
-                    tag = tag,
-                    targetId = targetId,
-                    onDismiss = { stateCrossProfilePending = null },
-                    onConfirm = {
-                        stateCrossProfilePending = null
-                        proceed()
                     },
                 )
             }
