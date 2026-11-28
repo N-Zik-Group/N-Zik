@@ -2297,3 +2297,42 @@ Interface:
 - fix(ui): match notification cards to settings surfaces
   - Share the SettingsSectionCard surface for live and loading entries.
   - Attenuate the header for read notifications and retain the standard card fill and action contrast.
+
+Storage:
+- fix(storage): verify profile caches and resume playback after cleanup
+  - Match cleanup and measurement ownership in DataStorageCleanup and validate live Media3 spans before deletion.
+  - Use SettingsRestartAction to restore the queue, current item, position, and play state after releasing an active cache.
+  - Scope image, network, diagnostics, and waveform cleanup to the confirmed targets, and refresh the reported totals.
+
+Backups:
+- fix(backup): validate scoped imports and exports
+  - Bind the selected files and export operations to the intended profile and generation.
+  - Preserve playlist restore state and route scheduled backups through the correct owner.
+
+Playlists:
+- fix(playlists): protect membership and scoped playlist actions
+  - Reconcile complete source snapshots against captured playlist identities and scoped YouTube work.
+  - Resolve stale occurrences after source changes and expose only supported actions in the playlist dialog.
+  - Keep the library's empty playlist creation separate from adding the displayed tracks.
+
+Android Auto:
+- fix(auto): align offline browsing with the device library
+  - Use device-library scopes when building Android Auto track and playlist results.
+  - Preserve available local tracks when a remote result cannot be loaded.
+
+Settings and Theme Store:
+- fix(settings): confirm scoped resets and highlight exact search targets
+  - Use confirmation for category resets and bring the exact cleanup option into view without selecting it.
+- fix(theme-store): enforce catalog compatibility and publication state
+  - Validate revision and format requirements before applying portable appearance data.
+  - Keep partial themes scoped to declared options and preserve the existing appearance during creator authorization failures.
+
+Interface:
+- fix(menus): keep navigation and dialog interactions scoped
+  - Revalidate selected targets and retain asynchronous dialog state and shared menu interactions.
+- fix(toolbar): animate action states and report verified outcomes
+  - Crossfade ToolbarGlyph state changes while keeping callbacks attached to the same action.
+  - Add informational long presses and guard playback, queue deletion, and download feedback with the live action state.
+- fix(player): align mini player controls in both dock positions
+  - Give Normal and Glass the same control dimensions and spacing in the expanded and folded dock.
+  - Let Glass buttons pass horizontal drags to an overflowing action row and fade glyph and opacity changes.
