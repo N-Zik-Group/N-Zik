@@ -2179,3 +2179,8 @@ Settings:
   - Suppress Media3 foreground notification updates during that stop to prevent a stale foreground-service start from crashing the app.
   - Restore the queue, current track, position and playback state even when the persistent queue is disabled. Preserve shuffle order and apply parental controls to the restored queue.
   - Keep the player sheet in its prior position during the service handoff.
+
+Settings:
+- fix(profiles): serialize profile registry changes
+  - Serialize profile registry changes and recover pending archive publication before editing names.
+  - Keep profile switching and confirmation tied to the selected storage identity, and report failed changes.

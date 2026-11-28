@@ -50,8 +50,7 @@ internal object DatabaseRestoreJournal {
         val databaseDir = checkNotNull(context.getDatabasePath("data.db").parentFile)
         withLock(filesDir) {
             Transaction(filesDir, databaseDir).recover()
-            Transaction(filesDir, filesDir, profileState = true).recover()
-            ProfileStateArchive.resumePendingNames(context)
+            ProfileStateArchive.recover(context)
             if (mainProcess && mainProcessLeases[filesDir]?.isValid != true) {
                 check(!ProfileResetSnapshot.hasPendingOperation(filesDir.resolve("rescue_backups/profiles"))) {
                     "Finish the pending profile operation in Rescue before opening the library"

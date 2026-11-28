@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.image.ProfilePhotoWriteQueue
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancelAndJoin
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.image.keepsOriginalArtwork
@@ -56,18 +57,17 @@ import app.n_zik.android.utils.center
 import app.n_zik.android.utils.faceAvatarSource
 import app.n_zik.android.utils.faceNameSource
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isProfileNameValid
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.resolveProfileDisplayName
 import app.n_zik.android.utils.saveFaceAvatarSource
 import app.n_zik.android.utils.saveFaceNameSource
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.saveProfileDisplayName
 import app.n_zik.android.core.notifications.renameProfileChannels
-import app.n_zik.android.utils.writeProfileEntries
-import app.n_zik.android.utils.takenProfileNames
+import app.n_zik.android.core.profiles.ProfileNameChange
+import app.n_zik.android.core.profiles.ProfileRegistry
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
@@ -90,19 +90,14 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.ui.screens.profiles.loadProfileFace
 import app.n_zik.android.core.utils.Toaster
 
-/**
- * The face card at the top of the Accounts tab: the active profile's face preview,
- * the name / avatar source selectors (an account source is locked while not logged
- * in), the profile name (renamed with the same rules as the Profiles page) and the
- * profile photo (gallery pick via PhotoPicker). [onOpenProfiles] optionally adds the
- * "Open" row (deep link to the Profiles screen) under the face preview.
- *
- * Account state and face load once per profile / source change on the DATA dispatcher
- * (secure prefs are keystore-backed — never built in composition); the contract is
- * "reflected after the next login / profile switch". Face sources live in the active
- * profile's plain prefs (`preferences`), so a profile switch shows its own face on
- * the next composition.
- */
+private data class ProfileFaceCardData(
+    val account: AccountLoginState,
+    val profileName: String,
+    val face: ProfileFace?,
+    val owner: ProfileStorageIdentity?,
+)
+
+/** The active profile's face preview and identity settings at the top of Accounts. */
 @Composable
 fun ProfileFaceCard(
     modifier: Modifier = Modifier,
@@ -128,31 +123,25 @@ fun ProfileFaceCard(
             var faceVersion by remember { mutableStateOf(0) }
             var photoVersion by remember { mutableStateOf(0) }
 
-            // The account login state, the display name and the resolved face come from
-            // a one-shot load on the DATA dispatcher — the secure prefs are
-//
-            // keystore-backed and must never be built or read in composition. Until the
-//
-            // load settles, the account sources stay locked and the face renders the
-            // deterministic initials (the face always renders something).
             var account by remember { mutableStateOf<AccountLoginState?>(null) }
             var profileName by remember { mutableStateOf(defaultName) }
             var face by remember { mutableStateOf<ProfileFace?>(null) }
-            // The face update trigger covers an external face change (a profile state
-            // import) while this card stays composed — the card's own edits already
-//
-            // bump faceVersion / photoVersion / the sources.
+            var owner by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
             LaunchedEffect(activeId, nameSource, avatarSource, faceVersion, photoVersion, profileFaceUpdateTrigger) {
                 val loaded = withContext(NzikDispatchers.DATA) {
-                    Triple(
-                        loadAccountLoginState(app, activeId),
-                        resolveProfileDisplayName(activeId, app.profileDisplayName(activeId), defaultName),
-                        runCatching { loadProfileFace(app, activeId, defaultName) }.getOrNull(),
+                    ProfileFaceCardData(
+                        account = loadAccountLoginState(app, activeId),
+                        profileName = resolveProfileDisplayName(activeId, app.profileDisplayName(activeId), defaultName),
+                        face = runCatching { loadProfileFace(app, activeId, defaultName) }.getOrNull(),
+                        owner = runCatching { profileStorageIdentity(app, activeId) }
+                            .onFailure { Timber.tag("ProfileFace").w(it, "Could not load the profile identity") }
+                            .getOrNull(),
                     )
                 }
-                account = loaded.first
-                profileName = loaded.second
-                face = loaded.third
+                account = loaded.account
+                profileName = loaded.profileName
+                face = loaded.face
+                owner = loaded.owner
             }
             val lockedSources = remember(account) {
                 val acc = account
@@ -167,7 +156,8 @@ fun ProfileFaceCard(
 
             var showNameSourceDialog by remember { mutableStateOf(false) }
             var showAvatarSourceDialog by remember { mutableStateOf(false) }
-            var showRenameDialog by remember { mutableStateOf(false) }
+            var renameTarget by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
+            var renameInProgress by remember { mutableStateOf(false) }
             var showErrorPopup by remember { mutableStateOf(false) }
 
             val scope = rememberCoroutineScope()
@@ -264,7 +254,8 @@ fun ProfileFaceCard(
                 text = stringResource(R.string.profile_local_name_description),
                 selectedValueText = profileName,
                 icon = R.drawable.pencil,
-                onClick = { showRenameDialog = true }
+                isEnabled = owner != null && !renameInProgress,
+                onClick = { renameTarget = owner },
             )
 
             SearchableSettingsSectionHeading(R.string.settings_group_avatar, "embedded.profile.section.avatar")
@@ -304,8 +295,6 @@ fun ProfileFaceCard(
                                 val previousPhotoJob = photoJob
                                 previousPhotoJob?.cancel()
                                 photoRequest++
-                                // File IO off the main thread — the photo file is
-                                // removed alone (never the whole profile files dir).
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     photoWrites.remove {
                                         previousPhotoJob?.cancelAndJoin()
@@ -380,41 +369,38 @@ fun ProfileFaceCard(
                 )
             }
 
-            DialogPresence(visible = showRenameDialog) {
+            DialogPresence(target = renameTarget) { target ->
                 SettingsInputDialog(
                     title = stringResource(R.string.profile_rename),
                     initialValue = profileName,
                     placeholder = stringResource(R.string.profile_name_input_hint),
-                    onDismiss = { showRenameDialog = false },
-                    onSetValue = { name ->
-                        // Same rules as the Profiles page: unique among every profile's
-                        // display names (its own is excluded with the same trimmed,
-//
-                        // case-insensitive normalization) + the reserved "default"
-                        // + file-name safety.
-                        val trimmedName = name.trim()
-                        // Confirming the name as-is stores nothing: the dialog opens on
-                        // the resolved display name, and storing it (the base default
-//
-                        // name for the base profile) would make the state archive claim
-                        // a state out of nothing.
-                        if (trimmedName != profileName) {
-                            val taken = app.takenProfileNames(app.readProfileIds(), defaultName)
-                                .filterNot { it.trim().equals(profileName.trim(), ignoreCase = true) }
-                            if (isProfileNameValid(name, taken)) {
-                                app.saveProfileDisplayName(activeId, name.trim())
-                                // The names file is the backup format: mirror the new display
-                                // name into it (same contract as the Profiles page rename),
-//
-                                // so an export never carries a stale name.
-                                app.writeProfileEntries(app.currentProfileEntries())
-                                renameProfileChannels(app, activeId)
-                                faceVersion++
-                                // The initials can change: let the header re-resolve the face.
-                                profileFaceUpdateTrigger++
-                                Timber.tag("ProfileFace").i("Profile display name renamed for %s", activeId)
-                            } else {
-                                showErrorPopup = true
+                    onDismiss = { renameTarget = null },
+                    onSetValue = rename@{ name ->
+                        if (renameInProgress) return@rename
+                        renameInProgress = true
+                        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+                            try {
+                                when (val result = ProfileRegistry.rename(app, target, name, defaultName, requireSelected = true)) {
+                                    is ProfileNameChange.Saved -> {
+                                        withContext(NzikDispatchers.DATA) {
+                                            registerAppShortcuts(app)
+                                            runCatching { renameProfileChannels(app, result.id) }
+                                                .onFailure { Timber.tag("ProfileFace").w(it, "Could not update profile channels") }
+                                        }
+                                        faceVersion++
+                                        profileFaceUpdateTrigger++
+                                    }
+                                    ProfileNameChange.InvalidName -> showErrorPopup = true
+                                    ProfileNameChange.Unchanged -> Unit
+                                    ProfileNameChange.MissingProfile -> Toaster.e(R.string.profile_save_failed)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Timber.tag("ProfileFace").w(error, "Could not save profile name")
+                                Toaster.e(R.string.profile_save_failed)
+                            } finally {
+                                renameInProgress = false
                             }
                         }
                     },

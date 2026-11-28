@@ -73,7 +73,7 @@ object ProfileStateArchive {
 
     /** True when there is anything to archive: a list file, at least one face, or a renamed base profile (its custom name lives in the prefs store, never in the list file). */
     fun hasState(context: Context): Boolean {
-        if (File(context.filesDir, PROFILE_NAMES_FILE_NAME).exists()) return true
+        if (File(context.filesDir, PROFILE_NAMES_FILE_NAME).length() > 0L) return true
         if (context.profileDisplayName(DEFAULT_PROFILE_ID)?.isNotBlank() == true) return true
         return faceCandidateIds(context).any { profileAvatarFile(context, it).exists() }
     }
@@ -199,8 +199,7 @@ object ProfileStateArchive {
                 validId(id) && id != DEFAULT_PROFILE_ID && name.length <= MAX_FIELD_LENGTH && name.none { it == '\n' || it == '\r' }
             } && archive.entries.map { it.first }.distinct().size == archive.entries.size)
             val files = context.filesDir.canonicalFile
-            DatabaseRestoreJournal.Transaction(files, files, profileState = true).recover()
-            resumePendingNames(context)
+            recover(context)
             RescueFiles.resumeProfileDeletions(context)
             val existing = context.currentProfileEntries().toMap()
             val active = getActiveProfile(context)
@@ -264,7 +263,14 @@ object ProfileStateArchive {
             }
         }
 
-    internal fun resumePendingNames(context: Context) {
+    /** Recovers the archive files and their preference updates under the profile storage lock. */
+    internal fun recover(context: Context) {
+        val files = context.filesDir.canonicalFile
+        DatabaseRestoreJournal.Transaction(files, files, profileState = true).recover()
+        resumePendingNames(context)
+    }
+
+    private fun resumePendingNames(context: Context) {
         val marker = context.filesDir.canonicalFile.resolve(PENDING_NAMES_FILE)
         if (ProfileResetSnapshot.fingerprint(marker) == "-") return
         check(marker.isFile && marker.length() <= MAX_ARCHIVE_BYTES)

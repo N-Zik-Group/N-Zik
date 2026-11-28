@@ -2,9 +2,12 @@ package app.n_zik.android.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import android.system.Os
 import androidx.core.content.edit
-import java.io.File
-import java.io.IOException
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import timber.log.Timber
 
 const val activeProfileKey = "activeProfile"
@@ -28,7 +31,7 @@ fun setActiveProfile(profileName: String, context: Context) {
     prefs.edit { putString(activeProfileKey, profileName).commit() }
 }
 
-/** One row of the profiles page: the stable [id] that owns the data files (`data_<id>.db`, `preferences_<id>`, `secure_preferences_<id>` — renaming the display name never touches them), the resolved [displayName] and the last use timestamp in epoch millis (null when it was never recorded). */
+/** Profile metadata keyed by the stable ID that owns its data files. */
 data class ProfileInfo(
     val id: String,
     val displayName: String,
@@ -41,16 +44,7 @@ fun profileDisplayNameKey(profileId: String): String = "displayName_$profileId"
 /** Key of the last use timestamp (epoch millis) of [profileId] in `profile_preferences`. */
 fun profileLastUsedKey(profileId: String): String = "lastUsed_$profileId"
 
-/**
- * Parses the raw content of [PROFILE_NAMES_FILE_NAME] into the user profile entries
- * (stable ID + display name, file format v2): one line per profile, either a bare
- * ID (legacy format) or `id<TAB>name`.
- *
- * Pure on purpose (unit-tested without Android): trims the lines, drops the blank
- * and unsafe IDs, keeps the first occurrence of each ID (file order) and never
- * returns the base [DEFAULT_PROFILE_ID] — the base profile is implicit, not a line
- * of the file.
- */
+/** Reads legacy bare IDs and current `id<TAB>name` entries, keeping the first valid row per ID. */
 fun parseProfileEntries(raw: String): List<Pair<String, String>> {
     val entries = mutableListOf<Pair<String, String>>()
     val seen = mutableSetOf<String>()
@@ -59,8 +53,6 @@ fun parseProfileEntries(raw: String): List<Pair<String, String>> {
         val id = parts.first().trim()
         val name = parts.getOrNull(1)?.trim().orEmpty()
         if (id.isEmpty() || id == DEFAULT_PROFILE_ID || id in seen) continue
-        // A corrupted or legacy line ("..", "a/b") must never resolve to a real
-        // data directory — dropping it is safer than orphaning its files.
         if (!isProfileIdSafe(id)) continue
         seen += id
         entries += id to name
@@ -68,21 +60,10 @@ fun parseProfileEntries(raw: String): List<Pair<String, String>> {
     return entries
 }
 
-/**
- * Parses the raw content of [PROFILE_NAMES_FILE_NAME] into the user profile IDs.
- *
- * Pure on purpose (unit-tested without Android): trims the lines, drops the blank
- * and unsafe ones, keeps the first occurrence of each ID (file order) and never
- * returns the base [DEFAULT_PROFILE_ID] — the base profile is implicit, not a line
- * of the file.
- */
+/** Parses the profile IDs, excluding the implicit base profile. */
 fun parseProfileIds(raw: String): List<String> = parseProfileEntries(raw).map { it.first }
 
-/**
- * Resolves the display name shown for a profile: the stored name when set, the app
- * default name for the base profile (its ID is an internal value, never shown),
- * the ID itself otherwise. Pure (unit-tested without Android).
- */
+/** Falls back to the localized base name or the stable ID for other profiles. */
 fun resolveProfileDisplayName(id: String, storedName: String?, defaultName: String): String {
     val trimmed = storedName?.trim().orEmpty()
     return when {
@@ -92,60 +73,48 @@ fun resolveProfileDisplayName(id: String, storedName: String?, defaultName: Stri
     }
 }
 
-/**
- * True when [name] is safe as a stable profile ID: it becomes part of file names
- * (`data_<id>.db`, `preferences_<id>`, `profiles/<id>/`), so path separators, the
- * traversal sequences ".." and the current-dir "." are rejected (a "." ID would
- * resolve to the `profiles/` root and a purge of it would wipe every profile).
- * IDs starting with "__" are rejected too: the profile-state archive uses `__face__`
- * and `__name__` line prefixes, and such an ID would be misparsed as an archive
- * directive (the profile vanishing from a restored list, a phantom name injected).
- * Pure (unit-tested without Android).
- */
+/** Protects profile paths from traversal and reserves the archive's `__` directive prefix. */
 fun isProfileIdSafe(name: String): Boolean =
     name.none { it == '/' || it == '\\' || it == ':' } && name != ".." && name != "." &&
         !name.startsWith("__")
 
-/**
- * Validates a new profile display name (creation and rename share the rule): the
- * trimmed candidate must be non-blank, file-name safe, free of line breaks (the
- * names file, the state archive and the rescue face capture are line-based — a
- * break would split the profile's line, truncating the name and registering a
- * phantom profile out of the spilled part) and not taken by [takenNames]
- * (compared trimmed and case-insensitively, so " Work " and "work" both collide
- * with "Work"). Pure (unit-tested without Android).
- */
+internal const val MAX_PROFILE_NAME_LENGTH = 1_024
+
+/** Validates uniqueness case-insensitively and protects the registry's line-based format. */
 fun isProfileNameValid(name: String, takenNames: Collection<String>): Boolean {
     val candidate = name.trim()
-    return candidate.isNotBlank() && isProfileIdSafe(candidate) &&
+    return candidate.isNotBlank() && candidate.length <= MAX_PROFILE_NAME_LENGTH && isProfileIdSafe(candidate) &&
         candidate.none { it == '\n' || it == '\r' } &&
         takenNames.none { it.trim().equals(candidate, ignoreCase = true) }
 }
 
-/**
- * The display names already taken by [ids] (the base profile included) plus the
- * reserved [DEFAULT_PROFILE_ID] (a profile named "default" would share the base
- * data files). [displayNameOf] resolves the stored display name of an ID (null
- * when it was never renamed). Pure (unit-tested without Android).
- */
+/** Resolves taken names while keeping [DEFAULT_PROFILE_ID] reserved during renames. */
 fun takenProfileNames(
     ids: Collection<String>,
     displayNameOf: (String) -> String?,
     defaultName: String,
+    excludedId: String? = null,
 ): Set<String> =
-    (listOf(DEFAULT_PROFILE_ID) + ids.toList())
-        .mapTo(mutableSetOf()) { resolveProfileDisplayName(it, displayNameOf(it), defaultName) }
-        .also { it += DEFAULT_PROFILE_ID }
+    (listOf(DEFAULT_PROFILE_ID) + ids)
+        .filterNot { it == excludedId }
+        .mapTo(mutableSetOf(DEFAULT_PROFILE_ID)) { resolveProfileDisplayName(it, displayNameOf(it), defaultName) }
 
 /** Display name stored for [profileId], null when the profile was never renamed. */
 fun Context.profileDisplayName(profileId: String): String? =
     profilePreferences.getString(profileDisplayNameKey(profileId), null)?.trim()?.ifEmpty { null }
 
-/** Renames [profileId]: a single prefs write — the stable ID (and therefore the data files) is left untouched; a blank name clears the stored one, so the profile falls back to its ID (or the base default name for the base profile). */
+/** Stores a display name independently of the stable profile ID. */
 fun Context.saveProfileDisplayName(profileId: String, name: String) {
-    profilePreferences.edit {
-        if (name.isBlank()) remove(profileDisplayNameKey(profileId))
-        else putString(profileDisplayNameKey(profileId), name.trim())
+    profileDisplayNameEdit(profileId, name).apply()
+}
+
+internal fun Context.commitProfileDisplayName(profileId: String, name: String?): Boolean =
+    profileDisplayNameEdit(profileId, name).commit()
+
+private fun Context.profileDisplayNameEdit(profileId: String, name: String?): SharedPreferences.Editor {
+    val key = profileDisplayNameKey(profileId)
+    return profilePreferences.edit().also { editor ->
+        if (name.isNullOrBlank()) editor.remove(key) else editor.putString(key, name.trim())
     }
 }
 
@@ -180,41 +149,43 @@ fun Context.profileInfo(profileId: String, defaultName: String): ProfileInfo =
 
 /** The profile entries (stable ID + stored display name) read from [PROFILE_NAMES_FILE_NAME] (empty when the file is missing or unreadable). */
 fun Context.readProfileEntries(): List<Pair<String, String>> =
-    runCatching {
-        filesDir.resolve(PROFILE_NAMES_FILE_NAME).let { file ->
-            if (file.exists()) file.readText() else ""
-        }
-    }.onFailure {
+    runCatching { readProfileEntriesOrThrow() }.onFailure {
         Timber.tag("ProfilePreferences").w(it, "Could not read %s; falling back to no profiles", PROFILE_NAMES_FILE_NAME)
-    }.getOrNull()?.let { raw -> parseProfileEntries(raw) }.orEmpty()
+    }.getOrDefault(emptyList())
+
+internal fun Context.readProfileEntriesOrThrow(): List<Pair<String, String>> {
+    val file = filesDir.resolve(PROFILE_NAMES_FILE_NAME)
+    return if (file.exists()) parseProfileEntries(file.readText()) else emptyList()
+}
 
 /** The user profile IDs read from [PROFILE_NAMES_FILE_NAME] (empty when the file is missing or unreadable). */
 fun Context.readProfileIds(): List<String> = readProfileEntries().map { it.first }
 
-/** The profile entries the names file should currently carry: the IDs of the file with the display name resolved against the `profile_preferences` store (empty name when it was never renamed) — the file is the backup format, so its copy of the names must mirror the store, not go stale after a rename. */
+/** Rebuilds backup entries with the current name from preferences for each registered ID. */
 fun Context.currentProfileEntries(): List<Pair<String, String>> =
     readProfileEntries().map { (id, _) -> id to (profileDisplayName(id).orEmpty()) }
 
-/**
- * Writes the user profile entries back to [PROFILE_NAMES_FILE_NAME] — one line per
- * profile: `id<TAB>display name`, a bare `id` when it was never renamed. The write
- * is atomic (temp file + rename) so a crash mid-write cannot truncate the file and
- * orphan the profiles' data; returns false when the write failed.
- */
+/** Replaces the registry without risking truncation of the existing file. */
 fun Context.writeProfileEntries(entries: List<Pair<String, String>>): Boolean =
-    runCatching {
-        val file = filesDir.resolve(PROFILE_NAMES_FILE_NAME)
-        val temp = File(file.parentFile, file.name + ".tmp")
-        temp.writeText(entries.joinToString("\n") { (id, name) -> if (name.isEmpty()) id else "$id\t$name" })
-        // File.renameTo atomically replaces an existing destination on Android (POSIX
-        // rename) but fails when the destination already exists on Windows; fall back
-
-        // to delete-then-rename so the atomic write stays portable across file systems.
-        val replaced = temp.renameTo(file) || (file.delete() && temp.renameTo(file))
-        if (!replaced) {
-            temp.delete()
-            throw IOException("Could not replace $PROFILE_NAMES_FILE_NAME")
-        }
-    }.onFailure {
+    runCatching { writeProfileEntriesOrThrow(entries) }.onFailure {
         Timber.tag("ProfilePreferences").e(it, "Could not write %s", PROFILE_NAMES_FILE_NAME)
     }.isSuccess
+
+internal fun Context.writeProfileEntriesOrThrow(entries: List<Pair<String, String>>) {
+    val file = filesDir.resolve(PROFILE_NAMES_FILE_NAME)
+    val temp = file.resolveSibling(file.name + ".tmp")
+    val contents = entries.joinToString("\n") { (id, name) -> if (name.isEmpty()) id else "$id\t$name" }
+    try {
+        FileOutputStream(temp).use { output ->
+            output.write(contents.toByteArray(Charsets.UTF_8))
+            output.fd.sync()
+        }
+        if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } else {
+            Os.rename(temp.path, file.path)
+        }
+    } finally {
+        if (temp.isFile) temp.delete()
+    }
+}
