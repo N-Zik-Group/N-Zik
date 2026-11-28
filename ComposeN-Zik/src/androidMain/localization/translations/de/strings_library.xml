@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Wählen Sie eine Übersetzungssprache</string>
     <!-- Album -->
     <string name="album_action_bookmark">Album merken</string>
     <string name="album_action_open">Album anzeigen</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Von der YouTube Bibliothek entkoppeln</string>
     <string name="playlist_bookmark_unsupported_message">Kann Liked Songs oder Episoden Wiedergabeliste nicht speichern</string>
     <string name="playlist_create_dialog_title">Neue Wiedergabeliste erstellen</string>
+    <string name="playlist_saved_locally_publication_pending">Wiedergabeliste lokal gespeichert. YouTube-Veröffentlichung konnte nicht bestätigt werden.</string>
     <string name="playlist_delete_all_confirmation_count_format">Bist du sicher, dass du ALLE %d Wiedergabelisten löschen möchtest?</string>
     <string name="playlist_delete_confirmation">Möchtest du diese Wiedergabeliste wirklich löschen?</string>
     <string name="playlist_delete_dialog_title">Playlist löschen</string>
     <string name="playlist_deletion_failed">Wiedergabeliste konnte nicht von diesem Gerät gelöscht werden.</string>
+    <string name="playlist_add_source_incomplete">Nur die bisher verfügbaren Tracks können hinzugefügt werden.</string>
     <string name="playlist_deletion_partial">Einige Playlisten wurden von diesem Gerät gelöscht.</string>
     <string name="playlist_deletion_local_success">Von diesem Gerät gelöscht.</string>
     <string name="playlist_deletion_remote_success">Aus YouTube Musik gelöscht.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Wiedergabeliste rechts wischen</string>
     <string name="playlist_selection_action_deselect">Auswahl aufheben</string>
     <string name="playlist_shuffle_positions_confirmation">Möchtest du wirklich die Positionen in dieser Wiedergabeliste neu nummerieren?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Mindestens zwei Lieder werden benötigt, um Positionen zu mischen.</string>
     <string name="playlist_contains_song">Bereits in dieser Playlist</string>
     <string name="playlist_song_already_present">Titel ist in einer der Playliste vorhanden</string>
     <string name="playlist_top">Top-Playlist</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Jetzt sprechen</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Möchten Sie dieses Lied wirklich löschen? Es wird aus der Datenbank gelöscht.\nDiese Aktion kann nicht rückgängig gemacht werden.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">“%1$s” aus der Bibliothek löschen und die Audiodatei von diesem Gerät entfernen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="song_delete_dialog_title">Titel löschen</string>
     <string name="song_metadata_update_action_open">Update-Dialog öffnen</string>
     <string name="song_metadata_updated_count">Aktualisierte %1$d Lieder</string>
