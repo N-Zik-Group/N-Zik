@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Waarde moet groter zijn dan "</string>
     <string name="common_validation_minimum_value_format">Waarde moet ten minste %1$d zijn</string>
+    <string name="common_validation_maximum_value_format">Waarde mag maximaal %1$d zijn</string>
     <string name="common_validation_name_in_use">Naam is al in gebruik</string>
     <string name="common_value_input_hint">Voer de waarde in</string>
     <string name="common_unknown">Onbekend</string>
