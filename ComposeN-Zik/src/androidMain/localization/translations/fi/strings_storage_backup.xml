@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Sinulla on tällä hetkellä %1$s latauksia ja välimuistia järjestelmän tallennustilassa.</string>
     <string name="backup_export_database_failed">Tietokannan vienti epäonnistui</string>
     <string name="backup_import_failed">Tuonti epäonnistui</string>
+    <string name="backup_restore_credentials">Tilin tunnistetiedot</string>
+    <string name="backup_restore_glass_settings">Lasin asetukset</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profiililista ja valokuvista</string>
+    <string name="backup_restore_themes">Teemat</string>
+    <string name="backup_restore_invalid_part">%1$sei voitu lukea. Valitse kelvollinen varmuuskopiotiedosto ja yritä uudelleen.</string>
+    <string name="backup_restore_write_failure">%1$spalautusta ei voitu suorittaa. Tarkista käytettävissä oleva tallennustila ja yritä uudelleen.</string>
+    <string name="backup_restore_partial_failure">%1$spalauttamista ei voitu suorittaa. Jo palautettu: %2$s. Yritä jäljellä olevia osia uudelleen käytettävissä olevan tallennustilan tarkistamisen jälkeen.</string>
     <string name="export_no_songs">Kappaleita ei tuotu</string>
     <string name="export_cached_songs_generic_error">Vienti epäonnistui</string>
     <string name="export_selection_lost">Vienti peruutettiin, koska valintaa ei voitu palauttaa. Valitse kohteet uudelleen ja yritä uudelleen.</string>
