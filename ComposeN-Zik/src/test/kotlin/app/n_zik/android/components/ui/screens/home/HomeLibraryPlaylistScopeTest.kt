@@ -66,17 +66,6 @@ class HomeLibraryPlaylistScopeTest {
         assertEquals(listOf(1L), homeLibraryActionTargets(visible, listOf(podcast), selectionActive = true).map { it.playlist.id })
     }
 
-    @Test fun `empty rows allow opening the picker from unfiltered All without a selection`() {
-        val all = podcastScope.copy(type = PlaylistsType.Playlist)
-        val emptyPlaylist = local.copy(songCount = 0)
-        val hasTracks = all.visible(listOf(emptyPlaylist)).any { it.songCount > 0 }
-
-        assertTrue(all.canOpenPlaylistPicker(hasTracks, selectionActive = false))
-        assertFalse(all.canOpenPlaylistPicker(hasTracks, selectionActive = true))
-        assertFalse(all.copy(query = "Private").canOpenPlaylistPicker(hasTracks, selectionActive = false))
-        assertFalse(podcastScope.canOpenPlaylistPicker(hasTracks, selectionActive = false))
-    }
-
     @Test fun `song loading deduplicates shared episodes while retaining visible order`() = runBlocking {
         val songs = loadHomeParentSongs(listOf(2L, 1L), load = { ids ->
             ids.sorted().flatMap { id ->

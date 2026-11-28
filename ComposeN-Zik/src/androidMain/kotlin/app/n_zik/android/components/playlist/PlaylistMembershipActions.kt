@@ -107,7 +107,7 @@ internal suspend fun removeStoredPlaylistSongs(
             if (!ownsSession() || !matches(current) || !playlistPushAllowed(context) || !isNetworkConnected(context)) break
             val stored = mapping.setVideoId
             val awaitingObservation = mapping.songId in confirmedAdditions
-            if (stored != null && !awaitingObservation && occurrences.none { it == stored || it.isNullOrBlank() }) {
+            if (stored != null && !awaitingObservation && occurrences.isEmpty()) {
                 removed += store(setOf(mapping.songId), remote = true, occurrence = stored)
                 continue
             }

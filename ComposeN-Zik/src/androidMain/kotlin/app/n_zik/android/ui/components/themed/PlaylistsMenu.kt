@@ -1,6 +1,7 @@
 package app.n_zik.android.ui.components.themed
 
 import app.n_zik.android.components.ui.LeadingIconBadge
+import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.menu.playlist.LocalPlaylistAddChoice
 import app.n_zik.android.components.menu.playlist.PlaylistActionsRequest
 import app.n_zik.android.components.menu.playlist.PlaylistPickerFeedback
@@ -39,6 +40,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
@@ -109,6 +111,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 
 import app.n_zik.android.components.menu.GridMenu
+import app.n_zik.android.components.menu.AnimatedMenuGridContent
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuHeaderTitle
 import app.n_zik.android.components.menu.menuHeaderBackAction
@@ -129,7 +132,7 @@ internal fun isYouTubePlaylistPickerEntry(playlist: Playlist): Boolean =
 
 internal fun isPinnedPlaylistPickerVisible(playlist: Playlist, online: Boolean): Boolean =
     playlist.name.startsWith(PINNED_PREFIX, ignoreCase = true) &&
-        (online || !playlist.isYoutubePlaylist || !canEditPlaylistMembership(playlist))
+        (online || !playlist.isYoutubePlaylist || !isYouTubePlaylistPickerEntry(playlist) || !canEditPlaylistMembership(playlist))
 
 @Composable
 internal fun PlaylistPickerSearchRows(
@@ -153,6 +156,7 @@ private fun PlaylistPickerHeader(
     search: Search,
     onBack: (() -> Unit)?,
     onCreate: () -> Unit,
+    adding: Boolean,
 ) {
     val textColor = colorPalette().text
     val backAction = onBack?.let { menuHeaderBackAction(it) }
@@ -183,6 +187,8 @@ private fun PlaylistPickerHeader(
                         nativeColor = textColor,
                         glassColor = textColor,
                         onClick = onCreate,
+                        enabled = !adding,
+                        loading = adding,
                     ),
                 ),
             )
@@ -197,6 +203,22 @@ private class PlaylistPickerFilters {
     val searchVisible = mutableStateOf(false)
 }
 
+internal class PlaylistPickerMutation {
+    var isCreating by mutableStateOf(false)
+    private var isAdding by mutableStateOf(false)
+    val isBusy get() = isCreating || isAdding
+
+    fun tryBeginAdd(createdAfterConfirmation: Boolean): Boolean {
+        if (isAdding || isCreating && !createdAfterConfirmation) return false
+        isAdding = true
+        return true
+    }
+
+    fun finishAdd() {
+        isAdding = false
+    }
+}
+
 @Composable
 private fun PlaylistPickerMenu(
     style: MenuStyle,
@@ -205,6 +227,7 @@ private fun PlaylistPickerMenu(
     sections: PlaylistPickerSections,
     filters: PlaylistPickerFilters,
     showDeviceTab: Boolean,
+    partialSource: Boolean,
     header: @Composable ColumnScope.() -> Unit,
     entry: @Composable (PlaylistPreview, Boolean, () -> Boolean) -> Unit,
 ) {
@@ -225,6 +248,11 @@ private fun PlaylistPickerMenu(
     val query = search.filterQuery
     val searchAndFilters: @Composable ColumnScope.() -> Unit = {
         search.SearchBar(this)
+        if (partialSource) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                SettingsDescription(stringResource(R.string.playlist_add_source_incomplete))
+            }
+        }
         if (availableGroups.isNotEmpty()) {
             GlassHomeChips(
                 chips = (listOf(all) + availableGroups).map {
@@ -270,7 +298,9 @@ private fun PlaylistPickerMenu(
     } else {
         GridMenu.Menu(headerContent = header, bodyHeader = searchAndFilters, emptyBody = emptyBody) {
             playlistPickerGridFeedback(playlistRead, query, empty)
-            items(matches, key = { it.playlist.id }) { matchingEntry(it) }
+            items(matches, key = { it.playlist.id }) { preview ->
+                AnimatedMenuGridContent { matchingEntry(preview) }
+            }
         }
     }
 }
@@ -281,6 +311,7 @@ private fun PlaylistPickerEntry(
     style: MenuStyle,
     preview: PlaylistPreview,
     icon: @Composable () -> Unit,
+    enabled: Boolean,
     onClick: () -> Unit,
     trailingContent: @Composable () -> Unit,
 ) {
@@ -289,11 +320,13 @@ private fun PlaylistPickerEntry(
     if (style == MenuStyle.List) {
         ListMenu.Entry(
             text = text, subtitle = subtitle, icon = { icon() }, onClick = onClick,
+            enabled = enabled,
             trailingContent = trailingContent,
         )
     } else {
         GridMenu.Entry(
             text = text, subtitle = subtitle, icon = { icon() }, onClick = onClick,
+            enabled = enabled,
             iconHasOwnBackground = true,
             trailingContent = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) { trailingContent() }
@@ -428,9 +461,10 @@ class PlaylistsMenu private constructor(
         val load: (PlaylistPreview) -> suspend () -> List<MediaItem>?,
         val onComplete: suspend (PlaylistPreview) -> Unit,
         val localDestinationsOnly: Boolean,
+        val partialSource: Boolean = false,
     ) {
         val filters = PlaylistPickerFilters()
-        var isAdding = false
+        val mutation = PlaylistPickerMutation()
     }
 
     companion object {
@@ -443,11 +477,12 @@ class PlaylistsMenu private constructor(
             finalAction: (PlaylistPreview) -> Unit,
             songId: String? = null,
             localDestinationsOnly: Boolean = false,
+            partialSource: Boolean = false,
             onOpenPlaylist: () -> Unit = {},
         ) = PlaylistsMenu(
             navController,
             songId,
-            { AddRequest({ preview -> { mediaItems(preview) } }, { finalAction(it) }, localDestinationsOnly) },
+            { AddRequest({ preview -> { mediaItems(preview) } }, { finalAction(it) }, localDestinationsOnly, partialSource) },
             onFailure,
             LocalMenuState.current,
             rememberPreference( menuStyleKey, MenuStyle.List ),
@@ -485,6 +520,7 @@ class PlaylistsMenu private constructor(
             localDestinationsOnly: Boolean = false,
             onMenuDestinationOpened: (() -> Unit)? = null,
             allowImportChoice: Boolean = true,
+            partialSource: Boolean = false,
         ): PlaylistsMenu = rememberDeferred(
             navController = navController,
             onFailure = onFailure,
@@ -492,7 +528,7 @@ class PlaylistsMenu private constructor(
             onMenuDestinationOpened = onMenuDestinationOpened,
             canImportFiles = allowImportChoice && !localDestinationsOnly && !itemSelector.isActive,
             captureTracks = {
-                captureMediaItems()?.let { load -> DeferredTracks(load, localDestinationsOnly) }
+                captureMediaItems()?.let { load -> DeferredTracks(load, localDestinationsOnly, partialSource) }
             },
         )
 
@@ -532,6 +568,7 @@ class PlaylistsMenu private constructor(
                         load = { tracks.load },
                         onComplete = { withContext(NzikDispatchers.UI) { completeSelection() } },
                         localDestinationsOnly = tracks.localDestinationsOnly,
+                        partialSource = tracks.partialSource,
                     )
                 }
             },
@@ -543,7 +580,11 @@ class PlaylistsMenu private constructor(
             canImportFiles = canImportFiles,
         )
 
-        private class DeferredTracks(val load: suspend () -> List<MediaItem>?, val localDestinationsOnly: Boolean)
+        private class DeferredTracks(
+            val load: suspend () -> List<MediaItem>?,
+            val localDestinationsOnly: Boolean,
+            val partialSource: Boolean = false,
+        )
     }
 
     override val iconId: Int = R.drawable.playlist
@@ -595,6 +636,7 @@ class PlaylistsMenu private constructor(
         onDevice: Boolean,
         openOnDevice: Boolean,
         localDestinationsOnly: Boolean,
+        enabled: Boolean,
         canInteract: () -> Boolean,
         onAdd: () -> Unit,
     ) {
@@ -605,6 +647,7 @@ class PlaylistsMenu private constructor(
             style = menuStyle,
             preview = playlistPreview,
             icon = { SettingIcon(R.drawable.add_in_playlist) },
+            enabled = enabled,
             onClick = {
                 when {
                     !canInteract() -> Unit
@@ -620,6 +663,7 @@ class PlaylistsMenu private constructor(
                 PlaylistPickerOpenButton(
                     playlistId = playlist.id,
                     onDevice = openOnDevice,
+                    enabled = enabled,
                     onDismiss = {
                         onOpenPlaylist()
                         menuState.hide()
@@ -699,9 +743,9 @@ class PlaylistsMenu private constructor(
         val search = Search.retained(request.filters.input, request.filters.searchVisible, menuState)
         val menuKey = menuState.transitionKey
         fun add(preview: PlaylistPreview, createdAfterConfirmation: Boolean = false) {
-            if (!createdAfterConfirmation && (request.isAdding || !menuState.isCurrentMenu(menuKey))) return
+            if (!createdAfterConfirmation && !menuState.isCurrentMenu(menuKey)) return
             val owner = ProfileWorkOwner.capture(context) ?: return
-            if (!createdAfterConfirmation) request.isAdding = true
+            if (!request.mutation.tryBeginAdd(createdAfterConfirmation)) return
             NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                 try {
                     withContext(NzikDispatchers.DATA) {
@@ -710,11 +754,14 @@ class PlaylistsMenu private constructor(
                         }
                     }
                 } finally {
-                    if (!createdAfterConfirmation) request.isAdding = false
+                    request.mutation.finishAdd()
                 }
             }
         }
-        val newPlaylistButton = NewPlaylistDialog(localOnly = request.localDestinationsOnly) { playlist ->
+        val newPlaylistButton = NewPlaylistDialog.withCreationState(
+            localOnly = request.localDestinationsOnly,
+            onCreationPending = { request.mutation.isCreating = it },
+        ) { playlist ->
             add(PlaylistPreview(playlist, 0), createdAfterConfirmation = true)
         }
         newPlaylistButton.Render()
@@ -726,12 +773,16 @@ class PlaylistsMenu private constructor(
             sections = sections,
             filters = request.filters,
             showDeviceTab = showDeviceTab,
+            partialSource = request.partialSource,
             header = {
                 PlaylistPickerHeader(
                     title = stringResource(R.string.playlist_action_add),
                     search = search,
                     onBack = LocalMenuBack.current,
-                    onCreate = newPlaylistButton::onShortClick,
+                    onCreate = {
+                        if (!request.mutation.isBusy && menuState.isCurrentMenu(menuKey)) newPlaylistButton.onShortClick()
+                    },
+                    adding = request.mutation.isBusy,
                 )
             },
             entry = { preview, openOnDevice, isMatching ->
@@ -740,7 +791,8 @@ class PlaylistsMenu private constructor(
                     onDevice = preview.playlist.matchesOnDevicePlaylist(playlistRead.devicePlaylistIds),
                     openOnDevice = openOnDevice,
                     localDestinationsOnly = request.localDestinationsOnly,
-                    canInteract = { menuState.isCurrentMenu(menuKey) && isMatching() },
+                    enabled = !request.mutation.isBusy,
+                    canInteract = { !request.mutation.isBusy && menuState.isCurrentMenu(menuKey) && isMatching() },
                 ) {
                     add(preview)
                 }
@@ -754,6 +806,7 @@ internal fun PlaylistPickerOpenButton(
     playlistId: Long,
     onDismiss: () -> Unit,
     onDevice: Boolean = false,
+    enabled: Boolean = true,
     openDestination: (() -> Unit) -> Boolean = { navigate ->
         navigate()
         true
@@ -764,11 +817,13 @@ internal fun PlaylistPickerOpenButton(
     val navigate = openPlaylist ?: host?.let { { id: Long -> it(id, onDevice) } } ?: return
     IconButton(
         icon = R.drawable.open,
-        color = colorPalette().accent,
+        color = if (enabled) colorPalette().accent else colorPalette().textDisabled,
+        enabled = enabled,
         contentDescription = stringResource(R.string.playlist_action_open),
         onClick = {
             if (openDestination { navigate(playlistId) }) onDismiss()
         },
         modifier = Modifier.size(24.dp),
+        placementModifier = Modifier.minimumInteractiveComponentSize(),
     )
 }

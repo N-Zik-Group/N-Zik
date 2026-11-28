@@ -84,6 +84,7 @@ object RewindPlaylists {
      * directly; a missing extra falls back to the bare app open.
      */
     const val EXTRA_REWIND_PLAYLIST_ID = "rewind_playlist_id"
+    internal const val EXTRA_REWIND_PLAYLIST_TARGET = "rewind_playlist_target"
 
     /** Whether [name] is a generated monthly rewind playlist. */
     fun isMonthly(name: String): Boolean = name.startsWith(MONTHLY_PREFIX, ignoreCase = true)

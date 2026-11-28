@@ -47,6 +47,10 @@ import app.n_zik.android.core.database.canEditStoredPlaylistMembership
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.intents.RewindPlaylistNotificationTarget
+import app.n_zik.android.intents.resolveRewindPlaylistNotification
 import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
@@ -54,12 +58,16 @@ import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.ui.components.themed.Synchronize
 import io.mockk.every
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.Runs
+import io.mockk.just
 import io.mockk.verify
 import io.mockk.unmockkAll
 import app.n_zik.innertube.Innertube
@@ -132,6 +140,25 @@ class PlaylistSourceRefreshTest {
     }
 
     private fun ids(playlist: Playlist) = runBlocking { db.songPlaylistMapTable.songsByPositionDirect(playlist.id).map { it.id } }
+
+    @Test fun `rewind notification opens only the current generated playlist in its original profile`() = runBlocking {
+        val name = RewindPlaylists.yearlyName(2025)
+        val source = RewindPlaylists.generatedSourceId(name)
+        val owner = requireNotNull(ProfileWorkOwner.capture(context))
+        val original = Playlist(name = name, browseId = source)
+        val originalId = db.playlistTable.insert(original)
+        val target = RewindPlaylistNotificationTarget(originalId, source, owner)
+        assertEquals(originalId, resolveRewindPlaylistNotification(context, target))
+
+        db.playlistTable.delete(original.copy(id = originalId))
+        db.playlistTable.insert(Playlist(name = name))
+        val regeneratedId = db.playlistTable.insert(original)
+        assertEquals(regeneratedId, resolveRewindPlaylistNotification(context, target))
+        assertNull(resolveRewindPlaylistNotification(context, RewindPlaylistNotificationTarget(originalId)))
+        assertNull(resolveRewindPlaylistNotification(context, target.copy(owner = owner.copy(generation = "another"))))
+        db.playlistTable.insert(original)
+        assertNull(resolveRewindPlaylistNotification(context, target))
+    }
 
     @Test fun `complete source updates membership and retains local survivor order`() = runBlocking {
         val row = saved()
@@ -518,6 +545,63 @@ class PlaylistSourceRefreshTest {
         assertEquals("first-other", db.songPlaylistMapTable.findById("first", row.id).first()?.setVideoId)
     }
 
+    @Test fun `relink and reset invalidate only the changed playlists source occurrences`() = runBlocking {
+        every { isYouTubeSyncEnabled() } returns true
+        mockkStatic(::isNetworkConnected)
+        every { isNetworkConnected(context) } returns true
+        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
+        val row = saved(editable = true).copy(isYoutubePlaylist = true)
+        db.playlistTable.update(row)
+        val other = saved("PLother", editable = true)
+        val owner = requireNotNull(ProfileWorkOwner.capture(context))
+        val originalPage = remotePage(remoteSong("track", "original-occurrence"))
+        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
+            load = { originalPage }) { current, _ -> current })
+        db.songPlaylistMapTable.mapAtPosition("track", other.id, 7, "other-occurrence")
+
+        assertTrue(changeStoredPlaylistBrowseId(row.id, "PLreplacement"))
+        val relinked = requireNotNull(db.playlistTable.findById(row.id).first())
+        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLreplacement", "account", requested = relinked,
+            load = { remotePage(remoteSong("track", "replacement-occurrence")) }) { current, _ -> current })
+        val relinkedMapping = requireNotNull(db.songPlaylistMapTable.findById("track", row.id).first())
+        assertEquals("replacement-occurrence", relinkedMapping.setVideoId)
+
+        assertTrue(changeStoredPlaylistBrowseId(row.id, row.browseId))
+        assertEquals(relinkedMapping.copy(setVideoId = null), db.songPlaylistMapTable.findById("track", row.id).first())
+        assertEquals("other-occurrence", db.songPlaylistMapTable.findById("track", other.id).first()?.setVideoId)
+
+        mockkObject(YtMusic)
+        coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(originalPage)
+        coEvery { YtMusic.removePlaylistOccurrence("PLsource", "track", "original-occurrence") } returns Result.success(Unit)
+        assertEquals(PlaylistRemovalResult(1, 0), removeStoredPlaylistSongs(row, listOf("track"), owner))
+        coVerify(exactly = 1) { YtMusic.removePlaylistOccurrence("PLsource", "track", "original-occurrence") }
+    }
+
+    @Test fun `an inherited stale occurrence fails safely until the source is refreshed`() = runBlocking {
+        every { isYouTubeSyncEnabled() } returns true
+        mockkStatic(::isNetworkConnected)
+        every { isNetworkConnected(context) } returns true
+        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
+        val row = saved(editable = true).copy(isYoutubePlaylist = true)
+        db.playlistTable.update(row)
+        val owner = requireNotNull(ProfileWorkOwner.capture(context))
+        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
+            load = { remotePage(remoteSong("track", "stale-occurrence")) }) { current, _ -> current })
+        val currentPage = remotePage(remoteSong("track", "current-occurrence"))
+        mockkObject(YtMusic)
+        coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(currentPage)
+
+        assertEquals(PlaylistRemovalResult(0, 1), removeStoredPlaylistSongs(row, listOf("track"), owner))
+        assertEquals(listOf("track"), ids(row))
+        coVerify(exactly = 0) { YtMusic.removePlaylistOccurrence(any(), any(), any()) }
+
+        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
+            load = { currentPage }) { current, _ -> current })
+        coEvery { YtMusic.removePlaylistOccurrence("PLsource", "track", "current-occurrence") } returns Result.success(Unit)
+        assertEquals(PlaylistRemovalResult(1, 0), removeStoredPlaylistSongs(row, listOf("track"), owner))
+        coVerify(exactly = 1) { YtMusic.removePlaylistOccurrence("PLsource", "track", "current-occurrence") }
+    }
+
     @Test fun `only a verified empty source may remove the last remote song`() = runBlocking {
         val row = saved(editable = false).copy(isYoutubePlaylist = true)
         db.playlistTable.update(row)
@@ -642,6 +726,20 @@ class PlaylistSourceRefreshTest {
         compose.runOnIdle { assertEquals(1, requests); visible.value = false }
         compose.runOnIdle { PlaylistRefreshPreferences(context).set(row.id, true); visible.value = true }
         compose.runOnIdle { assertEquals(2, requests) }
+    }
+
+    @Test fun `manual refresh toolbar leaves completion feedback to the source refresh`() {
+        mockkObject(Toaster)
+        every { Toaster.done() } just Runs
+        var refreshes = 0
+        lateinit var refresh: MenuIcon
+        compose.setContent { refresh = Synchronize { refreshes++ } }
+
+        compose.runOnIdle {
+            refresh.onShortClick()
+            assertEquals(1, refreshes)
+            verify(exactly = 0) { Toaster.done() }
+        }
     }
 
     @Test fun `toolbar action reads live state and keeps the menu open`() {

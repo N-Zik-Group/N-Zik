@@ -99,6 +99,7 @@ internal suspend fun changeStoredPlaylistBrowseId(
                 val previous = playlistTable.findById(playlistId).first() ?: return@transaction
                 if (playlistTable.updateBrowseId(playlistId, newId) == 0) return@transaction
                 if (previous.browseId != newId) {
+                    songPlaylistMapTable.clearSourceOccurrences(playlistId)
                     val state = playlistSourceStateTable.find(playlistId)
                         ?: PlaylistSourceState(playlistId, previous.browseId, provenance = null)
                     playlistSourceStateTable.upsert(state.copy(sourceBrowseId = newId, provenance = null))
@@ -189,14 +190,20 @@ internal suspend fun Database.bindCreatedYouTubePlaylistMirror(
     occurrences: Map<String, String?> = emptyMap(),
 ) {
     val browseId = checkNotNull(playlist.browseId)
+    val remoteId = browseId.removePrefix("VL")
+    val previous = playlistSourceStateTable.find(playlist.id)
+    check(previous?.mirrorAccountKey == null ||
+        (previous.mirrorAccountKey == accountKey && previous.mirrorPlaylistId == remoteId)) {
+        "The playlist belongs to another YouTube account"
+    }
     val state = PlaylistSourceState(
         playlistId = playlist.id,
         sourceBrowseId = browseId,
-        provenance = null,
+        provenance = previous?.takeIf { it.sourceBrowseId == browseId }?.provenance,
         mirrorAccountKey = accountKey,
-        mirrorPlaylistId = browseId.removePrefix("VL"),
+        mirrorPlaylistId = remoteId,
     )
-    val existing = playlistSourceStateTable.findMirror(accountKey, browseId.removePrefix("VL"))
+    val existing = playlistSourceStateTable.findMirror(accountKey, remoteId)
     check(existing == null || existing.id == playlist.id) { "YouTube playlist already has an account mirror" }
     if (occurrences.isEmpty()) playlistSourceStateTable.upsert(state)
     else writePlaylistSourceState(state, PlaylistSourceSnapshot().copy(confirmedAdditions = occurrences))

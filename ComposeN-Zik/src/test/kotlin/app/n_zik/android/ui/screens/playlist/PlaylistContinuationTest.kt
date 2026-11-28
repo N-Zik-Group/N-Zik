@@ -15,22 +15,25 @@ class PlaylistContinuationTest {
     @Test
     fun `failed continuation keeps existing songs and resumes the same token`() = runTest {
         val initial = firstPage()
+        var stop: PlaylistContinuationStop? = null
+        val completedTokens = mutableSetOf<String>()
         val partial = loadPlaylistContinuations(initial, requestNextPage = { token ->
             when (token) {
                 "second" -> Result.success(PlaylistContinuationPage(listOf(song("B")), "third"))
                 "third" -> Result.failure(IOException("disconnected"))
                 else -> error("Unexpected token: $token")
             }
-        })
+        }, completedTokens = completedTokens, onIncomplete = { stop = it })
 
         assertEquals(listOf("A", "B"), partial.songs.map { it.key })
         assertEquals("third", partial.songsContinuation)
         assertEquals(listOf("A"), initial.songs.map { it.key })
+        assertEquals(PlaylistContinuationStop.RequestFailed, stop)
 
         val complete = loadPlaylistContinuations(partial, requestNextPage = { token ->
             assertEquals("third", token)
             Result.success(PlaylistContinuationPage(listOf(song("B"), song("C")), null))
-        })
+        }, completedTokens = completedTokens)
 
         assertEquals(listOf("A", "B", "C"), complete.songs.map { it.key })
         assertNull(complete.songsContinuation)
@@ -39,14 +42,51 @@ class PlaylistContinuationTest {
     @Test
     fun `repeated token stays incomplete without fetching forever`() = runTest {
         var requests = 0
+        var stop: PlaylistContinuationStop? = null
         val partial = loadPlaylistContinuations(firstPage(), requestNextPage = { token ->
             requests++
             Result.success(PlaylistContinuationPage(listOf(song("B")), token))
-        })
+        }, onIncomplete = { stop = it })
 
         assertEquals(1, requests)
         assertEquals(listOf("A", "B"), partial.songs.map { it.key })
         assertEquals("second", partial.songsContinuation)
+        assertEquals(PlaylistContinuationStop.RepeatedToken, stop)
+    }
+
+    @Test
+    fun `a batch can show more tracks without treating the next token as a failure or a complete playlist`() = runTest {
+        var stop: PlaylistContinuationStop? = null
+        val completedTokens = mutableSetOf<String>()
+        val partial = loadPlaylistContinuations(
+            firstPage(),
+            requestNextPage = { token ->
+                assertEquals("second", token)
+                Result.success(PlaylistContinuationPage(listOf(song("B")), "third"))
+            },
+            maxPages = 1,
+            completedTokens = completedTokens,
+            onIncomplete = { stop = it },
+        )
+
+        assertEquals(listOf("A", "B"), partial.songs.map { it.key })
+        assertEquals("third", partial.songsContinuation)
+        assertEquals(PlaylistContinuationStop.PageLimit, stop)
+
+        val repeated = loadPlaylistContinuations(
+            partial,
+            requestNextPage = { token ->
+                assertEquals("third", token)
+                Result.success(PlaylistContinuationPage(listOf(song("C")), "second"))
+            },
+            maxPages = 1,
+            completedTokens = completedTokens,
+            onIncomplete = { stop = it },
+        )
+
+        assertEquals(listOf("A", "B", "C"), repeated.songs.map { it.key })
+        assertEquals("second", repeated.songsContinuation)
+        assertEquals(PlaylistContinuationStop.RepeatedToken, stop)
     }
 
     @Test

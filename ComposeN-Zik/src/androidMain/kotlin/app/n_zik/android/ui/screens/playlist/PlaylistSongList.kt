@@ -48,6 +48,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -121,7 +122,7 @@ import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.stopActiveRadio
+import app.n_zik.android.components.tab.toggleCollectionRadio
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
@@ -223,6 +224,7 @@ fun PlaylistSongList(
     // Context
     val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
     val binder = LocalPlayerServiceBinder.current
+    val currentBinder by rememberUpdatedState(binder)
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     var bookmarkPending by remember(browseId) { mutableStateOf(false) }
@@ -240,7 +242,11 @@ fun PlaylistSongList(
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
+    val isMix = isYouTubeMix(browseId)
     var playlistPage by persist<PlaylistPage?>("playlist/$browseId/playlistPage")
+    var completedMixTokens by key(browseId) {
+        persist("playlist/$browseId/completedMixTokens", emptySet<String>())
+    }
     val playlistSongs = remember(playlistPage, parentalControlEnabled) {
         playlistPage?.songs.orEmpty()
             .fastFilter { !parentalControlEnabled || !it.explicit }
@@ -250,6 +256,7 @@ fun PlaylistSongList(
     var loadedSongsCount by remember(browseId) { mutableIntStateOf(0) }
     var initialLoadFailed by remember(browseId) { mutableStateOf(false) }
     var continuationLoading by remember(browseId) { mutableStateOf(false) }
+    var continuationStop by remember(browseId) { mutableStateOf<PlaylistContinuationStop?>(null) }
     var retryLoad by remember(browseId) { mutableIntStateOf(0) }
 
     LaunchedEffect(browseId, retryLoad) {
@@ -263,7 +270,7 @@ fun PlaylistSongList(
         if (cachedPage != null && cachedPage.songsContinuation == null) return@LaunchedEffect
 
         initialLoadFailed = false
-        val firstPage = cachedPage ?: loadPlaylistFirstPage(browseId).getOrElse { error ->
+        val firstPage = cachedPage ?: loadPlaylistFirstPage(browseId, allowGuestMixFallback = isMix).getOrElse { error ->
             if (error is CancellationException) throw error
             Timber.tag("PlaylistSongList").w(error, "Unable to load playlist tracks")
             initialLoadFailed = true
@@ -279,8 +286,18 @@ fun PlaylistSongList(
         }
         showProgress(firstPage.songs)
         continuationLoading = firstPage.songsContinuation != null
+        continuationStop = null
+        if (isMix) playlistPage = firstPage
+        val completedTokens = if (isMix) completedMixTokens.toMutableSet() else mutableSetOf()
         try {
-            playlistPage = loadPlaylistContinuations(firstPage, onSongsLoaded = showProgress)
+            playlistPage = loadPlaylistContinuations(
+                firstPage,
+                maxPages = if (isMix) MIX_CONTINUATION_BATCH_SIZE else PLAYLIST_CONTINUATION_LIMIT,
+                completedTokens = completedTokens,
+                onIncomplete = { continuationStop = it },
+                onSongsLoaded = showProgress,
+            )
+            if (isMix) completedMixTokens = completedTokens
         } finally {
             continuationLoading = false
         }
@@ -400,7 +417,7 @@ fun PlaylistSongList(
     val hasNonDislikedSongs = actionSongs.any { it.key !in dislikedSongs }
     val canTargetSongs = !itemSelector.isActive || actionSongs.isNotEmpty()
     val radioActive = binder?.isRadioActive == true
-    val canUseRadio = !ltGuestLocked && (hasNonDislikedSongs || radioActive)
+    val canUseRadio = binder != null && !ltGuestLocked && (hasNonDislikedSongs || radioActive)
     val favoriteMediaItems = if (itemSelector.isActive) {
         remember(actionSongs) { actionSongs.map(Innertube.SongItem::asMediaItem) }
     } else collectionMediaItems
@@ -419,7 +436,8 @@ fun PlaylistSongList(
     val favorites = rememberCollectionFavoritesButton(
         mediaItems = favoriteMediaItems,
         kind = CollectionFavoritesKind.Playlist,
-        enabled = playlistPage != null && playlistPage?.songsContinuation == null && !forceSongPlaceholders && preview == null,
+        enabled = playlistPage != null && !forceSongPlaceholders && preview == null &&
+            (itemSelector.isActive || (isMix && !continuationLoading) || playlistPage?.songsContinuation == null),
         collectionKey = browseId,
         likeStates = likeStatesMap,
     )
@@ -442,9 +460,10 @@ fun PlaylistSongList(
         },
         onFailure = { error, _ -> Timber.tag("PlaylistSongList").e(error, "Could not add items to playlist") },
         itemSelector = itemSelector,
+        partialSource = !itemSelector.isActive && playlistPage?.songsContinuation != null,
     )
     val offlineMode by OfflineMode.rememberEnabled()
-    val completePage = playlistPage?.takeIf { it.songsContinuation == null }
+    val completePage = playlistPage?.takeIf { it.songsContinuation == null && it.guestBrowseLocale == null }
     val canImportCollection = browseId.isNotBlank() && preview == null && !forceSongPlaceholders
     val importStatus = when {
         !canImportCollection -> CollectionImportStatus.Unavailable
@@ -534,13 +553,10 @@ fun PlaylistSongList(
             icon = radioButtonIcon(),
             label = binder?.radioActionTextRes ?: R.string.radio_action_start,
             selected = radioActive,
+            dismissMenu = false,
         ) {
-            if (binder?.stopActiveRadio() == true) return@collectionToolbarAction
-            val eligible = playableSelection().map(Innertube.SongItem::asMediaItem)
-            val first = eligible.firstOrNull() ?: return@collectionToolbarAction
-            val currentId = binder?.player?.currentMediaItem?.mediaId
-            val seed = eligible.firstOrNull { it.mediaId == currentId } ?: first
-            binder?.startRadio(seed, isExplicit = true)
+            val applied = currentBinder.toggleCollectionRadio { playableSelection().map(Innertube.SongItem::asMediaItem) }
+            if (applied && menuState.isDisplayed) menuState.hide()
         },
         ToolbarControl.ADD_TO_PLAYLIST to addAction,
     )
@@ -619,10 +635,13 @@ fun PlaylistSongList(
             if (playlistPage == null && playlistSongs.isEmpty() && initialLoadFailed) {
                 CollectionPageStatus {
                     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
-                    BasicText(
-                        text = stringResource(if (offlineMode || !isOnline) R.string.common_load_failed_no_connection else R.string.common_load_failed),
-                        style = typography().s.copy(color = colorPalette().textSecondary),
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BasicText(
+                            text = stringResource(if (offlineMode || !isOnline) R.string.common_load_failed_no_connection else R.string.common_load_failed),
+                            style = typography().s.copy(color = colorPalette().textSecondary),
+                        )
+                        if (!offlineMode) UiButton(onClick = { retryLoad++ }) { Text(stringResource(R.string.common_action_retry)) }
+                    }
                 }
             } else {
                 val songIds = remember(playlistSongs) { playlistSongs.map { it.key.orEmpty() } }
@@ -776,23 +795,28 @@ fun PlaylistSongList(
                         if (playlistPage != null) {
                             val bookmarkAction: @Composable () -> Unit = {
                                 val isBookmarked = isPlaylistBookmarked(localPlaylist)
+                                val bookmarkEnabled = !forceSongPlaceholders && !bookmarkPending
                                 HeaderIconButton(
                                     icon = if (isBookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
-                                    color = if (isBookmarked) colorPalette().favoritesIcon else colorPalette().text,
+                                    color = when {
+                                        !bookmarkEnabled -> colorPalette().textDisabled
+                                        isBookmarked -> colorPalette().favoritesIcon
+                                        else -> colorPalette().text
+                                    },
                                     contentDescription = stringResource(
                                         if (isBookmarked) R.string.library_action_remove_bookmark else R.string.library_action_bookmark,
                                     ),
-                                    enabled = !bookmarkPending,
+                                    enabled = bookmarkEnabled,
                                     modifier = Modifier.padding(horizontal = 5.dp).clip(uiRoundnessShape()),
                                     onClick = {
-                                        if (bookmarkPending) return@HeaderIconButton
+                                        if (!bookmarkEnabled) return@HeaderIconButton
                                         val request = PlaylistBookmarkRequest.capture(context) ?: return@HeaderIconButton
                                         val loadedPage = playlistPage ?: return@HeaderIconButton
                                         val draft = Playlist(
                                             name = request.app.portablePlaylistName(loadedPage.playlist.title.orEmpty()),
                                             browseId = browseId,
                                         ).withSourcePlaylistOwner(headerPlaylist?.channel)
-                                        val completeTracks = playlistSongs.takeIf { loadedPage.songsContinuation == null }
+                                        val completeTracks = playlistSongs.takeIf { completePage != null }
                                             ?.map(Innertube.SongItem::asMediaItem)
                                         bookmarkPending = true
                                         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
@@ -905,6 +929,8 @@ fun PlaylistSongList(
                                             icon = R.drawable.translate,
                                             color = if (translateEnabled == true) colorPalette().text else colorPalette().textDisabled,
                                             enabled = true,
+                                            contentDescription = stringResource(R.string.common_action_translate),
+                                            onLongClickLabel = stringResource(R.string.library_action_choose_translation_language),
                                             modifier = Modifier.padding(all = 8.dp).size(18.dp).clip(uiRoundnessShape()),
                                             onClick = { translateEnabled = !translateEnabled },
                                             onLongClick = { showTranslateLanguageDialog = true }
@@ -1061,17 +1087,24 @@ fun PlaylistSongList(
                     }
                 }
 
-                if (!forceSongPlaceholders && playlistPage?.songsContinuation != null) {
+                if (!forceSongPlaceholders && playlistPage?.songsContinuation != null &&
+                    !(isMix && continuationStop == PlaylistContinuationStop.RepeatedToken)
+                ) {
                     item("playlist-continuation") {
                         if (continuationLoading) {
                             SongItemPlaceholders(count = 1)
                         } else {
+                            val canLoadMore = isMix && continuationStop != PlaylistContinuationStop.RequestFailed
                             Column(
                                 Modifier.fillMaxWidth().padding(vertical = 16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                BasicText(stringResource(R.string.common_load_failed), style = typography().s.secondary)
-                                UiButton(onClick = { retryLoad++ }) { Text(stringResource(R.string.common_action_retry)) }
+                                if (!canLoadMore) {
+                                    BasicText(stringResource(R.string.common_load_failed), style = typography().s.secondary)
+                                }
+                                UiButton(onClick = { retryLoad++ }) {
+                                    Text(stringResource(if (canLoadMore) R.string.common_action_show_more else R.string.common_action_retry))
+                                }
                             }
                         }
                     }

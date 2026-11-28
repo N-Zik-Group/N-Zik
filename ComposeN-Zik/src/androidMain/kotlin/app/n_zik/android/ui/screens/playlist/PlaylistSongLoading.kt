@@ -11,20 +11,41 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 
-internal suspend fun loadPlaylistFirstPage(browseId: String): Result<PlaylistPage> =
+internal const val PLAYLIST_CONTINUATION_LIMIT = 50
+internal const val MIX_CONTINUATION_BATCH_SIZE = 5
+
+internal enum class PlaylistContinuationStop {
+    RequestFailed, PageLimit, RepeatedToken,
+}
+
+internal fun isYouTubeMix(browseId: String): Boolean =
+    browseId.removePrefix(MODIFIED_PREFIX).removePrefix("VL").startsWith("RD")
+
+internal suspend fun loadPlaylistFirstPage(
+    browseId: String,
+    allowGuestMixFallback: Boolean = false,
+): Result<PlaylistPage> =
     withContext(NzikDispatchers.DATA) {
-        YtMusic.getPlaylist(browseId.removePrefix(MODIFIED_PREFIX))
+        YtMusic.getPlaylist(browseId.removePrefix(MODIFIED_PREFIX), allowGuestMixFallback)
     }
 
 internal suspend fun loadPlaylistContinuations(
     firstPage: PlaylistPage,
     requestNextPage: suspend (String) -> Result<PlaylistContinuationPage> = { token ->
-        withContext(NzikDispatchers.DATA) { YtMusic.getPlaylistContinuation(token) }
+        withContext(NzikDispatchers.DATA) { YtMusic.getPlaylistContinuation(token, firstPage.guestBrowseLocale) }
     },
+    maxPages: Int = PLAYLIST_CONTINUATION_LIMIT,
+    completedTokens: MutableSet<String> = mutableSetOf(),
+    onIncomplete: (PlaylistContinuationStop) -> Unit = {},
     onSongsLoaded: (List<Innertube.SongItem>) -> Unit = {},
 ): PlaylistPage {
     val page = loadPlaylistTrackContinuations(
-        Innertube.ItemsPage(firstPage.songs, firstPage.songsContinuation), requestNextPage, onSongsLoaded,
+        Innertube.ItemsPage(firstPage.songs, firstPage.songsContinuation),
+        requestNextPage,
+        maxPages,
+        completedTokens,
+        onIncomplete,
+        onSongsLoaded,
     )
     return firstPage.copy(songs = page.items.orEmpty(), songsContinuation = page.continuation)
 }
@@ -34,15 +55,32 @@ internal suspend fun loadPlaylistTrackContinuations(
     requestNextPage: suspend (String) -> Result<PlaylistContinuationPage> = { token ->
         withContext(NzikDispatchers.DATA) { YtMusic.getPlaylistContinuation(token) }
     },
+    maxPages: Int = PLAYLIST_CONTINUATION_LIMIT,
+    completedTokens: MutableSet<String> = mutableSetOf(),
+    onIncomplete: (PlaylistContinuationStop) -> Unit = {},
     onSongsLoaded: (List<Innertube.SongItem>) -> Unit = {},
 ): Innertube.ItemsPage<Innertube.SongItem> {
     val tracks = firstPage.items.orEmpty().toMutableList()
-    val attemptedTokens = mutableSetOf<String>()
+    var loadedPages = 0
     var continuation = firstPage.continuation
-    while (continuation != null && attemptedTokens.size < 50 && attemptedTokens.add(continuation)) {
+    while (continuation != null) {
+        if (continuation in completedTokens) {
+            onIncomplete(PlaylistContinuationStop.RepeatedToken)
+            break
+        }
+        if (loadedPages >= maxPages) {
+            onIncomplete(PlaylistContinuationStop.PageLimit)
+            break
+        }
         val result = requestNextPage(continuation)
         result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
-        val next = result.getOrNull() ?: break
+        val next = result.getOrNull()
+        if (next == null) {
+            onIncomplete(PlaylistContinuationStop.RequestFailed)
+            break
+        }
+        completedTokens += continuation
+        loadedPages++
         tracks += next.songs
         onSongsLoaded(next.songs)
         continuation = next.continuation

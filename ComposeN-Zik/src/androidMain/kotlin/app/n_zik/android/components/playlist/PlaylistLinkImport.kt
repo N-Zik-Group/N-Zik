@@ -107,7 +107,7 @@ internal suspend fun importPlaylistLink(
             val songs = completeSongs.map { it.copy(totalPlayTimeMs = 1L, likedAt = likedAt ?: it.likedAt) }
             ensureActive()
             val imported = if (target != null) {
-                importSongsToPlaylist(target, songs, owner, ::ownsSource)
+                importSongsToPlaylist(target, songs, owner, requestAllowed = ::ownsSource)
             } else withContext(NonCancellable) {
                 val created = Database.awaitWriteBatch {
                     var committed: Playlist? = null

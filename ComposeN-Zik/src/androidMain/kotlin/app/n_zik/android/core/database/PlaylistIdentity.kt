@@ -12,16 +12,32 @@ import app.n_zik.android.MODIFIED_PREFIX
 
 enum class PlaylistLinkKind { Local, YouTubePlaylist, YouTubePodcast }
 
+internal const val HOME_SONGS_CSV_SUFFIX = "HOMESONGS"
+internal const val UNLINKED_PLAYLIST_ID_PREFIX = "LOCAL_Playlist_"
 private val youtubePlaylistId = Regex("(?:PL|RD|OLAK5uy_)[A-Za-z0-9_-]+")
+private val youtubeBrowseToken = Regex("[A-Za-z0-9_-]+")
+private val csvYouTubePlaylistId = Regex("(?:PL|RD|OLAK5uy_|UU|FL)[A-Za-z0-9_-]+")
 
 /** Recognizes supported YouTube identifiers, leaving provider markers and arbitrary local IDs local. */
 fun playlistLinkKind(browseId: String?): PlaylistLinkKind {
     val id = browseId?.removePrefix(MODIFIED_PREFIX) ?: return PlaylistLinkKind.Local
+    if (id.endsWith("_$HOME_SONGS_CSV_SUFFIX", ignoreCase = true)) return PlaylistLinkKind.Local
     return when {
         isPodcastBrowseId(id) -> PlaylistLinkKind.YouTubePodcast
-        id.startsWith("VL") && id.length > 2 -> PlaylistLinkKind.YouTubePlaylist
+        id.startsWith("VL") && youtubeBrowseToken.matches(id.substring(2)) -> PlaylistLinkKind.YouTubePlaylist
         id in listOf("LM", "SE") || youtubePlaylistId.matches(id) -> PlaylistLinkKind.YouTubePlaylist
         else -> PlaylistLinkKind.Local
+    }
+}
+
+/** Imported text must describe a supported remote source before enabling network actions. */
+internal fun csvYouTubePlaylistSource(browseId: String): String? {
+    val source = browseId.trim()
+    if (playlistLinkKind(source) == PlaylistLinkKind.Local) return null
+    val id = source.removePrefix(MODIFIED_PREFIX).removePrefix("VL")
+    return source.takeIf {
+        csvYouTubePlaylistId.matches(id) || (isPodcastBrowseId(id) && youtubeBrowseToken.matches(id)) ||
+            id in setOf("LM", "SE", "LL", "WL")
     }
 }
 
@@ -75,7 +91,8 @@ internal fun Playlist?.podcastEpisodeFallback(): String? =
 
 /** Source identity is independent of the mutable remote-library bookmark flag. */
 fun isYouTubePlaylistSource(browseId: String?, remoteSource: Boolean = false): Boolean =
-    remoteSource || playlistLinkKind(browseId) != PlaylistLinkKind.Local
+    browseId?.startsWith(UNLINKED_PLAYLIST_ID_PREFIX) != true &&
+        (remoteSource || playlistLinkKind(browseId) != PlaylistLinkKind.Local)
 
 /** Podcast snapshots are bookmarked by presence; other playlists keep their remote-library contract. */
 fun isPlaylistBookmarked(

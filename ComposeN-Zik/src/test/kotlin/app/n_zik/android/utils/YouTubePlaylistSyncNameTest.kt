@@ -15,6 +15,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class YouTubePlaylistSyncNameTest {
+    @Test
+    fun `pull never adds the remote pin prefix or duplicates a local pin`() {
+        assertEquals("Remote", context.syncedYouTubePlaylistName("pinned:Remote", Playlist(name = "Local")))
+        assertEquals("pinned:Remote", context.syncedYouTubePlaylistName("pinned:Remote", Playlist(name = "pinned:Local")))
+    }
+
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
     @Test

@@ -29,6 +29,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
@@ -115,7 +116,7 @@ internal enum class RewindPlaylistSchedule(
         Yearly -> RewindPlaylists.yearlyName(finished.year)
     }
 
-    fun notifyCreated(context: Context, finished: LocalDate, playlistId: Long?) {
+    fun notifyCreated(context: Context, finished: LocalDate, playlistId: Long?, owner: ProfileStorageIdentity) {
         if (!isNotificationEnabled(context)) {
             Timber.tag(tag).i("Playlist notification toggle off: skipping the notification")
             return
@@ -134,7 +135,11 @@ internal enum class RewindPlaylistSchedule(
         }
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        playlistId?.let { intent.putExtra(RewindPlaylists.EXTRA_REWIND_PLAYLIST_ID, it) }
+        playlistId?.let { id ->
+            val target = RewindPlaylistNotificationTarget(id, RewindPlaylists.generatedSourceId(playlistName(finished)), owner)
+            intent.putExtra(RewindPlaylists.EXTRA_REWIND_PLAYLIST_ID, id)
+            intent.putExtra(RewindPlaylists.EXTRA_REWIND_PLAYLIST_TARGET, target.toBundle())
+        }
         val pending = PendingIntent.getActivity(
             context, pendingIntentCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -192,7 +197,7 @@ internal abstract class ScheduledRewindPlaylistWorker(
             val count = generateRewindPlaylist(name, window.first, window.second, GenerateMode.CreateIfMissing, ::stillBound)
             if (count > 0 && stillBound()) {
                 val playlistId = Database.playlistTable.findByBrowseId(RewindPlaylists.generatedSourceId(name)).first()?.id
-                if (stillBound()) cadence.notifyCreated(context, finished, playlistId)
+                if (stillBound()) cadence.notifyCreated(context, finished, playlistId, owner)
             }
             return Result.success()
         } finally {

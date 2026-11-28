@@ -47,6 +47,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.NavRoutes
@@ -75,6 +77,7 @@ import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
@@ -408,6 +411,10 @@ class LocalPlaylistItemMenu private constructor(
             }
         } else observedSongs
         SideEffect { songs = projectedSongs }
+        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+        val playableSongs = remember(projectedSongs, parentalControlEnabled) {
+            projectedSongs?.filterNot { it.isUnmatched || (parentalControlEnabled && it.title.hasExplicitPrefix()) }
+        }
         val observedOfflineMode by OfflineMode.rememberEnabled()
         offlineMode = observedOfflineMode
         val binder = LocalPlayerServiceBinder.current
@@ -478,15 +485,15 @@ class LocalPlaylistItemMenu private constructor(
         renameAuthor.Render()
         changePlaylistId.Render()
         val source = savedPlaylist.podcastEpisodeFallback()
-        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, songs) {
+        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, queueAvailable = binder != null) {
             it.asMediaItem.withPodcastSourceFallback(source)
         }
 
         val shuffleAction = SongShuffler.fromMediaItems {
-            songs.orEmpty().map { it.asMediaItem.withPodcastSourceFallback(source) }
+            playableSongs.orEmpty().map { it.asMediaItem.withPodcastSourceFallback(source) }
         }
         val shuffle = shuffleAction.withMenuGuestLock {
-            if (songs == null) ToastRelay.loadingWarning()
+            if (playableSongs == null) ToastRelay.loadingWarning()
             else shuffleAction.onShortClick()
         }
 

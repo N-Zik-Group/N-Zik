@@ -3,6 +3,7 @@ package app.n_zik.android.components.menu.playlist
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.ui.components.themed.PlaylistPickerMutation
 import app.n_zik.android.ui.components.themed.isPinnedPlaylistPickerVisible
 import app.n_zik.android.ui.components.themed.isPlaylistPickerTarget
 import app.n_zik.android.ui.components.themed.playlistPickerSections
@@ -20,6 +21,24 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PlaylistPickerResultsTest {
+    @Test
+    fun `creating a destination reserves the add operation until the newly created playlist is filled`() {
+        val mutation = PlaylistPickerMutation()
+
+        mutation.isCreating = true
+        assertTrue(mutation.isBusy)
+        assertFalse(mutation.tryBeginAdd(createdAfterConfirmation = false))
+        assertTrue(mutation.tryBeginAdd(createdAfterConfirmation = true))
+
+        mutation.isCreating = false
+        assertTrue(mutation.isBusy)
+        assertFalse(mutation.tryBeginAdd(createdAfterConfirmation = false))
+
+        mutation.finishAdd()
+        assertFalse(mutation.isBusy)
+        assertTrue(mutation.tryBeginAdd(createdAfterConfirmation = false))
+    }
+
     @Test
     fun `a completed empty read resolves successfully`() = runTest {
         val result = playlistPickerResults(flowOf(emptyList<PlaylistPreview>())).first()
@@ -78,6 +97,8 @@ class PlaylistPickerResultsTest {
         assertTrue(isPinnedPlaylistPickerVisible(locked, online = false))
         assertFalse(isPlaylistPickerTarget(locked, localDestinationsOnly = false))
         assertFalse(isPinnedPlaylistPickerVisible(locked.copy(isEditable = true), online = false))
+        assertTrue(isPinnedPlaylistPickerVisible(locked.copy(isEditable = true, isYoutubePlaylist = false), online = false))
+        assertTrue(isPinnedPlaylistPickerVisible(locked.copy(isEditable = true, browseId = "LOCAL_Playlist_unlinked"), online = false))
         assertFalse(isPinnedPlaylistPickerVisible(locked.copy(name = "Collection"), online = true))
     }
 

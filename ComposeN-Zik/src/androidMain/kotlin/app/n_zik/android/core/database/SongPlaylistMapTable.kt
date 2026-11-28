@@ -43,6 +43,9 @@ interface SongPlaylistMapTable {
     @Query("DELETE FROM SongPlaylistMap WHERE playlistId = :playlistId")
     suspend fun clear( playlistId: Long ): Int
 
+    @Query("UPDATE SongPlaylistMap SET setVideoId = NULL WHERE playlistId = :playlistId AND setVideoId IS NOT NULL")
+    suspend fun clearSourceOccurrences(playlistId: Long)
+
     /** Deletes all mappings whose song no longer exists in the `Song` table. */
     @Query("""
         DELETE FROM SongPlaylistMap 

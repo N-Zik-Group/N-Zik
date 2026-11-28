@@ -3,8 +3,11 @@ package app.n_zik.android.utils
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.YouTubeSession
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -67,7 +70,20 @@ data class SyncStatus(
 private val _syncStatus = MutableStateFlow(SyncStatus())
 val syncStatus: StateFlow<SyncStatus> = _syncStatus
 
-private var syncChannel = Channel<SyncOperation>(Channel.BUFFERED)
+private data class SyncAccount(
+    val owner: ProfileStorageIdentity,
+    val session: YouTubeSession,
+    val generation: Int,
+) {
+    fun isCurrent(): Boolean = ProfileWorkOwner.isBound(appContext(), owner) &&
+        playlistYouTubeAccount() == session && encryptedPreferencesUpdateTrigger == generation
+}
+
+private data class QueuedSync(val operation: SyncOperation, val account: SyncAccount) {
+    val key get() = operation.coalescingKey() to account
+}
+
+private var syncChannel = Channel<QueuedSync>(Channel.BUFFERED)
 private val syncScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 @Volatile private var processingJob: kotlinx.coroutines.Job? = null
 private val syncMutex = Mutex()
@@ -79,9 +95,9 @@ internal class SyncDetailCapture : AbstractCoroutineContextElement(Key) {
 }
 
 // Coalescing: track queued operation keys to prevent duplicates
-private val queuedOperationKeys = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+private val queuedOperationKeys = java.util.concurrent.ConcurrentHashMap.newKeySet<Pair<String, SyncAccount>>()
 
-private fun SyncOperation.coalescingKey(): String? = when (this) {
+private fun SyncOperation.coalescingKey(): String = when (this) {
     is SyncOperation.FullSync -> "full"
     is SyncOperation.SinglePlaylist -> "playlist:${playlistId}:${browseId}"
     is SyncOperation.PushLikedSongs -> "push:likedSongs"
@@ -110,53 +126,49 @@ private suspend fun <T> withRetry(
     return block()
 }
 
-private fun isCoveredByFullSync(operation: SyncOperation): Boolean = when (operation) {
-    is SyncOperation.FullSync -> false
-    is SyncOperation.SinglePlaylist -> "full" in queuedOperationKeys
-    else -> false
-}
-
 private fun startSyncQueue() {
     synchronized(startLock) {
         if (processingJob?.isActive == true) return
         processingJob = syncScope.launch {
-            for (operation in syncChannel) {
-            // Remove from coalescing set
-            operation.coalescingKey()?.let(queuedOperationKeys::remove)
+            for (request in syncChannel) {
+                val (operation, account) = request
+                queuedOperationKeys.remove(request.key)
 
-            // Skip individual imports if FullSync is already queued/running
-            if (isCoveredByFullSync(operation)) {
-                Timber.tag("SyncYTMusicUtils").d("Skipping $operation — covered by FullSync")
-                continue
-            }
+                if (operation is SyncOperation.SinglePlaylist && ("full" to account) in queuedOperationKeys) {
+                    Timber.tag("SyncYTMusicUtils").d("Skipping $operation because a full sync is queued")
+                    continue
+                }
 
-            syncMutex.lock()
-            try {
-                _syncStatus.update { it.copy(isRunning = true, currentOperationLabel = operation.labelRes) }
-                executeOperation(operation)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("SyncYTMusicUtils").e(e, "Sync operation failed: $operation")
-            } finally {
-                _syncStatus.update { it.copy(isRunning = false, currentOperationLabel = null) }
-                syncMutex.unlock()
+                syncMutex.lock()
+                try {
+                    if (!account.isCurrent()) continue
+                    _syncStatus.update { it.copy(isRunning = true, currentOperationLabel = operation.labelRes) }
+                    executeOperation(operation, account)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.tag("SyncYTMusicUtils").e(e, "Sync operation failed: $operation")
+                } finally {
+                    _syncStatus.update { it.copy(isRunning = false, currentOperationLabel = null) }
+                    syncMutex.unlock()
+                }
             }
         }
     }
 }
-}
 
 fun queueSync(operation: SyncOperation) {
-    val key = operation.coalescingKey()
-    if (key != null && !queuedOperationKeys.add(key)) {
+    val owner = boundProcessStorageIdentity() ?: return
+    val account = SyncAccount(owner, playlistYouTubeAccount(), encryptedPreferencesUpdateTrigger)
+    val request = QueuedSync(operation, account)
+    if (!queuedOperationKeys.add(request.key)) {
         Timber.tag("SyncYTMusicUtils").d("Skipping duplicate sync operation: $operation")
         return // Already queued
     }
     startSyncQueue()
-    val result = syncChannel.trySend(operation)
+    val result = syncChannel.trySend(request)
     if (result.isFailure) {
-        key?.let(queuedOperationKeys::remove)
+        queuedOperationKeys.remove(request.key)
         Timber.tag("SyncYTMusicUtils").w("Failed to enqueue sync operation: $operation")
     }
 }
@@ -196,7 +208,7 @@ private suspend fun trackSyncItem(
     }
 }
 
-private suspend fun executeOperation(operation: SyncOperation) {
+private suspend fun executeOperation(operation: SyncOperation, account: SyncAccount) {
     when (operation) {
         is SyncOperation.FullSync -> {
             if (!canImportFromYTM()) return
@@ -215,17 +227,16 @@ private suspend fun executeOperation(operation: SyncOperation) {
         }
         is SyncOperation.SinglePlaylist -> {
             val playlist = Database.playlistTable.findById(operation.playlistId).first()
-            val owner = ProfileWorkOwner.capture(appContext())
-            if (playlist != null && playlist.browseId == operation.browseId && owner != null) {
+            if (playlist != null && playlist.browseId == operation.browseId && account.isCurrent()) {
                 trackSyncItem({ item -> copy(playlists = item) }) {
-                    ytmPrivatePlaylistSync(playlist, owner)
+                    account.isCurrent() && ytmPrivatePlaylistSync(playlist, account.owner)
                 }
             }
         }
 
         // Push operations (App → YTM) — respect direction + individual toggles
         is SyncOperation.PushLikedSongs -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushLikedSongs = item) }) {
-            pushYTMLikedSongs(force = operation.force)
+            pushYTMLikedSongs(operation.force, account.owner, account.session, account::isCurrent)
         }
         is SyncOperation.PushAlbumBookmarks -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushAlbumBookmarks = item) }) {
             pushYTMAlbumBookmarks(force = operation.force)
@@ -234,7 +245,7 @@ private suspend fun executeOperation(operation: SyncOperation) {
             pushYTMArtistFollows(force = operation.force)
         }
         is SyncOperation.PushPlaylists -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushPlaylists = item) }) {
-            pushYTMPlaylists(force = operation.force)
+            account.isCurrent() && pushQueuedYouTubePlaylists(operation.force, account.owner, account.session)
         }
         is SyncOperation.PushEpisodes -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushEpisodes = item) }) {
             pushYTMSavedEpisodes(force = operation.force)

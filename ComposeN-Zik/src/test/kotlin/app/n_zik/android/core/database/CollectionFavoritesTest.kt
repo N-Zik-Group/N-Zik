@@ -11,6 +11,7 @@ import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,10 +20,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.innertube.YouTubeSession
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class CollectionFavoritesTest {
+    @Test
+    fun `queued favorites reject account changes including a return to the same session`() {
+        val session = YouTubeSession(cookie = "fixture", visitorData = null, dataSyncId = "account-1", authUser = "0")
+        val selection = CollectionFavoritesSelection(
+            ProfileStorageIdentity("default", "legacy"),
+            CollectionFavoritesChange(true, listOf("abcdefghijk")),
+            session,
+            4,
+        )
+        assertTrue(selection.matchesAccount(session, 4))
+        assertFalse(selection.matchesAccount(session.copy(dataSyncId = "account-2"), 4))
+        assertFalse(selection.matchesAccount(session, 5))
+    }
+
     @Test
     fun `a mixed collection adds disliked neutral and unknown tracks once`() {
         val songIds = listOf("liked", "disliked", "neutral", "playlist/unknown", "unknown", "")

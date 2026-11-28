@@ -46,9 +46,15 @@ internal fun rememberCollectionAddAction(
     importFromCurrentCollection: Boolean = true,
     canExport: Boolean = false,
     openExport: (() -> Unit)? = null,
+    openCreate: (() -> Unit)? = null,
+    supportsAdd: Boolean = true,
+    supportsImport: Boolean = canImportCollection,
+    supportsExport: Boolean = canExport,
 ): MenuIcon {
-    val exportAvailable = canExport && openExport != null
-    val hasAvailableAction by rememberUpdatedState(hasTracks || canImportCollection || exportAvailable)
+    val exportAvailable = supportsExport && canExport && openExport != null
+    val hasAvailableAction by rememberUpdatedState(
+        (supportsAdd && hasTracks) || (supportsImport && canImportCollection) || exportAvailable || openCreate != null,
+    )
     var toolbarChoiceOpen by remember(sourceId) { mutableStateOf(false) }
     val choiceOpen = menuEntry?.let { menuState.isPlaylistChoiceOpen(it, sourceId) } ?: toolbarChoiceOpen
     fun setChoiceOpen(open: Boolean) {
@@ -67,6 +73,16 @@ internal fun rememberCollectionAddAction(
         canImport = canImportCollection,
         importFromCurrentCollection = importFromCurrentCollection,
         canExport = exportAvailable,
+        supportsAdd = supportsAdd,
+        supportsImport = supportsImport,
+        supportsExport = supportsExport,
+        onCreate = openCreate?.let { create ->
+            {
+                setChoiceOpen(false)
+                if (menuState.isDisplayed) menuState.hide()
+                create()
+            }
+        },
         onExport = openExport?.let { export ->
             {
                 setChoiceOpen(false)
@@ -119,36 +135,44 @@ internal fun PlaylistImportAddDialog(
     importFromCurrentCollection: Boolean = false,
     canExport: Boolean = false,
     onExport: (() -> Unit)? = null,
+    onCreate: (() -> Unit)? = null,
+    supportsAdd: Boolean = canAdd,
+    supportsImport: Boolean = canImport,
+    supportsExport: Boolean = canExport,
 ) {
     AboveMenuDialogPresence(menuState, visible) {
         DialogActionList(
             title = stringResource(R.string.playlist_actions_title),
             onDismiss = onDismiss,
-            actions = listOf(
-                DialogButton(
+            actions = listOfNotNull(
+                onCreate?.let { create ->
+                    DialogButton(
+                        text = stringResource(R.string.playlist_create_dialog_title),
+                        icon = R.drawable.add_in_playlist,
+                        onClick = create,
+                    )
+                },
+                if (supportsAdd) DialogButton(
                     text = stringResource(R.string.playlist_action_add),
                     icon = R.drawable.add_in_playlist,
                     enabled = canAdd,
                     onClick = onAdd,
-                ),
-                DialogButton(
-                    text = stringResource(R.string.playlist_action_import_collection),
-                    icon = R.drawable.import_playlist,
-                    enabled = canImport && importFromCurrentCollection,
+                ) else null,
+                if (supportsImport) DialogButton(
+                    text = stringResource(
+                        if (importFromCurrentCollection) R.string.playlist_action_import_collection
+                        else R.string.playlist_action_import_from_source,
+                    ),
+                    icon = if (importFromCurrentCollection) R.drawable.import_playlist else R.drawable.import_playlist_source,
+                    enabled = canImport,
                     onClick = onImport,
-                ),
-                DialogButton(
-                    text = stringResource(R.string.playlist_action_import_from_source),
-                    icon = R.drawable.import_playlist_source,
-                    enabled = canImport && !importFromCurrentCollection,
-                    onClick = onImport,
-                ),
-                DialogButton(
+                ) else null,
+                if (supportsExport && onExport != null) DialogButton(
                     text = stringResource(R.string.playlist_action_export),
                     icon = R.drawable.export_playlist,
-                    enabled = canExport && onExport != null,
-                    onClick = { onExport?.invoke() },
-                ),
+                    enabled = canExport,
+                    onClick = onExport,
+                ) else null,
             ),
         )
     }

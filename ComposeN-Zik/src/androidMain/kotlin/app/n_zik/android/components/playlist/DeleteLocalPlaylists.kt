@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
@@ -63,7 +64,7 @@ internal fun launchLocalPlaylistDeletion(
     val owner = ProfileWorkOwner.capture(appContext) ?: return Toaster.e(R.string.playlist_deletion_failed)
     val account = playlistYouTubeAccount()
     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-        try {
+        suspend fun deleteConfirmedPlaylists() {
             val accountKey = if (confirmedRemoteIds.isNotEmpty()) verifiedPlaylistMirrorAccountKey(account) else null
             val deleted = Database.awaitWriteBatch {
                 if (!ProfileWorkOwner.isBound(appContext, owner)) return@awaitWriteBatch emptyList<String?>()
@@ -83,10 +84,10 @@ internal fun launchLocalPlaylistDeletion(
                 }
                 deletedRows
             }
-            if (!ProfileWorkOwner.isBound(appContext, owner)) return@launch
+            if (!ProfileWorkOwner.isBound(appContext, owner)) return
             if (deleted.isEmpty()) {
                 Toaster.e(R.string.playlist_deletion_failed)
-                return@launch
+                return
             }
             withContext(NzikDispatchers.UI) { onDeleted() }
             if (deleted.size < playlistIds.size) {
@@ -95,11 +96,11 @@ internal fun launchLocalPlaylistDeletion(
                 Toaster.s(R.string.playlist_deletion_local_success)
             }
             val remoteIds = deleted.filterNotNull().distinct()
-            if (remoteIds.isEmpty() || !playlistPushAllowed(appContext)) return@launch
+            if (remoteIds.isEmpty() || !playlistPushAllowed(appContext)) return
 
             var failed = false
             for (id in remoteIds) {
-                if (!ProfileWorkOwner.isBound(appContext, owner)) return@launch
+                if (!ProfileWorkOwner.isBound(appContext, owner)) return
                 if (playlistYouTubeAccount() != account || !playlistPushAllowed(appContext) ||
                     !isNetworkConnected(appContext)
                 ) {
@@ -113,6 +114,10 @@ internal fun launchLocalPlaylistDeletion(
             }
             if (failed) Toaster.e(R.string.playlist_deletion_remote_failed)
             else Toaster.s(R.string.playlist_deletion_remote_success)
+        }
+        try {
+            if (confirmedRemoteIds.isEmpty()) deleteConfirmedPlaylists()
+            else youtubePlaylistMirrorLock.withLock { deleteConfirmedPlaylists() }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

@@ -108,6 +108,9 @@ interface PlaylistTable {
     @Query("SELECT DISTINCT * FROM Playlist WHERE browseId = :browseId")
     fun findByBrowseId( browseId: String ): Flow<Playlist?>
 
+    @Query("SELECT * FROM Playlist WHERE browseId = :browseId")
+    suspend fun findAllByBrowseId(browseId: String): List<Playlist>
+
     @Query("""
         SELECT Playlist.*, PlaylistSourceState.mirrorAccountKey IS NOT NULL AS isAccountMirror
         FROM Playlist LEFT JOIN PlaylistSourceState ON PlaylistSourceState.playlistId = Playlist.id

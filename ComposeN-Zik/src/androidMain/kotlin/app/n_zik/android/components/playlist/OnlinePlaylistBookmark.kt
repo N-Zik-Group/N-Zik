@@ -42,6 +42,12 @@ internal class PlaylistBookmarkRequest private constructor(
 
     suspend fun accountKey(): String? = verifiedPlaylistMirrorAccountKey(session)
 
+    suspend fun changeRemote(remoteId: String, bookmarked: Boolean): Result<Unit> =
+        YtMusic.withFavoriteSession(session) {
+            if (isCurrent()) changePlaylist(remoteId, bookmarked)
+            else Result.failure(IllegalStateException("The YouTube account changed"))
+        }
+
     companion object {
         fun capture(context: Context): PlaylistBookmarkRequest? {
             val app = context.applicationContext
@@ -115,18 +121,18 @@ internal suspend fun toggleOnlinePlaylistBookmark(
         } ?: return null
 
         suspend fun push() {
-            if (!request.isCurrent() || !canPushPlaylistBookmark(request.app)) return
+            if (accountKey == null || !request.isCurrent() || !canPushPlaylistBookmark(request.app)) return
             val latest = Database.playlistTable.findById(updated.id).first()
             if (latest == null || latest.browseId != updated.browseId || latest.isYoutubePlaylist != updated.isYoutubePlaylist ||
                 !request.isCurrent()
             ) return
-            val pushed = pushMusicPlaylistBookmark(remoteId, updated.isYoutubePlaylist)
+            val pushed = request.changeRemote(remoteId, updated.isYoutubePlaylist)
             val error = pushed.exceptionOrNull()
             if (error is CancellationException) throw error
             if (error != null) {
                 Timber.tag("PlaylistBookmark").w(error, "Could not push the playlist bookmark")
                 if (request.isCurrent()) Toaster.e(R.string.common_load_failed)
-            } else if (inserted && accountKey != null) {
+            } else if (inserted || (!wasBookmarked && !updated.isEditable)) {
                 Database.transaction {
                     val current = playlistTable.findById(updated.id).first()
                     if (request.isCurrent() && current != null && current.browseId == updated.browseId && current.isYoutubePlaylist) {
@@ -144,7 +150,3 @@ internal suspend fun toggleOnlinePlaylistBookmark(
     if (target == null) updateAndPush()
     else playlistSourceLock(request.owner, target.playlist.id).withLock { updateAndPush() }
 }
-
-internal suspend fun pushMusicPlaylistBookmark(remoteId: String, bookmarked: Boolean): Result<Unit> =
-    if (bookmarked) YtMusic.likePlaylistOrAlbum(remoteId).map { Unit }
-    else YtMusic.removelikePlaylistOrAlbum(remoteId).map { Unit }

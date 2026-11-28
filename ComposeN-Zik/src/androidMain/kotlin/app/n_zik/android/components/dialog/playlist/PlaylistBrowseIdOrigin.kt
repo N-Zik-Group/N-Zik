@@ -3,11 +3,10 @@ package app.n_zik.android.components.dialog.playlist
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.PlaylistLinkKind
+import app.n_zik.android.core.database.UNLINKED_PLAYLIST_ID_PREFIX
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.preferences
-
-internal const val UNLINKED_PLAYLIST_ID_PREFIX = "LOCAL_Playlist_"
 
 internal data class PlaylistBrowseIdOrigin(val id: String?)
 

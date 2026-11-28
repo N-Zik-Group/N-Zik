@@ -41,14 +41,18 @@ internal fun launchSavedPlaylistBookmarkToggle(
                             ?: return@row null
                         val mirror = Database.playlistSourceStateTable.find(current.id)
                         val remoteId = browseId.removePrefix("VL")
+                        val accountKey = request.accountKey()
                         if (mirror?.mirrorAccountKey != null &&
-                            (mirror.mirrorPlaylistId != remoteId || mirror.mirrorAccountKey != request.accountKey())
+                            (mirror.mirrorPlaylistId != remoteId || mirror.mirrorAccountKey != accountKey)
                         ) return@row null
                         if (!request.isCurrent()) return@row null
-                        if (canPushPlaylistBookmark(app) && request.isCurrent()) {
-                            pushMusicPlaylistBookmark(remoteId, bookmarked).getOrThrow()
-                        }
-                        commitSavedPlaylistBookmark(current, bookmarked, request::isCurrent)
+                        val push = accountKey != null && canPushPlaylistBookmark(app)
+                        if (push) request.changeRemote(remoteId, bookmarked).getOrThrow()
+                        commitSavedPlaylistBookmark(
+                            current, bookmarked,
+                            verifiedAccountKey = accountKey.takeIf { push && bookmarked && !current.isEditable },
+                            isCurrentProfile = request::isCurrent,
+                        )
                     }
                 }
             }
@@ -74,6 +78,7 @@ internal fun launchSavedPlaylistBookmarkToggle(
 internal suspend fun commitSavedPlaylistBookmark(
     expected: Playlist,
     bookmarked: Boolean,
+    verifiedAccountKey: String? = null,
     isCurrentProfile: () -> Boolean,
 ): Playlist? = Database.awaitWriteBatch {
     var saved: Playlist? = null
@@ -83,7 +88,10 @@ internal suspend fun commitSavedPlaylistBookmark(
             ?.takeIf { it.browseId == expected.browseId && isPlaylistBookmarked(it) == isPlaylistBookmarked(expected) }
             ?: return@transaction
         val changed = latest.copy(isYoutubePlaylist = bookmarked)
-        if (playlistTable.update(changed) > 0) saved = changed
+        if (playlistTable.update(changed) > 0) {
+            if (verifiedAccountKey != null) bindCreatedYouTubePlaylistMirror(changed, verifiedAccountKey)
+            saved = changed
+        }
     }
     saved
 }

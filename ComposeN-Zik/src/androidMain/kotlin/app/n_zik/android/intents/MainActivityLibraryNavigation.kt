@@ -10,11 +10,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
 import androidx.navigation.NavController
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -47,7 +45,7 @@ internal fun DeliverRewindTargets(
     lifecycle: Lifecycle,
     navController: NavController,
     deck: Pair<Int, Int>?,
-    playlist: Long?,
+    playlist: RewindPlaylistNotificationTarget?,
     delivery: Long,
     navigationReady: Boolean,
     onDeckDelivered: () -> Unit,
@@ -56,14 +54,18 @@ internal fun DeliverRewindTargets(
     val context = LocalContext.current
     DeliverRouteWhenReady(lifecycle, navController, deck?.let { rewindDeckRoute(it.first, it.second) },
         delivery, navigationReady, onDeckDelivered)
-    DeliverRouteWhenReady(lifecycle, navController, playlist?.let { "${NavRoutes.localPlaylist.name}/$it" },
-        delivery, navigationReady, onPlaylistDelivered) {
-        val id = playlist ?: return@DeliverRouteWhenReady false
-        val profile = getActiveProfile(context)
-        val row = withContext(NzikDispatchers.DATA) { Database.playlistTable.findById(id).first() }
-        row != null && getActiveProfile(context) == profile &&
-            RewindPlaylists.isReservedName(row.name) &&
-            RewindPlaylists.visibility(context).visibleInLibrary(row.name)
+    LaunchedEffect(playlist, delivery, navigationReady) {
+        if (!navigationReady || playlist == null) return@LaunchedEffect
+        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+        navController.currentBackStackEntryFlow.first()
+        val owner = playlist.owner ?: ProfileWorkOwner.capture(context)
+        val id = withContext(NzikDispatchers.DATA) { resolveRewindPlaylistNotification(context, playlist) }
+        lifecycle.withStarted {
+            if (id != null && owner != null && ProfileWorkOwner.isBound(context, owner)) {
+                navController.navigate("${NavRoutes.localPlaylist.name}/$id")
+            }
+            onPlaylistDelivered()
+        }
     }
 }
 

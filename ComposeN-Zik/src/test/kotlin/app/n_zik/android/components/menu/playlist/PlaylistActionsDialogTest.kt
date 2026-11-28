@@ -29,7 +29,30 @@ import org.robolectric.annotation.Config
 class PlaylistActionsDialogTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun sameFourEntriesKeepTheUnavailableActionsVisible() {
+    @Test fun libraryCanCreateAnEmptyPlaylistWithoutOpeningTheAddPicker() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val shape = RoundedCornerShape(16.dp)
+        val appearance = Appearance(ColorPalette.fallback, Typography.fallback, shape, shape, shape)
+        var created = 0
+        var added = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                PlaylistImportAddDialog(
+                    visible = true, canAdd = false, canImport = false,
+                    menuState = MenuState(), onDismiss = {}, onImport = {}, onAdd = { added++ },
+                    onCreate = { created++ }, supportsAdd = true,
+                )
+            }
+        }
+        compose.onNodeWithText(app.getString(R.string.playlist_action_add)).assertIsNotEnabled()
+        compose.onNodeWithText(app.getString(R.string.playlist_create_dialog_title)).assertIsEnabled().performClick()
+        compose.runOnIdle {
+            assertEquals(1, created)
+            assertEquals(0, added)
+        }
+    }
+
+    @Test fun onlyTheSupportedImportKindIsShown() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val menu = MenuState()
         val source = mutableStateOf(false)
@@ -56,12 +79,12 @@ class PlaylistActionsDialogTest {
         val importFiles = compose.onNodeWithText(app.getString(R.string.playlist_action_import_from_source))
         val export = compose.onNodeWithText(app.getString(R.string.playlist_action_export))
         add.assertIsEnabled().performClick()
-        importCollection.assertIsNotEnabled()
+        importCollection.assertDoesNotExist()
         importFiles.assertIsEnabled().performClick()
-        export.assertIsNotEnabled()
+        export.assertDoesNotExist()
 
         compose.runOnIdle { source.value = true }
-        importFiles.assertIsNotEnabled()
+        importFiles.assertDoesNotExist()
         importCollection.assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, added)

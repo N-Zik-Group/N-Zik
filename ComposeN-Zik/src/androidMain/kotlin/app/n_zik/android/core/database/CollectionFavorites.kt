@@ -16,16 +16,24 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.syncPushSongLikeKey
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.YouTubeSession
 
 internal data class CollectionFavoritesChange(val like: Boolean, val songIds: List<String>)
 
 internal data class CollectionFavoritesSelection(
     val owner: ProfileStorageIdentity,
     val change: CollectionFavoritesChange,
-)
+    val session: YouTubeSession,
+    val accountGeneration: Int,
+) {
+    fun matchesAccount(currentSession: YouTubeSession, currentGeneration: Int): Boolean =
+        session == currentSession && accountGeneration == currentGeneration
+}
 
 /** Matches the identifier used by the library's MediaItem insertion. */
 internal fun collectionFavoriteSongId(mediaId: String): String = mediaId.substringAfterLast('/')
@@ -64,6 +72,8 @@ internal object CollectionFavorites {
     suspend fun resolve(context: Context, songIds: Set<String>): CollectionFavoritesSelection? {
         val owner = ProfileWorkOwner.capture(context) ?: return null
         if (!ProfileWorkOwner.isBound(context, owner)) return null
+        val session = playlistYouTubeAccount()
+        val accountGeneration = encryptedPreferencesUpdateTrigger
         val likedIds = mutableSetOf<String>()
         Database.transaction {
             songIds.chunked(ROOM_QUERY_BATCH_SIZE).forEach { ids ->
@@ -71,7 +81,7 @@ internal object CollectionFavorites {
             }
         }
         return collectionFavoritesChange(songIds) { it in likedIds }
-            ?.let { CollectionFavoritesSelection(owner, it) }
+            ?.let { CollectionFavoritesSelection(owner, it, session, accountGeneration) }
     }
 
     /** Skips confirmed items whose state already matches the requested result. */
@@ -103,39 +113,43 @@ internal object CollectionFavorites {
         if (change.like) {
             changed.forEach { MyDownloadHelper.downloadNewlyLiked(context, it) }
         }
-        val remoteIds = changed.map(MediaItem::mediaId).filter(youtubeVideoId::matches)
-        if (remoteIds.isNotEmpty() && canPushLikes(context, owner)) {
-            youtubePushes.trySend { pushLikes(context, owner, remoteIds, change.like) }.getOrThrow()
+        val remoteIds = changed.map { collectionFavoriteSongId(it.mediaId) }.filter(youtubeVideoId::matches)
+        if (remoteIds.isNotEmpty() && canPushLikes(context, selection)) {
+            youtubePushes.trySend { pushLikes(context, selection, remoteIds) }.getOrThrow()
         }
         changed.size
     }
 
-    private fun canPushLikes(context: Context, owner: ProfileStorageIdentity): Boolean =
-        ProfileWorkOwner.isBound(context, owner) && isNetworkConnected(context) &&
-            isYouTubeSyncEnabled() && canPushToYTM() && context.preferences.getBoolean(syncPushSongLikeKey, false)
+    private fun canPushLikes(context: Context, selection: CollectionFavoritesSelection): Boolean =
+        !Database.isClosed && ProfileWorkOwner.isBound(context, selection.owner) &&
+            selection.matchesAccount(playlistYouTubeAccount(), encryptedPreferencesUpdateTrigger) &&
+            isNetworkConnected(context) && isYouTubeSyncEnabled() && canPushToYTM() &&
+            context.preferences.getBoolean(syncPushSongLikeKey, false)
 
     private suspend fun pushLikes(
         context: Context,
-        owner: ProfileStorageIdentity,
+        selection: CollectionFavoritesSelection,
         songIds: List<String>,
-        like: Boolean,
     ) {
+        if (!canPushLikes(context, selection)) return
+        val like = selection.change.like
         var failed = false
-        for (id in songIds) {
-            if (!ProfileWorkOwner.isBound(context, owner)) return
-            val current = Database.songTable.findByIdDirect(id) ?: continue
-            if (((current.likedAt ?: 0L) > 0L) != like) continue
-            if (!canPushLikes(context, owner)) break
+        YtMusic.withFavoriteSession(selection.session) {
+            for (id in songIds) {
+                if (!canPushLikes(context, selection)) break
+                val current = Database.songTable.findByIdDirect(id) ?: continue
+                if (((current.likedAt ?: 0L) > 0L) != like) continue
+                if (!canPushLikes(context, selection)) break
 
-            val result = if (like) YtMusic.likeVideoOrSong(id) else YtMusic.removelikeVideoOrSong(id)
-            result.onFailure { error ->
-                if (error is CancellationException) throw error
-                Timber.tag("CollectionFavorites").w(error, "Unable to sync collection favorite")
-                failed = true
+                changeSong(id, like).onFailure { error ->
+                    if (error is CancellationException) throw error
+                    Timber.tag("CollectionFavorites").w(error, "Unable to sync collection favorite")
+                    failed = true
+                }
+                delay(YOUTUBE_REQUEST_INTERVAL_MS)
             }
-            delay(YOUTUBE_REQUEST_INTERVAL_MS)
         }
-        if (failed && ProfileWorkOwner.isBound(context, owner)) {
+        if (failed && canPushLikes(context, selection)) {
             Toaster.e(R.string.library_collection_favorites_sync_failed)
         }
     }

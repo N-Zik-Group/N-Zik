@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 
 import app.n_zik.android.models.Playlist
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,6 +79,16 @@ class PlaylistIdentityTest {
         assertFalse(canRefreshPlaylist(modifiedPodcast))
     }
 
+    @Test fun `a home CSV suffix and malformed CSV links never request remote playlists`() {
+        assertEquals(PlaylistLinkKind.Local, playlistLinkKind("VLPL123_HOMESONGS"))
+        assertEquals(PlaylistLinkKind.Local, playlistLinkKind("MPSPshow_HOMESONGS"))
+        assertEquals(PlaylistLinkKind.Local, playlistLinkKind("VLhttps://example.test/list"))
+        assertNull(csvYouTubePlaylistSource("VLbad"))
+        assertNull(csvYouTubePlaylistSource("MPSP??"))
+        assertEquals("VLPL123", csvYouTubePlaylistSource(" VLPL123 "))
+        assertEquals("MPSPshow", csvYouTubePlaylistSource("MPSPshow"))
+    }
+
     @Test fun `both music browse IDs resolve an existing bookmarked row`() {
         val canonical = Playlist(id = 1L, name = "Linked", browseId = "VLPL123")
         val bare = Playlist(id = 2L, name = "Favorite", browseId = "PL123", isYoutubePlaylist = true)
@@ -98,5 +109,11 @@ class PlaylistIdentityTest {
         val rows = listOf(PlaylistBookmarkState("PL123", true), PlaylistBookmarkState(podcastId, false))
         val badges = resolvePlaylistBookmarkBadges(requested.associateWith(::playlistBookmarkAliases), rows)
         assertEquals(requested.associateWith { true }, badges)
+    }
+
+    @Test fun `bookmark badge is false when no row belongs to the current account`() {
+        val browseId = "VLPL123"
+        val badges = resolvePlaylistBookmarkBadges(mapOf(browseId to playlistBookmarkAliases(browseId)), emptyList())
+        assertEquals(mapOf(browseId to false), badges)
     }
 }

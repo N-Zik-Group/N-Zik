@@ -176,7 +176,6 @@ internal fun localPlaylistSongMatching(
             override val messageId: Int = R.string.song_matching_action_open
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             override fun onShortClick() { openMatch() }
-            override fun onLongClick() {}
         }
     }
 

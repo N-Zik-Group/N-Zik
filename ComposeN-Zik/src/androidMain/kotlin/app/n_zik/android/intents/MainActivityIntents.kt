@@ -106,6 +106,7 @@ internal fun consumeRewindDeckExtras(intent: Intent?) {
  */
 internal fun consumeRewindPlaylistExtras(intent: Intent?) {
     intent?.removeExtra(RewindPlaylists.EXTRA_REWIND_PLAYLIST_ID)
+    intent?.removeExtra(RewindPlaylists.EXTRA_REWIND_PLAYLIST_TARGET)
 }
 
 /**
@@ -209,7 +210,7 @@ internal data class PendingLibraryNavigation(
     val uri: Uri?,
     val shortcut: String?,
     val rewindDeck: Pair<Int, Int>?,
-    val rewindPlaylist: Long?,
+    val rewindPlaylist: RewindPlaylistNotificationTarget?,
     val coldPlayerToken: Long?,
     val openWarmPlayer: Boolean,
     val openProfiles: Boolean,
@@ -223,7 +224,7 @@ internal data class PendingLibraryNavigation(
         putString("uri", uri?.toString())
         putString("shortcut", shortcut)
         rewindDeck?.let { (year, month) -> putIntArray("rewindDeck", intArrayOf(year, month)) }
-        rewindPlaylist?.let { putLong("rewindPlaylist", it) }
+        rewindPlaylist?.let { putBundle("rewindPlaylistTarget", it.toBundle()) }
         coldPlayerToken?.let { putLong("coldPlayerToken", it) }
         putBoolean("openWarmPlayer", openWarmPlayer)
         putBoolean("openProfiles", openProfiles)
@@ -235,7 +236,9 @@ internal data class PendingLibraryNavigation(
             uri = bundle.getString("uri")?.let(Uri::parse),
             shortcut = bundle.getString("shortcut"),
             rewindDeck = bundle.getIntArray("rewindDeck")?.takeIf { it.size == 2 }?.let { it[0] to it[1] },
-            rewindPlaylist = bundle.getLong("rewindPlaylist").takeIf { bundle.containsKey("rewindPlaylist") },
+            rewindPlaylist = if (bundle.containsKey("rewindPlaylistTarget")) {
+                bundle.getBundle("rewindPlaylistTarget")?.let(RewindPlaylistNotificationTarget::fromBundle)
+            } else bundle.getLong("rewindPlaylist").takeIf { it > 0L }?.let { RewindPlaylistNotificationTarget(it) },
             coldPlayerToken = bundle.getLong("coldPlayerToken").takeIf { bundle.containsKey("coldPlayerToken") },
             openWarmPlayer = bundle.getBoolean("openWarmPlayer"),
             openProfiles = bundle.getBoolean("openProfiles"),

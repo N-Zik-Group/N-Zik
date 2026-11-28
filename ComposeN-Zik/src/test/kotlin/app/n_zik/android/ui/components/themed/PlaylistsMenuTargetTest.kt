@@ -213,7 +213,11 @@ class PlaylistsMenuTargetTest {
             compose.setContent {
                 dialog = NewPlaylistDialog(localOnly = true) { created.complete(it) }
             }
-            compose.runOnIdle { dialog.onSet("Device playlist") }
+            compose.runOnIdle {
+                dialog.onShortClick()
+                assertTrue(dialog.isActive)
+                dialog.onSet("Device playlist")
+            }
             compose.waitUntil(5_000) {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
                 created.isCompleted

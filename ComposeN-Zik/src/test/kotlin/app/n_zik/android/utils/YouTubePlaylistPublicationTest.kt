@@ -1,6 +1,9 @@
 package app.n_zik.android.utils
 
 import app.n_zik.innertube.InnertubeHttpException
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.requests.PlaylistPage
 import io.ktor.http.HttpStatusCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +34,40 @@ class YouTubePlaylistPublicationTest {
         assertNull(recoverYouTubePlaylistOccurrences(
             desired, listOf("first" to "one", "second" to "two", "extra" to "three"), confirmedCount = 2,
         ))
+        assertNull(recoverYouTubePlaylistOccurrences(
+            listOf("first", "first"), listOf("first" to "one", "first" to "two"), confirmedCount = 2,
+        ))
+    }
+
+    @Test
+    fun `resume requires a verified editable destination and an explicitly empty initial playlist`() {
+        val item = Innertube.PlaylistItem(
+            info = Innertube.Info("Source", NavigationEndpoint.Endpoint.Browse(browseId = "VLremote")),
+            channel = Innertube.Info("Owner", NavigationEndpoint.Endpoint.Browse(browseId = "owner")),
+            songCount = 0,
+            isEditable = true,
+            thumbnail = null,
+        )
+        val page = PlaylistPage(item, null, emptyList(), null, null, isEditable = true, explicitlyEmpty = true)
+        assertTrue(canResumeYouTubePlaylist(page, "Source", "owner"))
+        assertTrue(canResumeYouTubePlaylist(page, null, "owner"))
+        assertFalse(canResumeYouTubePlaylist(page, "Renamed local source", "owner"))
+        assertFalse(canResumeYouTubePlaylist(page, "Source", null))
+        assertFalse(canResumeYouTubePlaylist(page, "Source", "another-owner"))
+        assertFalse(canResumeYouTubePlaylist(page.copy(playlist = item.copy(channel = null)), "Source", "owner"))
+        assertFalse(canResumeYouTubePlaylist(page.copy(explicitlyEmpty = false), "Source", "owner"))
+    }
+
+    @Test
+    fun `displaced publication remains discoverable without binding to a reused local ID`() {
+        val previous = pendingYouTubePlaylistMarker("generation", "account", 7)
+        val current = pendingYouTubePlaylistMarker("generation~revision", "account", 7)
+        assertNotEquals(previous, current)
+        val value = PendingYouTubePlaylist("PLremote", 2).encode()
+        assertEquals("PLremote", pendingYouTubePlaylistRemoteId(previous, value, "generation", "account"))
+        assertEquals("PLremote", pendingYouTubePlaylistRemoteId(current, value, "generation", "account"))
+        assertNull(pendingYouTubePlaylistRemoteId(previous, value, "generation", "other"))
+        assertNull(pendingYouTubePlaylistRemoteId(current, value, "other", "account"))
     }
 
     @Test

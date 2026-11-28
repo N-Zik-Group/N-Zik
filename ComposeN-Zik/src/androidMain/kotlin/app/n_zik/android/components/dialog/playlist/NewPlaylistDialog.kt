@@ -51,6 +51,7 @@ class NewPlaylistDialog private constructor(
     private val suggestedNamePrefix: String,
     private val localOnly: Boolean,
     private val onPlaylistCreated: () -> ((Playlist) -> Unit)?,
+    private val onCreationPending: (Boolean) -> Unit,
 ): TextInputDialog(InputDialogConstraints.ALL, focusOnOpen = true), MenuIcon, Descriptive {
 
     companion object {
@@ -58,8 +59,16 @@ class NewPlaylistDialog private constructor(
         operator fun invoke(
             localOnly: Boolean = false,
             onPlaylistCreated: ((Playlist) -> Unit)? = null,
+        ): NewPlaylistDialog = withCreationState(localOnly, {}, onPlaylistCreated)
+
+        @Composable
+        internal fun withCreationState(
+            localOnly: Boolean,
+            onCreationPending: (Boolean) -> Unit,
+            onPlaylistCreated: ((Playlist) -> Unit)?,
         ): NewPlaylistDialog {
             val currentOnCreated = rememberUpdatedState(onPlaylistCreated)
+            val currentOnCreationPending = rememberUpdatedState(onCreationPending)
             val suggestedName = stringResource(R.string.playlist_action_create)
             return remember(localOnly, suggestedName) {
                 NewPlaylistDialog(
@@ -68,6 +77,7 @@ class NewPlaylistDialog private constructor(
                     suggestedName,
                     localOnly,
                     onPlaylistCreated = { currentOnCreated.value },
+                    onCreationPending = { currentOnCreationPending.value(it) },
                 )
             }
         }
@@ -143,10 +153,12 @@ class NewPlaylistDialog private constructor(
         val session = playlistYouTubeAccount()
         val onCreated = onPlaylistCreated()
         val ending = if (rendered && onCreated != null) CompletableDeferred<Unit>().also { exit = it } else null
+        onCreationPending(true)
         hideDialog()
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val playlist = try {
-                withContext(NzikDispatchers.DATA) {
+            try {
+                var publicationFailed = false
+                val playlist = withContext(NzikDispatchers.DATA) {
                     val saved = Database.awaitWriteBatch {
                         var created: Playlist? = null
                         transaction {
@@ -157,24 +169,26 @@ class NewPlaylistDialog private constructor(
                         created
                     } ?: return@withContext null
                     if (createOnYouTube) {
-                        pushNewYouTubePlaylist(saved.id, owner, session)
+                        publicationFailed = !pushNewYouTubePlaylist(saved.id, owner, session)
                         if (!ProfileWorkOwner.isBound(context, owner)) return@withContext null
                         Database.playlistTable.findById(saved.id).first()
                     } else {
                         saved
                     }
                 }
+                if (playlist == null) return@launch
+                ending?.await()
+                if (!ProfileWorkOwner.isBound(context, owner)) return@launch
+                if (publicationFailed) Toaster.w(R.string.playlist_saved_locally_publication_pending)
+                if (onCreated != null) onCreated(playlist) else if (!publicationFailed) Toaster.done()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Timber.tag("NewPlaylistDialog").e(error, "Failed to store new playlist")
+                Timber.tag("NewPlaylistDialog").e(error, "Failed to create playlist or complete its creation action")
                 Toaster.e(R.string.common_error_title)
-                return@launch
+            } finally {
+                onCreationPending(false)
             }
-            if (playlist == null) return@launch
-            ending?.await()
-            if (!ProfileWorkOwner.isBound(context, owner)) return@launch
-            if (onCreated != null) onCreated(playlist) else Toaster.done()
         }
     }
 }

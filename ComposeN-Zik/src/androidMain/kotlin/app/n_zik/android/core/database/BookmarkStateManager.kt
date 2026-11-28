@@ -78,13 +78,9 @@ internal fun resolvePlaylistBookmarkBadges(
     rows: List<PlaylistBookmarkState>,
 ): Map<String, Boolean> {
     val byId = rows.groupBy(PlaylistBookmarkState::browseId)
-    return buildMap {
-        aliases.forEach { (browseId, ids) ->
-            val matching = ids.flatMap { byId[it].orEmpty() }
-            if (matching.isNotEmpty()) {
-                val mirror = matching.firstOrNull(PlaylistBookmarkState::isAccountMirror)
-                put(browseId, mirror?.isBookmarked() ?: matching.any { it.isBookmarked() })
-            }
-        }
+    return aliases.mapValues { (_, ids) ->
+        val matching = ids.flatMap { byId[it].orEmpty() }
+        val mirror = matching.firstOrNull(PlaylistBookmarkState::isAccountMirror)
+        mirror?.isBookmarked() ?: matching.any { it.isBookmarked() }
     }
 }

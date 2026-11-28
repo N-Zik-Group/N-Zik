@@ -3,6 +3,9 @@ package app.n_zik.android
 import app.n_zik.android.intents.DeferredLibraryIntents
 import app.n_zik.android.intents.initialLibraryUri
 import app.n_zik.android.intents.PendingLibraryNavigation
+import app.n_zik.android.intents.RewindPlaylistNotificationTarget
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.rewind.RewindPlaylists
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -108,7 +111,11 @@ class DeferredLibraryIntentsTest {
             uri = Uri.parse("https://youtu.be/example"),
             shortcut = MainActivity.action_search,
             rewindDeck = 2025 to 0,
-            rewindPlaylist = 17L,
+            rewindPlaylist = RewindPlaylistNotificationTarget(
+                17L,
+                RewindPlaylists.generatedSourceId("rewind-yearly:2025"),
+                ProfileStorageIdentity("default", "legacy"),
+            ),
             coldPlayerToken = 45L,
             openWarmPlayer = true,
             openProfiles = true,
@@ -118,6 +125,12 @@ class DeferredLibraryIntentsTest {
 
         assertEquals(navigation, restored)
         assertTrue(restored.hasPending)
+    }
+
+    @Test
+    fun `saved navigation still accepts the original numeric Rewind target`() {
+        val bundle = Bundle().apply { putLong("rewindPlaylist", 17L) }
+        assertEquals(RewindPlaylistNotificationTarget(17L), PendingLibraryNavigation.fromBundle(bundle).rewindPlaylist)
     }
 
     @Test

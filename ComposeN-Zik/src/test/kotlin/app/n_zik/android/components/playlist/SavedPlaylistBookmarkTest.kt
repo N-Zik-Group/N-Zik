@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.PlaylistSourceState
 import app.n_zik.android.models.Playlist
 import io.mockk.every
 import io.mockk.mockkObject
@@ -37,6 +38,22 @@ class SavedPlaylistBookmarkTest {
     fun tearDown() {
         unmockkObject(DatabaseInitializer.Companion)
         database.close()
+    }
+
+    @Test
+    fun `legacy bookmark binds only with verified account and keeps prior membership provenance`() = runBlocking {
+        val initial = Playlist(name = "Source title", browseId = "VLPLsource", isEditable = false)
+        val row = initial.copy(id = database.playlistTable.insert(initial))
+
+        val local = requireNotNull(commitSavedPlaylistBookmark(row, true) { true })
+        assertNull(database.playlistSourceStateTable.find(row.id))
+        val removed = requireNotNull(commitSavedPlaylistBookmark(local, false) { true })
+        database.playlistSourceStateTable.upsert(PlaylistSourceState(row.id, row.browseId, "{}"))
+
+        commitSavedPlaylistBookmark(removed, true, verifiedAccountKey = "verified") { true }
+        assertEquals(row.id, database.playlistSourceStateTable.findMirror("verified", "PLsource")?.id)
+        assertNull(database.playlistSourceStateTable.findMirror("another", "PLsource"))
+        assertEquals("{}", database.playlistSourceStateTable.find(row.id)?.provenance)
     }
 
     @Test

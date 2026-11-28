@@ -33,7 +33,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +81,7 @@ import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
+import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.showSmartShuffleResult
@@ -170,6 +170,7 @@ import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
@@ -379,17 +380,52 @@ fun LocalPlaylistSongs(
     }
 
     val itemSelector = ItemSelector<Song>()
-
-    fun getSongs() = localPlaylistActionSongs(itemsOnDisplay, itemSelector, onDeviceOnly, itemSelector.isActive)
-    val eligibleSelection by remember(playlistId, forceOnDevice, onDeviceOnly) {
-        derivedStateOf { itemSelector.isNotEmpty() && getSongs().isNotEmpty() }
-    }
-    val hasEligibleSelection = { eligibleSelection }
-
     val search = Search.detail()
+    val query = search.filterQuery
+    var relatedSongs by rememberSaveable { mutableStateOf(emptyMap<Song, Int>()) }
+    val recommendationIds = remember(relatedSongs) { relatedSongs.keys.map(Song::id) }
+    val storedRecommendations by rememberSongRowMetadata(recommendationIds)
+    val displayRecommendations = remember(relatedSongs, storedRecommendations) {
+        relatedSongs.entries.sortedByDescending { it.value }.associate { (song, position) ->
+            resolveSongDisplayMetadata(song, storedRecommendations[song.id]) to position
+        }
+    }
+    var songProjectionReady by remember(items, displayRecommendations, query, parentalControlEnabled, onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(items, displayRecommendations, query, parentalControlEnabled, onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
+        val visible = projectLocalPlaylistSongs(
+            songs = items,
+            recommendations = if (isRecommendationEnabled) displayRecommendations else emptyMap(),
+            query = query,
+            onDeviceOnly = onDeviceOnly,
+            parentalControlEnabled = parentalControlEnabled,
+        )
+        val availableIds = sourceScan?.songIds.orEmpty()
+        itemsOnDisplay = if (deviceSortOrder != null) {
+            visible.groupByDeviceAvailability(deviceSortOrder) { it.id in availableIds }
+        } else visible
+        recommendationsOnDisplay = if (isRecommendationEnabled && !onDeviceOnly) {
+            smartShuffleRecommendationIds(items, displayRecommendations)
+        } else emptySet()
+        filteredQuery = query
+        songProjectionReady = true
+    }
+
+    val capturePlaylistActionSongs by rememberUpdatedState {
+        // Clicks can arrive before a just-changed source or filter publishes its projection.
+        val ready = playlist != null && !forceShimmer && songProjectionReady &&
+            sourceTracks != null && loadedItems === sourceTracks &&
+            search.filterQuery == query && onDeviceOnly == (forceOnDevice || onDeviceSelected) &&
+            (!needsDeviceScan || (sourceScan != null && scan === sourceScan))
+        if (ready) localPlaylistActionSongs(itemsOnDisplay, itemSelector, onDeviceOnly, itemSelector.isActive)
+        else emptyList()
+    }
+    fun getSongs() = capturePlaylistActionSongs()
+    val hasEligibleSelection = { getSongs().isNotEmpty() }
 
     var bookmarkPending by remember(playlistId) { mutableStateOf(false) }
-    val bookmark = Bookmark(isBookmarked = isPlaylistBookmarked(playlist)) {
+    val bookmark = Bookmark(isBookmarked = isPlaylistBookmarked(playlist), enabled = !forceShimmer && !bookmarkPending) {
         val target = playlist ?: return@Bookmark
         val browseId = target.browseId ?: return@Bookmark
         if (bookmarkPending || !canBookmarkPlaylist(target)) return@Bookmark
@@ -416,7 +452,7 @@ fun LocalPlaylistSongs(
     )
 
     val shuffle = itemSelector.guard(
-        SongShuffler.fromMediaItems { getSongs().map(::playbackItem) },
+        SongShuffler.fromMediaItems { getSongs().filterNot(Song::isUnmatched).map(::playbackItem) },
         hasEligibleSelection,
     )
     val queueMenuState = LocalMenuState.current
@@ -469,8 +505,14 @@ fun LocalPlaylistSongs(
         onImportYoutubeLink = { showYouTubeLinkDialog = true },
         networkOptionsEnabled = { !offlineMode }
     ) }
+    data class PlaylistDeletion(
+        val playlist: Playlist,
+        val songIds: List<String>?,
+        val owner: ProfileStorageIdentity,
+        val completeSelection: () -> Unit,
+    )
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var deleteSelectionMode by remember { mutableStateOf(false) }
+    var deleteTarget by remember(playlistId) { mutableStateOf<PlaylistDeletion?>(null) }
     val mappedSongIds = remember(items) { items.mapTo(HashSet(), Song::id) }
     fun selectedStoredSongs() = getSongs().filter { it.id in mappedSongIds }
     val deleteDialog =
@@ -481,13 +523,15 @@ fun LocalPlaylistSongs(
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             @get:Composable override val dialogTitle: String get() = stringResource(messageId)
             override fun onShortClick() {
+                val target = playlist ?: return
+                val owner = ProfileWorkOwner.capture(context) ?: return
                 val selectionActive = itemSelector.isActive
-                if (!canOfferPlaylistDeleteAction(playlist, selectionActive)) return
-                if (selectionActive && selectedStoredSongs().isEmpty()) return
-                deleteSelectionMode = selectionActive
+                if (!canOfferPlaylistDeleteAction(target, selectionActive)) return
+                val ids = if (selectionActive) selectedStoredSongs().map(Song::id) else null
+                if (ids?.isEmpty() == true) return
+                deleteTarget = PlaylistDeletion(target, ids, owner, itemSelector.captureSelectionCompletion())
                 showDeleteConfirmDialog = true
             }
-            override fun onLongClick() {}
             override var isActive: Boolean
                 get() = showDeleteConfirmDialog
                 set(value) { showDeleteConfirmDialog = value }
@@ -495,12 +539,14 @@ fun LocalPlaylistSongs(
             @Composable
             override fun Render() {
                 AboveMenuDialogPresence(queueMenuState, visible = showDeleteConfirmDialog) {
-                    val hasSelection = deleteSelectionMode
-                    val text = if (hasSelection) {
-                        stringResource(R.string.playlist_remove_songs_confirmation, selectedStoredSongs().size)
+                    val target = deleteTarget ?: return@AboveMenuDialogPresence
+                    val songIds = target.songIds
+                    val hasSelection = songIds != null
+                    val text = if (songIds != null) {
+                        stringResource(R.string.playlist_remove_songs_confirmation, songIds.size)
                     } else {
                         playlistDeletionConfirmationText(
-                            stringResource(R.string.playlist_delete_confirmation), listOfNotNull(playlist),
+                            stringResource(R.string.playlist_delete_confirmation), listOf(target.playlist),
                         )
                     }
                     ConfirmationDialog(
@@ -510,16 +556,12 @@ fun LocalPlaylistSongs(
                         onDismiss = { showDeleteConfirmDialog = false },
                         onConfirm = {
                             showDeleteConfirmDialog = false
-                            if (itemSelector.isActive != hasSelection) return@ConfirmationDialog
-                            if (hasSelection) {
+                            val owner = target.owner
+                            if (!ProfileWorkOwner.isBound(context, owner)) return@ConfirmationDialog
+                            if (songIds != null) {
                                 if (!membershipEditable) return@ConfirmationDialog
-                                val selectedSongs = selectedStoredSongs()
-                                if (selectedSongs.isEmpty()) return@ConfirmationDialog
-                                val endSelection = itemSelector.captureSelectionCompletion()
-                                val target = playlist ?: return@ConfirmationDialog
-                                val owner = ProfileWorkOwner.capture(context) ?: return@ConfirmationDialog
                                 coroutineScope.launch(NzikDispatchers.DATA) {
-                                    val result = removeStoredPlaylistSongs(target, selectedSongs.map(Song::id), owner)
+                                    val result = removeStoredPlaylistSongs(target.playlist, songIds, owner)
                                     withContext(NzikDispatchers.UI) {
                                         if (!ProfileWorkOwner.isBound(context, owner)) return@withContext
                                         if (result.removed > 0) {
@@ -530,12 +572,12 @@ fun LocalPlaylistSongs(
                                             ))
                                         }
                                         if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
-                                        else if (result.removed > 0) endSelection()
+                                        else if (result.removed > 0) target.completeSelection()
                                     }
                                 }
                             } else {
                                 val origin = navController.currentBackStackEntry
-                                launchLocalPlaylistDeletion(context, listOfNotNull(playlist)) {
+                                launchLocalPlaylistDeletion(context, listOf(target.playlist)) {
                                     if (navController.currentBackStackEntry === origin &&
                                         origin?.lifecycle?.currentState == Lifecycle.State.RESUMED
                                     ) navController.popBackStack()
@@ -546,7 +588,11 @@ fun LocalPlaylistSongs(
                 }
             }
         }
-    val renumberDialog = Reposition(playlistId)
+    val renumberDialog = Reposition(
+        playlistId = playlistId,
+        owner = profileOwner,
+        available = preview == null && playlist?.id == playlistId && playlistTracks.size >= 2,
+    )
     val downloadAllDialog = DownloadAllSongsDialog ( ::getSongs )
     val deleteDownloadsDialog = DeleteAllDownloadedSongsDialog ( ::getSongs )
     val pinPlaylist = rememberUpdatedState(playlist)
@@ -569,8 +615,12 @@ fun LocalPlaylistSongs(
 
     fun queueSelection(playNext: Boolean) {
         val player = binder?.player ?: return
-        val songs = getSongs().toList()
-        if (songs.isEmpty()) return
+        val selected = getSongs()
+        val songs = selected.filterNot(Song::isUnmatched)
+        if (songs.isEmpty()) {
+            if (selected.isNotEmpty()) Toaster.w(R.string.player_matching_required_message)
+            return
+        }
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = queueMenuState.transitionKey
         val recommendationIds = recommendationsOnDisplay
@@ -626,16 +676,12 @@ fun LocalPlaylistSongs(
         }
     }
 
-    val locator = Locator(lazyListState) {
+    val locator = Locator(lazyListState, listItemOffset = 1) {
         if (onDeviceOnly) itemsOnDisplay.filter(Song::isLocal) else itemsOnDisplay
     }
 
     //<editor-fold defaultstate="collapsed" desc="Smart recommendation">
     val recommendationsNumber by rememberPreference( recommendationsNumberKey, RecommendationsNumber.Adaptive )
-    var relatedSongs by rememberSaveable {
-        // SongEntity before Int in case random position is equal
-        mutableStateOf( emptyMap<Song, Int>() )
-    }
     var isRecommendationsLoading by rememberSaveable { mutableStateOf(false) }
     var reportRecommendationResult by remember { mutableStateOf(false) }
 
@@ -688,46 +734,7 @@ fun LocalPlaylistSongs(
         }
     }
     //</editor-fold>
-    val query = search.filterQuery
-    val recommendationIds = remember(relatedSongs) { relatedSongs.keys.map(Song::id) }
-    val storedRecommendations by rememberSongRowMetadata(recommendationIds)
-    val displayRecommendations = remember(relatedSongs, storedRecommendations) {
-        relatedSongs.entries.sortedByDescending { it.value }.associate { (song, position) ->
-            resolveSongDisplayMetadata(song, storedRecommendations[song.id]) to position
-        }
-    }
-    var songProjectionReady by remember(items, displayRecommendations, query, parentalControlEnabled, onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
-        mutableStateOf(false)
-    }
-    LaunchedEffect(items, displayRecommendations, query, parentalControlEnabled, onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
-        val visible = projectLocalPlaylistSongs(
-            songs = items,
-            recommendations = if (isRecommendationEnabled) displayRecommendations else emptyMap(),
-            query = query,
-            onDeviceOnly = onDeviceOnly,
-            parentalControlEnabled = parentalControlEnabled,
-        )
-        val availableIds = sourceScan?.songIds.orEmpty()
-        itemsOnDisplay = if (deviceSortOrder != null) {
-            visible.groupByDeviceAvailability(deviceSortOrder) { it.id in availableIds }
-        } else visible
-        recommendationsOnDisplay = if (isRecommendationEnabled && !onDeviceOnly) {
-            smartShuffleRecommendationIds(items, displayRecommendations)
-        } else emptySet()
-        filteredQuery = query
-        songProjectionReady = true
-    }
-    fun currentPlaylistActionSongs(): List<Song> {
-        if (playlist == null || forceShimmer || !songProjectionReady) return emptyList()
-        // A click can arrive after the source changes and before the new projection is published.
-        if (sourceTracks == null || loadedItems !== sourceTracks ||
-            search.filterQuery != query || onDeviceOnly != (forceOnDevice || onDeviceSelected)
-        ) return emptyList()
-        if (onDeviceOnly && (sourceScan == null || scan !== sourceScan)) return emptyList()
-        return getSongs()
-    }
-    val capturePlaylistActionSongs by rememberUpdatedState(::currentPlaylistActionSongs)
-    val playlistActionSongs = currentPlaylistActionSongs()
+    val playlistActionSongs = getSongs()
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
@@ -1055,6 +1062,8 @@ fun LocalPlaylistSongs(
                     menuState = queueMenuState,
                     canImportCollection = "import_menu" in visibleToolbarOrder && !onDeviceOnly && membershipEditable,
                     hasTracks = "add_to_playlist" in visibleToolbarOrder && playlistActionSongs.isNotEmpty(),
+                    supportsAdd = "add_to_playlist" in visibleToolbarOrder,
+                    supportsExport = "export" in visibleToolbarOrder && preview == null,
                     importFromCurrentCollection = false,
                     canExport = "export" in visibleToolbarOrder && preview == null && playlistActionSongs.isNotEmpty(),
                     importDialogOpen = importMenu.isOpen,
@@ -1062,7 +1071,8 @@ fun LocalPlaylistSongs(
                     openPicker = { onReturn -> currentAddToPlaylist.openPicker(onReturn) },
                     openExport = exportDialog::onShortClick,
                 )
-                val canManageDownloads = !onDeviceOnly && !deviceOnlyPlaylist && getSongs().any { !it.isLocal }
+                val canManageDownloads = !onDeviceOnly && !deviceOnlyPlaylist && items.any { !it.isLocal }
+                val canDownloadAction = { getSongs().any { !it.isLocal } }
                 val toolbarButtons = buildList {
                     visibleToolbarOrder.forEach { id ->
 
@@ -1077,8 +1087,12 @@ fun LocalPlaylistSongs(
                                 (matchAction.isRunning || (membershipEditable && !offlineMode && hasUnmatchedSongs))
                             ) add(itemSelector.guard(matchAction.button) { matchAction.isRunning || getSongs().any(Song::isUnmatched) })
                             "renumber" -> if ( !onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist ) add( renumberDialog )
-                            "download_all" -> if (canManageDownloads && !offlineMode) add(downloadAllDialog)
-                            "delete_downloads" -> if (canManageDownloads) add(deleteDownloadsDialog)
+                            "download_all" -> if (canManageDownloads && !offlineMode) add(
+                                downloadAllDialog.withMenuClick(canDownloadAction, downloadAllDialog::onShortClick),
+                            )
+                            "delete_downloads" -> if (canManageDownloads) add(
+                                deleteDownloadsDialog.withMenuClick(canDownloadAction, deleteDownloadsDialog::onShortClick),
+                            )
                             "item_selector" -> add( itemSelector )
                             "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
                             "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
@@ -1092,11 +1106,12 @@ fun LocalPlaylistSongs(
                             "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) add(renameAuthorDialog)
                             "change_browse_id" -> if (canEditPlaylistMetadata && canChangePlaylistBrowseId(playlist)) add(changeBrowseIdDialog)
                             "delete" -> if (!forceOnDevice) add(itemSelector.guard(deleteDialog) {
-                                canOfferPlaylistDeleteAction(playlist, true) && hasEligibleSelection()
+                                playlist != null && canOfferPlaylistDeleteAction(playlist, itemSelector.isActive) &&
+                                    (!itemSelector.isActive || hasEligibleSelection())
                             })
                             "thumbnail_picker" -> if (!forceOnDevice) add(thumbnailPicker)
                             "reset_thumbnail" -> if (!forceOnDevice) add(resetThumbnail)
-                            "update" -> if (!onDeviceOnly && !offlineMode) add(itemSelector.guard(updateSongsDialog, hasEligibleSelection))
+                            "update" -> if (!onDeviceOnly && !offlineMode) add(itemSelector.guard(updateSongsDialog) { getSongs().any { !it.isLocal } })
                         }
                     }
                 }
@@ -1316,10 +1331,13 @@ fun LocalPlaylistSongs(
                                 if (song.isUnmatched) {
                                     Toaster.w(R.string.player_matching_required_message)
                                 } else {
+                                    val playable = displayedSongs.filterNot(Song::isUnmatched)
+                                    val startIndex = playable.indexOfFirst { it.id == song.id }
+                                    if (startIndex < 0) return@SongItem
                                     binder?.stopRadio()
                                     binder?.player?.forcePlayAtIndex(
-                                        displayedSongs.map(::playbackItem),
-                                        index
+                                        playable.map(::playbackItem),
+                                        startIndex
                                     )
 
                                     search.hideIfEmpty()
@@ -1342,7 +1360,7 @@ fun LocalPlaylistSongs(
                 // Issue #866 (gh-866): app-wide shuffle confirmation flash.
                 iconId = shuffleButtonIcon(),
                 visible = !reorderingState.isAnyItemDragging,
-                actionEnabled = !itemSelector.isActive || eligibleSelection,
+                actionEnabled = binder != null && getSongs().any { !it.isUnmatched },
                 onClick = {
                     getSongs().let { songs ->
                         if (itemSelector.isActive && songs.isEmpty()) return@FloatingActionsContainerWithScrollToTop

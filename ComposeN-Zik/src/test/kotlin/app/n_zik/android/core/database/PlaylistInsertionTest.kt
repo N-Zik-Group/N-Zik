@@ -306,6 +306,22 @@ class PlaylistInsertionTest {
     }
 
     // JUnit is synchronous, while the CSV import awaits its Room write batch.
+    @Test fun `Favorites CSV replaces a dislike without creating a remote linked home playlist`() = runBlocking<Unit> {
+        db.songTable.upsert(Song.makePlaceholder("disliked").copy(likedAt = -1L))
+        db.songTable.upsert(Song.makePlaceholder("favorite").copy(likedAt = 47L))
+        val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl\n" +
+            "VLPL123,Favorites,disliked,Track,Artist,100,\n" +
+            "VLPL123,Favorites,favorite,Track,Artist,100,\n"
+
+        assertTrue(csv.byteInputStream().use {
+            ImportSongsFromCSV.importFile(it, sourceSuffix = HOME_SONGS_CSV_SUFFIX, likeImported = true)
+        })
+
+        assertTrue(db.songTable.isLikedDirect("disliked"))
+        assertEquals(47L, db.songTable.getLikedAt("favorite"))
+        assertFalse(canRefreshPlaylist(db.playlistTable.getAll().single()))
+    }
+
     @Test fun `native CSV retains podcast links independently of the containing playlist`() = runBlocking<Unit> {
         db.songTable.upsert(Song.makePlaceholder("episode").copy(totalPlayTimeMs = 8000))
         val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl,PodcastBrowseId\n" +
@@ -470,6 +486,21 @@ class PlaylistInsertionTest {
                 assertTrue(db.playlistTable.getAll().isEmpty())
                 assertEquals(null, db.songTable.findByIdDirect(""))
             }
+        } finally {
+            csv.delete()
+        }
+    }
+
+    @Test fun `explicit service import rejects a native CSV before mutating the library`() = runBlocking<Unit> {
+        val csv = File.createTempFile("nzik-native-import", ".csv", context.cacheDir)
+        try {
+            csv.writeText("PlaylistName,MediaId,Title,Artists\nExported,track,Title,Artist\n")
+            for (source in listOf("SPOTIFY_IMPORT", "RIPLAY_IMPORT_HOMESONGS")) {
+                val result = runCatching { ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source) }
+                assertTrue(result.isFailure)
+            }
+            assertTrue(db.playlistTable.getAll().isEmpty())
+            assertEquals(null, db.songTable.findByIdDirect("track"))
         } finally {
             csv.delete()
         }

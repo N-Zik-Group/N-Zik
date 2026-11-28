@@ -20,10 +20,11 @@ internal suspend fun importSongsToPlaylist(
     playlist: Playlist,
     songs: List<Song>,
     owner: ProfileStorageIdentity? = ProfileWorkOwner.capture(appContext()),
+    likeImported: Boolean = false,
     requestAllowed: () -> Boolean = { true },
 ): Boolean {
     val result = addSongsToPlaylist(playlist, songs, owner, mergeExistingMetadata = true, requestAllowed = requestAllowed) { confirmed ->
-        mergeCsvImportSongs(confirmed)
+        mergeCsvImportSongs(confirmed, replaceDislikesWithFavorites = likeImported)
     }
     check(result != PlaylistAddResult.Unavailable) { "Playlist destination cannot accept the imported tracks" }
     return result == PlaylistAddResult.Added || result == PlaylistAddResult.AlreadyPresent
@@ -33,15 +34,16 @@ internal suspend fun importSongsToPlaylist(
 internal suspend fun Database.importCsvSongs(
     straySongs: List<Song>,
     playlists: Map<Playlist, List<Song>>,
+    likeImported: Boolean = false,
 ): List<Long> {
     val createdPlaylists = mutableListOf<Long>()
     transaction {
         check(playlists.all { (playlist, songs) -> canAddTracksToPlaylist(playlist, songs.any(Song::isLocal)) }) {
             "Playlist destination cannot accept the CSV tracks"
         }
-        mergeCsvImportSongs(straySongs)
+        mergeCsvImportSongs(straySongs, replaceDislikesWithFavorites = likeImported)
         playlists.forEach { (playlist, songs) ->
-            mergeCsvImportSongs(songs)
+            mergeCsvImportSongs(songs, replaceDislikesWithFavorites = likeImported)
             val id = playlistTable.insert(playlist)
             createdPlaylists.add(id)
             mapIgnore(playlist.copy(id = id), *songs.toTypedArray())

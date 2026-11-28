@@ -3,13 +3,14 @@ package app.n_zik.android.intents
 import android.content.Context
 import android.content.Intent
 
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.utils.DataStoreUtils
 
 /** The saved markers also reject repeated delivery from Android's task record. */
 internal fun Context.consumeRewindReminderIntent(
     intent: Intent?,
     onDeck: (Pair<Int, Int>) -> Unit,
-    onPlaylist: (Long) -> Unit,
+    onPlaylist: (RewindPlaylistNotificationTarget) -> Unit,
 ) {
     val deck = rewindDeckTargetFromIntent(
         intent,
@@ -24,13 +25,23 @@ internal fun Context.consumeRewindReminderIntent(
         )
     }
 
-    val playlist = rewindPlaylistTargetFromIntent(
-        intent,
-        DataStoreUtils.getLong(this, DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED, 0L),
-    )
+    val playlist = RewindPlaylistNotificationTarget.fromIntent(intent)
     if (playlist != null) {
-        onPlaylist(playlist)
-        DataStoreUtils.saveLong(this, DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED, playlist)
+        val owner = playlist.owner
+        if (owner == null) {
+            val lastId = DataStoreUtils.getLong(this, DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED)
+            if (playlist.notificationPlaylistId != lastId) {
+                onPlaylist(playlist)
+                DataStoreUtils.saveLong(this, DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED, playlist.notificationPlaylistId)
+            }
+        } else if (ProfileWorkOwner.isBound(this, owner)) {
+            val key = "${DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED}_${owner.id}"
+            val marker = "${owner.generation}:${playlist.notificationPlaylistId}:${playlist.source}"
+            if (DataStoreUtils.getString(this, key) != marker) {
+                onPlaylist(playlist)
+                DataStoreUtils.saveString(this, key, marker)
+            }
+        }
     }
 
     consumeRewindDeckExtras(intent)

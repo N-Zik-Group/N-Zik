@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.innertube.Innertube
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canEditPlaylistMembership
@@ -276,14 +276,9 @@ fun PlaylistItem(
     isEditable : Boolean = false,
     isBookmarked: Boolean? = null
 ) {
-    val localPlaylist by if (isBookmarked != null) {
-        remember(isBookmarked) { mutableStateOf<Playlist?>(null) }
-    } else {
-        remember(playlist.key) {
-            Database.playlistTable.findByBrowseId(playlist.key)
-        }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-    }
-    val isBookmarkedResolved = isBookmarked ?: isPlaylistBookmarked(localPlaylist)
+    val isBookmarkedResolved = isBookmarked ?: isPlaylistBookmarked(
+        rememberOnlinePlaylistBookmark(LocalContext.current, playlist.key).value,
+    )
 
     PlaylistItem(
         thumbnailContent = thumb@ {

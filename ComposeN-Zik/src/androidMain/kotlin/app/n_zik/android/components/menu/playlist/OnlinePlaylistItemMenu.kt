@@ -458,7 +458,8 @@ class OnlinePlaylistItemMenu private constructor(
         fun mediaItem(song: Song) = onlinePlaylistMenuMediaItem(song, currentContent, localPlaylist.podcastEpisodeFallback())
 
         val (playNext, enqueue) = collectionQueueActions(
-            context, menuState, { binder?.captureMenuQueueEdit() }, songs, contentUnavailable, ::mediaItem,
+            context, menuState, { binder?.captureMenuQueueEdit() }, songs, contentUnavailable, mediaItemForQueue = ::mediaItem,
+            queueAvailable = binder != null,
         )
 
         val pickerTracks = remember(songs, partialSongs, parentalControlEnabled) {
@@ -475,6 +476,7 @@ class OnlinePlaylistItemMenu private constructor(
                         .map(::mediaItem)
                 }
             },
+            partialSource = songs.isNullOrEmpty() && !partialSongs.isNullOrEmpty(),
             onFailure = { _, _ -> },
             finalAction = { menuState.hide() }
         )
