@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Görüntülenen adınızın hangi profilden veya bağlı hesaptan alınacağını seçin.</string>
     <string name="profile_display_name_source_youtube">YouTube hesabı</string>
     <string name="profile_error_dialog_title">Profil hatası</string>
+    <string name="profile_save_failed">Could not save the profile name</string>
+    <string name="profile_delete_failed">Could not remove the profile</string>
     <string name="profile_face">Profil yüzü</string>
     <string name="profile_face_description">Uygulamada gösterilen isim ve avatar</string>
     <string name="profile_identity_source_discord">Discord hesabı</string>
