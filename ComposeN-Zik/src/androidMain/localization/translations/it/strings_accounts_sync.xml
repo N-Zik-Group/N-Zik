@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Rimuove la foto salvata dal profilo locale corrente.</string>
     <string name="profile_photo_set">Imposta</string>
     <string name="profile_remove_confirmation">Rimuovere questo profilo?</string>
+    <string name="profile_remove_named_confirmation">Rimuovere il profilo «%1$s»?</string>
     <string name="profile_rename">Rinomina</string>
     <string name="profile_restart_required">Questo ha richiesto un riavvio dell\'app</string>
     <string name="profile_share_downloads">Condividi download</string>
