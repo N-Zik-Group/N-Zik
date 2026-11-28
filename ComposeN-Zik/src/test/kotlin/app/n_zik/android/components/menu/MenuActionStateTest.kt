@@ -86,4 +86,16 @@ class MenuActionStateTest {
         assertTrue(state.isCurrentMenu(menuKey))
         assertTrue(state.hasPrevious)
     }
+
+    @Test
+    fun failedNavigationKeepsStandaloneMenuOpen() {
+        val state = MenuState().apply { display {} }
+        val menuKey = state.transitionKey
+        var failures = 0
+        assertFalse(state.openDestination(reportFailure = { failures++ }) {
+            throw IllegalStateException("Destination is no longer available")
+        })
+        assertTrue(state.isCurrentMenu(menuKey))
+        assertEquals(1, failures)
+    }
 }

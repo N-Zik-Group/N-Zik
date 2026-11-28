@@ -51,9 +51,7 @@ import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.styling.favoritesIcon
@@ -83,6 +81,7 @@ import app.n_zik.android.components.dialog.song.ChangeCoverDialog
 import app.n_zik.android.components.dialog.song.RenameSongDialog
 import app.n_zik.android.components.glass.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.GridMenu
+import app.n_zik.android.components.menu.collectionQueueActions
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.rememberListenTogetherTrackMenuActions
 import app.n_zik.android.components.menu.rememberListenOnMenuAction
@@ -111,7 +110,6 @@ import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
-import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -327,21 +325,10 @@ class VideoItemMenu private constructor(
         val changeCover = ChangeCoverDialog{ song }
         fun mediaItemForPlayback() = playerMenuMediaItem(source, song)
         val startRadio = Radio.fromMediaItem { mediaItemForPlayback() }
-        val canEditQueue = binder != null && !rememberListenTogetherGuestLock()
-        val playNext = PlayNext(enabled = canEditQueue) {
-            val queueEdit = binder?.captureMenuQueueEdit() ?: return@PlayNext
-            NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                val mediaItem = withContext(NzikDispatchers.DATA) { mediaItemForPlayback() }
-                queueEdit.queue(listOf(mediaItem), appContext(), playNext = true)
-            }
-        }
-        val enqueue = Enqueue(enabled = canEditQueue) {
-            val queueEdit = binder?.captureMenuQueueEdit() ?: return@Enqueue
-            NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                val mediaItem = withContext(NzikDispatchers.DATA) { mediaItemForPlayback() }
-                queueEdit.queue(listOf(mediaItem), appContext(), playNext = false)
-            }
-        }
+        val (playNext, enqueue) = collectionQueueActions(
+            appContext(), menuState, { binder?.captureMenuQueueEdit() }, listOf(song),
+            queueAvailable = binder != null,
+        ) { mediaItemForPlayback() }
         val addToPlaylist = PlaylistsMenu.init(
             navController = navController,
             songId = song.id,

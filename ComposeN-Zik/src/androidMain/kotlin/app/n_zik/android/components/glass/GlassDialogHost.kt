@@ -326,6 +326,7 @@ fun GlassDialogOverlayHost(host: GlassMenuHostState) {
                             .testTag("glassDialogScrim")
                             .glassScrimInput()
                             .background(scrimColor.copy(alpha = scrimColor.alpha * dimmingAlpha))
+                            .focusProperties { canFocus = false }
                             .clickable(indication = null,
                                 interactionSource = remember { MutableInteractionSource() }) {
                                 if (topmost && properties.dismissOnClickOutside) entry.onDismiss()

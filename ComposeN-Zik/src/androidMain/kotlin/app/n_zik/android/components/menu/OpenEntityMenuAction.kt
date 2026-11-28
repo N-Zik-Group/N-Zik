@@ -68,10 +68,6 @@ internal fun MenuState.openDestination(
     navigate: () -> Unit,
 ): Boolean {
     val reveal = onDestinationOpened
-    if (reveal == null) {
-        navigate()
-        return true
-    }
     try {
         navigate()
     } catch (error: RuntimeException) {
@@ -80,7 +76,7 @@ internal fun MenuState.openDestination(
         reportFailure()
         return false
     }
-    reveal()
+    reveal?.invoke()
     return true
 }
 

@@ -17,11 +17,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.ColorPalette
@@ -45,6 +47,10 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.uiRoundnessShape
 
 enum class DialogButtonPlacement { Auto, Start, Center, End }
+
+private val pillHorizontalPadding = 16.dp
+private val pillIconSize = 16.dp
+private val pillIconGap = 6.dp
 
 /** Pill appearance and callback, with placement independent of its colors and localized label. */
 data class DialogButton(
@@ -104,13 +110,29 @@ fun ButtonRow(
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
     ) {
-        val gap = ((maxWidth - 144.dp) / 2).coerceIn(0.dp, 8.dp)
+        val availableWidth = maxWidth
+        val gap = ((availableWidth - 144.dp) / 2).coerceIn(0.dp, 8.dp)
+        val labelAllowance = 36.dp * LocalDensity.current.fontScale
+        val iconPillChrome = pillHorizontalPadding * 2 + pillIconSize + pillIconGap
+        val comfortableIconPill = iconPillChrome + labelAllowance
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            upperButtons.chunked(3).forEach { row ->
-                DialogButtonBand(row, gap)
-            }
-            if (anchored) {
-                DialogButtonBand(finalIndices.mapNotNull { buttons.getOrNull(it) }, gap)
+            val bands = upperButtons.chunked(3) +
+                if (anchored) listOf(finalIndices.mapNotNull { buttons.getOrNull(it) }) else emptyList()
+            for (band in bands) {
+                val needsSpace = band.size > 1 && band.any { it.icon != null && it.text.isNotEmpty() } &&
+                    (availableWidth - gap * (band.size - 1)) / band.size < comfortableIconPill
+                if (needsSpace) {
+                    val minimumTextPill = pillHorizontalPadding * 2 + 24.dp * LocalDensity.current.fontScale
+                    val columns = if (band.size > 2 && availableWidth >= minimumTextPill * 2 + gap) 2 else 1
+                    band.chunked(columns).forEach { row ->
+                        DialogButtonBand(row.map { button ->
+                            if (row.size > 1 && button.text.isNotEmpty()) button.copy(wrapLabel = true, icon = null)
+                            else button.copy(wrapLabel = true)
+                        }, gap)
+                    }
+                } else {
+                    DialogButtonBand(band, gap)
+                }
             }
         }
     }
@@ -157,9 +179,9 @@ private fun DialogPill(button: DialogButton, modifier: Modifier) {
                     painter = painterResource(iconRes),
                     contentDescription = null,
                     tint = button.iconColor ?: glyph,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(pillIconSize),
                 )
-                if (!iconOnly) Spacer(Modifier.width(6.dp))
+                if (!iconOnly) Spacer(Modifier.width(pillIconGap))
             }
             if (!iconOnly) {
                 val labelModifier = Modifier.weight(1f)
@@ -188,10 +210,10 @@ private fun pillModifier(button: DialogButton, palette: ColorPalette, modifier: 
         )
         .then(button.modifier)
         .clickable(interactionSource = source, indication = if (source != null) null else androidx.compose.foundation.LocalIndication.current,
-            enabled = button.enabled && dialogInputEnabled) {
+            enabled = button.enabled && dialogInputEnabled, role = Role.Button) {
             if (presentation?.interactive != false) button.onClick()
         }
-        .padding(horizontal = 16.dp, vertical = 10.dp)
+        .padding(horizontal = pillHorizontalPadding, vertical = 10.dp)
 }
 
 private fun pillColor(button: DialogButton, palette: ColorPalette): Color = when {

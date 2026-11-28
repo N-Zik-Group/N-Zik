@@ -499,7 +499,7 @@ class OnlineAlbumItemMenu private constructor(
             credits = storedCredits,
         )
         val playbackAlbumTitle = displayedAlbum.cleanTitle()
-        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, songs, songsUnavailable) {
+        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, songs, songsUnavailable, queueAvailable = binder != null) {
             it.asMediaItem.withPlaybackAlbum(browseId, playbackAlbumTitle)
         }
 
@@ -515,6 +515,7 @@ class OnlineAlbumItemMenu private constructor(
             navController = navController,
             mediaItems = { pickerSongs.map { it.asMediaItem } },
             localDestinationsOnly = isLocalAlbum,
+            partialSource = !isLocalAlbum && fetchedSongs == null && !partialSongs.isNullOrEmpty(),
             onFailure = { _, _ -> },
             finalAction = { menuState.hide() }
         )

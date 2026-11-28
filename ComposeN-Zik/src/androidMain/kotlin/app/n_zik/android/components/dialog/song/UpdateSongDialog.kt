@@ -1,6 +1,10 @@
 package app.n_zik.android.components.dialog.song
 
-import app.n_zik.android.components.dialog.common.DialogPresence
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.n_zik.android.core.database.ArtistMappingReconcile
 import app.n_zik.android.core.database.Database
 
@@ -33,7 +37,9 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.components.dialog.common.ButtonRow
+import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.InProgressDialogContent
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
@@ -87,10 +93,8 @@ class UpdateSongDialog private constructor(
         }
 
         /**
-         * Batch flavor for the Home Songs toolbar: the targets are read from [batchTargets] at
-         * confirmation time (the selected songs, or every song on display when nothing is
-         * selected), never at dialog creation. While the batch runs, the dialog switches to a
-         * progress mode (spinner + counter) and closes itself once the summary toast is shown.
+         * Batch flavor for the Home Songs toolbar: [batchTargets] is read when the dialog opens.
+         * While the batch runs, the same dialog shows progress and closes after completion.
          *
          * Memoized on the binder only: the provider is deliberately NOT a remember key — a
          * bound method reference gets a fresh identity on every recomposition and keying on it
@@ -195,9 +199,17 @@ class UpdateSongDialog private constructor(
 
     /** The in-flight batch coroutine, cancelled by the progress cancel button. */
     private var batchJob: Job? = null
+    private var confirmedBatch: Pair<String, List<Song>>? = null
+
+    override fun showDialog() {
+        if (isActive) return
+        confirmedBatch = batchTargets?.let { getActiveProfile(appContext()) to remoteTargets(it()).toList() }
+        batchProgress = null
+        super.showDialog()
+    }
 
     override fun onConfirm() {
-        val targets = batchTargets
+        if (batchProgress != null) return
         val selection = readSelection()
 
         // Nothing ticked: nothing to fetch, write or announce (« Aucune case
@@ -211,16 +223,13 @@ class UpdateSongDialog private constructor(
         }
         val requestProfile = getActiveProfile(appContext())
 
-        if( targets != null ) {
-            // Batch flavor: local songs carry no YTM id and are skipped, so
-            // compute the remote targets here -
-            //
-            // with nothing to update the dialog just closes (no progress mode, no toast).
-            val remote = remoteTargets( targets() )
-            if( remote.isEmpty() ) {
+        if( batchTargets != null ) {
+            val batch = confirmedBatch
+            if (batch == null || batch.first != requestProfile || batch.second.isEmpty()) {
                 hideDialog()
                 return
             }
+            val remote = batch.second
             // The dialog stays open in progress mode until the batch is done
             // (or the cancel button stops it between songs).
             batchProgress = 0 to remote.size
@@ -244,7 +253,6 @@ class UpdateSongDialog private constructor(
                 // (the cancel path already closed it - the processed songs stay written, no toast).
                 if( coroutineContext[ Job ]?.isActive != false ) {
                     withContext( NzikDispatchers.UI ) {
-                        batchProgress = null
                         hideDialog()
                     }
                 }
@@ -282,37 +290,32 @@ class UpdateSongDialog private constructor(
         )
     }
 
-    /**
-     * Progress mode renders the shared [InProgressDialog] (bold label, 48 dp
-     * wavy circular indicator, done/total counter, cancel pill). The standard
-     * dialog chrome (checkbox list + confirm buttons) is only rendered while
-     * the dialog is idle.
-     */
     @Composable
-    override fun Render() {
-        var presentedProgress by remember { mutableStateOf(batchProgress) }
-        if (isActive) presentedProgress = batchProgress
-        DialogPresence(visible = isActive, inherit = true) {
-            val progress = presentedProgress
-            if (progress != null) {
-                val (done, total) = progress
-                InProgressDialog(
-                    total = total,
-                    done = done,
-                    text = stringResource(R.string.common_action_update),
-                    onDismiss = ::onCancelBatch
-                )
-            } else {
-                super.Render()
+    override fun DialogBody() {
+        val progress = batchProgress
+        if (progress == null) {
+            super.DialogBody()
+        } else {
+            Column(Modifier.fillMaxWidth().padding(24.dp)) {
+                InProgressDialogContent(total = progress.second, done = progress.first)
             }
         }
+    }
+
+    @Composable
+    override fun Buttons() {
+        if (batchProgress == null) super.Buttons()
+        else ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_cancel), ::onCancelBatch, danger = true)))
+    }
+
+    override fun requestDismiss() {
+        if (batchProgress == null) super.requestDismiss() else onCancelBatch()
     }
 
     /** Cancels the in-flight batch between songs and leaves the progress UI. */
     private fun onCancelBatch() {
         Timber.tag("Database").d( "update batch cancel requested" )
         batchJob?.cancel()
-        batchProgress = null
         hideDialog()
     }
 }

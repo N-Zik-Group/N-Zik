@@ -6,10 +6,8 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.core.utils.Toaster
 
 @SuppressLint("ComposableNaming")
 @Composable
@@ -73,7 +71,6 @@ fun Synchronize(
     override fun onShortClick() {
         onClick()
         menuState.hide()
-        Toaster.done()
     }
 }
 
@@ -119,11 +116,13 @@ fun ThumbnailPicker(
 @Composable
 fun Bookmark(
     isBookmarked: Boolean = true,
+    enabled: Boolean = true,
     onClick: () -> Unit
-): MenuIcon = object : MenuIcon, Descriptive, Clickable {
+): MenuIcon = object : MenuIcon, Descriptive {
 
     val menuState: MenuState = LocalMenuState.current
     override val iconId: Int = if (isBookmarked) R.drawable.bookmark else R.drawable.bookmark_outline
+    override val isEnabled: Boolean = enabled
     override val messageId: Int =
         if (isBookmarked) R.string.library_action_remove_bookmark else R.string.library_action_bookmark
     override val menuIconTitle: String
@@ -131,10 +130,10 @@ fun Bookmark(
         get() = stringResource( messageId )
 
     override fun onShortClick() {
+        if (!isEnabled) return
         onClick()
         menuState.hide()
     }
-    override fun onLongClick() {}
 }
 
 @SuppressLint("ComposableNaming")

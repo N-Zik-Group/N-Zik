@@ -1,6 +1,7 @@
 package app.n_zik.android.components.dialog.common
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -29,7 +30,6 @@ fun InProgressDialog(
     progressLabel: String? = null,
     onCancel: (() -> Unit)? = onDismiss,
 ) {
-    val palette = colorPalette()
     DefaultDialog(
         onDismiss = { if (onDismiss != null) { onDismiss() } },
         title = text,
@@ -45,37 +45,46 @@ fun InProgressDialog(
             )
         }) else null
     ) {
-        message?.let {
-            BasicText(text = it, style = typography().s.copy(color = palette.text))
-            Spacer(Modifier.height(16.dp))
-        }
-        // Bounded to the indicator's domain even if a counter overshoots total.
-        val progress = (if (total > 0) done.toFloat() / total.toFloat() else 0f).coerceIn(0f, 1f)
-        if (total > 0) {
-            CircularWavyProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.size(48.dp).align(Alignment.CenterHorizontally),
-                color = palette.accent,
-                trackColor = palette.background2
-            )
-        } else {
-            CircularWavyProgressIndicator(
-                modifier = Modifier.size(48.dp).align(Alignment.CenterHorizontally),
-                color = palette.accent,
-                trackColor = palette.background2
-            )
-        }
-        if (total > 0) {
-            BasicText(
-                text = progressLabel ?: "$done / $total",
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                style = TextStyle(
-                    textAlign = TextAlign.Center,
-                    fontStyle = typography().xs.semiBold.fontStyle,
-                    color = palette.text
-                ),
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        InProgressDialogContent(total, done, message, progressLabel)
+    }
+}
+
+@Composable
+internal fun ColumnScope.InProgressDialogContent(
+    total: Int,
+    done: Int,
+    message: String? = null,
+    progressLabel: String? = null,
+) {
+    val palette = colorPalette()
+    message?.let {
+        BasicText(text = it, style = typography().s.copy(color = palette.text))
+        Spacer(Modifier.height(16.dp))
+    }
+    val indicator = Modifier.size(48.dp).align(Alignment.CenterHorizontally)
+    if (total > 0) {
+        val progress = (done.toFloat() / total).coerceIn(0f, 1f)
+        CircularWavyProgressIndicator(
+            progress = { progress },
+            modifier = indicator,
+            color = palette.accent,
+            trackColor = palette.background2,
+        )
+        BasicText(
+            text = progressLabel ?: "$done / $total",
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            style = TextStyle(
+                textAlign = TextAlign.Center,
+                fontStyle = typography().xs.semiBold.fontStyle,
+                color = palette.text,
+            ),
+            overflow = TextOverflow.Ellipsis,
+        )
+    } else {
+        CircularWavyProgressIndicator(
+            modifier = indicator,
+            color = palette.accent,
+            trackColor = palette.background2,
+        )
     }
 }

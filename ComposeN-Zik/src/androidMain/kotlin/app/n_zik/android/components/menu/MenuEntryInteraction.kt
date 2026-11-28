@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.glass.blockGlassCoveredInput
+import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
 import app.n_zik.android.components.ui.insetPressIndication
 
@@ -60,8 +62,14 @@ internal fun LazyGridScope.animatedMenuItem(
     content: @Composable () -> Unit,
 ) {
     item(key = key, span = if (fullWidth) ({ GridItemSpan(maxLineSpan) }) else null) {
-        Box(Modifier.animateItem(), propagateMinConstraints = true) { content() }
+        AnimatedMenuGridContent(content)
     }
+}
+
+@Composable
+internal fun LazyGridItemScope.AnimatedMenuGridContent(content: @Composable () -> Unit) {
+    val modifier = if (isGlassMotionAllowed()) Modifier.animateItem() else Modifier
+    Box(modifier, propagateMinConstraints = true) { content() }
 }
 
 @Composable

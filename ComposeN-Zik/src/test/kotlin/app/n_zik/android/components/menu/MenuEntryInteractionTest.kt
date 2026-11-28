@@ -323,6 +323,9 @@ class MenuEntryInteractionTest {
         val switch = composeRule.onNodeWithText("Sync")
         val switchRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
         val noToggleState = SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState)
+        val describesSync = SemanticsMatcher("informational sync long press") {
+            it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Sync"
+        }
         val removesFavorites = SemanticsMatcher("Remove from favorites long press label") {
             it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Remove from favorites"
         }
@@ -335,7 +338,7 @@ class MenuEntryInteractionTest {
                 .assert(noToggleState)
                 .assert(removesFavorites)
                 .performSemanticsAction(SemanticsActions.OnLongClick)
-            switch.assert(switchRole).assertIsOff().performClick().assertIsOn()
+            switch.assert(switchRole).assert(describesSync).assertIsOff().performClick().assertIsOn()
         }
         assertEquals(2, longPressCount)
     }

@@ -53,6 +53,30 @@ class ButtonRowTest {
     )
 
     @Test
+    fun iconActionsStackAtCompactWidthAndLargeText() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalAppearance provides appearance,
+                LocalDensity provides Density(density.density, 1.8f),
+            ) {
+                Box(Modifier.width(224.dp)) {
+                    ButtonRow(listOf(
+                        DialogButton("Check", {}, primary = true, icon = android.R.drawable.ic_menu_search),
+                        DialogButton("Cancel", {}, danger = true, icon = android.R.drawable.ic_menu_close_clear_cancel),
+                        DialogButton("Turn off", {}, icon = android.R.drawable.ic_delete),
+                    ))
+                }
+            }
+        }
+        val turnOff = composeRule.onNodeWithText("Turn off").fetchSemanticsNode().boundsInRoot
+        val cancel = composeRule.onNodeWithText("Cancel").fetchSemanticsNode().boundsInRoot
+        val check = composeRule.onNodeWithText("Check").fetchSemanticsNode().boundsInRoot
+        assertTrue(turnOff.right <= cancel.left)
+        assertTrue(maxOf(turnOff.bottom, cancel.bottom) <= check.top)
+    }
+
+    @Test
     fun oneThroughFourActionsKeepAnchorsAndCallbacksAtSmallWidthsAndLargeFonts() {
         val count = mutableStateOf(1)
         val scale = mutableStateOf(1f)

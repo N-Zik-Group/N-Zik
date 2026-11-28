@@ -62,8 +62,9 @@ abstract class TextInputDialog(
 
     @CallSuper
     override fun onSet( newValue: String ) {
-        if( !allowEmpty && newValue.isBlank() )
-            errorMessage = appTextResources().getString( R.string.common_validation_empty_value )
+        errorMessage = if (!allowEmpty && newValue.isBlank()) {
+            appTextResources().getString(R.string.common_validation_empty_value)
+        } else ""
     }
 
     @Composable
@@ -84,8 +85,7 @@ abstract class TextInputDialog(
                     value = it
             },
             placeholder = { TextPlaceholder() },
-            maxLines = 3,
-            singleLine = false,
+            singleLine = true,
             keyboardOptions = keyboardOption,
             visualTransformation = visualTransformation,
             leadingIcon = { LeadingIcon() },

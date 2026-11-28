@@ -1,6 +1,6 @@
 package app.n_zik.android.components.dialog.song
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.EXPLICIT_PREFIX
@@ -73,7 +74,7 @@ class RenameSongDialog private constructor(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .padding(top = 8.dp)
-                    .clickable { isExplicit = !isExplicit }
+                    .toggleable(value = isExplicit, role = Role.Checkbox) { isExplicit = it }
             ) {
                 Icon(
                     painter = painterResource(if (isExplicit) R.drawable.checked_filled else R.drawable.unchecked_outline),

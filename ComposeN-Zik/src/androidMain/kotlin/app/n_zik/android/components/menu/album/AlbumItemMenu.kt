@@ -69,6 +69,8 @@ import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.utils.syncPushAlbumBookmarkKey
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.isLocal
@@ -424,9 +426,11 @@ class AlbumItemMenu private constructor(
         val snapshot by remember(profile) { DeviceLibraryResults.forProfile(profile) }
             .collectAsStateWithLifecycle(DeviceLibraryResults.current(profile))
         val eligible = snapshot?.albumSongIds?.get(album.id).orEmpty()
+        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
         val availableSongs = mappedSongs?.takeUnless { deviceGroup && snapshot == null }
             ?.filter { it.isLocal == deviceGroup && (!deviceGroup || it.id in eligible) }
         val songs = availableSongs.orEmpty()
+        val playbackSongs = albumMenuPlaybackSongs(availableSongs, parentalControlEnabled)
         fun albumMediaItem(song: Song) = song.asMediaItem.let {
             if (deviceGroup) it else it.withPlaybackAlbum(album.id, album.cleanTitle())
         }
@@ -465,7 +469,7 @@ class AlbumItemMenu private constructor(
 
         val downloadAll = DownloadAllSongsDialog { songs }
         val deleteAll = DeleteAllDownloadedSongsDialog { songs }
-        val (playNext, enqueue) = collectionQueueActions(appContext(), menuState, { binder?.captureMenuQueueEdit() }, availableSongs) {
+        val (playNext, enqueue) = collectionQueueActions(appContext(), menuState, { binder?.captureMenuQueueEdit() }, playbackSongs, queueAvailable = binder != null) {
             albumMediaItem(it)
         }
         val addToPlaylist = PlaylistsMenu.init(
@@ -476,7 +480,7 @@ class AlbumItemMenu private constructor(
             finalAction = { menuState.hide() }
         )
 
-        val shuffle = SongShuffler.fromMediaItems { songs.map(::albumMediaItem) }.withMenuGuestLock()
+        val shuffle = SongShuffler.fromMediaItems { playbackSongs.orEmpty().map(::albumMediaItem) }.withMenuGuestLock()
 
         val onDevice = isDeviceAlbumId(album.id)
         val updatedButtons = buildList<Button> {
@@ -549,6 +553,9 @@ class AlbumItemMenu private constructor(
     }
 
 }
+
+internal fun albumMenuPlaybackSongs(songs: List<Song>?, parentalControlEnabled: Boolean): List<Song>? =
+    if (parentalControlEnabled) songs?.filterNot { it.title.hasExplicitPrefix() } else songs
 
 internal fun currentAlbumShareUrl(album: Album): String? {
     val id = album.id.removePrefix(MODIFIED_PREFIX)

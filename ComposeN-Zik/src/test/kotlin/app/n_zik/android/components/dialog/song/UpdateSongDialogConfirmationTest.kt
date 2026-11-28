@@ -6,7 +6,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -28,6 +30,7 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.After
@@ -141,6 +144,39 @@ class UpdateSongDialogConfirmationTest {
         click(R.string.song_update_action_remove_offline_download)
         click(R.string.common_action_apply)
         assertEquals(SongUpdateSelection(offlineDownload = true), selection.captured)
+    }
+
+    @Test
+    fun `batch confirms the opening selection and keeps its dialog host during progress`() {
+        val initial = listOf(song)
+        val shownSongs = mutableStateOf(initial)
+        val replacement = Song("zyxwvutsrqp", "Later track", null, "3:00", null)
+        val finishing = CompletableDeferred<Unit>()
+        val confirmed = slot<List<Song>>()
+        coEvery { runSongUpdateBatch(any(), capture(confirmed), any(), "active", any(), any()) } coAnswers {
+            finishing.await()
+            1
+        }
+        lateinit var dialog: UpdateSongDialog
+        compose.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                val targets = shownSongs.value
+                dialog = UpdateSongDialog { targets }
+                dialog.Render()
+            }
+        }
+        compose.runOnIdle { dialog.onShortClick() }
+        click(R.string.song_like_status_action_reset)
+        val titleId = compose.onNodeWithTag("dialogFrameTitle").fetchSemanticsNode().id
+        compose.runOnIdle { shownSongs.value = listOf(replacement) }
+        try {
+            click(R.string.common_action_apply)
+            compose.onNodeWithText("0 / 1").assertIsDisplayed()
+            assertEquals(initial, confirmed.captured)
+            assertEquals(titleId, compose.onNodeWithTag("dialogFrameTitle").fetchSemanticsNode().id)
+        } finally {
+            finishing.complete(Unit)
+        }
     }
 
     private fun click(resource: Int) {
