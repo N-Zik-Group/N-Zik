@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Bir önceki parçaya dönmek için oynatma konumu eşiğini ayarlayın.</string>
     <string name="player_queue_action_remove">Sıradan kaldır</string>
     <string name="player_queue_added_next_message">Sonrakine eklendi</string>
+    <string name="player_queue_added_message">Added to queue</string>
     <string name="player_queue_clear_confirmation">Önbelleği gerçekten silmek istiyor musunuz?</string>
     <string name="player_queue_deleted_item_format">%1$s silindi</string>
     <string name="player_queue_duration_visible_description">Çalma kuyruğundaki parçaların toplam süresini göster.</string>
     <string name="player_queue_preview_artwork_description">Oynatıcı önizlemesinde çalınacak parçaların yanına albüm kapak resimlerini ekleyin.</string>
     <string name="player_queue_preview_song_count_description">Oynatıcı önizlemesinde kaç tane gelecek parça gösterileceğini seçin.</string>
+    <string name="player_queue_removal_failed">Could not remove the tracks from the queue.</string>
+    <string name="player_queue_removal_stale">The queue changed. Check the tracks and try again.</string>
     <string name="player_queue_remove_selected_confirmation_format">%d şarkıyı kuyruktan silmek istiyor musunuz?</string>
     <string name="player_queue_shuffled_count_format">Kuyruk karıştırıldı (%d şarkı)</string>
     <string name="player_remaining_time_visible_description">Mevcut parçada kalan süreyi göster.</string>
