@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">Artikel verwijderen</string>
+    <string name="common_reorder_item_button">Herschikken %1$s</string>
+    <string name="common_reorder_move_up">Verplaats omhoog</string>
+    <string name="common_reorder_move_down">Verplaats naar beneden</string>
 </resources>
