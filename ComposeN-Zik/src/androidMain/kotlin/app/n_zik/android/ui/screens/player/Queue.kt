@@ -383,10 +383,7 @@ fun Queue(
 
         fun downloadableSongs() = getSongs().filterNot { it.isLocal }.distinctBy(Song::id)
         val downloadAllDialog = DownloadAllSongsDialog(::downloadableSongs)
-        val deleteAllDownloadedDialog = DeleteAllDownloadedSongsDialog(
-            getSongs = ::downloadableSongs,
-            removableSongIds = { MyDownloadHelper.downloads.value.completedDownloadRequestIds() },
-        )
+        val deleteAllDownloadedDialog = DeleteAllDownloadedSongsDialog(::downloadableSongs)
 
         exportDialog.Render()
         val menuState = LocalMenuState.current
@@ -433,7 +430,7 @@ fun Queue(
             }
             put(ToolbarAction.DELETE_DOWNLOADS, itemSelector.guard(deleteAllDownloadedDialog) {
                 selectedQueueWindows().any {
-                    !it.mediaItem.isLocal && it.mediaItem.normalizedSongId in downloadedIds
+                    !it.mediaItem.isLocal && it.mediaItem.normalizedSongId in downloadsMapState
                 }
             })
             put(ToolbarAction.POSITION_LOCK, positionLock)

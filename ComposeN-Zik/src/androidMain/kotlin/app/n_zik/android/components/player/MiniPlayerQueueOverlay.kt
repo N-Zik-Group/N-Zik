@@ -75,6 +75,7 @@ fun MiniPlayerQueueOverlay(
     showSheet: Boolean,
     navController: NavController,
     onDismiss: () -> Unit,
+    onShowPlayer: () -> Unit,
     onVisibilityChange: (Boolean) -> Unit = {},
 ) {
     val reportCoverage = LocalMiniQueueCoverage.current
@@ -220,6 +221,10 @@ fun MiniPlayerQueueOverlay(
 
             // QueueToolBar at bottom of panel — slides down and fades out when closing
             QueueToolBar(
+                onShowPlayer = {
+                    onDismiss()
+                    onShowPlayer()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)

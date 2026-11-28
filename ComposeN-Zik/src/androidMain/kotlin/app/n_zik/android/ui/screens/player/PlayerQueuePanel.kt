@@ -222,6 +222,7 @@ internal fun BoxScope.PlayerQueuePanel(
 
                 // QueueToolBar at bottom of panel — slides down and fades out when closing
                 QueueToolBar(
+                    onShowPlayer = { showQueue = false },
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)

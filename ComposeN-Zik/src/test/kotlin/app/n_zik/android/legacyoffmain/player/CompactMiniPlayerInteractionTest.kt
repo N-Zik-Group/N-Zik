@@ -264,7 +264,7 @@ class CompactMiniPlayerInteractionTest {
     @Test fun compactEmbeddedQueueDoesNotOpenDuplicateQueue() {
         setQueueSlots()
         renderMini(embedded = true)
-        compose.onNodeWithContentDescription(context.getString(MiniPlayerButton.Queue.labelRes)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.common_action_close)).performClick()
         // With four controls the mini's center belongs to a button. Hold the artwork body.
         compose.onNode(body).performTouchInput { longClick(Offset(width * .05f, center.y)) }
         compose.runOnIdle {

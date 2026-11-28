@@ -242,11 +242,14 @@ fun RowScope.GlassQueueToolbarActions(
 
 /** The embedded mini samples the actual list, independently of the full player's opening progress. */
 @Composable
-fun QueueEmbeddedMini(content: @Composable () -> Unit) {
+fun QueueEmbeddedMini(
+    onDismissQueue: () -> Unit = IgnoreEmbeddedQueueRequest,
+    content: @Composable () -> Unit,
+) {
     val list = LocalQueueGlassBackdrop.current
     CompositionLocalProvider(
         LocalEmbeddedQueueMini provides true,
-        LocalMiniPlayerQueueRequest provides IgnoreEmbeddedQueueRequest,
+        LocalMiniPlayerQueueRequest provides onDismissQueue,
         LocalNativeQueueRows provides false,
         LocalGlassBackdrop provides (list ?: LocalGlassBackdrop.current),
         LocalGlassContainerBackdrop provides (list ?: LocalGlassContainerBackdrop.current),

@@ -1178,6 +1178,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                         showSheet = showQueueOverlay,
                         navController = navController,
                         onDismiss = { showQueueOverlay = false },
+                        onShowPlayer = { playerSheetState.expandSoft() },
                         onVisibilityChange = { miniQueueMounted = it },
                     )
                     })

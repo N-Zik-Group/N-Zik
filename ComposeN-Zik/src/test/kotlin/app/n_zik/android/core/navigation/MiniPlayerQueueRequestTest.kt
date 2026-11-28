@@ -27,6 +27,24 @@ import org.robolectric.annotation.Config
 class MiniPlayerQueueRequestTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun embeddedQueueButtonDismissesTheCurrentQueue() {
+        var dismissCount = 0
+        var openCount = 0
+        var embedded: (() -> Unit)? = null
+        compose.setContent {
+            CompositionLocalProvider(LocalMiniPlayerQueueRequest provides { openCount++ }) {
+                QueueEmbeddedMini(onDismissQueue = { dismissCount++ }) {
+                    embedded = LocalMiniPlayerQueueRequest.current
+                }
+            }
+        }
+        compose.runOnIdle {
+            requireNotNull(embedded).invoke()
+            assertEquals(1, dismissCount)
+            assertEquals(0, openCount)
+        }
+    }
+
     @Test fun embeddedMiniBlocksRecursiveQueueRequestsAndRestoresOuterCallback() {
         var openCount = 0
         var fallbackNavigations = 0

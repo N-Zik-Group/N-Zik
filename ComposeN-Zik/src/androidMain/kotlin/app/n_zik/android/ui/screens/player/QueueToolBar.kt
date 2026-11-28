@@ -70,7 +70,8 @@ object QueueToolBarState {
 @SuppressLint("SuspiciousIndentation")
 @Composable
 fun QueueToolBar(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShowPlayer: () -> Unit = { QueueToolBarState.onBarClick() },
 ) {
     val bottomInset = queueToolbarBottomInset()
     val toolbarHeight = 60.dp
@@ -97,7 +98,11 @@ fun QueueToolBar(
                     .align(Alignment.TopCenter)
                     // The Glass navigation strip extends the surface, not the mini-player slot.
                     .heightIn(max = toolbarHeight)
-            ) { QueueEmbeddedMini { MiniPlayer({}, {}) } }
+            ) {
+                QueueEmbeddedMini(onDismissQueue = { QueueToolBarState.onBarClick() }) {
+                    MiniPlayer(showPlayer = onShowPlayer, hidePlayer = {})
+                }
+            }
         }
 
         val queueArrow = QueueToolBarState.queueArrow

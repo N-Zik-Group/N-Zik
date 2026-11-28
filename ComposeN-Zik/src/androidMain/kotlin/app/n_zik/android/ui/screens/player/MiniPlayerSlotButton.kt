@@ -47,6 +47,7 @@ import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.stopActiveRadio
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
+import app.n_zik.android.components.glass.LocalEmbeddedQueueMini
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MiniPlayerButton
@@ -415,7 +416,9 @@ internal fun MiniPlayerSlotButton(
         }
         MiniPlayerButton.Queue -> {
             GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
+                contentDescription = stringResource(
+                    if (LocalEmbeddedQueueMini.current) R.string.common_action_close else button.labelRes
+                ),
                 preserveNativeGeometry = true,
                 icon = R.drawable.reorder,
                 color = controlsColorText,
