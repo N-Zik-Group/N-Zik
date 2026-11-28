@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Não é possível executar esta ação quando todas as músicas estiverem Descurtidas ou Não combinadas</string>
     <string name="playlist_error_action_on_disliked_song">Não é possível executar esta ação com as Músicas Descurtidas</string>
     <string name="playlist_import_default_name">Playlist importada</string>
+    <string name="playlist_import_youtube_incomplete">O YouTube não retornou a lista de reprodução completa. Tente novamente.</string>
     <string name="playlist_import_failed">Ocorreu um erro ao importar a playlist local</string>
     <string name="playlist_import_format_riplay_csv">CSV da RiPlay</string>
     <string name="playlist_import_unsupported_format">Formato não suportado</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Remover as músicas selecionadas desta playlist?</string>
     <string name="playlist_remove_songs_confirmation">Remover a seleção da playlist? As faixas selecionadas: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Algumas faixas não puderam ser removidas. Tente novamente.</string>
     <string name="playlist_rename_dialog_title">Renomear playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorganizar é possível somente em ordem crescente</string>
     <string name="playlist_reorder_lock_toggle_label">Bloquear/Desbloquear reorganização das músicas</string>
