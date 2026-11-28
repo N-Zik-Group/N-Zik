@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Scegli quali impostazioni ripristinare</string>
     <string name="settings_reset_choose_scope_description">Selezionare una sezione Impostazioni, quindi ripristinare i valori predefiniti.</string>
     <string name="settings_reset_scope">Reimposta tutte le impostazioni %1$s (tra le categorie)</string>
+    <string name="settings_reset_scope_confirmation">Ripristinare le impostazioni predefinite per %1$s?</string>
     <string name="settings_reset_scope_back">Indietro</string>
     <string name="settings_restart_required_message">E\' richiesto il riavvio</string>
     <string name="settings_restore_default_settings">Ripristina le impostazioni predefinite</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Scansiona all\'avvio</string>
     <string name="settings_local_music_scan_on_startup_description">Scansiona la musica sul dispositivo all\'avvio di questo profilo.</string>
     <string name="settings_local_music_scan_not_run">Ancora nessun risultato di scansione</string>
+    <string name="settings_local_music_scan_failed">Impossibile eseguire la scansione della musica su questo dispositivo.</string>
     <string name="settings_local_music_summary_title">Riepilogo librerie On-device</string>
     <string name="settings_local_music_summary_description">Vedi la musica e le cartelle rilevate per questo profilo.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
