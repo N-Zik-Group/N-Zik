@@ -64,7 +64,7 @@
     <string name="language_name_vietnamese">Vietnamien (Tiếng Việt)</string>
     <string name="language_system_default">Langue du système</string>
     <!-- Navigation -->
-    <string name="navigation_action_picture_in_picture">PIP</string>
+    <string name="navigation_action_picture_in_picture">Fenêtre flottante</string>
     <string name="navigation_back_again_to_exit_message">Appuyez à nouveau pour quitter</string>
     <string name="navigation_position_bottom_floating_label">Bas flottant</string>
     <string name="navigation_position_bottom_label">En bas</string>
@@ -138,7 +138,7 @@
     <string name="settings_audio_equalizer_description">Paramètre de l\'égaliseur du système</string>
     <string name="settings_audio_equalizer_label">Égaliseur</string>
     <string name="settings_audio_focus">Focus audio</string>
-    <string name="settings_audio_focus_info">Permet de mettre en pause et de reprendre automatiquement la lecture après un appel par exemple</string>
+    <string name="settings_audio_focus_info">Mettre en pause et reprendre automatiquement la lecture lorsqu\'un appel ou une autre application prend le contrôle de l\'audio. Android Auto peut avoir besoin de ce paramètre pour le son.</string>
     <string name="settings_audio_loudness_boost_warning">Niveau de bruit supplémentaire, à utiliser sans exagérer, peut endommager l\'appareil</string>
     <string name="settings_audio_loudness_normalization_description">Régler le volume à un niveau fixe</string>
     <string name="settings_audio_loudness_normalization_label">Normalisation du volume</string>
@@ -199,8 +199,8 @@
     <string name="settings_enable_autodownload_song_when_album_bookmarked">Téléchargement automatique du titre lorsque l\'album est ajouté aux favoris</string>
     <string name="settings_enable_autodownload_song_when_liked">Téléchargement automatique du titre lorsqu\'il est apprécié</string>
     <string name="settings_enable_autodownload_song_when_playlist_bookmarked">Télécharger automatiquement les morceaux des playlists ajoutées aux favoris</string>
-    <string name="settings_enable_pip">Activer Picture in Picture</string>
-    <string name="settings_enable_pip_auto">Activer Picture in Picture automatiquement</string>
+    <string name="settings_enable_pip">Activer la fenêtre flottante</string>
+    <string name="settings_enable_pip_auto">Activer la fenêtre flottante automatiquement</string>
     <string name="settings_font_include_padding_description">Ajouter un espace autour des textes</string>
     <string name="settings_font_include_padding_label">Appliquer un remplissage</string>
     <string name="settings_font_use_system_description">Utiliser la police appliquée par le système</string>
@@ -412,10 +412,10 @@ Volume BAS : titre précédent</string>
     <string name="settings_parental_age_restriction_description">Empêcher la lecture de titres avec une limite d\'âge</string>
     <string name="settings_picture_in_picture_android_12_auto_description">À partir d\'Android 12, PIP peut être activé automatiquement</string>
     <string name="settings_picture_in_picture_artwork_module_label">Pochette</string>
-    <string name="settings_picture_in_picture_open">Ouvrir une image en image</string>
-    <string name="settings_picture_in_picture_open_failed">Impossible d\'ouvrir l\'image. Vérifiez les paramètres d\'information de l\'application sur votre Android pour l\'autoriser pour N-Zik.</string>
-    <string name="settings_picture_in_picture_title">Image dans l\'image</string>
-    <string name="settings_pip_module">Module Pip</string>
+    <string name="settings_picture_in_picture_open">Ouvrir une fenêtre flottante</string>
+    <string name="settings_picture_in_picture_open_failed">Impossible d\'ouvrir une fenêtre flottante. Vérifiez les paramètres d\'information de l\'application sur votre Android pour l\'autoriser pour N-Zik.</string>
+    <string name="settings_picture_in_picture_title">Fenêtre flottante</string>
+    <string name="settings_pip_module">Module Fenêtre flottante</string>
     <string name="settings_playback_duration_limit_description">Si activé, les titres dont la durée dépasse la limite seront exclues, se sera appliqué à la file d\'attente de Mon Top et pour la fille d\'attente</string>
     <string name="settings_playback_duration_limit_label">Exclure les titres avec une limite de durée</string>
     <string name="settings_playback_exclude_disliked_albums_label">Exclure les albums que vous n\'aimez pas</string>
@@ -424,7 +424,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_playback_pause_at_zero_volume_description">Met en pause le lecteur lorsque le volume atteint 0 et reprend lorsque le volume est supérieur à 0</string>
     <string name="settings_playback_pause_between_songs_description">Ajouter une pause entre les chansons</string>
     <string name="settings_playback_pause_between_songs_label">Mettre en pause entre les titres</string>
-    <string name="settings_playback_pause_on_headphone_disconnect_description">Mettre automatiquement la lecture en pause lorsque les écouteurs Bluetooth ou filaires se déconnectent</string>
+    <string name="settings_playback_pause_on_headphone_disconnect_description">Mettre automatiquement la lecture en pause lorsque les écouteurs Bluetooth ou filaires, ou Android Auto, se déconnectent</string>
     <string name="settings_playback_pause_on_headphone_disconnect_label">Mise en pause lors du débranchement du casque</string>
     <string name="settings_playback_previous_restart_threshold_description">Laissez-le vide ou 0 pour le bouton Précédent pour toujours lire le titre précédent</string>
     <string name="settings_playback_previous_restart_threshold_label">Le bouton Précédent redémarrera le titre en cours une fois les secondes suivantes écoulées</string>
@@ -530,16 +530,16 @@ Volume BAS : titre précédent</string>
     <string name="settings_recommendations_title">Recommandations AI</string>
     <string name="settings_region_override">Surcharge de région</string>
     <string name="settings_reset">Réinitialiser</string>
-    <string name="settings_reset_account_usage_notice">Les comptes connectés seront désactivés. Vous pouvez les réactiver dans les paramètres.</string>
-    <string name="settings_reset_glass">Réinitialiser les paramètres du verre</string>
-    <string name="settings_reset_glass_appearance_description">Restaurer le matériau et les effets par défaut du verre.</string>
+    <string name="settings_reset_account_usage_notice">Les comptes associés seront désactivés. Vous pouvez les réactiver dans les Paramètres.</string>
+    <string name="settings_reset_glass">Réinitialiser les paramètres de Glass</string>
+    <string name="settings_reset_glass_appearance_description">Rétablir le matériau « Glass » et ses effets par défaut.</string>
     <string name="settings_reset_downloads">Réinitialiser les paramètres de téléchargement</string>
     <string name="settings_reset_all">Réinitialiser tous les paramètres</string>
     <string name="settings_reset_all_confirm">Tout réinitialiser</string>
     <string name="settings_reset_all_confirmation">Réinitialiser tous les paramètres de l\'application ? Les comptes enregistrés, les identifiants, les profils, les listes de lecture, les téléchargements et les fichiers seront conservés.</string>
-    <string name="settings_reset_profile_scope_notice">Cela réinitialise les paramètres et les paramètres du profil actif partagés sur cet appareil. Les autres profils gardent leurs propres paramètres.</string>
-    <string name="settings_reset_listen_together_preservation_notice">Votre serveur Écoutez Ensemble, votre nom d\'utilisateur et vos utilisateurs bloqués sont conservés.</string>
-    <string name="settings_reset_playback_description">Réinitialiser les paramètres de lecture, de file d’attente et de contrôle parental.</string>
+    <string name="settings_reset_profile_scope_notice">Cette opération réinitialise les paramètres du profil actif ainsi que les paramètres partagés sur cet appareil. Les autres profils conservent leurs propres paramètres.</string>
+    <string name="settings_reset_listen_together_preservation_notice">Votre serveur « Écouter Ensemble », votre nom d\'utilisateur et la liste des utilisateurs bloqués sont conservés.</string>
+    <string name="settings_reset_playback_description">Réinitialiser les paramètres de lecture, de file d\'attente et de contrôle parental.</string>
     <string name="settings_reset_all_description">Restaurer tous les paramètres de l\'application par défaut.</string>
     <string name="settings_reset_choose_scope">Choisissez les paramètres à restaurer</string>
     <string name="settings_reset_choose_scope_description">Sélectionnez une section des paramètres, puis rétablissez ses paramètres par défaut.</string>
@@ -573,8 +573,8 @@ Volume BAS : titre précédent</string>
     <string name="settings_swipe_actions_title">Action associée au balayage</string>
     <string name="settings_target_gain_loudness_info">Gain cible pour la normalisation du volume sonore</string>
     <string name="settings_target_unavailable">Ce paramètre n\'est pas disponible dans la configuration actuelle. Sa section s\'affiche à la place.</string>
-    <string name="settings_target_prerequisite">Pour utiliser ce paramètre, configurez %1$s d\'abord.</string>
-    <string name="settings_target_rewind_notification_prerequisite">Activez au moins un de ces paramètres pour afficher les notifications de retour.\n%1$s</string>
+    <string name="settings_target_prerequisite">Pour utiliser ce paramètre, vous devez d\'abord configurer %1$s.</string>
+    <string name="settings_target_rewind_notification_prerequisite">Activez au moins l\'un de ces paramètres pour afficher les notifications « Rétrospective ».\n%1$s</string>
     <string name="settings_theme_accent_color_label">Couleur d\'accentuation</string>
     <string name="settings_theme_background_1_color_label">Arrière-plan 1</string>
     <string name="settings_theme_background_2_color_label">Arrière-plan 2</string>
@@ -612,7 +612,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_youtube_authenticated_browsing_label">Connectez-vous pour parcourir</string>
     <string name="settings_youtube_authenticated_search_description">Lorsque cette option est désactivée, les recherches sont effectuées en mode « invité », sans passer par votre compte ; elles n\'apparaissent donc pas dans votre historique de recherche ni dans vos suggestions YouTube.</string>
     <string name="settings_youtube_authenticated_search_label">Utiliser le compte pour effectuer des recherches</string>
-    <string name="settings_youtube_logout_confirmation">Se déconnecter de YouTube Music en N-Zik? Votre bibliothèque locale et les téléchargements resteront sur cet appareil.</string>
+    <string name="settings_youtube_logout_confirmation">Vous souhaitez vous déconnecter de YouTube Music sur N-Zik ? Votre bibliothèque locale et vos téléchargements resteront sur cet appareil.</string>
     <string name="settings_youtube_connection_required_description">Connectez-vous d\'abord à YouTube pour activer cette option</string>
     <string name="settings_youtube_library_sync_content_description">Playlists, albums, artistes, histoire, etc.</string>
     <string name="settings_youtube_login_enabled_label">Activer la connexion à YouTube Music</string>
