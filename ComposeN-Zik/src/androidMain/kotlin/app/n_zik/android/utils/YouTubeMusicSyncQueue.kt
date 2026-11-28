@@ -3,6 +3,7 @@ package app.n_zik.android.utils
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -20,7 +21,6 @@ import timber.log.Timber
 sealed class SyncOperation {
     data object FullSync : SyncOperation()
     data class SinglePlaylist(val browseId: String, val playlistId: Long) : SyncOperation()
-    data object CleanupDuplicates : SyncOperation()
 
     // Pushes (App → YTM)
     data class PushLikedSongs(val force: Boolean = false) : SyncOperation()
@@ -34,7 +34,6 @@ private val SyncOperation.labelRes: Int
     get() = when (this) {
         SyncOperation.FullSync -> R.string.sync_data_with_ytm_account
         is SyncOperation.SinglePlaylist -> R.string.library_playlists_title
-        SyncOperation.CleanupDuplicates -> R.string.sync_data_with_ytm_account
         is SyncOperation.PushLikedSongs -> R.string.sync_push_song_like
         is SyncOperation.PushAlbumBookmarks -> R.string.sync_push_album_bookmark
         is SyncOperation.PushArtistFollows -> R.string.sync_push_artist_follow
@@ -84,8 +83,7 @@ private val queuedOperationKeys = java.util.concurrent.ConcurrentHashMap.newKeyS
 
 private fun SyncOperation.coalescingKey(): String? = when (this) {
     is SyncOperation.FullSync -> "full"
-    is SyncOperation.SinglePlaylist -> "playlist:${browseId}"
-    is SyncOperation.CleanupDuplicates -> "cleanup"
+    is SyncOperation.SinglePlaylist -> "playlist:${playlistId}:${browseId}"
     is SyncOperation.PushLikedSongs -> "push:likedSongs"
     is SyncOperation.PushAlbumBookmarks -> "push:albumBookmarks"
     is SyncOperation.PushArtistFollows -> "push:artistFollows"
@@ -113,7 +111,7 @@ private suspend fun <T> withRetry(
 }
 
 private fun isCoveredByFullSync(operation: SyncOperation): Boolean = when (operation) {
-    is SyncOperation.FullSync, is SyncOperation.CleanupDuplicates -> false
+    is SyncOperation.FullSync -> false
     is SyncOperation.SinglePlaylist -> "full" in queuedOperationKeys
     else -> false
 }
@@ -213,17 +211,16 @@ private suspend fun executeOperation(operation: SyncOperation) {
                 trackSyncItem({ item -> copy(playlists = item) }) { importYTMPlaylists(force = true, showDetails = showDetails) },
                 trackSyncItem({ item -> copy(episodes = item) }) { importYTMEpisodesForLater(force = true, showDetails = showDetails) },
             )
-            withRetry { cleanupDuplicatePlaylists() }
             if (imported.all { it }) setLastSyncTime()
         }
         is SyncOperation.SinglePlaylist -> {
             val playlist = Database.playlistTable.findById(operation.playlistId).first()
-            if (playlist != null) {
-                withRetry { ytmPrivatePlaylistSync(playlist, operation.playlistId) }
+            val owner = ProfileWorkOwner.capture(appContext())
+            if (playlist != null && playlist.browseId == operation.browseId && owner != null) {
+                trackSyncItem({ item -> copy(playlists = item) }) {
+                    ytmPrivatePlaylistSync(playlist, owner)
+                }
             }
-        }
-        is SyncOperation.CleanupDuplicates -> {
-            cleanupDuplicatePlaylists()
         }
 
         // Push operations (App → YTM) — respect direction + individual toggles

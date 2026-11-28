@@ -1,53 +1,50 @@
 package app.n_zik.android.utils.playlist
 
 import android.content.SharedPreferences
+import app.n_zik.android.appContext
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.database.PlaylistAddResult
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.ImportSong
 import app.n_zik.android.core.database.canAddTracksToPlaylist
-import app.n_zik.android.core.database.canEditPlaylistMembership
-import app.n_zik.android.core.database.canEditStoredPlaylistMembership
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.addSongsToPlaylist
 import kotlinx.coroutines.flow.first
 
-/** Imports metadata and an ordered batch together; call inside Database.asyncTransaction for retries. */
-suspend fun importSongsToPlaylist(playlist: Playlist, songs: List<Song>) {
-    Database.transaction {
-        check(canEditPlaylistMembership(playlist) &&
-            (playlist.id <= 0 || canEditStoredPlaylistMembership(playlist.id))) { "Playlist membership is read-only" }
-        mergeCsvImportSongs(songs)
-        mapIgnore(playlist, *songs.toTypedArray())
+/** Imports into the same editable playlist confirmed by the caller. */
+internal suspend fun importSongsToPlaylist(
+    playlist: Playlist,
+    songs: List<Song>,
+    owner: ProfileStorageIdentity? = ProfileWorkOwner.capture(appContext()),
+    requestAllowed: () -> Boolean = { true },
+): Boolean {
+    val result = addSongsToPlaylist(playlist, songs, owner, mergeExistingMetadata = true, requestAllowed = requestAllowed) { confirmed ->
+        mergeCsvImportSongs(confirmed)
     }
+    check(result != PlaylistAddResult.Unavailable) { "Playlist destination cannot accept the imported tracks" }
+    return result == PlaylistAddResult.Added || result == PlaylistAddResult.AlreadyPresent
 }
 
-/** Imports the whole CSV after validating every destination against the songs it would receive. */
+/** Imports a CSV batch after validating every destination against the songs it would receive. */
 internal suspend fun Database.importCsvSongs(
-    targetPlaylistId: Long,
     straySongs: List<Song>,
     playlists: Map<Playlist, List<Song>>,
 ): List<Long> {
     val createdPlaylists = mutableListOf<Long>()
     transaction {
-        val destinations = if (targetPlaylistId > 0L) {
-            val target = checkNotNull(playlistTable.findById(targetPlaylistId).first()) {
-                "Import target playlist no longer exists"
-            }
-            mapOf(target to (straySongs + playlists.values.flatten()))
-        } else playlists
-        check(destinations.all { (playlist, songs) -> canAddTracksToPlaylist(playlist, songs.any(Song::isLocal)) }) {
+        check(playlists.all { (playlist, songs) -> canAddTracksToPlaylist(playlist, songs.any(Song::isLocal)) }) {
             "Playlist destination cannot accept the CSV tracks"
         }
-        if (targetPlaylistId <= 0L) mergeCsvImportSongs(straySongs)
-        destinations.forEach { (playlist, songs) ->
+        mergeCsvImportSongs(straySongs)
+        playlists.forEach { (playlist, songs) ->
             mergeCsvImportSongs(songs)
-            val destination = if (playlist.id > 0L) playlist else {
-                val id = playlistTable.insert(playlist)
-                createdPlaylists.add(id)
-                playlist.copy(id = id)
-            }
-            mapIgnore(destination, *songs.toTypedArray())
+            val id = playlistTable.insert(playlist)
+            createdPlaylists.add(id)
+            mapIgnore(playlist.copy(id = id), *songs.toTypedArray())
         }
     }
     return createdPlaylists
@@ -63,7 +60,7 @@ internal fun SharedPreferences.saveImportedPlaylistSort(playlistIds: List<Long>)
 }
 
 /** Sparse imports fill missing metadata and preserve existing library state. */
-internal suspend fun Database.mergeCsvImportSongs(songs: List<Song>) {
+internal suspend fun Database.mergeCsvImportSongs(songs: List<Song>, replaceDislikesWithFavorites: Boolean = false) {
     songs.distinctBy(Song::id).chunked(500).forEach { batch ->
         val existing = songTable.findByIdsDirect(batch.map(Song::id)).associateBy(Song::id)
         songTable.upsert(batch.map { imported ->
@@ -74,7 +71,9 @@ internal suspend fun Database.mergeCsvImportSongs(songs: List<Song>) {
                     durationText = stored.durationText.takeUnless { it.isNullOrBlank() } ?: imported.durationText,
                     thumbnailUrl = stored.thumbnailUrl.takeUnless { it.isNullOrBlank() } ?: imported.thumbnailUrl,
                     podcastBrowseId = stored.podcastBrowseId ?: imported.podcastBrowseId,
-                    likedAt = stored.likedAt ?: imported.likedAt,
+                    likedAt = stored.likedAt?.takeUnless {
+                        replaceDislikesWithFavorites && it < 0 && (imported.likedAt ?: 0L) > 0L
+                    } ?: imported.likedAt,
                     totalPlayTimeMs = maxOf(stored.totalPlayTimeMs, imported.totalPlayTimeMs),
                 ).apply { playCount = stored.playCount }
             } ?: imported

@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.PlaylistAddResult
+import app.n_zik.android.appContext
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isYouTubePlaylistSource
@@ -81,6 +82,7 @@ import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.addPlaylistItemsFromMenu
+import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
@@ -558,11 +560,17 @@ class PlaylistsMenu private constructor(
         menuKey: Int,
         createdAfterConfirmation: Boolean,
     ) {
+        val context = appContext()
+        val owner = ProfileWorkOwner.capture(context) ?: return
+        val account = playlistYouTubeAccount()
         try {
             val items = request.load(preview)() ?: return
+            if (!ProfileWorkOwner.isBound(context, owner) || playlistYouTubeAccount() != account) return
             if (items.isEmpty() && createdAfterConfirmation) return
             val localDestinationsOnly = request.localDestinationsOnly
-            val result = addPlaylistItemsFromMenu(preview.playlist, items, localDestinationsOnly) ?: return
+            val result = addPlaylistItemsFromMenu(preview.playlist, items, localDestinationsOnly, owner) {
+                playlistYouTubeAccount() == account
+            } ?: return
             withContext(NzikDispatchers.UI) {
                 reportPlaylistAddResult(result, localDestinationsOnly)
                 if (result == PlaylistAddResult.Added && menuState.isCurrentMenu(menuKey)) request.onComplete(preview)

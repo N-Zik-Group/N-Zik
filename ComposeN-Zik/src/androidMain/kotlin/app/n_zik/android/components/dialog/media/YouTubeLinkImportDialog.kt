@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -23,46 +24,68 @@ import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.LocalDialogInput
 import app.n_zik.android.components.dialog.common.dialogInputEnabled
+import app.n_zik.android.components.playlist.PlaylistLinkImportResult
+import app.n_zik.android.core.utils.Toaster
+import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 
-/**
- * Centralized YouTube link import dialog.
- * Takes a URL and calls [onImport] with the extracted playlist ID.
- *
- * @param onImport Called with the extracted playlist ID (e.g. "PLxxx...")
- * @param onDismiss Called when the dialog is dismissed
- */
+/** Keeps a submitted link available until the import succeeds. */
 @Composable
-fun YouTubeLinkImportDialog(
-    onImport: (playlistId: String) -> Unit,
-    onDismiss: () -> Unit
+internal fun YouTubeLinkImportDialog(
+    onImport: suspend (playlistId: String) -> PlaylistLinkImportResult,
+    onDismiss: () -> Unit,
+    onImported: () -> Unit = {},
 ) {
+    val scope = rememberCoroutineScope()
     var youTubeUrl by remember { mutableStateOf("") }
-    var invalidUrl by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    var importing by remember { mutableStateOf(false) }
+
+    fun dismiss() {
+        if (!importing) onDismiss()
+    }
+
     fun submit() {
+        if (importing) return
         val playlistId = extractYouTubePlaylistId(youTubeUrl)
-        invalidUrl = playlistId == null
-        if (playlistId != null) {
-            onImport(playlistId)
-            onDismiss()
+        if (playlistId == null) {
+            error = R.string.common_validation_invalid_input
+            return
+        }
+        importing = true
+        error = null
+        scope.launch {
+            try {
+                val result = onImport(playlistId)
+                error = result.error
+                if (result == PlaylistLinkImportResult.Imported) {
+                    onImported()
+                    Toaster.done()
+                    onDismiss()
+                }
+            } finally {
+                importing = false
+            }
         }
     }
 
     DialogFrame(
-        onDismiss = onDismiss,
+        onDismiss = ::dismiss,
         title = stringResource(R.string.playlist_import_youtube_link),
         footer = {
             ButtonRow(
                 buttons = listOf(
                     DialogButton(
                         text = stringResource(R.string.common_action_cancel),
-                        onClick = onDismiss,
-                        danger = true
+                        onClick = ::dismiss,
+                        danger = true,
+                        enabled = !importing
                     ),
                     DialogButton(
-                        text = stringResource(R.string.common_action_import),
+                        text = stringResource(if (importing) R.string.common_loading_message else R.string.common_action_import),
                         onClick = ::submit,
-                        primary = true
+                        primary = true,
+                        enabled = !importing && youTubeUrl.isNotBlank()
                     )
                 )
             )
@@ -70,13 +93,13 @@ fun YouTubeLinkImportDialog(
     ) {
         val presentation = LocalDialogInput.current
         TextField(
-            enabled = dialogInputEnabled,
+            enabled = dialogInputEnabled && !importing,
             value = youTubeUrl,
             onValueChange = {
                 youTubeUrl = it
-                invalidUrl = false
+                error = null
             },
-            isError = invalidUrl,
+            isError = error != null,
             placeholder = {
                 BasicText(
                     stringResource(R.string.playlist_import_youtube_link_hint),
@@ -91,9 +114,9 @@ fun YouTubeLinkImportDialog(
             colors = InputDialog.defaultTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
-        if (invalidUrl) {
+        error?.let { message ->
             BasicText(
-                stringResource(R.string.common_validation_invalid_input),
+                stringResource(message),
                 style = typography().xs.copy(color = colorPalette().red),
             )
         }
@@ -109,5 +132,5 @@ internal fun extractYouTubePlaylistId(url: String): String? {
     )
     val trimmedUrl = url.trim()
     if (prefixes.none { trimmedUrl.startsWith(it, ignoreCase = true) }) return null
-    return trimmedUrl.toUri().getQueryParameter("list")?.takeIf(String::isNotBlank)
+    return trimmedUrl.toUri().getQueryParameter("list")?.takeIf { it.matches(Regex("[A-Za-z0-9_-]+")) }
 }

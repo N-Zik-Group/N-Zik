@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -12,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
-import app.n_zik.android.components.playlist.launchPlaylistLinkImport
+import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.components.tab.ImportSongsFromCSV
 import app.n_zik.android.components.tab.ImportSongsFromServices
 
@@ -21,7 +20,6 @@ internal val LocalLibraryPlaylistImport = staticCompositionLocalOf<ImportPlaylis
 @Composable
 internal fun rememberLibraryPlaylistImportMenu(offlineMode: Boolean): ImportPlaylistFormatDialog {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val allowNetwork by rememberUpdatedState(!offlineMode)
     var showYouTubeLink by remember { mutableStateOf(false) }
     val csv = ImportSongsFromCSV()
@@ -38,7 +36,7 @@ internal fun rememberLibraryPlaylistImportMenu(offlineMode: Boolean): ImportPlay
     }
     DialogPresence(visible = showYouTubeLink) {
         YouTubeLinkImportDialog(
-            onImport = { playlistId -> launchPlaylistLinkImport(context, scope, playlistId) },
+            onImport = { playlistId -> importPlaylistLink(context, playlistId) },
             onDismiss = { showYouTubeLink = false },
         )
     }

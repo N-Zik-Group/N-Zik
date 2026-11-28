@@ -71,7 +71,6 @@ import app.n_zik.android.enums.CacheType
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.ui.components.tab.TabHeader
@@ -86,7 +85,6 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.builtInPlaylistKey
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
@@ -147,7 +145,6 @@ import app.n_zik.android.components.dialog.export.ExportCacheDialog
 import app.n_zik.android.components.dialog.export.CachedLyricsExport
 import app.n_zik.android.components.dialog.export.CachedLyricsExportDialog
 import app.n_zik.android.components.dialog.export.resolveExportPayload
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchRequest
 import app.n_zik.android.core.matching.SongMatchStatus
@@ -157,7 +154,6 @@ import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playlistPage
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -170,6 +166,7 @@ import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.search.MatchResultsDialog
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
+import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.components.tab.ImportSongsFromServices
 import app.n_zik.android.components.Sort
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
@@ -376,35 +373,14 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     var showYouTubeLinkDialog by remember { mutableStateOf(false) }
     DialogPresence(visible = showYouTubeLinkDialog) {
         YouTubeLinkImportDialog(
-            onImport = { urlPlaylistId ->
-                coroutineScope.launch(NzikDispatchers.DATA) {
-                    val browseId = if (urlPlaylistId.startsWith("VL")) urlPlaylistId else "VL$urlPlaylistId"
-                    Innertube.playlistPage(browseId = browseId)?.getOrNull()?.let { playlistPage ->
-                        val playlistName = playlistPage.title ?: appTextResources().getString(R.string.playlist_youtube_title)
-                        val playlist = Playlist(name = playlistName, browseId = browseId)
-                        val playlistRowId = Database.playlistTable.insert(playlist)
-                        val isFavoriteTab = builtInPlaylist == BuiltInPlaylist.Favorites
-                        val songs = playlistPage.songsPage?.items?.mapNotNull {
-                            it.asSong.copy(
-                                totalPlayTimeMs = 1L,
-                                likedAt = if (isFavoriteTab) System.currentTimeMillis() else null
-                            )
-                        }
-                        if (songs != null) {
-                            val basePos = Database.songPlaylistMapTable.getMaxPosition(playlistRowId)
-                            Database.asyncTransaction {
-                                songs.forEachIndexed { index, song ->
-                                    songTable.upsert(listOf(song))
-                                    songPlaylistMapTable.mapAtPosition(song.id, playlistRowId, basePos + 1 + index)
-                                }
-                            }
-                            val prefs = appContext().preferences
-                            val key = if (builtInPlaylist == BuiltInPlaylist.Favorites) Preference.HOME_SONGS_FAVORITES_SORT_BY.key else Preference.HOME_SONGS_SORT_BY.key
-                            prefs.edit().putString(key, SongSortBy.Custom.name).apply()
-                            Toaster.done()
-                        }
-                    }
-                }
+            onImport = { playlistId ->
+                importPlaylistLink(context, playlistId, likeImportedSongs = builtInPlaylist == BuiltInPlaylist.Favorites)
+            },
+            onImported = {
+                val sortKey = if (builtInPlaylist == BuiltInPlaylist.Favorites) {
+                    Preference.HOME_SONGS_FAVORITES_SORT_BY.key
+                } else Preference.HOME_SONGS_SORT_BY.key
+                context.preferences.edit().putString(sortKey, SongSortBy.Custom.name).apply()
             },
             onDismiss = { showYouTubeLinkDialog = false }
         )

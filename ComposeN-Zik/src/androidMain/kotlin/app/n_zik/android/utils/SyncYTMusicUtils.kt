@@ -5,18 +5,21 @@ import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.appTextResources
 
 import android.widget.Toast
-import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.InnertubeHttpException
+import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.utils.completed
+import app.n_zik.innertube.requests.LibraryContinuationPage
+import app.n_zik.innertube.requests.LibraryPage
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
@@ -24,6 +27,11 @@ import app.n_zik.android.appContext
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
+import app.n_zik.android.components.playlist.bindCreatedYouTubePlaylistMirror
+import app.n_zik.android.components.playlist.playlistSourceLock
+import app.n_zik.android.components.playlist.refreshYouTubePlaylistMirror
+import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.components.playlist.youtubePlaylistMirrorLock
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -51,14 +59,46 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.utils.PropUtils
 
 private const val UnlinkedYouTubePlaylistPrefix = "youtubeUnlinkedPlaylist:"
 private val youtubeSyncVideoId = Regex("[A-Za-z0-9_-]{11}")
+
+internal fun pendingYouTubePlaylistMarker(generation: String, accountKey: String, playlistId: Long): String =
+    "$UnlinkedYouTubePlaylistPrefix$generation:$accountKey:$playlistId"
+
+internal fun isDefinitivePlaylistCreationRejection(error: Throwable): Boolean =
+    error is InnertubeHttpException && error.operation == "createPlaylist" &&
+        error.status.value in setOf(400, 401, 403, 404, 405, 413, 422)
+
+internal data class PendingYouTubePlaylist(val remoteId: String, val confirmedCount: Int) {
+    fun encode(): String = "$remoteId:$confirmedCount"
+
+    companion object {
+        fun decode(value: String): PendingYouTubePlaylist? {
+            val remoteId = value.substringBefore(':')
+            val confirmedCount = value.substringAfter(':', "").toIntOrNull() ?: return null
+            return PendingYouTubePlaylist(remoteId, confirmedCount)
+                .takeIf { remoteId.isNotBlank() && confirmedCount >= 0 }
+        }
+    }
+}
+
+/** A prior upload is safe to extend only if the remote order is the exact published prefix. */
+internal fun recoverYouTubePlaylistOccurrences(
+    expectedIds: List<String>,
+    remoteOccurrences: List<Pair<String, String?>>,
+    confirmedCount: Int,
+): Map<String, String?>? {
+    if (remoteOccurrences.size !in confirmedCount..expectedIds.size ||
+        remoteOccurrences.indices.any { remoteOccurrences[it].first != expectedIds[it] }
+    ) return null
+    return remoteOccurrences.toMap()
+}
 
 internal fun isYouTubeSyncLike(songId: String, likedAt: Long?): Boolean =
     (likedAt ?: 0) > 0 && youtubeSyncVideoId.matches(songId)
@@ -101,29 +141,14 @@ object PlaylistEditThrottle {
     }
 }
 
-@OptIn(UnstableApi::class)
-suspend fun ytmPrivatePlaylistSync(playlist: Playlist, playlistId: Long) = withContext(NzikDispatchers.DATA) {
-    val context = appContext()
-    val owner = ProfileWorkOwner.capture(context) ?: return@withContext
-    val browseId = playlist.browseId ?: return@withContext
-    val remotePlaylist = YtMusic.getPlaylist(playlistId = browseId.removePrefix(MODIFIED_PREFIX))
-        .completed().getOrThrow()
-    Timber.tag("SyncYTMusicUtils").d("ytmPrivatePlaylistSync Remote playlist editable: ${remotePlaylist.isEditable}")
-    val mediaItems = remotePlaylist.songs.map(Innertube.SongItem::asMediaItem)
-
-    Database.awaitWriteBatch {
-        transaction {
-            if (!ProfileWorkOwner.isBound(context, owner)) return@transaction
-            val stored = playlistTable.findById(playlistId).first() ?: return@transaction
-            if (stored.browseId != browseId) return@transaction
-            if (remotePlaylist.isEditable == true) {
-                playlistTable.update(stored.copy(isEditable = true))
-            }
-            mediaItems.forEach { mediaItem ->
-                insertIgnore(mediaItem)
-                songPlaylistMapTable.map(mediaItem.mediaId, playlistId)
-            }
-        }
+internal suspend fun ytmPrivatePlaylistSync(playlist: Playlist, owner: ProfileStorageIdentity): Boolean {
+    val browseId = playlist.browseId ?: return false
+    val session = playlistYouTubeAccount()
+    val accountKey = verifiedPlaylistMirrorAccountKey(session)
+    return refreshYouTubePlaylistMirror(appContext(), owner, browseId, accountKey, playlist,
+        accountStillCurrent = { playlistYouTubeAccount() == session },
+    ) { stored, page ->
+        stored.copy(isEditable = page.isEditable ?: stored.isEditable)
     }
 }
 
@@ -218,30 +243,6 @@ suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = 
         true
 }
 
-suspend fun removeYTSongFromPlaylist(
-    songId: String,
-    playlistBrowseId: String,
-    playlistId: Long,
-): Boolean {
-    Timber.tag("SyncYTMusicUtils").d("removeYTSongFromPlaylist removeSongFromPlaylist params songId = $songId, playlistBrowseId = $playlistBrowseId, playlistId = $playlistId")
-
-    if ( !isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext()) ) return false
-
-    val setVideoId: String = Database.songPlaylistMapTable
-                                     .findById( songId, playlistId )
-                                     .first()
-                                     ?.setVideoId ?: return false
-
-    Timber.tag("SyncYTMusicUtils").d("removeYTSongFromPlaylist removeSongFromPlaylist songSetVideoId = $setVideoId")
-
-    PlaylistEditThrottle.throttle(playlistBrowseId)
-    return YtMusic.removeFromPlaylist( playlistBrowseId, songId, setVideoId )
-        .onFailure { e ->
-            Timber.tag("SyncYTMusicUtils").e(e, "removeYTSongFromPlaylist failed for $songId in $playlistBrowseId")
-        }
-        .isSuccess
-}
-
 suspend fun importYTMLikedSongs(force: Boolean = false, showDetails: Boolean = true): Boolean = withContext(NzikDispatchers.DATA) {
     Timber.tag("SyncYTMusicUtils").d("importYTMLikedSongs isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
     if (!isYouTubeSyncEnabled()) return@withContext false
@@ -331,64 +332,58 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
-    val page = Innertube.library("FEmusic_liked_playlists").completed().getOrThrowRetriable()
-    if (page == null) {
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    val secure = context.encryptedPreferences
+    val session = playlistYouTubeAccount()
+    fun ownsSession() = ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session
+    val accountKey = verifiedPlaylistMirrorAccountKey(session)
+    val firstPage = if (accountKey != null && ownsSession()) {
+        Innertube.library("FEmusic_liked_playlists", requireLibraryRenderer = true).getOrThrowRetriable()
+    } else null
+    val playlists = firstPage?.let { first ->
+        completeYouTubePlaylistLibrary(first) { token ->
+            if (!ownsSession()) return@completeYouTubePlaylistLibrary null
+            Innertube.libraryContinuation(token, requireLibraryRenderer = true).getOrThrowRetriable()
+        }
+    }
+    if (playlists == null) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_playlists_failed)
         if (showDetails) Toaster.e(R.string.sync_failed)
         return@withContext false
     }
 
-    val context = appContext()
-    val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
-    if (!ProfileWorkOwner.isBound(context, owner)) return@withContext false
-    val markerPrefix = "$UnlinkedYouTubePlaylistPrefix${owner.generation}:"
-    val unlinkedRemoteIds = context.encryptedPreferences.all.mapNotNull { (key, value) ->
-        (value as? String)?.removePrefix("VL")?.takeIf { key.startsWith(markerPrefix) }
+    if (!ownsSession()) return@withContext false
+    val legacyPrefix = "$UnlinkedYouTubePlaylistPrefix${owner.generation}:"
+    val accountPrefix = "$legacyPrefix$accountKey:"
+    val unlinkedRemoteIds = secure.all.mapNotNull { (key, value) ->
+        val saved = value as? String ?: return@mapNotNull null
+        when {
+            key.startsWith(accountPrefix) -> PendingYouTubePlaylist.decode(saved)?.remoteId
+            key.startsWith(legacyPrefix) && key.removePrefix(legacyPrefix).toLongOrNull() != null -> saved
+            else -> null
+        }?.removePrefix("VL")?.takeIf(String::isNotBlank)
     }.toSet()
-    val ytmPlaylists = page.items.filterIsInstance<Innertube.PlaylistItem>()
-        .filterNot { it.key == "LM" || it.key == "SE" || it.key.removePrefix("VL") in unlinkedRemoteIds }
-        .distinctBy { it.key }
-
-    Timber.tag("SyncYTMusicUtils").d("YTM playlists: ${ytmPlaylists.size}")
+    val ytmPlaylists = playlists.filter { playlist ->
+        val remoteId = playlist.key.removePrefix("VL")
+        remoteId !in unlinkedRemoteIds ||
+            (accountKey != null && Database.playlistSourceStateTable.findMirror(accountKey, remoteId) != null)
+    }
 
     var failed = 0
-    ytmPlaylists.forEach { remotePlaylist ->
-        val browseIdWithVL = if (remotePlaylist.key.startsWith("VL")) remotePlaylist.key else "VL${remotePlaylist.key}"
-
-        val existingPlaylist = Database.playlistTable
-            .findByBrowseId(browseIdWithVL)
-            .first()
-            ?: Database.playlistTable
-                .findByBrowseId(remotePlaylist.key)
-                .first()
-
-        val playlistName = context.syncedYouTubePlaylistName(remotePlaylist.title, existingPlaylist)
-        val playlistId: Long
-        if (existingPlaylist == null) {
-            val newPlaylist = Playlist(
-                name = playlistName,
-                browseId = browseIdWithVL,
-                isYoutubePlaylist = true,
-                isEditable = remotePlaylist.isEditable ?: false
-            ).withSourcePlaylistOwner(remotePlaylist.channel)
-            playlistId = Database.playlistTable.insert(newPlaylist)
-            Timber.tag("SyncYTMusicUtils").d("Created playlist: ${remotePlaylist.title}")
-        } else {
-            playlistId = existingPlaylist.id
-            Database.playlistTable.update(
-                existingPlaylist.copy(
-                    name = playlistName,
-                    browseId = browseIdWithVL,
-                    isEditable = remotePlaylist.isEditable ?: existingPlaylist.isEditable
-                ).withSourcePlaylistOwner(remotePlaylist.channel)
-            )
-            Timber.tag("SyncYTMusicUtils").d("Updated playlist: ${remotePlaylist.title}")
-        }
-
-        val playlist = Database.playlistTable.findById(playlistId).first()
+    for (remotePlaylist in ytmPlaylists) {
+        if (!ownsSession()) return@withContext false
+        val browseId = "VL${remotePlaylist.key.removePrefix("VL")}"
         try {
-            checkNotNull(playlist)
-            ytmPrivatePlaylistSync(playlist, playlistId)
+            val refreshed = refreshYouTubePlaylistMirror(context, owner, browseId, accountKey,
+                accountStillCurrent = ::ownsSession,
+            ) { stored, page ->
+                stored.copy(
+                    name = context.syncedYouTubePlaylistName(remotePlaylist.title, stored.takeIf { it.id > 0 }),
+                    isEditable = page.isEditable ?: remotePlaylist.isEditable ?: stored.isEditable,
+                ).withSourcePlaylistOwner(remotePlaylist.channel)
+            }
+            if (!refreshed) failed++
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -644,23 +639,22 @@ private fun <T> Result<T>.getOrThrowRetriable(): T? {
     )
 }
 
-suspend fun cleanupDuplicatePlaylists() = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("cleanupDuplicatePlaylists started")
-    val playlists = Database.playlistTable.getAll()
-    val byBrowseId = playlists.filter { !it.browseId.isNullOrBlank() }.groupBy { it.browseId }
-    var cleaned = 0
-    byBrowseId.forEach { (browseId, duplicates) ->
-        if (duplicates.size > 1) {
-            val keep = duplicates.maxByOrNull { it.id } ?: return@forEach
-            duplicates.filter { it.id != keep.id }.forEach { dup ->
-                Database.songPlaylistMapTable.clear(dup.id)
-                Database.playlistTable.delete(dup)
-                cleaned++
-                Timber.tag("SyncYTMusicUtils").d("Removed duplicate playlist: ${dup.name} (browseId=$browseId)")
-            }
-        }
+internal suspend fun completeYouTubePlaylistLibrary(
+    first: LibraryPage,
+    loadNext: suspend (String) -> LibraryContinuationPage?,
+): List<Innertube.PlaylistItem>? {
+    val items = first.items.filterIsInstance<Innertube.PlaylistItem>().toMutableList()
+    val visited = mutableSetOf<String>()
+    var token = first.continuation
+    while (token != null) {
+        if (token.isBlank() || visited.size >= 1000 || !visited.add(token)) return null
+        val page = loadNext(token) ?: return null
+        items += page.items.filterIsInstance<Innertube.PlaylistItem>()
+        token = page.continuation
     }
-    Timber.tag("SyncYTMusicUtils").d("cleanupDuplicatePlaylists completed: $cleaned duplicates removed")
+    if (items.any { it.key.removePrefix("VL").isBlank() }) return null
+    return items.filterNot { it.key.removePrefix("VL") in listOf("LM", "SE") }
+        .distinctBy { it.key.removePrefix("VL") }
 }
 
 suspend fun savePodcast(podcastId: String): Boolean = withContext(NzikDispatchers.DATA) {
@@ -804,7 +798,20 @@ suspend fun pushYTMArtistFollows(force: Boolean = false): Boolean = withContext(
     failed == 0
 }
 
-suspend fun pushYTMPlaylists(force: Boolean = false): Boolean = withContext(NzikDispatchers.DATA) {
+suspend fun pushYTMPlaylists(force: Boolean = false): Boolean = publishLocalYouTubePlaylists(force)
+
+internal suspend fun pushNewYouTubePlaylist(
+    playlistId: Long,
+    owner: ProfileStorageIdentity,
+    session: YouTubeSession,
+): Boolean = publishLocalYouTubePlaylists(false, playlistId, owner, session)
+
+private suspend fun publishLocalYouTubePlaylists(
+    force: Boolean,
+    targetPlaylistId: Long? = null,
+    expectedOwner: ProfileStorageIdentity? = null,
+    expectedSession: YouTubeSession? = null,
+): Boolean = withContext(NzikDispatchers.DATA) {
     Timber.tag("SyncYTMusicUtils").d("pushYTMPlaylists isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
     if (!isYouTubeSyncEnabled()) return@withContext false
     if (!canPushToYTM()) return@withContext false
@@ -814,12 +821,21 @@ suspend fun pushYTMPlaylists(force: Boolean = false): Boolean = withContext(Nzik
 
     val context = appContext()
     val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    if (expectedOwner != null && expectedOwner != owner) return@withContext false
     val secure = context.encryptedPreferences
     val session = secure.readYouTubeSession()
+    val activeSession = playlistYouTubeAccount()
+    if (expectedSession != null && expectedSession != activeSession) return@withContext false
+    if (activeSession.cookie != session.cookie || activeSession.dataSyncId != session.dataSyncId ||
+        (activeSession.authUser ?: "0") != (session.authUser ?: "0")
+    ) return@withContext false
+    val accountKey = verifiedPlaylistMirrorAccountKey(session) ?: return@withContext false
     fun ownsSession(): Boolean = ProfileWorkOwner.isBound(context, owner) &&
-        isYouTubeSyncEnabled() && secure.readYouTubeSession() == session
+        isYouTubeSyncEnabled() && secure.readYouTubeSession() == session && playlistYouTubeAccount() == activeSession
 
-    val localPlaylists = Database.playlistTable.getAll().filter { !it.isYoutubePlaylist && it.browseId.isNullOrBlank() }
+    val candidates = if (targetPlaylistId == null) Database.playlistTable.getAll()
+        else listOfNotNull(Database.playlistTable.findById(targetPlaylistId).first())
+    val localPlaylists = candidates.filter { !it.isYoutubePlaylist && it.browseId.isNullOrBlank() }
     Timber.tag("SyncYTMusicUtils").d("pushYTMPlaylists: ${localPlaylists.size} local playlists to push")
 
     var success = 0
@@ -827,46 +843,107 @@ suspend fun pushYTMPlaylists(force: Boolean = false): Boolean = withContext(Nzik
     for (playlist in localPlaylists) {
         if (!ownsSession() || !canPushToYTM()) return@withContext false
         runCatching {
-            val marker = "$UnlinkedYouTubePlaylistPrefix${owner.generation}:${playlist.id}"
-            check(!secure.contains(marker)) { "A previously created remote playlist has not been rolled back" }
-            val songIds = Database.songPlaylistMapTable.allSongsOf(playlist.id).first().map { it.id }
-            check(canPushYouTubePlaylistSongs(songIds)) { "Playlist contains tracks that YouTube cannot store" }
-            check(ownsSession()) { "YouTube account changed before playlist creation" }
-            val remoteId = YtMusic.createPlaylist(playlist.name).getOrThrow()
-                .takeIf(String::isNotBlank) ?: error("YouTube did not return the created playlist ID")
-            var linked = false
-            try {
-                withContext(NonCancellable) {
-                    // Keep the remote ID across process death until the link or rollback has committed.
-                    check(secure.edit().putString(marker, remoteId).commit()) {
-                        "Could not persist the newly created remote playlist ID"
+            YtMusic.withPlaylistPublisher(session) {
+                youtubePlaylistMirrorLock.withLock {
+                    val marker = pendingYouTubePlaylistMarker(owner.generation, accountKey, playlist.id)
+                    val markerPrefix = "$UnlinkedYouTubePlaylistPrefix${owner.generation}:"
+                    val legacyMarker = "$markerPrefix${playlist.id}"
+                    check(secure.all.keys.none { key ->
+                        key != marker && key != legacyMarker && key.startsWith(markerPrefix) && key.endsWith(":${playlist.id}")
+                    }) {
+                        "A pending playlist publication belongs to another account"
                     }
-                }
-                for (songId in songIds) {
-                    PlaylistEditThrottle.throttle(remoteId)
-                    check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
-                    YtMusic.addToPlaylist(remoteId, songId).getOrThrow()
-                }
-                withContext(NonCancellable) {
-                    check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
-                    Database.transaction {
-                        val latest = playlistTable.findById(playlist.id).first()
-                        check(latest != null && latest.name == playlist.name && !latest.isYoutubePlaylist &&
-                            latest.browseId.isNullOrBlank() &&
-                            songPlaylistMapTable.allSongsOf(playlist.id).first().map { it.id } == songIds
-                        ) { "Local playlist changed before the remote link could be saved" }
-                        playlistTable.update(latest.copy(
-                            browseId = "VL${remoteId.removePrefix("VL")}",
-                            isYoutubePlaylist = true,
-                        ))
+                    val songIds = Database.songPlaylistMapTable.sortSongsByPosition(playlist.id).first().map { it.id }
+                    check(canPushYouTubePlaylistSongs(songIds)) { "Playlist contains tracks that YouTube cannot store" }
+                    check(songIds.size <= YtMusic.PLAYLIST_SIZE_LIMIT) { "Playlist exceeds the YouTube size limit" }
+                    val saved = secure.getString(marker, null)
+                    val legacyRemoteId = secure.getString(legacyMarker, null)?.removePrefix("VL")
+                    check(saved == null || legacyRemoteId == null) { "Conflicting pending playlist records" }
+                    val resuming = saved != null || legacyRemoteId != null
+                    val pending = when {
+                        saved != null -> checkNotNull(PendingYouTubePlaylist.decode(saved)) {
+                            "YouTube has not confirmed the playlist identity"
+                        }
+                        legacyRemoteId != null -> {
+                            check(legacyRemoteId.isNotBlank()) { "Missing legacy playlist identity" }
+                            PendingYouTubePlaylist(legacyRemoteId, 0)
+                        }
+                        else -> withContext(NonCancellable) {
+                            check(ownsSession() && canPushToYTM()) { "YouTube account changed before playlist creation" }
+                            // A lost response must not cause a second creation on the next attempt.
+                            check(secure.edit().putString(marker, "").commit()) { "Could not record playlist creation" }
+                            val remoteId = create(playlist.name).getOrElse { error ->
+                                if (isDefinitivePlaylistCreationRejection(error)) {
+                                    check(secure.edit().remove(marker).commit()) { "Could not clear rejected playlist creation" }
+                                }
+                                throw error
+                            }.removePrefix("VL")
+                            check(remoteId.isNotBlank()) { "YouTube did not return the created playlist ID" }
+                            PendingYouTubePlaylist(remoteId, 0).also { record ->
+                                check(secure.edit().putString(marker, record.encode()).commit()) {
+                                    "Could not persist the newly created remote playlist ID"
+                                }
+                            }
+                        }
                     }
-                    linked = true
-                    secure.edit().remove(marker).apply()
-                }
-            } finally {
-                if (!linked) withContext(NonCancellable) {
-                    if (ownsSession() && YtMusic.deletePlaylist(remoteId).isSuccess) {
-                        secure.edit().remove(marker).commit()
+                    val remoteId = pending.remoteId
+                    val occurrences = if (!resuming) {
+                        linkedMapOf<String, String?>()
+                    } else {
+                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        val remote = YtMusic.getPlaylist(remoteId).completed().getOrThrow()
+                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        check(remote.isEditable == true && remote.playlist.title == playlist.name &&
+                            (remote.songs.isNotEmpty() || remote.explicitlyEmpty)
+                        ) { "Could not confirm the pending YouTube playlist" }
+                        val recovered = checkNotNull(recoverYouTubePlaylistOccurrences(
+                            songIds, remote.songs.map { it.key to it.setVideoId }, pending.confirmedCount,
+                        )) { "The pending playlist differs from the local order" }.toMutableMap()
+                        if (legacyRemoteId != null) {
+                            val channelId = Innertube.verifyYouTubeSession(session)?.channelId
+                            check(!channelId.isNullOrBlank() && channelId == remote.playlist.channel?.endpoint?.browseId &&
+                                ownsSession() && canPushToYTM()
+                            ) { "Could not verify ownership of the legacy playlist publication" }
+                            check(secure.edit().remove(legacyMarker).putString(
+                                marker, pending.copy(confirmedCount = recovered.size).encode(),
+                            ).commit()) { "Could not record the resumed playlist publication" }
+                        }
+                        recovered
+                    }
+                    for (songId in songIds.drop(occurrences.size)) {
+                        PlaylistEditThrottle.throttle(remoteId)
+                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        occurrences[songId] = append(remoteId, songId).getOrThrow()
+                        withContext(NonCancellable) {
+                            check(secure.edit().putString(marker, pending.copy(confirmedCount = occurrences.size).encode()).commit()) {
+                                "Could not record upload progress"
+                            }
+                        }
+                    }
+                    withContext(NonCancellable) {
+                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        playlistSourceLock(owner, playlist.id).withLock {
+                            Database.transaction {
+                                check(ownsSession()) { "YouTube account changed before playlist publication" }
+                                val latest = playlistTable.findById(playlist.id).first()
+                                check(latest != null && latest.name == playlist.name && !latest.isYoutubePlaylist &&
+                                    latest.browseId.isNullOrBlank() &&
+                                    songPlaylistMapTable.sortSongsByPosition(playlist.id).first().map { it.id } == songIds
+                                ) { "Local playlist changed before the remote link could be saved" }
+                                val linkedPlaylist = latest.copy(
+                                    browseId = "VL${remoteId.removePrefix("VL")}",
+                                    isYoutubePlaylist = true,
+                                )
+                                playlistTable.update(linkedPlaylist)
+                                bindCreatedYouTubePlaylistMirror(linkedPlaylist, accountKey, occurrences)
+                                val mappings = songPlaylistMapTable.mappingsByPosition(playlist.id)
+                                val confirmed = mappings.mapNotNull { mapping ->
+                                    occurrences[mapping.songId]?.let { mapping.copy(setVideoId = it) }
+                                }
+                                if (confirmed.isNotEmpty()) songPlaylistMapTable.updateReplace(confirmed)
+                            }
+                        }
+                        secure.edit().remove(marker).apply()
                     }
                 }
             }

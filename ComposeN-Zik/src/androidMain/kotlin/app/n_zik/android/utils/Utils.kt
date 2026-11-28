@@ -36,7 +36,8 @@ import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.innertube.requests.LibraryPage
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.YtMusic.addToPlaylist
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.requests.playlistPage
 import app.n_zik.innertube.requests.playlistPageContinuation
 import app.n_zik.kugou.KuGou
@@ -49,8 +50,16 @@ import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.addTracksToStoredPlaylist
 import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.canAddTracksToPlaylist
+import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.components.playlist.readPlaylistSourceState
+import app.n_zik.android.components.playlist.snapshot
+import app.n_zik.android.components.playlist.storedYouTubePlaylistPushId
+import app.n_zik.android.components.playlist.writePlaylistSourceState
+import app.n_zik.android.components.playlist.playlistSourceLock
+import app.n_zik.android.components.playlist.resolvePlaylistOccurrence
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.hasExplicitPrefix
@@ -67,7 +76,8 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import app.n_zik.android.core.utils.Toaster
 import kotlin.time.Duration.Companion.milliseconds
@@ -581,63 +591,128 @@ suspend fun downloadSyncedLyrics( song: Song ) {
 }
 
 private const val MAX_YOUTUBE_PLAYLIST_SONGS = 5_000
-private val playlistAddMutex = Mutex()
 
 internal fun shouldPushPlaylistChanges(syncEnabled: Boolean, canPush: Boolean, pushPlaylists: Boolean): Boolean =
     syncEnabled && canPush && pushPlaylists
 
-internal fun playlistPushAllowed(context: Context) = shouldPushPlaylistChanges(
-    isYouTubeSyncEnabled(), canPushToYTM(), context.preferences.getBoolean(syncPushPlaylistKey, false),
-)
+internal fun playlistPushAllowed(context: Context) =
+    context.preferences.getBoolean(syncPushPlaylistKey, false) && isYouTubeSyncEnabled() && canPushToYTM()
 
 internal fun Playlist.youtubePlaylistPushId(): String? = browseId?.takeIf {
     isYoutubePlaylist && !it.startsWith(MODIFIED_PREFIX) &&
         playlistLinkKind(it) == PlaylistLinkKind.YouTubePlaylist
 }?.removePrefix("VL")
 
+internal fun playlistYouTubeAccount() = Innertube.youtubeSessionSnapshot().copy(visitorData = null)
+
 /** Returns null after reporting a partial or failed remote edit. */
 internal suspend fun addPlaylistItemsFromMenu(
     confirmedPlaylist: Playlist,
     mediaItems: List<MediaItem>,
     localDestinationsOnly: Boolean = false,
+    owner: ProfileStorageIdentity? = ProfileWorkOwner.capture(appContext()),
+    requestAllowed: () -> Boolean = { true },
 ): PlaylistAddResult? {
-    if (mediaItems.isEmpty()) return PlaylistAddResult.Empty
+    val mediaBySong = mediaItems.associateBy { it.asSong.id }
+    return addSongsToPlaylist(
+        confirmedPlaylist,
+        mediaItems.map(MediaItem::asSong),
+        owner,
+        localDestinationsOnly = localDestinationsOnly || mediaItems.any(MediaItem::isLocal),
+        requestAllowed = requestAllowed,
+    ) { songs ->
+        songs.forEach { insertIgnore(mediaBySong.getValue(it.id)) }
+    }
+}
+
+internal suspend fun addSongsToPlaylist(
+    confirmedPlaylist: Playlist,
+    songs: List<Song>,
+    owner: ProfileStorageIdentity? = ProfileWorkOwner.capture(appContext()),
+    localDestinationsOnly: Boolean = songs.any(Song::isLocal),
+    mergeExistingMetadata: Boolean = false,
+    requestAllowed: () -> Boolean = { true },
+    beforeStore: suspend Database.(List<Song>) -> Unit = {},
+): PlaylistAddResult? {
+    if (songs.isEmpty()) return PlaylistAddResult.Empty
+    if (owner == null) return PlaylistAddResult.Unavailable
     val context = appContext()
-    val owner = ProfileWorkOwner.capture(context) ?: return PlaylistAddResult.Unavailable
     val playlistId = confirmedPlaylist.id
-    return playlistAddMutex.withLock {
-        if (!ProfileWorkOwner.isBound(context, owner)) return@withLock PlaylistAddResult.Unavailable
+    val session = playlistYouTubeAccount()
+    fun ownsRequest() = ProfileWorkOwner.isBound(context, owner) && requestAllowed()
+    fun ownsSession() = ownsRequest() && playlistYouTubeAccount() == session
+    return playlistSourceLock(owner, playlistId).withLock {
+        if (!ownsRequest()) return@withLock PlaylistAddResult.Unavailable
         val playlist = Database.playlistTable.findById(playlistId).first() ?: return@withLock PlaylistAddResult.Unavailable
         val browseId = playlist.browseId
-        if (browseId != confirmedPlaylist.browseId || playlist.isYoutubePlaylist != confirmedPlaylist.isYoutubePlaylist) {
-            return@withLock PlaylistAddResult.Unavailable
-        }
-        if (!canAddTracksToPlaylist(playlist, localDestinationsOnly || mediaItems.any(MediaItem::isLocal))) {
-            return@withLock PlaylistAddResult.Unavailable
-        }
-        val items = mediaItems.distinctBy { it.asSong.id }
+        if (browseId != confirmedPlaylist.browseId || playlist.isYoutubePlaylist != confirmedPlaylist.isYoutubePlaylist ||
+            !canAddTracksToPlaylist(playlist, localDestinationsOnly)) return@withLock PlaylistAddResult.Unavailable
 
-        suspend fun store(itemsToAdd: List<MediaItem>): PlaylistAddResult = Database.awaitWriteBatch {
-            var result = PlaylistAddResult.Unavailable
-            transaction {
-                if (!ProfileWorkOwner.isBound(context, owner)) return@transaction
-                val latest = playlistTable.findById(playlistId).first() ?: return@transaction
-                if (latest.browseId != browseId || latest.isYoutubePlaylist != playlist.isYoutubePlaylist) return@transaction
-                result = addTracksToStoredPlaylist(playlistId, itemsToAdd.map(MediaItem::asSong), localDestinationsOnly)
-                if (result == PlaylistAddResult.Added) itemsToAdd.forEach { insertIgnore(it) }
+        suspend fun store(
+            songsToAdd: List<Song>,
+            remote: Boolean,
+            occurrence: String? = null,
+            metadata: List<Song> = songsToAdd,
+        ): PlaylistAddResult =
+            Database.awaitWriteBatch {
+                var result = PlaylistAddResult.Unavailable
+                val ids = songsToAdd.map(Song::id).toSet()
+                transaction {
+                    if (!ownsRequest() || (remote && !ownsSession())) return@transaction
+                    val latest = playlistTable.findById(playlistId).first() ?: return@transaction
+                    if (latest.browseId != browseId || latest.isYoutubePlaylist != playlist.isYoutubePlaylist ||
+                        !canAddTracksToPlaylist(latest, localDestinationsOnly)) return@transaction
+                    beforeStore(metadata)
+                    result = if (songsToAdd.isEmpty()) PlaylistAddResult.AlreadyPresent
+                        else addTracksToStoredPlaylist(playlistId, songsToAdd, localDestinationsOnly)
+                    if (result == PlaylistAddResult.Added && occurrence != null) {
+                        val map = songPlaylistMapTable.findById(songsToAdd.single().id, playlistId).first()
+                        if (map != null) songPlaylistMapTable.updateReplace(listOf(map.copy(setVideoId = occurrence)))
+                    }
+                    if (result == PlaylistAddResult.Added && canRefreshPlaylist(latest)) {
+                        val state = readPlaylistSourceState(context, owner, latest)
+                        writePlaylistSourceState(state, state.snapshot().withAdditions(ids, remote, occurrence))
+                    }
+                }
+                result
             }
-            result
-        }
-
-        val remoteId = playlist.youtubePlaylistPushId()
-        if (remoteId == null || !playlistPushAllowed(context)) return@withLock store(items)
 
         val existingIds = Database.songPlaylistMapTable.songIdsInPlaylist(playlistId).toHashSet()
-        val pending = items.filterNot { it.asSong.id in existingIds }
-        if (pending.isEmpty()) return@withLock PlaylistAddResult.AlreadyPresent
-        if (pending.size > MAX_YOUTUBE_PLAYLIST_SONGS - existingIds.size) {
+        val unique = songs.distinctBy(Song::id)
+        val (pending, existing) = unique.partition { it.id !in existingIds }
+        if (pending.isEmpty() && !mergeExistingMetadata) return@withLock PlaylistAddResult.AlreadyPresent
+        val remoteId = if (pending.isNotEmpty() && playlistPushAllowed(context)) {
+            playlist.storedYouTubePlaylistPushId(session)
+        } else null
+        if (remoteId == null) {
+            val metadata = if (mergeExistingMetadata) unique else pending
+            return@withLock withContext(NonCancellable) { store(pending, remote = false, metadata = metadata) }
+        }
+        if (!ownsSession() || !isNetworkConnected(context) || !canPushYouTubePlaylistSongs(pending.map(Song::id))) {
+            Toaster.e(R.string.sync_youtube_playlist_add_failed)
+            return@withLock null
+        }
+        val fetched = YtMusic.getPlaylist(remoteId).completed().getOrElse { error ->
+            if (error is CancellationException) throw error
+            Timber.tag("Utils").w(error, "Could not check remote playlist before adding tracks")
+            Toaster.e(R.string.sync_youtube_playlist_add_failed)
+            return@withLock null
+        }
+        if (fetched.isEditable != true || fetched.songs.any { it.key.isBlank() }) {
+            Toaster.e(R.string.sync_youtube_playlist_add_failed)
+            return@withLock null
+        }
+        val removed = Database.readPlaylistSourceState(context, owner, playlist).snapshot().confirmedRemovals
+        val remoteSongs = fetched.songs.filterNot { removed[it.key] != null && removed[it.key] == it.setVideoId }
+            .groupBy { it.key }
+        val numberToAdd = pending.count { it.id !in remoteSongs }
+        if (numberToAdd > MAX_YOUTUBE_PLAYLIST_SONGS - fetched.songs.size) {
             Toaster.e(R.string.playlist_youtube_song_limit_message)
             return@withLock null
+        }
+        if (mergeExistingMetadata && existing.isNotEmpty()) {
+            val stored = withContext(NonCancellable) { store(emptyList(), remote = true, metadata = existing) }
+            if (stored == PlaylistAddResult.Unavailable) return@withLock stored
         }
         var confirmedCount = 0
         val resources = appTextResources()
@@ -645,20 +720,31 @@ internal suspend fun addPlaylistItemsFromMenu(
         if (pending.size > progressInterval) {
             Toaster.i(resources.getQuantityString(R.plurals.sync_youtube_playlist_songs_adding, pending.size, pending.size))
         }
-        for ((index, item) in pending.withIndex()) {
+        for ((index, song) in pending.withIndex()) {
             PlaylistEditThrottle.throttle(remoteId)
             val current = Database.playlistTable.findById(playlistId).first() ?: break
-            if (!ProfileWorkOwner.isBound(context, owner) || !playlistPushAllowed(context) ||
-                !isNetworkConnected(context) || current.browseId != browseId ||
-                current.isYoutubePlaylist != playlist.isYoutubePlaylist || !canEditPlaylistMembership(current)) break
-            val error = addToPlaylist(remoteId, item.asSong.id).exceptionOrNull()
+            if (!ownsSession() || !playlistPushAllowed(context) || !isNetworkConnected(context) ||
+                current.browseId != browseId || current.isYoutubePlaylist != playlist.isYoutubePlaylist ||
+                !canEditPlaylistMembership(current)) break
+
+            val remoteMatches = remoteSongs[song.id]
+            val result = if (remoteMatches == null) YtMusic.addPlaylistOccurrence(remoteId, song.id)
+            else Result.success(resolvePlaylistOccurrence(null, remoteMatches.map { it.setVideoId }))
+            val error = result.exceptionOrNull()
             if (error is CancellationException) throw error
             if (error == null) {
-                val stored = store(listOf(item))
+                val stored = try {
+                    withContext(NonCancellable) { store(listOf(song), remote = true, occurrence = result.getOrNull()) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Timber.tag("Utils").w(failure, "Could not store a confirmed YouTube playlist addition")
+                    break
+                }
                 if (stored == PlaylistAddResult.Unavailable) break
                 confirmedCount++
             } else {
-                Timber.tag("Utils").w(error, "Failed to add a song to the YouTube playlist")
+                Timber.tag("Utils").w(error, "Failed to add a track to the YouTube playlist")
             }
             if ((index + 1) % progressInterval == 0 && index < pending.lastIndex) {
                 Toaster.i(R.string.sync_youtube_songs_remaining, formatArgs = arrayOf((pending.size - index - 1).toString()))

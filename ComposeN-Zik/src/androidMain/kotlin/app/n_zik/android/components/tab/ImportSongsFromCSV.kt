@@ -13,6 +13,7 @@ import app.n_zik.android.exception.InvalidHeaderException
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.appContext
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
@@ -23,10 +24,14 @@ import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.importCsvSongs
+import app.n_zik.android.utils.playlist.importSongsToPlaylist
+import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.android.utils.youtubePlaylistPushId
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.utils.preferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.utils.DurationUtils
 import app.n_zik.android.core.utils.Toaster
@@ -121,6 +126,12 @@ class ImportSongsFromCSV(
             sourceSuffix: String = "",
             likeImported: Boolean = false,
         ): Boolean {
+            val context = appContext()
+            val owner = ProfileWorkOwner.capture(context) ?: return false
+            val account = playlistYouTubeAccount()
+            val target = targetPlaylistId.takeIf { it > 0 }?.let {
+                checkNotNull(Database.playlistTable.findById(it).first()) { "Import target playlist no longer exists" }
+            }
             val straySongs = mutableListOf<Song>()
             val playlists = linkedMapOf<Playlist, List<Song>>()
             processSongs(parseFromCsvFile(input), likeImported).forEach { (identity, songs) ->
@@ -134,10 +145,22 @@ class ImportSongsFromCSV(
                     playlists[playlist] = playlists[playlist].orEmpty() + songs
                 }
             }
-            if (straySongs.isEmpty() && playlists.isEmpty()) return false
-            val preferences = appContext().preferences
-            val createdPlaylists = Database.awaitWriteBatch { importCsvSongs(targetPlaylistId, straySongs, playlists) }
-            preferences.saveImportedPlaylistSort(createdPlaylists)
+            if (straySongs.isEmpty() && playlists.isEmpty()) {
+                Toaster.w(R.string.player_no_song_found)
+                return false
+            }
+            if (!ProfileWorkOwner.isBound(context, owner)) return false
+            if (target != null) {
+                return importSongsToPlaylist(target, straySongs + playlists.values.flatten(), owner) {
+                    target.youtubePlaylistPushId() == null || playlistYouTubeAccount() == account
+                }
+            }
+            val preferences = context.preferences
+            val createdPlaylists = Database.awaitWriteBatch {
+                check(ProfileWorkOwner.isBound(context, owner)) { "Import profile changed" }
+                importCsvSongs(straySongs, playlists)
+            }
+            if (ProfileWorkOwner.isBound(context, owner)) preferences.saveImportedPlaylistSort(createdPlaylists)
             return true
         }
 
@@ -157,7 +180,6 @@ class ImportSongsFromCSV(
                             importFile(input, targetPlaylistId, sourceSuffix, likeImported)
                         }
                         if (!imported) {
-                            Toaster.w(R.string.player_no_song_found)
                             return@launch
                         }
                         Toaster.done()

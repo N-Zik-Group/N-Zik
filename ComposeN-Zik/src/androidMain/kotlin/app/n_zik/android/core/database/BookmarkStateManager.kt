@@ -1,8 +1,14 @@
 package app.n_zik.android.core.database
 
+import androidx.compose.runtime.snapshotFlow
+import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.playlistYouTubeAccount
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -51,12 +57,18 @@ object BookmarkStateManager {
             .distinctUntilChanged()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun getPlaylistBookmarkStates(browseIds: List<String>): Flow<Map<String, Boolean>> {
         if (browseIds.isEmpty()) return flowOf(emptyMap())
         val aliases = browseIds.associateWith(::playlistBookmarkAliases)
         val queryIds = aliases.values.flatten().distinct()
-        return combine(chunkedFlows(queryIds) { Database.playlistTable.getBookmarkStatesForPlaylists(it) }) { chunks ->
-            resolvePlaylistBookmarkBadges(aliases, chunks.flatMap { it })
+        return snapshotFlow { encryptedPreferencesUpdateTrigger }.flatMapLatest {
+            val session = playlistYouTubeAccount()
+            val accountKey = verifiedPlaylistMirrorAccountKey(session)
+            if (session != playlistYouTubeAccount()) return@flatMapLatest flowOf(emptyMap())
+            combine(chunkedFlows(queryIds) { Database.playlistTable.getBookmarkStatesForPlaylists(it, accountKey) }) { chunks ->
+                resolvePlaylistBookmarkBadges(aliases, chunks.flatMap { it })
+            }
         }.distinctUntilChanged()
     }
 }
@@ -69,7 +81,10 @@ internal fun resolvePlaylistBookmarkBadges(
     return buildMap {
         aliases.forEach { (browseId, ids) ->
             val matching = ids.flatMap { byId[it].orEmpty() }
-            if (matching.isNotEmpty()) put(browseId, matching.any { it.isBookmarked() })
+            if (matching.isNotEmpty()) {
+                val mirror = matching.firstOrNull(PlaylistBookmarkState::isAccountMirror)
+                put(browseId, mirror?.isBookmarked() ?: matching.any { it.isBookmarked() })
+            }
         }
     }
 }

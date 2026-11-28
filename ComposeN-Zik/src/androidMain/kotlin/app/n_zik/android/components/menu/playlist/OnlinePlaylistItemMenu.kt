@@ -43,7 +43,6 @@ import androidx.navigation.NavController
 import app.n_zik.android.components.navigation.LibraryBrowseKind
 import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -91,7 +90,10 @@ import app.n_zik.android.components.menu.collectionMenuPickerSongs
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
+import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
+import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.seedImportedPlaylistSource
+import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
@@ -123,8 +125,6 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
-import app.n_zik.android.core.database.findMusicBookmarkByBrowseId
-import app.n_zik.android.core.database.findMusicBookmarkRows
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
@@ -202,6 +202,9 @@ class OnlinePlaylistItemMenu private constructor(
         val context = LocalContext.current
         val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
+        val localPlaylist by rememberOnlinePlaylistBookmark(context, sourceId)
+        val isBookmarked = isPlaylistBookmarked(localPlaylist)
+
         MenuMediaHeader(modifier.fillMaxWidth()) {
             MenuMediaHeaderDragHandle()
 
@@ -230,10 +233,6 @@ class OnlinePlaylistItemMenu private constructor(
                             modifier = Modifier.size(Dimensions.thumbnails.album / 2)
                         )
                     }
-
-                    val localPlaylistFlow = remember(sourceId) { Database.playlistTable.findMusicBookmarkByBrowseId(sourceId) }
-                    val localPlaylist by localPlaylistFlow.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-                    val isBookmarked = isPlaylistBookmarked(localPlaylist)
 
                     if (isBookmarked) MenuBookmarkBadge(bookmarked = true)
                 }
@@ -273,9 +272,6 @@ class OnlinePlaylistItemMenu private constructor(
                 }
 
                 // Trailing content (Bookmark & Share)
-                val localPlaylistFlow = remember(sourceId) { Database.playlistTable.findMusicBookmarkByBrowseId(sourceId) }
-                val localPlaylist by localPlaylistFlow.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-                val isBookmarked = isPlaylistBookmarked(localPlaylist)
                 val bookmarkSource = Playlist(name = "", browseId = sourceId)
                 val canBookmark = canBookmarkPlaylist(bookmarkSource)
                 val coroutineScope = rememberCoroutineScope()
@@ -331,57 +327,28 @@ class OnlinePlaylistItemMenu private constructor(
                                 warnPlaylistSongsUnavailable(contentLoadFailed)
                                 return@IconButton
                             }
-                            val app = context.applicationContext
-                            val workOwner = ProfileWorkOwner.capture(app) ?: return@IconButton
-                            if (workOwner.id != ownerProfile || !ProfileWorkOwner.isBound(app, workOwner)) return@IconButton
+                            val request = PlaylistBookmarkRequest.capture(context) ?: return@IconButton
+                            if (request.owner.id != ownerProfile || !request.isCurrent()) return@IconButton
+                            val draft = Playlist(
+                                name = request.app.portablePlaylistName(title.orEmpty()),
+                                browseId = sourceId,
+                            ).withSourcePlaylistOwner(owner)
                             bookmarkBusy = true
                             NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                                 try {
-                                    if (!ProfileWorkOwner.isBound(app, workOwner)) return@launch
-                                    val browseId = sourceId
-                                    val playlistId = browseId.removePrefix("VL")
-                                    val updated = Database.awaitWriteBatch {
-                                        var updatedPlaylist: Playlist? = null
-                                        transaction {
-                                            if (!ProfileWorkOwner.isBound(app, workOwner)) return@transaction
-                                            val rows = playlistTable.findMusicBookmarkRows(browseId).first()
-                                            val bookmarkedRows = rows.filter { isPlaylistBookmarked(it) }
-                                            if (!ProfileWorkOwner.isBound(app, workOwner)) return@transaction
-                                            if (bookmarkedRows.isNotEmpty()) {
-                                                bookmarkedRows.forEach { playlistTable.update(it.copy(isYoutubePlaylist = false)) }
-                                                updatedPlaylist = bookmarkedRows.first().copy(isYoutubePlaylist = false)
-                                                return@transaction
-                                            }
-
-                                            val existing = rows.firstOrNull()
-                                            val saved = (existing?.copy(isYoutubePlaylist = true) ?: Playlist(
-                                                name = app.portablePlaylistName(title.orEmpty()),
-                                                browseId = "VL$playlistId",
-                                                isYoutubePlaylist = true,
-                                                isEditable = false,
-                                            )).withSourcePlaylistOwner(owner)
-                                            updatedPlaylist = if (existing != null) {
-                                                saved.takeIf { playlistTable.update(saved) > 0 }
-                                            } else {
-                                                playlistTable.insert(saved).takeIf { it > 0 }?.let { saved.copy(id = it) }
-                                            }
-                                        }
-                                        updatedPlaylist
-                                    } ?: return@launch
-                                    if (!ProfileWorkOwner.isBound(app, workOwner)) return@launch
-                                    val bookmarked = updated.isYoutubePlaylist
-                                    if (bookmarked) {
-                                        MyDownloadHelper.downloadBookmarkedPlaylist(app, browseId, updated)
+                                    val updated = toggleOnlinePlaylistBookmark(request, draft, isBookmarked) ?: return@launch
+                                    if (!request.isCurrent()) return@launch
+                                    if (updated.isYoutubePlaylist) {
+                                        MyDownloadHelper.downloadBookmarkedPlaylist(request.app, sourceId, updated)
                                     }
-                                    if (!ProfileWorkOwner.isBound(app, workOwner)) return@launch
-                                    Toaster.s(if (bookmarked) R.string.library_favorites_added else R.string.library_favorites_removed)
-                                    if (canPushPlaylistBookmark(app) && ProfileWorkOwner.isBound(app, workOwner)) {
-                                        val result = if (bookmarked) YtMusic.likePlaylistOrAlbum(playlistId)
-                                        else YtMusic.removelikePlaylistOrAlbum(playlistId)
-                                        val error = result.exceptionOrNull()
-                                        if (error is CancellationException) throw error
-                                        if (error != null) Toaster.e(R.string.common_load_failed)
-                                    }
+                                    if (!request.isCurrent()) return@launch
+                                    Toaster.s(if (updated.isYoutubePlaylist) R.string.library_favorites_added
+                                        else R.string.library_favorites_removed)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    Timber.tag("PlaylistBookmark").e(error, "Unable to update the online playlist bookmark")
+                                    if (request.isCurrent()) Toaster.e(R.string.common_error_title)
                                 } finally {
                                     withContext(NzikDispatchers.UI) { bookmarkBusy = false }
                                 }
@@ -446,10 +413,7 @@ class OnlinePlaylistItemMenu private constructor(
         var ownerChannel by remember(sourceId) { mutableStateOf(playlist.channel.takeUnless { sourceChanged }) }
         var displayThumbnailUrl by remember(sourceId) { mutableStateOf(playlist.thumbnail?.url.takeUnless { sourceChanged }) }
 
-        val localPlaylist by key(sourceId) {
-            val localPlaylistFlow = remember { Database.playlistTable.findMusicBookmarkByBrowseId(sourceId) }
-            localPlaylistFlow.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-        }
+        val localPlaylist by rememberOnlinePlaylistBookmark(context, sourceId)
         val savedPlaylistId = localPlaylist?.id?.takeIf { offlineMode || contentLoadFailed }
         val savedSongs by remember(savedPlaylistId) {
             savedPlaylistId?.let { Database.songPlaylistMapTable.allSongsOf(it) } ?: flowOf(null)
@@ -560,7 +524,6 @@ class OnlinePlaylistItemMenu private constructor(
                             importOnlinePlaylist(newPlaylist, importSongs)
                         }
                         if (playlistId == null || !ProfileWorkOwner.isBound(appContext, owner)) return@launch
-                        seedImportedPlaylistSource(appContext, owner, newPlaylist.copy(id = playlistId), importSongs)
                         withContext(NzikDispatchers.UI) {
                             if (menuState.isCurrentMenu(menuKey)) menuState.hide()
                             Toaster.done()
@@ -702,6 +665,7 @@ internal suspend fun Database.importOnlinePlaylist(playlist: Playlist, songs: Li
             insertIgnore(song.asMediaItem)
             songPlaylistMapTable.mapAtPosition(song.id, playlistId, index)
         }
+        seedImportedPlaylistSource(playlist.copy(id = playlistId), importSongs)
         importedId = playlistId
     }
     return importedId

@@ -342,7 +342,7 @@ class StateManagerChunkingTest {
 
         assertEquals(1500, map.size)
         assertTrue(map.values.all { it })
-        assertEquals(3, calls.size)
+        assertEquals(ids.flatMap { listOf("VL$it", it) }, calls.flatten())
         assertTrue(calls.all { it.size <= 500 })
     }
 }

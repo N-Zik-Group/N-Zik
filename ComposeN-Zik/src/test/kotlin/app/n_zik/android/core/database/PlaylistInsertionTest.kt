@@ -12,6 +12,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.appContext
 import app.n_zik.android.components.tab.ImportSongsFromCSV
 import app.n_zik.android.components.tab.ImportSongsFromServices
@@ -57,6 +58,7 @@ class PlaylistInsertionTest {
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
+        assertTrue(context.writeProfileEntries(listOf("insertion-test" to "", "insertion-other" to "")))
         setActiveProfile("insertion-test", context)
         context.preferences.edit().clear().commit()
         preferences = PlaylistInsertionPreferences(context)
