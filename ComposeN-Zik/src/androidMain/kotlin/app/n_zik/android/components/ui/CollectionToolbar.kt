@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,16 +112,18 @@ internal fun CollectionButtonToolbar(
         val canOpenOverflow = overflowEnabled || permittedOverflow.any { (it as? Icon)?.isEnabled == true }
         val actions = visibleButtons.map { button ->
             @Composable {
-                if (enabled || button === availableWhileDisabled) button.ToolBarButton()
-                else if (button is Icon) TabToolBar.Icon(
-                    icon = button.icon,
-                    tint = colorPalette().textDisabled,
-                    size = button.sizeDp,
-                    enabled = false,
-                    modifier = button.modifier,
-                    contentDescription = (button as? MenuIcon)?.menuIconTitle,
-                    onClick = {},
-                )
+                key(button.toolbarIdentity) {
+                    if (enabled || button === availableWhileDisabled) button.ToolBarButton()
+                    else if (button is Icon) TabToolBar.Icon(
+                        icon = button.icon,
+                        tint = colorPalette().textDisabled,
+                        size = button.sizeDp,
+                        enabled = false,
+                        modifier = button.modifier,
+                        contentDescription = (button as? MenuIcon)?.menuIconTitle,
+                        onClick = {},
+                    )
+                }
             }
         }
         val overflowAction: @Composable () -> Unit = {
@@ -161,6 +164,7 @@ internal fun collectionToolbarAction(
 ): MenuIcon {
     val menuState = LocalMenuState.current
     return object : MenuIcon {
+        override val toolbarIdentity: Any get() = action
         override val iconId = icon
         override val isEnabled = enabled
         override val color: Color

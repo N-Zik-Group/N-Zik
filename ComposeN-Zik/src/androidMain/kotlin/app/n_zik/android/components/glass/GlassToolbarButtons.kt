@@ -73,7 +73,7 @@ fun GlassToolbarButtons(
     // Match the original TabToolBar measurement exactly, including its caller's
     // width fraction. Glass must not reveal additional actions or change overflow.
     BoxWithConstraints(modifier.fillMaxWidth().padding(TabToolBar.HORIZONTAL_PADDING, TabToolBar.VERTICAL_PADDING)) {
-        val canDisplay = ((maxWidth - TabToolBar.HORIZONTAL_PADDING * 2) / (TabToolBar.TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(1)
+        val canDisplay = TabToolBar.inlineCapacity(maxWidth)
         if (buttons.isEmpty()) {
             Spacer(Modifier.fillMaxWidth())
         } else {

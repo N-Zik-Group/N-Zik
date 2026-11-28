@@ -120,6 +120,7 @@ import app.n_zik.android.components.player.LocalPlayerBackdropSampling
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.extensions.pip.isPipSupported
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.playback.services.canResolvePlayerVideo
@@ -387,8 +388,8 @@ internal fun PlayerAudioVideoToggle(
                     interactionSource = null,
                     indication = indication,
                     role = Role.RadioButton,
-                    onLongClickLabel = manualSearchLabel.takeIf { video },
-                    onLongClick = onSearchManually.takeIf { video },
+                    onLongClickLabel = if (video) manualSearchLabel else label,
+                    onLongClick = if (video) onSearchManually else ({ Toaster.i(label) }),
                     onClick = { session.chooseMode(video) },
                 )
                 .semantics {

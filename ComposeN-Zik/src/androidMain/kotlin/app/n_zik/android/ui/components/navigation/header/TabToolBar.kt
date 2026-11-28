@@ -41,6 +41,9 @@ object TabToolBar {
     val HORIZONTAL_PADDING = 12.dp
     val VERTICAL_PADDING = 4.dp
 
+    internal fun inlineCapacity(contentWidth: Dp): Int =
+        (contentWidth / (TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(1)
+
     @Composable
     fun Buttons(
         buttons: List<Button>,
@@ -49,7 +52,7 @@ object TabToolBar {
         modifier: Modifier = Modifier,
     ) {
         BoxWithConstraints(modifier.fillMaxWidth().padding(HORIZONTAL_PADDING, VERTICAL_PADDING)) {
-            val canDisplay = ((maxWidth - HORIZONTAL_PADDING * 2) / (TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(1)
+            val canDisplay = inlineCapacity(maxWidth)
             if (buttons.isEmpty()) {
                 Spacer(Modifier.fillMaxWidth())
             } else {

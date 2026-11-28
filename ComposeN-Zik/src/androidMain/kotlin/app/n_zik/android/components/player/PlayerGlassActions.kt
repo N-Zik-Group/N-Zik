@@ -348,6 +348,7 @@ fun PlayerActionToolbar(
             edgeStart.roundToPx() + edgeEnd.roundToPx()
     }
     val menuIndex = actions.indexOfFirst { it.id == "menu" }
+    val pinnedMenuIndex = menuIndex.takeIf { it == actions.lastIndex }
     val maxNativeHeight = actions.maxOf { it.nativeHeight }
     val toolbarHeight = if (settings.usesGlassMaterial(GlassArea.ActionButtons) ||
         settings.usesGlassContour(GlassArea.ActionButtons)) PlayerActionToolbarHeight else maxNativeHeight
@@ -371,11 +372,11 @@ fun PlayerActionToolbar(
                                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    actions.indices.forEach { index -> if (index != menuIndex) slot(index) }
+                                    actions.indices.forEach { index -> if (index != pinnedMenuIndex) slot(index) }
                                 }
-                                if (menuIndex >= 0) {
+                                if (pinnedMenuIndex != null) {
                                     Box(Modifier.width(48.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                        slot(menuIndex)
+                                        slot(pinnedMenuIndex)
                                     }
                                 }
                             }

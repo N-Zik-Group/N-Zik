@@ -708,6 +708,7 @@ fun MiniPlayer(
                 horizontalArrangement = controlsSpacing,
                 modifier = Modifier
                     .miniFoldSize(height = contentHeight)
+                    .conditional(showSongInfo) { reserveMiniPlayerSongInfo() }
             ) {
                 for (button in activeButtons) key(button) {
                     if (button == MiniPlayerButton.PlayPause) {
@@ -850,5 +851,15 @@ private fun Modifier.miniFoldSize(
         minHeight = fittedHeight ?: constraints.minHeight,
         maxHeight = fittedHeight ?: constraints.maxHeight,
     ))
+    layout(child.width, child.height) { child.placeRelative(0, 0) }
+}
+
+private fun Modifier.reserveMiniPlayerSongInfo(): Modifier = layout { measurable, constraints ->
+    val actionWidth = if (constraints.hasBoundedWidth) {
+        val available = constraints.maxWidth
+        val textReserve = minOf(64.dp.roundToPx(), (available - 48.dp.roundToPx()).coerceAtLeast(0))
+        (available - textReserve).coerceAtLeast(constraints.minWidth)
+    } else constraints.maxWidth
+    val child = measurable.measure(constraints.copy(maxWidth = actionWidth))
     layout(child.width, child.height) { child.placeRelative(0, 0) }
 }
