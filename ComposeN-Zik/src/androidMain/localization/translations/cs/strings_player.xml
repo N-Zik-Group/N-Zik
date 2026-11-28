@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Nastavte práh pozice pro návrat na předchozí skladbu.</string>
     <string name="player_queue_action_remove">Odstranit z fronty</string>
     <string name="player_queue_added_next_message">Přidáno do dalšího přehrávání</string>
+    <string name="player_queue_added_message">Přidáno do fronty</string>
     <string name="player_queue_clear_confirmation">Opravdu chcete vyčistit frontu?</string>
     <string name="player_queue_deleted_item_format">%1$s smazán</string>
     <string name="player_queue_duration_visible_description">Zobrazit kombinovanou dobu trvání skladeb ve frontě přehrávání.</string>
     <string name="player_queue_preview_artwork_description">Zahrnout obal alba vedle nadcházejících skladeb do náhledu hráče.</string>
     <string name="player_queue_preview_song_count_description">Vyberte, kolik nadcházejících skladeb se objeví v náhledu hráče.</string>
+    <string name="player_queue_removal_failed">Nelze odstranit skladby z fronty.</string>
+    <string name="player_queue_removal_stale">Fronta změněna. Zkontrolujte skladby a zkuste to znovu.</string>
     <string name="player_queue_remove_selected_confirmation_format">Odstranit výběr z fronty? Vybrané skladby: %d</string>
     <string name="player_queue_shuffled_count_format">Fronta zamíchána (%d skladeb)</string>
     <string name="player_remaining_time_visible_description">Zobrazit zbývající čas v aktuální skladbě.</string>
