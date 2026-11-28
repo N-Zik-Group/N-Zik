@@ -2360,3 +2360,70 @@ Interface:
 - fix(player): align mini player controls in both dock positions
   - Give Normal and Glass the same control dimensions and spacing in the expanded and folded dock.
   - Let Glass buttons pass horizontal drags to an overflowing action row and fade glyph and opacity changes.
+
+Fixed:
+- fix(playlists): preserve source order and recent play dates
+  - Use the most recent listening event and the playlist position to order tracks in SongPlaylistMapTable. Observe the saved position order in the local playlist menu.
+  - Expose the songs used for cover art and let Android Auto pick the first usable artwork URI before falling back to the playlist icon.
+- fix(innertube): track playlist browse session changes
+  - Advance the browse generation when credentials or authenticated browsing change. Create a playlist transport for the requested generation under the session lock.
+  - Cover account-to-guest transitions, repeated credentials and authenticated browse mode in PlaylistBrowseSessionTest.
+- fix(playlists): retain service import positions and matched tracks
+  - Capture the target playlist, profile and account before importing service rows. Record each imported song at its actual position in an existing playlist.
+  - Transfer the protection for local additions when MatchAlbumUtils replaces an imported track with a matched video.
+- fix(playlists): bind playlist pages and actions to the active session
+  - Scope cached pages, continuation tokens and menu actions to the active profile and browse generation. Drop responses and picker actions after the source changes.
+  - Import or bookmark a complete source in its original order, including explicit tracks hidden from the view. Report remote bookmark failures separately from the local result.
+- fix(sync): scope liked imports and recheck playlist publishing
+  - Bind liked-song imports and their cooldown to the initiating profile and YouTube session. Serialize imports and check ownership before finishing the transaction.
+  - Recheck the sync direction and playlist publishing preference before remote writes.
+- fix(library): report album and artist bookmark outcomes
+  - Check the local write result before confirming an album bookmark or an artist follow.
+  - Report an offline or failed YouTube update separately when the local change succeeds.
+- fix(auto): apply parental controls to album and artist browsing
+  - Use AutoParentalControl for explicit metadata in album, artist and Quick Picks results, including cached tracks.
+  - Preserve album indices after filtering and retain only eligible tracks for subsequent selection.
+- fix(auto): browse song history and on-device folders
+  - Build device-folder rows from the active library scan and the saved folder settings. Apply parental controls to local groups.
+  - Expose listening history with the saved sort and observe history and folder preferences for browser refresh.
+- fix(auto): align queue actions with playable collection tracks
+  - Resolve collection play and shuffle actions from their visible category and skip empty or unavailable queues. Validate the selected track and retain the visible playback order.
+  - Refresh favorites once per controller visit for the bound profile. Check offline rows, explicit selections and the legacy Lucky shuffle fallback.
+- fix(settings): keep resets and search in the selected category
+  - Expose the Rewind reset from its own page and System, reschedule its work and keep unrelated preferences outside category resets.
+  - Apply playback defaults during a global reset, load contributor counts for local About searches and clarify the profile restart prompt.
+- fix(storage): expose category inspection and guard cleanup actions
+  - Make storage category rows focusable, announce the selected state and toggle inspection using keyboard or accessibility actions.
+  - Disable cleanup selection while planning, running or awaiting resolution of an incomplete cleanup.
+- fix(updater): distinguish failed checks and incompatible releases
+  - Record the last check only after a valid release response and distinguish an incompatible release in the updater and settings.
+  - Reset cancellation when automatic checking is enabled again so a previous failure can be retried.
+- fix(menus): validate album, artist and playback actions
+  - Resolve album navigation from the current link or an available online search. Offer artist sharing only for linked sources.
+  - Check the player and guest restrictions for playback actions. Enable waveform refresh only when the audio is available and the download is idle.
+- fix(toolbars): keep action order and overflow consistent
+  - Use the same overflow capacity in Glass and native headers, keep stable collection action identities and preserve the configured player menu position.
+  - Reserve room for track information when mini-player actions overflow and distinguish long presses on the audio and video choices.
+- fix(player): route embedded queue controls to their host
+  - Have the embedded mini-player close its queue or open the host player. Expose the close action to accessibility services.
+  - Check current download entries for queue removal actions and use the shared deletion dialog to resolve eligible items.
+- fix(dialogs): validate artwork and show inline input errors
+  - Validate the remote cover address and decode its image before committing it. Retain the current cover and keep the dialog open on failure.
+  - Place validation feedback below the input in TextInputDialog and prevent dismissal while a cover is being saved.
+- fix(metadata): write only edited tags and cover artwork
+  - Build FFmpeg arguments from fields the user changed. Preserve untouched tags and distinguish explicit tag clearing from fallback display values.
+  - Write Ogg artwork as a picture tag, and update stored song or artist names only when those fields were edited.
+- fix(library): verify local audio deletion before removing tracks
+  - Require both MediaStore deletion and physical file disappearance before removing a local song from the library.
+  - Keep the library entry and report a permission denial or an unverified deletion through the song dialog.
+- fix(logs): export the selected profile and log consistently
+  - Capture the profile, storage generation and log selection for clipboard and document export. Report output failures and avoid success feedback when clipboard access fails.
+  - Open Debug by default after a crash export. Exclude empty sections from combined output and skip export when both logs are empty.
+- fix(search): separate empty suggestions from search history
+  - Use the search bar spacing between the suggestions message and saved history when the suggestions request fails.
+  - Place the gap above or below the message according to the profile's saved display order.
+
+Improved:
+- improve(dialogs): make the color picker keyboard accessible
+  - Expose hue as an adjustable range and provide saturation and brightness actions with localized values.
+  - Support directional keys on each color control and skip drawing when the canvas has no usable size.
