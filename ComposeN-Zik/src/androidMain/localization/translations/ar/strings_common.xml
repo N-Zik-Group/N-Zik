@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"القيمة يجب أن تكون أكبر من "</string>
     <string name="common_validation_minimum_value_format">يجب أن تكون القيمة على الأقل %1$d</string>
+    <string name="common_validation_maximum_value_format">يجب أن تكون القيمة على الأكثر %1$d</string>
     <string name="common_validation_name_in_use">الاسم قيد الاستخدام بالفعل</string>
     <string name="common_value_input_hint">Enter The Value</string>
     <string name="common_unknown">غير معروف</string>
