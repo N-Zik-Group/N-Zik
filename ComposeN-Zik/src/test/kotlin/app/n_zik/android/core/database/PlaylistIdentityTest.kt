@@ -82,8 +82,8 @@ class PlaylistIdentityTest {
         val canonical = Playlist(id = 1L, name = "Linked", browseId = "VLPL123")
         val bare = Playlist(id = 2L, name = "Favorite", browseId = "PL123", isYoutubePlaylist = true)
         val table = mockk<PlaylistTable> {
-            every { findByBrowseId("VLPL123") } returns flowOf(canonical)
-            every { findByBrowseId("PL123") } returns flowOf(bare)
+            every { observeMusicBookmarkRows(listOf("VLPL123", "PL123"), null, "PL123") } returns
+                flowOf(listOf(MusicPlaylistBookmarkRow(bare, false), MusicPlaylistBookmarkRow(canonical, false)))
         }
 
         // JUnit 4 needs a synchronous entry point for the suspending flow reads.

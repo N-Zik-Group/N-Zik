@@ -6,7 +6,7 @@ import java.io.FileNotFoundException
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val LIBRARY_SCHEMA_VERSION = 45
+internal const val LIBRARY_SCHEMA_VERSION = 46
 
 /** Checks the staged database against exported Room schemas without starting Room in rescue. */
 internal object LibraryBackupSchema {
@@ -20,7 +20,7 @@ internal object LibraryBackupSchema {
     fun validate(context: Context, database: SQLiteDatabase) {
         val version = database.version
         require(version in 1..LIBRARY_SCHEMA_VERSION) { "Unsupported library database version" }
-        val namespaces = if (version == LIBRARY_SCHEMA_VERSION) listOf(CURRENT) else listOf(CURRENT, LEGACY)
+        val namespaces = if (version >= 45) listOf(CURRENT) else listOf(CURRENT, LEGACY)
         require(namespaces.any { namespace ->
             val schema = read(context, namespace, version) ?: return@any false
             SQLiteDatabase.create(null).use { reference ->
@@ -43,7 +43,7 @@ internal object LibraryBackupSchema {
         ) {
             reference.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
             if (!columnsMatch(reference, database, "room_master_table")) return false
-            if (version == LIBRARY_SCHEMA_VERSION) {
+            if (version >= 45) {
                 val hash = database.rows("SELECT identity_hash FROM room_master_table WHERE id=42").singleOrNull()?.singleOrNull()
                 if (hash != schema.getString("identityHash")) return false
             }

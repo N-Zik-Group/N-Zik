@@ -237,8 +237,11 @@ interface SongPlaylistMapTable {
     """)
     suspend fun map( songId: String, playlistId: Long )
 
-    @Query("INSERT OR IGNORE INTO SongPlaylistMap ( songId, playlistId, position ) VALUES (:songId, :playlistId, :position)")
-    suspend fun mapAtPosition( songId: String, playlistId: Long, position: Int )
+    @Query("""
+        INSERT OR IGNORE INTO SongPlaylistMap (songId, playlistId, position, setVideoId)
+        VALUES (:songId, :playlistId, :position, :setVideoId)
+    """)
+    suspend fun mapAtPosition(songId: String, playlistId: Long, position: Int, setVideoId: String? = null)
 
     /** Membership snapshot for a deduplicated batch inside its write transaction. */
     @Query("SELECT songId FROM SongPlaylistMap WHERE playlistId = :playlistId")

@@ -1,7 +1,6 @@
 package app.n_zik.android.core.database
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -34,14 +33,18 @@ internal fun playlistBookmarkAliases(browseId: String): List<String> {
     return listOf("VL$playlistId", playlistId)
 }
 
-internal fun PlaylistTable.findMusicBookmarkRows(browseId: String): Flow<List<Playlist>> =
-    combine(playlistBookmarkAliases(browseId).map(::findByBrowseId)) { aliases ->
-        aliases.filterNotNull().distinctBy(Playlist::id)
-    }
+internal fun PlaylistTable.findMusicBookmarkRows(
+    browseId: String,
+    accountKey: String?,
+): Flow<List<MusicPlaylistBookmarkRow>> =
+    observeMusicBookmarkRows(playlistBookmarkAliases(browseId), accountKey, browseId.removePrefix("VL"))
 
-internal fun PlaylistTable.findMusicBookmarkByBrowseId(browseId: String): Flow<Playlist?> =
-    findMusicBookmarkRows(browseId).map { rows ->
-        rows.firstOrNull { isPlaylistBookmarked(it) } ?: rows.firstOrNull()
+internal fun PlaylistTable.findMusicBookmarkByBrowseId(browseId: String, accountKey: String? = null): Flow<Playlist?> =
+    if (isPodcastBrowseId(browseId)) findByBrowseId(browseId) else {
+        findMusicBookmarkRows(browseId, accountKey).map { rows ->
+            val preferred = rows.firstOrNull()
+            preferred?.playlist?.takeIf { it.isYoutubePlaylist || it.isEditable }
+        }
     }
 
 /** Bookmark controls represent linked sources, excluding modified copies and special account lists. */

@@ -106,6 +106,7 @@ import app.n_zik.android.core.database.migration.From41To42Migration
 import app.n_zik.android.core.database.migration.From42To43Migration
 import app.n_zik.android.core.database.migration.From43To44Migration
 import app.n_zik.android.core.database.migration.From44To45Migration
+import app.n_zik.android.core.database.migration.From45To46Migration
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.playback.services.PersistentQueueArtwork
@@ -319,6 +320,8 @@ object Database {
     private val playlistTableDao = TrackedDao({ _internal.playlistTable }, PlaylistTable::class.java)
     val playlistTable: PlaylistTable
         get() = playlistTableDao.get()
+    internal val playlistSourceStateTable: PlaylistSourceStateTable
+        get() = _internal.playlistSourceStateTable
     val queueTable: QueuedMediaItemTable
         get() = _internal.queueTable
     private val songAlbumMapTableDao = TrackedDao({ _internal.songAlbumMapTable }, SongAlbumMapTable::class.java)
@@ -1037,6 +1040,7 @@ object Database {
         Song::class,
         SongPlaylistMap::class,
         Playlist::class,
+        PlaylistSourceState::class,
         Artist::class,
         SongArtistMap::class,
         Album::class,
@@ -1082,6 +1086,7 @@ abstract class DatabaseInitializer protected constructor() : RoomDatabase() {
     abstract val formatTable: FormatTable
     abstract val lyricsTable: LyricsTable
     abstract val playlistTable: PlaylistTable
+    abstract val playlistSourceStateTable: PlaylistSourceStateTable
     abstract val queueTable: QueuedMediaItemTable
     abstract val songAlbumMapTable: SongAlbumMapTable
     abstract val songArtistMapTable: SongArtistMapTable
@@ -1126,6 +1131,7 @@ abstract class DatabaseInitializer protected constructor() : RoomDatabase() {
                     From42To43Migration,
                     From43To44Migration,
                     From44To45Migration,
+                    From45To46Migration,
                 )
                 .fallbackToDestructiveMigration()
                 .build()

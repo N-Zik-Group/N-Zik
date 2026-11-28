@@ -2,6 +2,7 @@ package app.n_zik.android.core.database
 
 import android.database.SQLException
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -23,7 +24,14 @@ import kotlinx.coroutines.flow.take
 
 data class PlaylistBookmarkState(
     val browseId: String,
-    val isYoutubePlaylist: Boolean
+    val isYoutubePlaylist: Boolean,
+    val isAccountMirror: Boolean = false,
+)
+
+/** A bookmark candidate and whether its ownership was verified for the active account. */
+data class MusicPlaylistBookmarkRow(
+    @Embedded val playlist: Playlist,
+    val isAccountMirror: Boolean,
 )
 
 @Dao
@@ -101,11 +109,30 @@ interface PlaylistTable {
     fun findByBrowseId( browseId: String ): Flow<Playlist?>
 
     @Query("""
-        SELECT browseId, isYoutubePlaylist
-        FROM Playlist
-        WHERE browseId IN (:browseIds)
+        SELECT Playlist.*, PlaylistSourceState.mirrorAccountKey IS NOT NULL AS isAccountMirror
+        FROM Playlist LEFT JOIN PlaylistSourceState ON PlaylistSourceState.playlistId = Playlist.id
+        WHERE Playlist.browseId IN (:browseIds) AND (
+            PlaylistSourceState.mirrorAccountKey IS NULL OR (
+                PlaylistSourceState.mirrorAccountKey = :accountKey AND PlaylistSourceState.mirrorPlaylistId = :remoteId
+            )
+        )
+        ORDER BY isAccountMirror DESC, Playlist.isYoutubePlaylist DESC, Playlist.isEditable ASC, Playlist.id
     """)
-    fun getBookmarkStatesForPlaylists( browseIds: List<String> ): Flow<List<PlaylistBookmarkState>>
+    fun observeMusicBookmarkRows(browseIds: List<String>, accountKey: String?, remoteId: String): Flow<List<MusicPlaylistBookmarkRow>>
+
+    @Query("""
+        SELECT Playlist.browseId, Playlist.isYoutubePlaylist,
+            PlaylistSourceState.mirrorAccountKey IS NOT NULL AS isAccountMirror
+        FROM Playlist LEFT JOIN PlaylistSourceState ON PlaylistSourceState.playlistId = Playlist.id
+        WHERE Playlist.browseId IN (:browseIds) AND (
+            PlaylistSourceState.mirrorAccountKey IS NULL OR (
+                PlaylistSourceState.mirrorAccountKey = :accountKey AND PlaylistSourceState.mirrorPlaylistId =
+                    CASE WHEN substr(Playlist.browseId, 1, 2) = 'VL' THEN substr(Playlist.browseId, 3)
+                         ELSE Playlist.browseId END
+            )
+        )
+    """)
+    fun getBookmarkStatesForPlaylists(browseIds: List<String>, accountKey: String? = null): Flow<List<PlaylistBookmarkState>>
 
     /**
      * @return [Playlist] that has [Playlist.name] equals to [playlistName], case-insensitive

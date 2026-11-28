@@ -9,6 +9,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.migration.From44To45Migration
+import app.n_zik.android.core.database.migration.From45To46Migration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,7 +45,7 @@ class From44To45MigrationTest {
         }
 
         val db = Room.databaseBuilder(context, DatabaseInitializer::class.java, name)
-            .addMigrations(From44To45Migration).openHelperFactory(factory)
+            .addMigrations(From44To45Migration, From45To46Migration).openHelperFactory(factory)
             .allowMainThreadQueries().build()
         try {
             // JUnit uses a synchronous entrypoint for suspend Room assertions.
