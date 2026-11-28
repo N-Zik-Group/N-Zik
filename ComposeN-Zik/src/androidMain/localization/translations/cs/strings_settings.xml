@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Vyberte, která nastavení chcete obnovit</string>
     <string name="settings_reset_choose_scope_description">Vyberte sekci nastavení, poté obnovte její výchozí hodnoty.</string>
     <string name="settings_reset_scope">Obnovit všechna nastavení %1$s (napříč kategoriemi)</string>
+    <string name="settings_reset_scope_confirmation">Obnovit výchozí nastavení pro %1$s?</string>
     <string name="settings_reset_scope_back">Zpět</string>
     <string name="settings_restart_required_message">Je vyžadován restart</string>
     <string name="settings_restore_default_settings">Obnovit výchozí nastavení</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Skenovat při spuštění</string>
     <string name="settings_local_music_scan_on_startup_description">Naskenovat hudbu na zařízení při spuštění tohoto profilu.</string>
     <string name="settings_local_music_scan_not_run">Zatím žádný výsledek skenování</string>
+    <string name="settings_local_music_scan_failed">Nelze naskenovat hudbu na tomto zařízení.</string>
     <string name="settings_local_music_summary_title">Shrnutí knihovny v zařízení</string>
     <string name="settings_local_music_summary_description">Zobrazit detekovanou hudbu a složky pro tento profil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
