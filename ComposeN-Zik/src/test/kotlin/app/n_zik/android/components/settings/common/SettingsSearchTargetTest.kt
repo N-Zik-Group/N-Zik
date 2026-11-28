@@ -8,6 +8,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.hasDeviceAudioPermission
 import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
@@ -448,6 +450,21 @@ class SettingsSearchTargetTest {
         pumpUntil("The theme cache option must be visible and highlighted") { highlighted(target, true) }
         composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed().assertIsOff()
         assertTrue(messages.isEmpty())
+        assertEquals(before, context.preferences.all)
+    }
+
+    @Test fun `a stale storage search identity cannot fall back to the active profile cleanup`() {
+        val owner = requireNotNull(profileStorageIdentity(context, "default"))
+        val entry = AllSettingsEntryTargets.single { it.id == "data.cache.clear-songs" }
+        val stale = owner.copy(generation = "stale-${owner.generation}")
+        val route = Uri.parse(entry.destinationRoute(context, "data", stale))
+        val before = context.preferences.all.toMap()
+
+        show("data", requireNotNull(route.getQueryParameter("target")), parent = "")
+
+        val unavailable = context.getString(R.string.settings_target_unavailable)
+        pumpUntil("stale storage identity rejected") { messages.contains(unavailable) }
+        composeRule.onNodeWithTag("settings.target.${entry.id}", useUnmergedTree = true).assertDoesNotExist()
         assertEquals(before, context.preferences.all)
     }
 

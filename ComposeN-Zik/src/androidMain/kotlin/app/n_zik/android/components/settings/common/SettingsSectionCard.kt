@@ -1,13 +1,17 @@
 package app.n_zik.android.components.settings.common
 
 import app.n_zik.android.components.ui.horizontalLayoutOutset
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.platform.testTag
@@ -39,6 +43,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.glass.GlassControlOverflowColumn
 import app.n_zik.android.components.glass.glassOverflowFade
+import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.menu.menuPageInteraction
 import app.n_zik.android.colorPalette
@@ -103,19 +108,34 @@ fun SettingsSectionCard(
         return
     }
     val overflow = rememberGlassSettings().settingsControlsMayOverflow()
+    val motionAllowed = isGlassMotionAllowed()
+    val enter = when {
+        !motionAllowed -> EnterTransition.None
+        overflow -> settingsCardOverflowEnter
+        else -> settingsCardEnter
+    }
+    val exit = when {
+        !motionAllowed -> ExitTransition.None
+        overflow -> settingsCardOverflowExit
+        else -> settingsCardExit
+    }
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded == true) 90f else 0f,
-        animationSpec = tween(if (expanded == true) SETTINGS_CARD_ENTER_MILLIS else SETTINGS_CARD_EXIT_MILLIS),
+        animationSpec = tween(when {
+            !motionAllowed -> 0
+            expanded == true -> SETTINGS_CARD_ENTER_MILLIS
+            else -> SETTINGS_CARD_EXIT_MILLIS
+        }),
         label = "settingsSectionExpansion",
     )
     GlassControlOverflowColumn {
         AnimatedVisibility(
             visible = visible,
-            enter = if (overflow) settingsCardOverflowEnter else settingsCardEnter,
-            exit = if (overflow) settingsCardOverflowExit else settingsCardExit
+            enter = enter,
+            exit = exit,
         ) {
             Column(modifier = modifier.fillMaxWidth().menuPageInteraction(visible).then(
-                if (overflow) glassOverflowFade(SETTINGS_CARD_ENTER_MILLIS, SETTINGS_CARD_EXIT_MILLIS) else Modifier,
+                if (overflow && motionAllowed) glassOverflowFade(SETTINGS_CARD_ENTER_MILLIS, SETTINGS_CARD_EXIT_MILLIS) else Modifier,
             )) {
                 SettingsCardSurface(
                     modifier = Modifier
@@ -148,22 +168,7 @@ fun SettingsSectionCard(
                                         bottom = if (expanded == false) 4.dp else 12.dp,
                                     ),
                             ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp).testTag("settings.section.header.icon")
-                                    .iconBadgeBackground(
-                                        color = colorPalette().accent.copy(alpha = 0.1f),
-                                        shape = uiRoundnessShape()
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(icon),
-                                    tint = colorPalette().accent,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            SettingsSectionHeaderIcon(icon, Modifier.testTag("settings.section.header.icon"))
 
                             Spacer(modifier = Modifier.width(12.dp))
 
@@ -206,11 +211,11 @@ fun SettingsSectionCard(
                         // Reuse the same native/Glass expansion policy as the settings cards.
                         if (expanded == null) groupedContent() else AnimatedVisibility(
                             visible = expanded,
-                            enter = if (overflow) settingsCardOverflowEnter else settingsCardEnter,
-                            exit = if (overflow) settingsCardOverflowExit else settingsCardExit,
+                            enter = enter,
+                            exit = exit,
                         ) {
                             Column(Modifier.menuPageInteraction(expanded).then(
-                                if (overflow) glassOverflowFade(SETTINGS_CARD_ENTER_MILLIS, SETTINGS_CARD_EXIT_MILLIS) else Modifier,
+                                if (overflow && motionAllowed) glassOverflowFade(SETTINGS_CARD_ENTER_MILLIS, SETTINGS_CARD_EXIT_MILLIS) else Modifier,
                             )) {
                                 groupedContent()
                             }
@@ -220,6 +225,24 @@ fun SettingsSectionCard(
                 Spacer(modifier = Modifier.height(bottomSpacing))
             }
         }
+    }
+}
+
+@Composable
+internal fun SettingsSectionHeaderIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val accent = colorPalette().accent
+    val shape = uiRoundnessShape()
+    val interaction = if (onClick == null) Modifier else Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
+    Box(
+        modifier = modifier.size(32.dp).iconBadgeBackground(accent.copy(alpha = 0.1f), shape).then(interaction),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription, Modifier.size(18.dp), tint = accent)
     }
 }
 

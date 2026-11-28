@@ -1,6 +1,7 @@
 package app.n_zik.android.components.dialog.settings
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +72,13 @@ internal open class CustomToolbarSettingsDialog(
                 }
             })
         }
+        var explicitLegacyVisibility by remember(prefs) {
+            mutableStateOf(surfaces.associateWith { surface ->
+                surface.editableActions.filterTo(mutableSetOf()) { action ->
+                    surface.legacyVisibilityKey(action) != null && prefs.contains(surface.visibilityKey(action))
+                }.toSet()
+            })
+        }
         val surface = surfaces[tabIndex]
         val order = orders.getValue(surface)
         val visible = visibility.getValue(surface)
@@ -97,11 +105,17 @@ internal open class CustomToolbarSettingsDialog(
             lockedCheckedIds = surface.locked.mapTo(mutableSetOf()) { itemId(surface, it) },
             checkedStatesOverride = order.map(visible::getValue),
             onCheckedChange = { index, checked ->
-                visibility = visibility + (surface to (visible + (order[index] to checked)))
+                val action = order[index]
+                visibility = visibility + (surface to (visible + (action to checked)))
+                if (surface.legacyVisibilityKey(action) != null) {
+                    explicitLegacyVisibility = explicitLegacyVisibility +
+                        (surface to (explicitLegacyVisibility.getValue(surface) + action))
+                }
             },
             onReset = {
                 orders = orders + (surface to surface.editableActions)
                 visibility = visibility + (surface to surface.editableActions.associateWith { surface.defaultVisible(prefs, it) })
+                explicitLegacyVisibility = explicitLegacyVisibility + (surface to emptySet())
             },
             frameTitle = dialogTitle,
             onDismiss = ::hideDialog,
@@ -115,9 +129,9 @@ internal open class CustomToolbarSettingsDialog(
                     else editor.putString(toolbar.orderKey,
                         DockToolbarPreferences.serializeOrder(ordered.map(ToolbarAction::id)))
                     visibility.getValue(toolbar).forEach { (action, checked) ->
-                        if (action in toolbar.locked || checked == toolbar.defaultVisible(prefs, action)) {
-                            editor.remove(toolbar.visibilityKey(action))
-                        } else editor.putBoolean(toolbar.visibilityKey(action), checked)
+                        storeToolbarVisibility(
+                            editor, toolbar, action, checked, action in explicitLegacyVisibility.getValue(toolbar),
+                        )
                     }
                 }
                 editor.apply()
@@ -139,6 +153,23 @@ internal open class CustomToolbarSettingsDialog(
     }
 
     private fun itemId(surface: ToolbarSurface, action: ToolbarAction): String = "${surface.id}.${action.id}"
+}
+
+internal fun storeToolbarVisibility(
+    editor: SharedPreferences.Editor,
+    toolbar: ToolbarSurface,
+    action: ToolbarAction,
+    visible: Boolean,
+    explicitLegacyOverride: Boolean,
+) {
+    val key = toolbar.visibilityKey(action)
+    val useDefault = if (toolbar.legacyVisibilityKey(action) != null) {
+        !explicitLegacyOverride
+    } else {
+        visible == toolbar.defaultVisible(action)
+    }
+    if (action in toolbar.locked || useDefault) editor.remove(key)
+    else editor.putBoolean(key, visible)
 }
 
 internal fun playerTopThemeHiddenActions(showTopActionsBar: Boolean, menuInControls: Boolean): Set<ToolbarAction> =

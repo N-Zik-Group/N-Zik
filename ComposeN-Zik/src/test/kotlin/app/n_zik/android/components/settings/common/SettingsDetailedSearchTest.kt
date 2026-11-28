@@ -12,6 +12,7 @@ import app.n_zik.android.components.settings.appearance.PlayerSongSwipeSetting
 import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.playerTypeKey
@@ -443,6 +444,29 @@ class SettingsDetailedSearchTest {
                 assertTrue(target in searchSettingsEntries(localized, query))
                 assertTrue(target.cardTitleRes in visibleCardTitleRes(localized, target.tab, query))
             }
+        }
+    }
+
+    @Test fun localDataSearchCarriesTheSelectedStorageIdentity() {
+        val profile = ProfileStorageIdentity("Other profile | 2", "generation-1")
+        listOf(
+            "data.cache.artwork_quality",
+            "data.cache.clear-songs",
+            "data.storage.cleanup.lyrics",
+            "embedded.auto_backup.enabled",
+            "other.on_device.enabled",
+        ).forEach { id ->
+            val entry = AllSettingsEntryTargets.single { it.id == id }
+            val localRoute = Uri.parse(entry.destinationRoute(context, "data", profile))
+            assertEquals("settingsCategory/data", localRoute.path)
+            assertEquals("$id|generation-1|Other profile | 2", localRoute.getQueryParameter("target"))
+            assertEquals(id, Uri.parse(entry.destinationRoute(context)).getQueryParameter("target"))
+        }
+
+        listOf("data.storage.cleanup.themes", "data.title_backup_and_restore.import_backup").forEach { id ->
+            val entry = AllSettingsEntryTargets.single { it.id == id }
+            val localRoute = Uri.parse(entry.destinationRoute(context, "data", profile))
+            assertEquals(id, localRoute.getQueryParameter("target"))
         }
     }
 

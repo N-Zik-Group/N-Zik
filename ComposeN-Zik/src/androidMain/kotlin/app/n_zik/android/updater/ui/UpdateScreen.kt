@@ -6,7 +6,6 @@ import java.util.Date
 import java.util.Locale
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -72,6 +71,8 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.ButtonRow
+import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
@@ -159,8 +160,10 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
     val preInstallCoroutineScope = rememberCoroutineScope()
 
     fun cancelPreInstallBackup() {
+        if (!isPreInstallBackupRunning) return
         isPreInstallBackupRunning = false
         preInstallBackupJob?.cancel()
+        Toaster.w(R.string.downloads_cancelled)
     }
 
     // Preserve download results and any active download across screen exits.
@@ -863,16 +866,17 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
             )
         }
 
-        if (isPreInstallBackupRunning) {
-            BackHandler {
-                cancelPreInstallBackup()
-                Toaster.w(R.string.downloads_cancelled)
-            }
-        }
         DialogPresence(visible = isPreInstallBackupRunning) {
             DialogFrame(
                 onDismiss = ::cancelPreInstallBackup,
-                title = stringResource(R.string.backup_before_update_running_title)
+                title = stringResource(R.string.backup_before_update_running_title),
+                footer = {
+                    ButtonRow(listOf(DialogButton(
+                        text = stringResource(R.string.common_action_cancel),
+                        onClick = ::cancelPreInstallBackup,
+                        danger = true,
+                    )))
+                },
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

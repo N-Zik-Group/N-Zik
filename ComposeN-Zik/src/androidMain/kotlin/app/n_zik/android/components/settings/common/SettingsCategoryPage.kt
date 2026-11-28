@@ -520,6 +520,9 @@ fun SettingsCategoryPage(
     val searchInput = rememberSaveable(categoryId, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(""))
     }
+    val storageSelection = rememberSaveable(categoryId, stateSaver = SettingsStorageSelectionSaver) {
+        mutableStateOf<ProfileStorageIdentity?>(null)
+    }
     val requestPlayerRestart = settingsPlayerRestartRequest()
     val dataReset = rememberDataResetAction(onPlayerRestartRequired = requestPlayerRestart)
     var searchTargetHandled by rememberSaveable(categoryId, target, parentTarget) { mutableStateOf(false) }
@@ -798,6 +801,15 @@ fun SettingsCategoryPage(
             searchTargetHandled = true
             return@LaunchedEffect
         }
+        if (storageEntry && isStorageCleanupSearchTarget(requestedTarget)) {
+            // The cleanup card opens its chooser after the first verified storage sample.
+            val requester = snapshotFlow { registry.targets[requestedTarget] }.first { it != null }
+            searchTargetHandled = true
+            withFrameNanos { }
+            requester?.bringIntoView()
+            registry.blink(requestedTarget)
+            return@LaunchedEffect
+        }
         val nested = entry?.nestedDestination.takeUnless { hiddenQuickPicksTarget }
         if (requestedTarget == ListenTogetherCustomServerTarget &&
             registry.targets.containsKey("embedded.listen_together.listen_together_server_url")
@@ -934,6 +946,7 @@ fun SettingsCategoryPage(
     }
     CompositionLocalProvider(
         LocalSettingsTargets provides registry,
+        LocalSettingsStorageSelection provides storageSelection.takeIf { categoryId == "data" },
         LocalBringIntoViewSpec provides targetScrollSpec,
     ) {
         Box {
@@ -1009,7 +1022,7 @@ fun SettingsCategoryPage(
                             searchCategoryId = categoryId,
                             onClick = {
                                 recordQuery()
-                                onSearchResultNavigate(entry.destinationRoute(context, categoryId))
+                                onSearchResultNavigate(entry.destinationRoute(context, categoryId, storageSelection.value))
                             },
                         )
                     }

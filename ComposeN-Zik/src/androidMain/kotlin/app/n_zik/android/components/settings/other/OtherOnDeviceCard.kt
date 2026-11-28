@@ -48,7 +48,7 @@ import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.SCAN_DEVICE_LIBRARY_ON_STARTUP_KEY
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.observeDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.ondevice.scanDeviceLibraryResult
 import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
 import androidx.compose.runtime.getValue
@@ -241,13 +241,17 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
     var showSummary by remember(target) { mutableStateOf(false) }
     var scanning by remember(target) { mutableStateOf(false) }
     var summary by remember(target) { mutableStateOf<DeviceLibrarySnapshot?>(null) }
+    var scanFailed by remember(target) { mutableStateOf(false) }
 
     fun refreshLibrary(notifyBrowsers: Boolean) {
         if (scanning || target.id != getActiveProfile(context) || !ProfileWorkOwner.exists(context, target)) return
         scanning = true
+        scanFailed = false
         scope.launch {
             try {
-                summary = context.scanDeviceLibrary(refresh = notifyBrowsers)
+                val result = context.scanDeviceLibraryResult(refresh = notifyBrowsers)
+                summary = result.getOrNull()
+                scanFailed = result.isFailure
             } finally {
                 scanning = false
             }
@@ -293,6 +297,10 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
             ) {
+                if (scanFailed) {
+                    Text(stringResource(R.string.settings_local_music_scan_failed), color = colorPalette().text, style = typography().s)
+                    return@Column
+                }
                 entries.forEachIndexed { index, (icon, label, count) ->
                     if (index > 0) HorizontalDivider(color = colorPalette().textSecondary.copy(alpha = 0.16f))
                     Row(
@@ -343,7 +351,10 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
             text = refreshDescription,
             icon = R.drawable.refresh,
             isEnabled = !scanning,
-            selectedValueText = songCount ?: stringResource(R.string.settings_local_music_scan_not_run),
+            selectedValueText = when {
+                scanFailed -> stringResource(R.string.settings_local_music_scan_failed)
+                else -> songCount ?: stringResource(R.string.settings_local_music_scan_not_run)
+            },
             trailingContent = if (scanning) {{ InlineCircularLoader(Modifier.size(20.dp)) }} else null,
             onClick = { refreshLibrary(notifyBrowsers = true) },
         )

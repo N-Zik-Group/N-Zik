@@ -881,6 +881,11 @@ class SettingsCategoryPageTest {
         composeRule.onNodeWithTag("settings.reset.scope.-1").performScrollTo().performClick()
         assertEquals(.263f, store.read().film)
         composeRule.onNodeWithTag("settings.reset.glass.action").performClick()
+        assertEquals(.263f, store.read().film)
+        composeRule.onNode(
+            hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
+                hasAnyAncestor(hasTestTag("dialogFrameFooter")),
+        ).performClick()
         assertEquals(fresh, store.read())
         assertEquals(before, context.preferences.all)
     }
@@ -977,7 +982,15 @@ class SettingsCategoryPageTest {
         pumpUntil("reset action is visible") { runCatching { action.assertIsDisplayed() }.isSuccess }
         composeRule.onNodeWithText(restartLabel).assertDoesNotExist()
         action.performClick()
+        assertEquals(!defaultValue, context.preferences.getBoolean(preference, defaultValue))
+        val confirm = composeRule.onNode(
+            hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
+                hasAnyAncestor(hasTestTag("dialogFrameFooter")),
+        )
+        pumpUntil("reset confirmation is visible") { runCatching { confirm.assertIsDisplayed() }.isSuccess }
+        confirm.performClick()
         assertEquals(defaultValue, context.preferences.getBoolean(preference, !defaultValue))
+        pumpUntil("reset confirmation is closed") { runCatching { confirm.assertDoesNotExist() }.isSuccess }
         composeRule.onNodeWithText(context.getString(R.string.settings_reset_scope_back)).performClick()
         pumpUntil("scope chooser is visible") {
             runCatching { composeRule.onNodeWithTag("settings.reset.all.open").assertIsDisplayed() }.isSuccess

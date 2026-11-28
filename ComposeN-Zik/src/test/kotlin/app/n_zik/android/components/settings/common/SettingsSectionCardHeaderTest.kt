@@ -15,9 +15,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -52,6 +54,44 @@ class SettingsSectionCardHeaderTest {
 
     @Test fun `native header preserves the full icon through expansion and bounded ripple`() = checkHeader(false)
     @Test fun `Glass header preserves the full icon through expansion and bounded ripple`() = checkHeader(true)
+
+    @Test
+    fun `header icon action matches the leading badge and stays accessible`() {
+        val settings = GlassSettings(enabled = false, quality = GlassQuality.Performance)
+        var opens = 0
+        compose.setContent {
+            val shape = RoundedCornerShape(28.dp)
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, shape, shape, shape),
+                LocalGlassPreviewSettings provides settings,
+            ) {
+                GlassRippleProvider(settings) {
+                    SettingsSectionCard(
+                        title = "Storage",
+                        icon = R.drawable.information,
+                        headerAction = {
+                            SettingsSectionHeaderIcon(
+                                icon = R.drawable.information,
+                                modifier = Modifier.testTag("storage-info"),
+                                contentDescription = "About storage",
+                                onClick = { opens++ },
+                            )
+                        },
+                        content = {},
+                    )
+                }
+            }
+        }
+
+        val leading = compose.onNodeWithTag("settings.section.header.icon", useUnmergedTree = true).captureToImage().toPixelMap()
+        val trailing = compose.onNodeWithTag("storage-info", useUnmergedTree = true).captureToImage().toPixelMap()
+        assertEquals(leading.width, trailing.width)
+        assertEquals(leading.height, trailing.height)
+        assertEquals(leading[leading.width / 2, 2], trailing[trailing.width / 2, 2])
+
+        compose.onNodeWithContentDescription("About storage").assertHasClickAction().performClick()
+        compose.runOnIdle { assertEquals(1, opens) }
+    }
 
     private fun checkHeader(glass: Boolean) {
         val expanded = mutableStateOf(false)

@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -298,6 +302,10 @@ class AllSettingsDefaultsTest {
         try {
             assertTrue(lockHeld.await(5, TimeUnit.SECONDS))
             compose.onNodeWithTag("settings.reset.data.action").performClick()
+            compose.onNode(
+                hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
+                    hasAnyAncestor(hasTestTag("dialogFrameFooter")),
+            ).performClick()
             compose.onNodeWithText(context.getString(R.string.common_action_cancel)).performClick()
             compose.onNodeWithTag("settings.reset.data.action").assertDoesNotExist()
             assertEquals(ExoPlayerDiskCacheMaxSize.`1GB`.name, context.preferences.getString(exoPlayerDiskCacheMaxSizeKey, null))

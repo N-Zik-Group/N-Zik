@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.SettingsResetEntry
 import app.n_zik.android.components.settings.common.settingsCardEnter
 import app.n_zik.android.components.settings.common.settingsCardExit
 import app.n_zik.android.components.settings.common.SettingsSectionCard
@@ -33,12 +33,11 @@ internal fun UiResetCard(search: Search) {
             icon = R.drawable.refresh,
             content = {
                 if (matches) {
-                    OtherSettingsEntry(
+                    SettingsResetEntry(
+                        scopeLabel = R.string.settings_interface_page_title,
                         modifier = Modifier.settingsSearchTarget("ui.settings_reset.settings_reset"),
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_restore_default_settings),
-                        icon = R.drawable.refresh,
-                        onClick = {
+                        description = stringResource(R.string.settings_restore_default_settings),
+                        onReset = {
                             applyUiDefaults(context)
                             Toaster.done()
                         }

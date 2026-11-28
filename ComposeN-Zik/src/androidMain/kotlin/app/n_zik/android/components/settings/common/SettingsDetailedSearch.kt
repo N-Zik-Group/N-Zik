@@ -22,6 +22,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.DiscordButtonField
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild
 import app.n_zik.android.components.settings.appearance.PlayerSongSwipeSetting
+import app.n_zik.android.components.settings.data.CleanupAction
 import app.n_zik.android.components.settings.isLastFmSettingsAvailable
 import app.n_zik.android.components.settings.data.storageCleanupSearchLabels
 import app.n_zik.android.components.settings.ui.GlassSearchOptions
@@ -33,6 +34,7 @@ import app.n_zik.android.components.settings.ui.isGlassSearchLabelSupported
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsSection
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsTargetArgument
 import app.n_zik.android.core.ondevice.hasDeviceAudioPermission
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.enums.NavRoutes
@@ -337,14 +339,24 @@ fun SettingsEntryTarget.locationDescription(context: Context, searchCategoryId: 
 }
 
 /** Uses the same destination for global and category results, including dedicated settings pages. */
-fun SettingsEntryTarget.destinationRoute(context: Context, searchCategoryId: String? = null): String {
+internal fun SettingsEntryTarget.destinationRoute(
+    context: Context,
+    searchCategoryId: String? = null,
+    selectedStorageProfile: ProfileStorageIdentity? = null,
+): String {
     if (id.startsWith("glass.")) return "$SETTINGS_GLASS_ROUTE?target=${Uri.encode(id)}"
     if (BridgeSettingsSection.forTarget(id) != null) {
         return "${NavRoutes.bridgeServer.name}?$BridgeSettingsTargetArgument=${Uri.encode(id)}"
     }
     val card = parentCard(searchCategoryId)
     val parent = Uri.encode(settingsCardTargetId(context, card.tab, card.titleRes))
-    return "settingsCategory/${card.categoryId()}?target=${Uri.encode(id)}&parent=$parent"
+    val target = if (
+        searchCategoryId == "data" && card.titleRes == R.string.storage_breakdown_title &&
+        selectedStorageProfile != null && id != CleanupAction.THEMES.searchTargetId
+    ) {
+        "$id|${selectedStorageProfile.generation}|${selectedStorageProfile.id}"
+    } else id
+    return "settingsCategory/${card.categoryId()}?target=${Uri.encode(target)}&parent=$parent"
 }
 
 /** Qualifies labels shared by multiple search targets. */

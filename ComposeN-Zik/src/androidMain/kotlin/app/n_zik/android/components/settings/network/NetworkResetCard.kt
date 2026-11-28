@@ -12,7 +12,7 @@ import app.n_zik.android.R
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.SettingsResetEntry
 import app.n_zik.android.components.settings.common.SETTINGS_CARD_ENTER_MILLIS
 
 @Composable
@@ -32,12 +32,11 @@ internal fun NetworkResetCard(query: String, onRestartRequired: () -> Unit) {
             content = {
 
                 if (query.isBlank() || stringResource(R.string.settings_restore_default_settings).contains(query, true) || stringResource(R.string.settings_reset).contains(query, true)) {
-                    OtherSettingsEntry(
+                    SettingsResetEntry(
+                        scopeLabel = R.string.settings_network_title,
                         modifier = Modifier.settingsSearchTarget("network.settings_reset.settings_reset"),
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_restore_default_settings),
-                        icon = R.drawable.refresh,
-                        onClick = {
+                        description = stringResource(R.string.settings_restore_default_settings),
+                        onReset = {
                             applyNetworkDefaults(context)
                             onRestartRequired()
                             Toaster.done()

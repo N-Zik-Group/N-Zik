@@ -46,11 +46,15 @@ internal class GitHubPublicationAuthorization {
 }
 
 @Composable
-internal fun rememberGitHubPublicationAuthorization(onAuthorized: () -> Unit): (Long?) -> Unit {
+internal fun rememberGitHubPublicationAuthorization(
+    onAuthorized: () -> Unit,
+    onRejected: () -> Unit = {},
+): (Long?) -> Unit {
     val context = LocalContext.current
     val profile = app.n_zik.android.utils.getActiveProfile(context)
     var requestKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     val currentCallback by rememberUpdatedState(onAuthorized)
+    val rejected by rememberUpdatedState(onRejected)
     val request by GitHubAccount.publicationAuthorization.state.collectAsStateWithLifecycle()
     val awaiting by GitHubAccount.awaiting.collectAsStateWithLifecycle()
     val code by GitHubAccount.code.collectAsStateWithLifecycle()
@@ -61,12 +65,16 @@ internal fun rememberGitHubPublicationAuthorization(onAuthorized: () -> Unit): (
             currentCallback()
         } else if (GitHubAccount.publicationAuthorization.state.value?.key != key) {
             requestKey = null
+            rejected()
         }
     }
     if (requestKey != null && awaiting) {
         code?.let { GitHubLoginWebView(it) { GitHubAccount.cancel() } }
     }
     return { id ->
-        if (requestKey == null) requestKey = GitHubAccount.startPublicationAuthorization(context, id)
+        if (requestKey == null) {
+            requestKey = GitHubAccount.startPublicationAuthorization(context, id)
+            if (requestKey == null) rejected()
+        }
     }
 }

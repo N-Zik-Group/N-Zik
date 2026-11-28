@@ -22,6 +22,7 @@ import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.components.tab.Search
 
 /** Preserves the original QuickPicks settings and actions. */
@@ -46,7 +47,9 @@ internal fun AiQuickPicksCard(search: Search) {
         icon = R.drawable.star_brilliant,
         visible = enableQuickPicksPage && searchCtx_1,
         content = {
-            if (search.inputValue.isBlank() || stringResource(R.string.recommendations_content).contains(search.inputValue, true)) {
+            SettingsEntryVisibility(
+                visible = search.inputValue.isBlank() || stringResource(R.string.recommendations_content).contains(search.inputValue, true),
+            ) {
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("ai.quick_picks.quick_picks_content"),
                     title = stringResource(R.string.recommendations_content),
@@ -56,7 +59,10 @@ internal fun AiQuickPicksCard(search: Search) {
                 )
             }
 
-            if (showTips && (search.inputValue.isBlank() || stringResource(R.string.recommendations_for_you_title).contains(search.inputValue, true))) {
+            SettingsEntryVisibility(
+                visible = showTips && (search.inputValue.isBlank() ||
+                    stringResource(R.string.recommendations_for_you_title).contains(search.inputValue, true)),
+            ) {
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("ai.quick_picks.tips"),
                     title = stringResource(R.string.recommendations_for_you_title),
@@ -77,12 +83,19 @@ internal fun AiQuickPicksCard(search: Search) {
                 )
             }
 
-            if (showTips && (search.inputValue.isBlank() || stringResource(R.string.settings_recommendations_song_count_description).contains(search.inputValue, true) || (pluralStringResource(R.plurals.recommendations_quick_picks_song_count, localRecommandationsNumber.value, localRecommandationsNumber.value)).contains(search.inputValue, true))) {
+            val songCount = pluralStringResource(
+                R.plurals.recommendations_quick_picks_song_count, localRecommandationsNumber.value, localRecommandationsNumber.value,
+            )
+            SettingsEntryVisibility(
+                visible = showTips && (search.inputValue.isBlank() ||
+                    stringResource(R.string.settings_recommendations_song_count_description).contains(search.inputValue, true) ||
+                    songCount.contains(search.inputValue, true)),
+            ) {
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("ai.quick_picks.quick_selection_type"),
                     title = stringResource(R.string.settings_recommendations_song_count_description),
                     text = stringResource(R.string.recommendations_local_song_count_description),
-                    selectedValueText = pluralStringResource(R.plurals.recommendations_quick_picks_song_count, localRecommandationsNumber.value, localRecommandationsNumber.value),
+                    selectedValueText = songCount,
                     icon = R.drawable.sparkles,
                     onClick = { showQuickSelectionDialog = true }
                 )

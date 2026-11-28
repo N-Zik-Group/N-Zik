@@ -11,10 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -59,6 +61,11 @@ internal class SettingsTargetRegistry {
 }
 
 internal val LocalSettingsTargets = staticCompositionLocalOf<SettingsTargetRegistry?> { null }
+internal val LocalSettingsStorageSelection = staticCompositionLocalOf<MutableState<ProfileStorageIdentity?>?> { null }
+internal val SettingsStorageSelectionSaver = listSaver<ProfileStorageIdentity?, String>(
+    save = { identity -> identity?.let { listOf(it.id, it.generation) }.orEmpty() },
+    restore = { values -> if (values.size == 2) ProfileStorageIdentity(values[0], values[1]) else null },
+)
 internal val LocalSettingsResetScope = staticCompositionLocalOf<Int?> { null }
 
 @Composable

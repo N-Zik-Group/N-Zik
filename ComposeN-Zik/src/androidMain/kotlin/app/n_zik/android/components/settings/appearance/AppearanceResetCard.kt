@@ -12,7 +12,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.SettingsResetEntry
 import androidx.compose.ui.platform.testTag
 import app.n_zik.android.components.settings.common.settingsCardEnter
 import app.n_zik.android.components.settings.common.settingsCardExit
@@ -35,12 +35,11 @@ internal fun AppearanceResetCard(search: Search, onRestartRequired: () -> Unit) 
 
                         val context = LocalContext.current
                         if (search.inputValue.isBlank() || stringResource(R.string.settings_restore_default_settings).contains(search.inputValue, true) || stringResource(R.string.settings_reset).contains(search.inputValue, true)) {
-                            OtherSettingsEntry(
+                            SettingsResetEntry(
+                                scopeLabel = R.string.player_appearance,
                                 modifier = Modifier.settingsSearchTarget("appearance.settings_reset.settings_reset"),
-                                title = stringResource(R.string.settings_reset),
-                                text = stringResource(R.string.settings_restore_default_settings),
-                                icon = R.drawable.refresh,
-                                onClick = {
+                                description = stringResource(R.string.settings_restore_default_settings),
+                                onReset = {
                                     applyAppearanceDefaults(context)
                                     onRestartRequired()
                                     Toaster.done()

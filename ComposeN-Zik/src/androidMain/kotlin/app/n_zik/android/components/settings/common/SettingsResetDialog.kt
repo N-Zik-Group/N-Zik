@@ -232,23 +232,23 @@ internal fun SettingsResetCard(
                 } else if (scope == DATA_RESET_SCOPE) {
                     DataResetCard(dataReset)
                 } else if (scope == DOWNLOAD_RESET_SCOPE) {
-                    OtherSettingsEntry(
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_restore_default_settings),
-                        icon = R.drawable.refresh,
+                    SettingsResetEntry(
+                        scopeLabel = resetScopeLabel(DOWNLOAD_RESET_SCOPE),
+                        description = stringResource(R.string.settings_restore_default_settings),
                         modifier = Modifier.testTag("settings.reset.downloads.action"),
-                        onClick = {
-                            applyDownloadDefaults(context)
-                            Toaster.done()
+                        onReset = {
+                            if (open && selectedScope == DOWNLOAD_RESET_SCOPE) {
+                                applyDownloadDefaults(context)
+                                Toaster.done()
+                            }
                         },
                     )
                 } else if (scope == LISTEN_TOGETHER_RESET_SCOPE) {
-                    OtherSettingsEntry(
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_reset_listen_together_preservation_notice),
-                        icon = R.drawable.refresh,
+                    SettingsResetEntry(
+                        scopeLabel = resetScopeLabel(LISTEN_TOGETHER_RESET_SCOPE),
+                        description = stringResource(R.string.settings_reset_listen_together_preservation_notice),
                         modifier = Modifier.testTag("settings.reset.listenTogether.action"),
-                        onClick = {
+                        onReset = {
                             if (open && selectedScope == LISTEN_TOGETHER_RESET_SCOPE) {
                                 resetListenTogetherSettingsDefaults(context)
                                 Toaster.done()
@@ -256,12 +256,11 @@ internal fun SettingsResetCard(
                         },
                     )
                 } else if (scope == PLAYBACK_RESET_SCOPE) {
-                    OtherSettingsEntry(
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_reset_playback_description),
-                        icon = R.drawable.refresh,
+                    SettingsResetEntry(
+                        scopeLabel = resetScopeLabel(PLAYBACK_RESET_SCOPE),
+                        description = stringResource(R.string.settings_reset_playback_description),
                         modifier = Modifier.testTag("settings.reset.playback.action"),
-                        onClick = {
+                        onReset = {
                             if (open && selectedScope == PLAYBACK_RESET_SCOPE) {
                                 applyPlaybackDefaults(context)
                                 onRestartRequired()
@@ -270,12 +269,11 @@ internal fun SettingsResetCard(
                         },
                     )
                 } else if (scope == PRIVACY_RESET_SCOPE) {
-                    OtherSettingsEntry(
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_restore_default_settings),
-                        icon = R.drawable.refresh,
+                    SettingsResetEntry(
+                        scopeLabel = resetScopeLabel(PRIVACY_RESET_SCOPE),
+                        description = stringResource(R.string.settings_restore_default_settings),
                         modifier = Modifier.testTag("settings.reset.privacy.action"),
-                        onClick = {
+                        onReset = {
                             if (open && selectedScope == PRIVACY_RESET_SCOPE) {
                                 applyPrivacyDefaults(context.preferences)
                                 Toaster.done()
@@ -284,12 +282,11 @@ internal fun SettingsResetCard(
                     )
                 } else if (scope == GLASS_RESET_SCOPE) {
                     val store = rememberGlassStore()
-                    OtherSettingsEntry(
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_reset_glass_appearance_description),
-                        icon = R.drawable.refresh,
+                    SettingsResetEntry(
+                        scopeLabel = resetScopeLabel(GLASS_RESET_SCOPE),
+                        description = stringResource(R.string.settings_reset_glass_appearance_description),
                         modifier = Modifier.testTag("settings.reset.glass.action"),
-                        onClick = {
+                        onReset = {
                             if (open && selectedScope == GLASS_RESET_SCOPE) {
                                 store.reset()
                                 Toaster.done()

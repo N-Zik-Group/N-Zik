@@ -6,6 +6,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.playerTopThemeHiddenActions
 import app.n_zik.android.components.dialog.settings.resetInterfaceToolbarSettings
+import app.n_zik.android.components.dialog.settings.storeToolbarVisibility
 import app.n_zik.android.components.settings.appearance.preview.ThemeAppearanceV2
 import app.n_zik.android.components.settings.appearance.preview.ThemeCategory
 import app.n_zik.android.components.settings.appearance.preview.ThemeCustomToolbarsMinimumVersionCode
@@ -32,6 +33,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class CustomToolbarSettingsTest {
+    @Test fun `explicit queue Discover visibility survives a later change to the player preference`() {
+        val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("toolbar-queue-discover-explicit", Context.MODE_PRIVATE)
+        val surface = ToolbarSurface.QUEUE
+        val action = ToolbarAction.DISCOVER
+        prefs.edit().putBoolean(showButtonPlayerDiscoverKey, true).apply()
+
+        prefs.edit().also { storeToolbarVisibility(it, surface, action, visible = true, explicitLegacyOverride = true) }.apply()
+        prefs.edit().putBoolean(showButtonPlayerDiscoverKey, false).apply()
+        assertTrue(action in surface.readVisibleActions(prefs))
+
+        prefs.edit().also { storeToolbarVisibility(it, surface, action, visible = false, explicitLegacyOverride = false) }.apply()
+        assertFalse(action in surface.readVisibleActions(prefs))
+        prefs.edit().putBoolean(showButtonPlayerDiscoverKey, true).apply()
+        assertTrue(action in surface.readVisibleActions(prefs))
+    }
+
     @Test fun `smart shuffle visibility is independent from shuffle on each music toolbar`() {
         val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("toolbar-smart-shuffle", Context.MODE_PRIVATE)
         val supported = listOf(ToolbarSurface.ALBUM_ONLINE, ToolbarSurface.ARTIST_OVERVIEW, ToolbarSurface.ARTIST_LIBRARY, ToolbarSurface.ONLINE_PLAYLIST, ToolbarSurface.QUEUE)

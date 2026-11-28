@@ -12,7 +12,7 @@ import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.SettingsResetEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsCardEnter
 import app.n_zik.android.components.settings.common.settingsCardExit
@@ -69,12 +69,11 @@ internal fun AccountsResetCard(search: Search) {
             content = {
 
                 if (search.inputValue.isBlank() || stringResource(R.string.settings_restore_default_settings).contains(search.inputValue, true) || stringResource(R.string.settings_reset).contains(search.inputValue, true)) {
-                    OtherSettingsEntry(
+                        SettingsResetEntry(
+                            scopeLabel = R.string.settings_accounts_title,
                         modifier = Modifier.settingsSearchTarget("accounts.settings_reset.settings_reset"),
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_reset_account_usage_notice),
-                        icon = R.drawable.refresh,
-                        onClick = {
+                            description = stringResource(R.string.settings_reset_account_usage_notice),
+                            onReset = {
                             applyAccountsDefaults(context)
                             Toaster.done()
                         }
