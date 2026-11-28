@@ -116,19 +116,28 @@ object ListenTogetherPlayerBridge {
     // ── Service binding ────────────────────────────────────────────────────────────────
 
     /** Idempotent lazy bind; must be called from the main thread (bindService requires it). */
-    fun ensureBound(context: Context) {
+    fun ensureBound(context: Context) = bindPlayerService(context) {}
+
+    private fun bindPlayerService(context: Context, onConnected: () -> Unit) {
         if (service != null || serviceConnection != null) return
+        var afterConnect: (() -> Unit)? = onConnected
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: android.content.ComponentName, ibinder: IBinder) {
+                if (serviceConnection !== this) return
                 service = (ibinder as PlayerServiceModern.Binder).service
                 Timber.tag(TAG).d("Bound to PlayerServiceModern")
                 // Attach the queue-tracking listener and any listener registered before bind.
                 reattachAllListeners()
                 refreshUpcomingQueue()
                 observePlayerSwaps()
+                afterConnect?.let { notifyConnected ->
+                    afterConnect = null
+                    notifyConnected()
+                }
             }
 
             override fun onServiceDisconnected(name: android.content.ComponentName) {
+                if (serviceConnection !== this) return
                 // The service is not being destroyed (we hold a binding); just wait for rebind.
                 service = null
                 Timber.tag(TAG).w("Player service connection lost, waiting for rebind")
@@ -554,13 +563,16 @@ object ListenTogetherPlayerBridge {
         )
     }
 
-    internal suspend fun <T> withoutPlayerServiceBinding(block: suspend () -> T): T {
+    internal suspend fun <T> withoutPlayerServiceBinding(
+        onReconnect: () -> Unit = {},
+        block: suspend () -> T,
+    ): T {
         val context = boundContext ?: return block()
         disconnectPlayerService()
         return try {
             block()
         } finally {
-            ensureBound(context)
+            bindPlayerService(context, onReconnect)
         }
     }
 

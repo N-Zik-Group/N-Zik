@@ -109,6 +109,8 @@ import app.n_zik.android.intents.profileShortcutTarget
 import app.n_zik.android.intents.profileSwitchTarget
 import app.n_zik.android.listentogether.inviteAwareShortcutAction
 import app.n_zik.android.listentogether.listenTogetherInviteUri
+import app.n_zik.android.listentogether.ListenTogetherManager
+import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.listentogether.openListenTogetherInvite
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 import app.n_zik.android.listentogether.saveListenTogetherInvite
@@ -303,37 +305,39 @@ class MainActivity :
         settingsPlayerRestartInProgress = true
         lifecycleScope.launch(NzikDispatchers.UI.immediate) {
             val restarted = try {
-                settingsPlayerDestructionPending = true
-                val destroyed = try {
-                    app.n_zik.android.listentogether.ListenTogetherPlayerBridge.withoutPlayerServiceBinding {
+                ListenTogetherPlayerBridge.withoutPlayerServiceBinding(
+                    onReconnect = { ListenTogetherManager.getInstance()?.requestSync() },
+                ) {
+                    settingsPlayerDestructionPending = true
+                    val destroyed = try {
                         service.stopForSettingsRestart()
                         unbindLibraryUi()
                         withTimeoutOrNull(2_000L) { service.awaitDestruction() } != null
+                    } finally {
+                        settingsPlayerDestructionPending = false
                     }
-                } finally {
-                    settingsPlayerDestructionPending = false
-                }
-                if (destroyed) {
-                    val bindingRequested = lifecycle.withStarted {
-                        if (getActiveProfile(this@MainActivity) != profileId) return@withStarted false
-                        bindLibraryUi()
-                        libraryUiBound
+                    if (destroyed) {
+                        val bindingRequested = lifecycle.withStarted {
+                            if (getActiveProfile(this@MainActivity) != profileId) return@withStarted false
+                            bindLibraryUi()
+                            libraryUiBound
+                        }
+                        bindingRequested && withTimeoutOrNull(5_000L) {
+                            val replacement = snapshotFlow { binder }.filterNotNull().first { it !== service }
+                            if (getActiveProfile(this@MainActivity) != profileId) return@withTimeoutOrNull false
+                            if (playback != null) replacement.restoreSettingsRestartPlayback(playback)
+                            true
+                        } == true
+                    } else {
+                        Timber.tag("MainActivity").w("Player restart timed out waiting for service destruction")
+                        service.cancelSettingsRestartStop()
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                            getActiveProfile(this@MainActivity) == profileId
+                        ) {
+                            bindLibraryUi()
+                        }
+                        false
                     }
-                    bindingRequested && withTimeoutOrNull(5_000L) {
-                        val replacement = snapshotFlow { binder }.filterNotNull().first { it !== service }
-                        if (getActiveProfile(this@MainActivity) != profileId) return@withTimeoutOrNull false
-                        if (playback != null) replacement.restoreSettingsRestartPlayback(playback)
-                        true
-                    } == true
-                } else {
-                    Timber.tag("MainActivity").w("Player restart timed out waiting for service destruction")
-                    service.cancelSettingsRestartStop()
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-                        getActiveProfile(this@MainActivity) == profileId
-                    ) {
-                        bindLibraryUi()
-                    }
-                    false
                 }
             } catch (_: CancellationException) {
                 currentCoroutineContext().ensureActive()

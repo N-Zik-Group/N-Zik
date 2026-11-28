@@ -670,7 +670,7 @@ class PlayerServiceModern : MediaLibraryService(),
             ExoPlayerDiskCacheMaxSize.Unlimited -> NoOpCacheEvictor()
 
             ExoPlayerDiskCacheMaxSize.Custom -> {
-                val customCacheSize = preferences.getInt(exoPlayerCustomCacheKey, 32) * 1000 * 1000L
+                val customCacheSize = preferences.getInt(exoPlayerCustomCacheKey, 32) * 1_000_000L
                 LeastRecentlyUsedCacheEvictor(customCacheSize)
             }
 
@@ -3085,7 +3085,13 @@ class PlayerServiceModern : MediaLibraryService(),
         internal fun stopForSettingsRestart() {
             // Media3 can issue a new foreground-service start when the old playback pauses.
             stoppingForSettingsRestart = true
-            pauseAllPlayersAndStopSelf()
+            val guestPauseListener = guestGuardPlayer.onGuestPlayPause
+            guestGuardPlayer.onGuestPlayPause = null
+            try {
+                pauseAllPlayersAndStopSelf()
+            } finally {
+                guestGuardPlayer.onGuestPlayPause = guestPauseListener
+            }
         }
 
         internal fun cancelSettingsRestartStop() {

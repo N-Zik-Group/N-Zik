@@ -2209,3 +2209,8 @@ Themes:
 - fix(themes): preserve toolbar settings in portable themes
   - Export the same toolbar visibility the active profile derives from older saved layouts.
   - Select the appearance schema that can preserve Smart Shuffle placement.
+
+Playback:
+- fix(player): restore Listen Together after restarting
+  - Wait for the replacement player and restored queue before reconnecting Listen Together.
+  - Synchronize the new guest session without treating service teardown as an intentional pause.
