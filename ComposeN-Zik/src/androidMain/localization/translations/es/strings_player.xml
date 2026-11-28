@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Establece el umbral de posición de reproducción para volver a la pista anterior.</string>
     <string name="player_queue_action_remove">Eliminar de la cola</string>
     <string name="player_queue_added_next_message">Añadido al siguiente</string>
+    <string name="player_queue_added_message">Añadido a la cola</string>
     <string name="player_queue_clear_confirmation">¿Realmente quieres limpiar la cola?</string>
     <string name="player_queue_deleted_item_format">%1$s eliminado</string>
     <string name="player_queue_duration_visible_description">Muestra la duración combinada de las pistas en la cola de reproducción.</string>
     <string name="player_queue_preview_artwork_description">Incluye la ilustración del álbum junto a las próximas pistas en la vista previa del reproductor.</string>
     <string name="player_queue_preview_song_count_description">Elige cuántas pistas futuras aparecen en la vista previa del jugador.</string>
+    <string name="player_queue_removal_failed">No se pudo eliminar las pistas de la cola.</string>
+    <string name="player_queue_removal_stale">La cola ha cambiado. Comprueba las pistas e inténtalo de nuevo.</string>
     <string name="player_queue_remove_selected_confirmation_format">¿Eliminar la selección de la cola? Pistas seleccionadas: %d</string>
     <string name="player_queue_shuffled_count_format">Cola desplazada (canciones%d)</string>
     <string name="player_remaining_time_visible_description">Mostrar el tiempo restante en la pista actual.</string>
