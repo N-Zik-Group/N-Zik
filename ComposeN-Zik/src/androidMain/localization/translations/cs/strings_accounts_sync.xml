@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Odstranit uloženou fotografii z aktuálního místního profilu.</string>
     <string name="profile_photo_set">Nastavit</string>
     <string name="profile_remove_confirmation">Odstranit tento profil?</string>
+    <string name="profile_remove_named_confirmation">Odstranit profil „%1$s“?</string>
     <string name="profile_rename">Přejmenovat</string>
     <string name="profile_restart_required">To vyžadovalo restart aplikace</string>
     <string name="profile_share_downloads">Sdílet stahování</string>
