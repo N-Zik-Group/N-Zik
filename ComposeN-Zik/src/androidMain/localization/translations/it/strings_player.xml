@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Imposta la soglia della posizione di riproduzione per tornare alla traccia precedente.</string>
     <string name="player_queue_action_remove">Rimuovi dalla coda</string>
     <string name="player_queue_added_next_message">Aggiunto come prossimo brano</string>
+    <string name="player_queue_added_message">Aggiunto alla coda</string>
     <string name="player_queue_clear_confirmation">Vuoi davvero pulire la coda?</string>
     <string name="player_queue_deleted_item_format">%1$s eliminato</string>
     <string name="player_queue_duration_visible_description">Visualizza la durata combinata delle tracce nella coda di riproduzione.</string>
     <string name="player_queue_preview_artwork_description">Includi le copertine degli album accanto alle tracce imminenti nell\'anteprima del riproduttore.</string>
     <string name="player_queue_preview_song_count_description">Scegli quante tracce verranno visualizzate nell\'anteprima del giocatore.</string>
+    <string name="player_queue_removal_failed">Impossibile rimuovere le tracce dalla coda.</string>
+    <string name="player_queue_removal_stale">La coda è cambiata. Controlla le tracce e riprova.</string>
     <string name="player_queue_remove_selected_confirmation_format">Rimuovere la selezione dalla coda? Tracce selezionate: %d</string>
     <string name="player_queue_shuffled_count_format">Coda mischiata (%d canzoni)</string>
     <string name="player_remaining_time_visible_description">Mostra il tempo rimanente nella traccia corrente.</string>
