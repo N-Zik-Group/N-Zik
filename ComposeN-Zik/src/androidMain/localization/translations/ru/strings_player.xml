@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Установите порог позиции воспроизведения для возврата к предыдущему треку.</string>
     <string name="player_queue_action_remove">Удалить из очереди</string>
     <string name="player_queue_added_next_message">Добавлено в очередь</string>
+    <string name="player_queue_added_message">Добавлено в очередь</string>
     <string name="player_queue_clear_confirmation">Вы действительно хотите очистить очередь?</string>
     <string name="player_queue_deleted_item_format">%1$s удалено</string>
     <string name="player_queue_duration_visible_description">Отображение комбинированной длительности треков в очереди воспроизведения.</string>
     <string name="player_queue_preview_artwork_description">Включать обложку альбома рядом с предстоящими треками в предварительный просмотр плеера.</string>
     <string name="player_queue_preview_song_count_description">Выберите, сколько предстоящих треков появится в предпросмотре игрока.</string>
+    <string name="player_queue_removal_failed">Не удалось удалить треки из очереди.</string>
+    <string name="player_queue_removal_stale">Очередь изменена. Проверьте треки и повторите попытку.</string>
     <string name="player_queue_remove_selected_confirmation_format">Удалить выбранное из очереди? Выбранные треки: %d</string>
     <string name="player_queue_shuffled_count_format">Очередь перемешивается (%d песен)</string>
     <string name="player_remaining_time_visible_description">Показать оставшееся время в текущем треке.</string>
