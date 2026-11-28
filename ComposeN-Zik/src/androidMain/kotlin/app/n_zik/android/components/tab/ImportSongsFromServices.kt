@@ -16,17 +16,22 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.appContext
 import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.R
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.importServiceSongsToPlaylist
+import app.n_zik.android.utils.playlist.importSongsToPlaylist
+import app.n_zik.android.utils.playlist.recordServiceImportPositions
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -47,6 +52,11 @@ class ImportSongsFromServices private constructor(
             onImportComplete: ((Long) -> Unit)? = null,
         ): Boolean {
             val context = appContext()
+            val owner = ProfileWorkOwner.capture(context) ?: return false
+            val account = playlistYouTubeAccount()
+            val confirmedDestination = if (targetPlaylistId > 0L) {
+                Database.playlistTable.findById(targetPlaylistId).first() ?: return false
+            } else null
             var fileName = uri.lastPathSegment ?: context.getString(R.string.playlist_import_default_name)
             context.applicationContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                 val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -169,8 +179,20 @@ class ImportSongsFromServices private constructor(
                 }
             if (importedRows.isEmpty()) return false
             val songs = importedRows.map { it.song }
+            val onRecorded = { index: Int, position: Int ->
+                val row = importedRows[index]
+                afterTransaction(position, row.song, row.album, row.artists)
+            }
+            fun ownsDestination() = ProfileWorkOwner.isBound(context, owner) &&
+                (confirmedDestination == null || playlistYouTubeAccount() == account)
+            if (confirmedDestination != null &&
+                !importSongsToPlaylist(confirmedDestination, songs, owner, likeImported, ::ownsDestination)
+            ) {
+                return false
+            }
             Database.awaitWriteBatch {
                 transaction {
+                    check(ownsDestination()) { "Import no longer owns the library" }
                     if (createPlaylist) {
                         val newPlaylist = Playlist(
                             name = context.portablePlaylistName(fileName.substringBeforeLast(".")),
@@ -179,10 +201,8 @@ class ImportSongsFromServices private constructor(
                         activePlaylistId = playlistTable.insert(newPlaylist)
                     }
                     beforeActions.forEach { it() }
-                    importServiceSongsToPlaylist(activePlaylistId.takeIf { it > 0L }, songs) { index, position ->
-                        val row = importedRows[index]
-                        afterTransaction(position, row.song, row.album, row.artists)
-                    }
+                    if (confirmedDestination != null) recordServiceImportPositions(confirmedDestination.id, songs, onRecorded)
+                    else importServiceSongsToPlaylist(activePlaylistId.takeIf { it > 0L }, songs, onRecorded)
                 }
             }
             onImportComplete?.invoke(activePlaylistId)

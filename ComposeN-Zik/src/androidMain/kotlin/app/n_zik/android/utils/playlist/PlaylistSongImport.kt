@@ -98,9 +98,19 @@ internal suspend fun importServiceSongsToPlaylist(
         }
         if (destination != null) mapIgnore(destination, *songs.toTypedArray())
         else songs.forEach { songTable.insertIgnore(it) }
-        songs.forEachIndexed { index, song ->
-            val position = if (destination != null) songPlaylistMapTable.findPositionOf(song.id, destination.id) else index
-            importSongTable.insert(ImportSong(originalId = song.id, position = position, playlistId = destination?.id))
+        recordServiceImportPositions(destination?.id, songs, onImported)
+    }
+}
+
+internal suspend fun Database.recordServiceImportPositions(
+    playlistId: Long?,
+    songs: List<Song>,
+    onImported: (index: Int, position: Int) -> Unit,
+) {
+    songs.forEachIndexed { index, song ->
+        val position = if (playlistId == null) index else songPlaylistMapTable.findPositionOf(song.id, playlistId)
+        if (position >= 0) {
+            importSongTable.insert(ImportSong(originalId = song.id, position = position, playlistId = playlistId))
             onImported(index, position)
         }
     }

@@ -45,6 +45,11 @@ internal data class PlaylistSourceSnapshot(
         confirmedAdditions = confirmedAdditions - ids,
     )
 
+    fun replaceLocalAddition(originalId: String, matchedId: String): PlaylistSourceSnapshot =
+        if (originalId == matchedId || originalId !in localAdditions) this
+        else copy(localAdditions = localAdditions - originalId)
+            .withAdditions(setOf(matchedId), remote = false, occurrence = null)
+
     fun observed(occurrences: Map<String, List<String?>>): PlaylistSourceSnapshot = copy(
         songIds = occurrences.keys,
         localRemovals = localRemovals intersect occurrences.keys,
@@ -78,6 +83,13 @@ internal fun PlaylistSourceState.snapshot(): PlaylistSourceSnapshot =
 
 internal suspend fun Database.writePlaylistSourceState(state: PlaylistSourceState, snapshot: PlaylistSourceSnapshot) {
     playlistSourceStateTable.upsert(state.copy(provenance = Json.encodeToString(snapshot)))
+}
+
+internal suspend fun Database.replacePlaylistLocalAddition(playlistId: Long, originalId: String, matchedId: String) {
+    val state = playlistSourceStateTable.find(playlistId) ?: return
+    val previous = state.snapshot()
+    val next = previous.replaceLocalAddition(originalId, matchedId)
+    if (next !== previous) writePlaylistSourceState(state, next)
 }
 
 /** Seeds the source in the import transaction that creates the playlist and its mappings. */

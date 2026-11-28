@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.appContext
+import app.n_zik.android.components.playlist.replacePlaylistLocalAddition
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canEditStoredPlaylistMembership
 import app.n_zik.android.core.utils.PropUtils
@@ -160,6 +161,7 @@ internal suspend fun getAlbumVersionFromVideoGlobal(
                 Timber.tag("MatchGlobal").d("MERGE: transferring ${playlistMappings.size} playlist mappings")
                 playlistMappings.forEach { mapping ->
                     songPlaylistMapTable.mapAtPosition(existingSong.id, mapping.playlistId, mapping.position)
+                    replacePlaylistLocalAddition(mapping.playlistId, currentSong.id, existingSong.id)
                 }
                 val purgedArtistPairs = songArtistMapTable.clearConflictingPairs(currentSong.id, existingSong.id)
                 val purgedAlbumPairs = songAlbumMapTable.clearConflictingPairs(currentSong.id, existingSong.id)
@@ -195,6 +197,7 @@ internal suspend fun getAlbumVersionFromVideoGlobal(
             // Re-insert playlist mappings
             playlistMappings.forEach { mapping ->
                 songPlaylistMapTable.mapAtPosition(newSong.id, mapping.playlistId, mapping.position)
+                replacePlaylistLocalAddition(mapping.playlistId, currentSong.id, newSong.id)
             }
             // Update other references
             songAlbumMapTable.updateSongId(currentSong.id, newSong.id)
@@ -330,6 +333,7 @@ internal suspend fun getAlbumVersionFromVideo(
                 Timber.tag("MatchPlaylist").d("MERGE: transferring ${playlistMappings.size} playlist mappings")
                 playlistMappings.forEach { mapping ->
                     songPlaylistMapTable.mapAtPosition(existingSong.id, mapping.playlistId, mapping.position)
+                    replacePlaylistLocalAddition(mapping.playlistId, currentSong.id, existingSong.id)
                 }
                 val purgedArtistPairs = songArtistMapTable.clearConflictingPairs(currentSong.id, existingSong.id)
                 val purgedAlbumPairs = songAlbumMapTable.clearConflictingPairs(currentSong.id, existingSong.id)
@@ -361,6 +365,7 @@ internal suspend fun getAlbumVersionFromVideo(
             Timber.tag("MatchPlaylist").d("BDD: ADDED new song id='${newSong.id}', duration='${newSong.durationText}'")
             playlistMappings.forEach { mapping ->
                 songPlaylistMapTable.mapAtPosition(newSong.id, mapping.playlistId, mapping.position)
+                replacePlaylistLocalAddition(mapping.playlistId, currentSong.id, newSong.id)
             }
             songAlbumMapTable.updateSongId(currentSong.id, newSong.id)
             songArtistMapTable.updateSongId(currentSong.id, newSong.id)
