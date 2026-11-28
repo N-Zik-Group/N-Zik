@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Επιλέξτε μια γλώσσα μετάφρασης</string>
     <!-- Album -->
     <string name="album_action_bookmark">Σελιδοδείκτης άλμπουμ</string>
     <string name="album_action_open">Μετάβαση στο άλμπουμ</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Αποσύνδεση από τη Βιβλιοθήκη Youtube</string>
     <string name="playlist_bookmark_unsupported_message">Αδυναμία σελιδοδείκτη άρεσε τραγούδια ή Episodes playlist</string>
     <string name="playlist_create_dialog_title">Δημιουργία νέας λίστας αναπαραγωγής</string>
+    <string name="playlist_saved_locally_publication_pending">Η λίστα αναπαραγωγής αποθηκεύτηκε τοπικά. Η δημοσίευση του YouTube δεν μπόρεσε να επιβεβαιωθεί.</string>
     <string name="playlist_delete_all_confirmation_count_format">Είστε βέβαιοι ότι θέλετε να διαγράψετε ΟΛΕΣ τις λίστες αναπαραγωγής %d?</string>
     <string name="playlist_delete_confirmation">Είσαι σίγουρος ότι θέλεις να διαγράψεις αυτό το playlist;</string>
     <string name="playlist_delete_dialog_title">Διαγραφή λίστας αναπαραγωγής</string>
     <string name="playlist_deletion_failed">Δεν ήταν δυνατή η διαγραφή της λίστας αναπαραγωγής από αυτήν τη συσκευή.</string>
+    <string name="playlist_add_source_incomplete">Μόνο τα κομμάτια που είναι διαθέσιμα μέχρι στιγμής μπορούν να προστεθούν.</string>
     <string name="playlist_deletion_partial">Ορισμένες λίστες αναπαραγωγής διαγράφηκαν από αυτήν τη συσκευή.</string>
     <string name="playlist_deletion_local_success">Διαγράφηκε από αυτήν τη συσκευή.</string>
     <string name="playlist_deletion_remote_success">Διαγράφηκε από το YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Λίστα Αναπαραγωγής Δεξιά Σύρσιμο</string>
     <string name="playlist_selection_action_deselect">Αποεπιλογή</string>
     <string name="playlist_shuffle_positions_confirmation">Do you really want to renumbering positions in this playlist?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Τουλάχιστον δύο τραγούδια χρειάζονται για να ανακατέψετε θέσεις.</string>
     <string name="playlist_contains_song">Ήδη σε αυτή τη λίστα αναπαραγωγής</string>
     <string name="playlist_song_already_present">Το τραγούδι είναι παρόν σε μία από τις λίστες αναπαραγωγής</string>
     <string name="playlist_top">Playlist Top</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Μιλήστε τώρα</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Θέλετε πραγματικά να διαγράψετε αυτό το τραγούδι? Θα διαγραφεί από τη βάση δεδομένων.\nΑυτή η ενέργεια είναι μη αναστρέψιμη.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Διαγράψτε το “%1$s” από τη βιβλιοθήκη και αφαιρέστε το αρχείο ήχου από αυτή τη συσκευή? Αυτή η ενέργεια είναι μη αναστρέψιμη.</string>
     <string name="song_delete_dialog_title">Διαγραφή τραγουδιών</string>
     <string name="song_metadata_update_action_open">Άνοιγμα διαλόγου ενημέρωσης</string>
     <string name="song_metadata_updated_count">Ενημερωμένα τραγούδια %1$d</string>
