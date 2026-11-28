@@ -1,7 +1,10 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.clients.YouTubeLocale
 import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.call.body
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -9,11 +12,13 @@ import kotlinx.serialization.json.contentOrNull
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.firstSongContinuation
+import app.n_zik.innertube.utils.collectPlaylistSongs
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.CreatePlaylistResponse
 import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.MusicPlaylistShelfRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.Continuation
 import app.n_zik.innertube.models.Runs
@@ -65,16 +70,44 @@ object YtMusic {
     }
 
     /** Keeps mutations on the account captured before the upload, even if the UI switches accounts. */
-    suspend fun <T> withPlaylistPublisher(session: YouTubeSession, publish: suspend PlaylistPublisher.() -> T): T {
+    suspend fun <T> withPlaylistPublisher(session: YouTubeSession, publish: suspend PlaylistPublisher.() -> T): T =
+        withIsolatedSession(session) { source -> PlaylistPublisher(source).publish() }
+
+    suspend fun <T> withFavoriteSession(session: YouTubeSession, change: suspend FavoriteSession.() -> T): T =
+        withIsolatedSession(session) { source -> FavoriteSession(source).change() }
+
+    private suspend fun <T> withIsolatedSession(session: YouTubeSession, action: suspend (InnerTube) -> T): T {
         val source = Innertube.isolatedYouTubeSession(session)
         return try {
-            PlaylistPublisher(source).publish()
+            action(source)
         } finally {
             source.close()
         }
     }
 
+    class FavoriteSession internal constructor(private val source: InnerTube) {
+        suspend fun changeSong(videoId: String, like: Boolean): Result<Unit> =
+            runCatching { Innertube.changeFavoriteSong(source, videoId, like) }
+
+        suspend fun changePlaylist(playlistId: String, like: Boolean): Result<Unit> =
+            runCatching { Innertube.changeFavoritePlaylist(source, playlistId, like) }
+    }
+
     class PlaylistPublisher internal constructor(private val source: InnerTube) {
+        suspend fun readComplete(playlistId: String): PlaylistPage {
+            val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+            val page = parsePlaylistFirstPage(
+                browseId,
+                source.browse(YouTubeClient.WEB_REMIX, browseId = browseId, setLogin = true).body(),
+            )
+            val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
+                parsePlaylistContinuation(
+                    source.browse(YouTubeClient.WEB_REMIX, continuation = token, setLogin = true).body(),
+                )
+            }
+            return page.copy(songs = songs, songsContinuation = null, continuation = null)
+        }
+
         suspend fun create(title: String): Result<String> = runCatching {
             Innertube.createPlaylistForPublication(source, title).body<CreatePlaylistResponse>().playlistId
         }
@@ -366,7 +399,10 @@ object YtMusic {
         InnertubeLogger.e("YtMusic", "getArtistItemsPage() error", it)
     }
 
-    suspend fun getPlaylist(playlistId: String): Result<PlaylistPage> = runCatching {
+    suspend fun getPlaylist(
+        playlistId: String,
+        allowGuestMixFallback: Boolean = false,
+    ): Result<PlaylistPage> = runCatching {
         val playlistIdChecked = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
         InnertubeLogger.d("YtMusic", "getPlaylist playlistId: $playlistId Checked: $playlistIdChecked")
         val response = Innertube.browse(
@@ -375,9 +411,43 @@ object YtMusic {
         ).body<BrowseResponse>()
 
 
-        parsePlaylistFirstPage(playlistIdChecked, response)
+        if (allowGuestMixFallback) {
+            parsePlaylistForViewing(playlistIdChecked, response, Innertube.locale) { locale ->
+                Innertube.browseGuestMix(locale, browseId = playlistIdChecked)
+            }
+        } else {
+            parsePlaylistFirstPage(playlistIdChecked, response)
+        }
     }.onFailure {
         InnertubeLogger.e("YtMusic", "getPlaylist error", it)
+    }
+
+    internal suspend fun parsePlaylistForViewing(
+        playlistId: String,
+        response: BrowseResponse,
+        preferredLocale: YouTubeLocale,
+        browseAsGuest: suspend (YouTubeLocale) -> BrowseResponse,
+    ): PlaylistPage {
+        if (playlistId.removePrefix("VL").startsWith("RD") &&
+            response.contents == null && response.header == null && response.microformat != null
+        ) {
+            // Generated mixes sometimes return only metadata for a visitor or region.
+            val guestLocales = listOf(preferredLocale, YouTubeLocale("FR", "fr"), YouTubeLocale("GB", "en")).distinct()
+            for (locale in guestLocales) {
+                try {
+                    val guest = browseAsGuest(locale)
+                    if (guest.contents != null) {
+                        val page = parsePlaylistFirstPage(playlistId, guest)
+                        if (page.songs.isNotEmpty()) return page.copy(guestBrowseLocale = locale)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    InnertubeLogger.d("YtMusic", "Guest mix browse failed (${error.javaClass.simpleName})")
+                }
+            }
+        }
+        return parsePlaylistFirstPage(playlistId, response)
     }
 
     internal fun parsePlaylistFirstPage(playlistId: String, response: BrowseResponse): PlaylistPage {
@@ -399,6 +469,16 @@ object YtMusic {
         require(tokens.none { it.isNullOrBlank() }) { "Missing playlist continuation token" }
         require(tokens.size <= 1) { "Conflicting playlist continuation tokens" }
         return tokens.singleOrNull()
+    }
+
+    private fun playlistSectionContinuation(
+        playlistId: String,
+        section: SectionListRenderer?,
+        shelf: MusicPlaylistShelfRenderer?,
+    ): String? {
+        // The canonical playlist shelf owns song pagination; its outer section loads recommendations.
+        if (section?.targetId == playlistId && shelf?.targetId == playlistId.removePrefix("VL")) return null
+        return playlistContinuationToken(section?.continuations)
     }
 
     internal fun playlistChannel(header: Runs?): Innertube.Info<NavigationEndpoint.Endpoint.Browse>? =
@@ -462,7 +542,7 @@ object YtMusic {
                 ?.description?.musicDescriptionShelfRenderer?.description?.text,
             songs = songs,
             songsContinuation = songsContinuation,
-            continuation = playlistContinuationToken(section?.continuations),
+            continuation = playlistSectionContinuation(playlistId, section, shelf),
             isEditable = editable,
             explicitlyEmpty = shelfContents.isEmpty(),
         )
@@ -485,7 +565,7 @@ object YtMusic {
         val sections = section?.contents.orEmpty()
         val playlistShelf = sections.firstNotNullOfOrNull { it.musicPlaylistShelfRenderer }
         val genericShelf = if (playlistShelf == null) sections.firstNotNullOfOrNull { it.musicShelfRenderer } else null
-        val shelfContents = requireNotNull(playlistShelf?.contents ?: genericShelf?.contents)
+        val shelfContents = requireNotNull(playlistShelf?.contents ?: genericShelf?.contents) { "Missing playlist track shelf" }
         val songsContinuation = playlistContinuationToken(
             playlistShelf?.continuations ?: genericShelf?.continuations,
             shelfContents,
@@ -517,17 +597,18 @@ object YtMusic {
                 ?.description?.musicDescriptionShelfRenderer?.description?.text,
             songs = playlistSongItems(shelfContents),
             songsContinuation = songsContinuation,
-            continuation = playlistContinuationToken(section?.continuations),
+            continuation = playlistSectionContinuation(playlistId, section, playlistShelf),
             isEditable = isEditable,
             explicitlyEmpty = shelfContents.isEmpty(),
         )
     }
 
-    suspend fun getPlaylistContinuation(continuation: String) = runCatching {
-        val response = Innertube.browse(
-            continuation = continuation,
-            setLogin = true
-        ).body<BrowseResponse>()
+    suspend fun getPlaylistContinuation(continuation: String, guestBrowseLocale: YouTubeLocale? = null) = runCatching {
+        val response = if (guestBrowseLocale == null) {
+            Innertube.browse(continuation = continuation, setLogin = true).body<BrowseResponse>()
+        } else {
+            Innertube.browseGuestMix(guestBrowseLocale, continuation = continuation)
+        }
 
         InnertubeLogger.d("YtMusic", "getPlaylistContinuation fetching next page")
         parsePlaylistContinuation(response)

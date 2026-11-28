@@ -3,6 +3,7 @@ package app.n_zik.innertube.requests
 import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
+import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
@@ -22,6 +23,7 @@ data class PlaylistPage(
     val continuation: String?,
     val isEditable: Boolean? = false,
     val explicitlyEmpty: Boolean = false,
+    val guestBrowseLocale: YouTubeLocale? = null,
 ) {
     companion object {
         fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): Innertube.SongItem {

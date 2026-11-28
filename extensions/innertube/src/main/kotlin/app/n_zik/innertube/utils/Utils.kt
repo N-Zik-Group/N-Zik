@@ -22,6 +22,7 @@ suspend fun PlaylistPage.collectPlaylistSongs(
     maxPages: Int,
     loadNext: suspend (String) -> PlaylistContinuationPage,
 ): List<Innertube.SongItem> {
+    require(guestBrowseLocale == null) { "Guest mix tracks cannot be used as a complete playlist snapshot" }
     val result = songs.toMutableList()
     val seen = mutableSetOf<String>()
     var token = firstSongContinuation()

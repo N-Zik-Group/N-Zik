@@ -9,7 +9,8 @@ import kotlinx.serialization.json.JsonNames
 data class SectionListRenderer(
     val header: Header?,
     val contents: List<Content>?,
-    val continuations: List<Continuation>?
+    val continuations: List<Continuation>?,
+    val targetId: String? = null,
 ) {
     @Serializable
     data class Header(

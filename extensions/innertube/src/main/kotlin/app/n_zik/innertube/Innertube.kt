@@ -7,13 +7,17 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.api.SendingRequest
+import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
+import io.ktor.http.content.TextContent
 import io.ktor.serialization.kotlinx.json.json
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.AccountInfo
@@ -32,16 +36,36 @@ import app.n_zik.innertube.utils.sha1
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import app.n_zik.innertube.models.Continuation
 import java.net.Proxy
 import java.util.Locale
 import app.n_zik.innertube.models.SectionListRenderer
 import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.models.YouTubeClient
 import okhttp3.ConnectionPool
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.Cache
 
+
+internal val WebRemixBrowseContinuation = createClientPlugin("WebRemixBrowseContinuation") {
+    on(SendingRequest) { request, content ->
+        if (content !is TextContent ||
+            request.headers["X-YouTube-Client-Name"] != YouTubeClient.WEB_REMIX.clientId ||
+            request.url.host != "music.youtube.com" ||
+            request.url.encodedPath != "/youtubei/v1/browse" ||
+            "continuation" in request.url.parameters
+        ) return@on
+
+        val payload = Json.parseToJsonElement(content.text) as? JsonObject ?: return@on
+        val token = (payload["continuation"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        // WEB_REMIX can return metadata alone when the continuation is only in the body.
+        if (!token.isNullOrBlank()) request.url.parameters["continuation"] = token
+    }
+}
 
 object Innertube {
 
@@ -74,6 +98,7 @@ object Innertube {
 
     private fun createClient() = HttpClient(OkHttp) {
         expectSuccess = false
+        install(WebRemixBrowseContinuation)
 
         install(ContentNegotiation) {
             json(Json {
@@ -875,6 +900,18 @@ object Innertube {
         playlistId: String,
     ) = innerTubeX.unlikePlaylist(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, playlistId).requireSuccess("unlikePlaylist")
 
+    internal suspend fun changeFavoriteSong(source: InnerTube, videoId: String, like: Boolean) {
+        val client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX
+        if (like) source.likeVideo(client, videoId).requireSuccess("likeVideo")
+        else source.unlikeVideo(client, videoId).requireSuccess("unlikeVideo")
+    }
+
+    internal suspend fun changeFavoritePlaylist(source: InnerTube, playlistId: String, like: Boolean) {
+        val client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX
+        if (like) source.likePlaylist(client, playlistId).requireSuccess("likePlaylist")
+        else source.unlikePlaylist(client, playlistId).requireSuccess("unlikePlaylist")
+    }
+
     suspend fun likeVideoOrSong(
         videoId: String,
     ) = innerTubeX.likeVideo(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, videoId).requireSuccess("likeVideo")
@@ -906,6 +943,21 @@ object Innertube {
             }
         }
         return innerTubeX.browse(client, browseId, params, continuation, setLogin)
+    }
+
+    internal suspend fun browseGuestMix(
+        locale: YouTubeLocale,
+        browseId: String? = null,
+        continuation: String? = null,
+    ): BrowseResponse {
+        val guest = innerTubeX.createIsolatedSession(includeAccount = false)
+        try {
+            guest.locale = com.metrolist.innertubex.models.YouTubeLocale(gl = locale.gl, hl = locale.hl)
+            guest.visitorData = null
+            return guest.browse(YouTubeClient.WEB_REMIX, browseId = browseId, continuation = continuation).body()
+        } finally {
+            guest.close()
+        }
     }
 
     internal data class HomeBrowseScope(

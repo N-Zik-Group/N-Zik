@@ -1,14 +1,125 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.utils.collectPlaylistSongs
+import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.models.YouTubeClient
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class YtMusicPlaylistContinuationTest {
-    private val json = Json { explicitNulls = false }
+    private val json = Json {
+        explicitNulls = false
+        ignoreUnknownKeys = true
+    }
+
+    @Test
+    fun `metadata only guest variant recovers playable mix tracks without making a complete snapshot`() = runTest {
+        val initial = json.decodeFromString<BrowseResponse>(
+            """{"responseContext":{},"trackingParams":"meta","microformat":{"microformatDataRenderer":{"noindex":true}}}""",
+        )
+        val full = json.decodeFromString<BrowseResponse>(
+            """
+            {"contents":{"twoColumnBrowseResultsRenderer":{
+                "tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+                    {"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"New Release Mix"}]},"subtitle":{}}}
+                ]}}}}],
+                "secondaryContents":{"sectionListRenderer":{
+                    "targetId":"VLRDTMAKexample",
+                    "contents":[{"musicPlaylistShelfRenderer":{"targetId":"RDTMAKexample","contents":[
+                        {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"availableTrack"}}},
+                        {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{
+                            "token":"next-guest","request":"CONTINUATION_REQUEST_TYPE_BROWSE"
+                        }}}}
+                    ]}}]
+                }}
+            }}}
+            """.trimIndent(),
+        )
+        val preferredLocale = YouTubeLocale("US", "en")
+        val alternateLocale = YouTubeLocale("FR", "fr")
+        val requests = mutableListOf<YouTubeLocale>()
+        val page = YtMusic.parsePlaylistForViewing("VLRDTMAKexample", initial, preferredLocale) { locale ->
+            requests.add(locale)
+            if (locale == alternateLocale) full else initial
+        }
+
+        assertEquals(listOf(preferredLocale, alternateLocale), requests)
+        assertEquals(alternateLocale, page.guestBrowseLocale)
+        assertEquals(listOf("availableTrack"), page.songs.map(Innertube.SongItem::key))
+        assertEquals("next-guest", page.songsContinuation)
+        assertThrows(IllegalArgumentException::class.java) {
+            YtMusic.parsePlaylistFirstPage("VLRDTMAKexample", initial)
+        }
+        val strictRead = runCatching {
+            page.collectPlaylistSongs(maxPages = 1) { error("Guest mix should be rejected before loading more tracks") }
+        }
+        assertInstanceOf(IllegalArgumentException::class.java, strictRead.exceptionOrNull())
+    }
+
+    @Test
+    fun `web remix browse sends the continuation query and reads appended tracks`() = runTest {
+        val token = "next+A/B=="
+        val firstBrowse = """{"responseContext":{},"trackingParams":"metadata"}"""
+        val continuationBrowse = """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{
+            "continuationItems":[
+                {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"testVideoId"}}},
+                {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"next-page"}}}}
+            ]
+        }}]}"""
+        HttpClient(OkHttp) {
+            install(WebRemixBrowseContinuation)
+            install(ContentNegotiation) { json(json) }
+            engine {
+                config {
+                    addInterceptor { chain ->
+                        val request = chain.request()
+                        assertEquals("music.youtube.com", request.url.host)
+                        assertEquals("/youtubei/v1/browse", request.url.encodedPath)
+                        val response = if (request.url.queryParameter("continuation") == token) {
+                            continuationBrowse
+                        } else {
+                            firstBrowse
+                        }
+                        Response.Builder()
+                            .request(request)
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(200)
+                            .message("OK")
+                            .header("Content-Type", "application/json")
+                            .body(response.toResponseBody("application/json".toMediaType()))
+                            .build()
+                    }
+                }
+            }
+        }.use { transport ->
+            val source = InnerTube(transport)
+            try {
+                val response = source.browse(YouTubeClient.WEB_REMIX, continuation = token).body<BrowseResponse>()
+                val page = YtMusic.parsePlaylistContinuation(response)
+
+                assertEquals(listOf("testVideoId"), page.songs.map(Innertube.SongItem::key))
+                assertEquals("next-page", page.continuation)
+            } finally {
+                source.close()
+            }
+        }
+    }
 
     @Test
     fun `playlist parser rejects an advertised shelf continuation without a token`() {
@@ -145,6 +256,41 @@ class YtMusicPlaylistContinuationTest {
 
         assertEquals("next-section", page.songsContinuation)
         assertNull(page.continuation)
+    }
+
+    @Test
+    fun `track shelf and outer recommendations can advertise separate tokens`() {
+        fun response(shelfRows: String, shelfTarget: String = "RDCLexample") =
+            json.decodeFromString<BrowseResponse>(
+                """
+                {"contents":{"twoColumnBrowseResultsRenderer":{
+                    "tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+                        {"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Playlist"}]},"subtitle":{}}}
+                    ]}}}}],
+                    "secondaryContents":{"sectionListRenderer":{
+                        "targetId":"VLRDCLexample",
+                        "continuations":[{"nextContinuationData":{"continuation":"recommended"}}],
+                        "contents":[{"musicPlaylistShelfRenderer":{
+                            "targetId":"$shelfTarget",
+                            "contents":$shelfRows
+                        }}]
+                    }}
+                }}}
+                """.trimIndent(),
+            )
+        val track = """{"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"testVideoId"}}}"""
+        val nextTracks = """{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"next-tracks"}}}}"""
+
+        val paginated = YtMusic.parsePlaylistFirstPage("VLRDCLexample", response("[$track,$nextTracks]"))
+        val terminal = YtMusic.parsePlaylistFirstPage("VLRDCLexample", response("[$track]"))
+
+        assertEquals(listOf("testVideoId"), paginated.songs.map(Innertube.SongItem::key))
+        assertEquals("next-tracks", paginated.songsContinuation)
+        assertEquals(listOf("testVideoId"), terminal.songs.map(Innertube.SongItem::key))
+        assertNull(terminal.songsContinuation)
+        assertThrows(IllegalArgumentException::class.java) {
+            YtMusic.parsePlaylistFirstPage("VLRDCLexample", response("[$track,$nextTracks]", "unknown-target"))
+        }
     }
 
     @Test

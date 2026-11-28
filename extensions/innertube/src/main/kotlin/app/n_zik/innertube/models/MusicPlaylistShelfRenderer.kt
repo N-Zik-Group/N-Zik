@@ -8,4 +8,5 @@ data class MusicPlaylistShelfRenderer(
     val contents: List<MusicShelfRenderer.Content>?,
     val collapsedItemCount: Int?,
     val continuations: List<Continuation>?,
+    val targetId: String? = null,
 )
