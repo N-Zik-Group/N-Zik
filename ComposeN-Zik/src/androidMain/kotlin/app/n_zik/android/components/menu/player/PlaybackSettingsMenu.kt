@@ -60,6 +60,7 @@ import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.blurStrengthKey
 import app.n_zik.android.utils.getDeviceVolume
 import app.n_zik.android.utils.loudnessBaseGainKey
+import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.playbackDurationKey
 import app.n_zik.android.utils.playbackPitchKey
 import app.n_zik.android.utils.playbackSpeedKey
@@ -120,7 +121,7 @@ class PlaybackSettingsMenu private constructor(
         var bassBoost by rememberPreference(bassboostLevelKey, 0f)
         val bassBoostEnabled by rememberPreference(bassboostEnabledKey, false)
         val volumeNormalization by rememberPreference(volumeNormalizationKey, false)
-        var loudnessBaseGain by rememberPreference(loudnessBaseGainKey, 5f)
+        var loudnessBaseGain by rememberPreference(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
         var volumeBoostLevel by rememberPreference(volumeBoostLevelKey, 0f)
 
         ListMenu.Menu(title = stringResource(R.string.player_controls_action_customize)) {
@@ -263,12 +264,12 @@ class PlaybackSettingsMenu private constructor(
                 valueRange = -20f..20f,
                 displayValue = { stringResource(R.string.player_decibels_value, it) },
                 onReset = {
-                    tempLoudnessGain = 5f
-                    loudnessBaseGain = 5f
+                    tempLoudnessGain = DEFAULT_LOUDNESS_BASE_GAIN
+                    loudnessBaseGain = DEFAULT_LOUDNESS_BASE_GAIN
                 },
                 isEnabled = volumeNormalization,
                 stepSize = 0f,
-                defaultValue = 5f,
+                defaultValue = DEFAULT_LOUDNESS_BASE_GAIN,
                 drawValuePoints = true
             )
 
@@ -308,7 +309,7 @@ class PlaybackSettingsMenu private constructor(
         var bassBoost by rememberPreference(bassboostLevelKey, 0f)
         val bassBoostEnabled by rememberPreference(bassboostEnabledKey, false)
         val volumeNormalization by rememberPreference(volumeNormalizationKey, false)
-        var loudnessBaseGain by rememberPreference(loudnessBaseGainKey, 5f)
+        var loudnessBaseGain by rememberPreference(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
         var volumeBoostLevel by rememberPreference(volumeBoostLevelKey, 0f)
 
 
@@ -463,12 +464,12 @@ class PlaybackSettingsMenu private constructor(
                     onSlideComplete = { loudnessBaseGain = tempLoudnessGain },
                     valueRange = -20f..20f,
                     onReset = {
-                        tempLoudnessGain = 5f
-                        loudnessBaseGain = 5f
+                        tempLoudnessGain = DEFAULT_LOUDNESS_BASE_GAIN
+                        loudnessBaseGain = DEFAULT_LOUDNESS_BASE_GAIN
                     },
                     isEnabled = volumeNormalization,
                     stepSize = 0f,
-                    defaultValue = 5f,
+                    defaultValue = DEFAULT_LOUDNESS_BASE_GAIN,
                     drawValuePoints = true
                 )
             }

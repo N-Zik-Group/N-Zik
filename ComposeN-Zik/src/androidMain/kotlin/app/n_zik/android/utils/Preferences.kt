@@ -482,6 +482,7 @@ const val pauseListenHistoryKey = "pauseListenHistory"
 const val selectedCountryCodeKey = "selectedCountryCode"
 
 const val loudnessBaseGainKey = "loudnessBaseGain"
+internal const val DEFAULT_LOUDNESS_BASE_GAIN = 0f
 const val volumeBoostLevelKey = "volumeBoostLevel"
 const val statisticsCategoryKey = "statisticsCategory"
 const val queueDurationExpandedKey = "queueDurationExpanded"

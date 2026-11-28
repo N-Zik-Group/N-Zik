@@ -32,6 +32,7 @@ import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
 import app.n_zik.android.utils.handleAudioFocusEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
+import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.minimumSilenceDurationKey
 import app.n_zik.android.utils.rememberEqualizerLauncher
 import app.n_zik.android.utils.rememberPreference
@@ -66,7 +67,7 @@ fun GeneralAudioEffectsCard(
     var skipSilence by rememberPreference(skipSilenceKey, false)
     var minimumSilenceDuration by rememberPreference(minimumSilenceDurationKey, 2_000_000L)
     var volumeNormalization by rememberPreference(volumeNormalizationKey, false)
-    var loudnessBaseGain by rememberPreference(loudnessBaseGainKey, 5.00f)
+    var loudnessBaseGain by rememberPreference(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
     var volumeBoostLevel by rememberPreference(volumeBoostLevelKey, 0f)
     var bassboostEnabled by rememberPreference(bassboostEnabledKey, false)
     var bassboostLevel by rememberPreference(bassboostLevelKey, 0f)
@@ -164,7 +165,7 @@ fun GeneralAudioEffectsCard(
                         inputFractionDigits = 2,
                         range = -20f..20f,
                         stepSize = 0f,
-                        defaultValue = 5f,
+                        defaultValue = DEFAULT_LOUDNESS_BASE_GAIN,
                         drawValuePoints = true,
                         icon = R.drawable.volume_up
                     )

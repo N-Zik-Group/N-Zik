@@ -40,6 +40,7 @@ import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.loudnessBaseGainKey
+import app.n_zik.android.utils.bassboostLevelKey
 import app.n_zik.android.utils.playbackPitchKey
 import app.n_zik.android.utils.playbackSpeedKey
 import app.n_zik.android.utils.playbackVolumeKey
@@ -88,6 +89,8 @@ class PlaybackSettingsMenuDefaultsTest {
             .putBoolean(glassEnabledKey, false)
             .putBoolean(disableScrollingTextKey, true)
             .putBoolean(volumeNormalizationKey, true)
+            .putFloat(bassboostLevelKey, .2f)
+            .putFloat(volumeBoostLevelKey, .2f)
             .commit()
         val application = mockk<MainApplication>()
         every { application.applicationContext } returns context
@@ -105,7 +108,7 @@ class PlaybackSettingsMenuDefaultsTest {
     fun `list missing gain displays the runtime default without persisting it`() {
         show(MenuStyle.List)
         compose.onNodeWithText(title).performScrollTo()
-        compose.onNodeWithText("5.00 dB").assertExists()
+        compose.onNodeWithText("0.00 dB").assertExists()
         assertFalse(context.preferences.contains(loudnessBaseGainKey))
     }
 
@@ -113,7 +116,7 @@ class PlaybackSettingsMenuDefaultsTest {
     fun `grid missing gain displays the runtime default without persisting it`() {
         show(MenuStyle.Grid)
         scrollGridToGain()
-        compose.onNodeWithText("5.00 dB").assertExists()
+        compose.onNodeWithText("0.00 dB").assertExists()
         assertFalse(context.preferences.contains(loudnessBaseGainKey))
     }
 
@@ -293,10 +296,10 @@ class PlaybackSettingsMenuDefaultsTest {
 
     private fun assertReset() {
         compose.runOnIdle {
-            assertEquals(5f, context.preferences.getFloat(loudnessBaseGainKey, Float.NaN), 0f)
+            assertEquals(0f, context.preferences.getFloat(loudnessBaseGainKey, Float.NaN), 0f)
             assertEquals(3f, context.preferences.getFloat(volumeBoostLevelKey, Float.NaN), 0f)
         }
-        compose.onNodeWithText("5.00 dB").assertExists()
+        compose.onNodeWithText("0.00 dB").assertExists()
     }
 
     private fun scrollGridToGain() {

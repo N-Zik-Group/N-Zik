@@ -33,6 +33,7 @@ import app.n_zik.android.utils.jumpPreviousKey
 import app.n_zik.android.utils.keepPlayerMinimizedKey
 import app.n_zik.android.utils.languageAppKey
 import app.n_zik.android.utils.loudnessBaseGainKey
+import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.minimumSilenceDurationKey
@@ -72,7 +73,7 @@ internal fun applyGeneralDefaults(context: Context, resetLocales: Boolean = true
         putBoolean(disableClosingPlayerSwipingDownKey, false)
         putBoolean(useVolumeKeysToChangeSongKey, false)
         putLong(minimumSilenceDurationKey, 2_000_000L)
-        putFloat(loudnessBaseGainKey, 5.00f)
+        putFloat(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
         putBoolean(bassboostEnabledKey, false)
         putFloat(bassboostLevelKey, 0f)
         putEnum(audioReverbPresetKey, PresetsReverb.NONE)

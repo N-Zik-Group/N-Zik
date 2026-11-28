@@ -206,6 +206,7 @@ import app.n_zik.android.utils.isAtLeastAndroid7
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
+import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.minimumSilenceDurationKey
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
@@ -2245,7 +2246,7 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         normalizationReady = true
-        val baseGain = preferences.getFloat(loudnessBaseGainKey, 5.00f)
+        val baseGain = preferences.getFloat(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
         val volumeBoostLevel = preferences.getFloat(volumeBoostLevelKey, 0f)
         player.currentMediaItem?.mediaId?.let { songId ->
             volumeNormalizationJob?.cancel()
