@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Aseta toiston sijainnin kynnys palataksesi edelliseen kappaleeseen.</string>
     <string name="player_queue_action_remove">Poista jonosta</string>
     <string name="player_queue_added_next_message">Lisätty toistettavaksi seuraavaksi</string>
+    <string name="player_queue_added_message">Lisätty jonoon</string>
     <string name="player_queue_clear_confirmation">Haluatko todella puhdistaa jonon?</string>
     <string name="player_queue_deleted_item_format">%1$s poistettu</string>
     <string name="player_queue_duration_visible_description">Näytä kappaleiden yhteenlaskettu kesto soittojonossa. @ action: button</string>
     <string name="player_queue_preview_artwork_description">Sisällytä albumin taideteokset tulevien kappaleiden viereen soittimen esikatselussa.</string>
     <string name="player_queue_preview_song_count_description">Valitse kuinka monta tulevaa kappaletta näkyvät pelaajan esikatselussa.</string>
+    <string name="player_queue_removal_failed">Kappaleita ei voitu poistaa jonosta.</string>
+    <string name="player_queue_removal_stale">Jono muuttui. Tarkista kappaleet ja yritä uudelleen.</string>
     <string name="player_queue_remove_selected_confirmation_format">Poistetaanko valinta jonosta? Valitut kappaleet: %d</string>
     <string name="player_queue_shuffled_count_format">Jono sekoitettu (%d kappaletta)</string>
     <string name="player_remaining_time_visible_description">Näytä aika, joka on jäljellä nykyisessä kappaleessa.</string>
