@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Choose a translation language</string>
     <!-- Album -->
     <string name="album_action_bookmark">Albümü yer imlerine ekle</string>
     <string name="album_action_open">Albüme git</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">YouTube Kütüphanesinden Bağlantıyı Kaldır</string>
     <string name="playlist_bookmark_unsupported_message">Beğenilen Şarkılar veya Bölümler çalma listesine yer imi eklenemiyor</string>
     <string name="playlist_create_dialog_title">Yeni çalma listesi oluştur</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist saved locally. YouTube publication could not be confirmed.</string>
     <string name="playlist_delete_all_confirmation_count_format">%d adet çalma listesinin TÜMÜNÜ silmek istediğinizden emin misiniz?</string>
     <string name="playlist_delete_confirmation">Bu çalma listesini gerçekten silmek istiyor musunuz?</string>
     <string name="playlist_delete_dialog_title">Çalma listesini sil</string>
     <string name="playlist_deletion_failed">Bu cihazdan çalma listesini silemedim.</string>
+    <string name="playlist_add_source_incomplete">Only the tracks available so far can be added.</string>
     <string name="playlist_deletion_partial">Bu cihazdan bazı çalma listeleri silinmiştir.</string>
     <string name="playlist_deletion_local_success">Bu cihazdan silindi.</string>
     <string name="playlist_deletion_remote_success">YouTube Music\'ten silindi.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Çalma Listesi Sağa Kaydırma</string>
     <string name="playlist_selection_action_deselect">Seçimi kaldır</string>
     <string name="playlist_shuffle_positions_confirmation">Bu çalma listesindeki şarkı konumlarını gerçekten karıştırmak istiyor musunuz?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">At least two songs are needed to shuffle positions.</string>
     <string name="playlist_contains_song">Bu çalma listesinde zaten var</string>
     <string name="playlist_song_already_present">Şarkı çalma listelerinden birinde mevcut</string>
     <string name="playlist_top">En Popüler Çalma Listesi</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Şimdi konuşun</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Bu şarkıyı gerçekten silmek istiyor musunuz? Veritabanından silinecek.\nBu işlem geri alınamaz.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Delete “%1$s” from the library and remove its audio file from this device? This action is irreversible.</string>
     <string name="song_delete_dialog_title">Şarkıları sil</string>
     <string name="song_metadata_update_action_open">Güncelleme iletişim kutusunu aç</string>
     <string name="song_metadata_updated_count">%1$d adet şarkı güncellendi</string>
