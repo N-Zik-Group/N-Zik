@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -136,6 +137,7 @@ class GlassOverlayHostTest {
                                     })
                                 }
                             }
+                            GlassDialogOverlayHost(host)
                             GlassOverlayHost(host)
                         }
                     }
@@ -225,42 +227,43 @@ class GlassOverlayHostTest {
 
     @Test
     fun `real dropdown preserves caller locals while host supplies its sampled backdrop`() {
-        val preferences = ApplicationProvider.getApplicationContext<Application>().preferences
-        val previousEnabled = preferences.getBoolean(glassEnabledKey, false)
-        preferences.edit().putBoolean(glassEnabledKey, true).commit()
-        val ownerValue = androidx.compose.runtime.staticCompositionLocalOf { "host" }
+        val host = GlassMenuHostState()
+        val expanded = mutableStateOf(false)
+        val ownerValue = staticCompositionLocalOf { "host" }
         var capturedValue = ""
         var capturedBackdrop: Backdrop? = null
         var callerBackdrop: Backdrop? = null
-        try {
-            val host = GlassMenuHostState()
-            compose.setContent {
-                TestTheme {
-                    val page = rememberLayerBackdrop()
-                    callerBackdrop = page
-                    CompositionLocalProvider(LocalGlassMenuHost provides host) {
-                        Box {
-                            CompositionLocalProvider(ownerValue provides "owner", LocalGlassBackdrop provides page) {
-                                GlassDropdownMenu(true, {}, Color.Transparent, RectangleShape) {
+        compose.setContent {
+            TestTheme {
+                val page = rememberLayerBackdrop()
+                callerBackdrop = page
+                CompositionLocalProvider(
+                    LocalGlassMenuHost provides host,
+                    LocalGlassPreviewSettings provides GlassSettings(menuDimming = .75f),
+                ) {
+                    Box {
+                        CompositionLocalProvider(ownerValue provides "owner", LocalGlassBackdrop provides page) {
+                            Box(Modifier.size(48.dp)) {
+                                GlassDropdownMenu(expanded.value, {}, Color.Transparent, RectangleShape) {
                                     capturedValue = ownerValue.current
                                     capturedBackdrop = LocalGlassBackdrop.current
                                     Text("Owner content")
                                 }
                             }
-                            GlassOverlayHost(host)
                         }
+                        GlassDialogOverlayHost(host)
+                        GlassOverlayHost(host)
                     }
                 }
             }
-            compose.waitForIdle()
-            compose.onNodeWithText("Owner content").assertIsDisplayed()
-            compose.runOnIdle {
-                assertEquals("owner", capturedValue)
-                assertTrue("host dimmed source must override captured owner source", capturedBackdrop !== callerBackdrop)
-                assertTrue(capturedBackdrop != null)
-            }
-        } finally {
-            preferences.edit().putBoolean(glassEnabledKey, previousEnabled).commit()
+        }
+        compose.runOnIdle { expanded.value = true }
+        compose.onNodeWithText("Owner content").assertIsDisplayed()
+        compose.runOnIdle {
+            assertSame(callerBackdrop, requireNotNull(host.entry).backdrop)
+            assertEquals("owner", capturedValue)
+            assertTrue("host dimmed source must override captured owner source", capturedBackdrop !== callerBackdrop)
+            assertTrue(capturedBackdrop != null)
         }
     }
 
@@ -291,11 +294,14 @@ class GlassOverlayHostTest {
     }
 
     @Test
-    fun `shared surface opens below the trigger with viewport fallback`() {
+    fun `shared surface opens below or uses the available space above the trigger`() {
         val anchor = Rect(280f, 20f, 328f, 68f)
         val shared = placeGlassMenu(anchor, IntSize(153, 200), IntSize(360, 640), 48, anchorAligned = true)
         assertEquals(175, shared.offset.x)
         assertEquals(68, shared.offset.y)
+        val lowerAnchor = Rect(280f, 530f, 328f, 578f)
+        val above = placeGlassMenu(lowerAnchor, IntSize(153, 200), IntSize(360, 640), 48, anchorAligned = true)
+        assertEquals(330, above.offset.y)
         val constrained = placeGlassMenu(anchor, IntSize(153, 640), IntSize(360, 640), 48, anchorAligned = true)
         assertEquals(0, constrained.offset.y)
     }
@@ -507,42 +513,40 @@ class GlassOverlayHostTest {
 
     @Test
     fun `dropdown keeps exact themed container color and alpha with native unspecified default`() {
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        val preferences = context.preferences
-        val previousEnabled = preferences.getBoolean(glassEnabledKey, false)
-        preferences.edit().putBoolean(glassEnabledKey, true).commit()
-        try {
-            val host = GlassMenuHostState()
-            val themedColor = Color(0xFF71498B).copy(alpha = .9f)
-            val requested = mutableStateOf(themedColor)
-            var nativeDefault = Color.Unspecified
-            compose.setContent {
-                TestTheme {
-                    nativeDefault = MenuDefaults.containerColor
-                    CompositionLocalProvider(LocalGlassMenuHost provides host) {
-                        Box(Modifier.size(48.dp)) {
-                            GlassDropdownMenu(
-                                expanded = true,
-                                onDismissRequest = {},
-                                containerColor = requested.value,
-                                shape = RectangleShape,
-                            ) { }
-                        }
+        val host = GlassMenuHostState()
+        val expanded = mutableStateOf(false)
+        val themedColor = Color(0xFF71498B).copy(alpha = .9f)
+        val requested = mutableStateOf(themedColor)
+        var nativeDefault = Color.Unspecified
+        compose.setContent {
+            TestTheme {
+                nativeDefault = MenuDefaults.containerColor
+                CompositionLocalProvider(
+                    LocalGlassMenuHost provides host,
+                    LocalGlassPreviewSettings provides GlassSettings(),
+                ) {
+                    Box(Modifier.size(48.dp)) {
+                        GlassDropdownMenu(
+                            expanded = expanded.value,
+                            onDismissRequest = {},
+                            containerColor = requested.value,
+                            shape = RectangleShape,
+                        ) { }
                     }
+                    GlassDialogOverlayHost(host)
                 }
             }
-            compose.runOnIdle {
-                assertEquals(themedColor, requireNotNull(host.entry).containerColor)
-                requested.value = Color.Transparent
-            }
-            compose.runOnIdle {
-                assertEquals(Color.Transparent, requireNotNull(host.entry).containerColor)
-                requested.value = Color.Unspecified
-            }
-            compose.runOnIdle { assertEquals(nativeDefault, requireNotNull(host.entry).containerColor) }
-        } finally {
-            preferences.edit().putBoolean(glassEnabledKey, previousEnabled).commit()
         }
+        compose.runOnIdle { expanded.value = true }
+        compose.runOnIdle {
+            assertEquals(themedColor, requireNotNull(host.entry).containerColor)
+            requested.value = Color.Transparent
+        }
+        compose.runOnIdle {
+            assertEquals(Color.Transparent, requireNotNull(host.entry).containerColor)
+            requested.value = Color.Unspecified
+        }
+        compose.runOnIdle { assertEquals(nativeDefault, requireNotNull(host.entry).containerColor) }
     }
 
     @Test

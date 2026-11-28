@@ -141,7 +141,7 @@ class SharedGlassMenuSheetFormTest {
                 assertEquals("the real dropdown action runs exactly once", 1, actions)
                 Snapshot.sendApplyNotifications()
             }
-            repeat(8) {
+            repeat((GLASS_MENU_CLOSE_DURATION_MS - 32) / 32) {
                 composeRule.mainClock.advanceTimeBy(32)
                 composeRule.waitForIdle()
                 composeRule.runOnIdle {
@@ -156,7 +156,7 @@ class SharedGlassMenuSheetFormTest {
             }
             composeRule.runOnIdle {
                 assertFalse(requireNotNull(host.entry).visible)
-                assertTrue("sheet motion starts before the 380 ms dropdown close finishes", sheet.targetValue != SheetValue.Hidden)
+                assertTrue("sheet motion starts before the dropdown close finishes", sheet.targetValue != SheetValue.Hidden)
             }
             composeRule.mainClock.autoAdvance = true
             composeRule.waitForIdle()

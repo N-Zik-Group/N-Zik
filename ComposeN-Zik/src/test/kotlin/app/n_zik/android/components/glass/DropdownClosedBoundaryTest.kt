@@ -45,6 +45,7 @@ import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.hasBlackPaletteSurfaces
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -94,8 +95,10 @@ class DropdownClosedBoundaryTest {
         assertClosedBoundary(shared = false, quality = GlassQuality.Performance, contourOnly = true)
 
     private fun assertClosedBoundary(shared: Boolean, quality: GlassQuality, contourOnly: Boolean = false) {
+        lateinit var overlayHost: GlassMenuHostState
         compose.setContent {
             Fixture(shared, quality, contourOnly) { host ->
+                overlayHost = host
                 Box(Modifier.absoluteOffset(40.dp, 80.dp)) {
                     GlassDropdownMenu(true, {}, Color(0xFF303030), RoundedCornerShape(24.dp),
                         modifier = Modifier.testTag("dropdown.pane")) {
@@ -106,6 +109,10 @@ class DropdownClosedBoundaryTest {
             }
         }
         compose.waitForIdle()
+        compose.runOnIdle {
+            if (shared) assertTrue(overlayHost.entry?.visible == true)
+            else assertNull(overlayHost.entry)
+        }
         val pixels = compose.onNodeWithTag("dropdown.pane").captureToImage().toPixelMap()
         fun brightness(x: Int, y: Int) = pixels[x, y].let { (it.red + it.green + it.blue) / 3f }
         val center = pixels.width / 2
@@ -228,7 +235,10 @@ class DropdownClosedBoundaryTest {
             LocalGlassMenuHost provides if (shared) host else null,
             LocalGlassBackdrop provides backdrop,
         ) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) { content(host) }
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                content(host)
+                if (shared) GlassDialogOverlayHost(host)
+            }
         }
     }
 }

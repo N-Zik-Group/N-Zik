@@ -203,8 +203,16 @@ fun placeGlassMenu(
         anchor.top.roundToInt() - menu.height / 2,
         edgeY,
     )
-    val y = if (anchorAligned) anchor.bottom.roundToInt().coerceIn(0, (window.height - menu.height).coerceAtLeast(0))
-        else candidatesY.firstOrNull { it >= margin && it + menu.height <= window.height - margin }
+    val y = if (anchorAligned) {
+        val limit = (window.height - menu.height).coerceAtLeast(0)
+        val below = anchor.bottom.roundToInt()
+        val above = anchor.top.roundToInt() - menu.height
+        when {
+            below in 0..limit -> below
+            above in 0..limit -> above
+            else -> below.coerceIn(0, limit)
+        }
+    } else candidatesY.firstOrNull { it >= margin && it + menu.height <= window.height - margin }
         ?: if (menu.height >= window.height - 2 * margin) (window.height - menu.height) / 2
         else edgeY.coerceIn(margin, window.height - margin - menu.height)
     return GlassMenuPlacement(
@@ -219,8 +227,8 @@ fun placeGlassMenu(
 @Immutable
 internal data class GlassMenuFrame(val bounds: Rect, val refractionPulse: Float)
 
-internal const val GLASS_MENU_OPEN_DURATION_MS = 440
-internal const val GLASS_MENU_CLOSE_DURATION_MS = 380
+internal const val GLASS_MENU_OPEN_DURATION_MS = 280
+internal const val GLASS_MENU_CLOSE_DURATION_MS = 240
 internal val GlassMenuOpenEasing = CubicBezierEasing(.28f, 0f, .18f, 1.04f)
 internal val GlassMenuCloseEasing = CubicBezierEasing(.3f, 0f, .2f, 1.02f)
 
@@ -440,7 +448,10 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
                                 .background(nativeColor)
                                 .glassAreaContour(settings, GlassArea.Dropdowns, shape)),
                         contentModifier = if (sharedTrigger) entry.modifier.heightIn(
-                            max = with(density) { (window.height - localAnchor.bottom).coerceAtLeast(1f).toDp() },
+                            max = with(density) {
+                                maxOf(localAnchor.top, window.height - localAnchor.bottom)
+                                    .coerceIn(0f, window.height.toFloat()).toDp()
+                            },
                         ) else entry.modifier,
                         pivot = placement.pivot,
                         onFinalSize = { menuSize = it },
