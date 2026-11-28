@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Remove the saved photo from the current local profile.</string>
     <string name="profile_photo_set">Set</string>
     <string name="profile_remove_confirmation">Remove this profile?</string>
+    <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">重新命名</string>
     <string name="profile_restart_required">This required a restart of the app</string>
     <string name="profile_share_downloads">Share downloads</string>
