@@ -444,7 +444,7 @@ fun MaintenanceSheet(
         onViewDebug = { onDismissRequest(); DebugLogDialog.showDialog() },
         lastfmStatus = lastfmStatus,
         lastfmColor = lastfmColor,
-        onExportLogs = { onDismissRequest(); CopyLogsDialog.showDialog() },
+        onExportLogs = { onDismissRequest(); CopyLogsDialog.showDialogFor(0) },
         onViewCrash = { onDismissRequest(); CrashLogDialog.showDialog() },
         // The export dialog opens pre-selected on the crash option (the row's context)
         onExportCrash = { onDismissRequest(); CopyLogsDialog.showDialogFor(1) },

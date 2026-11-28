@@ -14,9 +14,10 @@ fun textCopyToClipboard(textCopied:String, context: Context) {
     val clipboardManager = context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
     runCatching {
         clipboardManager.setPrimaryClip(ClipData.newPlainText("", textCopied))
-    }.onFailure {
+    }.getOrElse {
         Timber.tag("ClipBoard").e(it.stackTraceToString())
         Toaster.e( R.string.common_clipboard_copy_failed )
+        return
     }
     // Only show a toast for Android 12 and lower.
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2)

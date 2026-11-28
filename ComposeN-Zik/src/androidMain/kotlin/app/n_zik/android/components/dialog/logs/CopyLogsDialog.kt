@@ -3,10 +3,14 @@ package app.n_zik.android.components.dialog.logs
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import androidx.compose.foundation.layout.PaddingValues
 import java.io.File
+import java.io.IOException
+import java.io.Serializable
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +38,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -41,7 +48,11 @@ import app.n_zik.android.utils.logDebugEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.textCopyToClipboard
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.debug.debugLogFiles
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -58,8 +69,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
  * file exists or the option is unknown. Blocking file IO: callers must run it off the Main thread.
  */
 internal fun readLogContent(logsDir: File, option: Int): String? {
-    val debugFile = File(logsDir, "N-Zik_log.txt")
-    val crashFile = File(logsDir, "N-Zik_crash_log.txt")
+    val (debugFile, crashFile) = debugLogFiles(logsDir)
 
     return when (option) {
         0 -> {
@@ -68,16 +78,13 @@ internal fun readLogContent(logsDir: File, option: Int): String? {
         1 -> {
             if (crashFile.exists()) crashFile.readText() else null
         }
-        2 -> {
-            val texts = mutableListOf<String>()
-            if (debugFile.exists()) {
-                texts.add("=== DEBUG LOG ===\n${debugFile.readText()}")
+        2 -> listOf("DEBUG LOG" to debugFile, "CRASH LOG" to crashFile)
+            .mapNotNull { (title, file) ->
+                val text = file.takeIf(File::exists)?.readText()
+                if (text.isNullOrBlank()) null else "=== $title ===\n$text"
             }
-            if (crashFile.exists()) {
-                texts.add("=== CRASH LOG ===\n${crashFile.readText()}")
-            }
-            if (texts.isNotEmpty()) texts.joinToString("\n\n") else null
-        }
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString("\n\n")
         else -> null
     }
 }
@@ -104,6 +111,30 @@ internal fun logExportFileName(option: Int): String = when (option) {
 internal fun isLogExportOptionDisabled(option: Int, debugLogEnabled: Boolean): Boolean =
     option != 1 && !debugLogEnabled
 
+internal data class LogExportRequest(
+    val profileId: String,
+    val profileGeneration: String,
+    val option: Int,
+) : Serializable {
+    val owner: ProfileStorageIdentity
+        get() = ProfileStorageIdentity(profileId, profileGeneration)
+
+    suspend fun readFrom(profileDirectory: (String) -> File): String? =
+        loadLogContent(profileDirectory(profileId), option)
+}
+
+private suspend fun captureLogRequest(context: Context, profileId: String, option: Int): LogExportRequest =
+    withContext(NzikDispatchers.DATA) {
+        val owner = checkNotNull(ProfileWorkOwner.capture(context)?.takeIf { it.id == profileId })
+        LogExportRequest(owner.id, owner.generation, option)
+    }
+
+private suspend fun readExportLog(context: Context, request: LogExportRequest): String? =
+    withContext(NzikDispatchers.DATA) {
+        check(ProfileWorkOwner.isBound(context, request.owner)) { "Log export profile changed" }
+        request.readFrom { profileDiagnosticsDir(context, it) }
+    }
+
 object CopyLogsDialog : ContentFramedDialog {
 
     override val dialogTitle: String
@@ -112,11 +143,14 @@ object CopyLogsDialog : ContentFramedDialog {
 
     override var isActive: Boolean by mutableStateOf(false)
 
-    private var selectedOption = mutableIntStateOf(0)
+    internal var selectedOption by mutableIntStateOf(0)
+        private set
+
+    override fun showDialog() = showDialogFor(0)
 
     /** Opens the dialog with a given option pre-selected (the sheet's crash row exports from the crash option; the sheet's debug row and the settings entry keep the default debug option). */
     fun showDialogFor(option: Int) {
-        selectedOption.intValue = option
+        selectedOption = option
         isActive = true
     }
 
@@ -124,72 +158,65 @@ object CopyLogsDialog : ContentFramedDialog {
     override fun DialogBody() {
         val context = LocalContext.current
         val coroutineScope = rememberCoroutineScope()
-        val currentOption by selectedOption
-
+        val debugLogEnabled by rememberPreference(logDebugEnabledKey, false)
+        val currentOption = selectedOption.takeUnless {
+            isLogExportOptionDisabled(it, debugLogEnabled)
+        } ?: 1
+        val currentProfile = getActiveProfile(context)
         val noLogAvailable = stringResource(R.string.common_log_unavailable)
+        val appContext = context.applicationContext
+        var pendingExport by rememberSaveable { mutableStateOf<LogExportRequest?>(null) }
+        var checkingExport by remember { mutableStateOf(false) }
+        var error by remember(currentOption, currentProfile) { mutableStateOf<Int?>(null) }
+        var content by remember(currentOption, currentProfile) { mutableStateOf<String?>(null) }
 
-        // Live preview of the selected option's log (re-read on every option change):
-        // all three options are viewable + copyable, not just exportable — the same
-
-        // "complete" log view the Maintenance sheet rows open
-        var content by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(currentOption) {
-            content = loadLogContent(profileDiagnosticsDir(context), currentOption)
+        LaunchedEffect(currentOption, currentProfile) {
+            try {
+                content = loadLogContent(profileDiagnosticsDir(context, currentProfile), currentOption)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Timber.tag("CopyLogsDialog").w("Failed to read log preview (%s)", failure.javaClass.simpleName)
+                error = R.string.common_load_failed
+            }
         }
 
         val launcher = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("text/plain")
         ) { uri: Uri? ->
-            uri ?: return@rememberLauncherForActivityResult
-            val option = currentOption
-            coroutineScope.launch {
-                val content = loadLogContent(profileDiagnosticsDir(context), option)
-                if (content == null) {
-                    Toaster.w(noLogAvailable)
-                    return@launch
-                }
-                withContext(NzikDispatchers.DATA) {
-                    try {
-                        context.contentResolver.openOutputStream(uri)?.use { outStream ->
-                            outStream.write(content.toByteArray())
-                            Timber.tag("CopyLogsDialog").d("Logs exported successfully")
-                        }
-                    } catch (e: Exception) {
-                        Timber.tag("CopyLogsDialog").e(e, "Failed to export logs")
+            val request = pendingExport
+            pendingExport = null
+            if (uri == null || request == null) return@rememberLauncherForActivityResult
+            NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+                try {
+                    withContext(NzikDispatchers.DATA) {
+                        val text = readExportLog(appContext, request)?.takeUnless(String::isBlank)
+                            ?: throw IOException("Log unavailable")
+                        check(ProfileWorkOwner.isBound(appContext, request.owner)) { "Log export profile changed" }
+                        val output = appContext.contentResolver.openOutputStream(uri)
+                            ?: throw IOException("No log export stream")
+                        output.use { it.write(text.toByteArray()) }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Timber.tag("CopyLogsDialog").w("Failed to write log export (%s)", failure.javaClass.simpleName)
+                    Toaster.e(R.string.logs_export_failed)
                 }
-            }
-        }
-
-        val debugLogLabel = stringResource(R.string.logs_action_export_debug)
-        val debugLogDescription = stringResource(R.string.logs_export_debug_description)
-        val crashLogLabel = stringResource(R.string.logs_action_export_crash)
-        val crashLogDescription = stringResource(R.string.logs_export_crash_description)
-        val bothLabel = stringResource(R.string.logs_action_export_both)
-        val bothDescription = stringResource(R.string.logs_export_both_description)
-
-        // "Debug log" and "Both logs" are greyed out while debug logging is off (their
-        // debug content doesn't exist then): only the crash log option stays selectable,
-
-        // and a stale selection on a now-disabled option falls back to it
-        val debugLogEnabled by rememberPreference(logDebugEnabledKey, false)
-        LaunchedEffect(currentOption, debugLogEnabled) {
-            if (isLogExportOptionDisabled(currentOption, debugLogEnabled)) {
-                selectedOption.intValue = 1
             }
         }
 
         val options = listOf(
-            Triple(R.drawable.copy, debugLogLabel, debugLogDescription),
-            Triple(R.drawable.copy, crashLogLabel, crashLogDescription),
-            Triple(R.drawable.copy, bothLabel, bothDescription)
+            R.string.logs_action_export_debug to R.string.logs_export_debug_description,
+            R.string.logs_action_export_crash to R.string.logs_export_crash_description,
+            R.string.logs_action_export_both to R.string.logs_export_both_description,
         )
 
         DialogFrame(
-            onDismiss = ::hideDialog,
+            onDismiss = { if (pendingExport == null) hideDialog() },
             title = dialogTitle,
             bodyPadding = PaddingValues(0.dp),
-        footer = {
+            footer = {
                 ButtonRow(
                     buttons = listOf(
                         DialogButton(
@@ -197,27 +224,58 @@ object CopyLogsDialog : ContentFramedDialog {
                             primary = true,
                             textColor = colorPalette().textSecondary,
                             onClick = {
-                                val text = content
-                                if (text.isNullOrBlank()) {
-                                    Toaster.w(noLogAvailable)
-                                } else {
-                                    textCopyToClipboard(text, context)
+                                error = null
+                                coroutineScope.launch {
+                                    try {
+                                        val request = captureLogRequest(context, currentProfile, currentOption)
+                                        val text = readExportLog(context, request)
+                                        if (text.isNullOrBlank()) {
+                                            Toaster.w(noLogAvailable)
+                                        } else {
+                                            val current = withContext(NzikDispatchers.DATA) {
+                                                ProfileWorkOwner.isBound(context, request.owner)
+                                            }
+                                            if (current && getActiveProfile(context) == request.profileId) {
+                                                textCopyToClipboard(text, context)
+                                            } else {
+                                                error = R.string.common_clipboard_copy_failed
+                                            }
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        Timber.tag("CopyLogsDialog").w("Failed to read logs for clipboard (%s)", failure.javaClass.simpleName)
+                                        error = R.string.common_clipboard_copy_failed
+                                    }
                                 }
                             },
                         ),
                         DialogButton(
                             text = stringResource(R.string.common_action_export),
                             primary = true,
+                            enabled = !checkingExport && pendingExport == null,
                             textColor = colorPalette().textSecondary,
-                            onClick = {
-                                // Re-read at click time so an updated file is exported.
-                                val option = currentOption
+                            onClick = export@{
+                                if (checkingExport || pendingExport != null) return@export
+                                error = null
+                                checkingExport = true
                                 coroutineScope.launch {
-                                    val content = loadLogContent(profileDiagnosticsDir(context), option)
-                                    if (content == null) {
-                                        Toaster.w(noLogAvailable)
-                                    } else {
-                                        launcher.launch(logExportFileName(option))
+                                    try {
+                                        val request = captureLogRequest(context, currentProfile, currentOption)
+                                        if (readExportLog(context, request).isNullOrBlank()) {
+                                            Toaster.w(noLogAvailable)
+                                            return@launch
+                                        }
+                                        pendingExport = request
+                                        launcher.launch(logExportFileName(request.option))
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        pendingExport = null
+                                        Timber.tag("CopyLogsDialog").w("Failed to open log export (%s)", failure.javaClass.simpleName)
+                                        error = R.string.logs_export_failed
+                                    } finally {
+                                        checkingExport = false
                                     }
                                 }
                             },
@@ -229,22 +287,31 @@ object CopyLogsDialog : ContentFramedDialog {
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
+                    .selectableGroup()
                     .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)
             ) {
-                options.forEachIndexed { index, (_, title, description) ->
+                options.forEachIndexed { index, (title, description) ->
                     val optionDisabled = isLogExportOptionDisabled(index, debugLogEnabled)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(uiRoundnessShape())
                             .alpha(if (optionDisabled) 0.4f else 1f)
-                            .clickable(enabled = !optionDisabled) { selectedOption.intValue = index }
+                            .selectable(
+                                selected = currentOption == index,
+                                enabled = !optionDisabled,
+                                role = Role.RadioButton,
+                            ) {
+                                error = null
+                                selectedOption = index
+                            }
                             .padding(vertical = 8.dp, horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
-                            selected = currentOption == index && !optionDisabled,
-                            onClick = { if (!optionDisabled) selectedOption.intValue = index },
+                            selected = currentOption == index,
+                            onClick = null,
+                            enabled = !optionDisabled,
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = colorPalette().text,
                                 unselectedColor = colorPalette().textSecondary
@@ -256,12 +323,12 @@ object CopyLogsDialog : ContentFramedDialog {
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = title,
+                                text = stringResource(title),
                                 style = typography().xs.semiBold,
                                 color = colorPalette().text
                             )
                             Text(
-                                text = description,
+                                text = stringResource(description),
                                 style = typography().xxs,
                                 color = colorPalette().textSecondary
                             )
@@ -277,14 +344,17 @@ object CopyLogsDialog : ContentFramedDialog {
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 24.dp)
             ) {
+                error?.let { message ->
+                    Text(text = stringResource(message), style = typography().xs, color = colorPalette().red)
+                }
                 val text = content
-                if (text.isNullOrBlank()) {
+                if (text.isNullOrBlank() && error == null) {
                     Text(
                         text = noLogAvailable,
                         style = typography().xs,
                         color = colorPalette().textSecondary,
                     )
-                } else {
+                } else if (!text.isNullOrBlank()) {
                     Text(
                         text = text,
                         style = typography().xxs,

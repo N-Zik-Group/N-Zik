@@ -1,6 +1,7 @@
 package app.n_zik.android.components.dialog.logs
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -21,6 +22,21 @@ class ReadLogContentTest {
 
     private fun File.debugLog(text: String) = File(this, "N-Zik_log.txt").writeText(text)
     private fun File.crashLog(text: String) = File(this, "N-Zik_crash_log.txt").writeText(text)
+
+    @Test
+    fun `opening the default export after a crash export selects the debug log`() {
+        try {
+            CopyLogsDialog.showDialogFor(1)
+            assertEquals(1, CopyLogsDialog.selectedOption)
+            CopyLogsDialog.hideDialog()
+
+            CopyLogsDialog.showDialog()
+            assertTrue(CopyLogsDialog.isActive)
+            assertEquals(0, CopyLogsDialog.selectedOption)
+        } finally {
+            CopyLogsDialog.hideDialog()
+        }
+    }
 
     @Test
     fun `option 0 returns the debug log verbatim`(@TempDir dir: File) {
@@ -47,6 +63,16 @@ class ReadLogContentTest {
             "=== DEBUG LOG ===\ndebug line\n\n=== CRASH LOG ===\ncrash line",
             readLogContent(dir, 2)
         )
+    }
+
+    @Test
+    fun `combined export skips empty sections and returns null without log entries`(@TempDir dir: File) {
+        dir.debugLog("  \n")
+        dir.crashLog("")
+        assertNull(readLogContent(dir, 2))
+
+        dir.crashLog("crash line")
+        assertEquals("=== CRASH LOG ===\ncrash line", readLogContent(dir, 2))
     }
 
     @Test
@@ -99,6 +125,20 @@ class ReadLogContentTest {
         // "both" (2) and any unknown option fall back to the combined name
         assertEquals("N-Zik_logs.txt", logExportFileName(2))
         assertEquals("N-Zik_logs.txt", logExportFileName(7))
+    }
+
+    @Test
+    fun `the export request retains the chosen profile and option across later selections`(@TempDir dir: File) = runTest {
+        val original = dir.resolve("original").apply { mkdir() }
+        original.debugLog("original debug")
+        original.crashLog("original crash")
+        val other = dir.resolve("other").apply { mkdir() }
+        other.crashLog("other crash")
+
+        val pending = LogExportRequest("original", "generation", 1)
+        assertEquals("other crash", LogExportRequest("other", "other-generation", 1).readFrom(dir::resolve))
+        assertEquals("original crash", pending.readFrom(dir::resolve))
+        assertEquals("N-Zik_crash_log.txt", logExportFileName(pending.option))
     }
 
     @Test
