@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">V současné době máte %1$s stahování a cache v úložišti systému.</string>
     <string name="backup_export_database_failed">Export databáze selhal</string>
     <string name="backup_import_failed">Import se nezdařil</string>
+    <string name="backup_restore_credentials">Přihlášení k účtu</string>
+    <string name="backup_restore_glass_settings">Nastavení skla</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Seznam profilů a fotky</string>
+    <string name="backup_restore_themes">Motivy</string>
+    <string name="backup_restore_invalid_part">Nelze číst %1$s. Vyberte platný záložní soubor a zkuste to znovu.</string>
+    <string name="backup_restore_write_failure">Obnovení %1$sse nezdařilo. Zkontrolujte dostupné úložiště a zkuste to znovu.</string>
+    <string name="backup_restore_partial_failure">Obnovení %1$snelze dokončit. Již obnoveno: %2$s. Zopakujte zbývající části po kontrole dostupného úložiště.</string>
     <string name="export_no_songs">Žádné skladby nebyly exportovány</string>
     <string name="export_cached_songs_generic_error">Export selhal</string>
     <string name="export_selection_lost">Export byl zrušen, protože výběr nemohl být obnoven. Vyberte položky znovu a zkuste to znovu.</string>
