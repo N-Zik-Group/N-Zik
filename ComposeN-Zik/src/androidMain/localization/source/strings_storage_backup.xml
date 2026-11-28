@@ -73,6 +73,8 @@
     <string name="storage_breakdown_info_title">About storage</string>
     <string name="storage_breakdown_nzik_total">Total N-Zik</string>
     <string name="storage_breakdown_subtitle">Storage breakdown</string>
+    <string name="storage_breakdown_inspect_category">Inspect storage category</string>
+    <string name="storage_breakdown_stop_inspection">Stop inspecting storage category</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Cached images</string>
     <string name="storage_breakdown_streamed_audio">Streamed audio</string>

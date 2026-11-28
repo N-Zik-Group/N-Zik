@@ -974,13 +974,15 @@ internal fun DataStorageCleanup(
         }
     }
 
+    val canChooseCleanup = !planning && !cleanupInProgress.value && incompleteCleanupResult.value == null
     OtherSettingsEntry(
         title = stringResource(R.string.storage_cleanup_picker_title),
         text = stringResource(R.string.storage_cleanup_picker_description),
         icon = R.drawable.trash,
         modifier = Modifier.testTag("data.storage.cleanup.all"),
+        isEnabled = canChooseCleanup,
         onClick = {
-            if (!planning && !cleanupInProgress.value && incompleteCleanupResult.value == null) {
+            if (canChooseCleanup) {
                 choices = emptySet()
                 choosing = true
             }

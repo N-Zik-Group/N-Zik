@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -47,10 +53,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
 import app.n_zik.android.utils.color
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassArea
@@ -101,13 +109,34 @@ internal class StorageChartScope(
     private val onBar: (Rect) -> Unit,
     private val onRow: (StorageCategory, Rect) -> Unit,
     private val onMarker: (StorageCategory, Offset) -> Unit,
+    private val toggleInspection: (StorageCategory) -> Unit,
 ) {
-    fun row(category: StorageCategory): Modifier = Modifier
-        .testTag("data.storage.category.${category.name.lowercase()}")
-        .onGloballyPositioned { onRow(category, it.storageChartBounds()) }
-        .semantics(mergeDescendants = true) {
-            if (inspected != null) selected = inspected == category
-        }
+    @Composable
+    fun row(category: StorageCategory): Modifier {
+        val isInspected = inspected == category
+        val inspectLabel = stringResource(
+            if (isInspected) R.string.storage_breakdown_stop_inspection else R.string.storage_breakdown_inspect_category,
+        )
+        return Modifier
+            .testTag("data.storage.category.${category.name.lowercase()}")
+            .onGloballyPositioned { onRow(category, it.storageChartBounds()) }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyUp ||
+                    (event.key != Key.Enter && event.key != Key.DirectionCenter)
+                ) false else {
+                    toggleInspection(category)
+                    true
+                }
+            }
+            .focusable()
+            .semantics(mergeDescendants = true) {
+                selected = isInspected
+                onClick(inspectLabel) {
+                    toggleInspection(category)
+                    true
+                }
+            }
+    }
 
     fun marker(category: StorageCategory): Modifier = Modifier
         .onGloballyPositioned { onMarker(category, it.storageChartBounds().center) }
@@ -245,6 +274,9 @@ internal fun StorageChart(
             onBar = { bar = it },
             onRow = { category, bounds -> rowBounds[category] = bounds },
             onMarker = { category, position -> markers[category] = position },
+            toggleInspection = { category ->
+                inspectedCategory = category.takeUnless { it == inspectedCategory }
+            },
         )
         if (content != null) {
             scope.content()

@@ -16,8 +16,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
@@ -44,6 +48,20 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StorageChartContourTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `storage rows can inspect and clear their category through semantics`() {
+        val snapshot = requireNotNull(partitionStorage(100L, 0L, mapOf(StorageCategory.IMAGES to 100L)))
+        compose.setContent {
+            val appearance = Appearance(
+                DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik),
+                CircleShape, CircleShape, CircleShape,
+            )
+            CompositionLocalProvider(LocalAppearance provides appearance) { StorageChart(snapshot) }
+        }
+        val row = compose.onNodeWithTag("data.storage.category.images")
+        row.performSemanticsAction(SemanticsActions.OnClick).assertIsSelected()
+        row.performSemanticsAction(SemanticsActions.OnClick).assertIsNotSelected()
+    }
 
     @Test fun `storage chart draws exactly one rim when contour is enabled`() {
         val mode = mutableStateOf(GlassAreaMode.Disabled)
