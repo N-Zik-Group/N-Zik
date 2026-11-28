@@ -11,8 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -85,7 +84,7 @@ class MiniPlayerQueueInteractionTest {
     private var fullPlayerOpenCount = 0
     private val player = mockk<Player>(relaxed = true)
     private val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-    private val body = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+    private val body = hasTestTag("mini.player.body")
 
     @Before fun setUp() {
         val context: Context = ApplicationProvider.getApplicationContext()

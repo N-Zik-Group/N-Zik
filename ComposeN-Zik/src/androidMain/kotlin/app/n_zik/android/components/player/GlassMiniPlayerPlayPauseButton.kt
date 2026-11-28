@@ -2,7 +2,7 @@ package app.n_zik.android.components.player
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,12 +33,12 @@ import app.n_zik.android.components.glass.glassSurfaceDarkness
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.surfaceBackdropColor
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
-import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.components.ui.toolbarInformation
 
 /** Uses a compact glass seat while preserving the native shape and centered content. */
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun GlassMiniPlayerPlayPauseButton(
     onClick: () -> Unit,
     backgroundColor: Color,
@@ -47,26 +47,27 @@ fun GlassMiniPlayerPlayPauseButton(
     backdrop: Backdrop? = defaultMiniPlayerControlBackdrop(settings),
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val fold = LocalCompactMiniPlayerProgress.current
-    val dockPresentation = LocalCompactMiniPlayerProgressProvider.current != null
     // Compose clickable retains the 48dp minimum touch target around this visual control.
     val glass = settings.usesGlassMaterial(GlassArea.MiniPlayer)
-    val controlSize = miniPlayerControlSize(fold, dockPresentation, glass)
     val shape = uiRoundnessShape()
     val modifier = Modifier.semantics { this.contentDescription = contentDescription }
     val interactionSource = remember { MutableInteractionSource() }
+    val hold = toolbarInformation(contentDescription)
     if (glass) {
         val controlSettings = settings.forArea(GlassArea.MiniPlayer)
         val film = glassFilmColor(controlSettings, backgroundColor, menu = false)
         val foregroundSurface = effectiveSurfaceColor(surfaceBackdropColor(), film)
         LiquidButton(
             onClick = onClick,
+            onLongClick = hold,
+            onLongClickLabel = contentDescription,
             backdrop = backdrop,
-            modifier = modifier.playerControlPressMotion(interactionSource).size(controlSize),
+            retainGesture = !LocalMiniPlayerActionRowScrollable.current,
+            modifier = modifier.playerControlPressMotion(interactionSource).size(MiniPlayerControlSize),
             interactionSource = interactionSource,
             settings = controlSettings,
             filmColor = backgroundColor,
-            contentHeight = controlSize,
+            contentHeight = MiniPlayerControlSize,
             contentPadding = 0.dp,
             shape = shape,
             backdropScale = 1f,
@@ -78,9 +79,9 @@ fun GlassMiniPlayerPlayPauseButton(
     } else {
         Box(
             modifier.playerControlPressMotion(interactionSource).clip(shape)
-                .clickable(interactionSource = interactionSource, indication = LocalIndication.current,
-                    role = Role.Button, onClick = onClick)
-                .background(backgroundColor).glassAreaContour(settings, GlassArea.MiniPlayer, shape).size(controlSize),
+                .combinedClickable(interactionSource = interactionSource, indication = LocalIndication.current,
+                    role = Role.Button, onClick = onClick, onLongClick = hold, onLongClickLabel = contentDescription)
+                .background(backgroundColor).glassAreaContour(settings, GlassArea.MiniPlayer, shape).size(MiniPlayerControlSize),
             content = content,
         )
     }

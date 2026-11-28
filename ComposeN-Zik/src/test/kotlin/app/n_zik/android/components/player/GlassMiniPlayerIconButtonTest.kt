@@ -42,7 +42,6 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 
@@ -101,7 +100,7 @@ class GlassMiniPlayerIconButtonTest {
         compose.setContent {
             CompositionLocalProvider(
                 LocalAppearance provides appearance,
-                LocalCompactMiniPlayerProgress provides presentation.value.first,
+                LocalCompactMiniPlayerProgress provides if (presentation.value.second) 0f else presentation.value.first,
                 LocalCompactMiniPlayerProgressProvider provides
                     if (presentation.value.second) ({ presentation.value.first }) else null,
             ) {
@@ -128,8 +127,7 @@ class GlassMiniPlayerIconButtonTest {
         cases.forEachIndexed { index, (config, state) ->
             compose.runOnIdle { settings = config; presentation.value = state; buffering = index % 2 == 0 }
             val button = compose.onNodeWithContentDescription("Play or pause")
-            val size = if (config.usesGlassMaterial(GlassArea.MiniPlayer)) 36.dp
-                else miniPlayerControlSize(state.first, state.second)
+            val size = 36.dp
             button.assertWidthIsEqualTo(size).assertHeightIsEqualTo(size)
                 .performTouchInput { click() }
             val content = compose.onNodeWithTag(

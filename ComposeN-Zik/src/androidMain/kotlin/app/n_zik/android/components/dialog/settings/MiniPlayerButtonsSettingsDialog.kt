@@ -19,7 +19,7 @@ import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.ui.screens.player.defaultMiniPlayerButtonOrder
-import app.n_zik.android.ui.screens.player.parseMiniPlayerOrder
+import app.n_zik.android.ui.screens.player.readMiniPlayerButtonConfiguration
 import app.n_zik.android.utils.miniPlayerButtonOrderKey
 import app.n_zik.android.utils.showMiniPlayerPlayPauseKey
 import app.n_zik.android.utils.showMiniPlayerSkipBackKey
@@ -95,12 +95,9 @@ object MiniPlayerButtonsSettingsDialog : ContentFramedDialog {
     }
 
     private fun loadPrefs(prefs: SharedPreferences): Pair<MutableList<String>, MutableList<Boolean>> {
-        val orderSerialized = prefs.getString(miniPlayerButtonOrderKey, "") ?: ""
-        val order = parseMiniPlayerOrder(orderSerialized).toMutableList()
-        val toggles = order.map { id ->
-            val def = buildButtonDefs()[id]
-            if (def != null) prefs.getBoolean(def.preferenceKey, def.defaultValue) else false
-        }.toMutableList()
+        val configuration = readMiniPlayerButtonConfiguration(prefs.all)
+        val order = configuration.order.toMutableList()
+        val toggles = order.map { it in configuration.visibleIds }.toMutableList()
         return order to toggles
     }
 

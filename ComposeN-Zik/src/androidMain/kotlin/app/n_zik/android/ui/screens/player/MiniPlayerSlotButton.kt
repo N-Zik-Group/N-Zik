@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -141,22 +143,22 @@ internal fun MiniPlayerSlotButton(
             )
         }
         MiniPlayerButton.Shuffle -> {
+            val enabled = !listenTogetherGuestLock && skipAvailability.shuffle
             GlassMiniPlayerIconButton(
                 contentDescription = stringResource(button.labelRes),
                 preserveNativeGeometry = true,
                 // Issue #866 (gh-866): app-wide shuffle confirmation flash (shuffle_ok ~1 s).
                 icon = shuffleButtonIcon(),
                 color = controlsColorText,
-                enabled = !listenTogetherGuestLock,
+                enabled = enabled,
                 onClick = {
-                    if (!listenTogetherGuestLock) {
-                        player.shuffleQueue()
+                    if (enabled && player.shuffleQueue()) {
                         binder?.triggerShuffleOkFlash()
                         if (effectRotationEnabled) onRotatedChange(!isRotated)
                     }
                 },
                 rotationAngle = rotationAngle,
-                alpha = guestLockAlpha
+                alpha = guestLockedAlpha(!enabled)
             )
         }
         MiniPlayerButton.SmartShuffle -> {
@@ -324,8 +326,6 @@ internal fun MiniPlayerSlotButton(
 
             val isExternal = (activeDevice != null && activeDevice?.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && activeDevice?.type != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) || activeDevice?.isCar == true
 
-            val iconVal = activeDevice?.icon ?: R.drawable.devices
-
             val isAudioOutputEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             val finalColor = if (!isAudioOutputEnabled) {
                 controlsColorText.copy(alpha = 0.3f)
@@ -335,26 +335,18 @@ internal fun MiniPlayerSlotButton(
                 controlsColorText
             }
 
-            val finalIcon = if (isExternal) iconVal else R.drawable.devices
-            if (finalIcon is ImageVector) {
-                GlassMiniPlayerIconButton(
-                    icon = finalIcon,
-                    color = finalColor,
-                    contentDescription = stringResource(button.labelRes),
-                    enabled = true,
-                    onClick = onAudioOutputClick,
-                    rotationAngle = rotationAngle,
-                )
-            } else {
-                GlassMiniPlayerIconButton(
-                    icon = finalIcon as Int,
-                    color = finalColor,
-                    contentDescription = stringResource(button.labelRes),
-                    enabled = true,
-                    onClick = onAudioOutputClick,
-                    rotationAngle = rotationAngle,
-                )
+            val outputIcon = when (val icon = activeDevice?.icon.takeIf { isExternal }) {
+                is ImageVector -> rememberVectorPainter(icon)
+                is Int -> painterResource(icon)
+                else -> painterResource(R.drawable.devices)
             }
+            GlassMiniPlayerIconButton(
+                icon = outputIcon,
+                color = finalColor,
+                contentDescription = stringResource(button.labelRes),
+                onClick = onAudioOutputClick,
+                rotationAngle = rotationAngle,
+            )
         }
         MiniPlayerButton.SleepTimer -> {
             GlassMiniPlayerIconButton(

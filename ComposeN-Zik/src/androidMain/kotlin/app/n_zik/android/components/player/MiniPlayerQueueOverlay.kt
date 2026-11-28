@@ -194,7 +194,7 @@ fun MiniPlayerQueueOverlay(
                         },
                         onDismiss = dismissQueue,
                         onDiscoverClick = {
-                            binder?.service?.nzikRadio?.toggleDiscover()
+                            binder?.service?.toggleDiscover()
                         },
                         onDestinationOpened = dismissQueue,
                     )

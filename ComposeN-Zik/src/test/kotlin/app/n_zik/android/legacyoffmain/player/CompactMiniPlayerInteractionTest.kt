@@ -19,9 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -115,7 +113,7 @@ class CompactMiniPlayerInteractionTest {
     private var generation by mutableIntStateOf(0)
     private var queueOpens = 0
     private var playerOpens = 0
-    private val body = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+    private val body = hasTestTag("mini.player.body")
 
     @Before fun setUp() {
         context = ApplicationProvider.getApplicationContext()
@@ -133,6 +131,8 @@ class CompactMiniPlayerInteractionTest {
         Dependencies.init(application)
         val songs = mockk<SongTable>()
         every { songs.likeState(any()) } returns flowOf(null)
+        every { songs.findByIds(any()) } returns flowOf(emptyList())
+        every { songs.findArtistCredits(any()) } returns flowOf(emptyList())
         mockkObject(Database)
         every { Database.songTable } returns songs
         every { binder.player } returns player
@@ -143,6 +143,7 @@ class CompactMiniPlayerInteractionTest {
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Compact title").setArtist("Compact artist").build())
             .build()
         every { player.duration } returns 120_000L
+        every { player.mediaItemCount } returns 2
         every { player.playbackState } returns Player.STATE_READY
         every { player.playWhenReady } returns false
     }

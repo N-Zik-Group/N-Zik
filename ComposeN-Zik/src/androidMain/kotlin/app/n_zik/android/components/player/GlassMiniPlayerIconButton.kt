@@ -1,13 +1,15 @@
 package app.n_zik.android.components.player
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,8 +17,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -42,9 +45,9 @@ import app.n_zik.android.components.glass.glassSurfaceDarkness
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.surfaceBackdropColor
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
-import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
+import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.components.ui.nativeControlIndication
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.ui.InlineCircularLoader
@@ -78,10 +81,10 @@ fun GlassMiniPlayerIconButton(
         if (loading) {
             InlineCircularLoader(Modifier.size(it), color = color)
         } else {
-            Image(
+            ToolbarGlyph(
                 painter = painterResource(icon),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(glyphColor),
+                tint = glyphColor,
                 modifier = Modifier.size(it).testTag("mini.player.glyph"),
             )
         }
@@ -103,16 +106,34 @@ fun GlassMiniPlayerIconButton(
     onLongClick: (() -> Unit)? = null,
     // Glass seats stay uniform; this option preserves the native glyph size.
     preserveNativeGeometry: Boolean = false,
+) = GlassMiniPlayerIconButton(
+    rememberVectorPainter(icon), color, onClick, contentDescription, enabled,
+    rotationAngle, alpha, settings, backdrop, onLongClick, preserveNativeGeometry,
+)
+
+@Composable
+internal fun GlassMiniPlayerIconButton(
+    icon: Painter,
+    color: Color,
+    onClick: () -> Unit,
+    contentDescription: String,
+    enabled: Boolean = true,
+    rotationAngle: Float = 0f,
+    alpha: Float = 1f,
+    settings: GlassSettings = rememberGlassSettings(),
+    backdrop: Backdrop? = defaultMiniPlayerControlBackdrop(settings),
+    onLongClick: (() -> Unit)? = null,
+    preserveNativeGeometry: Boolean = false,
 ) {
     val glyphColor = miniPlayerGlyphColor(settings, color, enabled)
     MiniPlayerIconSurface(
         enabled, rotationAngle, alpha, contentDescription, onClick, onLongClick, settings, backdrop, preserveNativeGeometry,
         nativePressMotion = false,
     ) {
-        Image(
-            imageVector = icon,
+        ToolbarGlyph(
+            painter = icon,
             contentDescription = null,
-            colorFilter = ColorFilter.tint(glyphColor),
+            tint = glyphColor,
             modifier = Modifier.size(it).testTag("mini.player.glyph"),
         )
     }
@@ -134,14 +155,13 @@ private fun MiniPlayerIconSurface(
     selected: Boolean? = null,
     icon: @Composable (androidx.compose.ui.unit.Dp) -> Unit,
 ) {
-    val fold = LocalCompactMiniPlayerProgress.current
-    val dockPresentation = LocalCompactMiniPlayerProgressProvider.current != null
     val material = settings.usesGlassMaterial(GlassArea.MiniPlayer)
-    val geometry = miniPlayerIconGeometry(fold, dockPresentation, material)
     val shape = uiRoundnessShape()
     val interactionSource = remember { MutableInteractionSource() }
-    MiniPlayerActionCanvas(geometry, Modifier.rotate(rotationAngle)) { canvas ->
-        val modifier = canvas.alpha(alpha).menuToggleSemantics(selected).semantics {
+    val hold = onLongClick ?: toolbarInformation(description)
+    val animatedAlpha by animateFloatAsState(alpha, tween(150), label = "Mini-player action alpha")
+    MiniPlayerActionCanvas(Modifier.rotate(rotationAngle)) { canvas ->
+        val modifier = canvas.alpha(animatedAlpha).menuToggleSemantics(selected).semantics {
             contentDescription = description
             if (!enabled) disabled()
         }
@@ -150,12 +170,13 @@ private fun MiniPlayerIconSurface(
                 .glassAreaContour(settings, GlassArea.MiniPlayer, shape).clip(shape)
                 .combinedClickable(interactionSource = interactionSource,
                     indication = glassGlobalIndication(nativeControlIndication()),
-                    enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick),
+                    enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = hold, onLongClickLabel = description),
                 contentAlignment = Alignment.Center) { icon(24.dp) }
         } else {
             LiquidButton(
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onLongClick = hold,
+                onLongClickLabel = description,
                 backdrop = backdrop,
                 modifier = modifier.playerControlPressMotion(interactionSource, enabled && nativePressMotion),
                 interactionSource = interactionSource,
@@ -163,7 +184,8 @@ private fun MiniPlayerIconSurface(
                 filmColor = surfaceColor(colorPalette().background2),
                 isInteractive = enabled,
                 enabled = enabled,
-                contentHeight = geometry.canvas,
+                retainGesture = !LocalMiniPlayerActionRowScrollable.current,
+                contentHeight = MiniPlayerControlSize,
                 contentPadding = 0.dp,
                 shape = shape,
                 backdropScale = 1f,

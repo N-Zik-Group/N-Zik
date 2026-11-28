@@ -53,7 +53,7 @@ import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.glassMiniPlayerBackground
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.player.miniPlayerButtonSpacing
+import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
 import app.n_zik.android.components.player.GlassMiniPlayerIconButton
 import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.components.player.monochromeControlsColor
@@ -152,9 +152,8 @@ internal fun GlassMiniPlayerPreview(
                         BasicText(title, style = typography().xxs.semiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(artist, style = typography().xxs.semiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    val buttonSpacing = miniPlayerButtonSpacing(settings.usesGlassMaterial(GlassArea.MiniPlayer))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(MiniPlayerRestingButtonSpacing),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         buttons.forEach { button ->

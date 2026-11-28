@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player
 
+import androidx.compose.ui.platform.testTag
+
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.player.rememberMiniPlayerProgress
 
@@ -20,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.components.ui.screens.player.isQueuePodcast
+import app.n_zik.android.components.ui.ToolbarGlyph
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -70,6 +73,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,7 +89,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.n_zik.android.utils.rememberPreference
@@ -146,10 +149,6 @@ import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.miniPlayerTypeKey
-import app.n_zik.android.utils.miniPlayerSlot1Key
-import app.n_zik.android.utils.miniPlayerSlot2Key
-import app.n_zik.android.utils.miniPlayerSlot3Key
-import app.n_zik.android.utils.miniPlayerSlot4Key
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shouldBePlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -163,7 +162,7 @@ import androidx.compose.runtime.LaunchedEffect
 import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.components.player.MiniPlayerSwipeAction
 import app.n_zik.android.components.ExplicitBadge
-import app.n_zik.android.components.player.miniPlayerButtonSpacing
+import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
 import app.n_zik.android.components.player.miniPlayerPlayPauseGlyphColor
 import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.components.player.playButtonNativeColor
@@ -281,12 +280,6 @@ fun MiniPlayer(
         miniPlayerTypeKey,
         MiniPlayerType.Essential
     )
-
-    // Migration: read old pref, write new slots if slots are empty
-    val slot1Key = rememberPreference(miniPlayerSlot1Key, "")
-    val slot2Key = rememberPreference(miniPlayerSlot2Key, "")
-    val slot3Key = rememberPreference(miniPlayerSlot3Key, "")
-    val slot4Key = rememberPreference(miniPlayerSlot4Key, "")
 
     // Folding changes presentation only; every configured action keeps its node and handler.
     val buttons = rememberMiniPlayerButtons()
@@ -471,8 +464,8 @@ fun MiniPlayer(
         }
     }
     val bodySpacing = remember(foldProgress) { miniFoldSpacing(12.dp, foldProgress) }
-    val controlsSpacing = remember(useGlass, foldProgress) {
-        miniFoldSpacing(miniPlayerButtonSpacing(useGlass), foldProgress)
+    val controlsSpacing = remember(foldProgress) {
+        miniFoldSpacing(MiniPlayerRestingButtonSpacing, foldProgress)
     }
     val bodyPadding = remember(dockPresentation, foldProgress) {
         if (!dockPresentation) PaddingValues(0.dp) else miniFoldPadding { PaddingValues(horizontal = 10.dp * foldProgress()) }
@@ -583,6 +576,7 @@ fun MiniPlayer(
                 )
                 .fillMaxWidth()
                 .onSizeChanged { measuredWidth = it.width }
+                .testTag("mini.player.body")
         ) {
             Box(Modifier.matchParentSize()
                 .clip(shape)
@@ -710,13 +704,12 @@ fun MiniPlayer(
                 modifier = Modifier.miniFoldSize(width = { 2.dp * (1f - foldProgress()) })
             )
 
-            Row(
+            MiniPlayerActionRow(
                 horizontalArrangement = controlsSpacing,
-                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .miniFoldSize(height = contentHeight)
             ) {
-                activeButtons.forEach { button ->
+                for (button in activeButtons) key(button) {
                     if (button == MiniPlayerButton.PlayPause) {
                         GlassMiniPlayerPlayPauseButton(
                             onClick = {
@@ -748,10 +741,10 @@ fun MiniPlayer(
                                     trackStroke = Stroke(width = with(LocalDensity.current) { 2.dp.toPx() })
                                 )
                             } else {
-                                Image(
+                                ToolbarGlyph(
                                     painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
                                     contentDescription = null,
-                                    colorFilter = ColorFilter.tint(miniPlayerPlayPauseGlyphColor(glass, controlsColorTextState.value)),
+                                    tint = miniPlayerPlayPauseGlyphColor(glass, controlsColorTextState.value),
                                     modifier = Modifier
                                         .rotate(rotationAngle)
                                         .align(Alignment.Center)
@@ -826,7 +819,7 @@ fun MiniPlayer(
     }
 }
 
-private fun miniFoldSpacing(resting: Dp, progress: () -> Float): Arrangement.Horizontal =
+internal fun miniFoldSpacing(resting: Dp, progress: () -> Float): Arrangement.Horizontal =
     object : Arrangement.Horizontal {
         override val spacing: Dp get() = resting * (1f - progress())
 
