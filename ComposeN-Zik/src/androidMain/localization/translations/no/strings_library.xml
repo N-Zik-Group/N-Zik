@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Velg et oversettelsesspråk</string>
     <!-- Album -->
     <string name="album_action_bookmark">Bokmerke album</string>
     <string name="album_action_open">Gå til album</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Koble fra Youtube bibliotek</string>
     <string name="playlist_bookmark_unsupported_message">Kan ikke bokmerke Likte Sanger eller Episoder Spilleliste</string>
     <string name="playlist_create_dialog_title">Lag ny spilleliste</string>
+    <string name="playlist_saved_locally_publication_pending">Spilleliste lagret lokalt. YouTube-publisering kunne ikke bli bekreftet.</string>
     <string name="playlist_delete_all_confirmation_count_format">Are you sure you want to delete ALL %d playlists?</string>
     <string name="playlist_delete_confirmation">Ønsker du virkelig å slette denne spillelisten?</string>
     <string name="playlist_delete_dialog_title">Slett spilleliste</string>
     <string name="playlist_deletion_failed">Kunne ikke slette spillelisten fra denne enheten.</string>
+    <string name="playlist_add_source_incomplete">Bare tilgjengelige spor til nå kan legges til.</string>
     <string name="playlist_deletion_partial">Noen spillelister ble slettet fra denne enheten.</string>
     <string name="playlist_deletion_local_success">Slettet fra denne enheten.</string>
     <string name="playlist_deletion_remote_success">Slettet fra YouTube Musikk.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Spilleliste høyre-sveip</string>
     <string name="playlist_selection_action_deselect">Velg bort</string>
     <string name="playlist_shuffle_positions_confirmation">Vil du virkelig legge til sanger i denne spillelisten?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Minst to sanger trengs for å stokke posisjoner.</string>
     <string name="playlist_contains_song">Allerede i denne spillelisten</string>
     <string name="playlist_song_already_present">Sangen er tilgjengelig i en av spillelistene</string>
     <string name="playlist_top">Topp spilleliste</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Snakk nå</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Ønsker du virkelig å slette denne sangen? Det vil bli slettet fra databasen.\nDenne handlingen er irreversibel.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Slett “%1$s” fra biblioteket og fjern dens lydfil fra denne enheten? Denne handlingen er irreversibel.</string>
     <string name="song_delete_dialog_title">Slett sanger</string>
     <string name="song_metadata_update_action_open">Åpne oppdaterings-dialog</string>
     <string name="song_metadata_updated_count">Oppdaterte %1$d sanger</string>
