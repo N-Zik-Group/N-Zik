@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">No se puede realizar esta acción cuando todas las canciones tienen un no me gusta o no tienen coincidencia</string>
     <string name="playlist_error_action_on_disliked_song">No se puede realizar esta acción con las canciones con un no me gusta</string>
     <string name="playlist_import_default_name">Lista de reproducción importada</string>
+    <string name="playlist_import_youtube_incomplete">YouTube no devolvió la lista de reproducción completa. Inténtalo de nuevo.</string>
     <string name="playlist_import_failed">Error al importar la lista de reproducción local</string>
     <string name="playlist_import_format_riplay_csv">CSV RiPlay</string>
     <string name="playlist_import_unsupported_format">Formato no soportado</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">¿Eliminar las canciones seleccionadas de esta lista?</string>
     <string name="playlist_remove_songs_confirmation">¿Eliminar la selección de la lista? Pistas seleccionadas: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Algunas pistas no se pudieron eliminar. Vuelva a intentar eliminar.</string>
     <string name="playlist_rename_dialog_title">Renombrar lista de reproducción</string>
     <string name="playlist_reorder_ascending_sort_required_message">Solo es posible reordenar en orden ascendente</string>
     <string name="playlist_reorder_lock_toggle_label">Bloquear/desbloquear reordenar canciones</string>
