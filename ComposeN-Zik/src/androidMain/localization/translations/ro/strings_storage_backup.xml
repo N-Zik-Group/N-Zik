@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Exportul a eșuat</string>
     <string name="backup_startup_preparing_library">Pregătește-ți biblioteca…</string>
     <string name="backup_startup_recovery_failed">Nu s-a putut finaliza restaurarea bibliotecii tale.</string>
-    <string name="storage_breakdown_themes">Teme</string>
-    <string name="storage_info_themes">Înregistrări cu tema salvate și partajate Stocuri Teme, previzualizări și ciorne.</string>
     <string name="storage_breakdown_lyrics">Versuri</string>
     <string name="storage_info_lyrics">Text octeți de versuri descărcate și stocate în baza de date a profilului.</string>
     <string name="storage_cleanup_clear_theme_cache">Goliţi memoria cache a magazinului de teme</string>

@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Exporten misslyckades</string>
     <string name="backup_startup_preparing_library">Förbereder ditt bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunde inte slutföra återställningen av ditt bibliotek.</string>
-    <string name="storage_breakdown_themes">Teman</string>
-    <string name="storage_info_themes">Sparade tema poster och delade Tema Store tillgångar, förhandsvisningar och utkast.</string>
     <string name="storage_breakdown_lyrics">Låttext</string>
     <string name="storage_info_lyrics">Textbyte för hämtade och anpassade låttexter lagrade i profildatabasen.</string>
     <string name="storage_cleanup_clear_theme_cache">Rensa temacache</string>

@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Експорт не вдався</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Не вдалося завершити відновлення бібліотеки.</string>
-    <string name="storage_breakdown_themes">Теми оформлення</string>
-    <string name="storage_info_themes">Збережені записи тем та загальні зміни магазину тем, превью та чернетки.</string>
     <string name="storage_breakdown_lyrics">Тексти пісень</string>
     <string name="storage_info_lyrics">Текстові байти завантажених та користувацьких текстів, що зберігаються в базі даних профілю.</string>
     <string name="storage_cleanup_clear_theme_cache">Очищення кешу тем</string>

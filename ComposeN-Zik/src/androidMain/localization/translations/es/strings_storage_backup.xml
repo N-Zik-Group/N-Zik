@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Exportación fallida</string>
     <string name="backup_startup_preparing_library">Preparando tu biblioteca…</string>
     <string name="backup_startup_recovery_failed">No se pudo terminar de restaurar tu biblioteca.</string>
-    <string name="storage_breakdown_themes">Temas</string>
-    <string name="storage_info_themes">Registros de temas guardados y activos de la tienda de temas, previsualizaciones y borradores.</string>
     <string name="storage_breakdown_lyrics">Letras</string>
     <string name="storage_info_lyrics">bytes de texto de las letras descargadas y personalizadas almacenadas dentro de la base de datos del perfil.</string>
     <string name="storage_cleanup_clear_theme_cache">Limpiar caché de tienda de temas</string>

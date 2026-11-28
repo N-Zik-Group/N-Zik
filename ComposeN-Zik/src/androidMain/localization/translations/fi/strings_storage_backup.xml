@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Vienti epäonnistui</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Kirjaston palauttaminen ei onnistunut.</string>
-    <string name="storage_breakdown_themes">Teemat</string>
-    <string name="storage_info_themes">Tallennetut teematietueet ja jaetut teemakaupan resurssit, esikatselut ja luonnokset.</string>
     <string name="storage_breakdown_lyrics">Sanoitukset</string>
     <string name="storage_info_lyrics">Teksti tavuja ladatuista ja mukautetuista sanoituksista tallennettu profiilitietokantaan.</string>
     <string name="storage_cleanup_clear_theme_cache">Tyhjennä teemakaupan välimuisti</string>

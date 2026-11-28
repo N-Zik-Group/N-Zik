@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Η εξαγωγή απέτυχε</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Αδυναμία ολοκλήρωσης της επαναφοράς της βιβλιοθήκης σας.</string>
-    <string name="storage_breakdown_themes">Θέματα</string>
-    <string name="storage_info_themes">Αποθηκευμένες εγγραφές θεμάτων και κοινόχρηστα στοιχεία του καταστήματος θέματος, προεπισκοπήσεις και σχέδια.</string>
     <string name="storage_breakdown_lyrics">Στίχοι</string>
     <string name="storage_info_lyrics">Κείμενο byte των κατεβασμένων και προσαρμοσμένων στίχων αποθηκεύονται μέσα στη βάση δεδομένων προφίλ.</string>
     <string name="storage_cleanup_clear_theme_cache">Εκκαθάριση cache καταστήματος θέματος</string>

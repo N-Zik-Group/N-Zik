@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Dışa aktarma başarısız</string>
     <string name="backup_startup_preparing_library">Kütüphaneniz hazırlanıyor…</string>
     <string name="backup_startup_recovery_failed">Kütüphanenizin geri yüklenmesi tamamlanamadı.</string>
-    <string name="storage_breakdown_themes">Temalar</string>
-    <string name="storage_info_themes">Kaydedilmiş tema kayıtları ve paylaşılan Tema Mağazası öğeleri, önizlemeler ve taslaklar.</string>
     <string name="storage_breakdown_lyrics">Şarkı sözleri</string>
     <string name="storage_info_lyrics">Profil veritabanında depolanan, indirilmiş ve kullanıcı tarafından eklenmiş şarkı sözlerinin metin baytları.</string>
     <string name="storage_cleanup_clear_theme_cache">Tema Mağazası önbelleğini temizle</string>

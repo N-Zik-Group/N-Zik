@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">エクスポートに失敗しました</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">ライブラリの復元を完了できませんでした。</string>
-    <string name="storage_breakdown_themes">テーマ</string>
-    <string name="storage_info_themes">テーマレコードと共有テーマストアのアセット、プレビューとドラフトを保存しました。</string>
     <string name="storage_breakdown_lyrics">歌詞</string>
     <string name="storage_info_lyrics">ダウンロードしたテキストバイトとプロファイルデータベースに保存されたカスタム歌詞。</string>
     <string name="storage_cleanup_clear_theme_cache">テーマストアのキャッシュをクリア</string>

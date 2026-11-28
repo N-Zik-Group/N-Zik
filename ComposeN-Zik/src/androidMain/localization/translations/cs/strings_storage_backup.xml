@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Export selhal</string>
     <string name="backup_startup_preparing_library">Příprava tvé knihovny…</string>
     <string name="backup_startup_recovery_failed">Nepodařilo se dokončit obnovení vaší knihovny.</string>
-    <string name="storage_breakdown_themes">Motivy</string>
-    <string name="storage_info_themes">Uložené záznamy motivů a sdílené položky v obchodě, náhledy a koncepty.</string>
     <string name="storage_breakdown_lyrics">Texty</string>
     <string name="storage_info_lyrics">Text bajtů stažených a vlastních textů uložených v databázi profilu.</string>
     <string name="storage_cleanup_clear_theme_cache">Vymazat mezipaměť obchodu motivů</string>

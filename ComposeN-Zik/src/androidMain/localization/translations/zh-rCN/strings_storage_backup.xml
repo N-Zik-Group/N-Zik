@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">导出失败</string>
     <string name="backup_startup_preparing_library">正在准备您的库…</string>
     <string name="backup_startup_recovery_failed">无法完成还原您的库。</string>
-    <string name="storage_breakdown_themes">主题</string>
-    <string name="storage_info_themes">保存主题记录和共享主题存储资产、预览和草稿。</string>
     <string name="storage_breakdown_lyrics">歌词</string>
     <string name="storage_info_lyrics">存储在个人资料库中的已下载歌词和自定义歌词的字节。</string>
     <string name="storage_cleanup_clear_theme_cache">清除主题存储缓存</string>

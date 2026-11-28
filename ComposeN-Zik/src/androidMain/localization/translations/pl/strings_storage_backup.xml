@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Eksport nieudany</string>
     <string name="backup_startup_preparing_library">Przygotowywanie biblioteki…</string>
     <string name="backup_startup_recovery_failed">Nie można zakończyć przywracania twojej biblioteki.</string>
-    <string name="storage_breakdown_themes">Motywy</string>
-    <string name="storage_info_themes">Zapisano rekordy motywu i współdzielone zasoby sklepu motywu, podglądy i szkicy.</string>
     <string name="storage_breakdown_lyrics">Tekst piosenki</string>
     <string name="storage_info_lyrics">Bajty tekstowe pobranych i niestandardowych tekstów piosenek przechowywanych w bazie danych profilu.</string>
     <string name="storage_cleanup_clear_theme_cache">Wyczyść pamięć podręczną sklepu motywu</string>

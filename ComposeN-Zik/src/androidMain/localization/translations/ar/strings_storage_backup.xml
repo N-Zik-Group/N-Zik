@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">فشل التصدير</string>
     <string name="backup_startup_preparing_library">جارٍ إعداد مكتبتك…</string>
     <string name="backup_startup_recovery_failed">تعذر إنهاء استعادة مكتبتك.</string>
-    <string name="storage_breakdown_themes">السمات</string>
-    <string name="storage_info_themes">حفظ سجلات السمة ومتجر المواضيع المشتركة ، الأصول والمعاينات والمسودات.</string>
     <string name="storage_breakdown_lyrics">كلمات</string>
     <string name="storage_info_lyrics">نص البايت من الكلمات المحملة والمخصصة المخزنة داخل قاعدة بيانات الملف الشخصي.</string>
     <string name="storage_cleanup_clear_theme_cache">مسح ذاكرة التخزين المؤقت لمتجر السمات</string>

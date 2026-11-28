@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Export failed</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Could not finish restoring your library.</string>
-    <string name="storage_breakdown_themes">Themes</string>
-    <string name="storage_info_themes">Saved theme records and shared Theme Store assets, previews and drafts.</string>
     <string name="storage_breakdown_lyrics">Lyrics</string>
     <string name="storage_info_lyrics">Text bytes of downloaded and custom lyrics stored inside the profile database.</string>
     <string name="storage_cleanup_clear_theme_cache">Clear Theme Store cache</string>

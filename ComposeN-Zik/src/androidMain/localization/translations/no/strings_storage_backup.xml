@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Eksportering feilet</string>
     <string name="backup_startup_preparing_library">Forbereder ditt bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunne ikke fullføre gjenopprettingen av biblioteket ditt.</string>
-    <string name="storage_breakdown_themes">Temaer</string>
-    <string name="storage_info_themes">Lagrede temamaterialer og delte tema, forhåndsvisninger og utkast.</string>
     <string name="storage_breakdown_lyrics">Tekster</string>
     <string name="storage_info_lyrics">Tekst byte av nedlastede og egendefinerte tekster lagret i profildatabasen.</string>
     <string name="storage_cleanup_clear_theme_cache">Tøm tema butikk buffer</string>

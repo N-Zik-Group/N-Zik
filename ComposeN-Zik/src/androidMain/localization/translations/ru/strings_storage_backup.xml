@@ -257,8 +257,6 @@
     <string name="export_cached_songs_generic_error">Не удалось экспортировать</string>
     <string name="backup_startup_preparing_library">Подготовка вашей библиотеки…</string>
     <string name="backup_startup_recovery_failed">Не удалось завершить восстановление вашей библиотеки.</string>
-    <string name="storage_breakdown_themes">Темы</string>
-    <string name="storage_info_themes">Сохраненные записи темы и общие ресурсы хранилища темы, превью и черновики.</string>
     <string name="storage_breakdown_lyrics">Тексты песен</string>
     <string name="storage_info_lyrics">Текстовые байты загруженных и пользовательских текстов песен внутри базы данных профиля.</string>
     <string name="storage_cleanup_clear_theme_cache">Очистить кэш хранилища тем</string>
