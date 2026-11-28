@@ -2,6 +2,7 @@ package app.n_zik.android.components.dialog.common
 
 import android.app.Application
 import android.net.Uri
+import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
@@ -193,11 +195,18 @@ class ConfirmationDialogTitleTest {
                 context.getString(R.string.library_cleanup_selected_favorites_confirmation, 1),
             ).assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.common_action_remove)).performClick()
-            composeRule.waitUntil(5_000) { removed.get() != null }
+            val mainLooper = shadowOf(Looper.getMainLooper())
+            composeRule.waitUntil(5_000) {
+                mainLooper.idle()
+                removed.get() != null
+            }
             assertEquals(listOf(first.id), removed.get())
             assertTrue(!completed.get())
             finishWrite.complete(Unit)
-            composeRule.waitUntil(5_000) { completed.get() }
+            composeRule.waitUntil(5_000) {
+                mainLooper.idle()
+                completed.get()
+            }
         } finally {
             finishWrite.complete(Unit)
             unmockkObject(Database, Toaster, ProfileWorkOwner)

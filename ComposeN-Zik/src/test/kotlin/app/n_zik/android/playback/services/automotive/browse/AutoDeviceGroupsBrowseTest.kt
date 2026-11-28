@@ -83,9 +83,9 @@ class AutoDeviceGroupsBrowseTest {
     @Test
     fun `categories respect the same visibility settings and scan eligibility`() = runTest {
         enableOnDevice()
-        every { albumDao.sortInLibrary(AlbumSortBy.Title, SortOrder.Ascending) } returns
+        every { albumDao.sortInLibrary(AlbumSortBy.Title, SortOrder.Ascending, includeDeviceGroups = true) } returns
             flowOf(listOf(Album(id = "remote", title = "Remote", isYoutubeAlbum = false), album))
-        every { artistDao.sortInLibrary(ArtistSortBy.Name, SortOrder.Ascending) } returns
+        every { artistDao.sortInLibrary(ArtistSortBy.Name, SortOrder.Ascending, includeDeviceGroups = true) } returns
             flowOf(listOf(Artist(id = "remote", name = "Remote", isYoutubeArtist = false), artist))
 
         assertEquals(listOf(album), handler.albums(context, database))
@@ -107,10 +107,12 @@ class AutoDeviceGroupsBrowseTest {
         every { albumDao.allBookmarked() } returns flowOf(emptyList())
         every { albumDao.allDisliked() } returns flowOf(emptyList())
         every { albumDao.sortInLibrary(AlbumSortBy.Title, SortOrder.Ascending) } returns flowOf(listOf(album))
+        every { albumDao.sortInLibrary(AlbumSortBy.Title, SortOrder.Ascending, includeDeviceGroups = true) } returns flowOf(listOf(album))
         every { artistDao.allInLibrary() } returns flowOf(listOf(artist))
         every { artistDao.allFollowing() } returns flowOf(emptyList())
         every { artistDao.allDisliked() } returns flowOf(emptyList())
         every { artistDao.sortInLibrary(ArtistSortBy.Name, SortOrder.Ascending) } returns flowOf(listOf(artist))
+        every { artistDao.sortInLibrary(ArtistSortBy.Name, SortOrder.Ascending, includeDeviceGroups = true) } returns flowOf(listOf(artist))
         context.preferences.edit()
             .putString(homeAlbumsOrderKey, """["on_device", "all"]""")
             .putString(homeArtistsOrderKey, """["on_device", "all"]""")
