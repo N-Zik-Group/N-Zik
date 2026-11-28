@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Vyberte jazyk překladu</string>
     <!-- Album -->
     <string name="album_action_bookmark">Záložka album</string>
     <string name="album_action_open">Přejít do alba</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Odpojit od knihovny YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Nelze přidat oblíbené skladby nebo epizody playlistu</string>
     <string name="playlist_create_dialog_title">Vytvořit nový playlist</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist byl uložen lokálně. Publikace YouTube nemohla být potvrzena.</string>
     <string name="playlist_delete_all_confirmation_count_format">Opravdu chcete odstranit VŠECHNY %d seznamů skladeb?</string>
     <string name="playlist_delete_confirmation">Opravdu chcete tento playlist smazat?</string>
     <string name="playlist_delete_dialog_title">Odstranit seznam skladeb</string>
     <string name="playlist_deletion_failed">Nelze odstranit seznam skladeb z tohoto zařízení.</string>
+    <string name="playlist_add_source_incomplete">Lze přidat pouze dosud dostupné skladby.</string>
     <string name="playlist_deletion_partial">Některé seznamy skladeb byly z tohoto zařízení odstraněny.</string>
     <string name="playlist_deletion_local_success">Z tohoto zařízení bylo smazáno.</string>
     <string name="playlist_deletion_remote_success">Odstraněno z YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Playlist přejetím vpravo</string>
     <string name="playlist_selection_action_deselect">Odznačit</string>
     <string name="playlist_shuffle_positions_confirmation">Opravdu chcete přečíslovat pozice v tomto playlistu?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Alespoň dvě skladby jsou potřeba pro zamíchání pozic.</string>
     <string name="playlist_contains_song">Již v tomto seznamu skladeb</string>
     <string name="playlist_song_already_present">Skladba je přítomna v jednom z playlistů</string>
     <string name="playlist_top">Top playlist</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Mluvte nyní</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Opravdu chcete odstranit tuto skladbu? Bude odstraněna z databáze.\nTato akce je nevratná.</string>
+    <string name="song_delete_target_confirmation">„%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Odstranit „%1$s“ z knihovny a odstranit jeho zvukový soubor z tohoto zařízení? Tato akce je nevratná.</string>
     <string name="song_delete_dialog_title">Odstranit skladby</string>
     <string name="song_metadata_update_action_open">Otevřít dialog aktualizace</string>
     <string name="song_metadata_updated_count">Aktualizováno %1$d skladeb</string>
