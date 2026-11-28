@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">当所有歌曲都不喜欢时，无法执行此操作</string>
     <string name="playlist_error_action_on_disliked_song">无法以不喜欢的歌曲执行此操作</string>
     <string name="playlist_import_default_name">已导入播放列表</string>
+    <string name="playlist_import_youtube_incomplete">YouTube没有返回完整的播放列表。再试一次。</string>
     <string name="playlist_import_failed">导入本地播放列表时出错</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">不支持的格式</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">从播放列表中删除选中的歌曲？</string>
     <string name="playlist_remove_songs_confirmation">从播放列表中删除选择吗？选中的曲目： %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">无法删除某些音轨。重试删除。</string>
     <string name="playlist_rename_dialog_title">重命名播放列表</string>
     <string name="playlist_reorder_ascending_sort_required_message">只能按升序重新排序</string>
     <string name="playlist_reorder_lock_toggle_label">锁定/解锁重新排序音乐</string>
