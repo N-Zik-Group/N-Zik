@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Kaydedilen fotoğrafı mevcut yerel profilden silin.</string>
     <string name="profile_photo_set">Ayarla</string>
     <string name="profile_remove_confirmation">Bu profili silmek ister misiniz?</string>
+    <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">Yeniden adlandır</string>
     <string name="profile_restart_required">Bunun için uygulamanın yeniden başlatılması gerekiyor</string>
     <string name="profile_share_downloads">İndirilenleri paylaş</string>
