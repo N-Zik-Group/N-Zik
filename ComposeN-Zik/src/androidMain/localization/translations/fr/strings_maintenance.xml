@@ -320,7 +320,7 @@
     <string name="updates_stable_to_beta_warning_message">Vous passez à une version bêta. Cette version peut contenir des bugs ou être instable. Il est fortement recommandé de sauvegarder vos données avant de continuer ou de signaler tout problème.</string>
     <string name="updates_stable_to_beta_warning_title">Passage à la version bêta</string>
     <string name="updates_starting_status">Démarrage de…</string>
-    <string name="updates_manual_update_install_source_message">Les mises à jour automatiques ne sont pas disponibles sur cette version. Mettez à jour N-Zik via le fournisseur à partir duquel vous l\'avez installé.</string>
+    <string name="updates_manual_update_install_source_message">Les mises à jour automatiques ne sont pas disponibles pour cette version. Mettez à jour N-Zik via le fournisseur auprès duquel vous l\'avez installé.</string>
     <string name="updates_up_to_date">À jour</string>
     <string name="updates_warning_acknowledge">Je comprends</string>
     <string name="updates_check_failed">Impossible de vérifier les mises à jour.</string>
