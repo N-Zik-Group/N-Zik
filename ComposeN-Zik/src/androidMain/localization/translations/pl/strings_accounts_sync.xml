@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Wybierz profil lub powiązane konto dostarcza wyświetlaną nazwę.</string>
     <string name="profile_display_name_source_youtube">Konto YouTube</string>
     <string name="profile_error_dialog_title">Błąd profilu</string>
+    <string name="profile_save_failed">Nie można zapisać nazwy profilu</string>
+    <string name="profile_delete_failed">Nie można usunąć profilu</string>
     <string name="profile_face">Twarz profilu</string>
     <string name="profile_face_description">Nazwa i awatar wyświetlane w aplikacji</string>
     <string name="profile_identity_source_discord">Konto Discorda</string>
