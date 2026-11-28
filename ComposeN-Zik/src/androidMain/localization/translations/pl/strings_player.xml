@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Ustaw próg pozycji odtwarzania dla powrotu do poprzedniego utworu.</string>
     <string name="player_queue_action_remove">Usuń z kolejki</string>
     <string name="player_queue_added_next_message">Dodano jako kolejny do odtwarzania</string>
+    <string name="player_queue_added_message">Dodano do kolejki</string>
     <string name="player_queue_clear_confirmation">Czy na pewno chcesz wyczyścić kolejkę?</string>
     <string name="player_queue_deleted_item_format">%1$s deleted</string>
     <string name="player_queue_duration_visible_description">Wyświetlaj łączny czas trwania utworów w kolejce odtwarzania.</string>
     <string name="player_queue_preview_artwork_description">Uwzględnij okładkę albumu obok nadchodzących utworów w podglądzie gracza.</string>
     <string name="player_queue_preview_song_count_description">Wybierz ile nadchodzących utworów pojawia się w podglądzie gracza.</string>
+    <string name="player_queue_removal_failed">Nie można usunąć utworów z kolejki.</string>
+    <string name="player_queue_removal_stale">Kolejka zmieniona. Sprawdź ścieżki i spróbuj ponownie.</string>
     <string name="player_queue_remove_selected_confirmation_format">Usunąć zaznaczenie z kolejki? Wybrane utwory: %d</string>
     <string name="player_queue_shuffled_count_format">Kolejka losowana (%d utworów)</string>
     <string name="player_remaining_time_visible_description">Pokaż czas pozostały w bieżącej ścieżce.</string>
