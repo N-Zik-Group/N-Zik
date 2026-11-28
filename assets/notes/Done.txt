@@ -2263,3 +2263,9 @@ Updater:
   - Validate the completed APK in UpdateDownloadManager and use the notification to open the regular updater screen.
   - Keep the backup requirement when the configured folder is invalid, and record completed backup documents when the install flow is canceled.
   - Keep retryable downloads available after an installer error, retire missing APK notifications, and show the version of the APK being installed.
+
+Settings:
+- fix(settings): synchronize displayed cache preferences
+  - Observe cache preference changes in DataCacheCard so limits and pending locations refresh after resets and external writes.
+  - Use the Settings search index for the cache-location entry in DataStorageBreakdown, including its option values.
+  - Distinguish storage limits from save errors and restore in-memory preferences when a cache setting cannot be persisted.

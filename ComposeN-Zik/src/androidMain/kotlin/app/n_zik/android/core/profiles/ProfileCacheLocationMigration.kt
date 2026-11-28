@@ -38,9 +38,15 @@ internal object ProfileCacheLocationMigration {
         DatabaseRestoreJournal.withProfileStorageMutation(context) {
             if (target != profileStorageIdentity(context, target.id)) return@withProfileStorageMutation false
             val preferences = profileDataPrefs(context, target.id)
+            val key = REQUEST_PREFIX + target.generation
+            val originalRequest = preferences.getString(key, null)
             val editor = preferences.edit()
             stageRequest(preferences, editor, target, destination)
-            editor.commit()
+            if (editor.commit()) return@withProfileStorageMutation true
+
+            // Restore the in-memory request when the new value could not be persisted.
+            preferences.edit().putString(key, originalRequest).commit()
+            false
         }
 
     fun requested(context: Context, target: ProfileStorageIdentity): ExoPlayerCacheLocation? {

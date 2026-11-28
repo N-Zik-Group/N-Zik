@@ -51,6 +51,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.coEvery
@@ -73,6 +75,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -187,6 +191,49 @@ class DataSettingsWiringTest {
         composeRule.waitForIdle()
         assertEquals(listOf(query), SearchHistoryStore.all(preferences, SearchHistoryStore.PAGE_SETTINGS_DATA))
         assertTrue(SearchHistoryStore.all(preferences, SearchHistoryStore.PAGE_SETTINGS_GENERAL).isEmpty())
+    }
+
+    @Test fun `cache controls update after external resets and match location choices in search`() {
+        val target = requireNotNull(profileStorageIdentity(context, "default"))
+        val prefs = profileDataPrefs(context, target.id)
+        prefs.edit().putString(coilDiskCacheMaxSizeKey, "Custom").putInt(PROFILE_IMAGE_CACHE_CUSTOM_MB, 512).commit()
+        val custom = context.getString(R.string.common_option_custom)
+        val imageLimit = context.getString(R.string.settings_cache_image_size_limit_label)
+        val close = context.getString(R.string.common_action_close)
+        val location = context.getString(R.string.settings_cache_location_label)
+        val privateLocation = context.getString(R.string.cache_location_private)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    val search = Search(initialVisible = true)
+                    search.SearchBar(this)
+                    DataCacheCard(search, {}, target)
+                }
+            }
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasText(imageLimit) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(imageLimit).performScrollTo().performClick()
+        composeRule.onNodeWithText(custom).performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText(close).performClick()
+        prefs.edit().remove(coilDiskCacheMaxSizeKey).remove(PROFILE_IMAGE_CACHE_CUSTOM_MB).commit()
+        composeRule.onNodeWithText(imageLimit).performScrollTo().performClick()
+        composeRule.onNodeWithText(custom).performScrollTo().assertIsNotSelected()
+        composeRule.onNodeWithText(close).performClick()
+        val pendingLocation = context.getString(R.string.settings_cache_location_change_pending)
+        val request = prefs.edit()
+        ProfileCacheLocationMigration.stageRequest(prefs, request, target, ExoPlayerCacheLocation.Private)
+        request.commit()
+        composeRule.onNodeWithText(pendingLocation).assertExists()
+        val reset = prefs.edit()
+        ProfileCacheLocationMigration.stageRequest(prefs, reset, target, ExoPlayerCacheLocation.System)
+        reset.commit()
+        composeRule.onNodeWithText(pendingLocation).assertDoesNotExist()
+        composeRule.onNode(isEditable()).performTextReplacement(privateLocation)
+        composeRule.onNodeWithText(location).assertExists()
+        composeRule.onNode(isEditable()).performTextReplacement(location.split(' ').reversed().joinToString(" "))
+        composeRule.onNodeWithText(location).assertExists()
     }
 
     @Test fun `custom artwork cache is saved with one restart only after valid confirmation`() {

@@ -418,7 +418,7 @@ internal fun DataStorageCard(
             },
         )
         if (cacheTarget != null) key(cacheTarget) {
-            DataCacheCard(search, requestPlayerRestart, cacheTarget)
+            DataCacheCard(search, requestPlayerRestart, cacheTarget, searchEntryIds = pageEntryTargets)
             DataAutoBackupCard(cacheTarget)
             OtherOnDeviceCard(search, cacheTarget)
         }

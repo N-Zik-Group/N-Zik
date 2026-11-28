@@ -3,7 +3,9 @@ package app.n_zik.android.components.settings.data
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.searchSettingsEntries
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,12 @@ import timber.log.Timber
 import kotlinx.coroutines.withContext
 
 private val customCacheSizeRange = 32..10_000
+private val observedCacheKeys = setOf(
+    coilDiskCacheMaxSizeKey, PROFILE_IMAGE_CACHE_CUSTOM_MB, ORIGINAL_IMAGE_QUALITY_KEY,
+    exoPlayerDiskCacheMaxSizeKey, exoPlayerCustomCacheKey, exoPlayerDiskDownloadCacheMaxSizeKey, exoPlayerCacheLocationKey,
+)
+
+private enum class CacheSaveResult { Saved, LimitBlocked, Failed }
 
 /** Owns cache limits and location preferences. */
 @UnstableApi
@@ -60,21 +68,31 @@ internal fun DataCacheCard(
     search: Search,
     requestPlayerRestart: () -> Unit,
     target: ProfileStorageIdentity,
+    searchEntryIds: Set<String>? = null,
 ) {
+    val context = LocalContext.current
+    val query = search.inputValue.trim()
+    val showLocation = query.isEmpty() || if (searchEntryIds != null) {
+        DataCacheOption.Location.searchId in searchEntryIds
+    } else {
+        remember(context, query) {
+            searchSettingsEntries(context, query).any { it.id == DataCacheOption.Location.searchId }
+        }
+    }
     SettingsSectionCard(
         title = stringResource(R.string.storage_cache_settings_title),
         icon = R.drawable.folder,
         headerModifier = Modifier.settingsSearchTarget("data.cache.section"),
-        content = { DataCacheSettings(search, requestPlayerRestart, target) },
+        content = { DataCacheSettings(requestPlayerRestart, target, showLocation) },
     )
 }
 
 @UnstableApi
 @Composable
 private fun DataCacheSettings(
-    search: Search,
     requestPlayerRestart: () -> Unit,
     target: ProfileStorageIdentity,
+    showLocation: Boolean,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -95,9 +113,7 @@ private fun DataCacheSettings(
     if (preferences == null) {
         if (result == null) {
             DataCacheOption.entries.forEach { option ->
-                if (option != DataCacheOption.Location || search.inputValue.isBlank() ||
-                    stringResource(option.title).contains(search.inputValue, true)
-                ) {
+                if (option != DataCacheOption.Location || showLocation) {
                     DataCacheOptionEntry(option, loading = true, onClick = {})
                 }
             }
@@ -113,7 +129,16 @@ private fun DataCacheSettings(
         return
     }
     fun isActive() = getActiveProfile(context) == target.id
-    var pendingLocation by remember(target, preferences) {
+    var cacheRevision by remember(preferences) { mutableStateOf(0) }
+    DisposableEffect(preferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key in observedCacheKeys || ProfileCacheLocationMigration.isRequestKey(key)) cacheRevision++
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        cacheRevision++
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    var pendingLocation by remember(target, preferences, cacheRevision) {
         mutableStateOf(ProfileCacheLocationMigration.requested(context, target))
     }
 
@@ -124,52 +149,71 @@ private fun DataCacheSettings(
         if (key in savingKeys) return
         savingKeys = savingKeys + key
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val saved = try {
+            val outcome = try {
                 withContext(NzikDispatchers.DATA) {
                     DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                        if (profileStorageIdentity(context, target.id) != target) return@withProfileStorageMutation false
-                        if (value is ExoPlayerDiskDownloadCacheMaxSize &&
-                            value != ExoPlayerDiskDownloadCacheMaxSize.Unlimited &&
-                            runCatching {
-                                val limit = if (value == ExoPlayerDiskDownloadCacheMaxSize.Disabled) 0L else value.bytes
-                                profileDownloadSpanBytes(context, target.id) > limit
-                            }.getOrDefault(true)
-                        ) return@withProfileStorageMutation false
+                        if (profileStorageIdentity(context, target.id) != target) return@withProfileStorageMutation CacheSaveResult.Failed
+                        if (value is ExoPlayerDiskDownloadCacheMaxSize && value != ExoPlayerDiskDownloadCacheMaxSize.Unlimited) {
+                            val limit = if (value == ExoPlayerDiskDownloadCacheMaxSize.Disabled) 0L else value.bytes
+                            if (profileDownloadSpanBytes(context, target.id) > limit) {
+                                return@withProfileStorageMutation CacheSaveResult.LimitBlocked
+                            }
+                        }
                         val editor = preferences.edit()
+                        val originalValues = preferences.all
                         when (value) {
                             is Enum<*> -> editor.putString(key, value.name)
                             is Boolean -> editor.putBoolean(key, value)
                         }
                         customSize?.let { (sizeKey, size) -> editor.putInt(sizeKey, size) }
-                        editor.commit()
+                        if (editor.commit()) return@withProfileStorageMutation CacheSaveResult.Saved
+
+                        // A failed commit can still update the in-memory preferences.
+                        val rollback = preferences.edit()
+                        when (val original = originalValues[key]) {
+                            is String -> rollback.putString(key, original)
+                            is Boolean -> rollback.putBoolean(key, original)
+                            null -> rollback.remove(key)
+                        }
+                        customSize?.let { (sizeKey, _) ->
+                            val originalSize = originalValues[sizeKey] as? Int
+                            if (originalSize == null) rollback.remove(sizeKey) else rollback.putInt(sizeKey, originalSize)
+                        }
+                        rollback.commit()
+                        CacheSaveResult.Failed
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("DataCache").w(error, "Could not save the profile cache preference")
+                CacheSaveResult.Failed
             } finally {
                 savingKeys = savingKeys - key
             }
-            if (key == exoPlayerDiskDownloadCacheMaxSizeKey) downloadLimitBlocked = !saved
-            if (saved) updated()
-            else if (customSize != null) Toaster.e(R.string.common_error_title)
+            if (key == exoPlayerDiskDownloadCacheMaxSizeKey) downloadLimitBlocked = outcome == CacheSaveResult.LimitBlocked
+            if (outcome == CacheSaveResult.Saved) updated()
+            if (outcome == CacheSaveResult.Failed) Toaster.e(R.string.common_error_title)
         }
     }
 
-    var coilDiskCacheMaxSize by remember(preferences) {
+    var coilDiskCacheMaxSize by remember(preferences, cacheRevision) {
         mutableStateOf(preferences.getEnum(coilDiskCacheMaxSizeKey, CoilDiskCacheMaxSize.`128MB`))
     }
-    var exoPlayerDiskCacheMaxSize by remember(preferences) {
+    var exoPlayerDiskCacheMaxSize by remember(preferences, cacheRevision) {
         mutableStateOf(preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`))
     }
-    var exoPlayerDiskDownloadCacheMaxSize by remember(preferences) {
+    var exoPlayerDiskDownloadCacheMaxSize by remember(preferences, cacheRevision) {
         mutableStateOf(preferences.getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`))
     }
-    val exoPlayerCacheLocation = remember(preferences) {
+    val exoPlayerCacheLocation = remember(preferences, cacheRevision) {
         preferences.getEnum(exoPlayerCacheLocationKey, ExoPlayerCacheLocation.System)
     }
     var showExoPlayerCustomCacheDialog by remember(target) { mutableStateOf(false) }
-    var exoPlayerCustomCache by remember(preferences) { mutableStateOf(preferences.getInt(exoPlayerCustomCacheKey, 32)) }
+    var exoPlayerCustomCache by remember(preferences, cacheRevision) { mutableStateOf(preferences.getInt(exoPlayerCustomCacheKey, 32)) }
     var showCoilCustomDiskCacheDialog by remember(target) { mutableStateOf(false) }
-    var coilCustomDiskCache by remember(preferences) { mutableStateOf(imageCacheCustomMb(preferences)) }
-    var originalArtwork by remember(preferences) {
+    var coilCustomDiskCache by remember(preferences, cacheRevision) { mutableStateOf(imageCacheCustomMb(preferences)) }
+    var originalArtwork by remember(preferences, cacheRevision) {
         mutableStateOf(readOriginalImageQuality(preferences))
     }
     var showArtworkQualityDialog by remember(target) { mutableStateOf(false) }
@@ -337,11 +381,12 @@ private fun DataCacheSettings(
     if (downloadLimitBlocked) SettingsDescription(stringResource(R.string.storage_download_limit_preserves_audio), important = true)
 
     var showCacheLocationDialog by remember { mutableStateOf(false) }
-    if (search.inputValue.isBlank() || stringResource(R.string.settings_cache_location_label).contains(search.inputValue, true)) {
+    if (showLocation) {
         DataCacheOptionEntry(
             DataCacheOption.Location,
             selectedValueText = exoPlayerCacheLocation.text,
-            onClick = { showCacheLocationDialog = true }
+            loading = exoPlayerCacheLocationKey in savingKeys,
+            onClick = { if (exoPlayerCacheLocationKey !in savingKeys) showCacheLocationDialog = true }
         )
     }
 
@@ -356,13 +401,24 @@ private fun DataCacheSettings(
             selectedValue = exoPlayerCacheLocation,
             values = ExoPlayerCacheLocation.values().toList(),
             onValueSelected = {
+                if (exoPlayerCacheLocationKey in savingKeys) return@ValueSelectorDialog
+                savingKeys = savingKeys + exoPlayerCacheLocationKey
                 scope.launch {
-                    val accepted = withContext(NzikDispatchers.DATA) {
-                        ProfileCacheLocationMigration.request(context, target, it)
+                    val accepted = try {
+                        withContext(NzikDispatchers.DATA) { ProfileCacheLocationMigration.request(context, target, it) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag("DataCache").w(error, "Could not save the profile cache location")
+                        false
+                    } finally {
+                        savingKeys = savingKeys - exoPlayerCacheLocationKey
                     }
                     if (accepted) {
                         pendingLocation = it.takeUnless { location -> location == exoPlayerCacheLocation }
                         if (isActive() && pendingLocation != null) RestartAppDialog.showDialog()
+                    } else {
+                        Toaster.e(R.string.common_error_title)
                     }
                 }
             },
