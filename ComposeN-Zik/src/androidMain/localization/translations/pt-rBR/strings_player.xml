@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Defina o limite de posição de reprodução para retornar à faixa anterior.</string>
     <string name="player_queue_action_remove">Remover da fila</string>
     <string name="player_queue_added_next_message">Adicionado para tocar na sequência</string>
+    <string name="player_queue_added_message">Adicionado à fila</string>
     <string name="player_queue_clear_confirmation">Você realmente deseja limpar a fila?</string>
     <string name="player_queue_deleted_item_format">%1$s excluído</string>
     <string name="player_queue_duration_visible_description">Exibe a duração combinada das faixas na lista de reprodução.</string>
     <string name="player_queue_preview_artwork_description">Incluir arte do álbum ao lado de próximas faixas na visualização do jogador.</string>
     <string name="player_queue_preview_song_count_description">Escolha quantas faixas irão aparecer na visualização do jogador.</string>
+    <string name="player_queue_removal_failed">Não foi possível remover as faixas da fila.</string>
+    <string name="player_queue_removal_stale">A fila mudou. Verifique as faixas e tente novamente.</string>
     <string name="player_queue_remove_selected_confirmation_format">Remover a seleção da fila? As faixas selecionadas: %d</string>
     <string name="player_queue_shuffled_count_format">Fila misturada (%d músicas)</string>
     <string name="player_remaining_time_visible_description">Mostrar o tempo restante na faixa atual.</string>
