@@ -149,6 +149,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(menu): respect parental controls in album and artist actions
+  - Exclude explicit tracks from the menus that start playback, seed radio or add to the queue.
+- fix(menu): keep long information credits scrollable
+  - Reserve room for the statistics in short sheets and let the credits scroll independently.
 - test(android): update Auto device groups and Smart Trash fixtures
   - Match album and artist DAO calls that include on-device groups.
   - Drive the Robolectric main looper while awaiting the confirmed cleanup and its completion message.
