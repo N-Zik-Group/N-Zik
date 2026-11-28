@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ inline fun DefaultDialog(
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     title: String? = null,
     noinline footer: (@Composable ColumnScope.() -> Unit)? = null,
+    scrollState: ScrollState = rememberScrollState(),
     crossinline content: @Composable ColumnScope.() -> Unit
 ) {
     DialogFrame(
@@ -34,7 +36,7 @@ inline fun DefaultDialog(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(24.dp)
+                .verticalScroll(scrollState).padding(24.dp)
         ) {
             content()
         }

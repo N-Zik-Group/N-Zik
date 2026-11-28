@@ -846,13 +846,13 @@ fun rememberPreference(key: String, defaultValue: Float): MutableState<Float> {
 fun rememberPreference(key: String, defaultValue: Long): MutableState<Long> {
     val context = LocalContext.current
     val prefs = context.preferences
-    val state = remember {
+    val state = remember(prefs, key, defaultValue) {
         mutableStatePreferenceOf(prefs.getLong(key, defaultValue)) {
             prefs.edit { putLong(key, it) }
         }
     }
     
-    val listener = remember(prefs, key) {
+    val listener = remember(prefs, key, state) {
         SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, changedKey ->
             if (changedKey == key) {
                 val newValue = sharedPreferences.getLong(key, defaultValue)

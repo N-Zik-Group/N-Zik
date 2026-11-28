@@ -60,7 +60,7 @@ class ShowOffsetDialog private constructor(
     companion object {
         @Composable
         operator fun invoke(mediaId: String): ShowOffsetDialog {
-            return ShowOffsetDialog(remember { mutableStateOf(false) }, mediaId)
+            return ShowOffsetDialog(remember(mediaId) { mutableStateOf(false) }, mediaId)
         }
     }
 
@@ -77,11 +77,11 @@ class ShowOffsetDialog private constructor(
     @Composable
     override fun DialogBody() {
         var lyricsOffsetState = rememberPreference("lyricsOffset_$mediaId", 0L)
-        var lyricsOffset by rememberSaveable { mutableIntStateOf(lyricsOffsetState.value.toInt()) }
-        var textFieldValue by rememberSaveable { mutableStateOf(lyricsOffset.toString()) }
+        var lyricsOffset by rememberSaveable(mediaId) { mutableIntStateOf(lyricsOffsetState.value.toInt()) }
+        var textFieldValue by rememberSaveable(mediaId) { mutableStateOf(lyricsOffset.toString()) }
         val palette = colorPalette()
 
-        LaunchedEffect(lyricsOffset) {
+        LaunchedEffect(mediaId, lyricsOffset) {
             lyricsOffsetState.value = lyricsOffset.toLong()
         }
 

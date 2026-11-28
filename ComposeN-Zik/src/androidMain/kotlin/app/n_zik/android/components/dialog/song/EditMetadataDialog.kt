@@ -76,6 +76,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -87,7 +88,7 @@ import app.n_zik.android.components.glass.GlassDialogOutlinedButton as OutlinedB
 import app.n_zik.android.components.glass.glassDialogButtonBackground
 import app.n_zik.android.components.glass.glassDialogButtonBorder
 import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import app.n_zik.android.appContext
 import app.n_zik.android.components.dialog.export.ExportCacheDialog
@@ -112,7 +113,7 @@ class EditMetadataDialog internal constructor(
     activeState: MutableState<Boolean>,
     private val getSong: () -> Song?,
     private val context: Context,
-    private val coroutineScope: kotlinx.coroutines.CoroutineScope
+    private val coroutineScope: CoroutineScope
 ) : InteractiveDialog, InputDialog, MenuIcon, Descriptive {
 
     override var isActive: Boolean by activeState
@@ -126,7 +127,9 @@ class EditMetadataDialog internal constructor(
     private var dialogSong: Song? = null
     private var dialogProfile: String? = null
     private var generation by mutableStateOf(0)
-    private var saveJob: Job? = null
+    private var saveJob by mutableStateOf<Job?>(null)
+    private var awaitingWritePermission by mutableStateOf(false)
+    private val canEdit get() = isActive && !isLoading && saveJob == null && !awaitingWritePermission
     internal val coverDialog: StagedCoverDialog = object : StagedCoverDialog(
         mutableStateOf(false), mutableStateOf(TextFieldValue()), context, coroutineScope,
         getTarget = {
@@ -285,18 +288,37 @@ class EditMetadataDialog internal constructor(
         super<InteractiveDialog>.showDialog()
     }
 
+    override fun requestDismiss() {
+        if (saveJob == null) hideDialog()
+    }
+
     override fun hideDialog() {
         isActive = false
         ffmpegPreparation.cancel()
         generation++
         coverDialog.hideDialog()
         saveJob?.cancel()
+        saveJob = null
         coverArtBytes = null
         filePath = null
         clearPendingWrite()
     }
 
-    private fun clearPendingWrite() = pendingWrites.discard()
+    private fun clearPendingWrite() {
+        pendingWrites.discard()
+        awaitingWritePermission = false
+    }
+
+    private fun launchSave(block: suspend CoroutineScope.() -> Unit): Job {
+        val worker = coroutineScope.launch(NzikDispatchers.DATA, block = block)
+        saveJob = worker
+        worker.invokeOnCompletion {
+            coroutineScope.launch(NzikDispatchers.UI) {
+                if (saveJob === worker) saveJob = null
+            }
+        }
+        return worker
+    }
 
     private fun currentTarget(token: Int): Boolean =
         isActive && token == generation && dialogSong?.id == getSong()?.id &&
@@ -340,7 +362,7 @@ class EditMetadataDialog internal constructor(
             result.error?.let { Toaster.e(it) }
             coverArtBytes = result.coverBytes
             fields.clear()
-            fields.addAll(result.fields)
+            fields.addAll(orderEditableMetadataFields(result.fields))
             isLoading = false
         }
 
@@ -380,37 +402,25 @@ class EditMetadataDialog internal constructor(
                     EditField(displayLabel(tag), TextFieldValue(), loading = true, onValueChange = {})
                 }
             } else {
-                val sortedFields = remember {
-                    derivedStateOf {
-                        fields.sortedBy { f ->
-                            when {
-                                f.isCoverArt -> -2
-                                f.value.text.isNotBlank() -> {
-                                    val idx = STANDARD_TAGS.indexOf(f.key)
-                                    if (idx >= 0) idx else Int.MAX_VALUE - 2
+                fields.forEachIndexed { index, field ->
+                    key(field.key) {
+                        if (field.isCoverArt) {
+                            CoverArtField(
+                                coverBytes = coverArtBytes,
+                                enabled = canEdit,
+                                loading = false,
+                                onChangeCover = { if (canEdit) coverDialog.showDialog() }
+                            )
+                        } else {
+                            EditField(
+                                label = displayLabel(field.key),
+                                fieldValue = field.value,
+                                enabled = canEdit,
+                                onValueChange = { newValue ->
+                                    if (canEdit) fields[index] = fields[index].copy(value = newValue)
                                 }
-                                else -> Int.MAX_VALUE - 1
-                            }
+                            )
                         }
-                    }
-                }.value
-                sortedFields.forEach { field ->
-                    val index = fields.indexOfFirst { it.key == field.key }
-                    if (field.isCoverArt) {
-                        CoverArtField(
-                            coverBytes = coverArtBytes,
-                            onChangeCover = {
-                                if (saveJob?.isActive != true) coverDialog.showDialog()
-                            }
-                        )
-                    } else {
-                        EditField(
-                            label = displayLabel(field.key),
-                            fieldValue = field.value,
-                            onValueChange = { newValue ->
-                                fields[index] = fields[index].copy(value = newValue)
-                            }
-                        )
                     }
                 }
             }
@@ -418,7 +428,12 @@ class EditMetadataDialog internal constructor(
     }
 
     @Composable
-    internal fun CoverArtField(coverBytes: ByteArray?, enabled: Boolean = true, onChangeCover: () -> Unit) {
+    internal fun CoverArtField(
+        coverBytes: ByteArray?,
+        enabled: Boolean = true,
+        loading: Boolean = !enabled,
+        onChangeCover: () -> Unit,
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -439,7 +454,7 @@ class EditMetadataDialog internal constructor(
                         .clip(RoundedCornerShape(8.dp))
                         .glassImageRim(RoundedCornerShape(8.dp)),
                 )
-            } else if (!enabled) {
+            } else if (loading) {
                 Spacer(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).shimmerEffect())
             } else {
                 Canvas(
@@ -478,6 +493,7 @@ class EditMetadataDialog internal constructor(
         label: String,
         fieldValue: TextFieldValue,
         loading: Boolean = false,
+        enabled: Boolean = !loading,
         onValueChange: (TextFieldValue) -> Unit,
     ) {
         val fieldModifier = Modifier.fillMaxWidth()
@@ -487,7 +503,7 @@ class EditMetadataDialog internal constructor(
             label = { Text(label) },
             singleLine = true,
             keyboardOptions = keyboardOption,
-            enabled = !loading,
+            enabled = enabled,
             modifier = if (loading) fieldModifier.clip(uiRoundnessShape()).shimmerEffect()
                 .drawWithContent {}.clearAndSetSemantics {} else fieldModifier,
             colors = InputDialog.defaultTextFieldColors()
@@ -499,13 +515,14 @@ class EditMetadataDialog internal constructor(
         buttons = listOf(
             DialogButton(
                 text = stringResource(R.string.common_action_cancel),
-                onClick = ::hideDialog,
+                onClick = ::requestDismiss,
+                enabled = saveJob == null,
                 danger = true
             ),
             DialogButton(
                 text = stringResource(R.string.common_action_save),
                 onClick = { saveToFile() },
-                enabled = !isLoading && filePath != null,
+                enabled = canEdit && !coverDialog.isActive && filePath != null,
                 primary = true
             )
         )
@@ -514,28 +531,28 @@ class EditMetadataDialog internal constructor(
     internal fun captureSaveRequest(path: String): MetadataSaveRequest? {
         val song = dialogSong ?: return null
         val token = generation
-        if (!currentTarget(token) || coverDialog.isActive || saveJob?.isActive == true || pendingWrites.hasPending()) return null
+        if (!currentTarget(token) || coverDialog.isActive || !canEdit || pendingWrites.hasPending()) return null
         return MetadataSaveRequest(song, dialogProfile ?: return null, token, path, fields.toList(), coverArtBytes?.copyOf())
     }
 
     private fun saveToFile() {
-        if (isLoading) return
+        if (!canEdit) return
         val path = filePath ?: run { Toaster.e(R.string.metadata_file_path_unavailable); return }
         val request = captureSaveRequest(path) ?: return
         val song = request.song
         val selectedCoverBytes = request.coverBytes
         val selectedFields = request.fields
-        saveJob = coroutineScope.launch(NzikDispatchers.DATA) {
+        launchSave {
             // The FFmpeg module (spec-ffmpeg-extension-module) must be ready before
             // ANY FFprobeKit/FFmpegKit touch
-            val moduleState = ffmpegPreparation.awaitReady() ?: return@launch
+            val moduleState = ffmpegPreparation.awaitReady() ?: return@launchSave
             if (moduleState !is ModuleState.READY) {
                 withContext(NzikDispatchers.UI) {
                     val reason = (moduleState as? ModuleState.FAILED)?.message
                         ?: appTextResources().getString(R.string.modules_not_available_arch)
                     Toaster.e(appTextResources().getString(R.string.modules_save_failed, reason))
                 }
-                return@launch
+                return@launchSave
             }
             val context = appContext()
             val cacheDir = context.cacheDir
@@ -578,7 +595,7 @@ class EditMetadataDialog internal constructor(
                 commandBuilder.append("-y -nostdin -i \"${originalFile.absolutePath}\" ")
                 
                 if (selectedCoverBytes != null && !isOpus) {
-                    val bytes = selectedCoverBytes ?: return@launch
+                    val bytes = selectedCoverBytes ?: return@launchSave
                     val imgOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, imgOpts)
                     val imgCodec = when {
@@ -617,7 +634,7 @@ class EditMetadataDialog internal constructor(
 
                 if (isOpus && selectedCoverBytes != null) {
                     try {
-                        val bytes = selectedCoverBytes ?: return@launch
+                        val bytes = selectedCoverBytes ?: return@launchSave
                         val flacPicBase64 = ExportCacheDialog.generateFlacPictureBase64(bytes)
                         commandBuilder.append("-metadata METADATA_BLOCK_PICTURE=\"$flacPicBase64\" ")
                     } catch (e: Exception) {
@@ -640,7 +657,7 @@ class EditMetadataDialog internal constructor(
                 Timber.tag("EditMetadata").i("FFmpeg success! Tags written to ${tempFile.absolutePath}")
 
                 coroutineContext.ensureActive()
-                if (!currentTarget(request)) return@launch
+                if (!currentTarget(request)) return@launchSave
                 if (mediaStoreUri != null) {
                     Timber.tag("EditMetadata").i("Writing to MediaStore: $mediaStoreUri")
                     try {
@@ -651,8 +668,9 @@ class EditMetadataDialog internal constructor(
                         Timber.tag("EditMetadata").w("RecoverableSecurityException, requesting permission")
                         withContext(NzikDispatchers.UI) {
                             if (!currentTarget(request)) return@withContext
-                            val launcher = writePermissionLauncher ?: return@withContext
+                            val launcher = checkNotNull(writePermissionLauncher)
                             pendingWrites.put(PendingMetadataWrite(request, tempFile, mediaStoreUri))
+                            awaitingWritePermission = true
                             retainedForPermission = true
                             try {
                                 launcher.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
@@ -687,11 +705,12 @@ class EditMetadataDialog internal constructor(
 
     private fun performWriteToMediaStore(context: Context) {
         val pending = pendingWrites.take() ?: return
+        awaitingWritePermission = false
         // The worker owns this file from here; dismissing/reopening can only clear the empty store.
-        saveJob = coroutineScope.launch(NzikDispatchers.DATA) {
+        launchSave {
             try {
                 coroutineContext.ensureActive()
-                if (!currentTarget(pending.request)) return@launch
+                if (!currentTarget(pending.request)) return@launchSave
                 writeMediaStoreFile(context, pending.uri, pending.file, pending.request)
                 onWriteSuccess(pending.request)
             } catch (cancelled: CancellationException) {
@@ -766,8 +785,12 @@ class EditMetadataDialog internal constructor(
     )
 
     private fun readTagsFromFile(context: Context, song: Song): ReadResult {
-        val path = resolveFilePath(context, song.id)
-            ?: return ReadResult(null, null, emptyList(), R.string.metadata_file_path_unavailable)
+        val path = try {
+            resolveFilePath(context, song.id)
+        } catch (error: SecurityException) {
+            Timber.tag("EditMetadata").w(error, "Unable to resolve metadata file")
+            null
+        } ?: return ReadResult(null, null, emptyList(), R.string.metadata_file_path_unavailable)
 
         Timber.tag("EditMetadata").i("readTagsFromFile: song=${song.title}, path=$path")
 
@@ -920,4 +943,15 @@ class EditMetadataDialog internal constructor(
         }
     }
 
+}
+
+/** Orders fields once per loaded file so changing a value cannot move its editor. */
+internal fun orderEditableMetadataFields(
+    fields: List<EditMetadataDialog.EditableField>,
+): List<EditMetadataDialog.EditableField> = fields.sortedBy { field ->
+    when {
+        field.isCoverArt -> -2
+        field.value.text.isBlank() -> Int.MAX_VALUE
+        else -> EditMetadataDialog.STANDARD_TAGS.indexOf(field.key).takeIf { it >= 0 } ?: Int.MAX_VALUE - 1
+    }
 }

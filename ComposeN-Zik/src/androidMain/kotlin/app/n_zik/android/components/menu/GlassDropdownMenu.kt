@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.components.glass.GlassArea
@@ -72,7 +73,8 @@ fun GlassDropdownMenu(
     // Floating dropdowns retain their complete perimeter; only attached sheets open below.
     val menuShape = shape
     val settings = rememberGlassSettings()
-    val host = LocalGlassMenuHost.current
+    val root = LocalView.current.rootView
+    val host = LocalGlassMenuHost.current?.takeIf { it.dialogs.windowRoot === root }
     val overlayBackdrop = currentGlassOverlayBackdrop()
     val id = remember { Any() }
     val locals = currentCompositionLocalContext

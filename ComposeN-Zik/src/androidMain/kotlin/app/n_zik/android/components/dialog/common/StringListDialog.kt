@@ -1,7 +1,6 @@
 package app.n_zik.android.components.dialog.common
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +88,6 @@ inline fun StringListDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(uiRoundnessShape())
-                                .clickable { }
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
                             BasicText(

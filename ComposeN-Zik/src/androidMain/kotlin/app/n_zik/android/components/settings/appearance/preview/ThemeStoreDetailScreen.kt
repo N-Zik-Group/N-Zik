@@ -8,6 +8,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +65,7 @@ import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.artist.ArtistFollowButton
+import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
@@ -323,6 +326,7 @@ private fun ThemeStoreDetailContent(
     var reviewRetry by remember { mutableIntStateOf(0) }
     val reviewRead = rememberStoreReviews(catalog, theme, !offline && !localPackage, retry, reviewRetry)
     val reviews = reviewRead.summary
+    val reviewScroll = rememberScrollState()
     val id = "${theme.themeId}:${theme.revision}"
     val downloaded = builtIn ?: downloads.firstOrNull { it.id == id }
     val appVersion = BuildConfig.VERSION_CODE
@@ -396,10 +400,7 @@ private fun ThemeStoreDetailContent(
                 dismiss()
             }
         }
-        DetailDialog.Reviews -> ThemeReviewsDialog(theme, reviewRead, catalog, offline, {
-            expireThemeStoreReviews(theme)
-            reviewRetry++
-        }, dismiss)
+        DetailDialog.Reviews -> Unit
         DetailDialog.UpdateSettings -> ValueSelectorDialog(
             title = stringResource(R.string.theme_store_update_settings),
             titleSecondary = stringResource(R.string.theme_store_update_apply_manually),
@@ -456,6 +457,12 @@ private fun ThemeStoreDetailContent(
             SettingsDescription(stringResource(R.string.theme_store_remove_confirm))
         }
         null -> Unit
+    }
+    DialogPresence(visible = dialog == DetailDialog.Reviews) {
+        ThemeReviewsDialog(theme, reviewRead, catalog, offline, reviewScroll, {
+            expireThemeStoreReviews(theme)
+            reviewRetry++
+        }, dismiss)
     }
     LazyColumn(
         state = scroll,
@@ -841,6 +848,7 @@ private fun ThemeReviewsDialog(
     reviewRead: StoreReviewRead,
     catalog: ThemeStoreCatalog,
     offline: Boolean,
+    reviewScroll: ScrollState,
     onRetry: () -> Unit,
     dismiss: () -> Unit,
 ) {
@@ -936,6 +944,7 @@ private fun ThemeReviewsDialog(
     }
     DefaultDialog(
         title = stringResource(R.string.theme_store_reviews),
+        scrollState = reviewScroll,
         onDismiss = dismiss,
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

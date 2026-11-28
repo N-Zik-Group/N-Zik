@@ -62,7 +62,7 @@ abstract class TextInputDialog(
 
     @CallSuper
     override fun onSet( newValue: String ) {
-        if( !allowEmpty && newValue.isEmpty() )
+        if( !allowEmpty && newValue.isBlank() )
             errorMessage = appTextResources().getString( R.string.common_validation_empty_value )
     }
 

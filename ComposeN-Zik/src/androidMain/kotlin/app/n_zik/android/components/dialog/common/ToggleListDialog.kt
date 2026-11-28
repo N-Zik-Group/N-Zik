@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,6 +63,7 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.menu.GlassDropdownMenu
 
 data class ToggleItem(
     val id: String,
@@ -115,9 +115,13 @@ fun ToggleListDialog(
             }
         }
     } else null
-    LaunchedEffect(nestedTarget?.id, itemIds, lazyListState) {
-        val index = itemIds.indexOf(nestedItemId)
-        if (index >= 0) lazyListState.scrollToItem(index)
+    val nestedIndex = itemIds.indexOf(nestedItemId)
+    var nestedScrollComplete by remember(nestedTarget, lazyListState) { mutableStateOf(false) }
+    LaunchedEffect(nestedTarget, nestedIndex, lazyListState) {
+        if (!nestedScrollComplete && nestedIndex >= 0) {
+            lazyListState.scrollToItem(nestedIndex)
+            nestedScrollComplete = true
+        }
     }
     val effectiveCheckedStates = checkedStatesOverride?.let { override ->
         items.mapIndexed { index, item ->
@@ -425,7 +429,7 @@ private fun ToggleRowReorderHandle(
             tint = if (isDragging) colorPalette().accent else colorPalette().textSecondary,
             modifier = Modifier.size(16.dp),
         )
-        DropdownMenu(
+        GlassDropdownMenu(
             expanded = menuOpen && hasMoveActions,
             onDismissRequest = { menuOpen = false },
             shape = uiRoundnessShape(),

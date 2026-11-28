@@ -1,6 +1,7 @@
 package app.n_zik.android.components.dialog.settings
 
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -76,6 +77,11 @@ class SettingsInputDialog private constructor(
     override val dialogTitle: String
         @Composable
         get() = titleStr
+
+    @Composable
+    override fun TextPlaceholder() {
+        if (placeholderStr.isNotEmpty()) Text(placeholderStr)
+    }
 
     override var value: TextFieldValue by valueState
     override var isActive: Boolean by activeState

@@ -2,6 +2,8 @@ package app.n_zik.android.components.dialog.common
 
 import android.app.Application
 import android.content.Context
+import java.util.concurrent.atomic.AtomicInteger
+import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -41,6 +44,8 @@ import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
+import app.n_zik.android.components.playlist.PlaylistLinkImportResult
+import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.settings.common.SettingsResetCard
 import app.n_zik.android.R
@@ -519,7 +524,7 @@ class DialogPresenceTest {
             DialogPresence(visible = visible.value) {
                 DisposableEffect(Unit) { onDispose { disposed = true } }
                 YouTubeLinkImportDialog(
-                    onImport = { imports++ }, onDismiss = { dismissals++ }
+                    onImport = { imports++; PlaylistLinkImportResult.Imported }, onDismiss = { dismissals++ }
                 )
             }
         }
@@ -540,6 +545,57 @@ class DialogPresenceTest {
         }
         advance()
         assertTrue(disposed)
+    }
+
+    @Test fun `failed YouTube import retains the submitted link for retry`() {
+        val link = "https://youtube.com/playlist?list=PLretry"
+        var submissions = 0
+        var dismissals = 0
+        content {
+            DialogPresence(visible = true) {
+                YouTubeLinkImportDialog(
+                    onImport = {
+                        assertEquals("PLretry", it)
+                        submissions++
+                        PlaylistLinkImportResult.Incomplete
+                    },
+                    onDismiss = { dismissals++ },
+                )
+            }
+        }
+        advance()
+        val input = compose.onNode(hasSetTextAction())
+        val importButton = compose.onNodeWithText(context.getString(R.string.common_action_import))
+        input.performTextInput(link)
+        importButton.performClick()
+        advance()
+        input.assertTextEquals(link)
+        compose.onNodeWithText(context.getString(R.string.playlist_import_youtube_incomplete)).assertExists()
+        importButton.performClick()
+        advance()
+        compose.runOnIdle {
+            assertEquals(2, submissions)
+            assertEquals(0, dismissals)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    @Test fun `manual video search can retry the same failed request`() {
+        val requests = AtomicInteger()
+        content {
+            ManualVideoSearch(initialQuery = "sample", onDismiss = {}, loadPage = { query, token ->
+                assertEquals("sample", query)
+                assertEquals(null, token)
+                requests.incrementAndGet()
+                Result.failure(IllegalStateException("Unavailable"))
+            })
+        }
+        compose.waitUntil(5_000) { requests.get() == 1 }
+        val retry = compose.onNodeWithText(context.getString(R.string.common_action_retry))
+        advance()
+        retry.performClick()
+        advance()
+        compose.waitUntil(5_000) { requests.get() == 2 }
     }
 
     @Test fun `motion updates layers without recomposing the dialog root`() {

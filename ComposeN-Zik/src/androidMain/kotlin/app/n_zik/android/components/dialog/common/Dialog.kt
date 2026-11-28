@@ -75,6 +75,8 @@ interface Dialog {
 
     fun hideDialog() { isActive = false }
 
+    fun requestDismiss() = hideDialog()
+
     @Composable
     fun DialogBody()
 
@@ -83,7 +85,7 @@ interface Dialog {
         SettingsDialogSearchScope(this) {
             DialogPresence(visible = isActive, inherit = true) {
                 DialogFrame(
-                    onDismiss = ::hideDialog,
+                    onDismiss = ::requestDismiss,
                     title = dialogTitle,
                     bodyPadding = bodyPadding,
                     footer = if (this@Dialog is InteractiveDialog) ({ Buttons() }) else null
