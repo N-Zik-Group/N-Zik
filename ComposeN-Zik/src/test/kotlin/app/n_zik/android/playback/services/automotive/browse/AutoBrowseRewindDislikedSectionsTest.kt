@@ -18,6 +18,8 @@ import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.defaultFolderKey
+import app.n_zik.android.utils.showFoldersOnDeviceKey
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showYtPlaylistsKey
 import app.n_zik.android.Dependencies
@@ -314,16 +316,29 @@ class AutoBrowseRewindDislikedSectionsTest {
         runBlocking { onDatabase { Database.songTable.upsert(songDis) } }
         mockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
         try {
-            every { any<Context>().getLocalSongs(any(), any()) } returns flowOf(mapOf(songOk to "/storage/emulated/0/Music/ok.mp3", songDis to "/storage/emulated/0/Music/dis.mp3"))
+            every { any<Context>().getLocalSongs(any(), any()) } returns flowOf(mapOf(songOk to "Music/Live", songDis to "Music/Live"))
 
             // Default phone settings (songs DislikeMode Enabled): the disliked
             // local song is filtered out of both the list and the root counter.
             val items = runBlocking {
                 onDatabase { songsHandler.getChildren(AutoSessionConstants.ID_SONGS_ONDEVICE, context, Database, downloadHelper, null) }
             }
-            assertEquals(listOf(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE, "SONGS_ONDEVICE/local:5"), items.map { it.mediaId })
+            assertEquals(listOf(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE, AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS, "SONGS_ONDEVICE/local:5"), items.map { it.mediaId })
             val onDevice = runBlocking { songsRoot() }.first { it.mediaId == AutoSessionConstants.ID_SONGS_ONDEVICE }
             assertEquals("1", onDevice.mediaMetadata.subtitle)
+
+            val folders = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
+            context.preferences.edit().putString(defaultFolderKey, "Music/Live").commit()
+            val folderItems = runBlocking {
+                onDatabase { songsHandler.getChildren(folders, context, Database, downloadHelper, null) }
+            }
+            assertTrue(folderItems.any { it.mediaId == "$folders/local:5" })
+            assertTrue(folderItems.none { it.mediaId == "$folders/local:6" })
+            context.preferences.edit().putBoolean(showFoldersOnDeviceKey, false).commit()
+            assertTrue(runBlocking {
+                onDatabase { songsHandler.getChildren(folders, context, Database, downloadHelper, null) }
+            }.isEmpty())
+            context.preferences.edit().remove(showFoldersOnDeviceKey).remove(defaultFolderKey).commit()
 
             // Phone settings: "exclude disliked" off -> both local songs come
             // back in the list and the counter.
@@ -332,7 +347,7 @@ class AutoBrowseRewindDislikedSectionsTest {
                 val items2 = runBlocking {
                     onDatabase { songsHandler.getChildren(AutoSessionConstants.ID_SONGS_ONDEVICE, context, Database, downloadHelper, null) }
                 }
-                assertEquals(setOf("SONGS_ONDEVICE/local:5", "SONGS_ONDEVICE/local:6"), items2.drop(1).map { it.mediaId }.toSet())
+                assertEquals(setOf("SONGS_ONDEVICE/local:5", "SONGS_ONDEVICE/local:6"), items2.drop(2).map { it.mediaId }.toSet())
                 val onDevice2 = runBlocking { songsRoot() }.first { it.mediaId == AutoSessionConstants.ID_SONGS_ONDEVICE }
                 assertEquals("2", onDevice2.mediaMetadata.subtitle)
             } finally {

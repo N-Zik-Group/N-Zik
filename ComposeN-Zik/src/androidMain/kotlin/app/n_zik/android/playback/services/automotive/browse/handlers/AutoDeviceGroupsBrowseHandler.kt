@@ -16,6 +16,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_ALBUMS_ONDEVICE
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_ARTISTS_ONDEVICE
@@ -68,6 +69,7 @@ internal class AutoDeviceGroupsBrowseHandler(
     }
 
     suspend fun songs(parentId: String, context: Context, database: Database): List<Song> {
+        val parentalControl = AutoParentalControl(context)
         if (parentId == ID_ALBUMS_ONDEVICE || parentId == ID_ARTISTS_ONDEVICE) {
             if (!visible(context, parentId)) return emptyList()
             val snapshot = scan(context)
@@ -78,6 +80,7 @@ internal class AutoDeviceGroupsBrowseHandler(
             }
             val songsById = database.songTable.allOnDevice().first().associateBy(Song::id)
             return songIds.distinct().mapNotNull(songsById::get)
+                .filter { parentalControl.allowsTitle(it.title) }
         }
         val category = detailParent(parentId) ?: return emptyList()
         if (!context.isDeviceLibraryEnabled()) return emptyList()
@@ -88,7 +91,7 @@ internal class AutoDeviceGroupsBrowseHandler(
         val currentSongIds = membership[groupId] ?: return emptyList()
         val songs = if (album) database.songAlbumMapTable.allSongsOf(groupId).first()
             else database.songArtistMapTable.allSongsBy(groupId).first()
-        return songs.filter { it.id in currentSongIds }
+        return songs.filter { it.id in currentSongIds && parentalControl.allowsTitle(it.title) }
     }
 
     override suspend fun getChildren(
@@ -114,6 +117,8 @@ internal class AutoDeviceGroupsBrowseHandler(
             }
         }
         if (entries.isEmpty()) return emptyList()
+        val isCategory = parentId == ID_ALBUMS_ONDEVICE || parentId == ID_ARTISTS_ONDEVICE
+        if (isCategory && songs(parentId, context, database).isEmpty()) return entries
         val action = AutoMediaIdContract.playlistShuffle(AutoMediaIdContract.deviceGroupAction(parentId))
         return listOf(AutoSessionConstants.shuffleItem(context, action)) + entries
     }

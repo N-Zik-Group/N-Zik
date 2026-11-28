@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
@@ -10,11 +11,13 @@ import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
 import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.SongSortBy
@@ -26,6 +29,7 @@ import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.hasCachedStream
 import app.n_zik.android.playback.services.isLocal
@@ -33,6 +37,7 @@ import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.defaultFolderKey
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.getEnum
@@ -42,6 +47,7 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showCachedPlaylistKey
 import app.n_zik.android.utils.showDownloadedPlaylistKey
 import app.n_zik.android.utils.showFavoritesPlaylistKey
+import app.n_zik.android.utils.showFoldersOnDeviceKey
 import app.n_zik.android.utils.showMyTopPlaylistKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
 import kotlinx.coroutines.flow.first
@@ -69,7 +75,7 @@ class SongsBrowseHandler : BrowseHandler {
                 "top" to SongFolder(AutoSessionConstants.ID_SONGS_TOP, R.string.playlist_top, R.drawable.trending, shown(AutoSessionConstants.ID_SONGS_TOP)),
                 "on_device" to SongFolder(AutoSessionConstants.ID_SONGS_ONDEVICE, R.string.library_on_device_title, R.drawable.folder, shown(AutoSessionConstants.ID_SONGS_ONDEVICE)),
             )
-            return homeCategoryOrder(context, homeSongsOrderKey, categories.keys.toList()).mapNotNull { key ->
+            val folders = homeCategoryOrder(context, homeSongsOrderKey, categories.keys.toList()).mapNotNull { key ->
                 val folder = categories[key]?.takeIf { it.visible } ?: return@mapNotNull null
                 val count = countAutoFolder(folder.id) {
                     loadAutoHomeSongs(context, database, downloadHelper, binder, folder.id, excludedIds).size
@@ -77,18 +83,87 @@ class SongsBrowseHandler : BrowseHandler {
                 browsableMediaItem(folder.id, context.getString(folder.label), count,
                     drawableUri(context, folder.icon), MediaMetadata.MEDIA_TYPE_PLAYLIST)
             }
+            return folders + browsableMediaItem(AutoSessionConstants.ID_SONGS_HISTORY,
+                context.getString(R.string.library_history_title), null, drawableUri(context, R.drawable.history),
+                MediaMetadata.MEDIA_TYPE_PLAYLIST)
         }
+        if (isAutoDeviceFolderParent(parentId)) return deviceFolderChildren(parentId, context, database, excludedIds)
+
         if (!autoSongCategoryVisible(context, autoOriginParent(parentId))) return emptyList()
         val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, parentId, excludedIds)
         if (autoOriginParent(parentId) == parentId && autoOriginAvailable(parentId)) {
             return autoOriginFolders(context, parentId, songs, Song::isYoutubeSong)
         }
         if (songs.isEmpty()) return emptyList()
-        return listOf(AutoSessionConstants.shuffleItem(context, "${parentId}_SHUFFLE")) +
+        val folders = if (parentId == AutoSessionConstants.ID_SONGS_ONDEVICE &&
+            context.preferences.getBoolean(showFoldersOnDeviceKey, true)
+        ) listOf(browsableMediaItem(AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS,
+            context.getString(R.string.settings_local_music_folders_label), null, drawableUri(context, R.drawable.folder),
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parentId))
+        else emptyList()
+        return listOf(AutoSessionConstants.shuffleItem(context, "${parentId}_SHUFFLE")) + folders +
             songs.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, parentId, loadArtwork = it.isLocal) }
     }
 
+    private suspend fun deviceFolderChildren(
+        parentId: String,
+        context: Context,
+        database: Database,
+        excludedIds: Set<String>,
+    ): List<MediaItem> {
+        val root = AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
+        val (path, visible) = loadAutoDeviceFolder(context, database, parentId, excludedIds) ?: return emptyList()
+        val folders = PathUtils.getAvailablePaths(visible.values, path).map { folder ->
+            val id = "$root/${Uri.encode(PathUtils.childPath(path, folder))}"
+            browsableMediaItem(id, folder, null, drawableUri(context, R.drawable.folder),
+                MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parentId)
+        }
+        val rootLink = if (parentId == root && path.isNotEmpty()) listOf(browsableMediaItem(
+            "$root/", context.getString(R.string.common_option_all), null, drawableUri(context, R.drawable.folder),
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parentId,
+        )) else emptyList()
+        val tracks = visible.filterValues { it == path }.keys.map {
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(it, parentId, loadArtwork = true)
+        }
+        val shuffle = if (tracks.isEmpty()) emptyList() else listOf(AutoSessionConstants.shuffleItem(
+            context, AutoMediaIdContract.playlistShuffle("device-folder"),
+        ))
+        return shuffle + rootLink + folders + tracks
+    }
+
     private data class SongFolder(val id: String, val label: Int, val icon: Int, val visible: Boolean = true)
+}
+
+internal fun isAutoFavoritesParent(parentId: String): Boolean =
+    (autoOriginParent(parentId) == AutoSessionConstants.ID_SONGS_FAVORITES &&
+        (parentId == AutoSessionConstants.ID_SONGS_FAVORITES || autoOriginSelection(parentId) != null)) ||
+        parentId == "${PlayerServiceModern.PLAYLIST}/${AutoSessionConstants.ID_FAVORITES}"
+
+internal fun isAutoDeviceFolderParent(parentId: String): Boolean =
+    parentId.substringBefore('/') == AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS
+
+internal suspend fun loadAutoDeviceFolder(
+    context: Context,
+    database: Database,
+    parentId: String,
+    excludedIds: Set<String>,
+): Pair<String, Map<Song, String>>? {
+    if (!autoSongCategoryVisible(context, AutoSessionConstants.ID_SONGS_ONDEVICE) ||
+        !context.preferences.getBoolean(showFoldersOnDeviceKey, true)
+    ) return null
+
+    val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
+    val visible = loadDeviceSongs(context, database).filterKeys {
+        it.id !in excludedIds && (!parental || !it.title.hasExplicitPrefix())
+    }
+    val path = if (parentId == AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS) PathUtils.resolveFolder(
+        visible.values, null, context.preferences.getString(defaultFolderKey, "/").orEmpty(),
+    ) else {
+        val token = parentId.substringAfter('/')
+        if ('/' in token) return null
+        Uri.decode(token)
+    }
+    return path to visible
 }
 
 private fun autoSongCategoryVisible(context: Context, id: String): Boolean {
@@ -145,7 +220,8 @@ internal suspend fun loadAutoHomeSongs(
     } else emptySet()
     val useDeviceTracks = explicitOrigin != FilterBy.YoutubeLibrary && context.isDeviceLibraryEnabled() &&
         (category == AutoSessionConstants.ID_SONGS_ALL || category == AutoSessionConstants.ID_SONGS_FAVORITES ||
-            category == AutoSessionConstants.ID_SONGS_DISLIKED || category == AutoSessionConstants.ID_SONGS_TOP)
+            category == AutoSessionConstants.ID_SONGS_DISLIKED || category == AutoSessionConstants.ID_SONGS_TOP ||
+            category == AutoSessionConstants.ID_SONGS_HISTORY)
     val localIds = if (useDeviceTracks) {
         context.scanDeviceLibrary().songIds
     } else emptySet()
@@ -158,18 +234,13 @@ internal suspend fun loadAutoHomeSongs(
         AutoSessionConstants.ID_SONGS_DISLIKED -> database.songTable.sortAll(
             baseSort, baseOrder, excludeHidden = !useDeviceTracks, dislikedOnly = true,
         ).first()
-        AutoSessionConstants.ID_SONGS_CACHED -> database.formatTable.sortAllWithSongs(baseSort, baseOrder, excludeHidden = true)
+        AutoSessionConstants.ID_SONGS_CACHED -> database.formatTable.sortAllWithSongs(baseSort, baseOrder)
             .first().filter { binder?.cache?.hasCachedStream(it.song.id, it.format.contentLength) == true }.map { it.song }
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
             .filter { it.id in downloadedIds }
         AutoSessionConstants.ID_SONGS_TOP -> loadAutoTopSongs(context, database, localIds)
-        AutoSessionConstants.ID_SONGS_ONDEVICE -> {
-            val deviceSort = Preference.HOME_ON_DEVICE_SONGS_SORT_BY
-            val deviceOrder = Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
-            val storedById = database.songTable.allOnDevice().first().associateBy(Song::id)
-            context.getProfileLocalSongs(prefs.getEnum(deviceSort.key, deviceSort.default),
-                prefs.getEnum(deviceOrder.key, deviceOrder.default)).first().keys.map { storedById[it.id] ?: it }
-        }
+        AutoSessionConstants.ID_SONGS_HISTORY -> database.eventTable.findSongsLastPlayed().first()
+        AutoSessionConstants.ID_SONGS_ONDEVICE -> loadDeviceSongs(context, database).keys.toList()
         else -> return emptyList()
     }
     val disliked = category == AutoSessionConstants.ID_SONGS_DISLIKED
@@ -185,12 +256,31 @@ internal suspend fun loadAutoHomeSongs(
         eligible && !it.isUnmatchedPlaylistImport() && localAllowed && source.matchesOrigin(it.isYoutubeSong) &&
             (!parentalControl || !it.title.hasExplicitPrefix())
     }
+    if (category == AutoSessionConstants.ID_SONGS_HISTORY) {
+        val historyBy = prefs.getEnum(Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_BY.default)
+        val historyOrder = prefs.getEnum(Preference.HISTORY_SORT_ORDER.key, Preference.HISTORY_SORT_ORDER.default)
+        return when (historyBy) {
+            HistorySortOrder.DATE -> if (historyOrder == SortOrder.Descending) filtered else filtered.asReversed()
+            HistorySortOrder.ALPHABETICAL -> filtered.sortedBy(Song::cleanTitle)
+            HistorySortOrder.ARTIST -> filtered.sortedBy(Song::cleanArtistsText)
+            HistorySortOrder.OnDevice -> filtered.groupByDeviceAvailability(historyOrder) { it.id in localIds }
+        }
+    }
     if (groupByDevice) return filtered.groupByDeviceAvailability(order) { it.id in localIds }
     if (!sortByDownload || category in setOf(AutoSessionConstants.ID_SONGS_ONDEVICE, AutoSessionConstants.ID_SONGS_DOWNLOADED)) {
         return filtered
     }
     return if (order == SortOrder.Ascending) filtered.sortedByDescending { it.id in downloadedIds }
         else filtered.sortedBy { it.id in downloadedIds }
+}
+
+private suspend fun loadDeviceSongs(context: Context, database: Database): Map<Song, String> {
+    val prefs = context.preferences
+    val sort = Preference.HOME_ON_DEVICE_SONGS_SORT_BY
+    val order = Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
+    val storedById = database.songTable.allOnDevice().first().associateBy(Song::id)
+    return context.getProfileLocalSongs(prefs.getEnum(sort.key, sort.default),
+        prefs.getEnum(order.key, order.default)).first().mapKeys { (song, _) -> storedById[song.id] ?: song }
 }
 
 private suspend fun loadAutoTopSongs(context: Context, database: Database, localIds: Set<String>): List<Song> {

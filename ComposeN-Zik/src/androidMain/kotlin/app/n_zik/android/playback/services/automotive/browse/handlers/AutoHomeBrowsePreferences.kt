@@ -8,6 +8,7 @@ import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.defaultFolderKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -24,6 +25,7 @@ import app.n_zik.android.utils.showDownloadedPlaylistKey
 import app.n_zik.android.utils.showFavoritesAlbumKey
 import app.n_zik.android.utils.showFavoritesArtistKey
 import app.n_zik.android.utils.showFavoritesPlaylistKey
+import app.n_zik.android.utils.showFoldersOnDeviceKey
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showMyTopPlaylistKey
 import app.n_zik.android.utils.showOnDeviceAlbumsKey
@@ -42,7 +44,8 @@ private val homeBrowsePreferenceKeys = setOf(
     showOnDeviceAlbumsKey, showPinnedPlaylistsKey, showMonthlyPlaylistsKey, showYtPlaylistsKey,
     showOnDevicePlaylistsKey, excludeDislikedSongsKey, excludeDislikedArtistsKey, excludeDislikedAlbumsKey,
     Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key, MaxTopPlaylistItemsKey, MaxTopPlaylistItemsCustomValueKey,
-    excludeSongsWithDurationLimitKey,
+    Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_ORDER.key,
+    excludeSongsWithDurationLimitKey, showFoldersOnDeviceKey, defaultFolderKey,
     "hometab_songs_enabled", "hometab_artists_enabled", "hometab_albums_enabled", "hometab_playlists_enabled",
 )
 
