@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">現在、システムストレージのダウンロードとキャッシュの %1$s があります。</string>
     <string name="backup_export_database_failed">データベースのエクスポートに失敗しました</string>
     <string name="backup_import_failed">インポートに失敗しました</string>
+    <string name="backup_restore_credentials">アカウントの資格情報</string>
+    <string name="backup_restore_glass_settings">ガラスの設定</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">プロフィールリストと写真</string>
+    <string name="backup_restore_themes">テーマ</string>
+    <string name="backup_restore_invalid_part">%1$sを読み取れませんでした。有効なバックアップファイルを選択して再度お試し下さい。</string>
+    <string name="backup_restore_write_failure">%1$sの復元を完了できませんでした。利用可能なストレージを確認して再度お試し下さい。</string>
+    <string name="backup_restore_partial_failure">%1$sの復元を完了できませんでした。既に復元済み: %2$s. 利用可能なストレージを確認した後、残りの部品を試してください。</string>
     <string name="export_no_songs">曲がエクスポートされていません</string>
     <string name="export_cached_songs_generic_error">エクスポートに失敗しました</string>
     <string name="export_selection_lost">選択を復元できなかったため、エクスポートはキャンセルされました。もう一度アイテムを選択して再試行してください。</string>
