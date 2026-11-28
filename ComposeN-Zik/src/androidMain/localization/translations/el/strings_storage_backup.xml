@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Σύντομα αρχεία που σχετίζονται με αυτό το προφίλ.</string>
     <string name="storage_cleanup_unverified">Ο καθαρισμός δεν είναι διαθέσιμος μέχρι την επαλήθευση του ιδιοκτήτη και των αρχείων.</string>
     <string name="storage_cleanup_active_files">Αυτά τα αρχεία δεν είναι διαθέσιμα για καθαρισμό, ενώ το προφίλ είναι σε χρήση.</string>
+    <string name="storage_cleanup_download_playing">Ο εκτός σύνδεσης ήχος που χρησιμοποιεί η συσκευή αναπαραγωγής θα διατηρηθεί.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Εκκρεμεί διαχωρισμός · Επανεκκίνηση για επανάληψη</string>
     <string name="storage_separation_conflict">Ο προορισμός περιέχει ήδη διαφορετικά αρχεία.</string>
     <string name="storage_separation_quota">Το όριο προορισμού δεν μπορεί να κρατήσει τον επαληθευμένο ήχο εκτός σύνδεσης.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Ο καθαρισμός δεν είναι διαθέσιμος για αυτά τα αρχεία.</string>
     <string name="storage_download_limit_preserves_audio">Το τρέχον όριο παραμένει σε χρήση. Επιλέξτε ένα υψηλότερο όριο ή αφαιρέστε λήψεις χωρίς σύνδεση πριν το μειώσετε.</string>
     <string name="storage_cleanup_result_counts">Ολοκληρώθηκε: %1$d · Παραλείφθηκε: %2$d · Απέτυχε: %3$d</string>
+    <string name="storage_cleanup_target_changed">Το επιβεβαιωμένο προφίλ ή ο αποθηκευτικός χώρος άλλαξε.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Ο παίκτης μπορεί να κάνει επανεκκίνηση για να καθαρίσει τον ήχο ροής κατά τη χρήση. Το N-Zik θα αποκαταστήσει τη θέση της ουράς και της αναπαραγωγής.</string>
+    <string name="storage_cleanup_media_restart_notice">Ο παίκτης μπορεί να κάνει επανεκκίνηση για να καθαρίσει τον ήχο σε χρήση. Το N-Zik θα αποκαταστήσει τη θέση της ουράς και της αναπαραγωγής.</string>
     <string name="settings_cache_location_change_pending">Η τρέχουσα τοποθεσία παραμένει σε χρήση μέχρι να επαληθευτεί η νέα τοποθεσία. Επανεκκινήστε την εφαρμογή για να ξαναδοκιμάσετε τη μεταφορά.</string>
     <string name="storage_breakdown_info_title">Σχετικά με τον αποθηκευτικό χώρο</string>
     <string name="storage_breakdown_nzik_total">Σύνολο που χρησιμοποιείται από N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Εξαγωγή της βάσης δεδομένων και των ρυθμίσεων ξεχωριστά. Η βάση δεδομένων χρησιμοποιεί ZIP αν περιλαμβάνει προσαρμοσμένα καλύμματα.</string>
     <string name="backup_export_database_with_covers_description">Αποθήκευση τραγουδιών, λιστών αναπαραγωγής και ιστορικού ως SQLite. Αν έχετε προσαρμοσμένα εξώφυλλα, η εξαγωγή είναι ZIP με βάση δεδομένων και καλύμματα.</string>
     <string name="backup_export_profile_state_failed">Η εξαγωγή κατάστασης προφίλ απέτυχε</string>
-    <string name="backup_export_settings_description">Εξαγωγή αποθηκευμένων ρυθμίσεων προφίλ, συμπεριλαμβανομένου του γυαλιού</string>
+    <string name="backup_export_settings_description">Εξαγωγή ρυθμίσεων και προτιμήσεων εφαρμογής</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Εισαγωγή της λίστας προφίλ και των φωτογραφιών προσώπου από ένα αρχείο .txt</string>
     <string name="backup_import_all">Εισαγωγή όλων</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Κατάσταση προφίλ εισήχθη: %1$d προφίλ</string>
     <string name="backup_import_profile_state_complete_base">Η κατάσταση προφίλ εισήχθη: βασικό προφίλ</string>
     <string name="backup_import_profile_state_failed">Η εισαγωγή προφίλ απέτυχε</string>
-    <string name="backup_import_settings_description">Συγχώνευση αποθηκευμένων ρυθμίσεων προφίλ και επαναφορά οποιουδήποτε στιγμιότυπου γυαλιού</string>
+    <string name="backup_import_settings_description">Εισαγωγή ρυθμίσεων και προτιμήσεων εφαρμογών</string>
     <string name="backup_import_target_from_file">Από το αρχείο</string>
     <string name="backup_import_target_profile_title">Εισαγωγή σε ποιο προφίλ?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Όλες οι λήψεις ταιριάζουν ήδη με την επιλεγμένη ποιότητα</string>
     <string name="downloads_refresh_quality_confirmation">Επαν-λήψη %d λήψεις?</string>
     <string name="downloads_refresh_quality_description">Επαν-κατεβάστε τα τραγούδια που μεταφορτώθηκαν με διαφορετική ποιότητα</string>
+    <string name="downloads_state_downloaded">Ληφθέντα</string>
+    <string name="downloads_state_downloading">Λήψη</string>
+    <string name="downloads_state_paused">Λήψη σε παύση</string>
+    <string name="downloads_state_queued">Λήψη στην ουρά</string>
+    <string name="downloads_state_removing">Αφαίρεση λήψης</string>
     <string name="downloads_stale_removed">Τα δεδομένα λήψης %1$s λείπουν και αφαιρέθηκαν. Παρακαλώ κατεβάστε τα ξανά.</string>
     <string name="downloads_stale_startup_removed">%1$d τα ληφθέντα τραγούδια λείπουν από τα αρχεία τους και αφαιρέθηκαν. Παρακαλώ κατεβάστε τα ξανά.</string>
     <string name="downloads_title">Λήψη</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Θέλετε να καθαρίσετε ολόκληρη τη μνήμη cache (%d τραγούδια)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Θέλετε να αφαιρέσετε αυτά τα %d τραγούδια από την μνήμη cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Θέλετε να διαγράψετε αυτές τις λήψειςchar@@0 %d λήψεις?</string>
+    <string name="library_cleanup_download_removal_requested">Αιτήθηκε αφαίρεση λήψης.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Θέλετε να αφαιρέσετε αυτά τα %d τραγούδια από τα αγαπημένα?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Θέλετε να επαναφέρετε το ιστορικό ακρόασης για αυτά τα τραγούδια %d της?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ΠΡΟΕΙΔΟΠΟΙΗΣΗ: Αυτό θα τελειώσει τα τραγούδια %d και θα τα αφαιρέσει από όλες τις λίστες αναπαραγωγής. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Λίστα προφίλ και φωτογραφίες</string>
     <string name="backup_restore_themes">Θέματα</string>
+    <string name="backup_restore_mixed_profile_tags">Η βάση δεδομένων είναι ετικέτα για το προφίλ %1$s και οι ρυθμίσεις επισημαίνονται με ετικέτα για το προφίλ %2$s. Εισαγωγή και των δύο στο %3$s?</string>
     <string name="backup_restore_invalid_part">Δεν ήταν δυνατή η ανάγνωση %1$s. Επιλέξτε ένα έγκυρο αρχείο αντιγράφου ασφαλείας και προσπαθήστε ξανά.</string>
     <string name="backup_restore_write_failure">Δεν ήταν δυνατή η ολοκλήρωση της επαναφοράς %1$s. Ελέγξτε τον διαθέσιμο χώρο αποθήκευσης και προσπαθήστε ξανά.</string>
     <string name="backup_restore_partial_failure">Δεν ήταν δυνατή η ολοκλήρωση της επαναφοράς %1$s. Ήδη επαναφέρθηκε: %2$s. Δοκιμάστε ξανά τα υπόλοιπα μέρη μετά τον έλεγχο του διαθέσιμου χώρου αποθήκευσης.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Η εξαγωγή ακυρώθηκε επειδή δεν ήταν δυνατή η επαναφορά της επιλογής. Επιλέξτε ξανά τα στοιχεία και προσπαθήστε ξανά.</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Αδυναμία ολοκλήρωσης της επαναφοράς της βιβλιοθήκης σας.</string>
-    <string name="storage_breakdown_themes">Θέματα</string>
-    <string name="storage_info_themes">Αποθηκευμένες εγγραφές θεμάτων και κοινόχρηστα στοιχεία του καταστήματος θέματος, προεπισκοπήσεις και σχέδια.</string>
     <string name="storage_breakdown_lyrics">Στίχοι</string>
     <string name="storage_info_lyrics">Κείμενο byte των κατεβασμένων και προσαρμοσμένων στίχων αποθηκεύονται μέσα στη βάση δεδομένων προφίλ.</string>
     <string name="storage_cleanup_clear_theme_cache">Εκκαθάριση cache καταστήματος θέματος</string>
