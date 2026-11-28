@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">您目前有系统存储的 %1$s 下载和缓存。</string>
     <string name="backup_export_database_failed">数据库导出失败</string>
     <string name="backup_import_failed">导入失败</string>
+    <string name="backup_restore_credentials">帐户凭据</string>
+    <string name="backup_restore_glass_settings">玻璃设置</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">个人资料列表和照片</string>
+    <string name="backup_restore_themes">主题</string>
+    <string name="backup_restore_invalid_part">无法读取 %1$s。选择一个有效的备份文件，然后重试。</string>
+    <string name="backup_restore_write_failure">无法恢复 %1$s。请检查可用存储设备并重试。</string>
+    <string name="backup_restore_partial_failure">无法恢复 %1$s。已经恢复： %2$s。在检查可用存储后重试其余部件。</string>
     <string name="export_no_songs">未导出歌曲</string>
     <string name="export_cached_songs_generic_error">导出失败</string>
     <string name="export_selection_lost">导出已取消，因为选择无法恢复。请再次选择项目并重试。</string>
