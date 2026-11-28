@@ -5,15 +5,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.ai.CustomItemLimitDialog
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -21,7 +26,9 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +40,37 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], application = Application::class)
 class TextInputDialogValidationTest {
     @get:Rule val composeRule = createComposeRule()
+
+    @Test fun `invalid custom item limit stays open and can be corrected`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val application = mockk<MainApplication>()
+        every { application.applicationContext } returns context
+        Dependencies.init(application)
+        val appearance = Appearance(
+            colorPalette = DefaultDarkColorPalette,
+            typography = typographyOf(Color.White, true, false, FontType.Rubik),
+            thumbnailShape = CircleShape, uiRoundnessShape = CircleShape, artistThumbnailShape = CircleShape,
+        )
+        val open = mutableStateOf(true)
+        var saved: Int? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                if (open.value) CustomItemLimitDialog(10, onDismiss = { open.value = false }, onSave = { saved = it })
+            }
+        }
+
+        val input = composeRule.onNode(hasSetTextAction())
+        val save = composeRule.onNodeWithText(context.getString(R.string.common_action_save))
+        input.performTextReplacement("abc")
+        save.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.common_validation_invalid_input)).assertExists()
+        composeRule.runOnIdle { assertNull(saved) }
+
+        input.performTextReplacement("42")
+        save.performClick()
+        input.assertDoesNotExist()
+        composeRule.runOnIdle { assertEquals(42, saved) }
+    }
 
     @Test
     fun `validation error is below the input inside the shared dialog`() {

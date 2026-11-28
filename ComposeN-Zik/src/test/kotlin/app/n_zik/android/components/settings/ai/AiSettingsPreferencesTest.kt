@@ -33,6 +33,7 @@ import app.n_zik.android.utils.setActiveProfile
 import org.json.JSONArray
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -74,6 +75,15 @@ class AiSettingsPreferencesTest {
     }
 
     @After fun tearDown() { setActiveProfile("default", context) }
+
+    @Test fun `custom item limit accepts up to nine digits and rejects invalid input`() {
+        listOf("0", "1", "000000010", "999999999", "١٢").forEach {
+            assertTrue(it, isValidCustomItemLimit(it))
+        }
+        listOf("", " ", "abc", "-1", "+1", "1.5", "1000000000").forEach {
+            assertFalse(it, isValidCustomItemLimit(it))
+        }
+    }
 
     @Test fun `reset preserves baseline values and unrelated profile settings`() {
         val sections = buildSectionDefs()

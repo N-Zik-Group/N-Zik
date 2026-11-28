@@ -2,7 +2,6 @@ package app.n_zik.android.components.settings.ai
 
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.settings.common.settingsSearchTarget
-import android.text.TextUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +19,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showStatsListeningTimeKey
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
@@ -77,23 +75,14 @@ internal fun AiStatisticsCard(search: Search, navController: NavController, modi
             }
 
             DialogPresence(visible = showCustomStatisticsItemsDialog) {
-                SettingsInputDialog(
-                    title = stringResource(R.string.statistics_max_number_of_items),
-                    initialValue = maxStatisticsItemsCustomValue.toString(),
-                    placeholder = stringResource(R.string.statistics_max_number_of_items),
+                CustomItemLimitDialog(
+                    currentLimit = maxStatisticsItemsCustomValue,
                     onDismiss = { showCustomStatisticsItemsDialog = false },
-                    onSetValue = {
-                        if (TextUtils.isDigitsOnly(it) && it.length <= 9) {
-                            it.toIntOrNull()?.let { value ->
-                                maxStatisticsItemsCustomValue = value.coerceAtLeast(1)
-                                maxStatisticsItems = MaxStatisticsItems.Custom
-                            }
-                        }
-                    }
-                ).apply {
-                    showDialog()
-                    Render()
-                }
+                    onSave = { limit ->
+                        maxStatisticsItemsCustomValue = limit
+                        maxStatisticsItems = MaxStatisticsItems.Custom
+                    },
+                )
             }
 
             if (search.inputValue.isBlank() || stringResource(R.string.statistics_playback_duration_label).contains(search.inputValue, true) || (stringResource(R.string.statistics_listening_totals_description)).contains(search.inputValue, true)) {

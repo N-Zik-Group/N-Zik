@@ -3,7 +3,6 @@ package app.n_zik.android.components.settings.ai
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import androidx.compose.ui.Modifier
-import android.text.TextUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +17,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showMyTopPlaylistKey
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
@@ -69,23 +67,14 @@ internal fun AiTopPlaylistsCard(search: Search) {
             }
 
             DialogPresence(visible = showCustomTopPlaylistsItemsDialog) {
-                SettingsInputDialog(
-                    title = stringResource(R.string.statistics_max_number_of_items),
-                    initialValue = maxTopPlaylistItemsCustomValue.toString(),
-                    placeholder = stringResource(R.string.statistics_max_number_of_items),
+                CustomItemLimitDialog(
+                    currentLimit = maxTopPlaylistItemsCustomValue,
                     onDismiss = { showCustomTopPlaylistsItemsDialog = false },
-                    onSetValue = {
-                        if (TextUtils.isDigitsOnly(it) && it.length <= 9) {
-                            it.toIntOrNull()?.let { value ->
-                                maxTopPlaylistItemsCustomValue = value.coerceAtLeast(1)
-                                maxTopPlaylistItems = MaxTopPlaylistItems.Custom
-                            }
-                        }
-                    }
-                ).apply {
-                    showDialog()
-                    Render()
-                }
+                    onSave = { limit ->
+                        maxTopPlaylistItemsCustomValue = limit
+                        maxTopPlaylistItems = MaxTopPlaylistItems.Custom
+                    },
+                )
             }
 
             if (search.inputValue.isBlank() || showMyTopPlaylistTitle.contains(search.inputValue, true)) {
