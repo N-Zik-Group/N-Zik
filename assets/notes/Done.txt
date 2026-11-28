@@ -149,6 +149,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(player): use zero dB as the loudness base gain default
+  - Use the same 0 dB value in the player, Audio Effects and both playback menu layouts.
+  - Align the default marker and reset action with 0 dB while retaining existing saved gains.
+
 - fix(ui): show one default marker on adjustable sliders
   - Replace the repeated visual tick marks with a single marker at the default while keeping the existing thumb and snapping.
   - Use the existing reset values for layouts, lyrics, Discord refresh, blur, Sleep timer and Rewind volume.
