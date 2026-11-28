@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Kies een vertaaltaal</string>
     <!-- Album -->
     <string name="album_action_bookmark">Bookmark album</string>
     <string name="album_action_open">Ga naar album</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Ontkoppel van Youtube-bibliotheek</string>
     <string name="playlist_bookmark_unsupported_message">Kan geen favoriete nummers of afleveringen toevoegen</string>
     <string name="playlist_create_dialog_title">Nieuwe afspeellijst aanmaken</string>
+    <string name="playlist_saved_locally_publication_pending">Afspeellijst lokaal opgeslagen. publicatie van YouTube kon niet worden bevestigd.</string>
     <string name="playlist_delete_all_confirmation_count_format">Weet je zeker dat je ALLE %d afspeellijsten wilt verwijderen?</string>
     <string name="playlist_delete_confirmation">Wil je deze afspeellijst echt verwijderen?</string>
     <string name="playlist_delete_dialog_title">Afspeellijst verwijderen</string>
     <string name="playlist_deletion_failed">Kan de afspeellijst niet verwijderen van dit apparaat.</string>
+    <string name="playlist_add_source_incomplete">Alleen de nummers die tot nu toe beschikbaar zijn kunnen worden toegevoegd.</string>
     <string name="playlist_deletion_partial">Sommige afspeellijsten zijn van dit apparaat verwijderd.</string>
     <string name="playlist_deletion_local_success">Verwijderd van dit apparaat.</string>
     <string name="playlist_deletion_remote_success">Verwijderd van YouTube-muziek.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Afspeellijst rechts vegen</string>
     <string name="playlist_selection_action_deselect">Deselecteer</string>
     <string name="playlist_shuffle_positions_confirmation">Weet je zeker dat je de songtekst in deze afspeellijst wilt verschuiven?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Er zijn minstens twee nummers nodig om posities te verschuiven.</string>
     <string name="playlist_contains_song">Al in deze afspeellijst</string>
     <string name="playlist_song_already_present">Nummer is aanwezig in een van de afspeellijsten</string>
     <string name="playlist_top">Top afspeellijst</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Spreek nu</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Weet je zeker dat je dit nummer wilt verwijderen? Het zal worden verwijderd uit de database.\nDeze actie is onomkeerbaar.</string>
+    <string name="song_delete_target_confirmation">\"%1$s\"\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Verwijder \"%1$s\" uit de bibliotheek en verwijder het audiobestand van dit apparaat? Deze actie is onomkeerbaar.</string>
     <string name="song_delete_dialog_title">Verwijder nummers</string>
     <string name="song_metadata_update_action_open">Open update dialoogvenster</string>
     <string name="song_metadata_updated_count">Bijgewerkt %1$d nummers</string>
