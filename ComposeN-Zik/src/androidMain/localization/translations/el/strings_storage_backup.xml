@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Αυτή τη στιγμή έχετε %1$s λήψεις και cache στον χώρο αποθήκευσης του συστήματος.</string>
     <string name="backup_export_database_failed">Η εξαγωγή βάσης δεδομένων απέτυχε</string>
     <string name="backup_import_failed">Η εισαγωγή απέτυχε</string>
+    <string name="backup_restore_credentials">Πιστοποιητικά λογαριασμού</string>
+    <string name="backup_restore_glass_settings">Ρυθμίσεις γυαλιού</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Λίστα προφίλ και φωτογραφίες</string>
+    <string name="backup_restore_themes">Θέματα</string>
+    <string name="backup_restore_invalid_part">Δεν ήταν δυνατή η ανάγνωση %1$s. Επιλέξτε ένα έγκυρο αρχείο αντιγράφου ασφαλείας και προσπαθήστε ξανά.</string>
+    <string name="backup_restore_write_failure">Δεν ήταν δυνατή η ολοκλήρωση της επαναφοράς %1$s. Ελέγξτε τον διαθέσιμο χώρο αποθήκευσης και προσπαθήστε ξανά.</string>
+    <string name="backup_restore_partial_failure">Δεν ήταν δυνατή η ολοκλήρωση της επαναφοράς %1$s. Ήδη επαναφέρθηκε: %2$s. Δοκιμάστε ξανά τα υπόλοιπα μέρη μετά τον έλεγχο του διαθέσιμου χώρου αποθήκευσης.</string>
     <string name="export_no_songs">Δεν εξήχθησαν τραγούδια</string>
     <string name="export_cached_songs_generic_error">Η εξαγωγή απέτυχε</string>
     <string name="export_selection_lost">Η εξαγωγή ακυρώθηκε επειδή δεν ήταν δυνατή η επαναφορά της επιλογής. Επιλέξτε ξανά τα στοιχεία και προσπαθήστε ξανά.</string>
