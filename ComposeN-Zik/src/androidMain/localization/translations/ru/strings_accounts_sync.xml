@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Выберите, какой профиль или подключенный аккаунт соответствует отображаемому имени.</string>
     <string name="profile_display_name_source_youtube">Аккаунт YouTube</string>
     <string name="profile_error_dialog_title">Ошибка профиля</string>
+    <string name="profile_save_failed">Не удалось сохранить имя профиля</string>
+    <string name="profile_delete_failed">Не удалось удалить профиль</string>
     <string name="profile_face">Лицо профиля</string>
     <string name="profile_face_description">Имя и аватар отображаются в приложении</string>
     <string name="profile_identity_source_discord">Аккаунт Discord</string>
