@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Kortlivade filer som är associerade med denna profil.</string>
     <string name="storage_cleanup_unverified">Rensning är inte tillgänglig tills lagringsinnehavaren och filer kan verifieras.</string>
     <string name="storage_cleanup_active_files">Dessa filer är inte tillgängliga för sanering medan profilen används.</string>
+    <string name="storage_cleanup_download_playing">Det offline ljud spelaren använder kommer att behållas.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separation väntande · Starta om för att försöka igen</string>
     <string name="storage_separation_conflict">Destinationen innehåller redan olika filer.</string>
     <string name="storage_separation_quota">Målgränsen kan inte behålla det verifierade offline-ljudet.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Rensning är inte tillgänglig för dessa filer.</string>
     <string name="storage_download_limit_preserves_audio">Din nuvarande gräns används fortfarande. Välj en högre gräns eller ta bort offline nedladdningar innan du sänker den.</string>
     <string name="storage_cleanup_result_counts">Färdig: %1$d · Skippad: %2$d · misslyckades: %3$d</string>
+    <string name="storage_cleanup_target_changed">Den bekräftade profilen eller dess lagring ändrades.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Spelaren kan starta om för att rensa strömmande ljud i bruk. N-Zik kommer att återställa kön och uppspelningsposition.</string>
+    <string name="storage_cleanup_media_restart_notice">Spelaren kan starta om för att rensa ljud i bruk. N-Zik kommer att återställa kön och uppspelningsposition.</string>
     <string name="settings_cache_location_change_pending">Den aktuella platsen används tills den nya platsen är verifierad. Starta om appen för att försöka igen.</string>
     <string name="storage_breakdown_info_title">Om lagring</string>
     <string name="storage_breakdown_nzik_total">Totalt använt av N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Exportera databasen och inställningar separat. Databasen använder ZIP om den innehåller anpassade omslag.</string>
     <string name="backup_export_database_with_covers_description">Spara låtar, spellistor och historik som SQLite. Om du har anpassade omslag, är exporten en ZIP med databasen och omslag.</string>
     <string name="backup_export_profile_state_failed">Exportera profilstatus misslyckades</string>
-    <string name="backup_export_settings_description">Exportera sparade profilinställningar, inklusive glas</string>
+    <string name="backup_export_settings_description">Exportera appinställningar och inställningar</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importera profillistan och ansiktsfoton från en .txt-fil</string>
     <string name="backup_import_all">Importera alla</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Profilstatus importerad: %1$d profiler</string>
     <string name="backup_import_profile_state_complete_base">Profilstatus importerad: basprofil</string>
     <string name="backup_import_profile_state_failed">Import av profilstatus misslyckades</string>
-    <string name="backup_import_settings_description">Slå samman sparade profilinställningar och återställ alla glasögonbilder</string>
+    <string name="backup_import_settings_description">Importera appinställningar och inställningar</string>
     <string name="backup_import_target_from_file">Från filen</string>
     <string name="backup_import_target_profile_title">Importera till vilken profil?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Alla nedladdningar matchar redan den valda kvaliteten</string>
     <string name="downloads_refresh_quality_confirmation">Ladda ner %d på nytt?</string>
     <string name="downloads_refresh_quality_description">Ladda ner låtarna igen som laddats ner med en annan kvalitet</string>
+    <string name="downloads_state_downloaded">Nedladdad</string>
+    <string name="downloads_state_downloading">Hämtar</string>
+    <string name="downloads_state_paused">Nedladdning pausad</string>
+    <string name="downloads_state_queued">Ladda ner köad</string>
+    <string name="downloads_state_removing">Tar bort nedladdning</string>
     <string name="downloads_stale_removed">%1$s nedladdningsdata saknas och togs bort. Ladda ner den igen.</string>
     <string name="downloads_stale_startup_removed">%1$d hämtade låtar saknar sina filer och togs bort. Ladda ner dem igen.</string>
     <string name="downloads_title">Hämta</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Vill du rensa hela cachen (%d låtar)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vill du ta bort dessa %d låtar från cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vill du ta bort dessa %d nedladdningar?</string>
+    <string name="library_cleanup_download_removal_requested">Hämtning begärd.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vill du ta bort dessa %d låtar från favoriter?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vill du återställa lyssningshistoriken för dessa %d låtar?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VARNING: Detta kommer PERMANENTLY RADERA dessa %d låtar och ta bort dem från ALLA spellistor. Denna åtgärd kan inte ångras!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Profillista och foton</string>
     <string name="backup_restore_themes">Teman</string>
+    <string name="backup_restore_mixed_profile_tags">Databasen är taggad för profil %1$s och inställningarna är taggade för profil %2$s. Importera både till %3$s?</string>
     <string name="backup_restore_invalid_part">Kunde inte läsa %1$s. Välj en giltig säkerhetskopieringsfil och försök igen.</string>
     <string name="backup_restore_write_failure">Kunde inte slutföra återställningen av %1$s. Kontrollera det tillgängliga lagringsutrymmet och försök igen.</string>
     <string name="backup_restore_partial_failure">Kunde inte slutföra återställning av %1$s. Redan återställd: %2$s. Försök igen de återstående delarna efter kontroll av tillgänglig lagring.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Export avbruten eftersom valet inte kunde återställas. Välj objekt igen och försök igen.</string>
     <string name="backup_startup_preparing_library">Förbereder ditt bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunde inte slutföra återställningen av ditt bibliotek.</string>
-    <string name="storage_breakdown_themes">Teman</string>
-    <string name="storage_info_themes">Sparade tema poster och delade Tema Store tillgångar, förhandsvisningar och utkast.</string>
     <string name="storage_breakdown_lyrics">Låttext</string>
     <string name="storage_info_lyrics">Textbyte för hämtade och anpassade låttexter lagrade i profildatabasen.</string>
     <string name="storage_cleanup_clear_theme_cache">Rensa temacache</string>
