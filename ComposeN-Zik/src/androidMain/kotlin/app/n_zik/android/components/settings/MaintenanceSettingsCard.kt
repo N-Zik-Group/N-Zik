@@ -59,9 +59,12 @@ import app.n_zik.android.extensions.discord.DiscordRpcErrorState
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.typography
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.purgeDebugLogs
+import app.n_zik.android.utils.preferences
 import timber.log.Timber
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 
 /** Shows live health and opens the detailed maintenance sheet from Settings. */
@@ -151,7 +154,11 @@ fun MaintenanceSettingsCard(
                         // independently of this switch (always installed at startup)
 //
                         // and wipes itself after two clean boots (CrashLogAutoWipe)
-                        purgeDebugLogs(profileDiagnosticsDir(context))
+                        val directory = profileDiagnosticsDir(context)
+                        val preferences = context.preferences
+                        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                            if (!preferences.getBoolean(logDebugEnabledKey, false)) purgeDebugLogs(directory)
+                        }
                     } else {
                         Toaster.i(R.string.settings_restart_required_message)
                     }

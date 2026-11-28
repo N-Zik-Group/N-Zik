@@ -735,4 +735,15 @@ class SettingsDetailedSearchTest {
         }
     }
 
+    @Test fun imageQualityChoicesAreSearchableInEitherOrder() {
+        val english = localized(Locale.ENGLISH)
+        val label = english.getString(R.string.storage_image_quality_title)
+        for (choice in listOf(R.string.storage_image_quality_original, R.string.storage_image_quality_optimized)) {
+            val value = english.getString(choice)
+            for (query in listOf("$label $value", "$value $label")) {
+                assertTrue(searchSettingsEntries(english, query).any { it.id == "data.cache.artwork_quality" })
+            }
+        }
+    }
+
 }

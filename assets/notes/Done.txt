@@ -2189,3 +2189,8 @@ Settings:
 - fix(settings): apply cache limits with the correct restart
   - Validate and persist custom cache limits before requesting a restart.
   - Restart the application for artwork cache changes and the player service for song cache changes.
+
+Settings:
+- fix(settings): improve maintenance and search results
+  - Keep maintenance file I/O off the UI thread.
+  - Align the artwork quality search values with the choices shown in settings.

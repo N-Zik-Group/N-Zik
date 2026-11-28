@@ -193,6 +193,7 @@ internal fun settingsEntryChoiceLabels(
             it.getDisplayName(TextStyle.FULL_STANDALONE, locale)
         },
         "data.cache.image_cache_max_size" to CoilDiskCacheMaxSize.entries.map { cacheLabel(it.name) },
+        "data.cache.artwork_quality" to listOf(R.string.storage_image_quality_original, R.string.storage_image_quality_optimized).map(resolveString),
         "data.cache.song_cache_max_size" to ExoPlayerDiskCacheMaxSize.entries.map { cacheLabel(it.name) },
         "data.cache.song_download_max_size" to ExoPlayerDiskDownloadCacheMaxSize.entries.map { cacheLabel(it.name) },
         "ai.statistics.statistics_max_number_of_items" to MaxStatisticsItems.entries.map { itemCountLabel(it.name) },
