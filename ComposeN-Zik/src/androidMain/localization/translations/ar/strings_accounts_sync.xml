@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">اختر الملف الشخصي أو الحساب المتصل يوفر اسمك المعروض.</string>
     <string name="profile_display_name_source_youtube">حساب اليوتيوب</string>
     <string name="profile_error_dialog_title">خطأ في الملف الشخصي</string>
+    <string name="profile_save_failed">تعذر حفظ اسم الملف الشخصي</string>
+    <string name="profile_delete_failed">تعذر إزالة الملف الشخصي</string>
     <string name="profile_face">وجه الملف الشخصي</string>
     <string name="profile_face_description">الاسم والصورة الرمزية المعروضتين في التطبيق</string>
     <string name="profile_identity_source_discord">حساب ديسكورد</string>
