@@ -67,10 +67,13 @@ class SettingsResetAdditionalDefaultsTest {
             .putLong(DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED, 81)
             .commit()
 
-        resetAdditionalSettingsDefaults(context)
-        resetAdditionalSettingsDefaults(context)
+        prefs.edit().putBoolean(ListenTogetherClient.PREF_AUTO_APPROVAL, true).commit()
+        assertEquals(REWIND_RESET_SCOPE, resetScopeForTarget(SettingsResetRewindTarget))
+        resetRewindSettingsDefaults(context)
+        resetRewindSettingsDefaults(context)
 
         flags.forEach { assertTrue(DataStoreUtils.getBoolean(context, it, true)) }
+        assertTrue(prefs.getBoolean(ListenTogetherClient.PREF_AUTO_APPROVAL, false))
         assertEquals(70, DataStoreUtils.getInt(context, DataStoreUtils.KEY_REWIND_BGM_VOLUME, 70))
         assertTrue(prefs.getBoolean(DataStoreUtils.KEY_ONBOARDING_COMPLETE, false))
         assertEquals("DONE", prefs.getString(DataStoreUtils.KEY_ONBOARDING_STEP, null))

@@ -313,15 +313,20 @@ fun SettingsEntryTarget.parentCard(searchCategoryId: String? = null): SettingsCa
     else -> SettingsCards.first { it.tab == tab && it.titleRes == cardTitleRes }
 }
 
+internal fun SettingsEntryTarget.destinationCategory(searchCategoryId: String?): String =
+    if (id == SettingsResetRewindTarget && searchCategoryId == "rewind") "rewind"
+    else parentCard(searchCategoryId).categoryId()
+
 /** Localized location shown before navigation, using the same parent and subgroup as routing. */
 fun SettingsEntryTarget.locationDescription(context: Context, searchCategoryId: String? = null): String {
     val card = parentCard(searchCategoryId)
-    val category = OrganizedSettingsCategories.first { it.id == card.categoryId() }
+    val category = OrganizedSettingsCategories.first { it.id == destinationCategory(searchCategoryId) }
     val glassSection = glassSearchOption(id)?.sectionTitle
     val nested = nestedDestination
     val opener = nested?.let { destination -> AllSettingsEntryTargets.firstOrNull { it.id == destination.openerId } }
     if (id in setOf(SettingsResetDownloadsTarget, SettingsResetAllTarget, SettingsResetChooserTarget,
-            SettingsResetGlassTarget, SettingsResetListenTogetherTarget, SettingsResetPlaybackTarget, SettingsResetPrivacyTarget)
+            SettingsResetGlassTarget, SettingsResetListenTogetherTarget, SettingsResetPlaybackTarget, SettingsResetPrivacyTarget,
+            SettingsResetRewindTarget)
     ) {
         return listOf(R.string.settings_title, category.labelRes, R.string.settings_reset)
             .joinToString(" › ", transform = context::getString)
@@ -356,7 +361,7 @@ internal fun SettingsEntryTarget.destinationRoute(
     ) {
         "$id|${selectedStorageProfile.generation}|${selectedStorageProfile.id}"
     } else id
-    return "settingsCategory/${card.categoryId()}?target=${Uri.encode(target)}&parent=$parent"
+    return "settingsCategory/${destinationCategory(searchCategoryId)}?target=${Uri.encode(target)}&parent=$parent"
 }
 
 /** Qualifies labels shared by multiple search targets. */
@@ -375,7 +380,7 @@ private fun SettingsEntryTarget.searchLabel(resolveString: (Int) -> String): Str
 private fun SettingsEntryTarget.searchScopeTitleRes(): Int? =
     when {
         id.startsWith("glass.") -> R.string.glass_effect_title
-        id in setOf(SettingsResetListenTogetherTarget, SettingsResetPlaybackTarget, SettingsResetPrivacyTarget) -> R.string.settings_reset
+        id in setOf(SettingsResetListenTogetherTarget, SettingsResetPlaybackTarget, SettingsResetPrivacyTarget, SettingsResetRewindTarget) -> R.string.settings_reset
         labelRes == R.string.github_app_installation -> R.string.common_brand_github
         else -> paletteTitleRes ?: nestedDestination?.sectionTitleRes
     }

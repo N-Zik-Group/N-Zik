@@ -195,7 +195,7 @@
     <string name="profile_remove_confirmation">Remove this profile?</string>
     <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">Rename</string>
-    <string name="profile_restart_required">This required a restart of the app</string>
+    <string name="profile_restart_required">N-Zik will close. Reopen it to use the selected profile.</string>
     <string name="profile_share_downloads">Share downloads</string>
     <string name="profile_share_downloads_description">Use the base profile\'s downloads folder and index instead of this profile\'s own. Applies at the next app restart; data already written in this profile\'s own folder stays there</string>
     <string name="profile_share_images">Share images</string>

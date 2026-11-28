@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
@@ -605,8 +606,14 @@ fun SettingsCategoryPage(
     val settingsHeaderItems = if (showInterfaceShortcuts) 2 else 1
     val profileShortcutIndex = if (categoryId == "system") rememberProfileShortcutSettingsIndex(context) else null
     val hasAudioPermission = if (categoryId == "data") rememberSettingsAudioPermission(context) else null
-    val entryMatches = searchSettingsEntries(context, search.inputValue, profileShortcutIndex, hasAudioPermission)
-        .filter { it.parentCard(categoryId).categoryId() == categoryId }
+    val configuration = LocalConfiguration.current
+    val countedLabels by produceState(emptyMap(), categoryId, context, configuration) {
+        if (categoryId == "about") {
+            value = withContext(NzikDispatchers.DATA) { aboutContributorSearchLabels(context) }
+        }
+    }
+    val entryMatches = searchSettingsEntries(context, search.inputValue, profileShortcutIndex, hasAudioPermission, countedLabels)
+        .filter { it.destinationCategory(categoryId) == categoryId }
     val resetEntryScopes = entryMatches.filter { it.labelRes == R.string.settings_reset }.map { it.tab }.toSet()
     val matches = searchSettingsCardResults(context, search.inputValue).filter {
         it.categoryId() == categoryId && (it.titleRes != R.string.settings_reset || it.tab !in resetEntryScopes)
@@ -635,8 +642,9 @@ fun SettingsCategoryPage(
     val resetScopes = when {
         isSearching -> emptyList()
         categoryId == "downloads" -> listOf(DOWNLOAD_RESET_SCOPE)
+        categoryId == "rewind" -> listOf(REWIND_RESET_SCOPE)
         categoryId == "system" -> cards.filter { it.titleRes == R.string.settings_reset }.map { it.tab } +
-            listOf(DOWNLOAD_RESET_SCOPE, LISTEN_TOGETHER_RESET_SCOPE, PLAYBACK_RESET_SCOPE, PRIVACY_RESET_SCOPE)
+            listOf(DOWNLOAD_RESET_SCOPE, LISTEN_TOGETHER_RESET_SCOPE, PLAYBACK_RESET_SCOPE, PRIVACY_RESET_SCOPE, REWIND_RESET_SCOPE)
         else -> emptyList()
     }
     SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && interfacePageMatches.isEmpty())
@@ -795,7 +803,7 @@ fun SettingsCategoryPage(
         if (requestedTarget == SettingsResetChooserTarget || requestedTarget == SettingsResetAllTarget ||
             requestedTarget == SettingsResetGlassTarget || requestedTarget == SettingsResetDownloadsTarget ||
             requestedTarget == SettingsResetListenTogetherTarget || requestedTarget == SettingsResetPlaybackTarget ||
-            requestedTarget == SettingsResetPrivacyTarget ||
+            requestedTarget == SettingsResetPrivacyTarget || requestedTarget == SettingsResetRewindTarget ||
             (requestedTarget.startsWith("card.") && resetScopeForTarget(requestedTarget)?.let(resetScopes::contains) == true)
         ) {
             searchTargetHandled = true

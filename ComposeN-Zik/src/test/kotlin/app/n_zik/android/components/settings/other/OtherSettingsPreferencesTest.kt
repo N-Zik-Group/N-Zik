@@ -3,7 +3,6 @@ package app.n_zik.android.components.settings.other
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.defaultFolderKey
 import app.n_zik.android.utils.isKeepScreenOnEnabledKey
 import app.n_zik.android.utils.isProxyEnabledKey
 import app.n_zik.android.utils.logDebugEnabledKey
@@ -41,13 +40,8 @@ class OtherSettingsPreferencesTest {
         proxyPortKey to 1080,
         proxyModeKey to Proxy.Type.HTTP.name,
         regionOverrideKey to "",
-        defaultFolderKey to "/",
         isKeepScreenOnEnabledKey to false,
-        showFoldersOnDeviceKey to true,
-        parentalControlEnabledKey to false,
         logDebugEnabledKey to false,
-        "deviceLibraryEnabled" to false,
-        "scanDeviceLibraryOnStartup" to true,
     )
 
     @Before fun setUp() {
@@ -74,6 +68,7 @@ class OtherSettingsPreferencesTest {
             putBoolean(isProxyEnabledKey, true)
             putInt(proxyPortKey, 9999)
             putBoolean(showFoldersOnDeviceKey, false)
+            putBoolean(parentalControlEnabledKey, true)
         }.commit()
         Innertube.regionOverride = "FR"
         Innertube.regionOverrideActive = true
@@ -82,7 +77,8 @@ class OtherSettingsPreferencesTest {
         applyProxyDefaults(context)
         assertEquals("", Innertube.regionOverride)
         assertFalse(Innertube.regionOverrideActive)
-        assertEquals(expected + retained + ("extraspace" to true), context.preferences.all)
+        val outsideScope = mapOf("extraspace" to true, showFoldersOnDeviceKey to false, parentalControlEnabledKey to true)
+        assertEquals(expected + retained + outsideScope, context.preferences.all)
         context.preferences.edit().putInt(proxyPortKey, 42).commit()
         Innertube.regionOverride = "FR"
         Innertube.regionOverrideActive = true
@@ -91,7 +87,7 @@ class OtherSettingsPreferencesTest {
         applyProxyDefaults(context)
         assertEquals("", Innertube.regionOverride)
         assertFalse(Innertube.regionOverrideActive)
-        assertEquals(expected + retained + ("extraspace" to true), context.preferences.all)
+        assertEquals(expected + retained + outsideScope, context.preferences.all)
     }
 
     @Test fun `reset is scoped to the active profile`() {

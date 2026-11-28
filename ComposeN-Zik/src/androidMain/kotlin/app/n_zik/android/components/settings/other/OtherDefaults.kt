@@ -10,14 +10,12 @@ import app.n_zik.android.utils.logDebugEnabledKey
 import app.n_zik.android.utils.otherLanguageAppAlbumKey
 import app.n_zik.android.utils.otherLanguageAppArtistKey
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
-import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.proxyHostnameKey
 import app.n_zik.android.utils.proxyModeKey
 import app.n_zik.android.utils.proxyPortKey
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.utils.regionOverrideKey
-import app.n_zik.android.core.ondevice.applyDeviceLibraryDefaults
 import app.n_zik.android.core.settings.defaultProxyPort
 
 internal fun applyProxyDefaults(context: Context) {
@@ -34,9 +32,7 @@ internal fun applyProxyDefaults(context: Context) {
 
 internal fun applyOtherDefaults(context: Context) {
     context.preferences.edit {
-        applyDeviceLibraryDefaults()
         putBoolean(isKeepScreenOnEnabledKey, false)
-        putBoolean(parentalControlEnabledKey, false)
         putBoolean(logDebugEnabledKey, false)
         remove(otherLanguageAppAlbumKey)
         remove(otherLanguageAppArtistKey)

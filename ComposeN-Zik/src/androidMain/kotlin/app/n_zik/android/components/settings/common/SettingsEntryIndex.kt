@@ -64,6 +64,10 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
         SettingsResetPrivacyTarget, 7, R.string.settings_reset, R.string.settings_category_privacy,
         listOf(R.string.settings_restore_default_settings),
     ),
+    SettingsEntryTarget(
+        SettingsResetRewindTarget, 7, R.string.settings_reset, R.string.rewind_settings_title,
+        listOf(R.string.settings_restore_default_settings),
+    ),
     SettingsEntryTarget("general.playback.section.automatic", 0, R.string.common_playback_section_title, R.string.settings_group_automatic_playback),
     SettingsEntryTarget("general.playback.section.transitions", 0, R.string.common_playback_section_title, R.string.settings_group_track_transitions),
     SettingsEntryTarget("general.playback.section.navigation", 0, R.string.common_playback_section_title, R.string.settings_group_track_navigation),

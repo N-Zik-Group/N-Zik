@@ -37,6 +37,17 @@ import app.n_zik.android.R
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class SettingsDetailedSearchTest {
+    @Test fun `Rewind reset stays in Rewind when found by its local search`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val entry = AllSettingsEntryTargets.single { it.id == SettingsResetRewindTarget }
+        val local = Uri.parse(entry.destinationRoute(context, "rewind"))
+        val global = Uri.parse(entry.destinationRoute(context))
+
+        assertEquals("settingsCategory/rewind", local.path)
+        assertEquals("settingsCategory/system", global.path)
+        assertEquals(SettingsResetRewindTarget, local.getQueryParameter("target"))
+        assertTrue(entry.locationDescription(context, "rewind").contains(context.getString(R.string.rewind_settings_title)))
+    }
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun localized(locale: Locale): Context = context.createConfigurationContext(
@@ -543,7 +554,7 @@ class SettingsDetailedSearchTest {
                 val resetChoice = entry.id in setOf(
                     SettingsResetAllTarget, SettingsResetChooserTarget,
                     SettingsResetGlassTarget, SettingsResetListenTogetherTarget, SettingsResetPlaybackTarget,
-                    SettingsResetDownloadsTarget, SettingsResetPrivacyTarget,
+                    SettingsResetDownloadsTarget, SettingsResetPrivacyTarget, SettingsResetRewindTarget,
                 )
                 val parent = if (resetChoice) localized.getString(R.string.settings_reset) else card.displayTitle(localized)
                 assertTrue("Missing parent card for ${entry.id}: $location", location.contains(parent))

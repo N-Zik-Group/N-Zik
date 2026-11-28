@@ -135,10 +135,12 @@ class AllSettingsDefaultsTest {
         var callbacks = 0
         try {
             repeat(2) {
+                context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
                 applyAllSettingsDefaults(context) {
                     callbacks++
                     assertEquals(Looper.getMainLooper(), Looper.myLooper())
                     assertEquals(true, context.preferences.getBoolean("pauseOnHeadphoneDisconnect", false))
+                    assertFalse(context.preferences.getBoolean(parentalControlEnabledKey, true))
                     assertEquals("BottomFloating", context.preferences.getString("navigationBarPosition", null))
                     assertEquals("System", context.preferences.getString("colorPaletteMode", null))
                     assertFalse(context.preferences.getBoolean("fullOfflineModeEnabled", true))

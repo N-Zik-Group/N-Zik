@@ -18,6 +18,7 @@ import app.n_zik.android.components.settings.ai.applyAiDefaults
 import app.n_zik.android.components.settings.appearance.applyAppearanceDefaults
 import app.n_zik.android.components.settings.data.applyDataDefaults
 import app.n_zik.android.components.settings.general.applyGeneralDefaults
+import app.n_zik.android.components.settings.general.applyPlaybackDefaults
 import app.n_zik.android.components.settings.general.resetGeneralApplicationLocales
 import app.n_zik.android.components.settings.network.applyNetworkDefaults
 import app.n_zik.android.components.settings.network.applyDownloadDefaults
@@ -55,6 +56,7 @@ internal suspend fun applyAllSettingsDefaults(
 
 private fun applyRemainingSettingsDefaults(context: Context) {
     applyGeneralDefaults(context, resetLocales = false)
+    applyPlaybackDefaults(context)
     applyUiDefaults(context)
     applyAppearanceDefaults(context)
     applyAiDefaults(context)

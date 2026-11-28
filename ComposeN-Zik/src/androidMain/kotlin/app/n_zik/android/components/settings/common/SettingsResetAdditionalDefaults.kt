@@ -33,7 +33,7 @@ private val additionalProfileSettingKeys = setOf(
 
 // DataStoreUtils declares first-run read defaults for these controls. Deep-link consumption
 // markers and onboarding flags in the same global store are user/session state, not settings.
-private val additionalGlobalSettingKeys = setOf(
+private val rewindSettingKeys = setOf(
     DataStoreUtils.KEY_REWIND_ENABLED, DataStoreUtils.KEY_REWIND_YEARLY_ENABLED,
     DataStoreUtils.KEY_REWIND_MONTHLY_ENABLED, DataStoreUtils.KEY_REWIND_GLOBAL_ENABLED,
     DataStoreUtils.KEY_REWIND_MONTHLY_NOTIF_ENABLED, DataStoreUtils.KEY_REWIND_YEARLY_NOTIF_ENABLED,
@@ -51,9 +51,13 @@ private val listenTogetherSettingKeys = setOf(
 /** Restores controls outside the historical category resets using their first-run read defaults. */
 internal fun resetAdditionalSettingsDefaults(context: Context) {
     context.preferences.removeSettings(additionalProfileSettingKeys)
-    DataStoreUtils.prefs(context).removeSettings(additionalGlobalSettingKeys)
-    scheduleRewindWork(context)
+    resetRewindSettingsDefaults(context)
     resetListenTogetherSettingsDefaults(context)
+}
+
+internal fun resetRewindSettingsDefaults(context: Context) {
+    DataStoreUtils.prefs(context).removeSettings(rewindSettingKeys)
+    scheduleRewindWork(context)
 }
 
 internal fun applyPrivacyDefaults(preferences: SharedPreferences) {

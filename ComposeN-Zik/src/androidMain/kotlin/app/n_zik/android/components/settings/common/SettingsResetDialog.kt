@@ -51,6 +51,7 @@ internal const val DOWNLOAD_RESET_SCOPE = -3
 internal const val LISTEN_TOGETHER_RESET_SCOPE = -4
 internal const val PLAYBACK_RESET_SCOPE = -5
 internal const val PRIVACY_RESET_SCOPE = -6
+internal const val REWIND_RESET_SCOPE = -7
 internal const val SettingsResetChooserTarget = "settings.reset.choose_scope"
 internal const val SettingsResetAllTarget = "settings.reset.all"
 internal const val SettingsResetGlassTarget = "settings.reset.glass"
@@ -58,6 +59,7 @@ internal const val SettingsResetDownloadsTarget = "settings.reset.downloads"
 internal const val SettingsResetListenTogetherTarget = "settings.reset.listen_together"
 internal const val SettingsResetPlaybackTarget = "settings.reset.playback"
 internal const val SettingsResetPrivacyTarget = "settings.reset.privacy"
+internal const val SettingsResetRewindTarget = "settings.reset.rewind"
 internal val LocalSettingsResetRestart = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 internal fun showDataResetFeedback(downloadLimitRetained: Boolean) {
@@ -74,6 +76,7 @@ internal fun resetScopeForTarget(target: String): Int? = when (target) {
     SettingsResetListenTogetherTarget -> LISTEN_TOGETHER_RESET_SCOPE
     SettingsResetPlaybackTarget -> PLAYBACK_RESET_SCOPE
     SettingsResetPrivacyTarget -> PRIVACY_RESET_SCOPE
+    SettingsResetRewindTarget -> REWIND_RESET_SCOPE
     else -> resetScopeNames.indices.firstOrNull { tab ->
         target == "card.$tab.settings_reset" || target == "${resetScopeNames[tab]}.settings_reset.settings_reset"
     }
@@ -89,6 +92,7 @@ private fun resetScopeLabel(scope: Int): Int = when (scope) {
     LISTEN_TOGETHER_RESET_SCOPE -> R.string.listen_together_title
     PLAYBACK_RESET_SCOPE -> R.string.common_playback_section_title
     PRIVACY_RESET_SCOPE -> R.string.settings_category_privacy
+    REWIND_RESET_SCOPE -> R.string.rewind_settings_title
     else -> SettingsCategories.first { it.tab == scope }.labelRes
 }
 
@@ -276,6 +280,18 @@ internal fun SettingsResetCard(
                         onReset = {
                             if (open && selectedScope == PRIVACY_RESET_SCOPE) {
                                 applyPrivacyDefaults(context.preferences)
+                                Toaster.done()
+                            }
+                        },
+                    )
+                } else if (scope == REWIND_RESET_SCOPE) {
+                    SettingsResetEntry(
+                        scopeLabel = resetScopeLabel(REWIND_RESET_SCOPE),
+                        description = stringResource(R.string.settings_restore_default_settings),
+                        modifier = Modifier.testTag("settings.reset.rewind.action"),
+                        onReset = {
+                            if (open && selectedScope == REWIND_RESET_SCOPE) {
+                                resetRewindSettingsDefaults(context)
                                 Toaster.done()
                             }
                         },
