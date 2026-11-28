@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Scegli una lingua di traduzione</string>
     <!-- Album -->
     <string name="album_action_bookmark">Salva album</string>
     <string name="album_action_open">Visualizza album</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Scollega dalla libreria di YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Impossibile aggiungere brani o playlist di Episodi</string>
     <string name="playlist_create_dialog_title">Crea una nuova playlist</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist salvata localmente. La pubblicazione di YouTube non può essere confermata.</string>
     <string name="playlist_delete_all_confirmation_count_format">Sei sicuro di voler eliminare TUTTE le playlist %d?</string>
     <string name="playlist_delete_confirmation">Vuoi veramente eliminare la playlist?</string>
     <string name="playlist_delete_dialog_title">Elimina playlist</string>
     <string name="playlist_deletion_failed">Impossibile eliminare la playlist da questo dispositivo.</string>
+    <string name="playlist_add_source_incomplete">Solo le tracce finora disponibili possono essere aggiunte.</string>
     <string name="playlist_deletion_partial">Alcune playlist sono state eliminate da questo dispositivo.</string>
     <string name="playlist_deletion_local_success">Eliminato da questo dispositivo.</string>
     <string name="playlist_deletion_remote_success">Eliminato da YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Scorrimento a destra nella playlist</string>
     <string name="playlist_selection_action_deselect">Deseleziona</string>
     <string name="playlist_shuffle_positions_confirmation">Vuoi davvero mischiare le posizioni dei brani in questa playlist?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Sono necessari almeno due brani per mescolare le posizioni.</string>
     <string name="playlist_contains_song">Già in questa playlist</string>
     <string name="playlist_song_already_present">Il brano è presente in una delle Playlist</string>
     <string name="playlist_top">Scaletta Superiore</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Parla ora</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Vuoi davvero eliminare questa canzone? Sarà cancellata dal database.\nQuesta azione è irreversibile.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Eliminare «%1$s» dalla libreria e rimuovere il suo file audio da questo dispositivo? Questa azione è irreversibile.</string>
     <string name="song_delete_dialog_title">Elimina brani</string>
     <string name="song_metadata_update_action_open">Apri finestra di aggiornamento</string>
     <string name="song_metadata_updated_count">Canzoni %1$d aggiornate</string>
