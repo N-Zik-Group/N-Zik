@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">すべての曲が嫌われている場合、このアクションを実行できません</string>
     <string name="playlist_error_action_on_disliked_song">嫌いな曲ではこのアクションを実行できません</string>
     <string name="playlist_import_default_name">インポートされたプレイリスト</string>
+    <string name="playlist_import_youtube_incomplete">YouTube は完全なプレイリストを返しませんでした。もう一度やり直してください。</string>
     <string name="playlist_import_failed">ローカルプレイリストのインポート中にエラーが発生しました</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">サポートされていないフォーマット</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">このプレイリストから選択した曲を削除しますか？</string>
     <string name="playlist_remove_songs_confirmation">選択したトラックをプレイリストから削除しますか？選択したトラック: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">一部のトラックを削除できませんでした。削除を再試行してください。</string>
     <string name="playlist_rename_dialog_title">プレイリストの名前を変更</string>
     <string name="playlist_reorder_ascending_sort_required_message">並べ替えは昇順のソートでのみ可能です</string>
     <string name="playlist_reorder_lock_toggle_label">曲の並び順をロック/ロック解除</string>
