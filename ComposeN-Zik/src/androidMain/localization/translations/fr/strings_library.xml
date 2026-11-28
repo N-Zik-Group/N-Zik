@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Choisir une langue de traduction</string>
     <!-- Album -->
     <string name="album_action_bookmark">Marquer l\'album</string>
     <string name="album_action_open">Aller à l\'album</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Supprimer le lien de la bibliothèque YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Impossible d\'ajouter à ses favoris la playlist « Titres ou épisodes appréciés »</string>
     <string name="playlist_create_dialog_title">Créer une nouvelle playlist</string>
+    <string name="playlist_saved_locally_publication_pending">La playlist a été enregistrée localement. La publication sur YouTube n\'a pas pu être validée.</string>
     <string name="playlist_delete_all_confirmation_count_format">Êtes-vous sûr de vouloir supprimer TOUTES les %d playlists ?</string>
     <string name="playlist_delete_confirmation">Voulez-vous vraiment supprimer cette playlist ?</string>
     <string name="playlist_delete_dialog_title">Supprimer la playlist</string>
     <string name="playlist_deletion_failed">Impossible de supprimer la playlist de cet appareil.</string>
+    <string name="playlist_add_source_incomplete">Seuls les titres disponibles jusqu\'à présent peuvent être ajoutés.</string>
     <string name="playlist_deletion_partial">Certaines playlists ont été supprimées de cet appareil.</string>
     <string name="playlist_deletion_local_success">Supprimé de cet appareil.</string>
     <string name="playlist_deletion_remote_success">Supprimé de YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Balayage vers la droite de la playlist</string>
     <string name="playlist_selection_action_deselect">Désélectionner</string>
     <string name="playlist_shuffle_positions_confirmation">Voulez-vous vraiment renuméroter les positions dans cette playlist ?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Au moins deux morceaux sont nécessaires pour activer la lecture aléatoire.</string>
     <string name="playlist_contains_song">Déjà dans cette playlist</string>
     <string name="playlist_song_already_present">Le titre est présent dans une des playlists</string>
     <string name="playlist_top">Top de la playlist</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Parlez maintenant</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Voulez-vous vraiment supprimer ce titre ? Il sera supprimé de la base de données.\nCette action est irréversible.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Souhaitez-vous supprimer « %1$s » de la bibliothèque et effacer son fichier audio de cet appareil ? Cette action est irréversible.</string>
     <string name="song_delete_dialog_title">Supprimer des morceaux</string>
     <string name="song_metadata_update_action_open">Ouvrir la boîte de dialogue de mise à jour</string>
     <string name="song_metadata_updated_count">Mise à jour de %1$d titres</string>
