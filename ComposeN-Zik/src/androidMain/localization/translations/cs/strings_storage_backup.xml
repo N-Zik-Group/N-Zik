@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Soubory s krátkou životností přidružené k tomuto profilu.</string>
     <string name="storage_cleanup_unverified">Vyčištění není k dispozici, dokud nebude možné ověřit vlastníka úložiště a soubory.</string>
     <string name="storage_cleanup_active_files">Tyto soubory nejsou k dispozici k vyčištění během používání profilu.</string>
+    <string name="storage_cleanup_download_playing">Offline zvuk, který přehrávač používá, bude zachován.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Čekající na oddělení · Restartovat pro opakování</string>
     <string name="storage_separation_conflict">Cíl již obsahuje různé soubory.</string>
     <string name="storage_separation_quota">Cílový limit nemůže zachovat ověřený offline zvuk.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Pro tyto soubory není k dispozici čištění.</string>
     <string name="storage_download_limit_preserves_audio">Váš současný limit je stále používán. Vyberte vyšší limit nebo odeberte offline stahování, než jej snížíte.</string>
     <string name="storage_cleanup_result_counts">Dokončeno: %1$d · Přeskočeno: %2$d · Chyba: %3$d</string>
+    <string name="storage_cleanup_target_changed">Potvrzený profil nebo jeho úložiště se změnilo.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Přehrávač může restartovat pro vymazání streamovacího zvuku v provozu. N-Zik obnoví frontu a pozici přehrávání.</string>
+    <string name="storage_cleanup_media_restart_notice">Přehrávač může restartovat pro vymazání zvuku v provozu. N-Zik obnoví frontu a pozici přehrávání.</string>
     <string name="settings_cache_location_change_pending">Současná lokace zůstává používána, dokud není nová lokace ověřena. Restartujte aplikaci pro opakované pokusy o přenos.</string>
     <string name="storage_breakdown_info_title">O úložišti</string>
     <string name="storage_breakdown_nzik_total">Celkem používáno N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Exportovat databázi a nastavení odděleně. Databáze používá ZIP, pokud obsahuje vlastní kryty.</string>
     <string name="backup_export_database_with_covers_description">Ukládat skladby, playlisty a historii jako SQLite. Pokud máte vlastní obálky, export je ZIP s databází a obálkami.</string>
     <string name="backup_export_profile_state_failed">Export stavu profilu se nezdařil</string>
-    <string name="backup_export_settings_description">Exportovat uložená nastavení profilu, včetně skla</string>
+    <string name="backup_export_settings_description">Exportovat nastavení a předvolby aplikace</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importovat seznam profilů a fotky obličeje ze souboru .txt</string>
     <string name="backup_import_all">Importovat vše</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Stav profilu importován: %1$d profily</string>
     <string name="backup_import_profile_state_complete_base">Stav profilu importován: základní profil</string>
     <string name="backup_import_profile_state_failed">Import stavu profilu se nezdařil</string>
-    <string name="backup_import_settings_description">Sloučit uložená nastavení profilu a obnovit jakýkoli snímek skla</string>
+    <string name="backup_import_settings_description">Importovat nastavení a předvolby aplikace</string>
     <string name="backup_import_target_from_file">Ze souboru</string>
     <string name="backup_import_target_profile_title">Importovat do kterého profilu?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Všechna stahování již odpovídají vybrané kvalitě</string>
     <string name="downloads_refresh_quality_confirmation">Znovu stáhnout stahování z %d?</string>
     <string name="downloads_refresh_quality_description">Znovu stáhnout stažené skladby s jinou kvalitou</string>
+    <string name="downloads_state_downloaded">Stažený</string>
+    <string name="downloads_state_downloading">Stahování</string>
+    <string name="downloads_state_paused">Stahování pozastaveno</string>
+    <string name="downloads_state_queued">Stáhnout ve frontě</string>
+    <string name="downloads_state_removing">Odstraňování stahování</string>
     <string name="downloads_stale_removed">Data ke stažení %1$s chybí a byla odstraněna. Stáhněte si je znovu.</string>
     <string name="downloads_stale_startup_removed">%1$d stažené skladby chybí jejich soubory a byly odstraněny. Stáhněte je prosím znovu.</string>
     <string name="downloads_title">Stáhnout</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Chcete vymazat celou keš (%d skladby)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Chcete odstranit tyto %d skladby z mezipaměti?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Do you want to delete these %d downloads?</string>
+    <string name="library_cleanup_download_removal_requested">Stahování požadováno.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Chcete odstranit tyto %d skladby z oblíbených?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Chcete obnovit historii poslechu těchto %d skladeb?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VAROVÁNÍ: Toto bude POVOLIT tyto %d skladeb A odebrat je ze VŠECH playlistů. Tuto akci nelze vrátit zpět!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Seznam profilů a fotky</string>
     <string name="backup_restore_themes">Motivy</string>
+    <string name="backup_restore_mixed_profile_tags">Databáze je označena štítkem profilu %1$s a nastavení jsou označena pro profil %2$s. Importovat obě do %3$s?</string>
     <string name="backup_restore_invalid_part">Nelze číst %1$s. Vyberte platný záložní soubor a zkuste to znovu.</string>
     <string name="backup_restore_write_failure">Obnovení %1$sse nezdařilo. Zkontrolujte dostupné úložiště a zkuste to znovu.</string>
     <string name="backup_restore_partial_failure">Obnovení %1$snelze dokončit. Již obnoveno: %2$s. Zopakujte zbývající části po kontrole dostupného úložiště.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Export byl zrušen, protože výběr nemohl být obnoven. Vyberte položky znovu a zkuste to znovu.</string>
     <string name="backup_startup_preparing_library">Příprava tvé knihovny…</string>
     <string name="backup_startup_recovery_failed">Nepodařilo se dokončit obnovení vaší knihovny.</string>
-    <string name="storage_breakdown_themes">Motivy</string>
-    <string name="storage_info_themes">Uložené záznamy motivů a sdílené položky v obchodě, náhledy a koncepty.</string>
     <string name="storage_breakdown_lyrics">Texty</string>
     <string name="storage_info_lyrics">Text bajtů stažených a vlastních textů uložených v databázi profilu.</string>
     <string name="storage_cleanup_clear_theme_cache">Vymazat mezipaměť obchodu motivů</string>
