@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Elija qué perfil o cuenta conectada proporciona su nombre mostrado.</string>
     <string name="profile_display_name_source_youtube">Cuenta de YouTube</string>
     <string name="profile_error_dialog_title">Error de perfil</string>
+    <string name="profile_save_failed">No se pudo guardar el nombre de perfil</string>
+    <string name="profile_delete_failed">No se pudo eliminar el perfil</string>
     <string name="profile_face">Cara del perfil</string>
     <string name="profile_face_description">El nombre y avatar mostrados en la aplicación</string>
     <string name="profile_identity_source_discord">Cuenta de Discord</string>
