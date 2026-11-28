@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Η τιμή πρέπει να είναι μεγαλύτερη από "</string>
     <string name="common_validation_minimum_value_format">Η τιμή πρέπει να είναι τουλάχιστον %1$d</string>
+    <string name="common_validation_maximum_value_format">Η τιμή πρέπει να είναι το πολύ %1$d</string>
     <string name="common_validation_name_in_use">Το όνομα χρησιμοποιείται ήδη</string>
     <string name="common_value_input_hint">Enter The Value</string>
     <string name="common_unknown">Άγνωστο</string>
