@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Vyberte, který profil nebo připojený účet dodává vaše zobrazené jméno.</string>
     <string name="profile_display_name_source_youtube">YouTube účet</string>
     <string name="profile_error_dialog_title">Chyba profilu</string>
+    <string name="profile_save_failed">Nelze uložit název profilu</string>
+    <string name="profile_delete_failed">Nelze odstranit profil</string>
     <string name="profile_face">Tvar profilu</string>
     <string name="profile_face_description">Název a avatar zobrazený v aplikaci</string>
     <string name="profile_identity_source_discord">Discord účet</string>
