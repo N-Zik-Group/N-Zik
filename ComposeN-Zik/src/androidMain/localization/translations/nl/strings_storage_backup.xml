@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Je hebt momenteel %1$s downloads en cache op systeemopslag.</string>
     <string name="backup_export_database_failed">Database export mislukt</string>
     <string name="backup_import_failed">Importeren mislukt</string>
+    <string name="backup_restore_credentials">Account inloggegevens</string>
+    <string name="backup_restore_glass_settings">Glazen instellingen</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profiellijst en foto\'s</string>
+    <string name="backup_restore_themes">Thema’s</string>
+    <string name="backup_restore_invalid_part">Kan %1$sniet lezen. Kies een geldig back-upbestand en probeer het opnieuw.</string>
+    <string name="backup_restore_write_failure">Kan herstellen %1$sniet voltooien. Controleer de beschikbare opslag en probeer het opnieuw.</string>
+    <string name="backup_restore_partial_failure">Herstel van %1$skon niet worden voltooid. Reeds hersteld: %2$s. Probeer de resterende onderdelen opnieuw na het controleren van de beschikbare opslag.</string>
     <string name="export_no_songs">Geen nummers geëxporteerd</string>
     <string name="export_cached_songs_generic_error">Exporteren mislukt</string>
     <string name="export_selection_lost">Exporteren geannuleerd omdat de selectie niet hersteld kon worden. Selecteer de items opnieuw en probeer opnieuw.</string>
