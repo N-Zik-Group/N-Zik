@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Verdien må være større enn "</string>
     <string name="common_validation_minimum_value_format">Verdien må være minst %1$d</string>
+    <string name="common_validation_maximum_value_format">Value must be at most %1$d</string>
     <string name="common_validation_name_in_use">Navnet er allerede i bruk</string>
     <string name="common_value_input_hint">Angi verdien</string>
     <string name="common_unknown">Ukjent</string>
