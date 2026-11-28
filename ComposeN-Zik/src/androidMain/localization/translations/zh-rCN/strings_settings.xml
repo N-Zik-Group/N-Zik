@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">选择要还原的设置</string>
     <string name="settings_reset_choose_scope_description">选择一个设置部分，然后恢复默认值。</string>
     <string name="settings_reset_scope">重置所有 %1$s 设置(跨类别)</string>
+    <string name="settings_reset_scope_confirmation">还原 %1$s的默认设置？</string>
     <string name="settings_reset_scope_back">后退</string>
     <string name="settings_restart_required_message">需要重新启动</string>
     <string name="settings_restore_default_settings">恢复默认设置</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">启动时扫描</string>
     <string name="settings_local_music_scan_on_startup_description">当此配置文件开始时扫描设备上的音乐</string>
     <string name="settings_local_music_scan_not_run">尚未扫描结果</string>
+    <string name="settings_local_music_scan_failed">无法扫描此设备上的音乐</string>
     <string name="settings_local_music_summary_title">设备上的书库摘要</string>
     <string name="settings_local_music_summary_description">查看检测到的音乐和文件夹。</string>
     <string name="settings_local_music_summary_count">%1$s： %2$d</string>
