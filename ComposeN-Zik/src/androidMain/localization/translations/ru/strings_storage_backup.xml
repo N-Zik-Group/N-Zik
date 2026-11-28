@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Краткие файлы, связанные с этим профилем.</string>
     <string name="storage_cleanup_unverified">Очистка недоступна до тех пор, пока владелец хранилища и файлы не будут проверены.</string>
     <string name="storage_cleanup_active_files">Эти файлы недоступны для очистки во время использования профиля.</string>
+    <string name="storage_cleanup_download_playing">Будет сохранён оффлайн звук, который использует плеер.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">В ожидании разъединения · Перезапустите для повтора</string>
     <string name="storage_separation_conflict">Адрес назначения уже содержит различные файлы.</string>
     <string name="storage_separation_quota">Лимит назначения не может держать проверенное автономное аудио.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Очистка недоступна для этих файлов.</string>
     <string name="storage_download_limit_preserves_audio">Ваш текущий лимит используется. Выберите более высокий лимит или удалите закачки в автономном режиме.</string>
     <string name="storage_cleanup_result_counts">Завершено: %1$d · Пропущено: %2$d · Ошибка: %3$d</string>
+    <string name="storage_cleanup_target_changed">Подтвержденный профиль или его хранилище изменены.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Плеер может перезагрузиться, чтобы очистить используемый потоковый звук. N-Zik восстановит позицию очереди и воспроизведения.</string>
+    <string name="storage_cleanup_media_restart_notice">Плеер может перезагрузиться, чтобы очистить используемый звук. N-Zik восстановит очередь и положение воспроизведения.</string>
     <string name="settings_cache_location_change_pending">Текущее местоположение остается используемым до проверки нового местоположения. Перезапустите приложение, чтобы повторить передачу.</string>
     <string name="storage_breakdown_info_title">О хранилище</string>
     <string name="storage_breakdown_nzik_total">Всего использовано N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Экспортировать базу данных и настройки отдельно. База данных использует ZIP, если она включает пользовательские обложки.</string>
     <string name="backup_export_database_with_covers_description">Сохраняйте песни, плейлисты и историю как SQLite. Если у вас есть пользовательские обложки, экспорт является ZIP с базой данных и обложек.</string>
     <string name="backup_export_profile_state_failed">Не удалось экспортировать состояние профиля</string>
-    <string name="backup_export_settings_description">Экспорт сохраненных настроек профиля, включая стекло</string>
+    <string name="backup_export_settings_description">Экспорт настроек и настроек приложения</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Импортировать список профилей и фото лица из файла .txt</string>
     <string name="backup_import_all">Импортировать все</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Импорт состояния профиля: %1$d профилей</string>
     <string name="backup_import_profile_state_complete_base">Состояние профиля импортировано: базовый профиль</string>
     <string name="backup_import_profile_state_failed">Не удалось импортировать состояние профиля</string>
-    <string name="backup_import_settings_description">Объединить сохраненные настройки профиля и восстановить любой снимок Стекла</string>
+    <string name="backup_import_settings_description">Импорт настроек и настроек приложения</string>
     <string name="backup_import_target_from_file">Из файла</string>
     <string name="backup_import_target_profile_title">Импортировать в какой профиль?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Все загрузки уже соответствуют выбранному качеству</string>
     <string name="downloads_refresh_quality_confirmation">Перезагрузить %d загрузок?</string>
     <string name="downloads_refresh_quality_description">Перезагрузить песни, которые были загружены с другим качеством</string>
+    <string name="downloads_state_downloaded">Загружено</string>
+    <string name="downloads_state_downloading">Скачивание</string>
+    <string name="downloads_state_paused">Загрузка приостановлена</string>
+    <string name="downloads_state_queued">Загрузка в очереди</string>
+    <string name="downloads_state_removing">Удаление загрузки</string>
     <string name="downloads_stale_removed">%1$s данные отсутствуют и были удалены. Пожалуйста, скачайте снова.</string>
     <string name="downloads_stale_startup_removed">%1$d скачанных песни(ов) отсутствуют их файлы и были удалены. Пожалуйста, скачайте их снова.</string>
     <string name="downloads_title">Загрузить</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Do you want to clear the entire cache (%d songs)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Вы хотите удалить эти %d песни из кэша?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Вы хотите удалить эти %d загрузки?</string>
+    <string name="library_cleanup_download_removal_requested">Запрошено удаление закачки.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Do you want to remove these %d songs from favorites?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Вы хотите сбросить историю прослушивания этих %d песен?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ВНИМАНИЕ: НЕОБХОДИМО УДАЛИТЬ эти %d песни и удалить их из всех плейлистов. Это действие не может быть отменено!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Список профилей и фото</string>
     <string name="backup_restore_themes">Темы</string>
+    <string name="backup_restore_mixed_profile_tags">База данных помечена для профиля %1$s и настройки отмечены для профиля %2$s. Импортировать оба в %3$s?</string>
     <string name="backup_restore_invalid_part">Не удалось прочитать %1$s. Выберите правильный файл резервной копии и повторите попытку.</string>
     <string name="backup_restore_write_failure">Не удалось завершить восстановление %1$s. Проверьте доступное хранилище и повторите попытку.</string>
     <string name="backup_restore_partial_failure">Не удалось завершить восстановление %1$s. Уже восстановлено: %2$s. Повторите попытку после проверки доступного хранилища.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Экспорт отменен, потому что выделение не может быть восстановлено. Выберите элементы снова и повторите попытку.</string>
     <string name="backup_startup_preparing_library">Подготовка вашей библиотеки…</string>
     <string name="backup_startup_recovery_failed">Не удалось завершить восстановление вашей библиотеки.</string>
-    <string name="storage_breakdown_themes">Темы</string>
-    <string name="storage_info_themes">Сохраненные записи темы и общие ресурсы хранилища темы, превью и черновики.</string>
     <string name="storage_breakdown_lyrics">Тексты песен</string>
     <string name="storage_info_lyrics">Текстовые байты загруженных и пользовательских текстов песен внутри базы данных профиля.</string>
     <string name="storage_cleanup_clear_theme_cache">Очистить кэш хранилища тем</string>
