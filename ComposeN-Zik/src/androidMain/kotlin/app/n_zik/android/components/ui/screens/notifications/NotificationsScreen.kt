@@ -138,12 +138,11 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
             }
             if (showShimmer && entries.isEmpty()) {
                 items(4, key = { "notification_loading_$it" }) {
-                    SettingsSectionCard(
+                    NotificationEntryCard(
                         title = title,
-                        icon = R.drawable.notification2,
                         expanded = false,
                         description = stringResource(R.string.notification_inbox_empty),
-                        shimmerHeader = true,
+                        shimmer = true,
                         headerAction = { MeasuredMetadataPlaceholder("00", typography().xxs, maxLines = 1) },
                         content = {},
                     )
@@ -199,14 +198,13 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
                             }
                         },
                     ) {
-                    SettingsSectionCard(
+                    NotificationEntryCard(
                         title = notificationTitle.ifBlank { title },
-                        icon = R.drawable.notification2,
-                        modifier = Modifier.alpha(if (identity(entry) in read) 0.7f else 1f),
+                        isRead = identity(entry) in read,
                         expanded = expanded,
                         onHeaderClick = if (showShimmer) null else ({ expanded = !expanded }),
                         description = previewText.takeUnless { expanded },
-                        shimmerHeader = showShimmer,
+                        shimmer = showShimmer,
                         headerAction = {
                             if (showShimmer) MeasuredMetadataPlaceholder(age, typography().xxs, maxLines = 1)
                             else BasicText(age, style = typography().xxs.copy(color = colorPalette().textSecondary))
@@ -277,6 +275,30 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
             }
         }
     }
+}
+
+@Composable
+internal fun NotificationEntryCard(
+    title: String,
+    expanded: Boolean,
+    description: String?,
+    shimmer: Boolean,
+    isRead: Boolean = false,
+    onHeaderClick: (() -> Unit)? = null,
+    headerAction: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    SettingsSectionCard(
+        title = title,
+        icon = R.drawable.notification2,
+        content = content,
+        description = description,
+        expanded = expanded,
+        onHeaderClick = onHeaderClick,
+        headerModifier = if (isRead) Modifier.alpha(0.7f) else Modifier,
+        headerAction = headerAction,
+        shimmerHeader = shimmer,
+    )
 }
 
 @Composable
