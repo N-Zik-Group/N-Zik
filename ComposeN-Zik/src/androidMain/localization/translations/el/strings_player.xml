@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Ορίστε το όριο θέσης αναπαραγωγής για την επιστροφή στο προηγούμενο κομμάτι.</string>
     <string name="player_queue_action_remove">Αφαίρεση από τη λίστα αναπαραγωγής</string>
     <string name="player_queue_added_next_message">Προστέθηκε για να παίξει το επόμενο</string>
+    <string name="player_queue_added_message">Προστέθηκε στην ουρά</string>
     <string name="player_queue_clear_confirmation">Θέλετε πραγματικά να καθαρίσετε την ουρά?</string>
     <string name="player_queue_deleted_item_format">%1$s deleted</string>
     <string name="player_queue_duration_visible_description">Εμφάνιση της συνδυασμένης διάρκειας των κομματιών στην ουρά αναπαραγωγής.</string>
     <string name="player_queue_preview_artwork_description">Συμπεριλάβετε εξώφυλλο άλμπουμ δίπλα σε επερχόμενα κομμάτια στην προεπισκόπηση του παίκτη.</string>
     <string name="player_queue_preview_song_count_description">Επιλέξτε πόσα επερχόμενα κομμάτια εμφανίζονται στην προεπισκόπηση του παίκτη.</string>
+    <string name="player_queue_removal_failed">Αδύνατη η αφαίρεση των κομματιών από την ουρά.</string>
+    <string name="player_queue_removal_stale">Η ουρά άλλαξε. Ελέγξτε τα κομμάτια και προσπαθήστε ξανά.</string>
     <string name="player_queue_remove_selected_confirmation_format">Αφαίρεση της επιλογής από την ουρά? Επιλεγμένα κομμάτια: %d</string>
     <string name="player_queue_shuffled_count_format">Ανακατέψτε την ουρά (%d τραγούδια)</string>
     <string name="player_remaining_time_visible_description">Εμφάνιση του χρόνου που απομένει στο τρέχον κομμάτι.</string>
