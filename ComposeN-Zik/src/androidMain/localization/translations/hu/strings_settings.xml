@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Choose which settings to restore</string>
     <string name="settings_reset_choose_scope_description">Select a settings section, then restore its defaults.</string>
     <string name="settings_reset_scope">Reset all %1$s settings (across categories)</string>
+    <string name="settings_reset_scope_confirmation">Restore the default settings for %1$s?</string>
     <string name="settings_reset_scope_back">Back</string>
     <string name="settings_restart_required_message">Újraindítás szükséges</string>
     <string name="settings_restore_default_settings">Restore default settings</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Scan on startup</string>
     <string name="settings_local_music_scan_on_startup_description">Scan on-device music when this profile starts.</string>
     <string name="settings_local_music_scan_not_run">No scan result yet</string>
+    <string name="settings_local_music_scan_failed">Couldn’t scan music on this device.</string>
     <string name="settings_local_music_summary_title">On-device library summary</string>
     <string name="settings_local_music_summary_description">See detected music and folders for this profile.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
