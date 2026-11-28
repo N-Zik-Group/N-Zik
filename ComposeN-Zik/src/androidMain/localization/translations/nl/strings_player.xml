@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Stel de afspeelpositie in om terug te keren naar het vorige nummer.</string>
     <string name="player_queue_action_remove">Verwijderen uit wachtrij</string>
     <string name="player_queue_added_next_message">Toegevoegd aan volgende afspelen</string>
+    <string name="player_queue_added_message">Toegevoegd aan wachtrij</string>
     <string name="player_queue_clear_confirmation">Weet u zeker dat u de wachtrij wilt wissen?</string>
     <string name="player_queue_deleted_item_format">%1$s verwijderd</string>
     <string name="player_queue_duration_visible_description">De gecombineerde duur van nummers in de wachtrij weergeven.</string>
     <string name="player_queue_preview_artwork_description">Inclusief album artwork naast aankomende nummers in het spelervoorbeeld.</string>
     <string name="player_queue_preview_song_count_description">Kies hoeveel aankomende tracks worden weergegeven in de spelerpreview.</string>
+    <string name="player_queue_removal_failed">Kon de nummers niet van de wachtrij verwijderen.</string>
+    <string name="player_queue_removal_stale">De wachtrij is veranderd. Controleer de nummers en probeer het opnieuw.</string>
     <string name="player_queue_remove_selected_confirmation_format">Selectie uit wachtrij verwijderen? Geselecteerde nummers: %d</string>
     <string name="player_queue_shuffled_count_format">Wachtrij verschoven (%d nummers)</string>
     <string name="player_remaining_time_visible_description">Toon de resterende tijd in het huidige nummer.</string>
