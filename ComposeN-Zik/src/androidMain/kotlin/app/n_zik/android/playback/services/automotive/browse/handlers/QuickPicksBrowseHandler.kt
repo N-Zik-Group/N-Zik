@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
@@ -25,13 +24,13 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.playEventsTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
@@ -87,7 +86,7 @@ class QuickPicksBrowseHandler : BrowseHandler {
         // Same settings the in-app row reads
         val prefs = appContext().preferences
         val playEventType = prefs.getEnum(playEventsTypeKey, PlayEventsType.MostPlayed)
-        val parentalControlEnabled = prefs.getBoolean(parentalControlEnabledKey, false)
+        val parentalControl = AutoParentalControl(context)
         val localCount = prefs.getEnum("LocalRecommandationsNumber", LocalRecommandationsNumber.SixQ).value
         val useLogin = isYouTubeLoggedIn() && Innertube.useLoginForBrowse
 
@@ -101,7 +100,7 @@ class QuickPicksBrowseHandler : BrowseHandler {
                 database.eventTable.findSongsMostPlayedBetween( from = 0, limit = 100 ).first()
         }.let { songs ->
             val distinct = songs.distinctBy { it.id }
-                .filter { !parentalControlEnabled || !it.title.startsWith( EXPLICIT_PREFIX, true ) }
+                .filter { parentalControl.allowsTitle(it.title) }
             if (playEventType == PlayEventsType.CasualPlayed) distinct.shuffled().take(localCount)
             else distinct.take(localCount)
         }
@@ -140,7 +139,7 @@ class QuickPicksBrowseHandler : BrowseHandler {
         }
 
         val suggestions = (ytmQuickPicks + relatedSongs.map { it.asSong })
-            .filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
+            .filter { parentalControl.allowsTitle(it.title) }
         val candidateList = fillQuickPicksRecommendationSlots(
             previous = historySlots,
             history = trendingList,

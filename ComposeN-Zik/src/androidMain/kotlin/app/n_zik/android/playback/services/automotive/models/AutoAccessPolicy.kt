@@ -1,17 +1,22 @@
 package app.n_zik.android.playback.services.automotive.models
 
 import android.content.Context
-import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.cachedStreamingIds
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 
 /** Effective connectivity and click-time eligibility shared by automotive entry points. */
 class AutoAccessPolicy(
@@ -45,11 +50,14 @@ class AutoAccessPolicy(
         val excluded = if (parentId != null && reappliesExclusions(parentId)) {
             DislikedExclusion.excludedSongIds(context, database)
         } else emptySet()
-        val available = if (online) null else offlineIds(items.asSequence()
-            .filterNot { it.isLocal }.map(::canonicalId).filterNot(excluded::contains).toList())
-        return items.withIndex().filter { (_, item) ->
-            canonicalId(item) !in excluded && (available == null || item.isLocal || canonicalId(item) in available)
+        val parentalControl = AutoParentalControl(context)
+        val candidates = items.withIndex().filter { (_, item) ->
+            canonicalId(item) !in excluded && parentalControl.allowsItem(item)
         }
+        if (candidates.isEmpty() || online) return candidates
+        val available = offlineIds(candidates.asSequence()
+            .map { it.value }.filterNot { it.isLocal }.map(::canonicalId).toList())
+        return candidates.filter { (_, item) -> item.isLocal || canonicalId(item) in available }
     }
 
     companion object {
@@ -69,6 +77,8 @@ class AutoAccessPolicy(
             AutoSessionConstants.ID_SONGS_DOWNLOADED,
             AutoSessionConstants.ID_SONGS_CACHED,
             AutoSessionConstants.ID_SONGS_TOP,
+            AutoSessionConstants.ID_SONGS_HISTORY,
+            AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS,
             AutoSessionConstants.ID_SONGS_ONDEVICE,
             AutoSessionConstants.ID_ALBUMS_LIBRARY,
             AutoSessionConstants.ID_ALBUMS_FAVORITES,
@@ -91,4 +101,15 @@ class AutoAccessPolicy(
         /** Direct detail, Disliked and Quick Picks retain their deliberately separate policies. */
         fun reappliesExclusions(parentId: String): Boolean = autoOriginParent(parentId.removeSuffix("_SHUFFLE").removeSuffix("_PLAY_ALL").substringBefore('/')) in FILTERED_CATEGORIES
     }
+}
+
+/** Reads the active profile's parental policy for a browse or playback operation. */
+internal class AutoParentalControl(context: Context) {
+    private val enabled = context.preferences.getBoolean(parentalControlEnabledKey, false)
+
+    fun allowsTitle(title: String): Boolean =
+        !enabled || (!title.hasExplicitPrefix() && !title.startsWith(EXPLICIT_PREFIX, ignoreCase = true))
+
+    fun allowsItem(item: MediaItem): Boolean =
+        !enabled || (!item.isExplicit && allowsTitle(item.mediaMetadata.title?.toString().orEmpty()))
 }

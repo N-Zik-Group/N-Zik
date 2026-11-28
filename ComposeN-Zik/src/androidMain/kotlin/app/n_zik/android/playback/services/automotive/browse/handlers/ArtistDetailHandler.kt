@@ -1,6 +1,5 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
@@ -25,8 +24,10 @@ import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
@@ -52,10 +53,17 @@ class ArtistDetailHandler : BrowseHandler {
 
         val online = AutoAccessPolicy(context, database, downloadHelper, binder).online
         val localArtist = artistId.startsWith(LOCAL_KEY_PREFIX) || artistId.startsWith("LOCAL_ARTIST_")
+        suspend fun localItems(): List<MediaItem> {
+            val songs = database.songArtistMapTable.allSongsBy(artistId).first()
+            val parentalControl = AutoParentalControl(context)
+            return songs.filter { parentalControl.allowsTitle(it.title) }.map { song ->
+                CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
+            }
+        }
         // A remote section cannot be represented by the artist's complete local song list.
         if (!online && !localArtist && parts.size != 2) return emptyList()
         if (!online || localArtist) {
-            return database.songArtistMapTable.allSongsBy(artistId).first().map { song -> CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal) }
+            return localItems()
         } else {
             val cleanArtistId = artistId.removePrefix(MODIFIED_PREFIX)
             val artistPage = try {
@@ -72,9 +80,7 @@ class ArtistDetailHandler : BrowseHandler {
             }
             if (artistPage == null) {
                 if (parts.size != 2) return emptyList()
-                return database.songArtistMapTable.allSongsBy(artistId).first().map { song ->
-                    CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
-                }
+                return localItems()
             }
             val sectionItems = mutableListOf<MediaItem>()
             if (parts.size == 2) {
@@ -98,6 +104,7 @@ class ArtistDetailHandler : BrowseHandler {
                     Timber.tag("ArtistDetailHandler").i("AA section found: items=${section.items.size} more=${section.moreEndpoint?.browseId}")
                     val moreBrowseId = section.moreEndpoint?.browseId
                     val moreParams = section.moreEndpoint?.params
+                    val fetched = mutableListOf<Innertube.Item>()
                     if (moreBrowseId != null) {
                         try {
                             val response = Innertube.browse(browseId = moreBrowseId, params = moreParams).body<BrowseResponse>()
@@ -112,21 +119,11 @@ class ArtistDetailHandler : BrowseHandler {
                                 }
                             }
                             if (sectionContent != null) {
-                                val fetched = mutableListOf<Innertube.Item>()
                                 sectionContent.gridRenderer?.items?.mapNotNull(GridRenderer.Item::musicTwoRowItemRenderer)?.mapNotNull(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)?.forEach { fetched.add(it) }
                                 sectionContent.musicCarouselShelfRenderer?.contents?.mapNotNull { it.musicTwoRowItemRenderer }?.mapNotNull(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)?.forEach { fetched.add(it) }
                                 sectionContent.musicShelfRenderer?.contents?.mapNotNull { it.musicResponsiveListItemRenderer?.let { r -> Innertube.SongItem.from(r) } }?.forEach { fetched.add(it) }
                                 sectionContent.musicPlaylistShelfRenderer?.contents?.mapNotNull { it.musicResponsiveListItemRenderer?.let { r -> Innertube.SongItem.from(r) } }?.forEach { fetched.add(it) }
                                 Timber.tag("ArtistDetailHandler").i("AA browse section: fetched=${fetched.size} grid=${sectionContent.gridRenderer != null} carousel=${sectionContent.musicCarouselShelfRenderer != null} shelf=${sectionContent.musicShelfRenderer != null} playlistShelf=${sectionContent.musicPlaylistShelfRenderer != null}")
-                                fetched.distinctBy { it.key }.forEach { item ->
-                                    when (item) {
-                                        is Innertube.SongItem -> { val song = item.asSong; AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + song).distinctBy { s -> s.id }; sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)) }
-                                        is Innertube.AlbumItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, item.key ?: "", item.info?.name ?: "", item.authors.artistEntryNames().joinToString(", "), item.thumbnail?.url))
-                                        is Innertube.VideoItem -> { val s = item.asSong; AutoSearchState.searchedVideos = (AutoSearchState.searchedVideos + item).distinctBy { it.key }; sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(s, parentId, loadArtwork = s.isLocal)) }
-                                        is Innertube.PlaylistItem -> sectionItems.add(browsableMediaItem("${PlayerServiceModern.PLAYLIST}/${item.key}", item.info?.name ?: "", null, item.thumbnail?.url?.toUri(), MediaMetadata.MEDIA_TYPE_PLAYLIST, parentId))
-                                        is Innertube.ArtistItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, item.key ?: "", item.info?.name ?: "", item.thumbnail?.url, item.subscribersCountText, parentId))
-                                    }
-                                }
                             }
                         } catch (error: CancellationException) {
                             throw error
@@ -134,16 +131,28 @@ class ArtistDetailHandler : BrowseHandler {
                             Timber.tag("ArtistDetailHandler").w(e, "AA browse section failed")
                         }
                     }
-                    if (sectionItems.isEmpty()) {
+                    if (fetched.isEmpty()) {
                         Timber.tag("ArtistDetailHandler").i("AA fallback to section items: ${section.items.size} items")
-                        section.items.forEach { item ->
-                            when (item) {
-                                is Innertube.SongItem -> { val song = item.asSong; AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + song).distinctBy { s -> s.id }; sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)) }
-                                is Innertube.AlbumItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, item.key ?: "", item.info?.name ?: "", item.authors.artistEntryNames().joinToString(", "), item.thumbnail?.url))
-                                is Innertube.VideoItem -> { val s = item.asSong; AutoSearchState.searchedVideos = (AutoSearchState.searchedVideos + item).distinctBy { it.key }; sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(s, parentId, loadArtwork = s.isLocal)) }
-                                is Innertube.PlaylistItem -> sectionItems.add(browsableMediaItem("${PlayerServiceModern.PLAYLIST}/${item.key}", item.info?.name ?: "", null, item.thumbnail?.url?.toUri(), MediaMetadata.MEDIA_TYPE_PLAYLIST, parentId))
-                                is Innertube.ArtistItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, item.key ?: "", item.info?.name ?: "", item.thumbnail?.url, item.subscribersCountText, parentId))
+                    }
+                    val items = if (fetched.isEmpty()) section.items else fetched.distinctBy { it.key }
+                    val parentalControl = AutoParentalControl(context)
+                    items.forEach { item ->
+                        when (item) {
+                            is Innertube.SongItem -> {
+                                val song = item.asSong
+                                if (!parentalControl.allowsTitle(song.title)) return@forEach
+                                AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + song).distinctBy { it.id }
+                                sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal))
                             }
+                            is Innertube.VideoItem -> {
+                                val song = item.asSong
+                                if (!parentalControl.allowsTitle(song.title)) return@forEach
+                                AutoSearchState.searchedVideos = (AutoSearchState.searchedVideos + item).distinctBy { it.key }
+                                sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal))
+                            }
+                            is Innertube.AlbumItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, item.key, item.info?.name ?: "", item.authors.artistEntryNames().joinToString(", "), item.thumbnail?.url))
+                            is Innertube.PlaylistItem -> sectionItems.add(browsableMediaItem("${PlayerServiceModern.PLAYLIST}/${item.key}", item.info?.name ?: "", null, item.thumbnail?.url?.toUri(), MediaMetadata.MEDIA_TYPE_PLAYLIST, parentId))
+                            is Innertube.ArtistItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, item.key, item.info?.name ?: "", item.thumbnail?.url, item.subscribersCountText, parentId))
                         }
                     }
                 } else {

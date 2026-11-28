@@ -1,30 +1,31 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.innertube.requests.albumPage
-
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import android.content.Context
 import androidx.media3.common.MediaItem
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.SongAlbumMap
-import app.n_zik.android.core.utils.PropUtils
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
+
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongAlbumMap
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.requests.albumPage
 
 class AlbumDetailHandler : BrowseHandler {
     override fun handles(parentId: String): Boolean {
@@ -45,18 +46,21 @@ class AlbumDetailHandler : BrowseHandler {
         var onlineSongs: List<Song>? = null
         val storedAlbum = database.albumTable.findByIdDirect(albumId)
         var albumTitle = storedAlbum?.cleanTitle()
-        suspend fun albumItems(songs: List<Song>): List<MediaItem> = songs.mapIndexed { index, song ->
-            val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
-                .withPlaybackAlbum(albumId, albumTitle)
-            item.buildUpon()
-                .setMediaMetadata(item.mediaMetadata.buildUpon().setTrackNumber(index + 1).build())
-                .build()
+        suspend fun albumItems(songs: List<Song>, recordForSearch: Boolean = false): List<MediaItem> {
+            val parentalControl = AutoParentalControl(context)
+            val allowed = songs.withIndex().filter { parentalControl.allowsTitle(it.value.title) }
+            if (recordForSearch) {
+                AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + allowed.map { it.value }).distinctBy { it.id }
+            }
+            return allowed.map { (index, song) ->
+                val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
+                    .withPlaybackAlbum(albumId, albumTitle)
+                item.buildUpon()
+                    .setMediaMetadata(item.mediaMetadata.buildUpon().setTrackNumber(index + 1).build())
+                    .build()
+            }
         }
-        // The detail list mirrors the phone's album detail (AlbumScreen), which shows
-        // every track of the album — no triple dislike filter (the phone filters only
-//
-        // the playback queue via Shuffler.play, never the detail list; re-negotiation
-        // 2026-10-01 « suit l'app »).
+        // Album detail keeps its original track numbers and does not apply dislike exclusions.
 
         if (!AutoAccessPolicy(context, database, downloadHelper, binder).online || albumId.startsWith("LOCAL_ALBUM_")) {
             val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
@@ -110,8 +114,7 @@ class AlbumDetailHandler : BrowseHandler {
         }
         
         return if (!onlineSongs.isNullOrEmpty()) {
-            AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + onlineSongs).distinctBy { s -> s.id }
-            albumItems(onlineSongs)
+            albumItems(onlineSongs, recordForSearch = true)
         } else {
             val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
             albumItems(localSongs)
