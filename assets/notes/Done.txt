@@ -149,6 +149,19 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(ui): show one default marker on adjustable sliders
+  - Replace the repeated visual tick marks with a single marker at the default while keeping the existing thumb and snapping.
+  - Use the existing reset values for layouts, lyrics, Discord refresh, blur, Sleep timer and Rewind volume.
+  - Keep the marker inside the track at the endpoints and reflect its position in RTL.
+
+- fix(menu): fit anchored dropdowns above constrained triggers
+  - Size the anchored pane from available space and open above the trigger when it cannot fit below.
+  - Shorten the transition and attach the dropdown test fixture to the real window host to cover motion, tint and backdrop.
+
+- fix(widget): wait for cache recovery before reading suggestions
+  - Suspend playlist Quick Picks until library recovery is ready and leave an empty selection if recovery fails.
+  - Verify both cache-location transitions with the widget installed on the Pixel emulator.
+
 - fix(rewind): preserve legacy playlists during regeneration (c64ad7ebd9)
   - Mark new generated snapshots with their own source identity and only replace snapshots with matching provenance.
   - Preserve legacy same-name playlists and keep their rows accessible. Respect Rewind visibility when opening old notification links.
