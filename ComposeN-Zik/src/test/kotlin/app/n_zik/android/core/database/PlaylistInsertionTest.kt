@@ -376,6 +376,18 @@ class PlaylistInsertionTest {
         assertEquals(1, db.eventTable.getPlaylistListeningTotals().first().single().playCount)
     }
 
+    @Test
+    // JUnit waits for the Room query and its fixture writes before checking the result.
+    fun `date played sorts each playlist track by its most recent listen`() = runBlocking<Unit> {
+        add("A", "B", "unplayed")
+        db.eventTable.insertIgnore(Event(songId = "A", timestamp = 1, playTime = 30_000))
+        db.eventTable.insertIgnore(Event(songId = "B", timestamp = 2, playTime = 30_000))
+        db.eventTable.insertIgnore(Event(songId = "A", timestamp = 3, playTime = 30_000))
+
+        val songs = db.songPlaylistMapTable.sortSongsByDatePlayed(playlist.id).first()
+        assertEquals(listOf("unplayed", "B", "A"), songs.map { it.id })
+    }
+
     @Test fun `YouTube and CSV import batch prepends in order and still upserts existing metadata`() = runBlocking<Unit> {
         add("A", "B")
         begin()

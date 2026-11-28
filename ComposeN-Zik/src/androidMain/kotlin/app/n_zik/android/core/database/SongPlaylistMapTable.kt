@@ -108,9 +108,9 @@ interface SongPlaylistMapTable {
 
     /** The last four non-null covers in ascending play-time and mapping insertion order. */
     @Query("""
-        SELECT thumbnailUrl
+        SELECT *
         FROM (
-            SELECT S.thumbnailUrl, S.totalPlayTimeMs, SPM.ROWID AS mappingRowId
+            SELECT S.*, SPM.ROWID AS mappingRowId
             FROM SongPlaylistMap SPM
             JOIN Song S ON S.id = SPM.songId
             WHERE SPM.playlistId = :playlistId AND S.thumbnailUrl IS NOT NULL
@@ -119,7 +119,10 @@ interface SongPlaylistMapTable {
         )
         ORDER BY totalPlayTimeMs ASC, mappingRowId ASC
     """)
-    fun coverThumbnailUrls(playlistId: Long): Flow<List<String>>
+    fun coverThumbnailSongs(playlistId: Long): Flow<List<Song>>
+
+    fun coverThumbnailUrls(playlistId: Long): Flow<List<String>> =
+        coverThumbnailSongs(playlistId).map { songs -> songs.mapNotNull(Song::thumbnailUrl) }
 
     @Update(onConflict = OnConflictStrategy.REPLACE)
     suspend fun updateReplace( songPlaylistMaps: List<SongPlaylistMap> ): Int
@@ -327,7 +330,8 @@ interface SongPlaylistMapTable {
         LEFT JOIN Song S ON S.id = spm.songId
         LEFT JOIN Event E ON E.songId = S.id
         WHERE spm.playlistId = :playlistId
-        ORDER BY E.timestamp ASC
+        GROUP BY spm.songId, spm.position
+        ORDER BY MAX(E.timestamp) ASC, spm.position ASC, spm.songId ASC
         LIMIT :limit
     """)
     fun sortSongsByDatePlayed( playlistId: Long, limit: Int = Int.MAX_VALUE ): Flow<List<Song>>

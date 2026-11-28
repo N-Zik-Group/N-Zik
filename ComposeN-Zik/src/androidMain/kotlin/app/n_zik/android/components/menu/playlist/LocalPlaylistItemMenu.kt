@@ -400,7 +400,7 @@ class LocalPlaylistItemMenu private constructor(
     override fun MenuComponent() {
         if (!ObserveEntityMenuSnapshot(snapshot, { Database.playlistTable.findById(it) }, menuState::hide)) return
         val context = LocalContext.current
-        val observedSongs = remember(snapshot) { Database.songPlaylistMapTable.allSongsOf(snapshot.id) }
+        val observedSongs = remember(snapshot) { Database.songPlaylistMapTable.sortSongsByPosition(snapshot.id) }
             .collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA).value
         val projectedSongs = if (onDevice) {
             val deviceSongIds by remember(context, snapshot) {

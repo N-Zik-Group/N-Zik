@@ -28,6 +28,7 @@ import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlayl
 import app.n_zik.android.playback.services.automotive.browse.visibleAutoLibraryPlaylists
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.utils.getEnum
@@ -97,7 +98,11 @@ class PlaylistsBrowseHandler : BrowseHandler {
             val artworkFile = findPlaylistThumbnail(context, playlist.id)
             val artwork = if (artworkFile != null) {
                 ArtworkContentProvider.uriForSource(context, "playlist:${playlist.id}", artworkFile)
-            } else drawableUri(context, localPlaylistIcon(playlist, deviceOnly || playlist.id in deviceIds))
+            } else {
+                database.songPlaylistMapTable.coverThumbnailSongs(playlist.id).first()
+                    .firstNotNullOfOrNull { SessionMediaItemMapper.baseMediaItem(it).mediaMetadata.artworkUri }
+                    ?: drawableUri(context, localPlaylistIcon(playlist, deviceOnly || playlist.id in deviceIds))
+            }
             browsableMediaItem(
                 if (deviceOnly) "$playlistId/${AutoMediaIdContract.ON_DEVICE_PLAYLIST_ROW}" else playlistId,
                 context.rewindDisplayName(playlist.cleanName()),
