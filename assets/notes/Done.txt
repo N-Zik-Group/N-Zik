@@ -2269,3 +2269,21 @@ Settings:
   - Observe cache preference changes in DataCacheCard so limits and pending locations refresh after resets and external writes.
   - Use the Settings search index for the cache-location entry in DataStorageBreakdown, including its option values.
   - Distinguish storage limits from save errors and restore in-memory preferences when a cache setting cannot be persisted.
+
+Playlists:
+- fix(playlists): preserve linked edits and resume YouTube publication
+  - Store account ownership, occurrence IDs and local playlist edits in Room 46. Apply only complete remote pages and preserve independent legacy copies.
+  - Save new playlists locally before publication. Check the ordered remote prefix and resume missing tracks with the original YouTube account.
+  - Retain an unresolved creation when YouTube has not confirmed a playlist ID, and retry after a definitive rejection.
+
+Backups:
+- fix(backup): validate restores and isolate profile playlist covers
+  - Validate selected backup inputs before writing and report which parts were installed if a later step fails.
+  - Scope custom playlist covers, resets and restore targets to the selected profile. Keep old cover archives readable and resolve covers consistently in the library, Android Auto and the Bridge.
+
+Interface:
+- fix(settings): restore toolbar defaults and respect loading state
+  - Include toolbar and sort overrides in the settings snapshot. Keep the selected sort visible and disable collection actions during loading.
+- fix(dialogs): retain input and guard in-flight actions
+  - Preserve dialog state and protect metadata edits, route selection and search retry flows during asynchronous work.
+  - Keep the menu stack scoped to its window, and resolve the restored home tab through the shared fallback.
