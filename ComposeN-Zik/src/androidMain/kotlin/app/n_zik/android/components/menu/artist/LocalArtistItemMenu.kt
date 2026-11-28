@@ -303,8 +303,8 @@ class LocalArtistItemMenu private constructor(
                             .size(20.dp)
                     )
 
-                    val sourceId = artist.id.removePrefix(MODIFIED_PREFIX)
-                    if (sourceId.isNotBlank() && !sourceId.startsWith("LOCAL_")) {
+                    val shareUrl = localArtistShareUrl(artist.id)
+                    if (shareUrl != null) {
                         IconButton(
                             icon = R.drawable.share_social,
                             contentDescription = stringResource(R.string.player_mini_button_share),
@@ -312,7 +312,7 @@ class LocalArtistItemMenu private constructor(
                             onClick = {
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/channel/$sourceId")
+                                    putExtra(Intent.EXTRA_TEXT, shareUrl)
                                 }
                                 context.startActivity(Intent.createChooser(intent, null))
                             },
@@ -353,7 +353,7 @@ class LocalArtistItemMenu private constructor(
 
         val playAll = object : MenuIcon, Descriptive, Clickable {
             override val iconId: Int = R.drawable.play
-            override val isEnabled: Boolean get() = !listenTogetherGuestLock.value
+            override val isEnabled: Boolean get() = binder != null && !listenTogetherGuestLock.value
             override val messageId: Int = if (deviceGroup) {
                 R.string.artist_action_play_local_songs
             } else {
@@ -361,14 +361,15 @@ class LocalArtistItemMenu private constructor(
             }
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             override fun onShortClick() {
+                val activeBinder = binder ?: return
                 if (!isEnabled) return
                 if (songsLoading) {
                     ToastRelay.loadingWarning()
                     return
                 }
                 if (songs.isNotEmpty()) {
-                    binder?.stopRadio()
-                    binder?.player?.forcePlayAtIndex(songs.map { it.asMediaItem }, 0)
+                    activeBinder.stopRadio()
+                    activeBinder.player.forcePlayAtIndex(songs.map { it.asMediaItem }, 0)
                     menuState.hide()
                 } else {
                     Toaster.e(R.string.player_no_song_found)
@@ -408,5 +409,11 @@ class LocalArtistItemMenu private constructor(
         }
     }
 
+}
+
+internal fun localArtistShareUrl(artistId: String): String? {
+    val sourceId = artistId.removePrefix(MODIFIED_PREFIX)
+    if (sourceId.isBlank() || sourceId.startsWith("LOCAL_") || isDeviceArtistId(sourceId)) return null
+    return "https://music.youtube.com/channel/$sourceId"
 }
 

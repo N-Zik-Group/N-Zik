@@ -2,6 +2,9 @@ package app.n_zik.android.components.song
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import app.n_zik.android.R
@@ -24,18 +27,40 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-class GoToAlbum(
+@Composable
+internal fun rememberGoToAlbum(
+    navController: NavController,
+    song: Song,
+    menuState: MenuState,
+    albumLink: TrackAlbumLink?,
+    albumId: String? = null,
+    albumTitle: String? = null,
+    onNavigate: () -> Unit = {},
+): MenuIcon {
+    val currentLink = rememberUpdatedState(albumLink)
+    val online = NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
+    return remember(navController, song, menuState, albumId, albumTitle, onNavigate) {
+        GoToAlbum(navController, song, menuState, albumId, albumTitle, onNavigate, { currentLink.value }, { online.value })
+    }
+}
+
+internal fun canOpenTrackAlbum(hasLink: Boolean, searchQuery: String?, online: Boolean): Boolean =
+    hasLink || (online && !searchQuery.isNullOrBlank())
+
+internal class GoToAlbum(
     private val navController: NavController,
     private val song: Song,
     private val menuState: MenuState,
     private val albumId: String? = null,
     private val albumTitle: String? = null,
-    private val onNavigate: () -> Unit = {},
+    private val onNavigate: () -> Unit,
+    private val currentLink: () -> TrackAlbumLink?,
+    private val isOnline: () -> Boolean,
 ) : MenuIcon, Descriptive {
     private val searchQuery = trackAlbumSearchQuery(albumTitle, song.title, song.artistsText)
 
     override val isEnabled: Boolean
-        get() = !albumId.isNullOrBlank() || !searchQuery.isNullOrBlank()
+        get() = canOpenTrackAlbum(currentLink() != null, searchQuery, isOnline())
 
     override val iconId: Int = R.drawable.album
     override val messageId: Int = R.string.album_action_open
@@ -44,6 +69,8 @@ class GoToAlbum(
         get() = stringResource(messageId)
 
     override fun onShortClick() {
+        if (!isEnabled) return
+        val knownLink = currentLink()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             val album = try {
@@ -51,12 +78,12 @@ class GoToAlbum(
                     withContext(NzikDispatchers.UI) {
                         if (menuState.isCurrentMenu(menuKey)) Toaster.i(R.string.metadata_link_searching)
                     }
-                }
+                } ?: knownLink
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 Timber.tag("GoToAlbum").w(error, "Album lookup failed for ${song.id}")
-                null
+                knownLink
             }
             withContext(NzikDispatchers.UI) {
                 if (!menuState.isCurrentMenu(menuKey)) return@withContext

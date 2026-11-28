@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -94,6 +93,7 @@ import app.n_zik.android.components.menu.rememberListenTogetherTrackMenuActions
 import app.n_zik.android.components.menu.menuLikeActionDescription
 import app.n_zik.android.components.menu.rememberListenOnMenuAction
 import app.n_zik.android.components.song.GoToAlbum
+import app.n_zik.android.components.song.rememberGoToAlbum
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.song.GoToArtist
 import app.n_zik.android.components.song.chooseTrackArtist
@@ -386,12 +386,9 @@ class SongItemMenu private constructor(
                     @get:Composable
                     override val menuIconTitle: String get() = stringResource(R.string.audio_waveform_action_refresh)
 
-                    override val modifier: Modifier
-                        get() = Modifier.alpha(
-                            if (downloadStateMediaState.value == DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED ||
-                                isDownloadInProgressState.value
-                            ) 0.5f else 1f
-                        )
+                    override val isEnabled: Boolean
+                        get() = downloadStateMediaState.value != DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED &&
+                            !isDownloadInProgressState.value
 
                     override fun onShortClick() {
                         if (downloadStateMediaState.value == DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED ||
@@ -503,11 +500,7 @@ class SongItemMenu private constructor(
         val goToArtistFallback = remember(song) {
             GoToArtist( navController, song, menuState )
         }
-        val goToAlbum = remember(song, albumId, albumTitle) {
-            GoToAlbum(
-                navController, song, menuState, albumId, albumTitle,
-            )
-        }
+        val goToAlbum = rememberGoToAlbum(navController, song, menuState, albumLink, albumId, albumTitle)
         val updateDialog = UpdateSongDialog( song )
         val exportCacheDialog = ExportCacheDialog( binder ) { song }
         val listenOn = if (!offlineMode && !song.isLocal) rememberListenOnMenuAction(song.id, menuState) else null

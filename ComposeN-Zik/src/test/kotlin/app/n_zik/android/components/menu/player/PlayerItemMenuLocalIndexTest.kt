@@ -1,6 +1,9 @@
 package app.n_zik.android.components.menu.player
 
+import app.n_zik.android.enums.DownloadedStateMedia
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -20,5 +23,13 @@ class PlayerItemMenuLocalIndexTest {
     fun `local playback ends before the two navigation buttons`() {
         // 3 fixed slots before playback, 4 playback buttons, then album and artist.
         assertEquals(7, LOCAL_PLAYER_PLAYBACK_START + LOCAL_PLAYER_PLAYBACK_COUNT)
+    }
+
+    @Test
+    fun `waveform refresh requires complete audio outside a running download`() {
+        assertFalse(canRefreshPlayerWaveform(DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED, false))
+        assertFalse(canRefreshPlayerWaveform(DownloadedStateMedia.CACHED, true))
+        assertTrue(canRefreshPlayerWaveform(DownloadedStateMedia.CACHED, false))
+        assertTrue(canRefreshPlayerWaveform(DownloadedStateMedia.DOWNLOADED, false))
     }
 }

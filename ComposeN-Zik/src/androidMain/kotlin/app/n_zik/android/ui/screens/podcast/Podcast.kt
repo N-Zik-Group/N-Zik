@@ -403,7 +403,7 @@ fun Podcast(
         },
         ToolbarControl.SHUFFLE to collectionToolbarAction(
             ToolbarControl.SHUFFLE,
-            enabled = !toolbarLoading && hasEpisodeTargets && !ltGuestLocked,
+            enabled = !toolbarLoading && hasEpisodeTargets && binder != null && !ltGuestLocked,
             icon = shuffleButtonIcon(),
             onClick = ::shuffleSelection,
         ),

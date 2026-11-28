@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -92,7 +91,7 @@ import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.song.ObserveSongMenuSnapshot
 import app.n_zik.android.components.menu.song.SongMenuSnapshot
-import app.n_zik.android.components.song.GoToAlbum
+import app.n_zik.android.components.song.rememberGoToAlbum
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.components.menu.song.rememberTrackMenuArtists
@@ -288,12 +287,9 @@ class VideoItemMenu private constructor(
                     @get:Composable
                     override val menuIconTitle: String get() = stringResource(R.string.audio_waveform_action_refresh)
 
-                    override val modifier: Modifier
-                        get() = Modifier.alpha(
-                            if (downloadStateMediaState.value == DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED ||
-                                isDownloadInProgressState.value
-                            ) 0.5f else 1f
-                        )
+                    override val isEnabled: Boolean
+                        get() = downloadStateMediaState.value != DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED &&
+                            !isDownloadInProgressState.value
 
                     override fun onShortClick() {
                         if (downloadStateMediaState.value == DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED ||
@@ -340,6 +336,7 @@ class VideoItemMenu private constructor(
         )
 
         val albumLink by rememberTrackAlbumLink(song)
+        val goToAlbum = rememberGoToAlbum(navController, song, menuState, albumLink)
 
         val infoButton = remember {
             object : MenuIcon, Descriptive, Clickable {
@@ -415,9 +412,7 @@ class VideoItemMenu private constructor(
             add( addToPlaylist )
             add( changeAlbumId )
             add( changeArtistId )
-            add(GoToAlbum(
-                navController, song, menuState,
-            ))
+            add(goToAlbum)
             
             if (artists.isEmpty()) {
                 val artistNames = song.artistsText

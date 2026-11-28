@@ -20,11 +20,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -96,7 +94,7 @@ import app.n_zik.android.components.menu.menuLikeActionDescription
 import app.n_zik.android.components.menu.rememberListenOnMenuAction
 import app.n_zik.android.components.menu.song.ObserveSongMenuSnapshot
 import app.n_zik.android.components.menu.song.SongMenuSnapshot
-import app.n_zik.android.components.song.GoToAlbum
+import app.n_zik.android.components.song.rememberGoToAlbum
 import app.n_zik.android.components.menu.song.localTrackNavigationActions
 import app.n_zik.android.components.menu.song.activeRadioAction
 import app.n_zik.android.components.menu.song.trackRadioAction
@@ -118,7 +116,6 @@ import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
@@ -368,7 +365,6 @@ class PlayerItemMenu private constructor(
         ObserveSongMenuSnapshot(snapshot, onProfileChanged = menuState::hide)
         val mContext = LocalContext.current
         offlineMode = OfflineMode.rememberEnabled().value
-        val coroutineScope = rememberCoroutineScope()
         val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
         val showDisliked by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
 
@@ -385,11 +381,9 @@ class PlayerItemMenu private constructor(
 
         // Pre-create GoTo objects to avoid race condition on channelId lookup
         val goToArtistObj = remember(song, onClosePlayer) { GoToArtist(navController, song, menuState, onNavigate = onClosePlayer) }
-        val goToAlbumObj = remember(song, playbackAlbumId, playbackAlbumTitle, onClosePlayer) {
-            GoToAlbum(
-                navController, song, menuState, playbackAlbumId, playbackAlbumTitle, onClosePlayer,
-            )
-        }
+        val goToAlbumObj = rememberGoToAlbum(
+            navController, song, menuState, albumLink, playbackAlbumId, playbackAlbumTitle, onClosePlayer,
+        )
 
         //<editor-fold defaultstate="collapsed" desc="Buttons">
         val renameSong = RenameSongDialog { song }
@@ -439,10 +433,11 @@ class PlayerItemMenu private constructor(
             }
         }
 
-        val downloadStateMedia = getDownloadStateMedia(binder, mediaItem.mediaId)
+        val audioMediaId = snapshot.songId
+        val downloadStateMedia = getDownloadStateMedia(binder, audioMediaId)
         val downloadStateMediaState = rememberUpdatedState(downloadStateMedia)
-        val isDownloadInProgress by remember(mediaItem.mediaId) {
-            MyDownloadHelper.getDownload(mediaItem.mediaId)
+        val isDownloadInProgress by remember(audioMediaId) {
+            MyDownloadHelper.getDownload(audioMediaId)
                 .map {
                     it?.state == Download.STATE_QUEUED ||
                         it?.state == Download.STATE_DOWNLOADING ||
@@ -459,33 +454,22 @@ class PlayerItemMenu private constructor(
                 @get:Composable
                 override val menuIconTitle: String get() = stringResource(R.string.audio_waveform_action_refresh)
 
-                override val modifier: Modifier
-                    get() = Modifier.alpha(
-                        if (downloadStateMediaState.value == DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED ||
-                            isDownloadInProgressState.value
-                        ) 0.5f else 1f
-                    )
+                override val isEnabled: Boolean
+                    get() = canRefreshPlayerWaveform(downloadStateMediaState.value, isDownloadInProgressState.value)
 
                 override fun onShortClick() {
-                    // Check state through rememberUpdatedState which holds the latest composition value
-                    if (downloadStateMediaState.value == DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED ||
-                        isDownloadInProgressState.value
-                    ) {
-                        Toaster.w(R.string.audio_waveform_complete_file_required_message)
-                    } else {
-                        // Toast info refresh in progress
-                        Toaster.i(R.string.audio_waveform_updating_message)
+                    if (!isEnabled) return
+                    Toaster.i(R.string.audio_waveform_updating_message)
 
-                        val caches = listOfNotNull(binder.cache, binder.downloadCache)
-                        WaveformExtractor.requestUpdateWaveform(appContext(), mediaItem.mediaId, caches) { result ->
-                            when (result) {
-                                is WaveformResult.Success -> Toaster.s(R.string.audio_waveform_updated_message)
-                                is WaveformResult.NotReady -> Toaster.i(R.string.audio_waveform_waiting_for_download_message)
-                                is WaveformResult.NoCache, is WaveformResult.Failed -> Toaster.e(R.string.audio_waveform_update_failed_message)
-                            }
+                    val caches = listOfNotNull(binder.cache, binder.downloadCache)
+                    WaveformExtractor.requestUpdateWaveform(appContext(), audioMediaId, caches) { result ->
+                        when (result) {
+                            is WaveformResult.Success -> Toaster.s(R.string.audio_waveform_updated_message)
+                            is WaveformResult.NotReady -> Toaster.i(R.string.audio_waveform_waiting_for_download_message)
+                            is WaveformResult.NoCache, is WaveformResult.Failed -> Toaster.e(R.string.audio_waveform_update_failed_message)
                         }
-                        menuState.hide()
                     }
+                    menuState.hide()
                 }
                 override fun onLongClick() {}
             }
@@ -499,17 +483,10 @@ class PlayerItemMenu private constructor(
                 @get:Composable
                 override val menuIconTitle: String get() = stringResource(messageId)
 
-                override val modifier: Modifier
-                    get() = Modifier.alpha(
-                        if (listenTogetherGuestLock.value) guestLockedAlpha(listenTogetherGuestLock.value) else 1f
-                    )
+                override val isEnabled: Boolean get() = !listenTogetherGuestLock.value
 
                 override fun onShortClick() {
-                    // Guest lock (spec-listen-together-guest-lock-hardening): the sleep timer
-                    // auto-stops the app — a session-level control, grayed + blocked for a
-//
-                    // locked guest with the shared throttled toast.
-                    if (listenTogetherGuestLock.value) {
+                    if (!isEnabled) {
                         ListenTogetherGuestGuardPlayer.reportUiBlockedOp(appContext())
                         return
                     }
@@ -829,3 +806,6 @@ internal const val LOCAL_PLAYER_PLAYBACK_START = 3
 
 /** Local song's player-menu playback buttons: equalizer, sleep timer, favorite and playlist. */
 internal const val LOCAL_PLAYER_PLAYBACK_COUNT = 4
+
+internal fun canRefreshPlayerWaveform(state: DownloadedStateMedia, downloadInProgress: Boolean): Boolean =
+    state != DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED && !downloadInProgress

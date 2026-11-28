@@ -13,6 +13,8 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -33,6 +35,14 @@ class TrackAlbumLinkTest {
     @Test
     fun `unresolved album navigation does not fall back to the offline song search`() {
         assertNull(trackMetadataSearchRoute("Deluxe edition", TrackMetadataSearch.Album, local = true))
+    }
+
+    @Test
+    fun `album navigation requires a link or a usable online search`() {
+        assertFalse(canOpenTrackAlbum(hasLink = false, searchQuery = "Album", online = false))
+        assertFalse(canOpenTrackAlbum(hasLink = false, searchQuery = null, online = true))
+        assertTrue(canOpenTrackAlbum(hasLink = true, searchQuery = null, online = false))
+        assertTrue(canOpenTrackAlbum(hasLink = false, searchQuery = "Album", online = true))
     }
 
     @BeforeEach
