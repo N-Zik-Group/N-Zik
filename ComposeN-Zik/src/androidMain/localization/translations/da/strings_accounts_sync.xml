@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Fjern det gemte foto fra den nuværende lokale profil.</string>
     <string name="profile_photo_set">Indstil</string>
     <string name="profile_remove_confirmation">Fjern denne profil?</string>
+    <string name="profile_remove_named_confirmation">Fjern profilen “%1$s”?</string>
     <string name="profile_rename">Omdøb</string>
     <string name="profile_restart_required">Dette krævede en genstart af appen</string>
     <string name="profile_share_downloads">Del downloads</string>
