@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">În prezent aveți %1$s descărcări și cache pe stocarea sistemului.</string>
     <string name="backup_export_database_failed">Exportarea bazei de date a eșuat</string>
     <string name="backup_import_failed">Importare eșuată</string>
+    <string name="backup_restore_credentials">Acreditările contului</string>
+    <string name="backup_restore_glass_settings">Setări Sticlă</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Lista de profiluri și fotografii</string>
+    <string name="backup_restore_themes">Teme</string>
+    <string name="backup_restore_invalid_part">Nu s-a putut citi %1$s. Alege un fișier valid de backup și încearcă din nou.</string>
+    <string name="backup_restore_write_failure">Nu s-a putut finaliza restaurarea %1$s. Verificați spațiul disponibil și încercați din nou.</string>
+    <string name="backup_restore_partial_failure">Nu s-a putut finaliza restaurarea %1$s. Deja restaurat: %2$s. Reîncercați piesele rămase după ce verificați spațiul de stocare disponibil.</string>
     <string name="export_no_songs">Nicio melodie exportată</string>
     <string name="export_cached_songs_generic_error">Exportul a eșuat</string>
     <string name="export_selection_lost">Exportul a fost anulat deoarece selecția nu a putut fi restaurată. Selectați elementele din nou și încercați din nou.</string>
