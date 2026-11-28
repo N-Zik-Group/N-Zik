@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">选择翻译语言</string>
     <!-- Album -->
     <string name="album_action_bookmark">收藏专辑</string>
     <string name="album_action_open">转到专辑</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">断开来自 Youtube 库的链接</string>
     <string name="playlist_bookmark_unsupported_message">无法将喜欢的歌曲或剧集播放列表加入书签</string>
     <string name="playlist_create_dialog_title">创建播放列表</string>
+    <string name="playlist_saved_locally_publication_pending">本地保存的播放列表。YouTube出版物无法确认。</string>
     <string name="playlist_delete_all_confirmation_count_format">您确定要删除所有 %d 播放列表吗？</string>
     <string name="playlist_delete_confirmation">你真的想要删除这个播放列表吗？</string>
     <string name="playlist_delete_dialog_title">删除播放列表</string>
     <string name="playlist_deletion_failed">无法从此设备上删除播放列表。</string>
+    <string name="playlist_add_source_incomplete">只能添加到目前可用的曲目。</string>
     <string name="playlist_deletion_partial">一些播放列表已从此设备中删除。</string>
     <string name="playlist_deletion_local_success">已从此设备删除。</string>
     <string name="playlist_deletion_remote_success">已从 YouTube Music删除。</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">播放列表 右滑动</string>
     <string name="playlist_selection_action_deselect">取消选择</string>
     <string name="playlist_shuffle_positions_confirmation">你真的要重新排列播放列表中的位置吗?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">至少需要两首歌曲来打乱阵地。</string>
     <string name="playlist_contains_song">已经在这个播放列表</string>
     <string name="playlist_song_already_present">歌曲已存在于一个播放列表中</string>
     <string name="playlist_top">播放列表顶部</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">马上说：</string>
     <!-- Song -->
     <string name="song_delete_confirmation">您真的想要删除这首歌吗？它将被从数据库中删除。\n此动作是不可逆的。</string>
+    <string name="song_delete_target_confirmation">\"%1$s\"\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">从库中删除\"%1$s\"并从此设备中删除其音频文件吗？此操作是不可逆的。</string>
     <string name="song_delete_dialog_title">删除歌曲</string>
     <string name="song_metadata_update_action_open">打开更新对话框</string>
     <string name="song_metadata_updated_count">更新 %1$d 首歌曲</string>
