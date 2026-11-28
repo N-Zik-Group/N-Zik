@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
@@ -52,6 +53,9 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.header.BurgerMenuItem
+import app.n_zik.android.components.menu.header.burgerMenuWidth
 import app.n_zik.android.components.menu.GlassDropdownMenu
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
@@ -650,6 +654,56 @@ class GlassOverlayHostTest {
         }
         compose.onNodeWithText("Item 11").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(lastAction) }
+    }
+
+    @Test
+    fun `profile row accepts touches across its full width and height as a long label scrolls`() {
+        val label = mutableStateOf("Settings")
+        var pane = Rect.Zero
+        var divider = Rect.Zero
+        var taps = 0
+        compose.setContent {
+            TestTheme {
+                GlassMenuPane(
+                    progress = 1f,
+                    anchor = Rect(0f, 0f, 48f, 48f),
+                    modifier = Modifier.onGloballyPositioned { pane = it.boundsInRoot() },
+                    contentModifier = Modifier.burgerMenuWidth(),
+                ) {
+                    GlassHorizontalSeparator(
+                        modifier = Modifier.onGloballyPositioned { divider = it.boundsInRoot() },
+                        area = GlassArea.Dropdowns,
+                    )
+                    BurgerMenuItem(
+                        iconRes = R.drawable.settings,
+                        label = label.value,
+                        onShortTap = { taps++ },
+                        onLongTap = {},
+                    )
+                }
+            }
+        }
+        val naturalWidth = compose.runOnIdle { pane.width }
+        val longLabel = "Enable debug logs and open the diagnostic settings"
+        compose.runOnIdle { label.value = longLabel }
+        compose.mainClock.advanceTimeBy(2_000)
+        val settings = compose.onNodeWithText(longLabel)
+        val row = settings.fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle {
+            assertEquals(naturalWidth, pane.width, 1f)
+            assertEquals(pane.left, row.left, 1f)
+            assertEquals(pane.right, row.right, 1f)
+            assertEquals(row.left, divider.left, 1f)
+            assertEquals(row.right, divider.right, 1f)
+            assertEquals(divider.bottom, row.top, 1f)
+        }
+        settings.performTouchInput {
+            click(topLeft + Offset(1f, 1f))
+            click(topRight + Offset(-1f, 1f))
+            click(bottomLeft + Offset(1f, -1f))
+            click(bottomRight - Offset(1f, 1f))
+        }
+        compose.runOnIdle { assertEquals(4, taps) }
     }
 
     @Test

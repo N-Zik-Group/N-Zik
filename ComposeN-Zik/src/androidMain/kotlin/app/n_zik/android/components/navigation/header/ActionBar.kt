@@ -63,6 +63,7 @@ import app.n_zik.android.components.dialog.logs.DebugLogDialog
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
 import app.n_zik.android.components.extensions.ExtensionsSheet
 import app.n_zik.android.components.menu.header.BurgerMenuItem
+import app.n_zik.android.components.menu.header.burgerMenuWidth
 import app.n_zik.android.components.menu.header.DebugLogsMenuItem
 import app.n_zik.android.components.menu.header.ExtensionsMenuItem
 import app.n_zik.android.components.menu.header.MaintenanceMenuItem
@@ -146,7 +147,7 @@ private fun HamburgerMenu(
         // drop the 0.90 in pitch black (surfaceColor returns an opaque gray)
         containerColor = surfaceColor(colorPalette().background0).copy(0.90f),
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.semantics {
+        modifier = Modifier.burgerMenuWidth().semantics {
             paneTitle = menuLabel
             stateDescription = openState
         },
