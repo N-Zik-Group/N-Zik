@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Du har i øjeblikket %1$s af downloads og cache på systemlagring.</string>
     <string name="backup_export_database_failed">Database eksport mislykkedes</string>
     <string name="backup_import_failed">Import mislykkedes</string>
+    <string name="backup_restore_credentials">Kontooplysninger</string>
+    <string name="backup_restore_glass_settings">Glas indstillinger</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profil liste og fotos</string>
+    <string name="backup_restore_themes">Temaer</string>
+    <string name="backup_restore_invalid_part">Kunne ikke læse %1$s. Vælg en gyldig backupfil og prøv igen.</string>
+    <string name="backup_restore_write_failure">Kunne ikke fuldføre gendannelse af %1$s. Tjek den tilgængelige lagerplads og prøv igen.</string>
+    <string name="backup_restore_partial_failure">Kunne ikke fuldføre gendannelse af %1$s. Allerede genoprettet: %2$s. Prøv de resterende dele igen efter at have tjekket den tilgængelige lagerplads.</string>
     <string name="export_no_songs">Ingen sange eksporteret</string>
     <string name="export_cached_songs_generic_error">Eksport mislykkedes</string>
     <string name="export_selection_lost">Eksport annulleret fordi markeringen ikke kunne gendannes. Vælg elementerne igen og prøv igen.</string>
