@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Vælg hvilke indstillinger der skal gendannes</string>
     <string name="settings_reset_choose_scope_description">Vælg et afsnit af indstillinger, og gendan derefter standardindstillingerne.</string>
     <string name="settings_reset_scope">Nulstil alle %1$s indstillinger (på tværs af kategorier)</string>
+    <string name="settings_reset_scope_confirmation">Gendan standardindstillingerne for %1$s?</string>
     <string name="settings_reset_scope_back">Tilbage</string>
     <string name="settings_restart_required_message">Genstart er påkrævet</string>
     <string name="settings_restore_default_settings">Gendan standardindstillinger</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Scan ved opstart</string>
     <string name="settings_local_music_scan_on_startup_description">Scan musik på enheden, når denne profil starter.</string>
     <string name="settings_local_music_scan_not_run">Intet skanningsresultat endnu</string>
+    <string name="settings_local_music_scan_failed">Kunne ikke scanne musik på denne enhed.</string>
     <string name="settings_local_music_summary_title">On-device bibliotek resumé</string>
     <string name="settings_local_music_summary_description">Se detekteret musik og mapper for denne profil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
