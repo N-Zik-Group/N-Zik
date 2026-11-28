@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Kies welk profiel of verbonden account uw weergegeven naam bevat.</string>
     <string name="profile_display_name_source_youtube">YouTube account</string>
     <string name="profile_error_dialog_title">Profiel fout</string>
+    <string name="profile_save_failed">Kan de profielnaam niet opslaan</string>
+    <string name="profile_delete_failed">Kon profiel niet verwijderen</string>
     <string name="profile_face">Gewicht profiel</string>
     <string name="profile_face_description">De naam en avatar weergegeven in de app</string>
     <string name="profile_identity_source_discord">Discord account</string>
