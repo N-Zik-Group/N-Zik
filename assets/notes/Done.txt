@@ -2287,3 +2287,13 @@ Interface:
 - fix(dialogs): retain input and guard in-flight actions
   - Preserve dialog state and protect metadata edits, route selection and search retry flows during asynchronous work.
   - Keep the menu stack scoped to its window, and resolve the restored home tab through the shared fallback.
+
+Playlists:
+- fix(playlists): resolve YouTube Music continuation pages
+  - Include the WEB_REMIX continuation token in the browse URL and recognize the playlist shelf inside the outer feed.
+  - Load guest mixes for viewing and keep their membership out of persistent import and refresh operations.
+
+Interface:
+- fix(ui): match notification cards to settings surfaces
+  - Share the SettingsSectionCard surface for live and loading entries.
+  - Attenuate the header for read notifications and retain the standard card fill and action contrast.
