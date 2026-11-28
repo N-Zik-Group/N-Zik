@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Ugyldigt input!</string>
     <string name="common_validation_minimum_value">"Værdi skal være større end "</string>
     <string name="common_validation_minimum_value_format">Værdi skal være mindst %1$d</string>
+    <string name="common_validation_maximum_value_format">Værdi skal være højst %1$d</string>
     <string name="common_validation_name_in_use">Navn er allerede i brug</string>
     <string name="common_value_input_hint">Indtast værdien</string>
     <string name="common_unknown">Ukendt</string>
