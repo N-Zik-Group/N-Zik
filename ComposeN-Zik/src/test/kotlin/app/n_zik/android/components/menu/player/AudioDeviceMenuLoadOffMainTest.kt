@@ -1,12 +1,15 @@
 package app.n_zik.android.components.menu.player
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.isBluetoothAudioType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +34,20 @@ import org.robolectric.annotation.Config
 class AudioDeviceMenuLoadOffMainTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun `BLE and classic Bluetooth output types share the same classification`() {
+        for (type in listOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_BLE_SPEAKER,
+            AudioDeviceInfo.TYPE_BLE_BROADCAST,
+        )) {
+            assertTrue(isBluetoothAudioType(type))
+        }
+        assertFalse(isBluetoothAudioType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+    }
 
     @Test
     fun `loadDevices dispatched to DATA still reaches onSuccess with a result`() = runBlocking {

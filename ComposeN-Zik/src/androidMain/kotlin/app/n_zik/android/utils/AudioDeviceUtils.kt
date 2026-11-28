@@ -65,23 +65,30 @@ fun isCar(name: String?): Boolean {
     return carKeywords.any { lowerName.contains(it) }
 }
 
+internal fun isBluetoothAudioType(type: Int): Boolean = when (type) {
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+    AudioDeviceInfo.TYPE_BLE_HEADSET,
+    AudioDeviceInfo.TYPE_BLE_SPEAKER,
+    AudioDeviceInfo.TYPE_BLE_BROADCAST -> true
+    else -> false
+}
+
 /** Returns the appropriate icon (either a drawable resource ID or a Compose ImageVector) based on the audio device type and name. */
 fun getAudioDeviceIcon(type: Int, name: String?, isCarForced: Boolean = false): Any {
     if (isCarForced) return app.n_zik.android.R.drawable.car
     
-    return when (type) {
-        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-        26, 27, 30 -> { // TYPE_BLE_HEADSET, TYPE_BLE_SPEAKER, TYPE_BLE_BROADCAST
-            val deviceName = name ?: ""
-            when {
-                isBuds(deviceName) -> app.n_zik.android.R.drawable.buds
-                isSpeaker(deviceName) -> Icons.Filled.SpeakerGroup
-                isCar(deviceName) -> app.n_zik.android.R.drawable.car
-                else -> Icons.Filled.Headphones
-            }
+    if (isBluetoothAudioType(type)) {
+        val deviceName = name.orEmpty()
+        return when {
+            isBuds(deviceName) -> app.n_zik.android.R.drawable.buds
+            isSpeaker(deviceName) -> Icons.Filled.SpeakerGroup
+            isCar(deviceName) -> app.n_zik.android.R.drawable.car
+            else -> Icons.Filled.Headphones
         }
-        
+    }
+
+    return when (type) {
         AudioDeviceInfo.TYPE_WIRED_HEADSET,
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
         AudioDeviceInfo.TYPE_USB_HEADSET,

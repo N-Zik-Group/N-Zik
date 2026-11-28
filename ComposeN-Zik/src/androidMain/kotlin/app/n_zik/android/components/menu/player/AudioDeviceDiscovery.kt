@@ -19,6 +19,7 @@ import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.utils.isBluetoothAudioType
 
 @Immutable
 data class AudioDevice(
@@ -59,76 +60,74 @@ internal fun loadDevices(
             val audioDevices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
 
             audioDevices.forEach { deviceInfo ->
-                val device = when (deviceInfo.type) {
-                    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> {
-                        val btDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            try {
-                                if (ActivityCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.BLUETOOTH_CONNECT
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    val bluetoothManager = context.getSystemService(
-                                        Context.BLUETOOTH_SERVICE
-                                    ) as BluetoothManager
-                                    val bluetoothAdapter = bluetoothManager.adapter
-                                    val pairedDevices = bluetoothAdapter?.bondedDevices
-                                    if (pairedDevices != null) PermissionUsageJournal.record(context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.USED)
-                                    pairedDevices?.find {
-                                        it.name == deviceInfo.productName.toString()
+                val device = if (isBluetoothAudioType(deviceInfo.type)) {
+                    val btDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        try {
+                            if (ActivityCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.BLUETOOTH_CONNECT
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                val bluetoothManager = context.getSystemService(
+                                    Context.BLUETOOTH_SERVICE
+                                ) as BluetoothManager
+                                val bluetoothAdapter = bluetoothManager.adapter
+                                val pairedDevices = bluetoothAdapter?.bondedDevices
+                                if (pairedDevices != null) PermissionUsageJournal.record(context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.USED)
+                                pairedDevices?.find {
+                                    it.name == deviceInfo.productName.toString()
+                                }
+                            } else null
+                        } catch (e: Exception) {
+                            null
+                        }
+                    } else null
+
+                    val customName = btDevice?.let { dev ->
+                        @SuppressLint("MissingPermission")
+                        val alias = dev.alias
+                        val btName = dev.name
+                        when {
+                            !alias.isNullOrBlank() -> alias
+                            !btName.isNullOrBlank() -> btName
+                            else -> null
+                        }
+                    } ?: deviceInfo.productName?.toString()
+
+                    val batteryLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        try {
+                            if (ActivityCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.BLUETOOTH_CONNECT
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                btDevice?.let { device ->
+                                    try {
+                                        val method = BluetoothDevice::class.java.getMethod(
+                                            "getBatteryLevel"
+                                        )
+                                        val level = method.invoke(device) as? Int
+                                        level
+                                    } catch (e: Exception) {
+                                        null
                                     }
-                                } else null
-                            } catch (e: Exception) {
-                                null
-                            }
-                        } else null
+                                }
+                            } else null
+                        } catch (e: Exception) {
+                            null
+                        }
+                    } else null
 
-                        val customName = btDevice?.let { dev ->
-                            @SuppressLint("MissingPermission")
-                            val alias = dev.alias
-                            val btName = dev.name
-                            when {
-                                !alias.isNullOrBlank() -> alias
-                                !btName.isNullOrBlank() -> btName
-                                else -> null
-                            }
-                        } ?: deviceInfo.productName?.toString()
-
-                        val batteryLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            try {
-                                if (ActivityCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.BLUETOOTH_CONNECT
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    btDevice?.let { device ->
-                                        try {
-                                            val method = BluetoothDevice::class.java.getMethod(
-                                                "getBatteryLevel"
-                                            )
-                                            val level = method.invoke(device) as? Int
-                                            level
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                    }
-                                } else null
-                            } catch (e: Exception) {
-                                null
-                            }
-                        } else null
-
-                        AudioDevice(
-                            name = customName ?: context.getString(R.string.audio_output_bluetooth_device_label),
-                            type = AudioDeviceType.BLUETOOTH,
-                            isConnected = true,
-                            isActive = false,
-                            batteryLevel = if (batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100) batteryLevel else null,
-                            deviceId = deviceInfo.id,
-                            hardwareType = deviceInfo.type
-                        )
-                    }
-
+                    AudioDevice(
+                        name = customName?.takeIf(String::isNotBlank) ?: context.getString(R.string.audio_output_bluetooth_device_label),
+                        type = AudioDeviceType.BLUETOOTH,
+                        isConnected = true,
+                        isActive = false,
+                        batteryLevel = if (batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100) batteryLevel else null,
+                        deviceId = deviceInfo.id,
+                        hardwareType = deviceInfo.type
+                    )
+                } else when (deviceInfo.type) {
                     AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> {
                         AudioDevice(
                             name = context.getString(R.string.audio_output_wired_headphones_label),
@@ -239,8 +238,8 @@ private fun determineActiveDevice(
     }
 
     return when {
-        audioDevices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP } ->
-            audioDevices.find { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+        audioDevices.any { isBluetoothAudioType(it.type) } ->
+            audioDevices.find { isBluetoothAudioType(it.type) }
         audioDevices.any {
             it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
                     it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET

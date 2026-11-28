@@ -8,6 +8,7 @@ import android.os.Build
 import android.content.Context
 import android.media.MediaRouter2
 import timber.log.Timber
+import app.n_zik.android.utils.isBluetoothAudioType
 import app.n_zik.android.utils.getAudioDeviceIcon
 import android.media.MediaRoute2Info
 import android.media.AudioPlaybackConfiguration
@@ -141,9 +142,7 @@ class AudioOutputManager internal constructor(
             when (mediaRouterDeviceType) {
                 MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH -> {
                     activeRouteId = devices.firstOrNull { 
-                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || 
-                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER || it.type == AudioDeviceInfo.TYPE_BLE_BROADCAST))
+                        isBluetoothAudioType(it.type)
                     }?.id
                     if (activeRouteId != null) routeSource = "MediaRouterLegacy(BT)"
                 }
@@ -156,9 +155,7 @@ class AudioOutputManager internal constructor(
 
         if (activeRouteId == null) {
             val a2dpId = if (isA2dpOn) devices.firstOrNull { 
-                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || 
-                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER || it.type == AudioDeviceInfo.TYPE_BLE_BROADCAST))
+                isBluetoothAudioType(it.type)
             }?.id else null
             
             if (a2dpId != null) {

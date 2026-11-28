@@ -67,9 +67,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -136,7 +138,7 @@ internal fun withBridgePcEntry(
         isConnected = true,
         isActive = onPc,
     )
-    return (if (onPc) devices.map { it.copy(isActive = false, isCar = false) } else devices) + pcEntry
+    return (if (onPc) devices.map { it.copy(isActive = false) } else devices) + pcEntry
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -169,6 +171,8 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
     val isCarProjectionActive = carConnectionType == CarConnection.CONNECTION_TYPE_PROJECTION || carConnectionType == CarConnection.CONNECTION_TYPE_NATIVE
 
     val currentIsCarProjectionActive by rememberUpdatedState(isCarProjectionActive)
+    val currentService by rememberUpdatedState(service)
+    var deviceRefresh by remember { mutableStateOf<Job?>(null) }
 
     // PC bridge (contract §8.5): the connected PC is one more output
     val bridgePc by BridgeServerController.activeDevice.collectAsStateWithLifecycle()
@@ -185,16 +189,28 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
     }
 
     fun refreshDevices() {
-        coroutineScope.launch(NzikDispatchers.DATA) {
-            loadDevices(context, service?.preferredDeviceId, currentIsCarProjectionActive, onSuccess = { devices ->
+        val serviceAtRequest = currentService
+        val preferredId = serviceAtRequest?.preferredDeviceId
+        val carProjection = currentIsCarProjectionActive
+        deviceRefresh?.cancel()
+        deviceRefresh = coroutineScope.launch {
+            val (devices, failure) = withContext(NzikDispatchers.DATA) {
+                var loaded: List<AudioDevice>? = null
+                var error: String? = null
+                loadDevices(context, preferredId, carProjection, onSuccess = { loaded = it }, onError = { error = it })
+                loaded to error
+            }
+            if (currentService !== serviceAtRequest || currentService?.preferredDeviceId != preferredId ||
+                currentIsCarProjectionActive != carProjection
+            ) return@launch
+            if (devices != null) {
                 audioDevices = devices
                 errorMessage = null
                 refreshStreamVolume()
-                isLoading = false
-            }, onError = { error ->
-                if (isLoading) errorMessage = error
-                isLoading = false
-            })
+            } else if (isLoading) {
+                errorMessage = failure
+            }
+            isLoading = false
         }
     }
 
@@ -228,7 +244,7 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
         }
     }
 
-    LaunchedEffect(service?.preferredDeviceId, carConnectionType) {
+    LaunchedEffect(service, service?.preferredDeviceId, carConnectionType) {
         refreshDevices()
     }
 
@@ -395,7 +411,7 @@ internal fun AudioDeviceMenuOptions(
                 shownDevices.forEach { dev ->
                     ListMenu.Entry(
                         text = dev.name,
-                        enabled = !isCarProjectionActive || dev.isActive,
+                        enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
                         icon = {
                             val iconColor = if (dev.isActive) colorPalette().accent else colorPalette().text
                             val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
@@ -521,7 +537,7 @@ internal fun AudioDeviceMenuOptions(
                 val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
                 GridMenu.Entry(
                     text = dev.name,
-                    enabled = !isCarProjectionActive || dev.isActive,
+                    enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
                     modifier = Modifier.audioOptionSelection(dev.isActive),
                     iconHasOwnBackground = true,
                     selected = dev.isActive,

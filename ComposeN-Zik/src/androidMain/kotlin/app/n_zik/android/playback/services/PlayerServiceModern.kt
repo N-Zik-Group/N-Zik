@@ -3025,6 +3025,7 @@ class PlayerServiceModern : MediaLibraryService(),
             val device = deviceId?.let { id ->
                 manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id } ?: return false
             }
+            if (preferredDeviceId == deviceId) return true
             return audioOutputSwitch.apply {
                 // Clear the current device to force ExoPlayer to re-evaluate the route.
                 this@PlayerServiceModern.player.setPreferredAudioDevice(null)
