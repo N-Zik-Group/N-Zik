@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Legen Sie den Schwellenwert für die Wiedergabeposition für die Rückkehr zum vorherigen Track fest.</string>
     <string name="player_queue_action_remove">Aus der Warteschlange entfernen</string>
     <string name="player_queue_added_next_message">Hinzugefügt, um als nächstes abzuspielen</string>
+    <string name="player_queue_added_message">Zur Warteschlange hinzugefügt</string>
     <string name="player_queue_clear_confirmation">Wollen Sie die Warteschlange wirklich bereinigen?</string>
     <string name="player_queue_deleted_item_format">%1$s gelöscht</string>
     <string name="player_queue_duration_visible_description">Zeigt die kombinierte Dauer der Tracks in der Warteschlange an.</string>
     <string name="player_queue_preview_artwork_description">Albumcover neben kommenden Tracks in die Playervorschau einfügen.</string>
     <string name="player_queue_preview_song_count_description">Legen Sie fest, wie viele Titel in der Player-Vorschau erscheinen.</string>
+    <string name="player_queue_removal_failed">Die Titel konnten nicht aus der Warteschlange entfernt werden.</string>
+    <string name="player_queue_removal_stale">Die Warteschlange wurde geändert. Überprüfe die Tracks und versuche es erneut.</string>
     <string name="player_queue_remove_selected_confirmation_format">Auswahl aus der Warteschlange entfernen? Anzahl der Titel: %d</string>
     <string name="player_queue_shuffled_count_format">Warteschlange gemischt (%d Songs)</string>
     <string name="player_remaining_time_visible_description">Zeigt die verbleibende Zeit im aktuellen Track.</string>
