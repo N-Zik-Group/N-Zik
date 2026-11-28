@@ -2,7 +2,7 @@
 <resources>
     <string name="github_account_login">Se connecter à GitHub</string>
     <string name="github_account_background_checks">Vérifications en arrière-plan GitHub</string>
-    <string name="github_account_background_checks_description">Vérifiez votre compte GitHub et vérifiez votre statut automatiquement.</string>
+    <string name="github_account_background_checks_description">Vérifiez automatiquement votre compte GitHub et votre statut.</string>
     <string name="github_account_logout">Se déconnecter de GitHub</string>
     <string name="github_account_description">Utilisez votre compte GitHub dans la boutique de thèmes.</string>
     <string name="github_account_offline">Rendez-vous sur le site pour connecter GitHub.</string>
@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Choisissez quel profil ou compte connecté fournit votre nom affiché.</string>
     <string name="profile_display_name_source_youtube">Compte YouTube</string>
     <string name="profile_error_dialog_title">Erreur de profil</string>
+    <string name="profile_save_failed">Impossible d\'enregistrer le nom du profil</string>
+    <string name="profile_delete_failed">Impossible de supprimer le profil</string>
     <string name="profile_face">Face de profil</string>
     <string name="profile_face_description">Le nom et l\'avatar affichés dans l\'application</string>
     <string name="profile_identity_source_discord">Compte Discord</string>
