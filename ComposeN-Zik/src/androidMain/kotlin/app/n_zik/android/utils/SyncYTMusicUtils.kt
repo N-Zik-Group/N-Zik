@@ -22,6 +22,7 @@ import app.n_zik.innertube.requests.LibraryContinuationPage
 import app.n_zik.innertube.requests.LibraryPage
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.backup.PlaylistRestoreState
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -64,6 +65,7 @@ import kotlinx.coroutines.NonCancellable
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
@@ -278,44 +280,91 @@ suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = 
         true
 }
 
-suspend fun importYTMLikedSongs(force: Boolean = false, showDetails: Boolean = true): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMLikedSongs isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("likedSongs")) return@withContext false
-    val autosyncLikes = appContext().preferences.getBoolean(autosyncLikesKey, false)
-    if (!autosyncLikes && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+private val likedSongsImportLock = Mutex()
+private var lastLikedSongsImport: Pair<LikedSongsImportOwner, Long>? = null
+private class LikedSongsImportStale : RuntimeException()
 
-    if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
+internal data class LikedSongsImportOwner(
+    val profile: ProfileStorageIdentity,
+    val session: YouTubeSession,
+    val accountGeneration: Int,
+) {
+    fun isCurrent(context: Context): Boolean =
+        ProfileWorkOwner.isBound(context, profile) && playlistYouTubeAccount() == session &&
+            encryptedPreferencesUpdateTrigger == accountGeneration
 
-    val page = YtMusic.getPlaylist(playlistId = "LM").completed().getOrThrowRetriable()
-    if (page == null) {
-        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_songs_failed)
-        if (showDetails) Toaster.e(R.string.sync_failed)
-        return@withContext false
+    companion object {
+        fun capture(context: Context): LikedSongsImportOwner? {
+            val profile = ProfileWorkOwner.capture(context) ?: return null
+            val generation = encryptedPreferencesUpdateTrigger
+            val session = playlistYouTubeAccount()
+            val stored = context.encryptedPreferences.readYouTubeSession()
+            if (session.cookie != stored.cookie || session.dataSyncId != stored.dataSyncId ||
+                (session.authUser ?: "0") != (stored.authUser ?: "0")
+            ) return null
+            return LikedSongsImportOwner(profile, session, generation).takeIf { it.isCurrent(context) }
+        }
     }
+}
 
-    val ytmLikedSongs = page.songs
-    Timber.tag("SyncYTMusicUtils").d("YTM liked songs: ${ytmLikedSongs.size}")
+suspend fun importYTMLikedSongs(force: Boolean = false, showDetails: Boolean = true): Boolean {
+    val owner = LikedSongsImportOwner.capture(appContext()) ?: return false
+    return importYTMLikedSongs(owner, force, showDetails)
+}
 
-    // Use a base timestamp and decrement for each song to preserve order
-    // YouTube returns most recent first, so index0 = newest = largest timestamp
-    val baseTimestamp = System.currentTimeMillis()
-    ytmLikedSongs.forEachIndexed { index, song ->
-        Database.insertIgnore( song.asMediaItem )
-        // First song (most recent) gets largest timestamp
-        val likedAt = baseTimestamp - index * 1000L
-        Database.songTable.likeState(song.key, likedAt)
-        Timber.tag("SyncYTMusicUtils").d("Liked song: ${song.title}")
+internal suspend fun importYTMLikedSongs(
+    owner: LikedSongsImportOwner,
+    force: Boolean = false,
+    showDetails: Boolean = true,
+): Boolean = withContext(NzikDispatchers.DATA) {
+    val context = appContext()
+    fun canImport() = owner.isCurrent(context) && !Database.isClosed && isYouTubeSyncEnabled() &&
+        canImportFromYTM() && NetworkQualityHelper.isNetworkConnected(context) &&
+        (force || (context.preferences.getBoolean(autosyncLikesKey, false) && !isBackgroundGuardActive()))
+
+    if (!canImport()) return@withContext false
+    likedSongsImportLock.withLock {
+        if (!canImport()) return@withLock false
+        val lastSync = lastLikedSongsImport?.takeIf { it.first == owner }?.second ?: 0L
+        val cooldown = context.preferences.getInt(syncCooldownKey, 30) * 60_000L
+        if (!force && System.currentTimeMillis() - lastSync <= cooldown) return@withLock false
+        if (showDetails) Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
+
+        val page = try {
+            YtMusic.withPlaylistPublisher(owner.session) { readComplete("LM") }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Timber.tag("SyncYTMusicUtils").w(error, "Could not import YouTube liked songs")
+            coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_songs_failed)
+            if (showDetails && owner.isCurrent(context)) Toaster.e(R.string.sync_failed)
+            return@withLock false
+        }
+        if (!canImport()) return@withLock false
+
+        val baseTimestamp = System.currentTimeMillis()
+        try {
+            Database.awaitWriteBatch {
+                if (!canImport()) throw LikedSongsImportStale()
+                transaction {
+                    page.songs.forEachIndexed { index, song ->
+                        if (!owner.isCurrent(context)) throw LikedSongsImportStale()
+                        insertIgnore(song.asMediaItem, autoFix = false)
+                        songTable.likeState(song.key, baseTimestamp - index * 1_000L)
+                    }
+                    if (!canImport()) throw LikedSongsImportStale()
+                }
+            }
+        } catch (_: LikedSongsImportStale) {
+            return@withLock false
+        }
+        if (!owner.isCurrent(context)) return@withLock false
+        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_liked, page.songs.size)
+        lastLikedSongsImport = owner to System.currentTimeMillis()
+        setLastSyncTimeFor("likedSongs")
+        if (showDetails) Toaster.done()
+        true
     }
-
-    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_liked, ytmLikedSongs.size)
-
-    Timber.tag("SyncYTMusicUtils").d("importYTMLikedSongs completed: ${ytmLikedSongs.size} songs liked")
-    if (showDetails) Toaster.done()
-    setLastSyncTimeFor("likedSongs")
-    true
 }
 
 suspend fun removeYTMLikedSongs(): Boolean = withContext(NzikDispatchers.DATA) {
@@ -874,6 +923,8 @@ private suspend fun publishLocalYouTubePlaylists(
     val accountKey = verifiedPlaylistMirrorAccountKey(session) ?: return@withContext false
     fun ownsSession(): Boolean = !Database.isClosed && ProfileWorkOwner.isBound(context, owner) &&
         isYouTubeSyncEnabled() && secure.readYouTubeSession() == session && playlistYouTubeAccount() == activeSession
+    fun canPublishNow(): Boolean = ownsSession() && canPushToYTM() &&
+        (force || context.preferences.getBoolean(syncPushPlaylistKey, false))
 
     val candidates = if (targetPlaylistId == null) Database.playlistTable.getAll()
         else listOfNotNull(Database.playlistTable.findById(targetPlaylistId).first())
@@ -883,7 +934,7 @@ private suspend fun publishLocalYouTubePlaylists(
     var success = 0
     var failed = 0
     for (playlist in localPlaylists) {
-        if (!ownsSession() || !canPushToYTM()) return@withContext false
+        if (!canPublishNow()) return@withContext false
         runCatching {
             YtMusic.withPlaylistPublisher(session) {
                 youtubePlaylistMirrorLock.withLock {
@@ -913,7 +964,7 @@ private suspend fun publishLocalYouTubePlaylists(
                             PendingYouTubePlaylist(legacyRemoteId, 0)
                         }
                         else -> withContext(NonCancellable) {
-                            check(ownsSession() && canPushToYTM()) { "YouTube account changed before playlist creation" }
+                            check(canPublishNow()) { "YouTube playlist upload is no longer enabled" }
                             // A lost response must not cause a second creation on the next attempt.
                             check(secure.edit().putString(marker, "").commit()) { "Could not record playlist creation" }
                             val remoteId = create(publicationTitle).getOrElse { error ->
@@ -935,13 +986,13 @@ private suspend fun publishLocalYouTubePlaylists(
                     val occurrences = if (!resuming) {
                         linkedMapOf<String, String?>()
                     } else {
-                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        check(canPublishNow()) { "YouTube playlist upload is no longer enabled" }
                         val channelId = Innertube.verifyYouTubeSession(session)?.channelId
-                        check(!channelId.isNullOrBlank() && ownsSession() && canPushToYTM()) {
+                        check(!channelId.isNullOrBlank() && canPublishNow()) {
                             "Could not verify the YouTube playlist account"
                         }
                         val remote = readComplete(remoteId)
-                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        check(canPublishNow()) { "YouTube playlist upload is no longer enabled" }
                         // Only a legacy marker lacks the account-scoped creation record.
                         val expectedTitle = if (legacyRemoteId != null) {
                             playlist.name.takeIf { it == remote.playlist.title } ?: publicationTitle
@@ -954,7 +1005,7 @@ private suspend fun publishLocalYouTubePlaylists(
                             songIds, remote.songs.map { it.key to it.setVideoId }, pending.confirmedCount,
                         )) { "The pending playlist differs from the local order" }.toMutableMap()
                         if (legacyRemoteId != null) {
-                            check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                            check(canPublishNow()) { "YouTube playlist upload is no longer enabled" }
                             check(secure.edit().remove(legacyMarker).putString(
                                 marker, pending.copy(confirmedCount = recovered.size).encode(),
                             ).commit()) { "Could not record the resumed playlist publication" }
@@ -963,7 +1014,7 @@ private suspend fun publishLocalYouTubePlaylists(
                     }
                     for (songId in songIds.drop(occurrences.size)) {
                         PlaylistEditThrottle.throttle(remoteId)
-                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        check(canPublishNow()) { "YouTube playlist upload is no longer enabled" }
                         occurrences[songId] = append(remoteId, songId).getOrThrow()
                         withContext(NonCancellable) {
                             check(secure.edit().putString(marker, pending.copy(confirmedCount = occurrences.size).encode()).commit()) {
@@ -972,7 +1023,7 @@ private suspend fun publishLocalYouTubePlaylists(
                         }
                     }
                     withContext(NonCancellable) {
-                        check(ownsSession() && canPushToYTM()) { "YouTube playlist upload is no longer enabled" }
+                        check(canPublishNow()) { "YouTube playlist upload is no longer enabled" }
                         playlistSourceLock(owner, playlist.id).withLock {
                             Database.transaction {
                                 check(ownsSession()) { "YouTube account changed before playlist publication" }
