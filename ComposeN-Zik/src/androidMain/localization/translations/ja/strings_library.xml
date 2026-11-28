@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">翻訳言語を選択</string>
     <!-- Album -->
     <string name="album_action_bookmark">アルバムをブックマーク</string>
     <string name="album_action_open">アルバムを表示</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Youtube ライブラリからリンクを解除</string>
     <string name="playlist_bookmark_unsupported_message">お気に入りの曲やエピソードのプレイリストをブックマークできません</string>
     <string name="playlist_create_dialog_title">新規プレイリストを作成</string>
+    <string name="playlist_saved_locally_publication_pending">プレイリストをローカルに保存しました。YouTubeの公開を確認できませんでした。</string>
     <string name="playlist_delete_all_confirmation_count_format">すべての %d プレイリストを削除してもよろしいですか？</string>
     <string name="playlist_delete_confirmation">本当にこのプレイリストを削除しますか？</string>
     <string name="playlist_delete_dialog_title">プレイリストを削除</string>
     <string name="playlist_deletion_failed">このデバイスからプレイリストを削除できませんでした。</string>
+    <string name="playlist_add_source_incomplete">これまで利用可能なトラックのみを追加できます。</string>
     <string name="playlist_deletion_partial">このデバイスからいくつかのプレイリストが削除されました。</string>
     <string name="playlist_deletion_local_success">このデバイスから削除されました。</string>
     <string name="playlist_deletion_remote_success">YouTube音楽から削除されました。</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">プレイリスト 右スワイプ</string>
     <string name="playlist_selection_action_deselect">選択を解除</string>
     <string name="playlist_shuffle_positions_confirmation">このプレイリストで曲の位置をシャッフルしてもよろしいですか？</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">位置をシャッフルするには少なくとも二つの曲が必要です。</string>
     <string name="playlist_contains_song">すでにこのプレイリストに入っています</string>
     <string name="playlist_song_already_present">曲は再生リスト内にあります</string>
     <string name="playlist_top">トッププレイリスト</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">今すぐ話す</string>
     <!-- Song -->
     <string name="song_delete_confirmation">本当にこの曲を削除しますか？データベースから削除されます。\nこの操作は元に戻せません。</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">ライブラリから「%1$s」を削除し、このデバイスからオーディオファイルを削除しますか？この操作は元に戻せません。</string>
     <string name="song_delete_dialog_title">曲を削除</string>
     <string name="song_metadata_update_action_open">更新ダイアログを開く</string>
     <string name="song_metadata_updated_count">%1$d 曲を更新しました</string>
