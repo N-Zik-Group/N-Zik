@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Виберіть, який профіль або підключений обліковий запис постачає ваше відображене ім\'я.</string>
     <string name="profile_display_name_source_youtube">Обліковий запис YouTube</string>
     <string name="profile_error_dialog_title">Помилка профілю</string>
+    <string name="profile_save_failed">Не вдалося зберегти ім\'я профілю</string>
+    <string name="profile_delete_failed">Не вдалося видалити профіль</string>
     <string name="profile_face">Обличчя профілю</string>
     <string name="profile_face_description">Ім\'я та аватар, відображений у додатку</string>
     <string name="profile_identity_source_discord">Обліковий запис Discord</string>
