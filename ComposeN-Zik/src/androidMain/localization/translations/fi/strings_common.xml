@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Arvon on oltava suurempi kuin "</string>
     <string name="common_validation_minimum_value_format">Arvon on oltava vähintään %1$d</string>
+    <string name="common_validation_maximum_value_format">Arvon on oltava enintään %1$d</string>
     <string name="common_validation_name_in_use">Nimi on jo käytössä</string>
     <string name="common_value_input_hint">Syötä arvo</string>
     <string name="common_unknown">Tuntematon</string>
