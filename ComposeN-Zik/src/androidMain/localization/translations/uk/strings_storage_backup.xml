@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Зараз у вас %1$s завантажень та кеш на складі системи.</string>
     <string name="backup_export_database_failed">Не вдалося експортувати базу даних</string>
     <string name="backup_import_failed">Не вдалося виконати імпорт</string>
+    <string name="backup_restore_credentials">Облікові дані</string>
+    <string name="backup_restore_glass_settings">Параметри скла</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Список та фото профілю</string>
+    <string name="backup_restore_themes">Теми оформлення</string>
+    <string name="backup_restore_invalid_part">Could not read %1$s. Choose a valid backup file and try again.</string>
+    <string name="backup_restore_write_failure">Неможливо завершити відновлення %1$s. Перевірте наявну пам\'ять і спробуйте ще раз.</string>
+    <string name="backup_restore_partial_failure">Відновлення %1$sне вдалося закінчити. Вже відновлено: %2$s. Спробуйте залишилися частини після перевірки доступної пам\'яті.</string>
     <string name="export_no_songs">Немає збережених пісень</string>
     <string name="export_cached_songs_generic_error">Експорт не вдався</string>
     <string name="export_selection_lost">Експорт скасовано, оскільки вибір не може бути відновлений. Виберіть його ще раз і спробуйте ще раз.</string>
