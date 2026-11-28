@@ -2219,3 +2219,8 @@ Menus:
 - fix(menus): keep transitions and actions available
   - Keep the visible dialog contents mounted through the exit animation.
   - Keep the import action reachable while an online playlist or podcast is loading.
+
+Android Auto:
+- fix(auto): align collection shuffle and quick picks
+  - Use the configured Quick Picks order and add Play All and Shuffle to browseable collections.
+  - Apply dislikes to the effective shuffle queue while keeping direct track selection and Play All available.

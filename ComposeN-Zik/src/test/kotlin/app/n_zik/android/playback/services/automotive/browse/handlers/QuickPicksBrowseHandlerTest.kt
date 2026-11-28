@@ -41,12 +41,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Pins the AA QuickPicks page as a 1:1 mirror of the in-app home QuickPicks
- * row (HomeQuickPicks / HomeQuickPicksState): local trending per the
- * play-events setting + related page, the first local song pinned right after
- * the Lucky Shuffle entry, deterministic assembly, and the app's default
- * related seed ("4NRXx6U8ABQ") when there is no local history — so the row
- * fills even with an empty DB, exactly like in the app.
+ * Verifies that Android Auto uses the phone's recommendation slots, ranked history
+ * placement and default related seed alongside its Lucky Shuffle action.
  *
  * Harness follows [AutoBrowseDetailHandlersMediaIdTest] (Robolectric +
  * TestApplication, mockk MainApplication) and [VideoArtistFallbackWriteTest]
@@ -131,12 +127,25 @@ class QuickPicksBrowseHandlerTest {
         val ids = fetchIds()
 
         assertEquals(AutoSessionConstants.ID_LUCKY_SHUFFLE, ids.first())
-        // App behavior: listOfNotNull(first) + pool.shuffled(random) — the
-        // first local song is pinned, the rest of the pool is intermixed.
         assertEquals("QUICK_PICKS/qa", ids[1])
         assertEquals(setOf("QUICK_PICKS/qb", "QUICK_PICKS/rel1", "QUICK_PICKS/rel2"), ids.drop(2).toSet())
         // Lucky Shuffle + pinned first local + 3 pool songs.
         assertEquals(5, ids.size)
+    }
+
+    @Test
+    fun `mostPlayed keeps history slots and fills the gaps with related songs`() {
+        every { eventTable.findSongsMostPlayedBetween(any(), any(), any()) } returns
+            flowOf(listOf(song("qa"), song("qb"), song("qc")))
+        stubRelated(listOf("qa", "rel1", "rel2", "rel3"))
+
+        val ids = fetchIds()
+
+        assertEquals(7, ids.size)
+        assertEquals(AutoSessionConstants.ID_LUCKY_SHUFFLE, ids[0])
+        assertEquals("QUICK_PICKS/qa", ids[1])
+        assertEquals(setOf("QUICK_PICKS/qb", "QUICK_PICKS/qc"), setOf(ids[3], ids[5]))
+        assertEquals(setOf("QUICK_PICKS/rel1", "QUICK_PICKS/rel2", "QUICK_PICKS/rel3"), setOf(ids[2], ids[4], ids[6]))
     }
 
     @Test
@@ -148,7 +157,7 @@ class QuickPicksBrowseHandlerTest {
         val first = fetchIds()
         val second = fetchIds()
 
-        // Same trending ids + same related keys => same seed => same order
+        // The same inputs keep the same history seed and slot order.
         assertEquals(first, second)
         assertEquals(AutoSessionConstants.ID_LUCKY_SHUFFLE, first.first())
         assertEquals(7, first.size)

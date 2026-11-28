@@ -865,10 +865,11 @@ class AutoSessionCallback(
             }
             val allowed = accessPolicy().eligible(selection.items, selection.parentId).let { eligible ->
                 val playlistDetail = selection.parentId.split('/')
+            val deviceGroupDetail = autoBrowseTree.deviceGroupsHandler.detailParent(selection.parentId) != null
                 val playlistId = playlistDetail.getOrNull(1)?.toLongOrNull()
                     ?.takeIf { playlistDetail.firstOrNull() == PlayerServiceModern.PLAYLIST }
                 val currentSongs = when {
-                    autoBrowseTree.deviceGroupsHandler.detailParent(selection.parentId) != null ->
+                    deviceGroupDetail ->
                         autoBrowseTree.deviceGroupsHandler.songs(selection.parentId, context, database)
                     playlistId != null -> loadAutoPlaylistSongs(
                         context, database, downloadHelper, playlistId,
@@ -886,7 +887,11 @@ class AutoSessionCallback(
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
             }
             val shuffle = scopedAction && AutoMediaIdContract.isShuffle(selectedId)
-            val playable = if (shuffle && selection.parentId.startsWith("${PlayerServiceModern.PLAYLIST}/")) {
+            val detailCollection = deviceGroupDetail || when (selection.parentId.substringBefore('/', missingDelimiterValue = "")) {
+                PlayerServiceModern.PLAYLIST, PlayerServiceModern.ALBUM, PlayerServiceModern.ARTIST -> true
+                else -> false
+            }
+            val playable = if (shuffle && detailCollection) {
                 val excluded = DislikedExclusion.excludedSongIds(context, database)
                 allowed.filter { AutoAccessPolicy.canonicalId(it.value) !in excluded }
             } else allowed

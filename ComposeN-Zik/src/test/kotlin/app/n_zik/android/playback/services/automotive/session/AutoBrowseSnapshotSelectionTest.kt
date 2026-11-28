@@ -243,8 +243,17 @@ class AutoBrowseSnapshotSelectionTest {
         AutoBrowseTree::class.java.getDeclaredField("handlers").apply {
             isAccessible = true
         }.set(tree, listOf(handler))
-        // The browse API is suspend while JUnit test methods are synchronous.
-        val displayed = runBlocking { tree.getChildren(parent, -1, null) }
+        // Seed persisted membership for the playback callback's click-time check.
+        val displayed = runBlocking {
+            withContext(NzikDispatchers.DATA) {
+                Database.playlistTable.insertIgnore(Playlist(id = 42, name = "Captured playlist"))
+                ids.distinct().forEachIndexed { index, id ->
+                    Database.songTable.upsert(Song.makePlaceholder(id))
+                    Database.songPlaylistMapTable.mapAtPosition(id, 42, index)
+                }
+            }
+            tree.getChildren(parent, -1, null)
+        }
         val rows = displayed.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
         val playAll = displayed.first { AutoMediaIdContract.isQueueAction(it.mediaId) && !AutoMediaIdContract.isShuffle(it.mediaId) }
         val shuffle = displayed.first { AutoMediaIdContract.isShuffle(it.mediaId) }
@@ -353,31 +362,73 @@ class AutoBrowseSnapshotSelectionTest {
     }
 
     @Test
-    fun `detail disliked quick picks and video captures retain their unfiltered policy`() = runBlocking<Unit> {
+    fun `detail shuffles apply current exclusions while direct taps and play all keep displayed rows`() = runBlocking<Unit> {
         val ids = listOf("first", "newly-disliked", "last")
-        val parents = listOf(
-            "playlist/42", "album/A", "artist/A/videos",
+        val detailParents = listOf("playlist/42", "album/A", "artist/A", "artist/A/videos")
+        val parents = detailParents + listOf(
             AutoSessionConstants.ID_QUICK_PICKS,
             AutoSessionConstants.ID_SONGS_DISLIKED,
             AutoSessionConstants.ID_SEARCH_VIDEOS
         )
+        withContext(NzikDispatchers.DATA) {
+            Database.playlistTable.insertIgnore(Playlist(id = 42, name = "Captured playlist"))
+            ids.forEachIndexed { index, id ->
+                Database.songTable.upsert(Song.makePlaceholder(id))
+                Database.songPlaylistMapTable.mapAtPosition(id, 42, index)
+            }
+        }
         val captures = parents.map { parent ->
             tree.selectionStore.capture(parent, listOf(
                 AutoSessionConstants.playAllItem(context, "POLICY_PLAY_ALL"),
-                AutoSessionConstants.shuffleItem(context, "POLICY_SHUFFLE")
+                AutoSessionConstants.shuffleItem(context, AutoMediaIdContract.playlistShuffle("detail"))
             ) + mapped(parent, ids))
         }
-        // Synchronous JUnit fixture setup must dispatch Room writes off its main thread.
-        runBlocking { withContext(NzikDispatchers.DATA) {
+        withContext(NzikDispatchers.DATA) {
             Database.songTable.upsert(Song.makePlaceholder("newly-disliked").copy(likedAt = -1L))
-        } }
+        }
         captures.forEachIndexed { index, shown ->
             val parent = parents[index]
             assertEquals(parent, ids, select(shown[0].mediaId).mediaItems.map { it.mediaId })
-            assertEquals(parent, ids.toSet(), select(shown[1].mediaId).mediaItems.map { it.mediaId }.toSet())
+            val shuffleIds = if (parent in detailParents) ids - "newly-disliked" else ids
+            assertEquals(parent, shuffleIds.toSet(), select(shown[1].mediaId).mediaItems.map { it.mediaId }.toSet())
             val selected = select(shown[3].mediaId)
             assertEquals(parent, ids, selected.mediaItems.map { it.mediaId })
             assertEquals(parent, 1, selected.startIndex)
+        }
+    }
+
+    // The synchronous JUnit test seeds disliked songs through Room's suspend DAO.
+    @Test
+    fun `on device detail shuffle respects dislikes and current device membership`() = runBlocking<Unit> {
+        val retained = "local:101"
+        val disliked = "local:102"
+        val removed = "local:103"
+        val ids = listOf(retained, disliked, removed)
+        val parents = listOf(
+            "${AutoSessionConstants.ID_ALBUMS_ONDEVICE}/LOCAL_ALBUM_DEVICE_test",
+            "${AutoSessionConstants.ID_ARTISTS_ONDEVICE}/LOCAL_ARTIST_DEVICE_test",
+        )
+        mockkObject(tree.deviceGroupsHandler)
+        val currentSongs = listOf(retained, disliked).map { Song.makePlaceholder(it) }
+        val captures = parents.associateWith { parent ->
+            coEvery { tree.deviceGroupsHandler.songs(parent, context, Database) } returns currentSongs
+            tree.selectionStore.capture(parent, listOf(
+                AutoSessionConstants.shuffleItem(context,
+                    AutoMediaIdContract.playlistShuffle(AutoMediaIdContract.deviceGroupAction(parent))),
+            ) + mapped(parent, ids))
+        }
+        withContext(NzikDispatchers.DATA) {
+            Database.songTable.upsert(Song.makePlaceholder(disliked).copy(likedAt = -1L))
+        }
+
+        captures.forEach { (parent, rows) ->
+            val shuffle = rows.first().mediaId
+            assertEquals(parent, listOf(retained), select(shuffle).mediaItems.map { it.mediaId })
+            val playAll = select(AutoMediaIdContract.playAllFor(shuffle))
+            assertEquals(parent, listOf(retained, disliked), playAll.mediaItems.map { it.mediaId })
+            val direct = select(rows[2].mediaId)
+            assertEquals(parent, listOf(retained, disliked), direct.mediaItems.map { it.mediaId })
+            assertEquals(parent, 1, direct.startIndex)
         }
     }
 

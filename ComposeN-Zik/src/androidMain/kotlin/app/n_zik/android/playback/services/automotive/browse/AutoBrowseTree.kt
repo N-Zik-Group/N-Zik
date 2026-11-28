@@ -113,9 +113,16 @@ class AutoBrowseTree(
             }
         } else {
             val handler = handlers.firstOrNull { it.handles(actualParentId) }
-            val loadedRows = handler?.getChildren(actualParentId, labelContext, database, downloadHelper, binder).orEmpty().map { item ->
+            val browseRows = handler?.getChildren(actualParentId, labelContext, database, downloadHelper, binder).orEmpty().map { item ->
                 withRemoteArtwork(item, requestProfile)
             }
+            val loadedRows = if (
+                (handler is AlbumDetailHandler || handler is ArtistDetailHandler) &&
+                browseRows.isNotEmpty() && browseRows.all { it.mediaMetadata.isPlayable == true }
+            ) {
+                val action = AutoMediaIdContract.playlistShuffle("detail")
+                listOf(AutoSessionConstants.shuffleItem(labelContext, action)) + browseRows
+            } else browseRows
             val access = AutoAccessPolicy(context, database, downloadHelper, binder)
             val loaded = if (access.online) loadedRows else {
                 val available = access.eligible(loadedRows.filter { it.mediaMetadata.isPlayable == true }).map { it.value }.toSet()
