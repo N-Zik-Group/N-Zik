@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Wybierz język tłumaczenia</string>
     <!-- Album -->
     <string name="album_action_bookmark">Dodaj album do zakładek</string>
     <string name="album_action_open">Przejdź do albumu</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Odłącz od biblioteki YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Nie można dodać zakładek do listy odtwarzania polubień lub odcinków</string>
     <string name="playlist_create_dialog_title">Utwórz nową playlistę</string>
+    <string name="playlist_saved_locally_publication_pending">Lista odtwarzania zapisana lokalnie. Publikacja YouTube nie może być potwierdzona.</string>
     <string name="playlist_delete_all_confirmation_count_format">Are you sure you want to delete ALL %d playlists?</string>
     <string name="playlist_delete_confirmation">Na pewno chcesz usunąć tą playlistę?</string>
     <string name="playlist_delete_dialog_title">Usuń listę odtwarzania</string>
     <string name="playlist_deletion_failed">Nie można usunąć listy odtwarzania z tego urządzenia.</string>
+    <string name="playlist_add_source_incomplete">Można dodać tylko dostępne do tej pory utwory.</string>
     <string name="playlist_deletion_partial">Niektóre playlisty zostały usunięte z tego urządzenia.</string>
     <string name="playlist_deletion_local_success">Usunięto z tego urządzenia.</string>
     <string name="playlist_deletion_remote_success">Usunięto z muzyki YouTube.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Przeciągnięcie w prawo listy odtwarzania</string>
     <string name="playlist_selection_action_deselect">Odznacz</string>
     <string name="playlist_shuffle_positions_confirmation">Czy na pewno chcesz losować pozycje piosenek na tej liście odtwarzania?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Do losowania pozycji potrzebne są co najmniej dwie piosenki.</string>
     <string name="playlist_contains_song">Już w tej liście odtwarzania</string>
     <string name="playlist_song_already_present">Utwór jest obecny w jednej z playlist</string>
     <string name="playlist_top">Najlepsza lista odtwarzania</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Mów teraz</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Czy na pewno chcesz usunąć tę piosenkę? Zostanie ona usunięta z bazy danych.\nTa akcja jest nieodwracalna.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Usunąć \"%1$s\" z biblioteki i usunąć plik audio z tego urządzenia? Ta akcja jest nieodwracalna.</string>
     <string name="song_delete_dialog_title">Usuń utwory</string>
     <string name="song_metadata_update_action_open">Otwórz okno dialogowe aktualizacji</string>
     <string name="song_metadata_updated_count">Zaktualizowano %1$d utworów</string>
