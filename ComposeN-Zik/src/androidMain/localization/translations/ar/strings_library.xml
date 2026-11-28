@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">لا يمكن تنفيذ هذا الإجراء عندما تكون جميع الأغاني غير معجوبة</string>
     <string name="playlist_error_action_on_disliked_song">لا يمكن تنفيذ هذا الإجراء مع الأغاني الغير معجوبة</string>
     <string name="playlist_import_default_name">قائمة التشغيل المستوردة</string>
+    <string name="playlist_import_youtube_incomplete">لم يعد اليوتيوب قائمة التشغيل الكاملة. حاول مرة أخرى.</string>
     <string name="playlist_import_failed">حدث خطأ أثناء استيراد قائمة التشغيل المحلية</string>
     <string name="playlist_import_format_riplay_csv">RPlay CSV</string>
     <string name="playlist_import_unsupported_format">تنسيق غير مدعوم</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">إزالة الأغاني المحددة من قائمة التشغيل هذه؟</string>
     <string name="playlist_remove_songs_confirmation">إزالة التحديد من قائمة التشغيل؟ المسارات المحددة: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">لا يمكن إزالة بعض المسارات. أعد محاولة الإزالة.</string>
     <string name="playlist_rename_dialog_title">إعادة تسمية قائمة التشغيل</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sort</string>
     <string name="playlist_reorder_lock_toggle_label">قفل/فتح إعادة ترتيب الأغاني</string>
