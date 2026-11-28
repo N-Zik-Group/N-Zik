@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Tuto akci nelze provést, pokud se nelíbí všechny skladby</string>
     <string name="playlist_error_action_on_disliked_song">Nelze provést tuto akci s neoblíbenými skladbami</string>
     <string name="playlist_import_default_name">Importovaný playlist</string>
+    <string name="playlist_import_youtube_incomplete">YouTube nevrátil kompletní seznam skladeb. Zkuste to znovu.</string>
     <string name="playlist_import_failed">Došlo k chybě při importu místního seznamu skladeb</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Nepodporovaný formát</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Odstranit vybrané skladby z tohoto playlistu?</string>
     <string name="playlist_remove_songs_confirmation">Odstranit výběr ze seznamu skladeb? Vybrané skladby: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Některé skladby nemohly být odstraněny. Zkuste to znovu.</string>
     <string name="playlist_rename_dialog_title">Přejmenovat seznam skladeb</string>
     <string name="playlist_reorder_ascending_sort_required_message">Změna pořadí je možná pouze při vzestupném řazení</string>
     <string name="playlist_reorder_lock_toggle_label">Zamknout/odemknout přeřazené skladby</string>
