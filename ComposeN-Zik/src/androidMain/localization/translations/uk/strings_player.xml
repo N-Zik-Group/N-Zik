@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Встановити поріг позиції відтворення для повернення до попередньої композиції.</string>
     <string name="player_queue_action_remove">Видалити з черги</string>
     <string name="player_queue_added_next_message">Додано, щоб грати далі</string>
+    <string name="player_queue_added_message">Додано до черги</string>
     <string name="player_queue_clear_confirmation">Ви дійсно хочете очистити чергу?</string>
     <string name="player_queue_deleted_item_format">%1$s видалено</string>
     <string name="player_queue_duration_visible_description">Показувати комбіновану тривалість треків у черзі відтворення.</string>
     <string name="player_queue_preview_artwork_description">Додати обкладинку альбому поруч із майбутніми треками у попередній перегляд гравця.</string>
     <string name="player_queue_preview_song_count_description">Виберіть кількість треків у попередньому перегляді гравця.</string>
+    <string name="player_queue_removal_failed">Не вдається видалити треки з черги.</string>
+    <string name="player_queue_removal_stale">Черга змінена. Перевірте пісні та повторіть спробу.</string>
     <string name="player_queue_remove_selected_confirmation_format">Видалити виділення з черги? Вибрані треки: %d</string>
     <string name="player_queue_shuffled_count_format">Queue shuffled (%d songs)</string>
     <string name="player_remaining_time_visible_description">Показувати час, що залишився в поточній композиції.</string>
