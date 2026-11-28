@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">设置回到上一曲目的播放位置阈值。</string>
     <string name="player_queue_action_remove">从队列中删除</string>
     <string name="player_queue_added_next_message">已添加到接下来播放</string>
+    <string name="player_queue_added_message">添加到队列</string>
     <string name="player_queue_clear_confirmation">您真的想要清理队列吗？</string>
     <string name="player_queue_deleted_item_format">%1$s 已删除</string>
     <string name="player_queue_duration_visible_description">在播放队列中显示曲目的合并持续时间。</string>
     <string name="player_queue_preview_artwork_description">在播放器预览中包含即将播放的曲目旁边的专辑艺术作品。</string>
     <string name="player_queue_preview_song_count_description">选择在播放器预览中显示多少曲目。</string>
+    <string name="player_queue_removal_failed">无法从队列中删除曲目。</string>
+    <string name="player_queue_removal_stale">队列已更改。请检查曲目，然后重试。</string>
     <string name="player_queue_remove_selected_confirmation_format">从队列中删除选择吗？选中的曲目： %d</string>
     <string name="player_queue_shuffled_count_format">队列已随机播放(%d 歌曲)</string>
     <string name="player_remaining_time_visible_description">显示当前曲目的剩余时间。</string>
