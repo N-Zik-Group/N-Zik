@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Kan deze actie niet uitvoeren als alle nummers niet leuk zijn</string>
     <string name="playlist_error_action_on_disliked_song">Kan deze actie niet uitvoeren met de niet-leuke nummers</string>
     <string name="playlist_import_default_name">Geïmporteerde afspeellijst</string>
+    <string name="playlist_import_youtube_incomplete">YouTube heeft de volledige afspeellijst niet geretourneerd. Probeer het opnieuw.</string>
     <string name="playlist_import_failed">Er is een fout opgetreden tijdens het importeren van lokale afspeellijst</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Niet-ondersteunde indeling</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">De geselecteerde nummers uit deze afspeellijst verwijderen?</string>
     <string name="playlist_remove_songs_confirmation">Selectie uit de afspeellijst verwijderen? Geselecteerde nummers: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Sommige nummers konden niet worden verwijderd. Probeer de verwijdering opnieuw.</string>
     <string name="playlist_rename_dialog_title">Hernoem afspeellijst</string>
     <string name="playlist_reorder_ascending_sort_required_message">Opnieuw bestellen is alleen mogelijk bij oplopende sortering</string>
     <string name="playlist_reorder_lock_toggle_label">Vergrendel/Ontgrendelen van herschikken van nummers</string>
