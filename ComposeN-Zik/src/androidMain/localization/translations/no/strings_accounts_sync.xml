@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Fjern det lagrede bildet fra gjeldende lokale profil.</string>
     <string name="profile_photo_set">Angi</string>
     <string name="profile_remove_confirmation">Fjern denne profilen?</string>
+    <string name="profile_remove_named_confirmation">Fjerne profilen “%1$s?</string>
     <string name="profile_rename">Gi nytt navn</string>
     <string name="profile_restart_required">Dette krevde en omstart av appen</string>
     <string name="profile_share_downloads">Del nedlastinger</string>
