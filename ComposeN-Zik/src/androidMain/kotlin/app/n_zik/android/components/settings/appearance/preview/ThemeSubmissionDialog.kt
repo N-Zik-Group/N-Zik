@@ -129,6 +129,21 @@ internal fun submissionMinimumVersionInput(
 internal fun submissionDefaultMinimumVersionCode(previous: Int?): Int =
     maxOf(FirstThemeStoreVersionCode, previous ?: FirstThemeStoreVersionCode)
 
+internal data class ThemeSubmissionRevision(val editBase: StoreTheme?, val nextRevision: Int)
+
+internal fun themeSubmissionRevision(
+    published: List<StoreTheme>,
+    themeId: String,
+    creatorId: Long?,
+    appVersionCode: Int,
+): ThemeSubmissionRevision {
+    val revisions = published.filter { it.themeId == themeId }
+    val editBase = revisions.filter {
+        it.author.githubId == creatorId && it.supportAt(appVersionCode) == StoreSupport.Supported
+    }.maxByOrNull(StoreTheme::revision)
+    return ThemeSubmissionRevision(editBase, (revisions.maxOfOrNull(StoreTheme::revision) ?: 0) + 1)
+}
+
 @Composable
 internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Composable () -> Unit, themeId: String) {
     val context = LocalContext.current
@@ -148,11 +163,12 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
     val catalog = remember(context, localOnly) { themeStoreCatalog(context, localOnly) }
     val published = if (localOnly) emptyList() else produceState<List<StoreTheme>?>(null, catalog) {
         value = try {
-            catalog.refresh()
+            catalog.refreshForEditing()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            catalog.cached() ?: emptyList()
+        } catch (error: Exception) {
+            timber.log.Timber.tag("ThemeStore").w(error, "Could not load all catalog editions")
+            catalog.cachedForEditing()
         }
     }.value
     val ownId = if (localOnly) null else signedInCreatorId()
@@ -168,9 +184,11 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
             Result.failure(error)
         }
     }.value
-    val existing = localTheme?.theme ?: published.orEmpty().filter {
-        it.themeId == themeId && it.author.githubId == ownId
-    }.maxByOrNull(StoreTheme::revision)
+    val submission = remember(published, themeId, ownId) {
+        themeSubmissionRevision(published.orEmpty(), themeId, ownId, BuildConfig.VERSION_CODE)
+    }
+    val existing = localTheme?.theme ?: submission.editBase
+    val revision = localTheme?.theme?.revision ?: submission.nextRevision
     var appearanceRetry by remember(themeId) { mutableIntStateOf(0) }
     val publishedAppearance by produceState<Result<String>?>(null, existing, localOnly, appearanceRetry) {
         value = null
@@ -217,7 +235,7 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
                 }
             }
         } else if (creatingLocal || themeId == "new" || existing != null) {
-            ThemeSubmissionForm(existing, loaded, padding, localOnly, localTheme, publishedCreator?.getOrNull() == true,
+            ThemeSubmissionForm(existing, revision, loaded, padding, localOnly, localTheme, publishedCreator?.getOrNull() == true,
                 initialAppearance = localTheme?.document ?: initial?.getOrNull(), currentAppearance = {
                 val preferences = context.preferences.all +
                     app.n_zik.android.utils.DataStoreUtils.prefs(context).all.filterKeys { it in portableBurgerKeys }
@@ -244,6 +262,7 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
 @Composable
 private fun ThemeSubmissionForm(
     existing: StoreTheme?,
+    revision: Int,
     published: List<StoreTheme>,
     padding: PaddingValues,
     localOnly: Boolean,
@@ -345,17 +364,27 @@ private fun ThemeSubmissionForm(
         mutableIntStateOf(draft?.optInt("categorySelection", -1) ?: -1)
     }
     val included = availableCategories.filter { selection and (1 shl it.ordinal) != 0 }
-    val appearance = remember(fullAppearance, selection) { selectThemeAppearanceCategories(fullAppearance, included.toSet()) }
+    val currentVersionCode = BuildConfig.VERSION_CODE
+    val selectedAppearance = remember(fullAppearance, selection) {
+        selectThemeAppearanceCategories(fullAppearance, included.toSet())
+    }
+    val appearanceForSave = remember(selectedAppearance, localOnly, currentVersionCode) {
+        if (localOnly) localThemeAppearanceForVersion(selectedAppearance, currentVersionCode)
+        else themeAppearanceForPublication(selectedAppearance, themeAppearanceSchemaFor(currentVersionCode))
+    }
+    val appearance = appearanceForSave ?: selectedAppearance
     val previousMinimum = existing?.compatibility?.minVersionCode
     val appearanceSchema = remember(appearance) {
         requireNotNull(themeAppearanceSchema(Json.parseToJsonElement(appearance).jsonObject))
     }
-    val manifestSchema = maxOf(ThemeAppearanceV2, appearanceSchema)
+    val manifestSchema = if (localOnly) appearanceSchema else themeAppearanceSchemaFor(currentVersionCode)
     val archiveMinimum = themeSchemaMinimumVersionCode(manifestSchema)
-    val schemaMinimum = remember(archiveMinimum, appearance) {
-        maxOf(archiveMinimum, themeAppearancePublicationMinimumVersionCode(appearance))
+    val schemaMinimum = remember(archiveMinimum, appearance, localOnly, currentVersionCode) {
+        val localLegacyMinimum = if (localOnly && appearanceSchema == 1 &&
+            currentVersionCode >= ThemeAppearanceV2MinimumVersionCode
+        ) ThemeAppearanceV2MinimumVersionCode else 0
+        maxOf(archiveMinimum, localLegacyMinimum, themeAppearancePublicationMinimumVersionCode(appearance))
     }
-    val currentVersionCode = BuildConfig.VERSION_CODE
     var minimumVersionManualInput by rememberSaveable(key) {
         mutableStateOf(draft?.takeIf { it.has("minVersionCode") }?.optString("minVersionCode")
             ?.let(::submissionDraftMinimumVersionInput).orEmpty())
@@ -377,12 +406,25 @@ private fun ThemeSubmissionForm(
     val requiredSlots = remember(followsSystem) { previewSlotsForMode(requiredPreviews, followsSystem) }
     val optionalSlots = remember(followsSystem) { previewSlotsForMode(optionalAutomaticPreviews, followsSystem) }
     val applicablePreviews = remember(requiredSlots, optionalSlots) { requiredSlots + optionalSlots }
-    val previewLimit by produceState<Int?>(null, catalog) {
-        value = withContext(NzikDispatchers.DATA) { catalog.submissionPreviewLimit() }
+    var previewPolicyRetry by remember { mutableIntStateOf(0) }
+    val previewPolicy by produceState<Result<Int>?>(null, catalog, localOnly, previewPolicyRetry) {
+        value = null
+        if (!localOnly) {
+            value = try {
+                Result.success(catalog.submissionPreviewLimit())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                timber.log.Timber.tag("ThemeStore").w(error, "Could not load the publication preview limit")
+                Result.failure(error)
+            }
+        }
     }
+    val previewLimit = if (localOnly) 128 else previewPolicy?.getOrNull()
     fun isApplicablePreview(slot: String): Boolean = slot !in automaticPreviews || slot in applicablePreviews
 
     var reusePublishedPreviews by rememberSaveable(key) { mutableStateOf(draft?.optBoolean("reusePublishedPreviews", true) ?: true) }
+    val canReuseAutomaticPreviews = reusePublishedPreviews && (localOnly || existing?.schemaVersion == manifestSchema)
     var previewState by rememberSaveable(key) { mutableStateOf(draft?.optJSONObject("previews")?.toString() ?: "{}") }
     var captionState by rememberSaveable(key) { mutableStateOf(draft?.optJSONObject("captions")?.toString() ?: "{}") }
     var previewSelectionState by rememberSaveable(key) {
@@ -462,15 +504,24 @@ private fun ThemeSubmissionForm(
             }
         }
     }
+    var capturePreviewLimit by rememberSaveable(key) { mutableStateOf<Int?>(null) }
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val updated = JSONObject(previewState)
         val received = result.data?.getStringArrayListExtra(ThemePreviewActivity.CapturedFiles)
             .orEmpty().map(::File)
+        val limit = previewLimit ?: capturePreviewLimit
+        capturePreviewLimit = null
+        if (received.isEmpty()) return@rememberLauncherForActivityResult
+        if (limit == null) {
+            removeUnusedSubmissionPreviews(context, drafts, received.mapTo(mutableSetOf()) { android.net.Uri.fromFile(it).toString() })
+            return@rememberLauncherForActivityResult
+        }
         val bySlot = received.associateBy(File::nameWithoutExtension)
-        val existingSlots = previewSelection.published(existing?.previews.orEmpty(), reuseAutomatic = true).keys.filter(::isApplicablePreview).toSet()
+        val existingSlots = previewSelection.published(existing?.previews.orEmpty(), canReuseAutomaticPreviews)
+            .keys.filter(::isApplicablePreview).toSet()
         val available = availableAutomaticPreviews(
             existingSlots + updated.keys().asSequence().filter(::isApplicablePreview),
-            checkNotNull(previewLimit), requiredSlots, optionalSlots,
+            limit, requiredSlots, optionalSlots,
         )
         for (slot in available) {
             val file = bySlot[slot] ?: continue
@@ -485,18 +536,18 @@ private fun ThemeSubmissionForm(
     var rights by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val awaiting by GitHubAccount.awaiting.collectAsStateWithLifecycle()
-    val revision = localTheme?.theme?.revision ?: ((existing?.revision ?: 0) + 1)
-    val publishedPreviews = previewSelection.published(existing?.previews.orEmpty(), reusePublishedPreviews)
+    val publishedPreviews = previewSelection.published(existing?.previews.orEmpty(), canReuseAutomaticPreviews)
         .filterKeys(::isApplicablePreview)
     val readyPreviews = publishedPreviews.keys + previews.keys
     val gallerySlots = previewSelection.gallerySlots(publishedPreviews.keys, previews.keys, requiredSlots, optionalSlots)
+    val packagedSlots = if (localOnly) gallerySlots.filter { it in readyPreviews } else gallerySlots
     fun captionFor(slot: String): String = captions.optString(slot, publishedPreviews[slot]?.caption.orEmpty())
     val previewSizes by produceState<Map<String, Long>?>(null, step, previews, existing) {
         value = null
         if (step != 2) return@produceState
         value = try {
             withContext(NzikDispatchers.DATA) {
-                gallerySlots.associateWith { slot ->
+                packagedSlots.associateWith { slot ->
                     val uri = previews[slot]
                     if (uri != null) {
                         val source = android.net.Uri.parse(uri)
@@ -539,7 +590,7 @@ private fun ThemeSubmissionForm(
     }
     suspend fun packageTheme(): Pair<StoreTheme, Map<String, ByteArray>> = withContext(NzikDispatchers.DATA) {
         require(validTags)
-        require(compatibleAppearance != null) { "Unsupported theme draft appearance" }
+        require(compatibleAppearance != null && appearanceForSave != null) { "Unsupported theme draft appearance" }
         require(currentVersionCode >= schemaMinimum) {
             "This theme requires Android version code $schemaMinimum"
         }
@@ -549,7 +600,7 @@ private fun ThemeSubmissionForm(
         parseThemeAppearance(appearance, allowEmptyCategories = false, advertisedMinVersionCode = compatibility.minVersionCode)
         files["appearance.json"] = appearanceBytes
         files["reviews.json"] = """{"schemaVersion":1,"reviews":[]}""".encodeToByteArray()
-        val gallery = gallerySlots.map { slot ->
+        val gallery = packagedSlots.map { slot ->
             val previous = publishedPreviews[slot]
             val caption = captionFor(slot).trim().takeIf(String::isNotEmpty)
             if (slot !in previews && previous != null && existing != null) {
@@ -656,7 +707,7 @@ private fun ThemeSubmissionForm(
         else authorizePublication(id)
     }
     val informationValid = title.isNotBlank() && description.isNotBlank() && included.isNotEmpty() && validTags &&
-        compatibleAppearance != null && minimumVersionCode != null
+        compatibleAppearance != null && appearanceForSave != null && minimumVersionCode != null
     val footerGlass = rememberGlassSettings()
     val footerBackdrop = rememberLayerBackdrop()
     val captureFooter = footerGlass.usesGlassMaterial(GlassArea.SettingsCards) &&
@@ -694,8 +745,10 @@ private fun ThemeSubmissionForm(
                 backEnabled = !busy && !importingPreview,
                 continueEnabled = when (step) {
                     0 -> informationValid
-                    1 -> !importingPreview && readyPreviews.containsAll(requiredSlots) && previewLimit?.let { gallerySlots.size <= it } == true
-                    else -> informationValid && !busy && !awaiting && (localOnly || (rights && canPublish))
+                    1 -> !importingPreview && (localOnly || readyPreviews.containsAll(requiredSlots)) &&
+                        previewLimit?.let { packagedSlots.size <= it } == true
+                    else -> informationValid && !busy && previewLimit?.let { packagedSlots.size <= it } == true &&
+                        (localOnly || (!awaiting && rights && canPublish))
                 },
             )
         },
@@ -772,7 +825,7 @@ private fun ThemeSubmissionForm(
                             }
                             SettingsSectionCard(stringResource(R.string.theme_store_submission_included), R.drawable.ui,
                                 bottomSpacing = 0.dp, content = {
-                                    if (compatibleAppearance == null) {
+                                    if (compatibleAppearance == null || appearanceForSave == null) {
                                         SettingsDescription(stringResource(R.string.theme_store_submission_appearance_unsupported))
                                     }
                                     if (initialAppearance != null || draft != null) {
@@ -817,8 +870,18 @@ private fun ThemeSubmissionForm(
                             SettingsSectionCard(stringResource(R.string.theme_submission_show_theme), R.drawable.ui, bottomSpacing = 0.dp, content = {
                                 Text(stringResource(R.string.theme_submission_previews_description),
                                     color = colorPalette().textSecondary)
+                                if (previewPolicy?.isFailure == true) {
+                                    SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable))
+                                    PageButton(onClick = { previewPolicyRetry++ }) {
+                                        Text(stringResource(R.string.common_action_retry))
+                                    }
+                                }
                                 OtherSettingsEntry(stringResource(R.string.theme_submission_generate_previews), stringResource(R.string.theme_submission_ready, applicablePreviews.count { it in readyPreviews }, applicablePreviews.size), R.drawable.ui,
-                                    isEnabled = previewLimit != null, onClick = { saveDraft(); capture.launch(ThemePreviewActivity.submissionIntent(context, appearance)) })
+                                    isEnabled = previewLimit != null, onClick = {
+                                        capturePreviewLimit = previewLimit
+                                        saveDraft()
+                                        capture.launch(ThemePreviewActivity.submissionIntent(context, appearance))
+                                    })
                                 val variants = listOf(
                                     stringResource(R.string.theme_store_preview_normal),
                                     stringResource(R.string.theme_store_preview_glass),
@@ -907,7 +970,7 @@ private fun ThemeSubmissionForm(
                                     }
                                     PageButton(
                                         modifier = Modifier.fillMaxWidth(),
-                                        enabled = !importingPreview && previewLimit?.let { gallerySlots.size < it } == true,
+                                        enabled = !importingPreview && previewLimit?.let { packagedSlots.size < it } == true,
                                         onClick = {
                                             picking = "extra-${UUID.randomUUID()}$suffix"
                                             picker.launch(SubmissionPreviewMimeTypes)

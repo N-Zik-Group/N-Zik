@@ -64,6 +64,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
+import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.GlassFloatingActions
@@ -1021,34 +1022,38 @@ private fun ThemeStoreCreator(
             },
         )
     }
-    if (editLocalPicker) DefaultDialog(
-        title = stringResource(R.string.theme_store_edit_local),
-        onDismiss = { editLocalPicker = false },
-        footer = {
-            ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), { editLocalPicker = false }, danger = true)))
-        },
-    ) {
-        localThemes.forEach { local ->
-            val theme = checkNotNull(local.theme)
-            OtherSettingsEntry(local.name, theme.description, R.drawable.ui, onClick = {
-                editLocalPicker = false
-                onSubmitTheme("local:${local.id}")
-            })
+    DialogPresence(visible = editLocalPicker) {
+        DefaultDialog(
+            title = stringResource(R.string.theme_store_edit_local),
+            onDismiss = { editLocalPicker = false },
+            footer = {
+                ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), { editLocalPicker = false }, danger = true)))
+            },
+        ) {
+            localThemes.forEach { local ->
+                val theme = checkNotNull(local.theme)
+                OtherSettingsEntry(local.name, theme.description, R.drawable.ui, onClick = {
+                    editLocalPicker = false
+                    onSubmitTheme("local:${local.id}")
+                })
+            }
         }
     }
-    if (editPicker) DefaultDialog(
-        title = stringResource(R.string.theme_store_creator_edit_theme),
-        onDismiss = { editPicker = false },
-        footer = {
-            ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), { editPicker = false }, danger = true)))
-        },
-    ) {
-        owned.forEach { theme ->
-            val revision = stringResource(R.string.theme_store_revision, theme.revision)
-            OtherSettingsEntry(theme.title, revision, R.drawable.ui, onClick = {
-                editPicker = false
-                onSubmitTheme(theme.themeId)
-            })
+    DialogPresence(visible = editPicker) {
+        DefaultDialog(
+            title = stringResource(R.string.theme_store_creator_edit_theme),
+            onDismiss = { editPicker = false },
+            footer = {
+                ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), { editPicker = false }, danger = true)))
+            },
+        ) {
+            owned.forEach { theme ->
+                val revision = stringResource(R.string.theme_store_revision, theme.revision)
+                OtherSettingsEntry(theme.title, revision, R.drawable.ui, onClick = {
+                    editPicker = false
+                    onSubmitTheme(theme.themeId)
+                })
+            }
         }
     }
 }

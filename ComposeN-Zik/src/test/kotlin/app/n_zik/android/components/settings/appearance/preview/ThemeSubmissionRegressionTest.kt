@@ -3,8 +3,15 @@ package app.n_zik.android.components.settings.appearance.preview
 import android.app.Application
 import app.n_zik.android.components.glass.GlassTintSource
 import app.n_zik.android.components.glass.glassTintSourceKey
+import app.n_zik.android.components.settings.ui.ToolbarAction
+import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.showButtonPlayerMenuKey
+import app.n_zik.android.utils.showTopActionsBarKey
 import java.io.File
 import java.util.Base64
 import kotlinx.serialization.json.Json
@@ -26,6 +33,66 @@ import org.robolectric.annotation.GraphicsMode
 
 class ThemeSubmissionRegressionTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun compatibleSubsetCanSaveLocallyWithoutDeclaringSupportForV3Options() {
+        val source = """{"schemaVersion":3,"categories":{
+            "colors":{"palette":"dynamic","mode":"system"},
+            "navigation":{"position":"bottom-floating","labels":"icon-only","toolbars":{"custom":{
+                "artistOverview":{"order":["locate","favorites"],"visibility":{"favorites":false}}
+            }}}
+        }}"""
+        val colors = selectThemeAppearanceCategories(source, setOf(ThemeCategory.COLORS))
+        val downgraded = localThemeAppearanceForVersion(colors, 100)
+        assertEquals(99, themeAppearancePublicationMinimumVersionCode(downgraded))
+        assertEquals(parseThemeAppearance(colors), parseThemeAppearance(downgraded))
+        assertEquals(101, themeAppearancePublicationMinimumVersionCode(localThemeAppearanceForVersion(source, 100)))
+        assertEquals(source, localThemeAppearanceForVersion(source, 101))
+    }
+
+    @Test
+    fun publishingAnExistingV2AppearanceConvertsThePlayerLayoutToV3() {
+        val surface = ToolbarSurface.PLAYER_TOP
+        val bottomOrder = """["menu","download"]"""
+        val preferences = mapOf(
+            playerActionBarButtonOrderKey to bottomOrder,
+            showButtonPlayerMenuKey to true,
+            surface.orderKey to """["audioVideo","collapsePlayer","menu"]""",
+        )
+        for (topEnabled in listOf(true, false)) {
+            val source = encodeThemeAppearance(
+                preferences + (showTopActionsBarKey to topEnabled), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV2,
+            )
+            val converted = requireNotNull(themeAppearanceForPublication(source, ThemeAppearanceV3))
+            val player = parseThemeAppearance(converted, allowEmptyCategories = false, advertisedMinVersionCode = 101)
+                .getValue(ThemeCategory.PLAYER_AND_QUEUE).plain
+            assertEquals(bottomOrder, player[playerActionBarButtonOrderKey])
+            assertEquals(true, player[showButtonPlayerMenuKey])
+            assertEquals(if (topEnabled) """["audioVideo","collapsePlayer","none"]""" else """["none","none","none"]""",
+                player[playerActionBarTopSlotsKey])
+            assertEquals(true.takeUnless { topEnabled }, player[playerActionBarBottomAudioVideoKey])
+            assertFalse("showTopActionsBar" in converted)
+            assertFalse("playerTop" in converted)
+            assertEquals(101, themeAppearancePublicationMinimumVersionCode(converted))
+        }
+        val hiddenVideo = encodeThemeAppearance(
+            preferences + mapOf(showTopActionsBarKey to false, surface.visibilityKey(ToolbarAction.AUDIO_VIDEO) to false),
+            emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV2,
+        )
+        val converted = requireNotNull(themeAppearanceForPublication(hiddenVideo, ThemeAppearanceV3))
+        assertEquals(false, parseThemeAppearance(converted).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain[playerActionBarBottomAudioVideoKey])
+    }
+
+    @Test
+    fun localPackageCanBeExportedWithoutPublicationPreviews() {
+        val theme = StoreTheme(
+            2, "99edc843-6a9b-5753-8e76-cc11fe9b3295", 1, "Local", "Theme", StoreAuthor(1, "Creator"),
+            emptyList(), StoreCompatibility(99), StoreFile("appearance.json", "a".repeat(64)), emptyList(),
+            localCreatorName = "Local creator",
+        )
+        assertEquals(setOf("manifest.json", "appearance.json", "reviews.json"), themeArchivePaths(theme))
+        assertThrows(IllegalArgumentException::class.java) { themeArchivePaths(theme.copy(localCreatorName = null)) }
+    }
 
     @Test
     fun untouchedMinimumTracksSelectedFeaturesWithoutReplacingManualDraftOrFutureMinimums() {

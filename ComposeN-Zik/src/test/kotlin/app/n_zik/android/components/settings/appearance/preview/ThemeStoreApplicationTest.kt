@@ -11,6 +11,12 @@ import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
+import app.n_zik.android.utils.showButtonPlayerSmartShuffleKey
+import app.n_zik.android.utils.showMiniPlayerSmartShuffleKey
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.themed.n_zik.screen.player.readPlayerActionBarTopSlots
+import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarOrder
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.CarouselSize
 import app.n_zik.android.enums.PlayerBackgroundColors
@@ -25,11 +31,14 @@ import app.n_zik.android.utils.thumbnailSpacingLKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.fontTypeKey
 import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
 import app.n_zik.android.utils.homeTabsOrderKey
+import app.n_zik.android.utils.playerActionBarButtonOrderKey
 import app.n_zik.android.utils.thumbnailSizeLDpKey
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.showButtonPlayerLyricsKey
+import app.n_zik.android.utils.showTopActionsBarKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,11 +98,14 @@ class ThemeStoreApplicationTest {
     fun customizeCanLabelEveryPortableSettingIncludingGlass() {
         val v1 = appearance.groups.values.flatMap { it.plain.keys + it.glass.keys }
         val v2 = parseThemeAppearance(defaultThemeAppearanceDocument()).values.flatMap { it.plain.keys + it.glass.keys }
-        val keys = (v1 + v2 + setOf(
+        val v3Document = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+        val v3 = parseThemeAppearance(v3Document).values.flatMap { it.plain.keys + it.glass.keys }
+        val keys = (v1 + v2 + v3 + setOf(
             m3eAlwaysShowShapesKey, "playerActionBarTopSlots", "playerActionBarBottomAudioVideo",
             lyricsCoverDimmingEnabledKey, lyricsCoverDimmingOpacityKey, visualizerCoverDimmingOpacityKey,
+            showButtonPlayerSmartShuffleKey, showMiniPlayerSmartShuffleKey,
         )).toSet()
-        // Default documents omit optional controls. Customized V2 imports still need labels.
+        // Default documents omit some optional controls. Customized imports still need labels.
         assertEquals(keys, themeSettingNames.keys.filterNot {
             it.startsWith("customToolbar.") || it == "burger_menu_toggle_search" || it == "burger_menu_toggle_notifications"
         }.toSet())
@@ -116,9 +128,65 @@ class ThemeStoreApplicationTest {
     }
 
     @Test
-    fun bundledStockDeclaresTheVersionThreeMinimum() {
+    fun aNavigationThemePreservesUnspecifiedPlayerActions() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val stock = requireNotNull(bundledDefaultTheme(context).theme)
+        val prefs = context.getSharedPreferences("partial-navigation-theme", Context.MODE_PRIVATE)
+        val topSlots = """["lyrics","none","menu"]"""
+        prefs.edit().putString(playerActionBarTopSlotsKey, topSlots)
+            .putBoolean(playerActionBarBottomAudioVideoKey, true).apply()
+        val base = requireNotNull(bundledDefaultTheme(context, versionCode = 100).theme)
+        val tabOrder = """["songs"]"""
+        val document = selectThemeAppearanceCategories(
+            encodeThemeAppearance(mapOf(homeTabsOrderKey to tabOrder), emptyMap<String, Any>(), schemaVersion = 2),
+            setOf(ThemeCategory.NAVIGATION),
+        )
+        val partial = StoreAppearance(document, document.length, parseThemeAppearance(document).toStoreGroups())
+
+        requireNotNull(partial.selectedSettings(base.copy(themeId = "creator-theme"), 100, setOf(StoreGroup.Navigation)))
+            .applyTo(prefs, GlassProfilePreferences.preferences(context, "partial-navigation-theme"))
+
+        assertEquals(topSlots, prefs.getString(playerActionBarTopSlotsKey, null))
+        assertEquals(true, prefs.all[playerActionBarBottomAudioVideoKey])
+        assertEquals(tabOrder, prefs.getString(homeTabsOrderKey, null))
+    }
+
+    @Test
+    fun explicitV2PlayerActionBarSettingsReplaceModernOverridesAndUndoRestoresThem() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("legacy-player-actions", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "legacy-player-actions")
+        prefs.edit().putString(playerActionBarTopSlotsKey, """["collapsePlayer","lyrics","menu"]""")
+            .putBoolean(playerActionBarBottomAudioVideoKey, true)
+            .putString(playerActionBarButtonOrderKey, """["audioVideo","shuffle"]""")
+            .putString(homeTabsOrderKey, """["albums"]""").apply()
+        val before = prefs.all
+        val base = requireNotNull(bundledDefaultTheme(context, versionCode = 100).theme)
+        val document = encodeThemeAppearance(
+            mapOf(showTopActionsBarKey to false, playerActionBarButtonOrderKey to """["lyrics","download"]"""),
+            emptyMap<String, Any>(), schemaVersion = 2,
+        )
+        val legacy = StoreAppearance(document, document.length, parseThemeAppearance(document).toStoreGroups())
+        val settings = requireNotNull(legacy.selectedSettings(base.copy(themeId = "legacy-actions"), 101, setOf(StoreGroup.PlayerAndQueue)))
+
+        val undo = settings.applyTo(prefs, glass)
+
+        assertFalse(prefs.contains(playerActionBarTopSlotsKey))
+        assertFalse(prefs.contains(playerActionBarBottomAudioVideoKey))
+        assertEquals(listOf("none", "none", "none"), readPlayerActionBarTopSlots(prefs))
+        assertEquals(listOf("lyrics", "download"), resolvePlayerActionBarOrder(prefs.getString(playerActionBarButtonOrderKey, "").orEmpty()).take(2))
+        assertEquals(before[homeTabsOrderKey], prefs.all[homeTabsOrderKey])
+        undo()
+        assertEquals(before, prefs.all)
+    }
+
+    @Test
+    fun bundledStockUsesTheEnvelopeSupportedByItsVersion() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val stockV2 = requireNotNull(bundledDefaultTheme(context, versionCode = 100).theme)
+        val stock = requireNotNull(bundledDefaultTheme(context, versionCode = 101).theme)
+        assertEquals(ThemeAppearanceV2, stockV2.schemaVersion)
+        assertEquals(ThemeAppearanceV2MinimumVersionCode, stockV2.compatibility.minVersionCode)
+        assertEquals(StoreSupport.Supported, stockV2.supportAt(100))
         assertEquals(2, stock.revision)
         assertEquals(ThemeAppearanceV3, stock.schemaVersion)
         assertEquals(ThemeAppearanceV3MinimumVersionCode, stock.compatibility.minVersionCode)
@@ -144,19 +212,67 @@ class ThemeStoreApplicationTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val target = context.getSharedPreferences("stock-m3e", Context.MODE_PRIVATE)
         val glass = GlassProfilePreferences.preferences(context, "stock-m3e")
-        val saved = bundledDefaultTheme(context)
+        val saved = bundledDefaultTheme(context, versionCode = 100)
         val theme = requireNotNull(saved.theme)
         val document = saved.document
         val stock = StoreAppearance(document, document.length, parseThemeAppearance(document).toStoreGroups())
         target.edit().putBoolean(m3eAlwaysShowShapesKey, true).apply()
 
-        assertNull(stock.selectedSettings(theme, 100, setOf(StoreGroup.Colors)))
+        val future = bundledDefaultTheme(context, versionCode = 101)
+        val futureStock = StoreAppearance(future.document, future.document.length, parseThemeAppearance(future.document).toStoreGroups())
+        assertNull(futureStock.selectedSettings(requireNotNull(future.theme), 100, setOf(StoreGroup.Colors), bundled = true))
         requireNotNull(stock.selectedSettings(theme, 100, setOf(StoreGroup.Colors), bundled = true)).applyTo(target, glass)
         assertEquals(true, target.all[m3eAlwaysShowShapesKey])
         val undo = requireNotNull(stock.selectedSettings(theme, 100, setOf(StoreGroup.Animations), bundled = true)).applyTo(target, glass)
         assertFalse(target.contains(m3eAlwaysShowShapesKey))
         undo()
         assertEquals(true, target.all[m3eAlwaysShowShapesKey])
+    }
+
+    @Test
+    fun stockNavigationResetsOptionalBurgerShortcutsAndUndoRestoresThem() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val target = context.getSharedPreferences("stock-navigation", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "stock-navigation")
+        val appSettings = context.getSharedPreferences("stock-app-settings", Context.MODE_PRIVATE)
+        val keys = DataStoreUtils.OPTIONAL_BURGER_MENU_SHORTCUTS.map(DataStoreUtils::burgerMenuToggleKey)
+        appSettings.edit().apply { keys.forEach { putBoolean(it, true) } }.apply()
+        val saved = bundledDefaultTheme(context, versionCode = 101)
+        val stock = StoreAppearance(saved.document, saved.document.length, parseThemeAppearance(saved.document).toStoreGroups())
+
+        val settings = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 101, setOf(StoreGroup.Navigation), bundled = true))
+        val undo = settings.applyTo(target, glass, appSettings)
+        keys.forEach { assertFalse(appSettings.contains(it)) }
+        undo()
+        keys.forEach { assertEquals(true, appSettings.all[it]) }
+    }
+
+    @Test
+    fun stockNavigationResetsLocalDeviceSortVisibilityAndUndoRestoresIt() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val target = context.getSharedPreferences("stock-device-sort", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "stock-device-sort")
+        val keys = listOf("lib_pl_sort_OnDevice_visible", "lib_pin_sort_OnDevice_visible")
+        val portableVisibility = "lib_pl_sort_Name_visible"
+        target.edit().apply {
+            keys.forEach { putBoolean(it, false) }
+            putBoolean(portableVisibility, false)
+            putString(homeLibraryPlaylistSortMenuOrderKey, """["OnDevice","DateAdded"]""")
+        }.apply()
+        val before = target.all
+        val saved = bundledDefaultTheme(context, versionCode = 101)
+        val stock = StoreAppearance(saved.document, saved.document.length, parseThemeAppearance(saved.document).toStoreGroups())
+        val theme = requireNotNull(saved.theme)
+        val selection = setOf(StoreGroup.Navigation)
+        val portable = requireNotNull(stock.selectedSettings(theme.copy(themeId = "portable-theme"), 101, selection))
+        val settings = requireNotNull(stock.selectedSettings(theme, 101, selection, bundled = true))
+        val undo = settings.applyTo(target, glass)
+
+        keys.forEach { assertFalse(target.contains(it)) }
+        assertEquals(portable.plain[portableVisibility], target.all[portableVisibility])
+        assertEquals(portable.plain[homeLibraryPlaylistSortMenuOrderKey], target.all[homeLibraryPlaylistSortMenuOrderKey])
+        undo()
+        assertEquals(before, target.all)
     }
 
     @Test

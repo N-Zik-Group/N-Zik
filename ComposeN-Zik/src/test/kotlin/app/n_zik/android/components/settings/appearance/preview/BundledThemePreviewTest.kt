@@ -142,7 +142,7 @@ class BundledThemePreviewTest {
 
     @Test
     fun stockDefaultsRemainAvailableWithoutAnyPackagedPreviewImages() = runTest {
-        val saved = bundledDefaultTheme(context)
+        val saved = bundledDefaultTheme(context, versionCode = 101)
         val theme = checkNotNull(saved.theme)
         assertEquals(BundledThemeId, theme.themeId)
         assertEquals(2, theme.revision)

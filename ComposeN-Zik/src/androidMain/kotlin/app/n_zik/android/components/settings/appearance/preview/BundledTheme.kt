@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -22,13 +23,19 @@ import timber.log.Timber
 
 internal const val BundledThemeId = "9ffe92cc-aadd-4bc4-ac32-bbce237ee750"
 internal const val StockPreviewDirectory = "demo/stock/"
+internal const val StockPreviewIndexFileName = "stock-previews.json"
 private const val StockPreviewIndexLimit = 64 * 1024
 private val stockPreviewIndexLock = Mutex()
 
 internal fun defaultThemeAppearanceDocument(): String = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV2)
 
-internal fun bundledDefaultTheme(context: Context, previewMetadata: List<StorePreview>? = null): SavedTheme {
-    val document = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+internal fun bundledDefaultTheme(
+    context: Context,
+    previewMetadata: List<StorePreview>? = null,
+    versionCode: Int = BuildConfig.VERSION_CODE,
+): SavedTheme {
+    val schema = themeAppearanceSchemaFor(versionCode)
+    val document = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = schema)
     val previews = (previewMetadata ?: context.assets.open("theme-store-default/previews.json").bufferedReader().use {
         Json.decodeFromString<List<StorePreview>>(it.readText())
     }).sortedBy { preview ->
@@ -36,14 +43,14 @@ internal fun bundledDefaultTheme(context: Context, previewMetadata: List<StorePr
     }
     val name = context.getString(R.string.theme_store_default_title)
     val theme = StoreTheme(
-        schemaVersion = ThemeAppearanceV3,
+        schemaVersion = schema,
         themeId = BundledThemeId,
-        revision = 2,
+        revision = if (schema == ThemeAppearanceV3) 2 else 1,
         title = name,
         description = context.getString(R.string.theme_store_default_description),
         author = StoreAuthor(292738521, "N-Zik-Group"),
         tags = listOf("stock", "built-in"),
-        compatibility = StoreCompatibility(ThemeAppearanceV3MinimumVersionCode),
+        compatibility = StoreCompatibility(themeSchemaMinimumVersionCode(schema)),
         appearance = StoreFile("appearance.json", document.encodeToByteArray().sha256()),
         previews = previews,
         localCreatorName = "N-Zik Group",
@@ -58,7 +65,7 @@ internal fun rememberBundledDefaultTheme(refreshVersion: Int, enabled: Boolean =
     val offline by OfflineMode.rememberEnabled()
     val fallback = remember(context, enabled) { if (enabled) bundledDefaultTheme(context, emptyList()) else null }
     val index = remember(context) {
-        BundledThemePreviewIndex(File(context.filesDir, "theme-store-catalog")) { path, limit ->
+        BundledThemePreviewIndex(File(context.filesDir, ThemeStoreCatalogDirectory)) { path, limit ->
             if (OfflineMode.enabled(context)) throw IOException("Theme Store is offline")
             fetchStoreFile(path, limit)
         }
@@ -92,13 +99,14 @@ internal class BundledThemePreviewIndex(
     directory: File,
     private val fetch: (String, Int) -> ByteArray,
 ) {
-    private val disk = AtomicFile(File(directory, "stock-previews.json"))
+    private val disk = AtomicFile(File(directory, StockPreviewIndexFileName))
 
     suspend fun cached(): List<StorePreview>? = stockPreviewIndexLock.withLock {
         runInterruptible(NzikDispatchers.DATA) {
-            if (!disk.baseFile.isFile) return@runInterruptible null
             try {
-                parse(disk.openRead().use { it.readThemeBytes(StockPreviewIndexLimit) })
+                withThemeCatalogMetadata {
+                    if (!disk.baseFile.isFile) null else disk.openRead().use { it.readThemeBytes(StockPreviewIndexLimit) }
+                }?.let(::parse)
             } catch (error: Exception) {
                 Timber.tag("ThemeStore").w(error, "Could not read cached Stock previews")
                 null
@@ -111,7 +119,7 @@ internal class BundledThemePreviewIndex(
             val bytes = fetch(StockPreviewDirectory + "index.json", StockPreviewIndexLimit)
             require(bytes.size <= StockPreviewIndexLimit)
             val previews = parse(bytes)
-            writeThemeFile(disk, bytes)
+            withThemeCatalogMetadata { writeThemeFile(disk, bytes) }
             previews
         }
     }

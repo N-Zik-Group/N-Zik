@@ -44,10 +44,16 @@ internal fun stockLibraryToolbarKeys(): List<String> =
         .flatMap(PortableControlList::preferenceKeys) + DockToolbarPreferences.orderKey
 
 internal fun stockSortMenuKeys(): List<String> =
-    (librarySortMenuLists().values.flatMap { it.values } + LocalPlaylistSortSettingsDialog.portableList() +
-        HistorySortSettingsDialog.portableList()).flatMap(PortableControlList::preferenceKeys)
+    sortMenuLists().flatMap(PortableControlList::preferenceKeys)
 
-internal fun hasV3SmartShuffleToolbarSettings(preferences: Map<String, *>): Boolean {
+internal fun stockDeviceSortVisibilityKeys(): List<String> =
+    sortMenuLists().filter { "OnDevice" in it.ids }.map { it.visibilityPrefix + "OnDevice" + it.visibilitySuffix }
+
+private fun sortMenuLists(): List<PortableControlList> =
+    librarySortMenuLists().values.flatMap { it.values } + LocalPlaylistSortSettingsDialog.portableList() +
+        HistorySortSettingsDialog.portableList()
+
+internal fun hasV3ToolbarSettings(preferences: Map<String, *>): Boolean {
     fun hasOrderEntry(key: String, id: String): Boolean =
         (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains(id) == true
 
@@ -58,10 +64,11 @@ internal fun hasV3SmartShuffleToolbarSettings(preferences: Map<String, *>): Bool
         id in list.ids &&
             (preferences[list.visibilityPrefix + id + list.visibilitySuffix] is Boolean || hasOrderEntry(list.orderKey, id))
     }) return true
-    val action = ToolbarAction.SMART_SHUFFLE
     return ToolbarSurface.entries.any { surface ->
-        action in surface.actions &&
-            (preferences[surface.visibilityKey(action)] is Boolean || hasOrderEntry(surface.orderKey, action.id))
+        surface.actions.any { action ->
+            surface.requiresV3(action) &&
+                (preferences[surface.visibilityKey(action)] is Boolean || hasOrderEntry(surface.orderKey, action.id))
+        }
     }
 }
 
@@ -95,12 +102,24 @@ internal fun ThemeFields.toolbars(schemaVersion: Int) {
 
 private fun PortableControlList.withoutDeviceSort() = copy(ids = ids.filterNot { it == "OnDevice" })
 
+private fun ToolbarSurface.requiresV3(action: ToolbarAction): Boolean =
+    action == ToolbarAction.SMART_SHUFFLE || when (this) {
+        ToolbarSurface.ARTIST_OVERVIEW, ToolbarSurface.ARTIST_LIBRARY ->
+            action == ToolbarAction.LOCATE || action == ToolbarAction.FAVORITES
+        ToolbarSurface.ONLINE_PLAYLIST -> action in listOf(
+            ToolbarAction.CHANGE_TITLE, ToolbarAction.CHANGE_ARTISTS, ToolbarAction.CHANGE_PLAYLIST_BROWSE_ID,
+        )
+        else -> false
+    }
+
 private fun ThemeFields.customToolbars(schemaVersion: Int) {
-    fun acceptsAction(action: ToolbarAction): Boolean =
-        schemaVersion >= ThemeAppearanceV3 || action != ToolbarAction.SMART_SHUFFLE
+    fun acceptsAction(surface: ToolbarSurface, action: ToolbarAction): Boolean =
+        schemaVersion >= ThemeAppearanceV3 || !surface.requiresV3(action) ||
+            (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE)
 
     fun acceptsVisibility(surface: ToolbarSurface, action: ToolbarAction): Boolean =
-        acceptsAction(action) && (this is ImportThemeFields || surface != ToolbarSurface.PLAYER_TOP || action !in surface.locked) &&
+        acceptsAction(surface, action) &&
+            (this is ImportThemeFields || surface != ToolbarSurface.PLAYER_TOP || action !in surface.locked) &&
             acceptsPortableKey(surface.visibilityKey(action))
 
     val surfaces = ToolbarSurface.entries.filter { surface ->
@@ -117,7 +136,8 @@ private fun ThemeFields.customToolbars(schemaVersion: Int) {
                     group(surface.id) {
                         (this as? ImportThemeFields)?.requireNonEmptyGroup()
                         if (acceptsPortableKey(surface.orderKey)) optional("order") {
-                            order("order", surface.orderKey, surface.actions.filter(::acceptsAction).mapTo(mutableSetOf(), ToolbarAction::id))
+                            val ids = surface.actions.filter { acceptsAction(surface, it) }.mapTo(mutableSetOf(), ToolbarAction::id)
+                            order("order", surface.orderKey, ids)
                         }
                         val actions = surface.actions.filter { acceptsVisibility(surface, it) }
                         if (actions.isNotEmpty()) optional("visibility") {

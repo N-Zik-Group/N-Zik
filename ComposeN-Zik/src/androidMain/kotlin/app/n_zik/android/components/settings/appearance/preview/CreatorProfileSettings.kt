@@ -35,6 +35,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -313,6 +314,9 @@ private fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCrea
     var packaging by remember { mutableStateOf(false) }
     var pullUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmPublish by rememberSaveable { mutableStateOf(false) }
+    var authorizedDraft by rememberSaveable(id, stateSaver = CreatorPublicationDraft.Saver) {
+        mutableStateOf<CreatorPublicationDraft?>(null)
+    }
     SettingsSectionCard(
         title = stringResource(R.string.theme_store_creator_profile),
         icon = R.drawable.person,
@@ -428,7 +432,7 @@ private fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCrea
         enabled = !shimmer && !offline && !packaging && !authPending && displayName.isNotBlank() && hasPublicationChanges,
         onClick = { confirmPublish = true },
     ) { Text(stringResource(R.string.theme_store_creator_publish)) }
-    val submit: () -> Unit = {
+    val submit: (CreatorPublicationDraft) -> Unit = { draft ->
         packaging = true
         Toaster.i(R.string.theme_store_submission_sending)
         Toaster.i(R.string.theme_store_creator_submitting)
@@ -436,7 +440,10 @@ private fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCrea
             try {
                 val message = githubContributionBlock(id)
                 if (message == null) {
-                    val files = prepareCreatorSubmission(context, catalog, publicProfile, id, login, displayName.trim(), description, avatar, banner)
+                     val files = prepareCreatorSubmission(
+                         context, catalog, publicProfile, id, login,
+                         draft.name, draft.bio, draft.avatar, draft.banner,
+                     )
                     val token = checkNotNull(GitHubAccount.tokenFor(context, id))
                     pullUrl = submitCreatorProfile(token, id, files)
                     val number = pullUrl?.substringAfterLast('/')?.toIntOrNull()
@@ -473,7 +480,14 @@ private fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCrea
             }
         }
     }
-    val authorizePublication = rememberGitHubPublicationAuthorization(submit)
+    val authorizePublication = rememberGitHubPublicationAuthorization(
+        onAuthorized = {
+            val draft = authorizedDraft
+            authorizedDraft = null
+            if (draft != null) submit(draft)
+        },
+        onRejected = { authorizedDraft = null },
+    )
     DialogPresence(visible = confirmPublish) {
         DefaultDialog(
             title = stringResource(R.string.theme_store_creator_publish),
@@ -483,7 +497,9 @@ private fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCrea
                     DialogButton(stringResource(R.string.common_action_cancel), { confirmPublish = false }, danger = true),
                     DialogButton(stringResource(R.string.theme_store_creator_continue_publish), {
                         confirmPublish = false
-                        if (GitHubAccount.tokenFor(context, id) != null) submit() else {
+                         val draft = CreatorPublicationDraft(displayName.trim(), description, avatar, banner)
+                         if (GitHubAccount.tokenFor(context, id) != null) submit(draft) else {
+                             authorizedDraft = draft
                             Toaster.i(R.string.theme_store_creator_authorizing)
                             authorizePublication(id)
                         }
@@ -628,6 +644,22 @@ private fun persistCreatorImage(context: android.content.Context, id: Long, imag
     return Uri.fromFile(file.baseFile).toString()
 }
 
+
+private data class CreatorPublicationDraft(val name: String, val bio: String, val avatar: String?, val banner: String?) {
+    companion object {
+        val Saver = mapSaver<CreatorPublicationDraft?>(
+            save = { draft ->
+                draft?.let { mapOf("name" to it.name, "bio" to it.bio, "avatar" to it.avatar, "banner" to it.banner) }
+                    ?: emptyMap()
+            },
+            restore = { values ->
+                (values["name"] as? String)?.let { name ->
+                    CreatorPublicationDraft(name, values["bio"] as String, values["avatar"] as String?, values["banner"] as String?)
+                }
+            },
+        )
+    }
+}
 
 internal class CreatorDraftImageCleanup : ViewModel() {
     val candidates = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()

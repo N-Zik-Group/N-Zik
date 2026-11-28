@@ -60,8 +60,11 @@ internal fun localThemeArchiveId(manifest: ByteArray): String =
 
 internal fun themeArchivePaths(theme: StoreTheme): Set<String> {
     val slots = theme.previews.map { it.path.substringAfterLast('/').substringBeforeLast('.') }
-    require(slots.distinct().size == slots.size && (slots.containsAll(requiredPreviews) || theme.schemaVersion >= ThemeAppearanceV2 &&
-        slots.containsAll(previewSlotsForMode(requiredPreviews, followsSystem = true))))
+    require(slots.distinct().size == slots.size)
+    if (theme.localCreatorName == null && theme.author.githubId != 0L) {
+        require(slots.containsAll(requiredPreviews) || theme.schemaVersion >= ThemeAppearanceV2 &&
+            slots.containsAll(previewSlotsForMode(requiredPreviews, followsSystem = true)))
+    }
     return theme.previews.map { it.path }.toSet() + setOf("manifest.json", "appearance.json", "reviews.json")
 }
 
@@ -79,7 +82,7 @@ internal fun validateThemeArchiveDocuments(
 }
 
 internal fun themeArchivePreviewFile(context: Context, preview: StorePreview): File =
-    File(File(context.filesDir, "theme-store-catalog"), "${preview.sha256}.${preview.path.substringAfterLast('.')}")
+    File(File(context.filesDir, ThemeStoreCatalogDirectory), "${preview.sha256}.${preview.path.substringAfterLast('.')}")
 
 internal fun validateThemeArchivePreview(preview: StorePreview, bytes: ByteArray) {
     require(bytes.size <= SubmissionPreviewLimit && bytes.sha256() == preview.sha256)

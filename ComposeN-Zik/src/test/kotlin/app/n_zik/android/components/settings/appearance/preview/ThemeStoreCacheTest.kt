@@ -147,8 +147,16 @@ class ThemeStoreCacheTest {
             1, "99edc843-6a9b-5753-8e76-cc11fe9b3295", 1, "Legacy", "Theme", StoreAuthor(1, "Creator"),
             emptyList(), StoreCompatibility(98), StoreFile("appearance.json", "a".repeat(64)), emptyList(),
         )
-        val v2 = legacy.copy(schemaVersion = 2, revision = 2, compatibility = StoreCompatibility(99))
-        val future = v2.copy(schemaVersion = 3, revision = 3, compatibility = StoreCompatibility(102))
+        val v2Document = """{"schemaVersion":2,"categories":{"colors":{"palette":"dynamic","mode":"light"}}}"""
+        val v2 = legacy.copy(
+            schemaVersion = 2, revision = 2, compatibility = StoreCompatibility(99),
+            appearance = StoreFile("appearance.json", v2Document.encodeToByteArray().sha256()),
+            previews = listOf(StorePreview("previews/player-normal.webp", "player", "b".repeat(64))),
+        )
+        val future = v2.copy(
+            schemaVersion = 3, revision = 3, compatibility = StoreCompatibility(102),
+            previews = listOf(StorePreview("previews/player-normal.webp", "player", "c".repeat(64))),
+        )
         val v3 = future.copy(
             themeId = "99999999-6a9b-5753-8e76-cc11fe9b3295",
             revision = 1,
@@ -164,15 +172,30 @@ class ThemeStoreCacheTest {
         }
         var legacyAvailable = true
         var v3Available = true
-        val catalog = ThemeStoreCatalog(folder.root, appVersionCode = 101) { path, _ ->
-            when (val canonical = path.substringBefore('?')) {
-                ThemeCatalogV1Path -> if (legacyAvailable) index(listOf(legacy), modern = false) else throw StoreFileNotFound()
-                ThemeCatalogV2Path -> index(listOf(v2), modern = true)
-                ThemeCatalogV3Path -> if (v3Available) index(listOf(future, v3), modern = true) else throw StoreFileNotFound()
-                else -> manifests.getValue(manifests.keys.single { "${it.directory}manifest.json" == canonical })
-            }
+        fun fetch(path: String): ByteArray = when (val canonical = path.substringBefore('?')) {
+            ThemeCatalogV1Path -> if (legacyAvailable) index(listOf(legacy), modern = false) else throw StoreFileNotFound()
+            ThemeCatalogV2Path -> index(listOf(v2), modern = true)
+            ThemeCatalogV3Path -> if (v3Available) index(listOf(future, v3), modern = true) else throw StoreFileNotFound()
+            "${v2.directory}appearance.json" -> v2Document.encodeToByteArray()
+            else -> manifests.getValue(manifests.keys.single { "${it.directory}manifest.json" == canonical })
         }
 
+        val catalog = ThemeStoreCatalog(folder.root, appVersionCode = 101) { path, _ -> fetch(path) }
+        val legacyClient = ThemeStoreCatalog(folder.newFolder("legacy"), appVersionCode = 100) { path, _ -> fetch(path) }
+        assertEquals(listOf(v2), legacyClient.refresh())
+        val revisions = legacyClient.refreshForEditing()
+        assertEquals(listOf(future, v3, v2, legacy), revisions)
+        assertEquals(revisions, legacyClient.cachedForEditing())
+        val edit = themeSubmissionRevision(revisions, v2.themeId, creatorId = 1L, appVersionCode = 100)
+        val base = requireNotNull(edit.editBase)
+        assertEquals(v2, base)
+        assertEquals(v2Document, legacyClient.download(base))
+        assertEquals(v2.previews, base.previews)
+        assertEquals(4, edit.nextRevision)
+        assertEquals(ThemeSubmissionRevision(future, 4),
+            themeSubmissionRevision(revisions, v2.themeId, creatorId = 1L, appVersionCode = 102))
+        assertEquals(ThemeSubmissionRevision(null, 4),
+            themeSubmissionRevision(revisions, v2.themeId, creatorId = 2L, appVersionCode = 100))
         assertEquals(listOf(v2, v3), catalog.refresh())
         assertEquals(listOf(v2, v3), catalog.cached())
         legacyAvailable = false

@@ -415,10 +415,11 @@ internal suspend fun submitCreatorProfile(
                 readIndex(indexPath, optional = indexPath != ThemeCatalogV1Path && indexPath != path)
             }
             val index = checkNotNull(indexes[path])
-            val previous = indexes.values.mapNotNull { it?.themeEntry(theme.themeId) }
-                .maxByOrNull { it.getInt("revision") }
+            val priorRevisions = indexes.values.mapNotNull { it?.themeEntry(theme.themeId) }
+            val previous = priorRevisions.maxByOrNull { it.getInt("revision") }
             check(theme.revision == (previous?.getInt("revision") ?: 0) + 1)
-            previous?.let { verifyPublishedTheme(it, theme.themeId) }
+            priorRevisions.distinctBy { it.getInt("revision") to it.getString("manifestSha256") }
+                .forEach { verifyPublishedTheme(it, theme.themeId) }
             val updatedEntry = JSONObject().put("themeId", theme.themeId).put("revision", theme.revision)
                 .put("manifestSha256", submittedFiles.getValue(theme.directory + "manifest.json").sha256())
             index.put("themes", index.themesWithout(theme.themeId).put(updatedEntry))

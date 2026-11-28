@@ -331,7 +331,7 @@ private fun ThemeStoreDetailContent(
     val downloaded = builtIn ?: downloads.firstOrNull { it.id == id }
     val appVersion = BuildConfig.VERSION_CODE
     val isStock = builtIn?.theme == theme && theme.themeId == BundledThemeId
-    val manifestSupport = if (isStock) StoreSupport.Supported else theme.supportAt(appVersion)
+    val manifestSupport = theme.supportAt(appVersion)
     var appearance by remember(theme.appearance) { mutableStateOf<StoreAppearance?>(null) }
     var appearanceFailed by remember(theme.appearance) { mutableStateOf(false) }
     LaunchedEffect(theme, catalog, retry, downloaded, manifestSupport) {
@@ -341,7 +341,7 @@ private fun ThemeStoreDetailContent(
             appearanceFailed = loaded == null
         }
     }
-    val support = if (!isStock && appearance?.minimumVersionCode?.let { appVersion < it } == true) {
+    val support = if (appearance?.minimumVersionCode?.let { appVersion < it } == true) {
         StoreSupport.RequiresUpdate
     } else manifestSupport
     val supported = support == StoreSupport.Supported
@@ -368,7 +368,7 @@ private fun ThemeStoreDetailContent(
     }
     var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
     val onOpenTag: (String?) -> Unit = { selectedTag = it }
-    selectedTag?.let { tag ->
+    DialogPresence(target = selectedTag) { tag ->
         DefaultDialog(title = storeTagLabel(tag), onDismiss = { selectedTag = null },
             footer = { DetailCloseButton { selectedTag = null } },
         ) { SettingsDescription(theme.description) }
@@ -389,80 +389,80 @@ private fun ThemeStoreDetailContent(
             }
         }
     }
-    when (dialog) {
-        DetailDialog.Customize -> if (supported) appearance?.let { parsed ->
-            ThemeCustomizeDialog(
-                groups = parsed.groups,
-                compatibilityNotice = null,
-                dismiss = dismiss,
-            ) { selection ->
-                apply(selection)
-                dismiss()
-            }
-        }
-        DetailDialog.Reviews -> Unit
-        DetailDialog.UpdateSettings -> ValueSelectorDialog(
-            title = stringResource(R.string.theme_store_update_settings),
-            titleSecondary = stringResource(R.string.theme_store_update_apply_manually),
-            selectedValue = updateMode,
-            values = ThemeUpdateMode.entries,
-            onDismiss = dismiss,
-            onValueSelected = { mode ->
-                if (getActiveProfile(context) == profileId) {
-                    library.setUpdateMode(theme.themeId, mode)
-                    updateMode = mode
-                }
-            },
-            valueText = { mode ->
-                stringResource(when (mode) {
-                    ThemeUpdateMode.AutoDownload -> R.string.theme_store_update_auto_download
-                    ThemeUpdateMode.Notify -> R.string.theme_store_update_notify_only
-                    ThemeUpdateMode.Off -> R.string.theme_store_update_off
-                })
-            },
-        )
-        DetailDialog.Revisions -> DefaultDialog(
-            title = stringResource(R.string.theme_store_choose_revision),
-            onDismiss = dismiss,
-            footer = { DetailCloseButton(dismiss) },
-        ) {
-            revisions.forEach { revision ->
-                DetailRow(revisionLabel(revision), R.drawable.alternative_version, shimmer) {
+    DialogPresence(target = dialog.takeUnless { it == DetailDialog.Withdraw && !canWithdraw }) { visibleDialog ->
+        when (visibleDialog) {
+            DetailDialog.Customize -> if (supported) appearance?.let { parsed ->
+                ThemeCustomizeDialog(
+                    groups = parsed.groups,
+                    compatibilityNotice = null,
+                    dismiss = dismiss,
+                ) { selection ->
+                    apply(selection)
                     dismiss()
-                    if (revision.revision != theme.revision) onRevision(revision.revision)
                 }
             }
-        }
-        DetailDialog.Withdraw -> if (canWithdraw) {
-            ThemeWithdrawalDialog(theme, profileId, dismiss)
-        } else Unit
-        DetailDialog.Remove -> DefaultDialog(
-            title = stringResource(R.string.theme_store_remove_title),
-            onDismiss = dismiss,
-            footer = {
-                ButtonRow(listOf(
-                    DialogButton(stringResource(R.string.common_action_cancel), dismiss,
-                        placement = DialogButtonPlacement.Start),
-                    DialogButton(stringResource(R.string.common_action_delete), {
-                        if (getActiveProfile(context) == profileId) {
-                            library.removeDownload(id)
-                            Toaster.s(R.string.theme_store_remove_done)
-                            if (localPackage) onRemoved()
-                        }
+            DetailDialog.Reviews -> {
+                ThemeReviewsDialog(theme, reviewRead, catalog, offline, reviewScroll, {
+                    expireThemeStoreReviews(theme)
+                    reviewRetry++
+                }, dismiss)
+            }
+            DetailDialog.UpdateSettings -> ValueSelectorDialog(
+                title = stringResource(R.string.theme_store_update_settings),
+                titleSecondary = stringResource(R.string.theme_store_update_apply_manually),
+                selectedValue = updateMode,
+                values = ThemeUpdateMode.entries,
+                onDismiss = dismiss,
+                onValueSelected = { mode ->
+                    if (getActiveProfile(context) == profileId) {
+                        library.setUpdateMode(theme.themeId, mode)
+                        updateMode = mode
+                    }
+                },
+                valueText = { mode ->
+                    stringResource(when (mode) {
+                        ThemeUpdateMode.AutoDownload -> R.string.theme_store_update_auto_download
+                        ThemeUpdateMode.Notify -> R.string.theme_store_update_notify_only
+                        ThemeUpdateMode.Off -> R.string.theme_store_update_off
+                    })
+                },
+            )
+            DetailDialog.Revisions -> DefaultDialog(
+                title = stringResource(R.string.theme_store_choose_revision),
+                onDismiss = dismiss,
+                footer = { DetailCloseButton(dismiss) },
+            ) {
+                revisions.forEach { revision ->
+                    DetailRow(revisionLabel(revision), R.drawable.alternative_version, shimmer) {
                         dismiss()
-                    }, danger = true, placement = DialogButtonPlacement.End),
-                ))
-            },
-        ) {
-            SettingsDescription(stringResource(R.string.theme_store_remove_confirm))
+                        if (revision.revision != theme.revision) onRevision(revision.revision)
+                    }
+                }
+            }
+            DetailDialog.Withdraw -> {
+                ThemeWithdrawalDialog(theme, profileId, dismiss)
+            }
+            DetailDialog.Remove -> DefaultDialog(
+                title = stringResource(R.string.theme_store_remove_title),
+                onDismiss = dismiss,
+                footer = {
+                    ButtonRow(listOf(
+                        DialogButton(stringResource(R.string.common_action_cancel), dismiss,
+                            placement = DialogButtonPlacement.Start),
+                        DialogButton(stringResource(R.string.common_action_delete), {
+                            if (getActiveProfile(context) == profileId) {
+                                library.removeDownload(id)
+                                Toaster.s(R.string.theme_store_remove_done)
+                                if (localPackage) onRemoved()
+                            }
+                            dismiss()
+                        }, danger = true, placement = DialogButtonPlacement.End),
+                    ))
+                },
+            ) {
+                SettingsDescription(stringResource(R.string.theme_store_remove_confirm))
+            }
         }
-        null -> Unit
-    }
-    DialogPresence(visible = dialog == DetailDialog.Reviews) {
-        ThemeReviewsDialog(theme, reviewRead, catalog, offline, reviewScroll, {
-            expireThemeStoreReviews(theme)
-            reviewRetry++
-        }, dismiss)
     }
     LazyColumn(
         state = scroll,

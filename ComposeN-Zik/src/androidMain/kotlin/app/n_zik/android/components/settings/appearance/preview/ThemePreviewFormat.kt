@@ -316,6 +316,7 @@ import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlo
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 internal enum class ThemeCategory { COLORS, PLAYER_AND_QUEUE, NAVIGATION, GLASS }
@@ -366,7 +367,7 @@ internal fun themeAppearanceSchemaFor(
         preferences[showButtonPlayerSmartShuffleKey] is Boolean ||
         listOf(miniPlayerButtonOrderKey, playerActionBarButtonOrderKey).any { key ->
             (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains("smart_shuffle") == true
-        } || hasV3SmartShuffleToolbarSettings(preferences) -> ThemeAppearanceV3
+        } || hasV3ToolbarSettings(preferences) -> ThemeAppearanceV3
     versionCode >= ThemeAppearanceV2MinimumVersionCode -> ThemeAppearanceV2
     else -> 1
 }
@@ -443,6 +444,9 @@ internal fun encodeThemeAppearance(
         }
         require(schemaVersion >= ThemeAppearanceV3 || coverDimmingKeys.none(plain::containsKey)) {
             "Cover dimming settings require theme appearance V3"
+        }
+        require(schemaVersion >= ThemeAppearanceV3 || !hasV3ToolbarSettings(plain)) {
+            "Selected toolbar actions require theme appearance V3"
         }
         val navigationPreferences = plain.withoutDefaultBurgerMenuShortcuts()
         require(schemaVersion >= ThemeAppearanceV2 || plain[colorPaletteModeKey] != ColorPaletteMode.PureBlack.name) {
@@ -603,6 +607,87 @@ internal fun selectThemeAppearanceCategories(source: String, included: Set<Theme
     val categories = root.getValue("categories") as JsonObject
     val keys = included.map(ThemeCategory::wireKey).toSet()
     return JsonObject(root + ("categories" to JsonObject(categories.filterKeys { it in keys }))).toString()
+}
+
+/** Reuses a different envelope only when it decodes to the same selected settings. */
+internal fun themeAppearanceWithSchema(source: String, schema: Int): String? {
+    val root = Json.parseToJsonElement(source).jsonObject
+    if (themeAppearanceSchema(root) == schema) return source
+    val expected = parseThemeAppearance(source, allowEmptyCategories = true)
+    val candidate = JsonObject(root + ("schemaVersion" to JsonPrimitive(schema))).toString()
+    return candidate.takeIf {
+        runCatching { parseThemeAppearance(it, allowEmptyCategories = true) }.getOrNull() == expected
+    }
+}
+
+internal fun themeAppearanceForPublication(source: String, schema: Int): String? {
+    val root = Json.parseToJsonElement(source).jsonObject
+    if (schema != ThemeAppearanceV3 || themeAppearanceSchema(root) != ThemeAppearanceV2) {
+        return themeAppearanceWithSchema(source, schema)
+    }
+    val categories = root.getValue("categories").jsonObject.toMutableMap()
+    val player = categories["playerAndQueue"]?.jsonObject?.toMutableMap()
+        ?: return themeAppearanceWithSchema(source, schema)
+    val expected = parseThemeAppearance(source, allowEmptyCategories = true).toMutableMap()
+    val playerSettings = expected.getValue(ThemeCategory.PLAYER_AND_QUEUE)
+    val navigationSettings = expected[ThemeCategory.NAVIGATION]
+    val surface = ToolbarSurface.PLAYER_TOP
+    val legacy = playerSettings.plain + navigationSettings?.plain.orEmpty()
+    val topSlots = portablePlayerTopSlots(legacy)
+    val bottomAudioVideo = when {
+        legacy[surface.visibilityKey(ToolbarAction.AUDIO_VIDEO)] == false -> false
+        legacy[showTopActionsBarKey] == false -> true
+        else -> null
+    }
+
+    player.remove("showTopActionsBar")
+    player.remove("actionBarOrder")?.let { player["bottomActionOrder"] = it }
+    player["topActionSlots"] = Json.parseToJsonElement(topSlots)
+    if (bottomAudioVideo != null) {
+        val buttons = player.getValue("actionButtons").jsonObject
+        player["actionButtons"] = JsonObject(buttons + ("audioVideo" to JsonPrimitive(bottomAudioVideo)))
+    }
+    categories["playerAndQueue"] = JsonObject(player)
+
+    val navigation = categories["navigation"]?.jsonObject
+    val toolbars = navigation?.get("toolbars")?.jsonObject
+    val custom = toolbars?.get("custom")?.jsonObject
+    if (navigation != null && toolbars != null && custom != null && "playerTop" in custom) {
+        val remaining = custom - "playerTop"
+        val updatedToolbars = if (remaining.isEmpty()) toolbars - "custom"
+            else toolbars + ("custom" to JsonObject(remaining))
+        val updatedNavigation = if (updatedToolbars.isEmpty()) navigation - "toolbars"
+            else navigation + ("toolbars" to JsonObject(updatedToolbars))
+        categories["navigation"] = JsonObject(updatedNavigation)
+        val previous = checkNotNull(navigationSettings)
+        expected[ThemeCategory.NAVIGATION] = previous.copy(
+            plain = previous.plain - surface.preferenceKeys.toSet(),
+        )
+    }
+
+    val migratedPlayer = playerSettings.plain - showTopActionsBarKey + (playerActionBarTopSlotsKey to topSlots)
+    expected[ThemeCategory.PLAYER_AND_QUEUE] = playerSettings.copy(
+        plain = if (bottomAudioVideo != null) migratedPlayer + (playerActionBarBottomAudioVideoKey to bottomAudioVideo)
+            else migratedPlayer,
+    )
+    val candidate = JsonObject(root + mapOf(
+        "schemaVersion" to JsonPrimitive(schema),
+        "categories" to JsonObject(categories),
+    )).toString()
+    return candidate.takeIf {
+        runCatching { parseThemeAppearance(it, allowEmptyCategories = true) }.getOrNull() == expected
+    }
+}
+
+internal fun localThemeAppearanceForVersion(source: String, versionCode: Int): String {
+    val root = Json.parseToJsonElement(source).jsonObject
+    val schema = requireNotNull(themeAppearanceSchema(root))
+    val supported = themeAppearanceSchemaFor(versionCode)
+    if (schema == supported || (schema != 1 && schema < supported)) return source
+    if (supported < ThemeAppearanceV2) return source
+    return themeAppearanceWithSchema(source, ThemeAppearanceV2)?.takeIf {
+        themeAppearancePublicationMinimumVersionCode(it) <= versionCode
+    } ?: source
 }
 
 private val ThemeCategory.wireKey: String get() = when (this) {

@@ -3,6 +3,7 @@ package app.n_zik.android.components.settings.appearance.preview
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -26,12 +27,15 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.export.BackupDetailOption
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -56,14 +60,15 @@ internal fun restoreSelectedThemeCollection(
 
 internal class ThemeCollectionBackupState(
     val canSubmit: Boolean,
+    val inProgress: Boolean,
     val primaryLabelRes: Int,
     private val onSubmit: () -> Unit,
-    private val content: @Composable () -> Unit,
+    private val content: @Composable (Boolean) -> Unit,
 ) {
     fun submit() = onSubmit()
 
     @Composable
-    fun Content() = content()
+    fun Content(enabled: Boolean = true) = content(enabled)
 }
 
 @Composable
@@ -72,16 +77,18 @@ internal fun rememberThemeCollectionBackup(
     selected: Boolean,
     onComplete: () -> Unit,
     onImportPrepared: ((ThemeCollectionImport) -> Unit)? = null,
+    expectedExportOwner: ProfileStorageIdentity? = null,
 ): ThemeCollectionBackupState {
     val context = LocalContext.current
-    val profile = getActiveProfile(context)
-    val library = remember(context, profile) { ThemeStoreLibrary(context.preferences) }
+    val profile = expectedExportOwner?.id ?: getActiveProfile(context)
+    val library = remember(context, profile) { ThemeStoreLibrary(profileDataPrefs(context, profile)) }
     val offline by OfflineMode.rememberEnabled()
     val catalog = remember(context, offline) { themeStoreCatalog(context, offline) }
     val scope = rememberCoroutineScope()
     val complete by rememberUpdatedState(onComplete)
     var source by rememberSaveable(profile) { mutableStateOf<Uri?>(null) }
     var selection by rememberSaveable(profile, export) { mutableStateOf<ArrayList<String>?>(null) }
+    var exportSelection by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var entries by remember { mutableStateOf<List<ThemeCollectionEntry>?>(null) }
     val downloads = remember(library, selected, export) {
@@ -136,16 +143,27 @@ internal fun rememberThemeCollectionBackup(
     val checked = selection?.intersect(allIds.toSet()) ?: allIds.toSet()
 
     val outputPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val requested = exportSelection
+        exportSelection = null
         if (uri != null) {
-            val themes = downloads.filter { it.id in checked }
+            val ids = requested?.drop(2)?.toSet().orEmpty()
             busy = true
             scope.launch {
+                var written = false
                 try {
                     withContext(NzikDispatchers.DATA) {
-                        check(getActiveProfile(context) == profile)
+                        val themes = DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                            val owner = checkNotNull(profileStorageIdentity(context, profile))
+                            check(requested != null && requested.getOrNull(0) == owner.id && requested.getOrNull(1) == owner.generation)
+                            val confirmed = ThemeStoreLibrary(profileDataPrefs(context, owner.id)).downloads()
+                                .filter { it.id in ids && it.theme != null && it.theme.themeId != BundledThemeId }
+                            check(ids.isNotEmpty() && confirmed.size == ids.size)
+                            confirmed
+                        }
                         writeStagedThemeArchive(context, uri) {
                             writeThemeCollectionArchive(context, it, themes, catalog, allowNetwork = !offline)
                         }
+                        written = true
                     }
                     Toaster.s(R.string.theme_backup_export_success)
                     complete()
@@ -155,6 +173,9 @@ internal fun rememberThemeCollectionBackup(
                     Timber.tag("ThemeStore").w(error, "Could not export theme backup")
                     Toaster.e(R.string.theme_backup_write_error)
                 } finally {
+                    if (!written) withContext(NonCancellable + NzikDispatchers.DATA) {
+                        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                    }
                     busy = false
                 }
             }
@@ -183,7 +204,8 @@ internal fun rememberThemeCollectionBackup(
     }
 
     return ThemeCollectionBackupState(
-        canSubmit = selected && !busy && when {
+        inProgress = busy || exportSelection != null,
+        canSubmit = selected && !busy && exportSelection == null && when {
             export -> checked.isNotEmpty()
             source == null -> true
             else -> entries != null && checked.isNotEmpty()
@@ -194,9 +216,23 @@ internal fun rememberThemeCollectionBackup(
             else -> R.string.theme_backup_import_selection
         },
         onSubmit = submit@{
-            if (busy || !selected) return@submit
+            if (busy || exportSelection != null || !selected) return@submit
             when {
-                export && checked.isNotEmpty() -> outputPicker.launch("n-zik-themes.zip")
+                export && checked.isNotEmpty() -> {
+                    val owner = profileStorageIdentity(context, profile)
+                    if (owner == null || (expectedExportOwner != null && expectedExportOwner != owner)) {
+                        Toaster.e(R.string.theme_backup_write_error)
+                        return@submit
+                    }
+                    exportSelection = ArrayList(listOf(owner.id, owner.generation) + checked)
+                    try {
+                        outputPicker.launch("n-zik-themes.zip")
+                    } catch (error: Exception) {
+                        exportSelection = null
+                        Timber.tag("ThemeStore").w(error, "Could not open theme backup destination")
+                        Toaster.e(R.string.theme_backup_write_error)
+                    }
+                }
                 !export && source == null -> filePicker.launch(arrayOf("application/zip", "application/octet-stream"))
                 !export && entries != null && checked.isNotEmpty() -> {
                     val selection = ThemeCollectionImport(checkNotNull(source), checked)
@@ -205,18 +241,18 @@ internal fun rememberThemeCollectionBackup(
                 }
             }
         },
-    ) {
+    ) { enabled ->
         Column(Modifier.fillMaxWidth().padding(start = 44.dp, bottom = 8.dp)) {
             if (options.isEmpty() && export) {
                 SettingsDescription(stringResource(R.string.theme_backup_no_downloads))
             } else {
                 if (options.size > 1) {
                     BackupDetailOption(
-                        stringResource(R.string.theme_backup_select_all), checked.size == options.size, !busy,
+                        stringResource(R.string.theme_backup_select_all), checked.size == options.size, enabled && !busy,
                     ) { select -> selection = ArrayList(if (select) allIds else emptyList()) }
                 }
                 options.forEach { (id, name) ->
-                    BackupDetailOption(name, id in checked, !busy) { select ->
+                    BackupDetailOption(name, id in checked, enabled && !busy) { select ->
                         selection = ArrayList(if (select) checked + id else checked - id)
                     }
                 }

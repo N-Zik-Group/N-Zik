@@ -2,7 +2,9 @@ package app.n_zik.android.components.settings.appearance.preview
 
 import android.content.SharedPreferences
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
+import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
+import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.queueDurationExpandedKey
 import app.n_zik.android.utils.titleExpandedKey
 import app.n_zik.android.utils.timelineExpandedKey
@@ -26,6 +28,7 @@ import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.showTopActionsBarKey
 import app.n_zik.android.utils.applyFontPaddingKey
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
 import app.n_zik.android.utils.uiRoundnessDpKey
@@ -139,22 +142,22 @@ internal fun StoreAppearance.selectedSettings(
     bundled: Boolean = false,
 ): ThemeSettings? {
     val isStock = bundled && theme.themeId == BundledThemeId
-    if (!isStock && (theme.supportAt(versionCode) != StoreSupport.Supported || versionCode < minimumVersionCode)) return null
+    if (theme.supportAt(versionCode) != StoreSupport.Supported || versionCode < minimumVersionCode) return null
     val selected = selectedGroups(selection) ?: return null
-    if (!isStock) {
-        if (StoreGroup.PlayerAndQueue !in selection) return selected
-        val defaults = listOf(playerActionBarTopSlotsKey, playerActionBarBottomAudioVideoKey)
-            .filterNot(selected.plain::containsKey)
-        return selected.copy(plain = selected.plain + defaults.associateWith { UseThemeDefault })
-    }
+    if (!isStock) return selected
 
     // Stock resets local defaults without requiring optional fields in its portable document.
     val defaults = buildList {
         if (StoreGroup.Animations in selection) add(m3eAlwaysShowShapesKey)
-        if (StoreGroup.Navigation in selection) addAll(stockLibraryToolbarKeys())
+        if (StoreGroup.Navigation in selection) {
+            addAll(stockLibraryToolbarKeys())
+            addAll(stockDeviceSortVisibilityKeys())
+            addAll(DataStoreUtils.OPTIONAL_BURGER_MENU_SHORTCUTS.map(DataStoreUtils::burgerMenuToggleKey))
+        }
         if (StoreGroup.PlayerAndQueue in selection) {
             addAll(MiniPlayerButtonsSettingsDialog.preferenceKeys())
             add(playerActionBarButtonOrderKey)
+            add(playerActionBarTopSlotsKey)
             add(playerActionBarBottomAudioVideoKey)
             add(visualizerCoverDimmingOpacityKey)
         }
@@ -174,10 +177,28 @@ internal fun StoreAppearance.selectedSettings(
 private fun StoreAppearance.selectedGroups(selection: Set<StoreGroup>): ThemeSettings? {
     val selected = groups.filterKeys { it in selection }.values
     if (selected.isEmpty()) return null
+    val plain = selected.flatMap { it.plain.entries }.associate { it.key to it.value }
     return ThemeSettings(
-        plain = selected.flatMap { it.plain.entries }.associate { it.key to it.value },
+        plain = withLegacyPlayerActionBarFallbacks(plain),
         glass = selected.flatMap { it.glass.entries }.associate { it.key to it.value },
     )
+}
+
+private fun withLegacyPlayerActionBarFallbacks(plain: Map<String, Any>): Map<String, Any> {
+    if (playerActionBarTopSlotsKey in plain) return plain
+    val playerTop = ToolbarSurface.PLAYER_TOP
+    val hasLegacyTopVisibility = showTopActionsBarKey in plain
+    return plain + buildMap {
+        if (hasLegacyTopVisibility || playerTop.preferenceKeys.any(plain::containsKey)) {
+            put(playerActionBarTopSlotsKey, UseThemeDefault)
+        }
+        if (playerActionBarBottomAudioVideoKey !in plain &&
+            (hasLegacyTopVisibility || playerActionBarButtonOrderKey in plain ||
+                playerTop.visibilityKey(ToolbarAction.AUDIO_VIDEO) in plain)
+        ) {
+            put(playerActionBarBottomAudioVideoKey, UseThemeDefault)
+        }
+    }
 }
 
 internal fun ThemeSettings.applyTo(
@@ -201,7 +222,9 @@ internal fun ThemeSettings.applyTo(
         preferences.writeThemeValues(previousPlain, profileAppearance.keys.filter { key ->
             currentPlain[key] == profileAppearance[key].takeUnless { it == UseThemeDefault }
         })
-        appSettings.writeThemeValues(previousMenu, menu.keys.filter { currentMenu[it] == menu[it] })
+        appSettings.writeThemeValues(previousMenu, menu.keys.filter { key ->
+            currentMenu[key] == menu[key].takeUnless { it == UseThemeDefault }
+        })
         glassPreferences.writeThemeValues(previousGlass, glass.keys.filter { currentGlass[it] == glass[it] })
     }
 }

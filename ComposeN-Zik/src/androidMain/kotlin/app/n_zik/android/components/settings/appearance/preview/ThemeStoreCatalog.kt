@@ -26,6 +26,17 @@ private const val CatalogBase = "https://raw.githubusercontent.com/N-Zik-Group/N
 internal const val ThemeMetadataLimit = 512 * 1024
 private const val CatalogSnapshotLimit = 16 * 1024 * 1024
 private val catalogSnapshotLock = Any()
+internal const val ThemeStoreCatalogDirectory = "theme-store-catalog"
+private const val CatalogV1FileName = "catalog-v1.json"
+private const val CatalogV2FileName = "catalog-v2.json"
+private const val CatalogV3FileName = "catalog-v3.json"
+private const val VerifiedCreatorsFileName = "verified-creators.json"
+
+internal val themeCatalogMetadataFiles = setOf(
+    CatalogV1FileName, CatalogV2FileName, CatalogV3FileName, VerifiedCreatorsFileName, StockPreviewIndexFileName,
+).flatMap { listOf(it, "$it.bak", "$it.new") }.toSet()
+
+internal fun <T> withThemeCatalogMetadata(action: () -> T): T = synchronized(catalogSnapshotLock, action)
 internal const val ThemeDocumentLimit = 128 * 1024
 private const val PreviewLimit = 4 * 1024 * 1024
 internal const val ThemeLegacyMaxVersionCode = ThemeAppearanceV2MinimumVersionCode - 1
@@ -327,14 +338,22 @@ internal class ThemeStoreCatalog(
     private val bundledPolicy: (() -> ByteArray)? = null,
     private val fetch: (String, Int) -> ByteArray = ::fetchStoreFile,
 ) {
-    private val snapshotV1 = AtomicFile(File(directory, "catalog-v1.json"))
-    private val snapshotV2 = AtomicFile(File(directory, "catalog-v2.json"))
-    private val snapshotV3 = AtomicFile(File(directory, "catalog-v3.json"))
+    private val snapshotV1 = AtomicFile(File(directory, CatalogV1FileName))
+    private val snapshotV2 = AtomicFile(File(directory, CatalogV2FileName))
+    private val snapshotV3 = AtomicFile(File(directory, CatalogV3FileName))
     private val supportsV2 = appVersionCode >= ThemeAppearanceV2MinimumVersionCode
     private val supportsV3 = appVersionCode >= ThemeAppearanceV3MinimumVersionCode
     internal val previewMetadata = android.util.LruCache<String, StoreCardPreview>(128)
 
     suspend fun cached(): List<StoreTheme>? = cachedState()?.themes
+
+    suspend fun cachedForEditing(): List<StoreTheme> = withContext(NzikDispatchers.DATA) {
+        listOfNotNull(
+            readCatalogState(snapshotV3, ThemeAppearanceV3),
+            readCatalogState(snapshotV2, ThemeAppearanceV2),
+            readCatalogState(snapshotV1, 1),
+        ).flatMap(ThemeCatalogState::themes).distinct()
+    }
 
     suspend fun cachedState(): ThemeCatalogState? = withContext(NzikDispatchers.DATA) {
         if (supportsV3) {
@@ -354,7 +373,7 @@ internal class ThemeStoreCatalog(
     }
 
     private fun readSnapshot(snapshot: AtomicFile): CatalogSnapshot =
-        synchronized(catalogSnapshotLock) {
+        withThemeCatalogMetadata {
             snapshot.openRead().use { it.readThemeBytes(CatalogSnapshotLimit) }
         }.decodeToString().let { Json.decodeFromString<CatalogSnapshot>(it) }
 
@@ -398,6 +417,8 @@ internal class ThemeStoreCatalog(
 
     suspend fun refresh(): List<StoreTheme> = refreshState().themes
 
+    suspend fun refreshForEditing(): List<StoreTheme> = refreshState(forEditing = true).themes
+
     suspend fun firstPublicationDate(theme: StoreTheme): String? =
         publishedRevision(theme, 1).publishedOn
 
@@ -411,11 +432,14 @@ internal class ThemeStoreCatalog(
             previous
         }
 
-    suspend fun refreshState(): ThemeCatalogState = runInterruptible(NzikDispatchers.DATA) {
+    suspend fun refreshState(): ThemeCatalogState = refreshState(forEditing = false)
+
+    private suspend fun refreshState(forEditing: Boolean): ThemeCatalogState = runInterruptible(NzikDispatchers.DATA) {
         val now = System.currentTimeMillis()
-        val versions = if (supportsV3) listOf(ThemeAppearanceV3, ThemeAppearanceV2, 1)
+        val includeAllVersions = forEditing || supportsV3
+        val versions = if (includeAllVersions) listOf(ThemeAppearanceV3, ThemeAppearanceV2, 1)
         else if (supportsV2) listOf(ThemeAppearanceV2, 1) else listOf(1)
-        val downloads = if (supportsV3) {
+        val downloads = if (includeAllVersions) {
             versions.mapNotNull { version -> fetchCatalogSnapshot(version, now)?.let { version to it } }
                 .ifEmpty { throw StoreFileNotFound() }
         } else listOf(versions.firstNotNullOf { version -> fetchCatalogSnapshot(version, now)?.let { version to it } })
@@ -425,13 +449,18 @@ internal class ThemeStoreCatalog(
                 require(bytes.size <= CatalogSnapshotLimit) { "Catalog snapshot exceeded its byte limit" }
             }
         }
-        synchronized(catalogSnapshotLock) {
+        withThemeCatalogMetadata {
             check(directory.isDirectory || directory.mkdirs() || directory.isDirectory)
             for ((version, bytes) in writeTargets) writeThemeFile(catalogSnapshotFile(version), bytes)
-            val requested = if (supportsV3) versions else versions.takeWhile { it >= downloads.single().first }
+            val requested = if (includeAllVersions) versions else versions.takeWhile { it >= downloads.single().first }
             (requested - downloads.map { it.first }.toSet()).forEach { catalogSnapshotFile(it).delete() }
         }
-        ThemeCatalogState(if (supportsV3) themes.latestCompatibleRevisions(appVersionCode) else themes, now)
+        val revisions = when {
+            forEditing -> themes.distinct()
+            supportsV3 -> themes.latestCompatibleRevisions(appVersionCode)
+            else -> themes
+        }
+        ThemeCatalogState(revisions, now)
     }
 
     private fun catalogSnapshotFile(schemaVersion: Int): AtomicFile = when (schemaVersion) {
@@ -509,7 +538,7 @@ internal class ThemeStoreCatalog(
     }
 
     suspend fun verifiedCreatorIds(): Set<Long> = runInterruptible(NzikDispatchers.DATA) {
-        val disk = AtomicFile(File(directory, "verified-creators.json"))
+        val disk = AtomicFile(File(directory, VerifiedCreatorsFileName))
         fun validated(bytes: ByteArray): Set<Long> {
             val document = Json.decodeFromString<VerifiedCreators>(bytes.decodeToString(throwOnInvalidSequence = true))
             require(document.schemaVersion == 1 && document.githubIds.all { it > 0 })
@@ -518,11 +547,15 @@ internal class ThemeStoreCatalog(
         val bytes = try {
             fetch("catalog/creators/verified.json", ThemeMetadataLimit)
         } catch (error: java.io.IOException) {
-            if (!disk.baseFile.isFile) throw error
-            return@runInterruptible validated(disk.openRead().use { it.readThemeBytes(ThemeMetadataLimit) })
+            return@runInterruptible withThemeCatalogMetadata {
+                if (!disk.baseFile.isFile) throw error
+                validated(disk.openRead().use { it.readThemeBytes(ThemeMetadataLimit) })
+            }
         }
         validated(bytes).also {
-            if (!disk.baseFile.isFile || !disk.readFully().contentEquals(bytes)) writeThemeFile(disk, bytes)
+            withThemeCatalogMetadata {
+                if (!disk.baseFile.isFile || !disk.readFully().contentEquals(bytes)) writeThemeFile(disk, bytes)
+            }
         }
     }
 
@@ -606,7 +639,7 @@ internal class ThemeStoreCatalog(
 
 internal fun themeStoreCatalog(context: android.content.Context, offline: Boolean) =
     ThemeStoreCatalog(
-        File(context.filesDir, "theme-store-catalog"),
+        File(context.filesDir, ThemeStoreCatalogDirectory),
         appVersionCode = BuildConfig.VERSION_CODE,
         bundledPolicy = { context.assets.open(BundledCatalogPolicy).use { it.readThemeBytes(ThemeMetadataLimit) } },
     ) { path, limit ->
