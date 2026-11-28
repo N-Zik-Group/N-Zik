@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Fichiers temporaires associés à ce profil.</string>
     <string name="storage_cleanup_unverified">La fonction de nettoyage ne sera pas disponible tant que l\'identité du propriétaire de l\'espace de stockage et les fichiers n\'auront pas été vérifiés.</string>
     <string name="storage_cleanup_active_files">Ces fichiers ne peuvent pas être nettoyés tant que le profil est en cours d\'utilisation.</string>
+    <string name="storage_cleanup_download_playing">Le fichier audio hors ligne utilisé par le lecteur sera conservé.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s : %3$s</string>
     <string name="storage_separation_retry">Séparation en cours · Redémarrer pour réessayer</string>
     <string name="storage_separation_conflict">La destination contient déjà plusieurs fichiers.</string>
     <string name="storage_separation_quota">La limite de la destination ne permet pas de conserver l\'audio vérifié hors ligne.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">La fonction de nettoyage n\'est pas disponible pour ces fichiers.</string>
     <string name="storage_download_limit_preserves_audio">Votre limite actuelle reste en vigueur. Choisissez une limite plus élevée ou supprimez les téléchargements hors ligne avant de la réduire.</string>
     <string name="storage_cleanup_result_counts">Terminés : %1$d · Ignorés : %2$d · Échoués : %3$d</string>
+    <string name="storage_cleanup_target_changed">Le profil validé ou son emplacement de stockage a été modifié.</string>
+    <string name="storage_cleanup_streaming_restart_notice">L\'utilisateur peut redémarrer le lecteur pour effacer le flux audio en cours de lecture. N-Zik rétablira la file d\'attente et la position de lecture.</string>
+    <string name="storage_cleanup_media_restart_notice">L\'utilisateur peut redémarrer le lecteur pour effacer le contenu audio en cours de lecture. N-Zik rétablira la file d\'attente et la position de lecture.</string>
     <string name="settings_cache_location_change_pending">L\'emplacement actuel reste actif jusqu\'à ce que le nouvel emplacement soit validé. Redémarrez l\'application pour réessayer le transfert.</string>
     <string name="storage_breakdown_info_title">À propos du stockage</string>
     <string name="storage_breakdown_nzik_total">Total utilisé par N-Zik</string>
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Tous les téléchargements correspondent déjà à la qualité sélectionnée</string>
     <string name="downloads_refresh_quality_confirmation">Télécharger à nouveau %d téléchargements ?</string>
     <string name="downloads_refresh_quality_description">Téléchargez à nouveau les morceaux qui avaient été téléchargés dans une qualité différente</string>
+    <string name="downloads_state_downloaded">Téléchargés</string>
+    <string name="downloads_state_downloading">Téléchargement en cours</string>
+    <string name="downloads_state_paused">Téléchargement en pause</string>
+    <string name="downloads_state_queued">Téléchargement en file d\'attente</string>
+    <string name="downloads_state_removing">Suppression du téléchargement</string>
     <string name="downloads_stale_removed">Les données de téléchargement de %1$s sont manquantes et ont été supprimées. Veuillez les télécharger à nouveau.</string>
     <string name="downloads_stale_startup_removed">%1$d morceaux téléchargés ne disposent plus de leurs fichiers et ont été supprimés. Veuillez les télécharger à nouveau.</string>
     <string name="downloads_title">Télécharger</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Souhaitez-vous vider tout le cache ? (Titres : %d)</string>
     <string name="library_cleanup_selected_cache_confirmation">Souhaitez-vous supprimer la sélection du cache ? (Titres : %d)</string>
     <string name="library_cleanup_selected_downloads_confirmation">Souhaitez-vous supprimer les téléchargements sélectionnés ? (Titres : %d)</string>
+    <string name="library_cleanup_download_removal_requested">Suppression du téléchargement demandée.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Souhaitez-vous supprimer cette sélection de vos favoris ? (Titres : %d)</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Réinitialiser l\'historique d\'écoute pour la sélection ? (Titres : %d)</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ AVERTISSEMENT : cette action SUPPRIMERA DÉFINITIVEMENT la sélection ET la retirera de TOUTES les playlists. (Titres : %d) Cette action ne peut pas être annulée !</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">Identité GitHub</string>
     <string name="backup_restore_profile_state">Liste des profils et photos</string>
     <string name="backup_restore_themes">Thèmes</string>
+    <string name="backup_restore_mixed_profile_tags">La base de données est associée au profil %1$s et les paramètres sont associés au profil %2$s. Importer les deux dans %3$s ?</string>
     <string name="backup_restore_invalid_part">Impossible de lire %1$s. Sélectionnez un fichier de sauvegarde valide et réessayez.</string>
     <string name="backup_restore_write_failure">Impossible de terminer la restauration de %1$s. Vérifiez l\'espace de stockage disponible et réessayez.</string>
     <string name="backup_restore_partial_failure">Impossible de terminer la restauration de %1$s. Déjà restauré : %2$s. Réessayez de restaurer les éléments restants après avoir vérifié l\'espace de stockage disponible.</string>
@@ -266,10 +278,8 @@
     <string name="export_selection_lost">L\'exportation a été annulée car la sélection n\'a pas pu être rétablie. Sélectionnez à nouveau les éléments et réessayez.</string>
     <string name="backup_startup_preparing_library">Préparation de votre bibliothèque…</string>
     <string name="backup_startup_recovery_failed">La restauration de votre bibliothèque n\'a pas pu être menée à bien.</string>
-    <string name="storage_breakdown_themes">Thèmes</string>
-    <string name="storage_info_themes">Enregistrements de thèmes sauvegardés et ressources, aperçus et brouillons partagés dans la Boutique de thèmes.</string>
     <string name="storage_breakdown_lyrics">Paroles</string>
-    <string name="storage_info_lyrics">Les octets de texte correspondant aux paroles téléchargées et personnalisées sont stockés dans la base de données du profil.</string>
+    <string name="storage_info_lyrics">Les paroles récupérées sont enregistrées dans la base de données du profil. Les paroles modifiées continuent de faire partie des données du profil.</string>
     <string name="storage_cleanup_clear_theme_cache">Vider le cache de la boutique de thèmes</string>
     <string name="storage_cleanup_theme_cache_description">Supprime les métadonnées du catalogue partagé. Les thèmes enregistrés, les brouillons et leurs aperçus sont conservés.</string>
     <string name="storage_cleanup_clear_lyrics">Effacer les paroles récupérées</string>
