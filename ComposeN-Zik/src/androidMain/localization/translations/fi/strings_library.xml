@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Tätä toimintoa ei voi suorittaa, kun kaikki kappaleet on poistettu käytöstä</string>
     <string name="playlist_error_action_on_disliked_song">Tätä toimintoa ei voi suorittaa inhokkikappaleilla</string>
     <string name="playlist_import_default_name">Tuotu Soittolista</string>
+    <string name="playlist_import_youtube_incomplete">YouTube ei palauttanut täydellistä soittolistaa. Yritä uudelleen.</string>
     <string name="playlist_import_failed">Paikallista soittolistaa tuodessa tapahtui virhe</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Muotoa ei tueta</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Poistetaanko valitut kappaleet tästä soittolistalta?</string>
     <string name="playlist_remove_songs_confirmation">Poistetaanko valinta soittolistalta? Valitut kappaleet: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Joitakin kappaleita ei voitu poistaa. Yritä uudelleen.</string>
     <string name="playlist_rename_dialog_title">Nimeä soittolista uudelleen</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sorting</string>
     <string name="playlist_reorder_lock_toggle_label">Lukitse/avaa kappaleiden järjestäminen</string>
