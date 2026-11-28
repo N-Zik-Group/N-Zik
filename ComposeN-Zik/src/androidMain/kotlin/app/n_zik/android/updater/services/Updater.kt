@@ -742,8 +742,12 @@ object Updater {
     }
 
     private fun showCheckResult(isForced: Boolean, showDialog: Boolean) {
-        val hasUpdate = githubRelease?.let { isVersionNewer(it.tagName, BuildConfig.VERSION_NAME) } == true
-        if (showDialog) NewUpdateAvailableDialog.isActive = hasUpdate
+        val availableRelease = githubRelease?.takeIf { isVersionNewer(it.tagName, BuildConfig.VERSION_NAME) }
+        val hasUpdate = availableRelease != null
+        if (showDialog) {
+            NewUpdateAvailableDialog.isActive = availableRelease != null &&
+                !UpdateDownloadManager.hasCompletedDownloadFor(getDisplayVersion())
+        }
         if (isForced) {
             Toaster.i(if (hasUpdate) R.string.updates_available else R.string.updates_no_update_available)
         }

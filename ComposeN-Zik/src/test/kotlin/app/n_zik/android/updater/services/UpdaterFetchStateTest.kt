@@ -2,11 +2,14 @@ package app.n_zik.android.updater.services
 
 import android.app.Application
 import android.content.Intent
+import android.os.Environment
 import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
+import app.n_zik.android.MainApplicationimport app.n_zik.android.MainActivity
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import app.n_zik.android.components.settings.common.hasAutoUpdate
@@ -34,7 +37,8 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody
 import org.junit.After
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertEqualsimport org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -175,26 +179,45 @@ class UpdaterFetchStateTest {
     }
 
     @Test
-    fun `the notification install action reads the selected profile before opening the installer`() {
+    fun `the notification restores the approved download and opens the normal update screen`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val initialProfile = getActiveProfile(context)
-        val apk = Uri.parse("content://${context.packageName}.fileprovider/nzik-update.apk")
+        val version = "v99.0.0-beta64"
+        val downloads = checkNotNull(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS))
+        val file = File(downloads, "nzik_updates/nzik-update-$version-test.apk")
+        file.parentFile?.mkdirs()
+        file.writeText("test download")
+        val apk = Uri.parse("content://${context.packageName}.fileprovider/nzik_updates/${file.name}")
+        mockkStatic(FileProvider::class)
+        every { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file) } returns apk
         val action = Intent().setData(apk)
-            .putExtra(UpdateDownloadManager.INSTALL_VERSION_EXTRA, "v99.0.0-beta64")
+            .putExtra(UpdateDownloadManager.INSTALL_VERSION_EXTRA, version)
+        val generationField = UpdateDownloadManager::class.java.getDeclaredField("downloadGeneration")
+        generationField.isAccessible = true
+        val previousGeneration = generationField.getLong(UpdateDownloadManager)
         try {
+            // The manager is shared across tests in the Robolectric sandbox.
+            generationField.setLong(UpdateDownloadManager, 0L)
             setActiveProfile("stable-updater-test", context)
             context.preferences.edit().putBoolean(checkBetaUpdatesKey, false).commit()
             setActiveProfile("beta-updater-test", context)
             context.preferences.edit().putBoolean(checkBetaUpdatesKey, true).commit()
             setActiveProfile("stable-updater-test", context)
-            UpdateDownloadManager.installFromNotification(context, action)
-            assertNull(shadowOf(context).nextStartedActivity)
+            assertFalse(UpdateDownloadManager.prepareNotificationDownload(context, action))
             setActiveProfile("beta-updater-test", context)
-            UpdateDownloadManager.installFromNotification(context, action)
-            val installer = checkNotNull(shadowOf(context).nextStartedActivity)
-            assertEquals(Intent.ACTION_VIEW, installer.action)
-            assertEquals(apk, installer.data)
+            assertTrue(UpdateDownloadManager.prepareNotificationDownload(context, action))
+            assertEquals(UpdateDownloadManager.DownloadState.Completed(file.absolutePath), UpdateDownloadManager.downloadState.value)
+            assertTrue(UpdateDownloadManager.hasCompletedDownloadFor(version))
+            assertFalse(UpdateDownloadManager.hasCompletedDownloadFor("v99.0.0"))
+            assertFalse(UpdateDownloadManager.hasCompletedDownloadFor("v99.0.0-beta65"))
+            val navigation = UpdateDownloadManager.updateScreenIntent(context)
+            assertEquals(MainActivity::class.java.name, navigation.component?.className)
+            assertEquals(UpdateDownloadManager.OPEN_DOWNLOADED_UPDATE_ACTION, navigation.action)
+            assertNull(shadowOf(context).nextStartedActivity)
         } finally {
+            UpdateDownloadManager.clearCache(context)
+            generationField.setLong(UpdateDownloadManager, previousGeneration)
+            unmockkStatic(FileProvider::class)
             setActiveProfile(initialProfile, context)
         }
     }

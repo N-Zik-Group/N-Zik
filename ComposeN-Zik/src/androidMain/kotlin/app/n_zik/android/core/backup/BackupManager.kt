@@ -20,6 +20,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -215,9 +216,9 @@ object BackupManager {
         val treeUri = Uri.parse(uriString)
 
         return withContext(NzikDispatchers.DATA) {
+            val outputs = mutableListOf<OwnedAutoBackupRetention.Output>()
             try {
                 val prefs = profileDataPrefs(context, owner.id)
-                val outputs = mutableListOf<OwnedAutoBackupRetention.Output>()
                 val target = prefs.getInt(PREF_TARGET, TARGET_DATABASE)
                 val includeYtb = prefs.getBoolean(PREF_INCLUDE_YTB, false)
                 val includeDiscord = prefs.getBoolean(PREF_INCLUDE_DISCORD, false)
@@ -244,6 +245,7 @@ object BackupManager {
                         }
                     }
                     prepared.use { export ->
+                        ensureActive()
                         val fileName = autoBackupFileName(
                             BuildConfig.APP_NAME, profile, date, AutoBackupKind.DATABASE, export.format.extension
                         )
@@ -265,6 +267,7 @@ object BackupManager {
                 }
 
                 if (parts.settings) {
+                    ensureActive()
                     check(ProfileWorkOwner.exists(context, owner))
                     Timber.tag("AutoBackup").d("Starting settings backup...")
                     val fileName = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.SETTINGS)
@@ -286,6 +289,7 @@ object BackupManager {
                 }
 
                 if (parts.themes) {
+                    ensureActive()
                     val themes = ThemeStoreLibrary(prefs).downloads().filter {
                         it.theme != null && it.theme.themeId != BundledThemeId
                     }
@@ -297,6 +301,7 @@ object BackupManager {
                                 writeThemeCollectionArchive(context, it, themes, themeStoreCatalog(context, offline), !offline)
                             }
                             check(ProfileWorkOwner.exists(context, owner))
+                            ensureActive()
                             val resolver = context.contentResolver
                             val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
                             val name = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.THEMES)
@@ -318,6 +323,7 @@ object BackupManager {
                 }
 
                 if (parts.profileState) {
+                    ensureActive()
                     // The profile state that neither the database nor the settings CSV carries:
                     // the list of profile IDs and the base64 face of every profile that has one,
 //
@@ -332,6 +338,7 @@ object BackupManager {
                     }
                 }
 
+                ensureActive()
                 if (success && ProfileWorkOwner.exists(context, owner)) {
                     runCatching {
                         OwnedAutoBackupRetention.recordAndPrune(
@@ -344,6 +351,12 @@ object BackupManager {
                 Timber.tag("AutoBackup").i("executeBackup finished. Success: $success")
                 success
             } catch (cancelled: CancellationException) {
+                // Keep receipts for completed documents without pruning after cancellation.
+                runCatching {
+                    OwnedAutoBackupRetention.recordAndPrune(context, owner, treeUri, outputs, maximum = -1)
+                }.onFailure { error ->
+                    Timber.tag("AutoBackup").w(error, "Could not record completed backup documents")
+                }
                 throw cancelled
             } catch (e: Exception) {
                 Timber.tag("AutoBackup").e(e, "executeBackup failed with exception")

@@ -77,7 +77,9 @@ internal fun DeliverSettingsShortcut(
     navigationReady: Boolean,
     onDelivered: () -> Unit,
 ) {
-    DeliverRouteWhenReady(lifecycle, navController, route.name.takeIf { pending }, delivery, navigationReady, onDelivered)
+    DeliverRouteWhenReady(lifecycle, navController, route.name.takeIf { pending }, delivery, navigationReady, onDelivered,
+        singleTop = route == NavRoutes.updater,
+    )
 }
 
 @Composable
@@ -88,6 +90,7 @@ private fun DeliverRouteWhenReady(
     delivery: Long,
     navigationReady: Boolean,
     onDelivered: () -> Unit,
+    singleTop: Boolean = false,
     canDeliver: suspend () -> Boolean = { true },
 ) {
     LaunchedEffect(route, delivery, navigationReady) {
@@ -96,7 +99,7 @@ private fun DeliverRouteWhenReady(
         navController.currentBackStackEntryFlow.first()
         val allowed = canDeliver()
         lifecycle.withStarted {
-            if (allowed) navController.navigate(route)
+            if (allowed) navController.navigate(route) { launchSingleTop = singleTop }
             onDelivered()
         }
     }

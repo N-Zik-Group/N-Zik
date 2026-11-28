@@ -2257,3 +2257,9 @@ Playlists:
   - Share continuation validation between PlaylistSourceRefresh and Innertube, including the initial token used by online menus. Let SyncYTMusicUtils report incomplete remote loads to the sync queue.
   - Use PlaylistSourceRefresh provenance to keep locally removed tracks out until the remote source removes and re-adds them.
   - Check caller cancellation before the PlaylistSourceRefresh publication transaction and finish snapshot bookkeeping once writes have started.
+
+Updater:
+- fix(updater): route notification installs through the backup flow
+  - Validate the completed APK in UpdateDownloadManager and use the notification to open the regular updater screen.
+  - Keep the backup requirement when the configured folder is invalid, and record completed backup documents when the install flow is canceled.
+  - Keep retryable downloads available after an installer error, retire missing APK notifications, and show the version of the APK being installed.

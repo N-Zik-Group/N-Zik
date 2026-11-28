@@ -16,8 +16,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import app.n_zik.android.BuildConfig
+import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.components.settings.common.hasAutoUpdate
 import kotlinx.coroutines.CancellationException
@@ -69,6 +71,7 @@ object UpdateDownloadManager {
     internal const val UPDATE_CHANNEL_ID = "update_channel"
     private const val UPDATE_NOTIFICATION_ID = 9999
     internal const val INSTALL_VERSION_EXTRA = "app.n_zik.update.install_version"
+    internal const val OPEN_DOWNLOADED_UPDATE_ACTION = "app.n_zik.update.open_downloaded"
 
     /**
      * Starts downloading the APK from the given URL.
@@ -173,8 +176,9 @@ object UpdateDownloadManager {
                         val completedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
                             .setSmallIcon(R.drawable.update)
                             .setContentTitle(context.getString(R.string.updates_download_completed))
-                            .setContentText(context.getString(R.string.updates_notification_install_action))
-                            .setAutoCancel(true)
+                            .setContentText(context.getString(R.string.updates_action_open_download))
+                            // A tap only opens the updater. Keep the download recoverable until installation is requested.
+                            .setAutoCancel(false)
                             .setContentIntent(pendingIntent)
                             .addExtras(Bundle().apply { putString(INSTALL_VERSION_EXTRA, version) })
                         postDownloadNotification(context, notificationManager, completedNotification)
@@ -304,16 +308,46 @@ object UpdateDownloadManager {
     private fun Context.allowsInstall(version: String): Boolean =
         isInstallAllowed(version, preferences.getBoolean(checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME)))
 
-    internal fun installFromNotification(context: Context, action: Intent) {
-        if (!hasAutoUpdate()) return
-        val version = action.getStringExtra(INSTALL_VERSION_EXTRA) ?: return
-        val uri = action.data ?: return
-        try {
-            if (context.allowsInstall(version)) context.startActivity(getInstallIntent(uri))
+    /** Restores a trusted completed download so notification taps use the same install screen. */
+    internal fun hasCompletedDownloadFor(version: String): Boolean =
+        (downloadState.value as? DownloadState.Completed)?.let { downloadedVersion(it) } == version
+
+    internal fun downloadedVersion(download: DownloadState.Completed): String? {
+        val fileName = File(download.filePath).name
+        if (!fileName.startsWith("nzik-update-") || !fileName.endsWith(".apk")) return null
+        return fileName.removePrefix("nzik-update-").substringBeforeLast('-', "").takeIf { it.isNotBlank() }
+    }
+
+    internal fun prepareNotificationDownload(context: Context, action: Intent): Boolean {
+        if (!hasAutoUpdate()) return false
+        val version = action.getStringExtra(INSTALL_VERSION_EXTRA) ?: return false
+        val uri = action.data ?: return false
+        val name = uri.lastPathSegment?.takeIf { it.startsWith("nzik-update-$version-") && it.endsWith(".apk") && '/' !in it }
+            ?: return false
+        return try {
+            if (!context.allowsInstall(version)) return false
+            val parent = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return false
+            val file = File(File(parent, "nzik_updates"), name)
+            if (!file.isFile || apkUri(context, file) != uri) return false
+            synchronized(this) {
+                val state = _downloadState.value
+                val recoveringAfterProcessStart = state == DownloadState.Idle && downloadGeneration == 0L
+                val matchesCurrentDownload = state is DownloadState.Completed &&
+                    state.filePath == file.absolutePath && downloadingVersion == version
+                if (!recoveringAfterProcessStart && !matchesCurrentDownload) return false
+                downloadingVersion = version
+                _downloadState.value = DownloadState.Completed(file.absolutePath)
+            }
+            true
         } catch (error: Exception) {
-            Timber.tag("UpdateDownloadManager").w(error, "Could not open the updater notification installer")
+            Timber.tag("UpdateDownloadManager").w(error, "Could not reopen the downloaded update")
+            false
         }
     }
+
+    internal fun updateScreenIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+        .setAction(OPEN_DOWNLOADED_UPDATE_ACTION)
+        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     /**
      * Triggers the Android package installer for the downloaded APK.
@@ -329,7 +363,8 @@ object UpdateDownloadManager {
             val file = File(filePath)
             if (!file.exists()) {
                 Timber.tag("UpdateDownloadManager").w("APK file not found at $filePath, skipping install")
-                _downloadState.value = DownloadState.Idle
+                cancelCurrentDownload(context)
+                Toaster.e(R.string.updates_install_generic_error)
                 return
             }
 
@@ -337,9 +372,7 @@ object UpdateDownloadManager {
             context.startActivity(installIntent)
         } catch (e: Exception) {
             Timber.tag("UpdateDownloadManager").e(e, "Failed to launch APK installer")
-            _downloadState.value = DownloadState.Failed(
-                context.getString(R.string.updates_install_generic_error)
-            )
+            Toaster.e(R.string.updates_install_generic_error)
         }
     }
 

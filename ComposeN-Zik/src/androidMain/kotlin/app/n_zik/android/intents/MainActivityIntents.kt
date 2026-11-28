@@ -194,7 +194,8 @@ internal fun profileSwitchTarget(tapId: String?, activeId: String, validIds: Col
 internal fun isSelfConsumedShortcutAction(action: String?): Boolean =
     action == MainActivity.action_profiles ||
         action == MainActivity.action_profile ||
-        action == MainActivity.action_debug_open_updater
+        action == MainActivity.action_debug_open_updater ||
+        action == app.n_zik.android.updater.services.UpdateDownloadManager.OPEN_DOWNLOADED_UPDATE_ACTION
 
 internal fun initialLibraryUri(intent: Intent, savedState: Bundle?, waitingColdLaunch: Boolean): Uri? {
     if (savedState != null && !waitingColdLaunch) return restoreListenTogetherInvite(intent, savedState)

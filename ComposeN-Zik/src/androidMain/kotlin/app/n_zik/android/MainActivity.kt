@@ -215,7 +215,7 @@ class MainActivity :
     // entry point in debug builds, so a debug build accepts the intent action and opens the
     // route directly. Set on cold start (onCreate) and warm start (onNewIntent), consumed
     // once by the navigation effect that opens the updater route.
-    internal var openUpdaterDebugShortcut by mutableStateOf(false)
+    internal var openUpdaterShortcut by mutableStateOf(false)
 
     // "Now playing" notification tap — COLD start (spec-notification-click-opens-player):
     // the tap token HELD in memory (Long?) when the launch intent carries one — no persistent
@@ -530,8 +530,8 @@ class MainActivity :
         openProfilesShortcut = restoredNavigation?.openProfiles ?: (!isRestoredInstance && intent.action == action_profiles)
         // Debug-only updater backdoor: same restored-instance gating as [openProfilesShortcut]
         // (a re-created activity re-receives the kept launch intent).
-        openUpdaterDebugShortcut = restoredNavigation?.openUpdater
-            ?: (BuildConfig.DEBUG && !isRestoredInstance && intent.action == action_debug_open_updater)
+        openUpdaterShortcut = restoredNavigation?.openUpdater
+            ?: (!isRestoredInstance && intent.opensUpdater())
         if (restoredNavigation != null) {
             shortcutIntentAction = restoredNavigation.shortcut
             rewindDeckTarget = restoredNavigation.rewindDeck
@@ -720,7 +720,7 @@ class MainActivity :
                 coldPlayerToken = openPlayerColdToken,
                 openWarmPlayer = openPlayerFromNotificationWarm,
                 openProfiles = openProfilesShortcut,
-                openUpdater = openUpdaterDebugShortcut,
+                openUpdater = openUpdaterShortcut,
             ).toBundle()
         } else savedLibraryNavigation
         if (navigation != null) outState.putBundle(PENDING_LIBRARY_NAVIGATION, navigation)
@@ -751,10 +751,14 @@ class MainActivity :
         consumeNewLibraryIntent(intent)
     }
 
+    private fun Intent.opensUpdater(): Boolean =
+        (BuildConfig.DEBUG && action == action_debug_open_updater) ||
+            (BuildConfig.IS_AUTOUPDATE && action == app.n_zik.android.updater.services.UpdateDownloadManager.OPEN_DOWNLOADED_UPDATE_ACTION)
+
     private fun libraryIntentConsumersIdle(): Boolean =
         intentUriData == null && shortcutIntentAction == null &&
             rewindDeckTarget == null && rewindPlaylistTarget == null &&
-            !openProfilesShortcut && !openUpdaterDebugShortcut && !openPlayerFromNotificationWarm
+            !openProfilesShortcut && !openUpdaterShortcut && !openPlayerFromNotificationWarm
 
     @OptIn(UnstableApi::class)
     private fun consumeNewLibraryIntent(intent: Intent) {
@@ -770,8 +774,8 @@ class MainActivity :
         // clobbering a pending one (the navigation effect consumes it, gated on onboarding).
         openProfilesShortcut = openProfilesShortcut || (intent.action == action_profiles)
         // Debug-only updater backdoor (warm, app ON path).
-        openUpdaterDebugShortcut = openUpdaterDebugShortcut ||
-            (BuildConfig.DEBUG && intent.action == action_debug_open_updater)
+        openUpdaterShortcut = openUpdaterShortcut ||
+            intent.opensUpdater()
         // Direct profile shortcut (warm, app ON path): a different valid profile runs the full
         // CAP-3 switch + process exit; the same/unknown one is a bare consumption — the extras
         // are stripped before the intent is kept, so the next singleTask re-delivery decodes to

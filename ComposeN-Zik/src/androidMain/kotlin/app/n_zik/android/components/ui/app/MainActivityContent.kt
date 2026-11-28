@@ -884,8 +884,8 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             lifecycle, navController, NavRoutes.profiles, openProfilesShortcut, libraryIntentDelivery, onboardingStep == null,
         ) { openProfilesShortcut = false }
         DeliverSettingsShortcut(
-            lifecycle, navController, NavRoutes.updater, openUpdaterDebugShortcut, libraryIntentDelivery, onboardingStep == null,
-        ) { openUpdaterDebugShortcut = false }
+            lifecycle, navController, NavRoutes.updater, openUpdaterShortcut, libraryIntentDelivery, onboardingStep == null,
+        ) { openUpdaterShortcut = false }
 
         // One-time Samsung storage advice (spec-samsung-storage-advice-dialog):
         // the effect re-runs only when its key (onboardingStep == null) changes;

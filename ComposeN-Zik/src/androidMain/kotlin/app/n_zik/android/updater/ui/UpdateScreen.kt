@@ -87,6 +87,8 @@ import app.n_zik.android.components.menu.DropdownMenu
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.backup.BackupManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.Languages
@@ -151,10 +153,15 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
     var showInstallWarningDialog by remember { mutableStateOf(false) }
     var apkPathToInstall by remember { mutableStateOf<String?>(null) }
     var isPreInstallBackupRunning by remember { mutableStateOf(false) }
+    var preInstallBackupJob by remember { mutableStateOf<Job?>(null) }
     val autoBackupEnabled = BackupManager.isEnabled(context.preferences)
     val preInstallBackupEnabled by rememberPreference(BackupManager.PREF_PRE_INSTALL, false)
-    val preInstallBackupUri by rememberPreference(BackupManager.PREF_URI, "")
     val preInstallCoroutineScope = rememberCoroutineScope()
+
+    fun cancelPreInstallBackup() {
+        isPreInstallBackupRunning = false
+        preInstallBackupJob?.cancel()
+    }
 
     // Preserve download results and any active download across screen exits.
     DisposableEffect(Unit) {
@@ -291,27 +298,30 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                     UpdaterActionCard(
                                         onClick = {
                                                 val apkPath = state.filePath
-                                                if (autoBackupEnabled && preInstallBackupEnabled && preInstallBackupUri.isNotEmpty() && !isPreInstallBackupRunning) {
+                                                if (preInstallBackupJob?.isCompleted == false) return@UpdaterActionCard
+                                                if (autoBackupEnabled && preInstallBackupEnabled) {
                                                     apkPathToInstall = apkPath
                                                     isPreInstallBackupRunning = true
-                                                    preInstallCoroutineScope.launch {
+                                                    preInstallBackupJob = preInstallCoroutineScope.launch {
                                                         try {
                                                             val success = withContext(NzikDispatchers.DATA) {
                                                                 BackupManager.executePreInstallBackup(context)
                                                             }
-                                                            isPreInstallBackupRunning = false
                                                             if (success) {
                                                                 UpdateDownloadManager.installApk(context, apkPath)
                                                             } else {
                                                                 Toaster.e(R.string.backup_before_update_failed)
                                                             }
+                                                        } catch (cancelled: CancellationException) {
+                                                            throw cancelled
                                                         } catch (e: Exception) {
                                                             Timber.tag("UpdateScreen").e(e, "Pre-install backup failed with exception")
-                                                            isPreInstallBackupRunning = false
                                                             Toaster.e(R.string.backup_before_update_failed)
+                                                        } finally {
+                                                            isPreInstallBackupRunning = false
                                                         }
                                                     }
-                                                } else if (!isPreInstallBackupRunning) {
+                                                } else {
                                                     apkPathToInstall = apkPath
                                                     showInstallWarningDialog = true
                                                 }
@@ -337,7 +347,8 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                             )
                                             Spacer(modifier = Modifier.width(8.dp))
                                             BasicText(
-                                                text = stringResource(R.string.updates_action_install),
+                                                text = stringResource(R.string.updates_action_install) +
+                                                    UpdateDownloadManager.downloadedVersion(state)?.let { " ($it)" }.orEmpty(),
                                                 modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                                                 maxLines = 1,
                                                 style = typography().s.bold.copy(color = Color.White)
@@ -854,13 +865,13 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
 
         if (isPreInstallBackupRunning) {
             BackHandler {
-                isPreInstallBackupRunning = false
+                cancelPreInstallBackup()
                 Toaster.w(R.string.downloads_cancelled)
             }
         }
         DialogPresence(visible = isPreInstallBackupRunning) {
             DialogFrame(
-                onDismiss = { isPreInstallBackupRunning = false },
+                onDismiss = ::cancelPreInstallBackup,
                 title = stringResource(R.string.backup_before_update_running_title)
             ) {
                 Row(

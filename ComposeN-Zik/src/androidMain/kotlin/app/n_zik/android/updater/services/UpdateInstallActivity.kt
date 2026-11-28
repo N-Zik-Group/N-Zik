@@ -1,13 +1,28 @@
 package app.n_zik.android.updater.services
 
-import android.app.Activity
 import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
+import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Revalidates the selected profile's channel before opening the package installer. */
-class UpdateInstallActivity : Activity() {
+/** Sends notification installs through the updater's normal backup and confirmation flow. */
+class UpdateInstallActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        UpdateDownloadManager.installFromNotification(this, intent)
-        finish()
+        lifecycleScope.launch {
+            try {
+                if (withContext(NzikDispatchers.DATA) { UpdateDownloadManager.prepareNotificationDownload(this@UpdateInstallActivity, intent) }) {
+                    CheckForUpdateDialog.onDismiss()
+                    NewUpdateAvailableDialog.isActive = false
+                    startActivity(UpdateDownloadManager.updateScreenIntent(this@UpdateInstallActivity))
+                }
+            } finally {
+                finish()
+            }
+        }
     }
 }

@@ -252,7 +252,7 @@ fun Skeleton(
         if (preview == null) {
         if (BuildConfig.IS_AUTOUPDATE) {
             NewUpdateAvailableDialog.Render(
-                onNavigateToUpdater = { navController.navigate(NavRoutes.updater.name) }
+                onNavigateToUpdater = { navController.navigate(NavRoutes.updater.name) { launchSingleTop = true } }
             )
             CheckForUpdateDialog.Render()
         }
