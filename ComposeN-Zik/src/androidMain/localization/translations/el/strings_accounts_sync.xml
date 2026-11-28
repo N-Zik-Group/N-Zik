@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Αφαίρεση της αποθηκευμένης φωτογραφίας από το τρέχον τοπικό προφίλ.</string>
     <string name="profile_photo_set">Ορισμός</string>
     <string name="profile_remove_confirmation">Αφαίρεση αυτού του προφίλ?</string>
+    <string name="profile_remove_named_confirmation">Αφαιρέστε το προφίλ “%1$s”?</string>
     <string name="profile_rename">Μετονομασία</string>
     <string name="profile_restart_required">Αυτό απαιτούσε μια επανεκκίνηση της εφαρμογής</string>
     <string name="profile_share_downloads">Κοινοποίηση λήψεων</string>
