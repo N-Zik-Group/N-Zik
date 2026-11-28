@@ -46,10 +46,7 @@ fun DebugLogsMenuItem(
     val isScrollingTextDisabled by rememberPreference(disableScrollingTextKey, false)
     val labelStyle = MaterialTheme.typography.labelLarge
     val disableLabel = stringResource(R.string.navigation_action_disable_and_clear_debug_logs)
-    val labelMaxWidth = maxOf(
-        clampedLabelMaxWidth(stringResource(R.string.recovery_center), labelStyle),
-        clampedLabelMaxWidth(disableLabel, labelStyle),
-    )
+    val labelMaxWidth = clampedLabelMaxWidth(stringResource(R.string.recovery_center), labelStyle)
     val label = if (logDebugEnabled) disableLabel else stringResource(R.string.maintenance_debug_logging_title)
 
     DropdownMenuRowFeedback(
@@ -82,7 +79,7 @@ fun DebugLogsMenuItem(
                 style = labelStyle,
                 color = colorPalette().textSecondary,
                 overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
+                maxLines = if (logDebugEnabled && isScrollingTextDisabled) Int.MAX_VALUE else 1,
                 modifier = Modifier
                     .padding(start = 12.dp)
                     .widthIn(max = labelMaxWidth)

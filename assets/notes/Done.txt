@@ -2241,3 +2241,8 @@ Player:
 - fix(player): match playback menu icon sizes
   - Use the shared 32 dp LeadingIconBadge in Customize list rows, as in the grid.
   - Keep the reset action on the badge and inherit the shared Glass glyph contrast.
+
+Menus:
+- fix(menu): keep the debug logs row within the burger width
+  - Clamp both debug logging labels to the Rescue Center reference used by other burger rows.
+  - Wrap the destructive command when scrolling text is disabled; otherwise keep the marquee without widening the dropdown.
