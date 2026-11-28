@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Arquivos de curta duração associados a este perfil.</string>
     <string name="storage_cleanup_unverified">A limpeza não está disponível até que o proprietário do armazenamento e os arquivos possam ser verificados.</string>
     <string name="storage_cleanup_active_files">Estes arquivos não estão disponíveis para limpeza enquanto o perfil está em uso.</string>
+    <string name="storage_cleanup_download_playing">O áudio offline que o reprodutor está usando será mantido.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separação pendente · Reinicie para tentar novamente</string>
     <string name="storage_separation_conflict">O destino já contém arquivos diferentes.</string>
     <string name="storage_separation_quota">O limite de destino não pode manter o áudio verificado off-line.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">A limpeza não está disponível para esses arquivos.</string>
     <string name="storage_download_limit_preserves_audio">Seu limite atual permanece em uso. Escolha um limite superior ou remova os downloads offline antes de baixá-lo.</string>
     <string name="storage_cleanup_result_counts">Completado: %1$d · Pulado: %2$d · Falhou: %3$d</string>
+    <string name="storage_cleanup_target_changed">O perfil confirmado ou o seu armazenamento mudou.</string>
+    <string name="storage_cleanup_streaming_restart_notice">O reprodutor pode reiniciar para limpar o áudio do streaming em uso. O N-Zik irá restaurar a posição da fila e da reprodução.</string>
+    <string name="storage_cleanup_media_restart_notice">O reprodutor pode reiniciar para limpar o áudio. N-Zik irá restaurar a posição da fila e da reprodução.</string>
     <string name="settings_cache_location_change_pending">A localização atual permanece em uso até que a nova localização seja verificada. Reinicie o app para tentar a transferência novamente.</string>
     <string name="storage_breakdown_info_title">Sobre o armazenamento</string>
     <string name="storage_breakdown_nzik_total">Total usado por N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Exporte o banco de dados e as configurações separadamente. O banco de dados usa ZIP se inclui capas personalizadas.</string>
     <string name="backup_export_database_with_covers_description">Salve músicas, listas de reprodução e histórico como SQLite. Se você tiver capas personalizadas, a exportação é um ZIP com o banco de dados e capas.</string>
     <string name="backup_export_profile_state_failed">Falha ao exportar estado do perfil</string>
-    <string name="backup_export_settings_description">Exportar configurações de perfil salvas, incluindo Vidro</string>
+    <string name="backup_export_settings_description">Exportar configurações e preferências do aplicativo</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importar a lista de perfil e as fotos de rosto de um arquivo .txt</string>
     <string name="backup_import_all">Importar tudo</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Estado do perfil importado: perfis %1$d</string>
     <string name="backup_import_profile_state_complete_base">Estado do perfil importado: perfil base</string>
     <string name="backup_import_profile_state_failed">Falha ao importar estado do perfil</string>
-    <string name="backup_import_settings_description">Mesclar configurações de perfil salvas e restaurar qualquer snapshot de Vidro</string>
+    <string name="backup_import_settings_description">Importar configurações e preferências do aplicativo</string>
     <string name="backup_import_target_from_file">Do arquivo</string>
     <string name="backup_import_target_profile_title">Importar para qual perfil?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Todos os downloads já correspondem à qualidade selecionada</string>
     <string name="downloads_refresh_quality_confirmation">Rebaixar downloads de %d?</string>
     <string name="downloads_refresh_quality_description">Baixe novamente as músicas que foram baixadas com qualidade diferente</string>
+    <string name="downloads_state_downloaded">Baixados</string>
+    <string name="downloads_state_downloading">Baixando</string>
+    <string name="downloads_state_paused">Download em pausa</string>
+    <string name="downloads_state_queued">Download na fila</string>
+    <string name="downloads_state_removing">Removendo download</string>
     <string name="downloads_stale_removed">Os dados do download %1$s estão faltando e foram removidos. Por favor, faça o download novamente.</string>
     <string name="downloads_stale_startup_removed">%1$d música(s) baixada(s) estão faltando os arquivos e foram removidas. Por favor, baixe-as novamente.</string>
     <string name="downloads_title">Baixar</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Do you want to clear the entire cache (%d songs)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Você deseja remover estas músicas de %d do cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Você deseja excluir os downloads do %d?</string>
+    <string name="library_cleanup_download_removal_requested">Remoção de download solicitada.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Deseja remover essas músicas do %d dos favoritos?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Deseja redefinir o histórico de escutas destas músicas %d?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ATENÇÃO: Isto irá EXCLUIR estas músicas %d e removê-las de TODAS as listas de reprodução. Esta ação não pode ser desfeita!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Lista de perfis e fotos</string>
     <string name="backup_restore_themes">Temas</string>
+    <string name="backup_restore_mixed_profile_tags">O banco de dados está marcado para o perfil %1$s e as configurações são marcadas para o perfil %2$s. Importar ambos para o %3$s?</string>
     <string name="backup_restore_invalid_part">Não foi possível ler %1$s. Escolha um arquivo de backup válido e tente novamente.</string>
     <string name="backup_restore_write_failure">Não foi possível concluir a restauração %1$s. Verifique o armazenamento disponível e tente novamente.</string>
     <string name="backup_restore_partial_failure">Não foi possível terminar de restaurar %1$s. Já restaurado: %2$s. Tente novamente as partes restantes depois de verificar o armazenamento disponível.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Exportação cancelada porque a seleção não pôde ser restaurada. Selecione os itens novamente e tente novamente.</string>
     <string name="backup_startup_preparing_library">Preparando sua biblioteca…</string>
     <string name="backup_startup_recovery_failed">Não foi possível terminar de restaurar sua biblioteca.</string>
-    <string name="storage_breakdown_themes">Temas</string>
-    <string name="storage_info_themes">Registros de tema salvos e recursos compartilhados da Loja de Temas, pré-visualizações e rascunhos.</string>
     <string name="storage_breakdown_lyrics">Letras</string>
     <string name="storage_info_lyrics">Bytes de texto de letras baixadas e personalizadas armazenadas dentro do banco de dados de perfil.</string>
     <string name="storage_cleanup_clear_theme_cache">Limpar cache da Loja de Temas</string>
