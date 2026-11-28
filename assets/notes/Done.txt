@@ -2236,3 +2236,8 @@ Playlists:
   - Keep local membership and order when remote push is disabled, and drop only tracks confirmed removed from the source.
   - Record complete import snapshots and invalidate them when the link changes.
   - Reject an advertised continuation without a readable token before publishing remote membership.
+
+Player:
+- fix(player): match playback menu icon sizes
+  - Use the shared 32 dp LeadingIconBadge in Customize list rows, as in the grid.
+  - Keep the reset action on the badge and inherit the shared Glass glyph contrast.

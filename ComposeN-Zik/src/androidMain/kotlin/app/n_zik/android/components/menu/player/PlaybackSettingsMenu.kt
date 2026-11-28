@@ -3,7 +3,6 @@ package app.n_zik.android.components.menu.player
 import app.n_zik.android.components.ui.LeadingIconBadge
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.components.glass.NativeIconActionSize
 
 import app.n_zik.android.components.dialog.common.DialogPresence
 
@@ -11,7 +10,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.colorPalette
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.enums.MenuStyle
@@ -565,13 +562,10 @@ class PlaybackSettingsMenu private constructor(
                 .padding(vertical = 10.dp)
                 .let { if (!isEnabled) it.then(Modifier.alpha(0.5f)) else it }
         ) {
-            Box(
+            LeadingIconBadge(
+                iconRes = icon,
+                contentDescription = title.takeIf { onReset != null },
                 modifier = Modifier
-                    .size(NativeIconActionSize)
-                    .iconBadgeBackground(
-                        color = colorPalette().accent.copy(alpha = 0.1f),
-                        shape = uiRoundnessShape()
-                    )
                     .clip(uiRoundnessShape())
                     .then(
                         if (onReset == null) Modifier else Modifier.combinedClickable(
@@ -582,15 +576,7 @@ class PlaybackSettingsMenu private constructor(
                             onLongClick = onReset,
                         )
                     ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(icon),
-                    tint = colorPalette().accent,
-                    contentDescription = title.takeIf { onReset != null },
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            )
 
             Column(Modifier.weight(1f)) {
                 Row(
