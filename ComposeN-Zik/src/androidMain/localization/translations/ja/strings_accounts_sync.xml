@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">表示される名前を提供するプロファイルまたは接続されたアカウントを選択します。</string>
     <string name="profile_display_name_source_youtube">YouTubeアカウント</string>
     <string name="profile_error_dialog_title">プロファイルエラー</string>
+    <string name="profile_save_failed">プロファイル名を保存できませんでした</string>
+    <string name="profile_delete_failed">プロファイルを削除できませんでした</string>
     <string name="profile_face">プロフィール面</string>
     <string name="profile_face_description">アプリに表示される名前とアバター</string>
     <string name="profile_identity_source_discord">Discordアカウント</string>
