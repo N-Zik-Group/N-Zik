@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Nu se poate efectua această acțiune când toate melodiile nu sunt apreciate</string>
     <string name="playlist_error_action_on_disliked_song">Nu se poate efectua această acțiune cu melodiile neplacute</string>
     <string name="playlist_import_default_name">Playlist importat</string>
+    <string name="playlist_import_youtube_incomplete">YouTube nu a returnat lista completă de redare. Încercați din nou.</string>
     <string name="playlist_import_failed">A aparut o eroare la importarea playlist-ului local</string>
     <string name="playlist_import_format_riplay_csv">CSV RiPlay</string>
     <string name="playlist_import_unsupported_format">Format neacceptat</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Eliminați melodiile selectate din această listă de redare?</string>
     <string name="playlist_remove_songs_confirmation">Eliminați selecția din lista de redare? Piesele selectate: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Unele melodii nu au putut fi eliminate. Reîncercați eliminarea.</string>
     <string name="playlist_rename_dialog_title">Redenumește playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reordonarea este posibilă doar în ordine crescătoare</string>
     <string name="playlist_reorder_lock_toggle_label">Blochează/Deblochează reordonarea melodiilor</string>
