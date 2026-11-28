@@ -64,6 +64,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
 
 internal data class CoverEditTarget(
@@ -122,6 +123,10 @@ abstract class StagedCoverDialog internal constructor(
         value = TextFieldValue(cleanPrefix(getTarget()?.currentUrl.orEmpty()))
     }
 
+    override fun requestDismiss() {
+        if (!saving) hideDialog()
+    }
+
     private fun discardDraft() {
         generation++
         editJob?.cancel()
@@ -176,14 +181,39 @@ abstract class StagedCoverDialog internal constructor(
             }
             return
         }
-        if (edited == null) {
+        val remoteCover = if (edited != null) null else {
             super.onSet(newValue)
             if (errorMessage.isNotEmpty()) return
-            // A discarded draft's temporary URI must never be accepted as typed cover content.
-            if (isTemporaryImageUri(context, newValue)) return
+            val address = newValue.trim()
+            if (address == cleanPrefix(selected.currentUrl.orEmpty())) {
+                hideDialog()
+                return
+            }
+            if (isTemporaryImageUri(context, address)) return
+            val parsed = address.toHttpUrlOrNull()
+            if (parsed == null) {
+                errorMessage = context.getString(R.string.common_validation_invalid_input)
+                return
+            }
+            parsed.toString()
         }
         saving = true
         scope.launch {
+            if (remoteCover != null) {
+                try {
+                    PickedImageEditor.prepareSource(context, Uri.parse(remoteCover)).close()
+                } catch (cancelled: CancellationException) {
+                    saving = false
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.tag("StagedCoverDialog").w(error, "Could not validate the remote cover")
+                    if (current(token, selected.id, profileId)) {
+                        errorMessage = context.getString(R.string.common_validation_invalid_input)
+                    }
+                    saving = false
+                    return@launch
+                }
+            }
             ownedCoverMutationMutex.withLock {
                 var replacedFile: File? = null
                 var previousBytes: ByteArray? = null
@@ -191,7 +221,7 @@ abstract class StagedCoverDialog internal constructor(
                 try {
                     val permanent = withContext(NzikDispatchers.DATA) {
                         if (!current(token, selected.id, profileId)) return@withContext null
-                        if (edited == null) newValue else {
+                        if (edited == null) remoteCover else {
                             check(!isLegacyStorageShared(context, profileId, ProfileDataItem.IMAGES)) {
                                 "The historical shared cover directory is still protected"
                             }
@@ -262,6 +292,13 @@ abstract class StagedCoverDialog internal constructor(
                 draft = edited
                 value = TextFieldValue(edited.uri.toString())
                 errorMessage = ""
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("StagedCoverDialog").w(error, "Could not prepare cover image")
+                if (current(token, selected.id, profileId)) {
+                    errorMessage = context.getString(R.string.image_editor_failed)
+                }
             } finally {
                 if (token == generation) editJob = null
             }
@@ -339,8 +376,9 @@ abstract class StagedCoverDialog internal constructor(
         buttons = listOf(
             DialogButton(
                 text = stringResource(R.string.common_action_cancel),
-                onClick = ::hideDialog,
+                onClick = ::requestDismiss,
                 danger = true,
+                enabled = !saving,
             ),
             DialogButton(
                 text = submitText,

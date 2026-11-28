@@ -15,6 +15,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -49,6 +50,57 @@ class StagedCoverDialogTest {
 
     @After
     fun cleanup() { scope.cancel() }
+
+    @Test
+    fun `malformed custom address cannot overwrite an existing cover`() {
+        val dialog = dialog().apply { showDialog() }
+        dialog.onSet("not an image link")
+        assertTrue(dialog.isActive)
+        assertTrue(dialog.errorMessage.isNotEmpty())
+        assertEquals(0, writes)
+    }
+
+    @Test
+    fun `a URL that returns non-image content leaves the stored cover intact`() {
+        mockkObject(PickedImageEditor)
+        try {
+            val uri = Uri.parse("https://example.com/not-an-image")
+            coEvery { PickedImageEditor.prepareSource(context, uri) } throws IOException("invalid image")
+            // JUnit shares the event loop with the cover validation job.
+            runBlocking {
+                val dialog = dialog(this).apply { showDialog() }
+                dialog.onSet(uri.toString())
+                dialog.requestDismiss()
+                assertTrue(dialog.isActive)
+                yield()
+                assertTrue(dialog.errorMessage.isNotEmpty())
+                assertEquals(0, writes)
+                dialog.requestDismiss()
+                assertFalse(dialog.isActive)
+            }
+        } finally {
+            unmockkObject(PickedImageEditor)
+        }
+    }
+
+    @Test
+    fun `unreadable cover keeps the dialog open and reports a failure`() {
+        mockkObject(PickedImageEditor)
+        try {
+            coEvery { PickedImageEditor.edit(context, any<Uri>()) } throws IOException("invalid image")
+            // JUnit shares the event loop with the cover preparation job.
+            runBlocking {
+                val dialog = dialog(this).apply { showDialog() }
+                dialog.editCurrentCover()
+                yield()
+                assertTrue(dialog.isActive)
+                assertTrue(dialog.errorMessage.isNotEmpty())
+                assertEquals(0, writes)
+            }
+        } finally {
+            unmockkObject(PickedImageEditor)
+        }
+    }
 
     @Test
     fun `temporary URI cannot be confirmed without its live edited draft`() {

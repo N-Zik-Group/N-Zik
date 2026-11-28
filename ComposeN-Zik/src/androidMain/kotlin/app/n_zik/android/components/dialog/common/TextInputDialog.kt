@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -77,44 +78,46 @@ abstract class TextInputDialog(
             Modifier.focusRequester(requester)
         } else Modifier
 
-        TextField(
-            enabled = dialogInputEnabled,
-            value = value,
-            onValueChange = {
-                if( onValueChanged( it.text ) )
-                    value = it
-            },
-            placeholder = { TextPlaceholder() },
-            singleLine = true,
-            keyboardOptions = keyboardOption,
-            visualTransformation = visualTransformation,
-            leadingIcon = { LeadingIcon() },
-            trailingIcon = { TrailingIcon() },
-            modifier = focusModifier.fillMaxWidth()
-            .conditional( keyboardOption.keyboardType == KeyboardType.Password
-                    || keyboardOption.keyboardType == KeyboardType.NumberPassword
-            ) {
-                semantics { password() }
-            },
-            colors = InputDialog.defaultTextFieldColors()
-                                .copy(
-                                    errorTextColor = colorPalette().text,
-                                    errorContainerColor = colorPalette().background1,
-                                    errorIndicatorColor = Color.Red
-                                ),
-            isError = errorMessage.isNotEmpty()
-        )
-
-        AnimatedVisibility(
-            visible = errorMessage.isNotEmpty(),
-            enter = fadeIn() + slideInHorizontally() + expandIn(),
-        ) {
-            BasicText(
-                text = errorMessage,
-                style = typography().xs.copy( color = Color(android.graphics.Color.RED) ),
-                modifier = Modifier.fillMaxWidth( .7f )
-                                    .padding( top = Dialog.VERTICAL_PADDING.dp )
+        Column {
+            TextField(
+                enabled = dialogInputEnabled,
+                value = value,
+                onValueChange = {
+                    if( onValueChanged( it.text ) )
+                        value = it
+                },
+                placeholder = { TextPlaceholder() },
+                singleLine = true,
+                keyboardOptions = keyboardOption,
+                visualTransformation = visualTransformation,
+                leadingIcon = { LeadingIcon() },
+                trailingIcon = { TrailingIcon() },
+                modifier = focusModifier.fillMaxWidth()
+                .conditional( keyboardOption.keyboardType == KeyboardType.Password
+                        || keyboardOption.keyboardType == KeyboardType.NumberPassword
+                ) {
+                    semantics { password() }
+                },
+                colors = InputDialog.defaultTextFieldColors()
+                                    .copy(
+                                        errorTextColor = colorPalette().text,
+                                        errorContainerColor = colorPalette().background1,
+                                        errorIndicatorColor = Color.Red
+                                    ),
+                isError = errorMessage.isNotEmpty()
             )
+
+            AnimatedVisibility(
+                visible = errorMessage.isNotEmpty(),
+                enter = fadeIn() + slideInHorizontally() + expandIn(),
+            ) {
+                BasicText(
+                    text = errorMessage,
+                    style = typography().xs.copy( color = Color(android.graphics.Color.RED) ),
+                    modifier = Modifier.fillMaxWidth( .7f )
+                                        .padding( top = Dialog.VERTICAL_PADDING.dp )
+                )
+            }
         }
     }
 }
