@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Sie haben derzeit %1$s der Downloads und des Caches auf dem Systemspeicher.</string>
     <string name="backup_export_database_failed">Datenbank-Export fehlgeschlagen</string>
     <string name="backup_import_failed">Import fehlgeschlagen</string>
+    <string name="backup_restore_credentials">Zugangsdaten</string>
+    <string name="backup_restore_glass_settings">Glaseinstellungen</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profilliste und Fotos</string>
+    <string name="backup_restore_themes">Themes</string>
+    <string name="backup_restore_invalid_part">Konnte %1$snicht lesen. Wählen Sie eine gültige Sicherungsdatei und versuchen Sie es erneut.</string>
+    <string name="backup_restore_write_failure">Wiederherstellung %1$skonnte nicht abgeschlossen werden. Überprüfen Sie den verfügbaren Speicher und versuchen Sie es erneut.</string>
+    <string name="backup_restore_partial_failure">Wiederherstellung %1$skonnte nicht abgeschlossen werden. Bereits wiederhergestellt: %2$s. Erneut die verbleibenden Teile nach Überprüfung des verfügbaren Speichers.</string>
     <string name="export_no_songs">Keine Titel exportiert</string>
     <string name="export_cached_songs_generic_error">Export fehlgeschlagen</string>
     <string name="export_selection_lost">Export abgebrochen, da die Auswahl nicht wiederhergestellt werden konnte. Wählen Sie die Elemente erneut und versuchen Sie es erneut.</string>
