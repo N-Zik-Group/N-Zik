@@ -14,6 +14,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.core.backup.LibraryStartup
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.LibraryStartupState
+import app.n_zik.android.core.database.Database
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -114,5 +116,24 @@ class PlaylistWidgetRefreshWorkerTest {
         assertTrue(worker.doWork() is ListenableWorker.Result.Retry)
         verify(exactly = 1) { startup.start() }
         verify(exactly = 0) { widgetManager.getAppWidgetIds(any()) }
+    }
+
+    @Test
+    // The JUnit method observes the suggestion loader while storage recovery is suspended.
+    fun `quick picks wait for storage recovery before opening the database`() = runBlocking {
+        val startedWaiting = CompletableDeferred<Unit>()
+        val recovery = CompletableDeferred<Unit>()
+        coEvery { app.awaitLibraryReady() } coAnswers {
+            startedWaiting.complete(Unit)
+            recovery.await()
+        }
+        mockkObject(Database)
+        val result = async { PlaylistQuickPickSource().load(context, Database) }
+
+        withTimeout(5_000) { startedWaiting.await() }
+        verify(exactly = 0) { Database.playlistTable }
+        recovery.completeExceptionally(LibraryStartupException(IOException("Cache migration failed")))
+        assertTrue(result.await().isEmpty())
+        verify(exactly = 0) { Database.playlistTable }
     }
 }

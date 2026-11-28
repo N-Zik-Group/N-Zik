@@ -7,6 +7,8 @@ import android.os.SystemClock
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.R
+import app.n_zik.android.awaitLibraryReady
+import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.firstOrNull
@@ -31,6 +33,11 @@ internal class PlaylistQuickPickSource(private val now: () -> Long = { SystemClo
     private var cached: Snapshot? = null
 
     suspend fun load(context: Context, database: Database = Database): List<Entry> = withContext(NzikDispatchers.DATA) {
+        try {
+            context.awaitLibraryReady()
+        } catch (_: LibraryStartupException) {
+            return@withContext emptyList()
+        }
         mutex.withLock {
             val profile = getActiveProfile(context)
             val resources = ContextCompat.getContextForLanguage(context).resources
