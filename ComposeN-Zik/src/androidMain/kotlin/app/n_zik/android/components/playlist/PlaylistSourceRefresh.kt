@@ -1,13 +1,20 @@
 package app.n_zik.android.components.playlist
 
+import android.content.Context
 import androidx.media3.common.MediaItem
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.playlistPushAllowed
+import app.n_zik.android.utils.youtubePlaylistPushId
+import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
@@ -39,7 +46,7 @@ internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? {
     var continuation = page.songsContinuation
     while (continuation != null) {
         val token = continuation
-        if (seen.size >= 1000 || !seen.add(token)) return null
+        if (token.isBlank() || seen.size >= 1000 || !seen.add(token)) return null
         val next = YtMusic.getPlaylistContinuation(token).getOrNull() ?: return null
         songs.addAll(next.songs)
         continuation = next.continuation
@@ -49,7 +56,47 @@ internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? {
 
 private val playlistSourceRefreshLocks = List(32) { Mutex() }
 
-/** Refresh preserves local order for surviving songs and appends newly discovered source songs. */
+private fun playlistSourceLock(owner: ProfileStorageIdentity, playlistId: Long): Mutex =
+    playlistSourceRefreshLocks[(owner to playlistId).hashCode() and (playlistSourceRefreshLocks.size - 1)]
+
+internal suspend fun seedImportedPlaylistSource(
+    context: Context,
+    owner: ProfileStorageIdentity,
+    playlist: Playlist,
+    songs: List<Song>,
+): Unit = withContext(NzikDispatchers.DATA) {
+    val browseId = playlist.browseId ?: return@withContext
+    if (!playlist.isEditable || !canRefreshPlaylist(playlist) || songs.isEmpty() ||
+        songs.any { it.id.isBlank() || it.isLocal }) return@withContext
+    playlistSourceLock(owner, playlist.id).withLock {
+        if (!ProfileWorkOwner.isBound(context, owner)) return@withLock
+        val latest = Database.playlistTable.findById(playlist.id).first() ?: return@withLock
+        if (latest.browseId != browseId || !latest.isEditable) return@withLock
+        PlaylistSourceSnapshot.open(context, owner, playlist.id, browseId)?.seed(songs.map(Song::id).toSet())
+    }
+}
+
+internal suspend fun changeStoredPlaylistBrowseId(
+    playlistId: Long,
+    newId: String?,
+    onChanged: (Playlist) -> Unit = {},
+): Boolean = withContext(NzikDispatchers.DATA) {
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    playlistSourceLock(owner, playlistId).withLock {
+        Database.awaitWriteBatch {
+            if (!ProfileWorkOwner.isBound(context, owner)) return@awaitWriteBatch false
+            val previous = playlistTable.findById(playlistId).first() ?: return@awaitWriteBatch false
+            if (previous.browseId != newId &&
+                PlaylistSourceSnapshot.open(context, owner, playlistId, previous.browseId)?.discard() != true
+            ) return@awaitWriteBatch false
+            if (playlistTable.updateBrowseId(playlistId, newId) == 0) return@awaitWriteBatch false
+            onChanged(previous)
+            true
+        }
+    }
+}
+
 internal suspend fun refreshPlaylistSource(
     playlist: Playlist,
     refreshAllowed: () -> Boolean = { true },
@@ -59,38 +106,58 @@ internal suspend fun refreshPlaylistSource(
     if (!refreshAllowed() || !canRefreshPlaylist(playlist)) return@withContext false
     val context = appContext()
     val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
-    val lock = playlistSourceRefreshLocks[(owner to playlist.id).hashCode() and (playlistSourceRefreshLocks.size - 1)]
-    lock.withLock {
+    playlistSourceLock(owner, playlist.id).withLock {
         if (!refreshAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@withLock false
-        publishPlaylistSource(playlist, browseId, requestAllowed = {
+        publishPlaylistSource(context, owner, playlist, browseId, requestAllowed = {
             refreshAllowed() && ProfileWorkOwner.isBound(context, owner)
         }, load)
     }
 }
 
 private suspend fun publishPlaylistSource(
+    context: Context,
+    owner: ProfileStorageIdentity,
     playlist: Playlist,
     browseId: String,
     requestAllowed: () -> Boolean,
     load: suspend (String) -> List<MediaItem>?,
 ): Boolean {
-    val source = load(browseId)?.filterNot(MediaItem::isLocal)?.distinctBy(MediaItem::mediaId)?.takeIf { it.isNotEmpty() }
+    val source = load(browseId)
+        ?.filterNot(MediaItem::isLocal)
+        ?.takeIf { items -> items.isNotEmpty() && items.none { it.mediaId.isBlank() } }
         ?: return false
+    val sourceById = source.distinctBy(MediaItem::mediaId).associateBy(MediaItem::mediaId)
+    var snapshot: PlaylistSourceSnapshot? = null
     var refreshed = false
     Database.transaction {
         val latest = playlistTable.findById(playlist.id).first() ?: return@transaction
         if (!requestAllowed() || latest.browseId != browseId || latest.isEditable != playlist.isEditable ||
             !canRefreshPlaylist(latest)) return@transaction
-        val sourceById = source.associateBy(MediaItem::mediaId)
+        val preserveLocalMembership = latest.isEditable &&
+            (latest.youtubePlaylistPushId() == null ||
+                !profileDataPrefs(context, owner.id).getBoolean(syncPushPlaylistKey, false) ||
+                !playlistPushAllowed(context))
+        snapshot = if (latest.isEditable) PlaylistSourceSnapshot.open(context, owner, latest.id, browseId) else null
+        val removedSourceIds = snapshot?.previousIds().orEmpty() - sourceById.keys
+        // Retire stale provenance before deleting rows, even if the process dies before publishing the new snapshot.
+        val confirmedRemovals = if (removedSourceIds.isNotEmpty() && snapshot?.discard() == true) {
+            removedSourceIds
+        } else emptySet()
         val mappings = songPlaylistMapTable.mappingsByPosition(latest.id)
         val previousById = mappings.associateBy { it.songId }
-        val orderedIds = if (isReadOnlyPlaylistSource(latest)) {
-            mappings.map { it.songId }.filter(sourceById::containsKey) + sourceById.keys.filterNot(previousById::containsKey)
+        val removedIds = if (preserveLocalMembership) {
+            confirmedRemovals
+        } else {
+            previousById.keys - sourceById.keys
+        }
+        val orderedIds = if (preserveLocalMembership || isReadOnlyPlaylistSource(latest)) {
+            previousById.keys.filterNot(removedIds::contains) + sourceById.keys.filterNot(previousById::containsKey)
         } else sourceById.keys.toList()
-        source.forEach { mediaItem ->
+        sourceById.values.forEach { mediaItem ->
+            val fetched = mediaItem.asSong
+            fetched.podcastBrowseId?.let { songTable.setPodcastSourceIfMissing(fetched.id, it) }
             val sourceTitle = mediaItem.mediaMetadata.title?.toString()
             if (!sourceTitle.isNullOrBlank() && sourceTitle != "null") {
-                val fetched = mediaItem.asSong
                 val existing = songTable.findByIdDirect(fetched.id)
                 if (existing != null && !existing.title.startsWith(MODIFIED_PREFIX, ignoreCase = true) &&
                     existing.title != fetched.title) {
@@ -98,8 +165,8 @@ private suspend fun publishPlaylistSource(
                 }
             }
         }
-        mappings.filterNot { it.songId in sourceById }.forEach { mapping ->
-            songPlaylistMapTable.deleteBySongId(mapping.songId, latest.id)
+        removedIds.forEach { songId ->
+            if (songId in previousById) songPlaylistMapTable.deleteBySongId(songId, latest.id)
         }
         orderedIds.forEachIndexed { index, songId ->
             val previous = previousById[songId]
@@ -112,6 +179,7 @@ private suspend fun publishPlaylistSource(
         }
         refreshed = true
     }
+    if (refreshed && requestAllowed()) snapshot?.remember(sourceById.keys)
     return refreshed
 }
 

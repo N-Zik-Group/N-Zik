@@ -2230,3 +2230,9 @@ Podcasts:
   - Preserve episode sources in Room 45, player items, Android Auto, database backups and CSV imports and exports.
   - Verify legacy editable copies against the podcast source without changing list order, track membership or known origins.
   - Keep podcast episodes out of Smart Shuffle seeds and update Android Auto when episode origin changes.
+
+Playlists:
+- fix(playlists): preserve local edits on source refresh
+  - Keep local membership and order when remote push is disabled, and drop only tracks confirmed removed from the source.
+  - Record complete import snapshots and invalidate them when the link changes.
+  - Reject an advertised continuation without a readable token before publishing remote membership.

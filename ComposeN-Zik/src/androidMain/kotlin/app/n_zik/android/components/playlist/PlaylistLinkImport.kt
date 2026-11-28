@@ -18,6 +18,8 @@ import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.utils.preferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,9 +44,19 @@ internal fun launchLoadedPlaylistImport(
 
     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
         try {
+            var created: Playlist? = null
             val inserted = Database.awaitWriteBatch {
-                if (ProfileWorkOwner.isBound(app, owner)) mapMissingPlaylistSongs(playlist, songs) else 0
+                var count = 0
+                transaction {
+                    if (!ProfileWorkOwner.isBound(app, owner)) return@transaction
+                    val destination = if (playlist.id == 0L) {
+                        playlist.copy(id = playlistTable.insert(playlist)).also { created = it }
+                    } else playlist
+                    count = mapMissingPlaylistSongs(destination, songs)
+                }
+                count
             }
+            if (inserted > 0) created?.let { seedImportedPlaylistSource(app, owner, it, songs) }
             if (inserted > 0 && ProfileWorkOwner.isBound(app, owner)) Toaster.done()
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -80,29 +92,39 @@ internal fun launchPlaylistLinkImport(
                 return@launch
             }
             val songs = source.songs.map { it.copy(totalPlayTimeMs = 1L) }
-            val importedId = Database.awaitWriteBatch {
-                var committedId: Long? = null
-                transaction {
-                    if (!ProfileWorkOwner.isBound(app, owner)) return@transaction
-                    val target = if (targetPlaylistId == null) {
-                        val playlist = Playlist(
-                            name = app.portablePlaylistName(source.title ?: app.getString(R.string.playlist_youtube_title)),
-                            browseId = browseId,
-                        ).withSourcePlaylistOwner(source.channel)
-                        playlist.copy(id = playlistTable.insert(playlist))
-                    } else {
-                        checkNotNull(playlistTable.findById(targetPlaylistId).first()) {
-                            "Import target playlist no longer exists"
+            ensureActive()
+            // Finish provenance recording once the write has been submitted, even if the sheet closes.
+            val imported = withContext(NonCancellable) {
+                val imported = Database.awaitWriteBatch {
+                    var committed: Playlist? = null
+                    transaction {
+                        if (!ProfileWorkOwner.isBound(app, owner)) return@transaction
+                        val target = if (targetPlaylistId == null) {
+                            val playlist = Playlist(
+                                name = app.portablePlaylistName(source.title ?: app.getString(R.string.playlist_youtube_title)),
+                                browseId = browseId,
+                            ).withSourcePlaylistOwner(source.channel)
+                            playlist.copy(id = playlistTable.insert(playlist))
+                        } else {
+                            checkNotNull(playlistTable.findById(targetPlaylistId).first()) {
+                                "Import target playlist no longer exists"
+                            }
                         }
+                        importSongsToPlaylist(target, songs)
+                        committed = target
                     }
-                    importSongsToPlaylist(target, songs)
-                    committedId = target.id
+                    committed
                 }
-                committedId
+                if (imported != null && targetPlaylistId == null) {
+                    seedImportedPlaylistSource(app, owner, imported, songs)
+                    if (ProfileWorkOwner.isBound(app, owner)) {
+                        app.preferences.saveImportedPlaylistSort(listOf(imported.id))
+                    }
+                }
+                imported
             }
-            if (importedId != null) withContext(NzikDispatchers.UI) {
+            if (imported != null) withContext(NzikDispatchers.UI) {
                 if (ProfileWorkOwner.isBound(app, owner)) {
-                    if (targetPlaylistId == null) app.preferences.saveImportedPlaylistSort(listOf(importedId))
                     onImported()
                     Toaster.done()
                 }

@@ -50,7 +50,7 @@ import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
 import app.n_zik.android.components.dialog.common.BrowseIdSave
 import app.n_zik.android.components.navigation.RETIRED_PLAYLIST_BROWSE_KEY_PREFIX
 import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.playlist.changeStoredPlaylistBrowseId
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
@@ -98,18 +98,16 @@ class ChangePlaylistBrowseIdDialog private constructor(
     }
 
     private suspend fun changePlaylistId(playlist: Playlist, newId: String?, reset: Boolean = false): Boolean =
-        Database.awaitWriteBatch {
+        changeStoredPlaylistBrowseId(playlist.id, newId) { previous ->
             val preferences = appContext().preferences
-            val origin = readPlaylistBrowseIdOrigin(playlist)
-            if (playlistTable.updateBrowseId(playlist.id, newId) == 0) return@awaitWriteBatch false
+            val origin = readPlaylistBrowseIdOrigin(previous)
             preferences.edit().apply {
-                val previousId = playlist.browseId?.takeIf { it != newId }
+                val previousId = previous.browseId?.takeIf { it != newId }
                 if (previousId != null) putLong("$RETIRED_PLAYLIST_BROWSE_KEY_PREFIX$previousId", playlist.id)
                 if (reset) remove(playlistBrowseIdOriginKey(playlist.id))
                 else if (origin != null) putString(playlistBrowseIdOriginKey(playlist.id), origin.id.orEmpty())
                 apply()
             }
-            true
         }
 
     @Composable

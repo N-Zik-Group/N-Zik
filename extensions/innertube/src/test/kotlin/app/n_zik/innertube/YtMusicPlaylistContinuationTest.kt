@@ -11,6 +11,17 @@ class YtMusicPlaylistContinuationTest {
     private val json = Json { explicitNulls = false }
 
     @Test
+    fun `playlist parser rejects an advertised shelf continuation without a token`() {
+        val response = json.decodeFromString<BrowseResponse>(
+            """{"continuationContents":{"musicPlaylistShelfContinuation":{
+                "contents":[],"continuations":[{"nextContinuationData":{"continuation":null}}]
+            }}}""",
+        )
+
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(response) }
+    }
+
+    @Test
     fun `playlist page without songs retains its shelf continuation`() {
         val response = json.decodeFromString<BrowseResponse>(
             """

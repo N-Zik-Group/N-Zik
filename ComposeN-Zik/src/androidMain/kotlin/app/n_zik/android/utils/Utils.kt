@@ -586,9 +586,14 @@ private val playlistAddMutex = Mutex()
 internal fun shouldPushPlaylistChanges(syncEnabled: Boolean, canPush: Boolean, pushPlaylists: Boolean): Boolean =
     syncEnabled && canPush && pushPlaylists
 
-private fun playlistPushAllowed(context: Context) = shouldPushPlaylistChanges(
+internal fun playlistPushAllowed(context: Context) = shouldPushPlaylistChanges(
     isYouTubeSyncEnabled(), canPushToYTM(), context.preferences.getBoolean(syncPushPlaylistKey, false),
 )
+
+internal fun Playlist.youtubePlaylistPushId(): String? = browseId?.takeIf {
+    isYoutubePlaylist && !it.startsWith(MODIFIED_PREFIX) &&
+        playlistLinkKind(it) == PlaylistLinkKind.YouTubePlaylist
+}?.removePrefix("VL")
 
 /** Returns null after reporting a partial or failed remote edit. */
 internal suspend fun addPlaylistItemsFromMenu(
@@ -624,10 +629,7 @@ internal suspend fun addPlaylistItemsFromMenu(
             result
         }
 
-        val remoteId = browseId?.takeIf {
-            playlist.isYoutubePlaylist && !it.startsWith(MODIFIED_PREFIX) &&
-                playlistLinkKind(it) == PlaylistLinkKind.YouTubePlaylist
-        }?.removePrefix("VL")
+        val remoteId = playlist.youtubePlaylistPushId()
         if (remoteId == null || !playlistPushAllowed(context)) return@withLock store(items)
 
         val existingIds = Database.songPlaylistMapTable.songIdsInPlaylist(playlistId).toHashSet()

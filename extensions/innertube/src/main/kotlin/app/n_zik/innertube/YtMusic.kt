@@ -9,6 +9,7 @@ import app.n_zik.innertube.models.CreatePlaylistResponse
 import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.MusicShelfRenderer
+import app.n_zik.innertube.models.Continuation
 import app.n_zik.innertube.models.Runs
 import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.models.getContinuation
@@ -333,6 +334,17 @@ object YtMusic {
         if (response.header != null) getPlaylistPreviousMode(playlistId, response)
         else getPlaylistNewMode(playlistId, response)
 
+    private fun playlistContinuationToken(
+        continuations: List<Continuation>?,
+        contents: List<MusicShelfRenderer.Content>? = null,
+    ): String? {
+        val token = continuations?.getContinuation() ?: contents?.getContinuation()
+        val advertisesNextPage = !continuations.isNullOrEmpty() ||
+            contents.orEmpty().any { it.continuationItemRenderer != null }
+        require(!advertisesNextPage || !token.isNullOrBlank()) { "Missing playlist continuation token" }
+        return token
+    }
+
     internal fun playlistChannel(header: Runs?): Innertube.Info<NavigationEndpoint.Endpoint.Browse>? =
         header?.runs.orEmpty().mapNotNull { run ->
             val endpoint = run.navigationEndpoint?.browseEndpoint ?: return@mapNotNull null
@@ -366,7 +378,7 @@ object YtMusic {
         val shelfContents = requireNotNull(shelf.contents)
         val songs = shelfContents.mapNotNull { it.musicResponsiveListItemRenderer }
             .mapNotNull { PlaylistPage.fromMusicResponsiveListItemRenderer(it) }
-        val songsContinuation = shelf.continuations?.getContinuation() ?: shelfContents.getContinuation()
+        val songsContinuation = playlistContinuationToken(shelf.continuations, shelfContents)
 
         return PlaylistPage(
             playlist = Innertube.PlaylistItem(
@@ -419,7 +431,7 @@ object YtMusic {
                 ?: shelf?.musicShelfRenderer?.continuations
             val contents = shelf?.musicPlaylistShelfRenderer?.contents
                 ?: shelf?.musicShelfRenderer?.contents
-            continuations?.getContinuation() ?: contents?.getContinuation()
+            playlistContinuationToken(continuations, contents)
         }
 
         return PlaylistPage(
@@ -479,8 +491,10 @@ object YtMusic {
         val playlistShelf = continuationContents?.musicPlaylistShelfContinuation
         val musicShelf = continuationContents?.musicShelfContinuation
         val nestedShelfContinuation = section?.contents?.firstNotNullOfOrNull { content ->
-            content.musicPlaylistShelfRenderer?.continuations?.getContinuation()
-                ?: content.musicShelfRenderer?.continuations?.getContinuation()
+            playlistContinuationToken(
+                content.musicPlaylistShelfRenderer?.continuations ?: content.musicShelfRenderer?.continuations,
+                content.musicPlaylistShelfRenderer?.contents ?: content.musicShelfRenderer?.contents,
+            )
         }
         val mainContents: List<MusicShelfRenderer.Content> = section?.contents
             ?.mapNotNull { content ->
@@ -500,9 +514,9 @@ object YtMusic {
             .mapNotNull { renderer -> PlaylistPage.fromMusicResponsiveListItemRenderer(renderer) }
 
         val appendedContinuation = appendedItems.lastOrNull { it.continuationItemRenderer != null }
-        val nextContinuation = section?.continuations?.getContinuation()
-            ?: playlistShelf?.continuations?.getContinuation()
-            ?: musicShelf?.continuations?.getContinuation()
+        val nextContinuation = playlistContinuationToken(section?.continuations)
+            ?: playlistContinuationToken(playlistShelf?.continuations, playlistShelf?.contents)
+            ?: playlistContinuationToken(musicShelf?.continuations, musicShelf?.contents)
             ?: nestedShelfContinuation
             ?: allShelfContents.getContinuation()
             ?: appendedContinuation?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token

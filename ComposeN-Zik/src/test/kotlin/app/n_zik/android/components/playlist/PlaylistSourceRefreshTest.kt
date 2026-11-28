@@ -42,12 +42,19 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.editStoredPlaylistMembership
 import app.n_zik.android.core.database.canEditStoredPlaylistMembership
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.components.image.PosixAtomicFileShadow
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.syncPushPlaylistKey
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.verify
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
@@ -68,7 +75,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])
 // JUnit entrypoints synchronously bridge Room's suspend transaction API.
 @androidx.media3.common.util.UnstableApi
 class PlaylistSourceRefreshTest {
@@ -85,6 +92,8 @@ class PlaylistSourceRefreshTest {
             .allowMainThreadQueries().build()
         mockkObject(DatabaseInitializer.Companion)
         every { DatabaseInitializer.Instance } returns db
+        mockkStatic(::isYouTubeSyncEnabled)
+        every { isYouTubeSyncEnabled() } returns false
     }
 
     @After fun cleanup() {
@@ -124,6 +133,107 @@ class PlaylistSourceRefreshTest {
 
         assertEquals(listOf("second", "first", "new"), ids(row))
         assertEquals(listOf("first", "second", "new"), db.songPlaylistMapTable.allSongsOf(row.id).first().map(Song::id))
+    }
+
+    @Test fun `editable source keeps unknown and local songs and only removes confirmed source departures`() = runBlocking {
+        val row = saved(editable = true)
+        Database.mapIgnore(row, media("legacy"), media("remote-keep"))
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("remote-drop"), media("remote-keep")) })
+        assertEquals(listOf("legacy", "remote-keep", "remote-drop"), ids(row))
+
+        Database.mapIgnore(row, media("local-addition"))
+        db.songPlaylistMapTable.updatePosition(row.id, "local-addition", -1)
+        assertFalse(refreshPlaylistSource(row) { null })
+        assertFalse(refreshPlaylistSource(row) { emptyList() })
+        assertFalse(refreshPlaylistSource(row) { listOf(media("remote-keep"), media("")) })
+        assertEquals(listOf("local-addition", "legacy", "remote-keep", "remote-drop"), ids(row))
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("new-remote"), media("remote-keep"), media("new-remote")) })
+        assertEquals(listOf("local-addition", "legacy", "remote-keep", "new-remote"), ids(row))
+
+        Database.mapIgnore(row, media("remote-drop"))
+        assertTrue(refreshPlaylistSource(row) { listOf(media("new-remote"), media("remote-keep")) })
+        assertEquals(listOf("local-addition", "legacy", "remote-keep", "new-remote", "remote-drop"), ids(row))
+    }
+
+    @Test fun `editable source includes local edits made while fetching`() = runBlocking {
+        val row = saved(editable = true)
+        assertTrue(refreshPlaylistSource(row) { listOf(media("remote-keep"), media("remote-drop")) })
+
+        assertTrue(refreshPlaylistSource(row) {
+            Database.mapIgnore(row, media("concurrent-local"))
+            db.songPlaylistMapTable.updatePosition(row.id, "concurrent-local", -1)
+            listOf(media("remote-add"), media("remote-keep"))
+        })
+        assertEquals(listOf("concurrent-local", "remote-keep", "remote-add"), ids(row))
+    }
+
+    @Test fun `editable source ignores previous provenance after relinking or generations change`() = runBlocking {
+        mockkStatic(::profileStorageIdentity)
+        var owner = ProfileStorageIdentity("default", "initial-generation")
+        every { profileStorageIdentity(context, "default") } answers { owner }
+        val row = saved(editable = true)
+        assertTrue(refreshPlaylistSource(row) { listOf(media("old-source-item")) })
+
+        val relinked = row.copy(browseId = "PLotherSource")
+        db.playlistTable.update(relinked)
+        assertTrue(refreshPlaylistSource(relinked) { listOf(media("new-source-item")) })
+        assertEquals(listOf("old-source-item", "new-source-item"), ids(relinked))
+
+        owner = owner.copy(generation = "replacement-generation")
+        assertTrue(refreshPlaylistSource(relinked) { listOf(media("replacement")) })
+        assertEquals(listOf("old-source-item", "new-source-item", "replacement"), ids(relinked))
+    }
+
+    @Test fun `explicit relink invalidates provenance even when switching straight back to the first source`() = runBlocking {
+        val row = saved(editable = true)
+        val originalSource = listOf(media("old-source-item"))
+        assertTrue(refreshPlaylistSource(row) { originalSource })
+
+        assertTrue(changeStoredPlaylistBrowseId(row.id, "PLotherSource"))
+        assertTrue(changeStoredPlaylistBrowseId(row.id, row.browseId))
+        seedImportedPlaylistSource(
+            context,
+            requireNotNull(ProfileWorkOwner.capture(context)),
+            row,
+            listOf(Song(id = "old-source-item", title = "old-source-item", durationText = null, thumbnailUrl = null)),
+        )
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("new-source-item")) })
+        assertEquals(listOf("old-source-item", "new-source-item"), ids(row))
+    }
+
+    @Test fun `initial source of a new import enables removals without claiming concurrent additions`() = runBlocking {
+        val row = saved(editable = true)
+        val imported = Song(id = "imported", title = "Imported", durationText = null, thumbnailUrl = null)
+        Database.mapIgnore(row, imported)
+        Database.mapIgnore(row, media("local-addition"))
+        seedImportedPlaylistSource(context, requireNotNull(ProfileWorkOwner.capture(context)), row, listOf(imported))
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("remote-addition")) })
+        assertEquals(listOf("local-addition", "remote-addition"), ids(row))
+    }
+
+    @Test fun `editable source is authoritative when YouTube playlist push is active`() = runBlocking {
+        every { isYouTubeSyncEnabled() } returns true
+        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
+        val row = saved(editable = true).copy(isYoutubePlaylist = true)
+        db.playlistTable.update(row)
+        Database.mapIgnore(row, media("local"), media("remote-keep"))
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("remote-new"), media("remote-keep")) })
+        assertEquals(listOf("remote-new", "remote-keep"), ids(row))
+    }
+
+    @Test fun `a linked local copy is protected when push is enabled for YouTube playlists`() = runBlocking {
+        every { isYouTubeSyncEnabled() } returns true
+        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
+        val row = saved(editable = true)
+        Database.mapIgnore(row, media("local"), media("remote-keep"))
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("remote-new"), media("remote-keep")) })
+        assertEquals(listOf("local", "remote-keep", "remote-new"), ids(row))
     }
 
     @Test fun `concurrent refreshes fetch and publish a playlist in request order`() = runBlocking {

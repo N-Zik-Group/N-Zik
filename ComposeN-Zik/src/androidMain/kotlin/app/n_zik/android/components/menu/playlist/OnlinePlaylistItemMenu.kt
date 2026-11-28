@@ -91,6 +91,7 @@ import app.n_zik.android.components.menu.collectionMenuPickerSongs
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
+import app.n_zik.android.components.playlist.seedImportedPlaylistSource
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
@@ -127,8 +128,8 @@ import app.n_zik.android.core.database.findMusicBookmarkRows
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.core.database.podcastEpisodeFallback
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -554,12 +555,12 @@ class OnlinePlaylistItemMenu private constructor(
                 val menuKey = menuState.transitionKey
                 NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                     try {
-                        val committed = Database.awaitWriteBatch {
-                            if (!ProfileWorkOwner.isBound(appContext, owner)) return@awaitWriteBatch false
+                        val playlistId = Database.awaitWriteBatch {
+                            if (!ProfileWorkOwner.isBound(appContext, owner)) return@awaitWriteBatch null
                             importOnlinePlaylist(newPlaylist, importSongs)
-                            true
                         }
-                        if (!committed || !ProfileWorkOwner.isBound(appContext, owner)) return@launch
+                        if (playlistId == null || !ProfileWorkOwner.isBound(appContext, owner)) return@launch
+                        seedImportedPlaylistSource(appContext, owner, newPlaylist.copy(id = playlistId), importSongs)
                         withContext(NzikDispatchers.UI) {
                             if (menuState.isCurrentMenu(menuKey)) menuState.hide()
                             Toaster.done()
@@ -690,9 +691,10 @@ internal fun playlistMenuAuthorSubtitle(title: String?, author: String?, missing
     return distinctMenuMetadataSubtitle(title, knownAuthor)
 }
 
-internal suspend fun Database.importOnlinePlaylist(playlist: Playlist, songs: List<Song>) {
+internal suspend fun Database.importOnlinePlaylist(playlist: Playlist, songs: List<Song>): Long {
     val importSongs = songs.distinctBy(Song::id)
     require(importSongs.isNotEmpty())
+    var importedId = 0L
     transaction {
         val playlistId = playlistTable.insert(playlist)
         check(playlistId > 0) { "Online playlist could not be inserted" }
@@ -700,7 +702,9 @@ internal suspend fun Database.importOnlinePlaylist(playlist: Playlist, songs: Li
             insertIgnore(song.asMediaItem)
             songPlaylistMapTable.mapAtPosition(song.id, playlistId, index)
         }
+        importedId = playlistId
     }
+    return importedId
 }
 
 private fun warnPlaylistSongsUnavailable(loadFailed: Boolean) {
