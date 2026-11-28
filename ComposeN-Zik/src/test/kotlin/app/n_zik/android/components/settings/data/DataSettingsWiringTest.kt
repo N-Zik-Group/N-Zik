@@ -39,6 +39,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isEditable
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onRoot
@@ -89,15 +90,20 @@ import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.dialog.export.ExportBackupDialog
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.EventTable
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.SettingsTargetRegistry
 import app.n_zik.android.utils.saveProfileDisplayName
+import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
+import app.n_zik.android.utils.exoPlayerCustomCacheKey
+import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import kotlinx.coroutines.CompletableDeferred
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import java.util.concurrent.atomic.AtomicInteger
@@ -181,6 +187,91 @@ class DataSettingsWiringTest {
         composeRule.waitForIdle()
         assertEquals(listOf(query), SearchHistoryStore.all(preferences, SearchHistoryStore.PAGE_SETTINGS_DATA))
         assertTrue(SearchHistoryStore.all(preferences, SearchHistoryStore.PAGE_SETTINGS_GENERAL).isEmpty())
+    }
+
+    @Test fun `custom artwork cache is saved with one restart only after valid confirmation`() {
+        verifyCustomCacheSize(
+            R.string.settings_cache_image_size_limit_label,
+            coilDiskCacheMaxSizeKey,
+            PROFILE_IMAGE_CACHE_CUSTOM_MB,
+            32,
+            requiresAppRestart = true,
+        )
+    }
+
+    @Test fun `custom song cache is saved with one restart only after valid confirmation`() {
+        verifyCustomCacheSize(
+            R.string.settings_cache_song_size_limit_label,
+            exoPlayerDiskCacheMaxSizeKey,
+            exoPlayerCustomCacheKey,
+            10_000,
+        )
+    }
+
+    private fun verifyCustomCacheSize(
+        label: Int,
+        modeKey: String,
+        sizeKey: String,
+        confirmedSize: Int,
+        requiresAppRestart: Boolean = false,
+    ) {
+        val target = requireNotNull(profileStorageIdentity(context, "default"))
+        val preferences = profileDataPrefs(context, "default")
+        val restartRequests = AtomicInteger()
+        val title = context.getString(label)
+        val custom = context.getString(R.string.common_option_custom)
+        val apply = context.getString(R.string.common_action_apply)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    DataCacheCard(Search(initialVisible = false), { restartRequests.incrementAndGet() }, target)
+                }
+            }
+        }
+
+        fun openCustomSize() {
+            composeRule.onNodeWithText(title).performScrollTo().performClick()
+            composeRule.onNodeWithText(custom).performScrollTo().performClick()
+            composeRule.onNode(isEditable()).assertExists()
+        }
+
+        fun assertUnchanged() {
+            assertFalse(preferences.contains(modeKey))
+            assertFalse(preferences.contains(sizeKey))
+            assertEquals(0, restartRequests.get())
+            assertFalse(RestartAppDialog.isActive)
+        }
+
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasText(title) and isEnabled())
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        openCustomSize()
+        assertUnchanged()
+        composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).performClick()
+        assertUnchanged()
+
+        openCustomSize()
+        composeRule.onNode(isEditable()).performTextReplacement("31")
+        composeRule.onNodeWithText(apply).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.common_validation_minimum_value_format, 32)).assertExists()
+        composeRule.onNode(isEditable()).performTextReplacement("10001")
+        composeRule.onNodeWithText(apply).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.common_validation_maximum_value_format, 10_000)).assertExists()
+        composeRule.onNode(isEditable()).performTextReplacement("0000000032000")
+        composeRule.onNodeWithText(apply).performClick()
+        assertUnchanged()
+
+        composeRule.onNode(isEditable()).performTextReplacement(confirmedSize.toString())
+        composeRule.onNodeWithText(apply).performClick()
+        composeRule.waitUntil(5_000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            if (requiresAppRestart) RestartAppDialog.isActive else restartRequests.get() == 1
+        }
+        assertEquals("Custom", preferences.getString(modeKey, null))
+        assertEquals(confirmedSize, preferences.getInt(sizeKey, 0))
+        assertEquals(requiresAppRestart, RestartAppDialog.isActive)
+        assertEquals(if (requiresAppRestart) 0 else 1, restartRequests.get())
     }
 
     @Test fun `storage inspection follows bar and legend drags and clears on release or cancellation`() {

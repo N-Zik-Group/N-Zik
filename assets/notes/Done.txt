@@ -2184,3 +2184,8 @@ Settings:
 - fix(profiles): serialize profile registry changes
   - Serialize profile registry changes and recover pending archive publication before editing names.
   - Keep profile switching and confirmation tied to the selected storage identity, and report failed changes.
+
+Settings:
+- fix(settings): apply cache limits with the correct restart
+  - Validate and persist custom cache limits before requesting a restart.
+  - Restart the application for artwork cache changes and the player service for song cache changes.

@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,22 +24,22 @@ import app.n_zik.android.utils.medium
 
 /** Numeric input dialog on the shared [DefaultDialog]: a [TextField] (red container while invalid), the error line and a confirm / cancel [ButtonRow]. */
 @Composable
-inline fun InputNumericDialog(
-    noinline onDismiss: () -> Unit,
+internal fun InputNumericDialog(
+    onDismiss: () -> Unit,
     title: String,
     value: String,
-    valueMin: String,
-    valueMax: String,
+    range: IntRange,
     placeholder: String,
-    crossinline setValue: (String) -> Unit,
+    setValue: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorPalette = colorPalette()
     val txtFieldError = remember { mutableStateOf("") }
     val txtField = remember { mutableStateOf(value) }
-    val value_cannot_empty = stringResource(R.string.common_validation_empty_value)
-    val minimum = valueMin.trim().toIntOrNull() ?: Int.MIN_VALUE
-    val minimumError = stringResource(R.string.common_validation_minimum_value_format, minimum)
+    val emptyError = stringResource(R.string.common_validation_empty_value)
+    val invalidError = stringResource(R.string.common_validation_invalid_input)
+    val minimumError = stringResource(R.string.common_validation_minimum_value_format, range.first)
+    val maximumError = stringResource(R.string.common_validation_maximum_value_format, range.last)
 
     DefaultDialog(
         title = title,
@@ -53,11 +52,14 @@ inline fun InputNumericDialog(
                     DialogButton(
                         text = stringResource(R.string.common_action_apply),
                         onClick = {
-                            val number = txtField.value.trim().toIntOrNull()
+                            val input = txtField.value.trim()
+                            val number = input.toIntOrNull()
                             when {
-                                number == null -> txtFieldError.value = value_cannot_empty
-                                number < minimum -> txtFieldError.value = minimumError
-                                else -> setValue(txtField.value.trim())
+                                input.isEmpty() -> txtFieldError.value = emptyError
+                                number == null -> txtFieldError.value = invalidError
+                                number < range.first -> txtFieldError.value = minimumError
+                                number > range.last -> txtFieldError.value = maximumError
+                                else -> setValue(number)
                             }
                         }
                     ),
@@ -93,7 +95,8 @@ inline fun InputNumericDialog(
                 value = txtField.value,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 onValueChange = {
-                    txtField.value = it.take(10)
+                    txtField.value = it
+                    txtFieldError.value = ""
                 })
         }
 
