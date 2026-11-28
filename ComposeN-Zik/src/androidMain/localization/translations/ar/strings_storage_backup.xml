@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">الملفات القصيرة الأجل المرتبطة بهذا الملف الشخصي.</string>
     <string name="storage_cleanup_unverified">التنظيف غير متوفر حتى يمكن التحقق من مالك التخزين والملفات.</string>
     <string name="storage_cleanup_active_files">هذه الملفات غير متوفرة للتنظيف أثناء استخدام الملف الشخصي.</string>
+    <string name="storage_cleanup_download_playing">سيتم الاحتفاظ بالصوت الذي يستخدمه المشغل في وضع عدم الاتصال.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">الانفصال في انتظار · أعد التشغيل لإعادة المحاولة</string>
     <string name="storage_separation_conflict">الوجهة تحتوي بالفعل على ملفات مختلفة.</string>
     <string name="storage_separation_quota">الحد الأقصى للجهة لا يمكن الحفاظ على الصوت الذي تم التحقق منه دون اتصال.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">التنظيف غير متوفر لهذه الملفات.</string>
     <string name="storage_download_limit_preserves_audio">الحد الحالي الخاص بك لا يزال قيد الاستخدام. اختر حد أعلى أو إزالة التحميلات دون اتصال قبل تخفيضها.</string>
     <string name="storage_cleanup_result_counts">أكمل: %1$d · تخطى: %2$d · فشل: %3$d</string>
+    <string name="storage_cleanup_target_changed">تم تغيير الملف الشخصي المؤكد أو تخزينه.</string>
+    <string name="storage_cleanup_streaming_restart_notice">يمكن للاعب إعادة التشغيل لمسح صوت البث قيد الاستخدام. سيقوم N-Zik باستعادة وضع قائمة الانتظار والتشغيل.</string>
+    <string name="storage_cleanup_media_restart_notice">قد يقوم المشغل بإعادة التشغيل لمسح الصوت قيد الاستخدام. سيقوم N-Zik باستعادة قائمة الانتظار ووضع التشغيل.</string>
     <string name="settings_cache_location_change_pending">الموقع الحالي يبقى قيد الاستخدام حتى يتم التحقق من الموقع الجديد. أعد تشغيل التطبيق لإعادة محاولة النقل.</string>
     <string name="storage_breakdown_info_title">حول التخزين</string>
     <string name="storage_breakdown_nzik_total">المجموع المستخدم من قبل N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">تصدير قاعدة البيانات والإعدادات بشكل منفصل. تستخدم قاعدة البيانات الرمز البريدي إذا كان يحتوي على أغلفة مخصصة.</string>
     <string name="backup_export_database_with_covers_description">حفظ الأغاني وقوائم التشغيل والسجل كـ SQLite. إذا كان لديك أغلفة مخصصة، التصدير هو ZIP مع قاعدة البيانات والغلاف.</string>
     <string name="backup_export_profile_state_failed">فشل تصدير حالة الملف الشخصي</string>
-    <string name="backup_export_settings_description">تصدير إعدادات الملف الشخصي المحفوظ، بما في ذلك الزجاج</string>
+    <string name="backup_export_settings_description">تصدير إعدادات التطبيق والتفضيلات</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">استيراد قائمة الملف الشخصي وصور الوجه من ملف .txt</string>
     <string name="backup_import_all">استيراد الكل</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">حالة الملف الشخصي المستورد: %1$d ملفات شخصية</string>
     <string name="backup_import_profile_state_complete_base">حالة الملف الشخصي المستورد: الملف الشخصي الأساسي</string>
     <string name="backup_import_profile_state_failed">فشل استيراد الحالة الشخصية</string>
-    <string name="backup_import_settings_description">دمج إعدادات الملف الشخصي المحفوظ واستعادة أي لقطة زجاجية</string>
+    <string name="backup_import_settings_description">استيراد إعدادات التطبيق والتفضيلات</string>
     <string name="backup_import_target_from_file">من الملف</string>
     <string name="backup_import_target_profile_title">استيراد أي ملف شخصي؟</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">جميع التنزيلات تطابق بالفعل الجودة المحددة</string>
     <string name="downloads_refresh_quality_confirmation">إعادة تنزيل %d التحميلات؟</string>
     <string name="downloads_refresh_quality_description">إعادة تحميل الأغاني التي تم تنزيلها بجودة مختلفة</string>
+    <string name="downloads_state_downloaded">تم التحميل</string>
+    <string name="downloads_state_downloading">تنزيل</string>
+    <string name="downloads_state_paused">إيقاف التحميل مؤقتًا</string>
+    <string name="downloads_state_queued">تنزيل قائمة الانتظار</string>
+    <string name="downloads_state_removing">إزالة التحميل</string>
     <string name="downloads_stale_removed">بيانات التحميل %1$s مفقودة وتم إزالتها. الرجاء تنزيلها مرة أخرى.</string>
     <string name="downloads_stale_startup_removed">%1$d أغنية تم تنزيلها تفتقد ملفاتها وقد تم إزالتها. الرجاء تنزيلها مرة أخرى.</string>
     <string name="downloads_title">تنزيل</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">هل تريد مسح ذاكرة التخزين المؤقت بالكامل (أغاني%d)؟</string>
     <string name="library_cleanup_selected_cache_confirmation">هل تريد إزالة هذه الأغاني %d من ذاكرة التخزين المؤقت؟</string>
     <string name="library_cleanup_selected_downloads_confirmation">هل تريد حذف هذه التحميلات %d؟</string>
+    <string name="library_cleanup_download_removal_requested">طلب إزالة التحميل.</string>
     <string name="library_cleanup_selected_favorites_confirmation">هل تريد إزالة هذه الأغاني %d من المفضلة؟</string>
     <string name="library_cleanup_selected_listening_history_confirmation">هل تريد إعادة تعيين سجل الاستماع لهذه الأغاني %d؟</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ تحذير: سيؤدي هذا إلى حذف هذه الأغنية %d وإزالتها من جميع قوائم التشغيل. لا يمكن التراجع عن هذا الإجراء!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">قائمة الملف الشخصي والصور</string>
     <string name="backup_restore_themes">السمات</string>
+    <string name="backup_restore_mixed_profile_tags">تم وضع علامة على قاعدة البيانات للملف الشخصي %1$s وتم وضع علامة على الإعدادات للملف الشخصي %2$s. استيراد كليهما إلى %3$s؟</string>
     <string name="backup_restore_invalid_part">تعذر قراءة %1$s. اختر ملف نسخة احتياطية صالح وحاول مرة أخرى.</string>
     <string name="backup_restore_write_failure">تعذر إنهاء الاستعادة %1$s. تحقق من التخزين المتاح وحاول مرة أخرى.</string>
     <string name="backup_restore_partial_failure">تعذر إنهاء الاستعادة %1$s. تم الاستعادة: %2$s. أعد محاولة الأجزاء المتبقية بعد التحقق من التخزين المتاح.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">تم إلغاء التصدير بسبب تعذر استعادة الاختيار. حدد العناصر مرة أخرى ثم أعد المحاولة.</string>
     <string name="backup_startup_preparing_library">جارٍ إعداد مكتبتك…</string>
     <string name="backup_startup_recovery_failed">تعذر إنهاء استعادة مكتبتك.</string>
-    <string name="storage_breakdown_themes">السمات</string>
-    <string name="storage_info_themes">حفظ سجلات السمة ومتجر المواضيع المشتركة ، الأصول والمعاينات والمسودات.</string>
     <string name="storage_breakdown_lyrics">كلمات</string>
     <string name="storage_info_lyrics">نص البايت من الكلمات المحملة والمخصصة المخزنة داخل قاعدة بيانات الملف الشخصي.</string>
     <string name="storage_cleanup_clear_theme_cache">مسح ذاكرة التخزين المؤقت لمتجر السمات</string>
