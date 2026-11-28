@@ -541,14 +541,16 @@ fun OnlineSearch(
                 }
             } ?: suggestionsResult?.exceptionOrNull()?.let {
                 item(key = "search_suggestions_error", contentType = "error") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                    ) {
-                        TitleMiniSection(title = stringResource(R.string.search_suggestions_empty_message),
-                            modifier = Modifier.padding(start = 24.dp)
-                        )
-                    }
+                    val historyFirst = searchDisplayOrder == SearchDisplayOrder.SavedSearchesFirst
+                    val sectionGap = SettingsSearchBarPadding.calculateBottomPadding()
+                    TitleMiniSection(
+                        title = stringResource(R.string.search_suggestions_empty_message),
+                        modifier = Modifier.padding(
+                            start = 24.dp,
+                            top = if (historyFirst) sectionGap else 0.dp,
+                            bottom = if (historyFirst) 0.dp else sectionGap,
+                        ),
+                    )
                 }
             }
             if (searchDisplayOrder == SearchDisplayOrder.SuggestionsFirst) {
