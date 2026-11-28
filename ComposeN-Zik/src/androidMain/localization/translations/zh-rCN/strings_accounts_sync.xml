@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">选择哪个个人资料或已连接的帐户提供您显示的名称。</string>
     <string name="profile_display_name_source_youtube">YouTube帐户</string>
     <string name="profile_error_dialog_title">配置文件错误</string>
+    <string name="profile_save_failed">无法保存配置文件名称</string>
+    <string name="profile_delete_failed">无法删除配置文件</string>
     <string name="profile_face">个人资料面</string>
     <string name="profile_face_description">应用中显示的名称和头像</string>
     <string name="profile_identity_source_discord">Discord 帐户</string>
