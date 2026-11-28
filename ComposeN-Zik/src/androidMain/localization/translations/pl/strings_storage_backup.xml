@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Aktualnie masz %1$s pobrań i pamięci podręcznej w pamięci systemowej.</string>
     <string name="backup_export_database_failed">Eksport bazy danych nie powiódł się</string>
     <string name="backup_import_failed">Importowanie nie powiodło się</string>
+    <string name="backup_restore_credentials">Dane konta</string>
+    <string name="backup_restore_glass_settings">Ustawienia szkła</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Lista profili i zdjęcia</string>
+    <string name="backup_restore_themes">Motywy</string>
+    <string name="backup_restore_invalid_part">Nie można odczytać %1$s. Wybierz prawidłowy plik kopii zapasowej i spróbuj ponownie.</string>
+    <string name="backup_restore_write_failure">Nie można zakończyć przywracania %1$s. Sprawdź dostępną pamięć i spróbuj ponownie.</string>
+    <string name="backup_restore_partial_failure">Nie można zakończyć przywracania %1$s. Już przywrócono: %2$s. Spróbuj ponownie po sprawdzeniu dostępnej pamięci.</string>
     <string name="export_no_songs">Brak wyeksportowanych utworów</string>
     <string name="export_cached_songs_generic_error">Eksport nieudany</string>
     <string name="export_selection_lost">Eksport anulowany, ponieważ wybór nie mógł zostać przywrócony. Wybierz elementy ponownie i spróbuj ponownie.</string>
