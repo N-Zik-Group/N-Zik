@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Geçersiz giriş!</string>
     <string name="common_validation_minimum_value">"Değer şundan büyük olmalıdır "</string>
     <string name="common_validation_minimum_value_format">Değer en az %1$d olmalıdır</string>
+    <string name="common_validation_maximum_value_format">Value must be at most %1$d</string>
     <string name="common_validation_name_in_use">Ad zaten kullanılıyor</string>
     <string name="common_value_input_hint">Değeri girin</string>
     <string name="common_unknown">Bilinmeyen</string>
