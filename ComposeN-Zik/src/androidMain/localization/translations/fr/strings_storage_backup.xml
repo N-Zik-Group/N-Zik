@@ -165,7 +165,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Exportez la base de données et les paramètres séparément. La base de données est compressée au format ZIP si elle contient des couvertures personnalisées.</string>
     <string name="backup_export_database_with_covers_description">Enregistrez les morceaux, les playlists et l\'historique au format SQLite. Si vous disposez de pochettes personnalisées, l\'exportation se fait sous forme de fichier ZIP contenant la base de données et les pochettes.</string>
     <string name="backup_export_profile_state_failed">Échec de l\'exportation de l\'état du profil</string>
-    <string name="backup_export_settings_description">Exporter les paramètres de profil enregistrés, y compris le verre</string>
+    <string name="backup_export_settings_description">Exporter les paramètres de profil enregistrés, y compris Glass</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importer la liste des profils et les photos de visage à partir d\'un fichier .txt</string>
     <string name="backup_import_all">Tout importer</string>
@@ -176,7 +176,7 @@
     <string name="backup_import_profile_state_complete">État des profils importés : %1$d profils</string>
     <string name="backup_import_profile_state_complete_base">État du profil importé : profil de base</string>
     <string name="backup_import_profile_state_failed">Échec de l\'importation de l\'état du profil</string>
-    <string name="backup_import_settings_description">Fusionner les paramètres de profil enregistrés et restaurer tous les instantanés de verre</string>
+    <string name="backup_import_settings_description">Fusionner les paramètres de profil enregistrés et restaurer n\'importe quel instantané Glass</string>
     <string name="backup_import_target_from_file">À partir du fichier</string>
     <string name="backup_import_target_profile_title">Dans quel profil l\'importer ?</string>
     <!-- Cache -->
@@ -253,14 +253,14 @@
     <string name="storage_samsung_system_usage_message">Vous disposez actuellement de %1$s de fichiers téléchargés et mis en cache sur le stockage système.</string>
     <string name="backup_export_database_failed">Échec de l\'exportation de la base de données</string>
     <string name="backup_import_failed">Échec de l\'importation</string>
-    <string name="backup_restore_credentials">Identifiants du compte</string>
-    <string name="backup_restore_glass_settings">Paramètres du verre</string>
-    <string name="backup_restore_github_identity">GitHub identity</string>
-    <string name="backup_restore_profile_state">Liste des profils et des photos</string>
+    <string name="backup_restore_credentials">Identifiants de connexion</string>
+    <string name="backup_restore_glass_settings">Paramètres de Glass</string>
+    <string name="backup_restore_github_identity">Identité GitHub</string>
+    <string name="backup_restore_profile_state">Liste des profils et photos</string>
     <string name="backup_restore_themes">Thèmes</string>
-    <string name="backup_restore_invalid_part">Impossible de lire %1$s. Choisissez un fichier de sauvegarde valide et réessayez.</string>
-    <string name="backup_restore_write_failure">Impossible de terminer la restauration de %1$s. Vérifiez le stockage disponible et réessayez.</string>
-    <string name="backup_restore_partial_failure">Impossible de terminer la restauration de %1$s. Déjà restauré : %2$s. Réessayez les pièces restantes après avoir vérifié le stockage disponible.</string>
+    <string name="backup_restore_invalid_part">Impossible de lire %1$s. Sélectionnez un fichier de sauvegarde valide et réessayez.</string>
+    <string name="backup_restore_write_failure">Impossible de terminer la restauration de %1$s. Vérifiez l\'espace de stockage disponible et réessayez.</string>
+    <string name="backup_restore_partial_failure">Impossible de terminer la restauration de %1$s. Déjà restauré : %2$s. Réessayez de restaurer les éléments restants après avoir vérifié l\'espace de stockage disponible.</string>
     <string name="export_no_songs">Aucune chanson exportée</string>
     <string name="export_cached_songs_generic_error">L\'exportation a échoué</string>
     <string name="export_selection_lost">L\'exportation a été annulée car la sélection n\'a pas pu être rétablie. Sélectionnez à nouveau les éléments et réessayez.</string>
