@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Виберіть параметри для відновлення</string>
     <string name="settings_reset_choose_scope_description">Виберіть розділ налаштувань, а потім відновіть типові значення.</string>
     <string name="settings_reset_scope">Скинути всі параметри %1$s (через категорії)</string>
+    <string name="settings_reset_scope_confirmation">Відновити типові параметри для %1$s?</string>
     <string name="settings_reset_scope_back">Відмінити</string>
     <string name="settings_restart_required_message">Потрібен перезапуск</string>
     <string name="settings_restore_default_settings">Відновити стандартні настройки</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Відкривати при запуску</string>
     <string name="settings_local_music_scan_on_startup_description">Сканувати музику на пристрої, коли цей профіль починається.</string>
     <string name="settings_local_music_scan_not_run">Ще немає результатів сканування</string>
+    <string name="settings_local_music_scan_failed">Не вдалося сканувати музику на цьому пристрої.</string>
     <string name="settings_local_music_summary_title">Резюме бібліотеки наш.пристроїв</string>
     <string name="settings_local_music_summary_description">Перегляньте виявлену музику та теки для цього профілю.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
