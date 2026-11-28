@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Escolha um idioma de tradução</string>
     <!-- Album -->
     <string name="album_action_bookmark">Álbum de Favoritos</string>
     <string name="album_action_open">Ir para o álbum</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Desvincular da biblioteca do YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Não é possível favoritar músicas curtidas ou playlist de episódios</string>
     <string name="playlist_create_dialog_title">Criar uma seleção musical</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist salva localmente. A publicação do YouTube não pôde ser confirmada.</string>
     <string name="playlist_delete_all_confirmation_count_format">Tem certeza que deseja excluir TODAS AS playlists de %d?</string>
     <string name="playlist_delete_confirmation">Você realmente quer deletar esta lista de reprodução?</string>
     <string name="playlist_delete_dialog_title">Excluir playlist</string>
     <string name="playlist_deletion_failed">Não foi possível excluir a playlist deste dispositivo.</string>
+    <string name="playlist_add_source_incomplete">Apenas as faixas disponíveis até agora podem ser adicionadas.</string>
     <string name="playlist_deletion_partial">Algumas playlists foram excluídas deste dispositivo.</string>
     <string name="playlist_deletion_local_success">Excluído deste dispositivo.</string>
     <string name="playlist_deletion_remote_success">Excluído do YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Lista de reprodução, Deslize para Direita</string>
     <string name="playlist_selection_action_deselect">Desmarcar</string>
     <string name="playlist_shuffle_positions_confirmation">Você realmente quer renumerar as posições nessa playlist?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Pelo menos duas músicas são necessárias para misturar posições.</string>
     <string name="playlist_contains_song">Já está nesta playlist</string>
     <string name="playlist_song_already_present">Música está presente em uma das playlists</string>
     <string name="playlist_top">Topo da Playlist</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Falar agora</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Você realmente deseja excluir esta música? Ela será excluída do banco de dados.\nEsta ação é irreversível.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Excluir “%1$s” da biblioteca e remover seu arquivo de áudio deste dispositivo? Esta ação é irreversível.</string>
     <string name="song_delete_dialog_title">Excluir músicas</string>
     <string name="song_metadata_update_action_open">Abrir diálogo de atualização</string>
     <string name="song_metadata_updated_count">Músicas %1$d atualizadas</string>
