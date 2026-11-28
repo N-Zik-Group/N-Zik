@@ -10,6 +10,7 @@ import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
@@ -21,6 +22,7 @@ import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.playlistYouTubeAccount
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
@@ -34,35 +36,40 @@ internal fun launchLoadedPlaylistImport(
     playlist: Playlist,
     songs: List<Song>?,
     requestAllowed: () -> Boolean = { true },
-) {
+): Job? {
     val app = context.applicationContext
-    val owner = ProfileWorkOwner.capture(app) ?: return
+    val owner = ProfileWorkOwner.capture(app) ?: return null
     fun ownsRequest() = requestAllowed() && ProfileWorkOwner.isBound(app, owner)
-    if (!ownsRequest()) return
+    if (!ownsRequest()) return null
     if (songs == null) {
         Toaster.e(R.string.playlist_import_failed)
-        return
+        return null
     }
     if (songs.isEmpty()) {
         Toaster.w(R.string.player_no_song_found)
-        return
+        return null
     }
 
-    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+    return NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
         try {
-            val inserted = Database.awaitWriteBatch {
-                var count = 0
+            val importedId = Database.awaitWriteBatch {
+                var insertedInto: Long? = null
                 transaction {
                     if (!ownsRequest()) return@transaction
                     val destination = if (playlist.id == 0L) {
                         playlist.copy(id = playlistTable.insert(playlist))
                     } else playlist
-                    count = mapMissingPlaylistSongs(destination, songs)
-                    if (playlist.id == 0L && count > 0) seedImportedPlaylistSource(destination, songs)
+                    if (mapMissingPlaylistSongs(destination, songs) > 0) {
+                        if (playlist.id == 0L) seedImportedPlaylistSource(destination, songs)
+                        insertedInto = destination.id
+                    }
                 }
-                count
+                insertedInto
+            } ?: return@launch
+            if (playlist.id == 0L && ProfileWorkOwner.isBound(app, owner)) {
+                profileDataPrefs(app, owner.id).saveImportedPlaylistSort(listOf(importedId))
             }
-            if (inserted > 0 && ownsRequest()) Toaster.done()
+            if (ownsRequest()) Toaster.done()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

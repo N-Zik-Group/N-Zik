@@ -257,7 +257,8 @@
     <string name="sync_push_artist_follow">Push Artist Follows to YouTube</string>
     <string name="sync_push_artist_follow_description">Sync artist follows to YouTube when toggled in app</string>
     <string name="sync_push_episode">Push Episodes to YouTube</string>
-    <string name="sync_push_episode_description">Sync episode saves/removals to YouTube Music</string>
+    <string name="sync_push_episode_description">Add locally saved episodes to YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">No saved episodes playlist was found in this profile</string>
     <string name="sync_push_history">Push Play History to YouTube</string>
     <string name="sync_push_history_description">Send playback history to YouTube Music when playing songs</string>
     <string name="sync_push_playlist">Push Playlist Changes to YouTube</string>

@@ -21,6 +21,7 @@ import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.requests.LibraryContinuationPage
 import app.n_zik.innertube.requests.LibraryPage
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.findMusicBookmarkRows
 import app.n_zik.android.core.backup.PlaylistRestoreState
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
@@ -897,6 +898,17 @@ internal suspend fun pushNewYouTubePlaylist(
     session: YouTubeSession,
 ): Boolean = publishLocalYouTubePlaylists(false, playlistId, owner, session)
 
+private fun Playlist.isLocalPublicationCandidate() = !isYoutubePlaylist && browseId.isNullOrBlank()
+
+/** Rechecks the queued ID while holding the same lock used to attach its remote result. */
+internal suspend fun publishIfPlaylistStillLocal(playlistId: Long, publish: suspend (Playlist) -> Unit): Boolean =
+    youtubePlaylistMirrorLock.withLock {
+        val current = Database.playlistTable.findById(playlistId).first()
+        if (current == null || !current.isLocalPublicationCandidate()) return@withLock false
+        publish(current)
+        true
+    }
+
 private suspend fun publishLocalYouTubePlaylists(
     force: Boolean,
     targetPlaylistId: Long? = null,
@@ -928,16 +940,16 @@ private suspend fun publishLocalYouTubePlaylists(
 
     val candidates = if (targetPlaylistId == null) Database.playlistTable.getAll()
         else listOfNotNull(Database.playlistTable.findById(targetPlaylistId).first())
-    val localPlaylists = candidates.filter { !it.isYoutubePlaylist && it.browseId.isNullOrBlank() }
+    val localPlaylists = candidates.filter(Playlist::isLocalPublicationCandidate)
     Timber.tag("SyncYTMusicUtils").d("pushYTMPlaylists: ${localPlaylists.size} local playlists to push")
 
     var success = 0
     var failed = 0
-    for (playlist in localPlaylists) {
+    for (candidate in localPlaylists) {
         if (!canPublishNow()) return@withContext false
         runCatching {
-            YtMusic.withPlaylistPublisher(session) {
-                youtubePlaylistMirrorLock.withLock {
+            publishIfPlaylistStillLocal(candidate.id) { playlist ->
+                YtMusic.withPlaylistPublisher(session) {
                     val scope = PlaylistRestoreState.publicationScope(context, owner.id, owner.generation, playlist.id)
                     val marker = pendingYouTubePlaylistMarker(scope, accountKey, playlist.id)
                     val markerPrefix = "$UnlinkedYouTubePlaylistPrefix$scope:"
@@ -1055,12 +1067,12 @@ private suspend fun publishLocalYouTubePlaylists(
                     }
                 }
             }
-        }.onSuccess {
-            success++
+        }.onSuccess { published ->
+            if (published) success++
         }.onFailure { e ->
             if (e is CancellationException) throw e
             failed++
-            Timber.tag("SyncYTMusicUtils").e(e, "pushYTMPlaylists failed for playlist: ${playlist.name}")
+            Timber.tag("SyncYTMusicUtils").e(e, "pushYTMPlaylists failed for playlist: ${candidate.name}")
         }
     }
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.PushResult(success, failed)
@@ -1069,37 +1081,46 @@ private suspend fun publishLocalYouTubePlaylists(
     failed == 0
 }
 
-suspend fun pushYTMSavedEpisodes(force: Boolean = false): Boolean = withContext(NzikDispatchers.DATA) {
-    if (!isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext())) return@withContext false
-    val pushEpisodes = appContext().preferences.getBoolean(syncPushEpisodeKey, false)
-    if (!pushEpisodes && !force) return@withContext false
+suspend fun pushYTMSavedEpisodes(
+    force: Boolean = false,
+    requestAllowed: () -> Boolean = { true },
+): Boolean = withContext(NzikDispatchers.DATA) {
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    val session = playlistYouTubeAccount()
+    fun canPush() = requestAllowed() && ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session &&
+        isYouTubeSyncEnabled() && canPushToYTM() && (force || context.preferences.getBoolean(syncPushEpisodeKey, false))
+    if (!canPush() || !isNetworkConnected(context)) return@withContext false
 
     Timber.tag("SyncYTMusicUtils").d("pushYTMSavedEpisodes started")
     var success = 0
     var failed = 0
 
-    // Get songs that are in the "SE" playlist (saved episodes)
-    val sePlaylist = Database.playlistTable.findByBrowseId("SE").first()
+    val accountKey = verifiedPlaylistMirrorAccountKey(session)
+    val sePlaylist = Database.playlistTable.findMusicBookmarkRows("SE", accountKey).first().firstOrNull()?.playlist
     if (sePlaylist == null) {
         Timber.tag("SyncYTMusicUtils").d("pushYTMSavedEpisodes: no SE playlist found locally")
-        return@withContext true
+        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_saved_episodes_playlist_missing)
+        return@withContext false
     }
 
     val episodes = Database.songPlaylistMapTable.allSongsOf(sePlaylist.id).first()
-    episodes.filter { youtubeSyncVideoId.matches(it.id) }.forEach { episode ->
-        runCatching {
+    val completed = YtMusic.withPlaylistPublisher(session) {
+        for (episode in episodes.filter { youtubeSyncVideoId.matches(it.id) }) {
             PlaylistEditThrottle.throttle("SE")
-            YtMusic.addToPlaylist("SE", episode.id).getOrThrow()
-        }.onSuccess {
-            success++
-        }.onFailure { e ->
-            if (e is CancellationException) throw e
-            failed++
-            Timber.tag("SyncYTMusicUtils").e(e, "pushYTMSavedEpisodes failed for episode: ${episode.title}")
+            if (!canPush()) return@withPlaylistPublisher false
+            append("SE", episode.id).onSuccess {
+                success++
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                failed++
+                Timber.tag("SyncYTMusicUtils").e(e, "pushYTMSavedEpisodes failed for episode: ${episode.title}")
+            }
         }
+        true
     }
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.PushResult(success, failed)
 
     Timber.tag("SyncYTMusicUtils").d("pushYTMSavedEpisodes completed: $success success, $failed failed")
-    failed == 0
+    completed && failed == 0
 }

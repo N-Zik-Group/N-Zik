@@ -248,7 +248,7 @@ private suspend fun executeOperation(operation: SyncOperation, account: SyncAcco
             account.isCurrent() && pushQueuedYouTubePlaylists(operation.force, account.owner, account.session)
         }
         is SyncOperation.PushEpisodes -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushEpisodes = item) }) {
-            pushYTMSavedEpisodes(force = operation.force)
+            pushYTMSavedEpisodes(force = operation.force, requestAllowed = account::isCurrent)
         }
     }
 }

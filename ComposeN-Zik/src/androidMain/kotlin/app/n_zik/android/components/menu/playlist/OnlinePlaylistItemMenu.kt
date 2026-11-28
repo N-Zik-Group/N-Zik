@@ -122,6 +122,8 @@ import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.withMenuGuestLock
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
@@ -547,7 +549,8 @@ class OnlinePlaylistItemMenu private constructor(
                             if (!ownsSource()) return@awaitWriteBatch null
                             importOnlinePlaylist(newPlaylist, importSongs, ::ownsSource)
                         }
-                        if (playlistId == null || !ownsSource()) return@launch
+                        if (playlistId == null || !ProfileWorkOwner.isBound(app, profile)) return@launch
+                        profileDataPrefs(app, profile.id).saveImportedPlaylistSort(listOf(playlistId))
                         withContext(NzikDispatchers.UI) {
                             if (!ownsSource()) return@withContext
                             if (menuState.isCurrentMenu(menuKey)) menuState.hide()

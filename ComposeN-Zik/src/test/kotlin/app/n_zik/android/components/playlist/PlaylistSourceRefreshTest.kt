@@ -58,6 +58,12 @@ import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.android.utils.publishIfPlaylistStillLocal
+import app.n_zik.android.utils.pushYTMSavedEpisodes
+import app.n_zik.android.utils.SyncDetailCapture
+import app.n_zik.android.utils.SyncStatusDetail
+import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Synchronize
 import io.mockk.every
@@ -77,6 +83,7 @@ import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -131,6 +138,75 @@ class PlaylistSourceRefreshTest {
         context.preferences.edit().clear().commit()
         unmockkAll()
         db.close()
+    }
+
+    @Test fun `two publication requests create only one remote mirror for a queued local ID`() = runBlocking {
+        val playlistId = db.playlistTable.insert(Playlist(name = "New playlist"))
+        val started = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        var creations = 0
+        val first = async {
+            publishIfPlaylistStillLocal(playlistId) { local ->
+                creations++
+                started.complete(Unit)
+                finish.await()
+                db.playlistTable.update(local.copy(browseId = "VLPLfirst", isYoutubePlaylist = true))
+            }
+        }
+        started.await()
+        val second = async(start = CoroutineStart.UNDISPATCHED) {
+            publishIfPlaylistStillLocal(playlistId) { creations++ }
+        }
+        finish.complete(Unit)
+        assertTrue(first.await())
+        assertFalse(second.await())
+        assertEquals(1, creations)
+    }
+
+    @Test fun `detail import opens in source order and preserves the sort of an existing destination`() = runBlocking {
+        mockkObject(Toaster)
+        every { Toaster.done() } just Runs
+        val source = Playlist(name = "Nonalphabetical", browseId = "VLPLsource")
+        val songs = listOf("Z", "A").map { Song.makePlaceholder(it) }
+        requireNotNull(launchLoadedPlaylistImport(context, source, songs)).join()
+        val imported = db.playlistTable.getAll().single()
+        val key = "PlaylistSongsSortBy_${imported.id}"
+        assertEquals(listOf("Z", "A"), ids(imported))
+        assertEquals(PlaylistSongSortBy.Custom.name, context.preferences.getString(key, null))
+
+        context.preferences.edit().putString(key, PlaylistSongSortBy.Title.name).commit()
+        requireNotNull(launchLoadedPlaylistImport(context, imported, listOf(Song.makePlaceholder("M")))).join()
+        assertEquals(PlaylistSongSortBy.Title.name, context.preferences.getString(key, null))
+    }
+
+    @Test fun `saved episode push resolves both aliases and counts confirmed writes`() = runBlocking {
+        every { isYouTubeSyncEnabled() } returns true
+        mockkStatic(::isNetworkConnected)
+        every { isNetworkConnected(context) } returns true
+        val session = YouTubeSession("SAPISID=test", null, "test-account", "0")
+        every { playlistYouTubeAccount() } returns session
+        mockkObject(YtMusic)
+        val publisher = mockk<YtMusic.PlaylistPublisher>()
+        coEvery { YtMusic.withPlaylistPublisher<Boolean>(session, any()) } coAnswers {
+            secondArg<suspend YtMusic.PlaylistPublisher.() -> Boolean>().invoke(publisher)
+        }
+
+        val detail = SyncDetailCapture()
+        suspend fun push() = kotlinx.coroutines.withContext(detail) { pushYTMSavedEpisodes(force = true) }
+        assertFalse(push())
+        assertEquals(SyncStatusDetail.Text(R.string.sync_saved_episodes_playlist_missing), detail.detail)
+        val video = "aBcDeFg_-12"
+        coEvery { publisher.append("SE", video) } returns Result.success(null)
+        val row = saved("VLSE", editable = true)
+        Database.mapIgnore(row, media(video))
+        assertTrue(push())
+        assertEquals(SyncStatusDetail.PushResult(1, 0), detail.detail)
+
+        db.playlistTable.update(row.copy(browseId = "SE"))
+        coEvery { publisher.append("SE", video) } returns Result.failure(IllegalStateException("Edit rejected"))
+        assertFalse(push())
+        assertEquals(SyncStatusDetail.PushResult(0, 1), detail.detail)
+        coVerify(exactly = 2) { publisher.append("SE", video) }
     }
 
     private fun media(id: String) = MediaItem.Builder().setMediaId(id)
