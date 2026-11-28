@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Impossible d\'effectuer cette action lorsque tous les titres sont soit détestés, soit sans correspondance</string>
     <string name="playlist_error_action_on_disliked_song">Impossible d\'effectuer cette action lorsque tous les titres ne sont pas appréciés</string>
     <string name="playlist_import_default_name">Playlist importée</string>
+    <string name="playlist_import_youtube_incomplete">YouTube n\'a pas renvoyé la liste de lecture complète. Réessayez.</string>
     <string name="playlist_import_failed">Erreur lors de l\'importation de la playlist locale</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Format non pris en charge</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Souhaitez-vous supprimer les morceaux sélectionnés de cette playlist ?</string>
     <string name="playlist_remove_songs_confirmation">Retirer la sélection de la playlist ? Nombre de titres : %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Certaines pistes n\'ont pas pu être supprimées. Réessayez la suppression.</string>
     <string name="playlist_rename_dialog_title">Renommer la playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">La réorganisation est possible uniquement dans le tri ascendant</string>
     <string name="playlist_reorder_lock_toggle_label">Verrouiller / Déverrouiller la réorganisation des titres</string>
