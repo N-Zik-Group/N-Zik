@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">В настоящее время у вас есть %1$s загрузок и кэш на системном хранилище.</string>
     <string name="backup_export_database_failed">Не удалось экспортировать базу данных</string>
     <string name="backup_import_failed">Не удалось импортировать</string>
+    <string name="backup_restore_credentials">Учетные данные аккаунта</string>
+    <string name="backup_restore_glass_settings">Настройки Стекла</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Список профилей и фото</string>
+    <string name="backup_restore_themes">Темы</string>
+    <string name="backup_restore_invalid_part">Не удалось прочитать %1$s. Выберите правильный файл резервной копии и повторите попытку.</string>
+    <string name="backup_restore_write_failure">Не удалось завершить восстановление %1$s. Проверьте доступное хранилище и повторите попытку.</string>
+    <string name="backup_restore_partial_failure">Не удалось завершить восстановление %1$s. Уже восстановлено: %2$s. Повторите попытку после проверки доступного хранилища.</string>
     <string name="export_no_songs">Нет экспортированных песен</string>
     <string name="export_cached_songs_generic_error">Не удалось экспортировать</string>
     <string name="export_selection_lost">Экспорт отменен, потому что выделение не может быть восстановлено. Выберите элементы снова и повторите попытку.</string>
