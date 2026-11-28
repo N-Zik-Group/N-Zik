@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Выберите язык перевода</string>
     <!-- Album -->
     <string name="album_action_bookmark">Добавить альбом в закладки</string>
     <string name="album_action_open">Перейти в альбом</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Удалить ссылку из библиотеки Youtube</string>
     <string name="playlist_bookmark_unsupported_message">Не удается добавить любимые песни или эпизоды плейлиста</string>
     <string name="playlist_create_dialog_title">Создать новый плейлист</string>
+    <string name="playlist_saved_locally_publication_pending">Плейлист сохранен локально. Публикация YouTube не может быть подтверждена.</string>
     <string name="playlist_delete_all_confirmation_count_format">Вы уверены, что хотите удалить ВСЕ плейлисты %d?</string>
     <string name="playlist_delete_confirmation">Вы действительно хотите удалить этот плейлист?</string>
     <string name="playlist_delete_dialog_title">Удалить плейлист</string>
     <string name="playlist_deletion_failed">Не удалось удалить плейлист с этого устройства.</string>
+    <string name="playlist_add_source_incomplete">Только треки, доступные до сих пор могут быть добавлены.</string>
     <string name="playlist_deletion_partial">Некоторые плейлисты были удалены с этого устройства.</string>
     <string name="playlist_deletion_local_success">Удалено с этого устройства.</string>
     <string name="playlist_deletion_remote_success">Удалено из YouTube музыки.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Плейлист Свайп вправо</string>
     <string name="playlist_selection_action_deselect">Отменить выделение</string>
     <string name="playlist_shuffle_positions_confirmation">Вы действительно хотите перемешать позиции песни в этом плейлисте?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Для перемешивания позиций необходимо как минимум две песни.</string>
     <string name="playlist_contains_song">Уже в этом плейлисте</string>
     <string name="playlist_song_already_present">Песня присутствует в одном из плейлистов</string>
     <string name="playlist_top">Топ плейлист</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Говорить сейчас</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Вы действительно хотите удалить эту песню? Она будет удалена из базы данных.\nЭто действие необратимо.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Удалить “%1$s” из библиотеки и удалить ее аудиофайл с этого устройства? Это действие необратимо.</string>
     <string name="song_delete_dialog_title">Удалить песни</string>
     <string name="song_metadata_update_action_open">Открыть диалог обновления</string>
     <string name="song_metadata_updated_count">Updated %1$d songs</string>
