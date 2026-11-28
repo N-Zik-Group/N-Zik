@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">Ta bort objekt</string>
+    <string name="common_reorder_item_button">Ordna om %1$s</string>
+    <string name="common_reorder_move_up">Flytta upp</string>
+    <string name="common_reorder_move_down">Flytta ner</string>
 </resources>
