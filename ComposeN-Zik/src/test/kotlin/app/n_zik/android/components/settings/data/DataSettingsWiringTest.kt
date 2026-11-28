@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
@@ -34,6 +33,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
@@ -45,10 +46,10 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsSelected
@@ -110,6 +111,7 @@ import app.n_zik.android.utils.exoPlayerCustomCacheKey
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import kotlinx.coroutines.CompletableDeferred
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
+import app.n_zik.android.utils.debug.diagnosticFileMutationLock
 import java.util.concurrent.atomic.AtomicInteger
 import java.io.File
 import org.robolectric.annotation.GraphicsMode
@@ -325,12 +327,12 @@ class DataSettingsWiringTest {
         val reading = mutableStateOf(requireNotNull(partitionStorage(
             100L, 80L, mapOf(StorageCategory.IMAGES to 20L),
         )))
-        val completed = AtomicInteger()
+        val beforeCleanup = storageCleanupRevision.value
         composeRule.setContent {
             CompositionLocalProvider(LocalAppearance provides appearance, LocalPlayerServiceBinder provides null) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     StorageChart(reading.value)
-                    DataStorageCleanup(emptyList(), null, onCleanupComplete = { completed.incrementAndGet() })
+                    DataStorageCleanup(emptyList(), null)
                 }
             }
         }
@@ -378,7 +380,7 @@ class DataSettingsWiringTest {
         root.performTouchInput { cancel() }
         composeRule.onAllNodes(isSelected()).assertCountEquals(0)
         composeRule.onAllNodes(isDialog()).assertCountEquals(0)
-        assertEquals(0, completed.get())
+        assertEquals(beforeCleanup, storageCleanupRevision.value)
     }
 
     private fun openCleanupReview(option: Int) {
@@ -398,11 +400,11 @@ class DataSettingsWiringTest {
         val logs = context.filesDir.resolve("profiles/${owner.id}/diagnostics").apply { mkdirs() }
         val confirmedLog = logs.resolve("N-Zik_log.txt").apply { writeText("original diagnostics") }
         val protectedLog = context.filesDir.resolve("N-Zik_log.txt").apply { writeText("historical diagnostics") }
-        val completed = AtomicInteger()
+        val beforeCleanup = storageCleanupRevision.value
         composeRule.setContent {
             CompositionLocalProvider(LocalAppearance provides appearance) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    DataStorageCleanup(listOf(profile), profile, onCleanupComplete = { completed.incrementAndGet() })
+                    DataStorageCleanup(listOf(profile), profile)
                 }
             }
         }
@@ -417,7 +419,7 @@ class DataSettingsWiringTest {
             composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).assertIsEnabled().performClick()
             composeRule.waitUntil(10_000) {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
-                completed.get() == 1
+                storageCleanupRevision.value == beforeCleanup + 1
             }
             assertFalse(confirmedLog.exists())
             assertEquals("historical diagnostics", protectedLog.readText())
@@ -430,7 +432,7 @@ class DataSettingsWiringTest {
     @Test fun `cleanup keeps empty actions usable and confirms a zero byte temporary by scope`() {
         val profile = ProfileStorageUsage(checkNotNull(profileStorageIdentity(context, "default")), "Main", emptyMap())
         val selected = mutableStateOf<ProfileStorageUsage?>(profile)
-        val completed = AtomicInteger()
+        val beforeCleanup = storageCleanupRevision.value
         val cover = coversDir(context, "default").apply { mkdirs() }.resolve("cover.jpg").apply { writeText("cover") }
         val unknown = context.cacheDir.resolve("export.tmp").apply { writeText("export") }
         val editor = ScopedTemporaryFiles.directory(context, ScopedTemporaryFiles.IMAGE_EDITOR, profile.identity)
@@ -443,7 +445,7 @@ class DataSettingsWiringTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalAppearance provides appearance) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    DataStorageCleanup(listOf(profile), selected.value, onCleanupComplete = { completed.incrementAndGet() })
+                    DataStorageCleanup(listOf(profile), selected.value)
                 }
             }
         }
@@ -461,11 +463,11 @@ class DataSettingsWiringTest {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
                 composeRule.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
             }
-            assertEquals(0, completed.get())
+            assertEquals(beforeCleanup, storageCleanupRevision.value)
             assertTrue(temporary.exists())
             assertEquals(0L, temporary.length())
 
-            fun assertConfirmation(scope: String) {
+            fun assertConfirmation(scope: String, verifiedProfiles: List<String> = emptyList()) {
                 openCleanupReview(R.string.storage_cleanup_option_temporary_files)
                 val bodyTag = "data.storage.cleanup.confirmation"
                 composeRule.waitUntil(10_000) {
@@ -476,7 +478,8 @@ class DataSettingsWiringTest {
                     .single().text
                 val description = context.getString(R.string.storage_cleanup_selected_confirmation)
                 val files = context.getString(R.string.storage_cleanup_option_temporary_files)
-                assertEquals(context.getString(R.string.storage_cleanup_dialog_scope, scope, description) + "\n\n" + files, body)
+                val profiles = verifiedProfiles.joinToString("\n", prefix = "\n").takeIf { verifiedProfiles.isNotEmpty() }.orEmpty()
+                assertEquals(context.getString(R.string.storage_cleanup_dialog_scope, scope, description) + profiles + "\n\n" + files, body)
                 composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).assertIsEnabled()
             }
 
@@ -489,11 +492,11 @@ class DataSettingsWiringTest {
             assertTrue(temporary.exists())
 
             composeRule.runOnIdle { selected.value = null }
-            assertConfirmation(context.getString(R.string.storage_cleanup_all_profiles))
+            assertConfirmation(context.getString(R.string.storage_cleanup_all_profiles), listOf("Main"))
             composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).performClick()
             composeRule.waitUntil(10_000) {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
-                completed.get() == 1
+                storageCleanupRevision.value == beforeCleanup + 1
             }
             assertFalse(temporary.exists())
             assertEquals("cover", cover.readText())
@@ -503,6 +506,63 @@ class DataSettingsWiringTest {
             editor.delete()
             cover.delete()
             unknown.delete()
+        }
+    }
+
+    @Test fun `an incomplete cleanup is reported once after the storage screen is recreated`() {
+        val owner = checkNotNull(profileStorageIdentity(context, "default"))
+        val profile = ProfileStorageUsage(owner, "Main", emptyMap())
+        val logs = context.filesDir.resolve("profiles/${owner.id}/diagnostics").apply { mkdirs() }
+        val log = logs.resolve("N-Zik_log.txt").apply { writeText("confirmed") }
+        val original = logs.resolve("original.txt")
+        val visible = mutableStateOf(true)
+        val beforeCleanup = storageCleanupRevision.value
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (visible.value) DataStorageCleanup(listOf(profile), profile)
+                }
+            }
+        }
+
+        try {
+            openCleanupReview(R.string.storage_cleanup_option_diagnostic_logs)
+            composeRule.waitUntil(10_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodes(hasTestTag("data.storage.cleanup.confirmation")).fetchSemanticsNodes().isNotEmpty()
+            }
+            synchronized(diagnosticFileMutationLock) {
+                check(log.renameTo(original))
+                log.writeText("replacement")
+                composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).performClick()
+                composeRule.runOnIdle { visible.value = false }
+                composeRule.onNodeWithTag("data.storage.cleanup.all").assertDoesNotExist()
+            }
+            composeRule.waitUntil(10_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                storageCleanupRevision.value == beforeCleanup + 1
+            }
+            assertEquals("replacement", log.readText())
+            composeRule.runOnIdle { visible.value = true }
+            val result = context.getString(R.string.storage_cleanup_result_counts, 0, 1, 0)
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodes(hasText(result)).fetchSemanticsNodes().isNotEmpty()
+            }
+            val detail = context.getString(
+                R.string.storage_cleanup_target_detail,
+                profile.label,
+                context.getString(R.string.storage_cleanup_option_diagnostic_logs),
+                context.getString(R.string.storage_cleanup_unverified),
+            )
+            composeRule.onNodeWithText(detail).assertExists()
+            composeRule.onNodeWithText(context.getString(R.string.common_action_close)).performClick()
+            composeRule.runOnIdle { visible.value = false }
+            composeRule.onNodeWithTag("data.storage.cleanup.all").assertDoesNotExist()
+            composeRule.runOnIdle { visible.value = true }
+            composeRule.onNodeWithText(result).assertDoesNotExist()
+        } finally {
+            original.delete()
+            log.delete()
         }
     }
 
@@ -525,13 +585,17 @@ class DataSettingsWiringTest {
         val total = composeRule.onNodeWithTag("settingsDialogTab0")
         val profile = composeRule.onNodeWithText(name)
         val deviceLibrary = composeRule.onNodeWithTag("settings.target.other.on_device.enabled", useUnmergedTree = true)
+        val cleanup = composeRule.onNodeWithTag("data.storage.cleanup.all")
         profile.assertIsSelected()
         deviceLibrary.assertExists()
+        cleanup.assertDoesNotExist()
 
         total.performClick().assertIsSelected()
         deviceLibrary.assertDoesNotExist()
+        cleanup.assertDoesNotExist()
         profile.performClick().assertIsSelected()
         deviceLibrary.assertExists()
+        cleanup.assertDoesNotExist()
 
         measurement.complete(sample)
         composeRule.waitUntil(10_000) {
@@ -540,6 +604,9 @@ class DataSettingsWiringTest {
         }
         profile.assertIsSelected()
         deviceLibrary.assertExists()
+        cleanup.assertExists()
+        total.performClick().assertIsSelected()
+        cleanup.assertExists()
     }
 
     @Test fun `storage opens on Total and shows cache settings after selecting a profile`() {
@@ -573,7 +640,7 @@ class DataSettingsWiringTest {
         val band = composeRule.onNodeWithTag("data.storage.nzik-section").getUnclippedBoundsInRoot()
         assertEquals(bar.left.value, tabs.left.value, 1f)
         assertEquals(bar.right.value, tabs.right.value, 1f)
-        val storageCardInset = 32f + SettingsCardContentPadding.value
+        val storageCardInset = 20f + SettingsCardContentPadding.value
         assertEquals(storageCardInset, (bar.left - card.left).value, 1f)
         assertEquals(storageCardInset, (card.right - bar.right).value, 1f)
         val capacity = composeRule.onNodeWithText(context.getString(R.string.storage_breakdown_device_capacity))
@@ -605,10 +672,11 @@ class DataSettingsWiringTest {
         composeRule.onNodeWithTag("data.storage.category.migration").assert(hasText(zero))
         composeRule.onNodeWithTag("data.storage.used").assert(hasText(Formatter.formatShortFileSize(context, 5)))
         composeRule.onNodeWithTag("data.storage.nzik-section").assert(hasText("Principal", substring = true))
-        composeRule.onNodeWithTag("data.storage.info").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        composeRule.onNodeWithContentDescription(context.getString(R.string.storage_breakdown_info_title))
+            .performScrollTo().performClick()
         composeRule.waitUntil(10_000) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
-            composeRule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasText(context.getString(R.string.storage_info_network))).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText(context.getString(R.string.storage_info_network)).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.storage_info_installation)).assertDoesNotExist()
@@ -745,6 +813,11 @@ class DataSettingsWiringTest {
         context.preferences.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, true).commit()
         show()
         composeRule.onNodeWithTag("settings.reset.data.action").performScrollTo().performClick()
+        assertTrue(context.preferences.getBoolean(DEVICE_LIBRARY_ENABLED_KEY, false))
+        composeRule.onNode(
+            hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
+                hasAnyAncestor(hasTestTag("dialogFrameFooter")),
+        ).performClick()
         composeRule.waitUntil(10_000) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             !context.preferences.getBoolean(DEVICE_LIBRARY_ENABLED_KEY, true)

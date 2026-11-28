@@ -10,9 +10,13 @@ import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
 import java.net.Proxy
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 object NetworkClientFactory {
+    private const val PROFILE_CACHE_DIRECTORY = "nzik-profile-network"
+    private const val PROFILE_CACHE_BYTES = 100L * 1024 * 1024
+
     private data class Configuration(
         val proxy: Proxy?,
         val cacheDir: File?,
@@ -22,7 +26,23 @@ object NetworkClientFactory {
     )
 
     internal fun profileCacheDirectory(context: Context, profileId: String = getActiveProfile(context)): File =
-        (context.externalCacheDir ?: context.cacheDir).resolve("nzik-profile-network/$profileId")
+        (context.externalCacheDir ?: context.cacheDir).resolve("$PROFILE_CACHE_DIRECTORY/$profileId")
+
+    internal fun profileCacheRoots(context: Context): List<File> =
+        (listOfNotNull(context.cacheDir, context.externalCacheDir) + context.externalCacheDirs.orEmpty().filterNotNull())
+            .map { it.canonicalFile }.distinct()
+
+    internal fun profileCacheDirectory(root: File, profileId: String): File =
+        root.resolve("$PROFILE_CACHE_DIRECTORY/$profileId")
+
+    // Existing clients can keep using a previous configuration until their requests finish.
+    private val cacheOwners = mutableMapOf<File, Cache>()
+
+    private fun cacheOwner(directory: File): Cache? =
+        cacheOwners[directory]?.takeUnless { it.isClosed }
+            ?: cacheOwners.entries.firstOrNull { (root, cache) ->
+                !cache.isClosed && runCatching { Files.isSameFile(root.toPath(), directory.toPath()) }.getOrDefault(false)
+            }?.value
 
     private var appliedConfiguration: Configuration? = null
 
@@ -49,6 +69,9 @@ object NetworkClientFactory {
             appliedConfiguration = null
 
             val currentClient = client
+            val cache = cacheDir?.canonicalFile?.let { directory ->
+                cacheOwner(directory) ?: Cache(directory, PROFILE_CACHE_BYTES).also { cacheOwners[directory] = it }
+            }
             if (currentClient == null) {
                 val builder = OkHttpClient.Builder()
                     .connectTimeout(connectTimeout, TimeUnit.SECONDS)
@@ -56,16 +79,8 @@ object NetworkClientFactory {
                     .proxy(proxy)
                     .proxyAuthenticator(proxyAuthenticator)
                     .addInterceptor(NetworkGate.interceptor)
-                
-                if (cacheDir != null) {
-                    builder.cache(Cache(cacheDir, 100L * 1024 * 1024)) // 100MB cache
-                }
-                
-                client = builder.build()
+                client = builder.cache(cache).build()
             } else {
-                val cache = cacheDir?.let { directory ->
-                    currentClient.cache?.takeIf { it.directory == directory } ?: Cache(directory, 100L * 1024 * 1024)
-                }
                 client = currentClient.newBuilder()
                     .proxy(proxy)
                     .proxyAuthenticator(proxyAuthenticator)
@@ -80,24 +95,36 @@ object NetworkClientFactory {
         }
     }
 
-    /** Verify and remove confirmed entries while holding OkHttp's own writer monitor. */
+    internal enum class CacheCleanup { COMPLETED, RETRY, TARGET_CHANGED }
+
+    /** Take the same monitor used by writers in both the application and Innertube. */
     @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-    internal fun clearBoundProfileCache(directory: File, keys: Set<String>, verify: () -> Boolean): Boolean = synchronized(this) {
-        val cache = client?.cache ?: return@synchronized false
-        if (directory.canonicalFile != directory || cache.directory.canonicalFile != directory) return@synchronized false
-        // Cache.evictAll also detaches in-flight editors. OkHttp 5.5.1 uses the
-        // DiskLruCache monitor for edit/commit, including writes from shared clients.
+    internal fun <T> withProfileCacheOwner(directory: File, action: (Cache?) -> T): T? = synchronized(this) {
+        if (directory.canonicalFile != directory) return@synchronized null
+        val cache = cacheOwner(directory)
+        // Creation also takes the factory lock, so an unopened location remains closed here.
+        if (cache == null) return@synchronized action(null)
         val disk = cache.cache
-        synchronized(disk) {
-            cache.initialize()
-            val unavailable = keys.any { key ->
-                val entry = disk.lruEntries[key]
-                entry == null || entry.currentEditor != null
-            }
-            if (keys.isEmpty() || unavailable || !verify()) false
-            else keys.map { disk.remove(it) }.all { it }
-        }
+        synchronized(disk) { action(cache) }
     }
+
+    @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+    internal fun clearBoundProfileCache(
+        directory: File,
+        keys: Set<String>,
+        verify: () -> Boolean,
+        removeOrphan: (String) -> Unit,
+        hasPayload: () -> Boolean,
+    ): CacheCleanup = withProfileCacheOwner(directory) { cache ->
+        if (!verify()) return@withProfileCacheOwner CacheCleanup.TARGET_CHANGED
+        val disk = cache?.cache
+        // OkHttp detaches the selected editors or defers removal until their handles close.
+        // Missing entries can already have been evicted, and new keys are outside this selection.
+        keys.forEach { key ->
+            if (disk?.remove(key) != true) removeOrphan(key)
+        }
+        if (hasPayload()) CacheCleanup.RETRY else CacheCleanup.COMPLETED
+    } ?: CacheCleanup.RETRY
 
     private fun buildDefaultClient(): OkHttpClient {
         return OkHttpClient.Builder()

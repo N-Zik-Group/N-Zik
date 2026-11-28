@@ -1323,5 +1323,5 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
         }
     }
 
-    DeliverPendingLibraryNavigation(navController)
+    DeliverPendingLibraryNavigation(navController, menuState::hide)
 }

@@ -68,7 +68,7 @@ internal data class ProfileDownloadCommands(
         val intent = DownloadService.buildRemoveDownloadIntent(context, MyDownloadService::class.java, mediaId, false)
             .setData(identityUri())
         if (commandToken != null) intent.putExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA, commandToken)
-        context.startService(intent)
+        checkNotNull(context.startService(intent)) { "The download service could not be started" }
         Unit
     }
 

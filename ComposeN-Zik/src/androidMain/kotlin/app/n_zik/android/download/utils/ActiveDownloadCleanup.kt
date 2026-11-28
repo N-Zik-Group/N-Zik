@@ -14,6 +14,7 @@ import app.n_zik.android.core.profiles.downloadsDir
 import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -42,18 +43,20 @@ internal object ActiveDownloadCleanup {
     ) {
         val eligibleEntries: List<Entry>
             get() = ActiveDownloadCleanup.excludePlayingEntries(entries, protectedMediaId)
+        val hasProtectedEntries: Boolean
+            get() = eligibleEntries.size < entries.size
+
+        fun protects(mediaId: String?): Boolean = entries.any { ActiveDownloadCleanup.isPlaying(it.request, mediaId) }
+
+        fun confirmedEntries(includesPlaying: Boolean): List<Entry> = if (includesPlaying) entries else eligibleEntries
     }
 
     enum class Outcome { COMPLETED, SKIPPED, FAILED }
 
-    suspend fun hasRemovableEntries(context: Context, currentMediaId: String?): Boolean {
+    suspend fun hasEntries(context: Context): Boolean {
         val manager = withContext(NzikDispatchers.UI) { MyDownloadHelper.getDownloadManager(context) }
         return withContext(NzikDispatchers.DATA) {
-            val requests = manager.downloadIndex.getDownloads().use { rows ->
-                buildList { while (rows.moveToNext()) add(rows.download.request) }
-            }
-            val protectedKeys = requests.playingKeys(currentMediaId)
-            requests.any { it.cacheKey !in protectedKeys }
+            manager.downloadIndex.getDownloads().use { it.moveToNext() }
         }
     }
 
@@ -80,9 +83,19 @@ internal object ActiveDownloadCleanup {
     }
 
     suspend fun execute(context: Context, target: Target, currentMediaId: () -> String?): Outcome =
+        execute(context, target, target.eligibleEntries, currentMediaId)
+
+    suspend fun executeAfterPlayerDestruction(context: Context, target: Target): Outcome =
+        execute(context, target, target.confirmedEntries(includesPlaying = true)) { null }
+
+    private suspend fun execute(
+        context: Context,
+        target: Target,
+        confirmed: List<Entry>,
+        currentMediaId: () -> String?,
+    ): Outcome =
         withContext(NzikDispatchers.UI) {
             if (target.commands != ProfileDownloadCommands.capture(context)) return@withContext Outcome.SKIPPED
-            val confirmed = target.eligibleEntries
             if (confirmed.isEmpty()) return@withContext Outcome.COMPLETED
 
             val manager = MyDownloadHelper.getDownloadManager(context)
@@ -192,7 +205,7 @@ internal object ActiveDownloadCleanup {
         val confirmedSet = confirmed.toSet()
         val currentSet = current.toSet()
         val changedKeys = (
-            confirmed.filter { it !in currentSet || it.request.isPlaying(playing) } +
+            confirmed.filter { it !in currentSet || isPlaying(it.request, playing) } +
                 current.filterNot(confirmedSet::contains)
             ).mapTo(mutableSetOf()) { it.cacheKey }
         return confirmedSet.filterTo(mutableSetOf()) { it.cacheKey !in changedKeys }
@@ -202,7 +215,7 @@ internal object ActiveDownloadCleanup {
     private val DownloadRequest.cacheKey get() = customCacheKey ?: id
 
     private fun List<DownloadRequest>.playingKeys(mediaId: String?): Set<String> =
-        filter { it.isPlaying(mediaId) }.mapTo(mutableSetOf()) { it.cacheKey }
+        filter { isPlaying(it, mediaId) }.mapTo(mutableSetOf()) { it.cacheKey }
 
     private fun excludePlayingEntries(entries: List<Entry>, playing: String?): List<Entry> {
         val protectedKeys = entries.map { it.request }.playingKeys(playing)
@@ -222,8 +235,7 @@ internal object ActiveDownloadCleanup {
                     val download = rows.download
                     val request = download.request
                     val spans = cache.getCachedSpans(request.cacheKey).map { span ->
-                        val file = checkNotNull(span.file)
-                        check(file.canonicalFile == file.absoluteFile && file.path.startsWith(root.path + File.separator))
+                        val file = ActiveStreamingCleanup.normalizeSpanFile(root, checkNotNull(span.file))
                         Span(file, ProfileResetSnapshot.fingerprint(file))
                     }
                     add(Entry(request, download.startTimeMs, spans.sortedBy { it.file.path }))
@@ -232,6 +244,10 @@ internal object ActiveDownloadCleanup {
         }
     }
 
-    private fun DownloadRequest.isPlaying(mediaId: String?): Boolean =
-        mediaId != null && (id == mediaId || customCacheKey == mediaId)
+    private fun isPlaying(request: DownloadRequest, mediaId: String?): Boolean {
+        if (mediaId == null) return false
+        val normalized = mediaId.substringAfterLast('/')
+        return request.id == mediaId || request.id == normalized ||
+            request.customCacheKey == mediaId || request.customCacheKey == normalized
+    }
 }

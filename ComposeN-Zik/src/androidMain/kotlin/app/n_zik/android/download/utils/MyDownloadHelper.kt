@@ -812,15 +812,24 @@ object MyDownloadHelper {
         if (mediaItem.isLocal) return
         val owner = ProfileDownloadCommands.capture(context) ?: return
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            withDownloadCommand(owner, mediaItem.mediaId) {
-                removeDownloadInternal(context, mediaItem.mediaId, owner)
+            try {
+                requestDownloadRemoval(context, mediaItem, owner)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("MyDownloadHelper").e(error, "Unable to schedule download removal")
             }
         }
     }
 
-    /**
-     * Sends the removal intent to [MyDownloadService].
-     */
+    /** Returns once Android accepts the command for the captured download owner. */
+    internal suspend fun requestDownloadRemoval(context: Context, mediaItem: MediaItem, owner: ProfileDownloadCommands) {
+        require(!mediaItem.isLocal) { "A local track has no download to remove" }
+        withDownloadCommand(owner, mediaItem.mediaId) {
+            removeDownloadInternal(context, mediaItem.mediaId, owner)
+        }
+    }
+
     @Synchronized
     private fun removeDownloadInternal(context: Context, mediaId: String, owner: ProfileDownloadCommands) {
         val key = owner to mediaId
@@ -829,13 +838,7 @@ object MyDownloadHelper {
         val removal = if (pendingAdd != null || indexedDownload != null) {
             PendingRemoval(UUID.randomUUID().toString(), pendingAdd ?: indexedDownload?.request?.data?.let(::downloadAddToken))
         } else null
-        val error = owner.sendRemove(context, mediaId, removal?.token).exceptionOrNull()
-        if (error is CancellationException) throw error
-        if (error != null) {
-            Timber.tag("MyDownloadHelper").e(error, "Unable to schedule download removal")
-            return
-        }
-
+        owner.sendRemove(context, mediaId, removal?.token).getOrThrow()
         if (removal != null) pendingDownloadRemovals[key] = removal
     }
 

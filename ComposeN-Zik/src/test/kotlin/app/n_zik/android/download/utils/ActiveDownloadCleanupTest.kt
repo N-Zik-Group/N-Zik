@@ -7,6 +7,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -55,6 +56,25 @@ class ActiveDownloadCleanupTest {
 
         assertEquals(listOf(untouched), target.eligibleEntries)
         assertEquals(setOf(untouched), ActiveDownloadCleanup.unchangedEntries(entries, entries, "playing"))
+    }
+
+    @Test
+    fun `confirmed restart includes the current download and all requests sharing its bytes`() {
+        val playing = entry("playing", key = "shared")
+        val alias = entry("alias", key = "shared")
+        val owner = ProfileStorageIdentity("default", "legacy")
+        val entries = listOf(playing, alias)
+        val target = ActiveDownloadCleanup.Target(
+            ProfileDownloadCommands(owner, owner), File("downloads"), null, entries, "queue/playing",
+        )
+
+        assertTrue(target.protects("queue/playing"))
+        assertEquals(emptyList<ActiveDownloadCleanup.Entry>(), target.confirmedEntries(includesPlaying = false))
+        assertEquals(entries, target.confirmedEntries(includesPlaying = true))
+        assertEquals(entries.toSet(), ActiveDownloadCleanup.unchangedEntries(entries, entries, null))
+        assertEquals(emptySet<ActiveDownloadCleanup.Entry>(), ActiveDownloadCleanup.unchangedEntries(
+            entries, listOf(playing, alias.copy(startTime = 2L)), null,
+        ))
     }
 
     private fun entry(id: String, key: String = id) = ActiveDownloadCleanup.Entry(

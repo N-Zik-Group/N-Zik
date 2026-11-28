@@ -8,13 +8,6 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,16 +20,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,15 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -75,11 +60,19 @@ import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.GlassCustomChip
 import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.menu.menuPageInteraction
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.LocalSettingsStorageSelection
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
+import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.SettingsSectionHeaderIcon
+import app.n_zik.android.components.settings.common.SettingsStorageSelectionSaver
 import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.components.settings.common.settingsCardAlignedInset
+import app.n_zik.android.components.settings.common.settingsEntryEnter
+import app.n_zik.android.components.settings.common.settingsEntryExit
 import app.n_zik.android.components.settings.other.OtherOnDeviceCard
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.profiles.LegacySeparationStatus
@@ -102,7 +95,7 @@ internal enum class StorageCategory(val label: Int, val description: Int, val co
     STREAMING(R.string.storage_breakdown_streamed_audio, R.string.storage_info_streaming, Color(0xFF9B70D0)),
     DOWNLOADS(R.string.storage_breakdown_downloaded_audio, R.string.storage_info_downloads, Color(0xFF43A064)),
     WAVEFORMS(R.string.storage_breakdown_waveforms, R.string.storage_info_waveforms, Color(0xFF44A9A7)),
-    THEMES(R.string.storage_breakdown_themes, R.string.storage_info_themes, Color(0xFF8A77DD)),
+    THEMES(R.string.storage_cleanup_option_theme_catalog, R.string.storage_cleanup_theme_cache_description, Color(0xFF8A77DD)),
     LYRICS(R.string.storage_breakdown_lyrics, R.string.storage_info_lyrics, Color(0xFF56A7DB)),
     COVERS(R.string.storage_breakdown_custom_covers, R.string.storage_info_covers, Color(0xFFCA6A96)),
     NETWORK(R.string.storage_breakdown_network, R.string.storage_info_network, Color(0xFF6B9AC0)),
@@ -149,7 +142,7 @@ private val displayCategories = listOf(
 )
 
 internal fun storageAppCategories(isProfile: Boolean) =
-    if (isProfile) displayCategories.filterNot { it == StorageCategory.INSTALLATION } else displayCategories
+    if (isProfile) displayCategories - setOf(StorageCategory.INSTALLATION, StorageCategory.THEMES) else displayCategories
 
 internal fun storageCategoryLabel(category: StorageCategory, isProfile: Boolean): Int = when (category) {
     StorageCategory.OTHER_NZIK -> if (isProfile) R.string.storage_breakdown_other_profile_data
@@ -224,13 +217,6 @@ private fun rememberScreenInteractive(context: Context): Boolean {
 private data class StorageSummaryScope(val ready: Boolean, val profile: ProfileStorageIdentity?)
 private enum class StorageDialog { INFO, VOLUMES }
 
-private fun Modifier.disableOutgoingStorageContent(active: Boolean): Modifier =
-    if (active) this else clearAndSetSemantics {}.pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-        }
-    }
-
 @UnstableApi
 @Composable
 internal fun DataStorageCard(
@@ -243,12 +229,14 @@ internal fun DataStorageCard(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val interactive = rememberScreenInteractive(appContext)
     var breakdown by remember(appContext) { mutableStateOf<StorageBreakdown?>(null) }
-    var cleanupRevision by remember { mutableLongStateOf(0L) }
+    val cleanupRevision by storageCleanupRevision.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     var storageDialog by remember { mutableStateOf<StorageDialog?>(null) }
     var unavailable by remember { mutableStateOf(false) }
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedGeneration by rememberSaveable { mutableStateOf<String?>(null) }
+    val storageSelection = LocalSettingsStorageSelection.current
+        ?: rememberSaveable(stateSaver = SettingsStorageSelectionSaver) { mutableStateOf<ProfileStorageIdentity?>(null) }
+    var selectedProfile by storageSelection
     val searchProfile = LocalSettingsTargets.current?.storageProfileTarget
+    var appliedSearchProfile by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
     val pageQuery = search.inputValue
     val pageEntryTargets = remember(context, pageQuery) {
         if (pageQuery.isBlank()) emptySet() else searchSettingsEntries(context, pageQuery).map { it.id }.toSet()
@@ -262,20 +250,16 @@ internal fun DataStorageCard(
         )
         listOf(profile to label)
     }.orEmpty()
-    val cacheTarget = profileTabs.firstOrNull { (identity) ->
-        identity.id == selectedId && identity.generation == selectedGeneration
-    }?.first
+    val cacheTarget = profileTabs.firstOrNull { (identity) -> identity == selectedProfile }?.first
     val selected = profiles.firstOrNull { it.identity == cacheTarget }
     val additionalVolumes = breakdown?.otherVolumes.orEmpty().filter { it.hasAppFilesFor(selected?.identity) }
     val summaryScope = StorageSummaryScope(breakdown != null, cacheTarget)
     LaunchedEffect(searchProfile) {
-        if (searchProfile != null) {
-            selectedId = searchProfile.id
-            selectedGeneration = searchProfile.generation
-        }
+        if (searchProfile != null) selectedProfile = searchProfile
+        appliedSearchProfile = searchProfile
     }
     LaunchedEffect(pageQuery) {
-        if (pageQuery.isBlank() || selectedId != null || searchProfile != null) return@LaunchedEffect
+        if (pageQuery.isBlank() || selectedProfile != null || searchProfile != null) return@LaunchedEffect
         if (pageEntryTargets.none {
                 (it.startsWith("data.cache.") && !it.startsWith("data.cache.clear-")) ||
                     it.startsWith("embedded.auto_backup.") || it.startsWith("other.on_device.")
@@ -284,16 +268,10 @@ internal fun DataStorageCard(
         val active = withContext(NzikDispatchers.DATA) {
             profileStorageIdentity(context, getActiveProfile(context))
         }
-        if (selectedId == null && active != null) {
-            selectedId = active.id
-            selectedGeneration = active.generation
-        }
+        if (selectedProfile == null && active != null) selectedProfile = active
     }
-    LaunchedEffect(breakdown, selectedId, selectedGeneration) {
-        if (breakdown != null && selectedId != null && selected == null) {
-            selectedId = null
-            selectedGeneration = null
-        }
+    LaunchedEffect(breakdown, selectedProfile) {
+        if (breakdown != null && selectedProfile != null && selected == null) selectedProfile = null
     }
     LaunchedEffect(appContext, lifecycle, interactive, cleanupRevision, measure) {
         if (interactive) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -310,61 +288,42 @@ internal fun DataStorageCard(
             title = stringResource(R.string.storage_breakdown_title),
             icon = R.drawable.folder,
             headerAction = {
-                val label = stringResource(R.string.storage_breakdown_info_title)
-                Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
-                    val accent = colorPalette().accent
-                    GlassCustomChip(
-                        color = accent.copy(alpha = 0.1f),
-                        modifier = Modifier.size(32.dp).testTag("data.storage.info"),
-                        role = Role.Button,
-                        onClick = { storageDialog = StorageDialog.INFO },
-                    ) { chipModifier ->
-                        Box(chipModifier, contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.information),
-                                contentDescription = label,
-                                tint = accent,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
+                SettingsSectionHeaderIcon(
+                    onClick = { storageDialog = StorageDialog.INFO },
+                    icon = R.drawable.information,
+                    contentDescription = stringResource(R.string.storage_breakdown_info_title),
+                    modifier = Modifier.testTag("data.storage.info"),
+                )
             },
             content = {
-                val storageInset = 16.dp
-                Box(Modifier.fillMaxWidth().padding(horizontal = storageInset)) {
+                Box(Modifier.fillMaxWidth().settingsCardAlignedInset()) {
                     SettingsDialogTabRow(
                         labels = listOf(stringResource(R.string.storage_breakdown_tab_total)) + profileTabs.map { it.second },
                         selectedTabIndex = profileTabs.indexOfFirst { it.first == cacheTarget } + 1,
                         containerTestTag = "data.storage.tabs",
-                        onTabSelected = { index ->
-                            val identity = profileTabs.getOrNull(index - 1)?.first
-                            selectedId = identity?.id
-                            selectedGeneration = identity?.generation
-                        },
+                        onTabSelected = { index -> selectedProfile = profileTabs.getOrNull(index - 1)?.first },
                         equalWidthWhenFitting = true,
                         followNestedTarget = false,
                     )
                 }
-                if (unavailable) SettingsDescription(
-                    stringResource(
-                        if (breakdown == null) R.string.storage_breakdown_measurement_unavailable
-                        else R.string.storage_breakdown_measurement_stale,
-                    ),
-                    important = true,
-                )
+                SettingsEntryVisibility(visible = unavailable) {
+                    SettingsDescription(
+                        stringResource(
+                            if (breakdown == null) R.string.storage_breakdown_measurement_unavailable
+                            else R.string.storage_breakdown_measurement_stale,
+                        ),
+                        important = true,
+                    )
+                }
                 AnimatedContent(
                     targetState = summaryScope,
-                    modifier = Modifier.padding(horizontal = storageInset).padding(top = 14.dp, bottom = 4.dp),
-                    transitionSpec = {
-                        (fadeIn(tween(160)) togetherWith fadeOut(tween(160)))
-                            .using(SizeTransform { _, _ -> tween(160) })
-                    },
+                    modifier = Modifier.settingsCardAlignedInset().padding(top = 14.dp, bottom = 4.dp),
+                    transitionSpec = { settingsEntryEnter togetherWith settingsEntryExit },
                     label = "storageSummaryScope",
                 ) { scope ->
                     val snapshot = if (scope.ready) breakdown else null
                     val scoped = snapshot?.profiles?.firstOrNull { it.identity == scope.profile }
-                    Box(Modifier.fillMaxWidth().disableOutgoingStorageContent(scope == summaryScope)) {
+                    Box(Modifier.fillMaxWidth().menuPageInteraction(scope == summaryScope)) {
                         if (snapshot == null && !unavailable) {
                             val loadingDescription = stringResource(R.string.storage_breakdown_waiting)
                             Box(Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription }) {
@@ -377,18 +336,15 @@ internal fun DataStorageCard(
                 }
                 AnimatedContent(
                     targetState = additionalVolumes.size,
-                    transitionSpec = {
-                        (fadeIn(tween(160)) togetherWith fadeOut(tween(160)))
-                            .using(SizeTransform { _, _ -> tween(160) })
-                    },
+                    transitionSpec = { settingsEntryEnter togetherWith settingsEntryExit },
                     label = "storageOtherVolumes",
                 ) { count ->
                     if (count > 0) {
                         GlassCustomChip(
                             color = colorPalette().accent.copy(alpha = 0.1f),
-                            modifier = Modifier.padding(horizontal = storageInset)
+                            modifier = Modifier.settingsCardAlignedInset()
                                 .heightIn(min = 48.dp)
-                                .disableOutgoingStorageContent(count == additionalVolumes.size)
+                                .menuPageInteraction(count == additionalVolumes.size)
                                 .testTag("data.storage.additional-volumes"),
                             onClick = { if (additionalVolumes.isNotEmpty()) storageDialog = StorageDialog.VOLUMES },
                         ) { chipModifier ->
@@ -402,18 +358,21 @@ internal fun DataStorageCard(
                     }
                 }
                 StorageSeparationPending(profiles, selected)
-                key(selected?.identity) {
-                    val scopeWithAllVolumes = profiles.map { profile ->
-                        val otherFileCategories = breakdown?.otherVolumes.orEmpty().flatMap { volume ->
-                            volume.profiles.firstOrNull { it.identity == profile.identity }?.fileCategories.orEmpty()
+                val cleanupScopeReady = breakdown != null &&
+                    (selected != null || (selectedProfile == null && appliedSearchProfile == searchProfile))
+                SettingsEntryVisibility(visible = cleanupScopeReady) {
+                    key(selected?.identity) {
+                        val scopeWithAllVolumes = profiles.map { profile ->
+                            val otherFileCategories = breakdown?.otherVolumes.orEmpty().flatMap { volume ->
+                                volume.profiles.firstOrNull { it.identity == profile.identity }?.fileCategories.orEmpty()
+                            }
+                            profile.copy(fileCategories = profile.fileCategories + otherFileCategories)
                         }
-                        profile.copy(fileCategories = profile.fileCategories + otherFileCategories)
+                        DataStorageCleanup(
+                            scopeWithAllVolumes,
+                            selected?.let { current -> scopeWithAllVolumes.firstOrNull { it.identity == current.identity } },
+                        )
                     }
-                    DataStorageCleanup(
-                        scopeWithAllVolumes,
-                        selected?.let { current -> scopeWithAllVolumes.firstOrNull { it.identity == current.identity } },
-                        onCleanupComplete = { cleanupRevision++ },
-                    )
                 }
             },
         )
@@ -457,17 +416,12 @@ private fun StorageSeparationPending(profiles: List<ProfileStorageUsage>, select
         })
         if (selected == null) "${profile.label} · $label · $reason" else "$label · $reason"
     }
-    AnimatedVisibility(
-        visible = pending.isNotEmpty(),
-        enter = fadeIn(tween(170)) + expandVertically(initialHeight = { it * 9 / 10 }),
-        exit = fadeOut(tween(110)) + shrinkVertically(targetHeight = { it * 9 / 10 }),
-    ) {
+    SettingsEntryVisibility(visible = pending.isNotEmpty()) {
         OtherSettingsEntry(
             title = stringResource(R.string.storage_separation_retry),
             text = reasons.joinToString("\n"),
             icon = R.drawable.refresh,
-            modifier = Modifier.disableOutgoingStorageContent(pending.isNotEmpty())
-                .testTag("data.storage.separation.pending"),
+            modifier = Modifier.testTag("data.storage.separation.pending"),
             onClick = { if (pending.isNotEmpty()) RestartAppDialog.showDialog() },
         )
     }

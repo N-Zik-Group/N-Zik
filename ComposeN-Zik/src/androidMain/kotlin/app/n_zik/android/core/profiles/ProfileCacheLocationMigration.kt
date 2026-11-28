@@ -54,6 +54,37 @@ internal object ProfileCacheLocationMigration {
         return ExoPlayerCacheLocation.entries.firstOrNull { it.name == raw }
     }
 
+    /** A final-name directory is still a transfer copy until its owner publishes the location. */
+    fun verifiedUnpublishedCopies(
+        context: Context,
+        target: ProfileStorageIdentity,
+        item: ProfileDataItem? = null,
+    ): Set<File> {
+        if (profileStorageIdentity(context, target.id) != target) return emptySet()
+        val preferences = profileDataPrefs(context, target.id)
+        val current = preferences.getEnum(exoPlayerCacheLocationKey, ExoPlayerCacheLocation.System)
+        val destination = if (current == ExoPlayerCacheLocation.System) ExoPlayerCacheLocation.Private
+            else ExoPlayerCacheLocation.System
+        val root = if (destination == ExoPlayerCacheLocation.System) context.cacheDir.canonicalFile
+            else context.filesDir.canonicalFile
+        if (root == profileCacheBaseDir(context, target.id).canonicalFile) return emptySet()
+        val names = resolveProfileDataDirNames(target.id, emptySet())
+        val governedNames = mapOf(
+            ProfileDataItem.DOWNLOADS to names.downloadsDir,
+            ProfileDataItem.MEDIA_CACHE to names.mediaCacheDir,
+            ProfileDataItem.IMAGES to names.imageCacheDir,
+        )
+        val candidateNames = if (item == null) governedNames.values else listOfNotNull(governedNames[item])
+        return candidateNames.mapNotNull { name ->
+            val receipt = preferences.getString(copyReceipt(target, destination, name), null) ?: return@mapNotNull null
+            val path = root.resolve(name)
+            path.takeIf {
+                receipt != "-" && it.isDirectory &&
+                    runCatching { ProfileResetSnapshot.fingerprint(it) }.getOrNull() == receipt
+            }
+        }.toSet()
+    }
+
     /** Runs while no cache has opened and the startup process holds the storage lock. */
     fun resume(context: Context, profileId: String, onPublished: () -> Unit = {}) {
         runCatching {

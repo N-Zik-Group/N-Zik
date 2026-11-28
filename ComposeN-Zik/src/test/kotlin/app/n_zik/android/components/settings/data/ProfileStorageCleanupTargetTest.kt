@@ -30,17 +30,75 @@ class ProfileStorageCleanupTargetTest {
     fun `theme cleanup only removes catalog metadata and keeps preview files`() {
         val context = storageContext()
         val directory = context.filesDir.resolve("theme-store-catalog").apply { mkdirs() }
-        val snapshot = directory.resolve("catalog-v1.json").apply { writeText("catalog") }
-        val verified = directory.resolve("verified-creators.json").apply { writeText("creators") }
+        val metadata = listOf(
+            "catalog-v1.json", "catalog-v2.json", "catalog-v3.json", "verified-creators.json", "stock-previews.json",
+            "catalog-v2.json.bak", "stock-previews.json.new",
+        ).map { name -> directory.resolve(name).apply { writeText(name) } }
+        val otherMetadata = directory.resolve("other.json").apply { writeText("unrecognized") }
         val preview = directory.resolve("${"a".repeat(64)}.webp").apply { writeText("preview") }
-        val draft = context.filesDir.resolve("theme-submission-preview.webp").apply { writeText("draft") }
+        val draft = context.filesDir.resolve("theme-creator-drafts/1").apply { mkdirs() }
+            .resolve("avatar.webp").apply { writeText("draft") }
 
         val confirmed = checkNotNull(captureFiles(context, null, CleanupAction.THEMES))
+        assertEquals(metadata.map { it.name }.toSet(), confirmed.single().files.map { it.name }.toSet())
         assertEquals(CleanupResult.COMPLETED, cleanConfirmedFiles(context, confirmed))
-        assertFalse(snapshot.exists())
-        assertFalse(verified.exists())
+        assertTrue(metadata.none { it.exists() })
+        assertTrue(otherMetadata.isFile)
         assertTrue(preview.isFile)
         assertTrue(draft.isFile)
+    }
+
+    @Test
+    fun `theme cleanup preserves a snapshot refreshed after confirmation`() {
+        val context = storageContext()
+        val directory = context.filesDir.resolve("theme-store-catalog").apply { mkdirs() }
+        val snapshot = directory.resolve("catalog-v2.json").apply { writeText("before") }
+        val confirmed = checkNotNull(captureFiles(context, null, CleanupAction.THEMES))
+
+        snapshot.writeText("after")
+
+        assertEquals(CleanupResult.SKIPPED, cleanConfirmedFiles(context, confirmed))
+        assertEquals("after", snapshot.readText())
+    }
+
+    @Test
+    fun `theme storage counts only shared catalog metadata selected for cleanup`() {
+        val context = storageContext()
+        val catalog = context.filesDir.resolve("theme-store-catalog").apply { mkdirs() }
+        val metadata = catalog.resolve("catalog-v2.json").apply { writeText("metadata") }
+        val preview = catalog.resolve("preview.webp").apply { writeText("preview") }
+        val captured = checkNotNull(captureFiles(context, null, CleanupAction.THEMES))
+
+        assertEquals(listOf(metadata.name), captured.single().files.map { it.name })
+        assertEquals(StorageCategory.THEMES, storageAllocationCategory(StorageCategory.THEMES, metadata, false, 8L))
+        assertEquals(StorageCategory.INSTALLATION, storageAllocationCategory(StorageCategory.THEMES, preview, false, 7L))
+        assertEquals(CleanupResult.COMPLETED, cleanConfirmedFiles(context, captured))
+        assertFalse(metadata.exists())
+        assertTrue(preview.isFile)
+    }
+
+    @Test
+    fun `network capture includes internal and external roots for the exact profile`() {
+        val context = storageContext()
+        val primary = files.resolve("external").apply { mkdirs() }
+        val secondary = files.resolve("secondary").apply { mkdirs() }
+        every { context.externalCacheDir } returns primary
+        every { context.externalCacheDirs } returns arrayOf(primary, secondary)
+        val owner = checkNotNull(profileStorageIdentity(context, "travel"))
+        val directories = listOf(context.cacheDir, primary, secondary).map {
+            it.canonicalFile.resolve("nzik-profile-network/travel").apply { mkdirs() }
+        }
+        val named = "${"a".repeat(32)}.0"
+        directories.forEach { directory ->
+            directory.resolve(named).writeText("cache")
+            directory.resolve("journal").writeText("bookkeeping")
+        }
+        context.cacheDir.resolve("nzik-profile-network/default").apply { mkdirs() }
+            .resolve(named).writeText("another profile")
+
+        val targets = checkNotNull(captureFiles(context, owner, CleanupAction.NETWORK))
+        assertEquals(directories.toSet(), targets.map { it.directory }.toSet())
+        assertTrue(targets.all { it.identity == owner && it.files.single().name == named })
     }
 
     @Test
@@ -81,12 +139,50 @@ class ProfileStorageCleanupTargetTest {
             system.resolve("unknown.jpg"), private.resolve("journal"), prefs.resolve("image_cache_metadata.xml"),
             covers.resolve("custom.jpg"), context.cacheDir.resolve("coil").apply { mkdirs() }.resolve(regular),
         )
-        (toDelete + ownedMetadata + preserved).forEach { it.writeText("content") }
+        (toDelete + preserved).forEach { it.writeText("content") }
+        ownedMetadata.writeText("<map><string name=\"key\">cached artwork</string></map>")
 
         val confirmed = checkNotNull(captureFiles(context, owner, CleanupAction.IMAGES))
         assertEquals(CleanupResult.COMPLETED, cleanConfirmedFiles(context, confirmed))
         (toDelete + ownedMetadata).forEach { assertFalse(it.exists()) }
         preserved.forEach { assertTrue(it.isFile) }
+    }
+
+    @Test
+    fun `bound image cleanup removes only confirmed payloads left after Coil eviction`() {
+        val context = storageContext()
+        val owner = checkNotNull(profileStorageIdentity(context, "travel"))
+        val name = resolveProfileDataDirNames(owner.id, emptySet()).imageCacheDir
+        val directory = context.cacheDir.resolve(name).apply { mkdirs() }
+        val orphan = directory.resolve("${"a".repeat(64)}.1").apply { writeText("orphan") }
+        val indexed = directory.resolve("${"b".repeat(64)}.1").apply { writeText("indexed") }
+        val journal = directory.resolve("journal").apply { writeText("before") }
+        val target = checkNotNull(captureFiles(context, owner, CleanupAction.IMAGES)).single { it.directory == directory }
+
+        indexed.delete()
+        journal.writeText("cleared")
+        val fresh = directory.resolve("${"c".repeat(64)}.1").apply { writeText("fresh") }
+        removeConfirmedCoilOrphans(target)
+
+        assertFalse(orphan.exists())
+        assertEquals("cleared", journal.readText())
+        assertEquals("fresh", fresh.readText())
+    }
+
+    @Test
+    fun `empty or unreadable artwork preferences do not count as a cache payload`() {
+        val context = storageContext()
+        val owner = checkNotNull(profileStorageIdentity(context, "travel"))
+        val prefs = files.resolve("shared_prefs").apply { mkdirs() }
+        val metadata = prefs.resolve(ImageCacheFactory.profileMetadataFiles(owner).first()).apply { writeText("<map />") }
+
+        assertFalse(isImageMetadataPayload(metadata))
+        assertTrue(checkNotNull(captureFiles(context, owner, CleanupAction.IMAGES)).all { it.files.isEmpty() })
+        metadata.writeText("unfinished write")
+        assertFalse(isImageMetadataPayload(metadata))
+        metadata.writeText("<map><string name=\"key\">cached artwork</string></map>")
+        assertTrue(isImageMetadataPayload(metadata))
+        assertEquals(listOf(metadata.name), checkNotNull(captureFiles(context, owner, CleanupAction.IMAGES)).flatMap { root -> root.files.map { it.name } })
     }
 
     @Test
@@ -129,7 +225,9 @@ class ProfileStorageCleanupTargetTest {
         val coil = context.cacheDir.resolve("coil").apply { mkdirs() }
         val entry = coil.resolve("a".repeat(64) + ".0").apply { writeText("before") }
         val prefs = files.resolve("shared_prefs").apply { mkdirs() }
-        val metadata = prefs.resolve(ImageCacheFactory.profileMetadataFiles(owner).first()).apply { writeText("metadata") }
+        val metadata = prefs.resolve(ImageCacheFactory.profileMetadataFiles(owner).first()).apply {
+            writeText("<map><string name=\"key\">cached artwork</string></map>")
+        }
         val unrelated = prefs.resolve("image_cache_metadata.xml").apply { writeText("legacy") }
         fun schedule() {
             val confirmed = checkNotNull(captureFiles(context, owner, CleanupAction.IMAGES, allowActive = true))

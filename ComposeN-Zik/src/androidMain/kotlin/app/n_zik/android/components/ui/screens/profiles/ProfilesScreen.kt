@@ -136,7 +136,7 @@ fun ProfileScreen(
     var showAddPopup by remember { mutableStateOf(false) }
     var showErrorPopup by remember { mutableStateOf(false) }
     var showChangePopup by remember { mutableStateOf(false) }
-    var removingProfile by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
+    var removingProfile by remember { mutableStateOf<ProfileRow?>(null) }
     var profileToSwitch by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
     var profileToRename by remember { mutableStateOf<ProfileRow?>(null) }
 
@@ -291,7 +291,7 @@ fun ProfileScreen(
                             null
                         } else {
                             {
-                                removingProfile = row.owner
+                                removingProfile = row
                             }
                         },
                         modifier = Modifier.padding(vertical = 8.dp)
@@ -398,14 +398,15 @@ fun ProfileScreen(
         ConfirmationDialog(
             title = stringResource(R.string.profile_action_remove),
             confirmText = stringResource(R.string.common_action_remove),
-            text = stringResource(R.string.profile_remove_confirmation),
+            text = if (profile.displayName.isBlank()) stringResource(R.string.profile_remove_confirmation)
+                else stringResource(R.string.profile_remove_named_confirmation, profile.displayName),
             onDismiss = { removingProfile = null },
             onConfirm = delete@{
                 if (!canUseProfileRows()) return@delete
                 rowActionInProgress = true
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                     try {
-                        if (ProfileRegistry.delete(app, profile)) {
+                        if (ProfileRegistry.delete(app, profile.owner)) {
                             withContext(NzikDispatchers.DATA) { registerAppShortcuts(app) }
                         } else {
                             Toaster.e(R.string.profile_delete_failed)

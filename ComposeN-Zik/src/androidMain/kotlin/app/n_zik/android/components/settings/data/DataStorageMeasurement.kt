@@ -16,10 +16,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassProfilePreferences
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalogDirectory
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileDataDirNames
+import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
@@ -34,11 +37,6 @@ import app.n_zik.android.utils.isProfileIdSafe
 import app.n_zik.android.utils.parseProfileIds
 import app.n_zik.android.utils.profileDisplayName
 import app.n_zik.android.utils.resolveProfileDisplayName
-
-internal val themeStorageDirectories = setOf(
-    "theme-store-catalog", "theme-preview-v1", "theme-preview-working",
-    "theme-preview-output", "theme-submission-previews", "theme-submission-imports",
-)
 
 internal fun storagePayloadBytes(allocated: Long, logical: Long): Long =
     logical.coerceIn(0L, allocated)
@@ -118,25 +116,34 @@ internal class StorageDirectories(profileIds: List<String>) {
         get() = this != StorageCategory.COVERS && this != StorageCategory.WAVEFORMS
 }
 
-internal fun storageAllocationCategory(category: StorageCategory, name: String, directory: Boolean): StorageCategory {
+internal fun storageAllocationCategory(
+    category: StorageCategory,
+    file: File,
+    directory: Boolean,
+    size: Long,
+    imageMetadata: Boolean = false,
+    cleanupRoot: File? = null,
+): StorageCategory {
     if (directory) return when (category) {
         StorageCategory.IMAGES, StorageCategory.STREAMING, StorageCategory.DOWNLOADS,
         StorageCategory.WAVEFORMS, StorageCategory.NETWORK, StorageCategory.DIAGNOSTICS,
         StorageCategory.TEMPORARY, StorageCategory.MIGRATION -> StorageCategory.OTHER_NZIK
         else -> category
     }
-    return when (category) {
-        StorageCategory.IMAGES, StorageCategory.NETWORK -> when (name) {
-            "journal", "journal.tmp", "journal.bkp" -> StorageCategory.OTHER_NZIK
-            else -> category
-        }
-        StorageCategory.STREAMING, StorageCategory.DOWNLOADS ->
-            if (name.endsWith(".uid")) StorageCategory.OTHER_NZIK else category
-        else -> category
-    }
+    val parent = file.parentFile
+    val directlyOwned = cleanupRoot == null || parent == cleanupRoot ||
+        ((category == StorageCategory.DOWNLOADS || category == StorageCategory.STREAMING) &&
+            parent != null && parent.parentFile == cleanupRoot && parent.name.toIntOrNull() != null)
+    if (imageMetadata || (directlyOwned && isMeasuredCleanupPayload(category, file, size))) return category
+    return if (category == StorageCategory.THEMES) StorageCategory.INSTALLATION else StorageCategory.OTHER_NZIK
 }
 
-private data class StorageAllocation(val category: StorageCategory, val owner: String? = null)
+private data class StorageAllocation(
+    val category: StorageCategory,
+    val owner: String? = null,
+    val temporaryNamespace: String? = null,
+    val cleanupRoot: File? = null,
+)
 
 private class StorageVolumeAccumulator(private val path: File) {
     private val before = StatFs(path.path)
@@ -181,8 +188,9 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
         val cache = root.resolve("cache")
         val prefs = root.resolve("shared_prefs")
         val databases = root.resolve("databases")
-        val externalRoots = (context.externalCacheDirs.asList() + context.getExternalFilesDirs(null).asList())
-            .filterNotNull().filter { it.isDirectory }.map { it.canonicalFile }.distinct()
+        val networkRoots = NetworkClientFactory.profileCacheRoots(context)
+        val externalRoots = (networkRoots + context.getExternalFilesDirs(null).orEmpty().filterNotNull())
+            .filter { it.isDirectory }.map { it.canonicalFile }.distinct().filterNot { it == cache }
         val temp = System.getProperty("java.io.tmpdir")?.let { File(it).canonicalFile }
         val profileFile = files.resolve(PROFILE_NAMES_FILE_NAME)
         fun readIdentities(): Map<String, ProfileStorageIdentity> {
@@ -194,7 +202,16 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
             }.toMap()
         }
         val identities = DatabaseRestoreJournal.withProfileStorageMutation(context, ::readIdentities)
+        val transferCopies = DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            identities.values.flatMap { owner ->
+                ProfileCacheLocationMigration.verifiedUnpublishedCopies(context, owner)
+            }.toSet()
+        }
         val ids = identities.keys
+        val networkDirectories = (networkRoots + cache).distinct().flatMap { root ->
+            ids.map { owner -> NetworkClientFactory.profileCacheDirectory(root, owner) }
+        }.toSet()
+        val networkParentDirectories = networkDirectories.mapNotNull { it.parentFile }.toSet()
         val profileIds = ids.filterNot { it == DEFAULT_PROFILE_ID }
         val scopedTempNamespaces = setOf(
             ScopedTemporaryFiles.IMAGE_EDITOR, ScopedTemporaryFiles.REWIND_CAPTURE, ScopedTemporaryFiles.PRIVATE_ARTWORK,
@@ -237,22 +254,32 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
                     put("$name.xml.bak", StorageAllocation(StorageCategory.OTHER_NZIK, id))
                 }
                 identities[id]?.let(ImageCacheFactory::profileMetadataFiles)?.forEach { name ->
-                    put(name, StorageAllocation(StorageCategory.OTHER_NZIK, id))
+                    put(name, StorageAllocation(StorageCategory.IMAGES, id))
                 }
             }
         }
 
-        fun classify(file: File, parent: StorageAllocation): StorageAllocation {
+        fun classify(file: File, parent: StorageAllocation, directory: Boolean): StorageAllocation {
             val name = file.name
+            if (file in transferCopies) return StorageAllocation(StorageCategory.MIGRATION)
             if (name in setOf(".profile-cache-cleanup", ".historical-recovery.pending", "profile-state-restore-journal", "profile-state-names.pending") || name.startsWith(".nzik-deferred-") || name.startsWith(".download-probe-") || name.startsWith(".profile-state-prepare-")) {
                 return StorageAllocation(StorageCategory.MIGRATION)
             }
             val parentFile = file.parentFile
-            if (parentFile == files && name in themeStorageDirectories) {
+            if (!directory && parentFile == files.resolve(ThemeStoreCatalogDirectory) &&
+                isMeasuredCleanupPayload(StorageCategory.THEMES, file, 0L)
+            ) {
                 return StorageAllocation(StorageCategory.THEMES)
             }
             if (parentFile == cache && name == ScopedTemporaryFiles.PUBLIC_ARTWORK) {
-                return StorageAllocation(StorageCategory.TEMPORARY)
+                return StorageAllocation(StorageCategory.TEMPORARY, temporaryNamespace = name)
+            }
+            val temporaryNamespace = parent.temporaryNamespace
+            if (temporaryNamespace != null) {
+                val category = if (isTemporaryCleanupCandidate(temporaryNamespace, file, directory)) {
+                    StorageCategory.TEMPORARY
+                } else StorageCategory.OTHER_NZIK
+                return StorageAllocation(category, parent.owner)
             }
             if (parentFile != null && parentFile.parentFile == cache && parentFile.name in scopedTempNamespaces) {
                 return StorageAllocation(StorageCategory.HISTORICAL)
@@ -260,7 +287,9 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
             val namespace = parentFile?.parentFile
             if (namespace != null && namespace.parentFile == cache && namespace.name in scopedTempNamespaces) {
                 val owner = parentFile?.name?.let(identities::get)
-                return if (owner != null && owner.generation == name) StorageAllocation(StorageCategory.TEMPORARY, owner.id)
+                return if (owner != null && owner.generation == name) {
+                    StorageAllocation(StorageCategory.TEMPORARY, owner.id, namespace.name)
+                }
                 else StorageAllocation(StorageCategory.HISTORICAL)
             }
             if (parentFile == files || parentFile == cache || parentFile == temp) {
@@ -275,25 +304,29 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
                 if (name.startsWith("waveform_temp_")) {
                     val owner = name.removePrefix("waveform_temp_").takeIf { it in ids }
                     return if (owner == null) StorageAllocation(StorageCategory.HISTORICAL)
-                    else StorageAllocation(StorageCategory.TEMPORARY, owner)
+                    else StorageAllocation(StorageCategory.OTHER_NZIK, owner)
                 }
-                media[name]?.let { return it }
+                media[name]?.let { return if (it.category != StorageCategory.COVERS && it.category != StorageCategory.HISTORICAL) {
+                    it.copy(cleanupRoot = file)
+                } else it }
                 if (directories.category(name, parentFile == files, parentFile == cache, parentFile == temp) != StorageCategory.OTHER_NZIK) {
                     return StorageAllocation(StorageCategory.HISTORICAL)
                 }
             }
-            if (parentFile == files.resolve("profiles") || parentFile == files.resolve(PLAYLIST_THUMBNAIL_ROOT)) {
+            if (parentFile == files.resolve(PLAYLIST_THUMBNAIL_ROOT)) {
+                return if (name in ids) StorageAllocation(StorageCategory.COVERS, name)
+                else StorageAllocation(StorageCategory.HISTORICAL)
+            }
+            if (parentFile == files.resolve("profiles")) {
                 return if (name in ids) StorageAllocation(StorageCategory.OTHER_NZIK, name)
                 else StorageAllocation(StorageCategory.HISTORICAL)
             }
             if (name == "diagnostics" && parent.owner != null && parentFile == files.resolve("profiles/${parent.owner}")) {
-                return StorageAllocation(StorageCategory.DIAGNOSTICS, parent.owner)
+                return StorageAllocation(StorageCategory.DIAGNOSTICS, parent.owner, cleanupRoot = file)
             }
-            if (parentFile?.name == "nzik-profile-network" &&
-                parentFile.parentFile?.let { it == cache || it in externalRoots } == true
-            ) {
-                return if (name in ids) StorageAllocation(StorageCategory.NETWORK, name)
-                else StorageAllocation(StorageCategory.HISTORICAL)
+            if (directory && file in networkDirectories) return StorageAllocation(StorageCategory.NETWORK, name, cleanupRoot = file)
+            if (parentFile != null && parentFile in networkParentDirectories) {
+                return StorageAllocation(StorageCategory.HISTORICAL)
             }
             if (parentFile == databases) {
                 databasesByName[name]?.let { return it }
@@ -312,6 +345,8 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
         val volumeLabels = mutableMapOf<String, String>()
         val profileUsage = mutableMapOf<Pair<String, String>, MutableMap<StorageCategory, Long>>()
         val profileFileCategories = mutableMapOf<Pair<String, String>, MutableSet<StorageCategory>>()
+        val lyricsBackingBytes = mutableMapOf<Pair<String, String>, Long>()
+        val lyricsTextBytes = mutableMapOf<Pair<String, String>, Long>()
         val seen = mutableSetOf<Pair<Long, Long>>()
         val samplingContext = currentCoroutineContext()
         fun add(bytes: MutableMap<StorageCategory, Long>, category: StorageCategory, allocated: Long) {
@@ -336,32 +371,32 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
             physical.label?.let { volumeLabels.putIfAbsent(physical.identity, it) }
             val volume = volumes.getOrPut(physical.identity) { StorageVolumeAccumulator(file) }
             val allocation = if (!directory && stat.st_nlink > 1) StorageAllocation(StorageCategory.HISTORICAL)
-                else classify(file, inherited)
+                else classify(file, inherited, directory)
             val allocated = Math.multiplyExact(stat.st_blocks, 512L)
             if (!directory && allocated > 0L) {
                 volume.hasFiles = true
                 allocation.owner?.let(volume.ownersWithFiles::add)
             }
-            val category = storageAllocationCategory(allocation.category, file.name, directory)
+            val imageMetadata = allocation.category == StorageCategory.IMAGES && file.parentFile == prefs &&
+                isImageMetadataPayload(file)
+            val category = storageAllocationCategory(
+                allocation.category, file, directory, stat.st_size, imageMetadata, allocation.cleanupRoot,
+            )
             val owner = allocation.owner
-            val nestedPayload = when {
-                directory || owner == null || category != StorageCategory.OTHER_NZIK -> null
-                file == prefs.resolve("preferences${if (owner == DEFAULT_PROFILE_ID) "" else "_$owner"}.xml") ->
-                    StorageCategory.THEMES to themeProfilePayloadBytes(context, owner)
-                file == databases.resolve(Database.fileNameForProfile(owner)) ->
-                    StorageCategory.LYRICS to measureLyricsTextBytes(file)
-                else -> null
-            }
-            val payload = storagePayloadBytes(allocated, nestedPayload?.second ?: 0L)
-            add(volume.bytes, category, allocated - payload)
-            if (nestedPayload != null) add(volume.bytes, nestedPayload.first, payload)
+            add(volume.bytes, category, allocated)
             owner?.let {
                 val key = physical.identity to owner
                 val profileBytes = profileUsage.getOrPut(key) { mutableMapOf() }
-                add(profileBytes, category, allocated - payload)
-                if (nestedPayload != null) add(profileBytes, nestedPayload.first, payload)
-                if (!directory && isMeasuredCleanupPayload(allocation.category, file, stat.st_size)) {
-                    profileFileCategories.getOrPut(key) { mutableSetOf() }.add(allocation.category)
+                add(profileBytes, category, allocated)
+                if (!directory && category == StorageCategory.OTHER_NZIK && file.parentFile == databases) {
+                    val databaseName = Database.fileNameForProfile(owner)
+                    if (file.name == databaseName || file.name == "$databaseName-wal") {
+                        lyricsBackingBytes[key] = Math.addExact(lyricsBackingBytes[key] ?: 0L, allocated)
+                    }
+                    if (file.name == databaseName) lyricsTextBytes[key] = measureLyricsTextBytes(file)
+                }
+                if (!directory && category == allocation.category) {
+                    profileFileCategories.getOrPut(key) { mutableSetOf() }.add(category)
                 }
             }
             if (directory) {
@@ -380,7 +415,17 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
                 scan(external, installation, mutableMapOf(device to physical))
             }
         }
-        val primary = volumes.getValue(mainVolume.identity).partition() ?: return@withContext null
+        // The SQLite snapshot includes WAL rows. Attribute their text once across both backing files.
+        for ((key, logicalBytes) in lyricsTextBytes) {
+            val payload = storagePayloadBytes(lyricsBackingBytes.getValue(key), logicalBytes)
+            if (payload == 0L) continue
+            for (usage in listOf(volumes.getValue(key.first).bytes, profileUsage.getValue(key))) {
+                add(usage, StorageCategory.OTHER_NZIK, -payload)
+                add(usage, StorageCategory.LYRICS, payload)
+            }
+        }
+        val partitions = volumes.mapValues { (_, volume) -> volume.partition() ?: return@withContext null }
+        val primary = partitions.getValue(mainVolume.identity)
         val measuredProfiles = DatabaseRestoreJournal.withProfileStorageMutation(context) {
             if (readIdentities() != identities) return@withProfileStorageMutation null
             identities.map { (id, identity) ->
@@ -399,8 +444,9 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
         } ?: return@withContext null
         primary.copy(
             profiles = measuredProfiles,
-            otherVolumes = volumes.filterKeys { it != mainVolume.identity }.mapNotNull { (identity, volume) ->
-                volume.partition()?.copy(
+            otherVolumes = partitions.filterKeys { it != mainVolume.identity }.map { (identity, partition) ->
+                val volume = volumes.getValue(identity)
+                partition.copy(
                     volumeLabel = volumeLabels[identity],
                     filePresence = StorageFilePresence(volume.hasFiles, volume.ownersWithFiles.toSet()),
                     profiles = measuredProfiles.map { profile ->

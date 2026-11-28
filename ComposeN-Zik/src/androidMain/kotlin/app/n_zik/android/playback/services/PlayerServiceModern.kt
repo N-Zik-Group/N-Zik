@@ -335,6 +335,8 @@ class PlayerServiceModern : MediaLibraryService(),
     private lateinit var mediaSession: MediaLibrarySession
     private val playbackReady = CompletableDeferred<Unit>()
     private val destructionCompleted = CompletableDeferred<Unit>()
+    private val destructionStarted = CompletableDeferred<Unit>()
+    private var stoppedStreamingCleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)? = null
 
     /**
      * One-shot "open player" token of the session activity (spec-notification-click-opens-player,
@@ -687,12 +689,10 @@ class PlayerServiceModern : MediaLibraryService(),
             ?: run {
                 val cacheDir = location.dir ?: createTempDirectory(location.tempDirName).toFile()
                 cacheDir.mkdirs()
+                val privateRoot = location.dir?.let(ActiveStreamingCleanup::cacheRoot)
                 SimpleCache(cacheDir, cacheEvictor, cacheDatabaseProvider(applicationContext, location.indexDbName)).also {
-                    if (owner != null && location.dir != null) {
-                        val expected = checkNotNull(cacheDir.parentFile).canonicalFile.resolve(cacheDir.name)
-                        if (cacheDir.canonicalFile == expected) {
-                            boundStreamingCache = ActiveStreamingCleanup.BoundCache(owner, expected, it)
-                        }
+                    if (owner != null && privateRoot != null) {
+                        boundStreamingCache = ActiveStreamingCleanup.BoundCache(owner, privateRoot, it)
                     }
                 }
             }
@@ -1240,6 +1240,7 @@ class PlayerServiceModern : MediaLibraryService(),
             mediaLibrarySessionCallback.release()
             coroutineScope.cancel()
             super.onDestroy()
+            destructionStarted.complete(Unit)
             destructionCompleted.complete(Unit)
             return
         }
@@ -1286,8 +1287,6 @@ class PlayerServiceModern : MediaLibraryService(),
             } catch (e: Exception){
                 Timber.tag("PlayerServiceModern").e("onDestroy unregisterReceiver screenStateReceiver "+e.stackTraceToString())
             }
-            boundStreamingCache = null
-            cache.release()
             //downloadCache.release()
             loudnessEnhancer?.release()
             audioVolumeObserver.unregister()
@@ -1312,7 +1311,31 @@ class PlayerServiceModern : MediaLibraryService(),
         releasePlaybackPlayersOnDestroy()
         coroutineScope.cancel()
         super.onDestroy()
-        destructionCompleted.complete(Unit)
+        val bound = boundStreamingCache
+        boundStreamingCache = null
+        val cleanup = stoppedStreamingCleanup
+        stoppedStreamingCleanup = null
+        destructionStarted.complete(Unit)
+        if (cleanup == null) {
+            releaseStreamingCache()
+        } else {
+            // The players have closed their data sources. Keep Media3's live index until cleanup ends.
+            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                try {
+                    cleanup(bound)
+                } finally {
+                    releaseStreamingCache()
+                }
+            }
+        }
+    }
+
+    private fun releaseStreamingCache() {
+        try {
+            if (::cache.isInitialized) cache.release()
+        } finally {
+            destructionCompleted.complete(Unit)
+        }
     }
 
     private fun releasePlaybackPlayersOnDestroy() {
@@ -2491,7 +2514,10 @@ class PlayerServiceModern : MediaLibraryService(),
 //
     // (error toast) apply exactly as in-app.
     fun toggleDiscover() {
-        if (!NetworkQualityHelper.isNetworkConnected(this)) return
+        if (!NetworkQualityHelper.isNetworkConnected(this)) {
+            Toaster.e(R.string.common_error_no_internet)
+            return
+        }
         if (::nzikRadio.isInitialized) nzikRadio.toggleDiscover()
     }
 
@@ -3072,6 +3098,8 @@ class PlayerServiceModern : MediaLibraryService(),
 
         internal suspend fun awaitDestruction() = destructionCompleted.await()
 
+        internal suspend fun awaitDestructionStarted() = destructionStarted.await()
+
         internal fun captureSettingsRestartPlayback(): SettingsRestartPlayback? =
             SettingsRestartPlayback.capture(this@PlayerServiceModern.player)
 
@@ -3083,9 +3111,10 @@ class PlayerServiceModern : MediaLibraryService(),
             }
         }
 
-        internal fun stopForSettingsRestart() {
+        internal fun stopForSettingsRestart(cleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?) {
             // Media3 can issue a new foreground-service start when the old playback pauses.
             stoppingForSettingsRestart = true
+            stoppedStreamingCleanup = cleanup
             val guestPauseListener = guestGuardPlayer.onGuestPlayPause
             guestGuardPlayer.onGuestPlayPause = null
             try {
@@ -3096,6 +3125,7 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         internal fun cancelSettingsRestartStop() {
+            stoppedStreamingCleanup = null
             stoppingForSettingsRestart = false
             if (!isDestroying) updateDefaultNotification()
         }

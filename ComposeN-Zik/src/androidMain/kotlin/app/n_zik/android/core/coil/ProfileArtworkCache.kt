@@ -180,6 +180,7 @@ internal object ProfileArtworkCache {
         clearDisk: Boolean,
         metadataFiles: Set<String>,
         verify: () -> Boolean,
+        removeOrphans: () -> Unit,
         clearMemory: () -> Unit,
         resetPresentationCaches: () -> Unit,
         notifyArtworkInvalidated: (Boolean) -> Unit,
@@ -190,7 +191,10 @@ internal object ProfileArtworkCache {
             if (revision != metadataRevision || !verify()) return@whileIdle false
             try {
                 clearMemory()
-                if (clearDisk) cache.clear()
+                if (clearDisk) {
+                    cache.clear()
+                    removeOrphans()
+                }
                 val metadataCleared = listOf(PLAYLIST_THUMBNAIL_STORE, IMAGE_METADATA_STORE).map { base ->
                     val name = "${base}_${owner.id}_${owner.generation}"
                     if ("$name.xml" !in metadataFiles && "$name.xml.bak" !in metadataFiles) true

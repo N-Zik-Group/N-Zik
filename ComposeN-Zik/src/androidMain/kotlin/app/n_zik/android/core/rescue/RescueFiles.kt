@@ -52,6 +52,8 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.coil.ProfileArtworkCache
+import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.notifications.deleteProfileChannels
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.download.utils.InactiveDownloadCleanup
@@ -326,16 +328,14 @@ object RescueFiles {
         includeLastfm: Boolean = false,
         includeProxy: Boolean = false, includeGitHub: Boolean = false,
         profile: String = rescueTargetProfile(),
+        expectedGeneration: String? = null,
     ): Result<SettingsOutcome> = runCatching {
-        val prefs = profileDataPrefs(context, profile)
-        val entries = SettingsPreferencesBridge.export(context, prefs, profile)
-
-        // Encrypted credentials (optional, may fail)
-        var encryptedSkipped = false
-        if (includeYtb || includeDiscord || includeLastfm || includeProxy || includeGitHub) {
+        fun snapshot(): Pair<List<Triple<String, String, Any>>, Boolean> {
+            val prefs = profileDataPrefs(context, profile)
+            val entries = SettingsPreferencesBridge.export(context, prefs, profile)
+            val includeEncrypted = includeYtb || includeDiscord || includeLastfm || includeProxy || includeGitHub
             val encPrefs = encryptedPrefsResult?.getOrNull()
-            if (encPrefs != null) {
-                // Single source of truth: the selected groups plus, when checked, the proxy key.
+            if (includeEncrypted && encPrefs != null) {
                 entries.addAll(
                     buildCredentialExport(
                         encPrefs.all,
@@ -347,10 +347,15 @@ object RescueFiles {
                         legacyProxyPassword = if (includeProxy) prefs.all[proxyPasswordKey] as? String else null,
                     ),
                 )
-            } else {
-                encryptedSkipped = true
+            } else if (includeEncrypted) {
                 Timber.tag(TAG).w("Cannot access encrypted preferences; exporting without credentials")
             }
+            return entries to (includeEncrypted && encPrefs == null)
+        }
+        val (entries, encryptedSkipped) = if (expectedGeneration == null) snapshot()
+        else DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            check(profileStorageIdentity(context, profile)?.generation == expectedGeneration) { "Export profile changed" }
+            snapshot()
         }
 
         Timber.tag(TAG).d("Exporting %d settings entries", entries.size)
@@ -657,9 +662,15 @@ object RescueFiles {
     }
 
     private fun profileDeletionPaths(context: Context, id: String): List<File> =
-        profileResetPaths(context, id).values.toList() +
-            listOfNotNull(context.externalCacheDir, context.cacheDir).distinct()
-                .map { it.canonicalFile.resolve("nzik-profile-network/$id") }
+        profileResetPaths(context, id).values.toList() + profileRegenerableCachePaths(context, id)
+
+    private fun profileRegenerableCachePaths(context: Context, id: String): List<File> {
+        val owner = ProfileStorageIdentity(id, profileStorageGeneration(context, id))
+        val preferences = File(context.applicationInfo.dataDir, SHARED_PREFS_DIR).canonicalFile
+        return NetworkClientFactory.profileCacheRoots(context).map { root ->
+            NetworkClientFactory.profileCacheDirectory(root, id)
+        } + ProfileArtworkCache.profileMetadataFiles(owner).map(preferences::resolve)
+    }
 
     /**
      * Factory-resets the profiles in [ids] (the base included — it is never a
@@ -692,7 +703,11 @@ object RescueFiles {
                     check(id == DEFAULT_PROFILE_ID || id in context.readProfileIds()) { "Profile no longer exists" }
                     check(GlassProfilePreferences.preferences(context, id).edit().commit()) { "Could not flush Glass settings" }
                     val paths = profileResetPaths(context, id)
+                    val caches = profileRegenerableCachePaths(context, id)
+                    caches.forEach(ProfileResetSnapshot::validateTree)
                     ProfileResetSnapshot(profileBackupDir(context, id)).reset(paths, { faceEntries(context, id) }) {
+                        // Keep regenerable data out of the backup and retry its purge while the reset is pending.
+                        caches.forEach(ProfileResetSnapshot::deleteVerifiedTree)
                         deleteProfileSettingsFiles(context, id)
                         if (id != DEFAULT_PROFILE_ID) {
                             context.clearProfileShareFlags(id)

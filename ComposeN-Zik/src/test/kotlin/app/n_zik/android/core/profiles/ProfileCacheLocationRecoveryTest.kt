@@ -34,6 +34,10 @@ class ProfileCacheLocationRecoveryTest {
         assertEquals(ExoPlayerCacheLocation.System, prefs.getEnum(exoPlayerCacheLocationKey, ExoPlayerCacheLocation.System))
         assertEquals("first", destination.resolve(sourceSpan.name).readText())
         assertEquals("unrelated", conflicting.resolve("other.exo").readText())
+        assertEquals(setOf(destination.canonicalFile), ProfileCacheLocationMigration.verifiedUnpublishedCopies(context, identity))
+        destination.resolve(sourceSpan.name).writeText("unrelated replacement")
+        assertTrue(ProfileCacheLocationMigration.verifiedUnpublishedCopies(context, identity).isEmpty())
+        destination.resolve(sourceSpan.name).writeText("first")
 
         sourceSpan.writeText("updated")
         assertTrue(conflicting.deleteRecursively())
@@ -42,5 +46,6 @@ class ProfileCacheLocationRecoveryTest {
         assertEquals(ExoPlayerCacheLocation.Private, prefs.getEnum(exoPlayerCacheLocationKey, ExoPlayerCacheLocation.System))
         assertEquals("updated", destination.resolve(sourceSpan.name).readText())
         assertFalse(source.exists())
+        assertTrue(ProfileCacheLocationMigration.verifiedUnpublishedCopies(context, identity).isEmpty())
     }
 }

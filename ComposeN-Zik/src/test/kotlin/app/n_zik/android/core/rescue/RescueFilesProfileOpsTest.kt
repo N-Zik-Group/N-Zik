@@ -3,6 +3,8 @@ package app.n_zik.android.core.rescue
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
+import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageGeneration
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -106,6 +108,7 @@ class RescueFilesProfileOpsTest {
         // The public entry points (clearCache / deleteDownloads) probe the external
         // cache dir too — the unit test runs with none.
         every { context.externalCacheDir } returns null
+        every { context.externalCacheDirs } returns emptyArray()
         // The profile backup/restore reads the settings XMLs from the data dir
         // (the plain shared_prefs dir — the profile suffix lives in the file name).
 
@@ -198,9 +201,10 @@ class RescueFilesProfileOpsTest {
         images: Boolean = true,
         waveforms: Boolean = true,
         index: Boolean = true,
+        streamingFileName: String = "stream.bin",
     ) {
         if (downloads) File(cacheDir, "exo_downloads_$profile").dirWithFile("dl.bin")
-        if (mediaCache) File(cacheDir, "exoplayer_$profile").dirWithFile("stream.bin")
+        if (mediaCache) File(cacheDir, "exoplayer_$profile").dirWithFile(streamingFileName)
         if (images) {
             File(cacheDir, "coil_$profile").dirWithFile("img.bin")
             File(filesDir, "app_covers_$profile").dirWithFile("cover.jpg")
@@ -213,9 +217,9 @@ class RescueFilesProfileOpsTest {
     }
 
     /** The base (unsuffixed) data — the shared locations every shared item maps onto. */
-    private fun seedBaseData() {
+    private fun seedBaseData(streamingFileName: String = "stream.bin") {
         File(cacheDir, "exo_downloads").dirWithFile("dl.bin")
-        File(cacheDir, "exoplayer").dirWithFile("stream.bin")
+        File(cacheDir, "exoplayer").dirWithFile(streamingFileName)
         File(cacheDir, "coil").dirWithFile("img.bin")
         File(filesDir, "app_covers").dirWithFile("cover.jpg")
         File(filesDir, "waveforms").dirWithFile("x.json")
@@ -489,6 +493,55 @@ class RescueFilesProfileOpsTest {
     // Profile reset backups + restore
 
     private fun backupDir(profile: String) = File(filesDir, "rescue_backups/profiles/$profile")
+
+    private fun seedRegenerableCaches(): Pair<List<File>, List<File>> {
+        val primary = tmp.resolve("primary-cache").apply { mkdirs() }
+        val secondary = tmp.resolve("secondary-cache").apply { mkdirs() }
+        every { context.externalCacheDir } returns primary
+        every { context.externalCacheDirs } returns arrayOf(primary, secondary)
+        File(filesDir, "Profiles_names.txt").writeText("work\nhome\n")
+        invalidateProfileStorageIdentity(context, "work")
+        val generation = profileStorageGeneration(context, "work")
+        val roots = listOf(cacheDir, primary, secondary)
+        fun cacheFiles(profile: String): List<File> = roots.map { root ->
+            root.resolve("nzik-profile-network/$profile").dirWithFile("response.1").resolve("response.1")
+        }
+        fun metadata(name: String): File = sharedPrefsDir.resolve(name).apply { writeText(name) }
+        val selected = cacheFiles("work") + listOf(
+            metadata("image_cache_metadata_work_$generation.xml"),
+            metadata("playlist_thumbnail_store_work_$generation.xml.bak"),
+        )
+        val retained = cacheFiles("home") + listOf(
+            metadata("image_cache_metadata_home_legacy.xml"),
+            metadata("playlist_thumbnail_store_work_legacy.xml"),
+            metadata("image_cache_metadata.xml"),
+        )
+        return selected to retained
+    }
+
+    @Test
+    fun resetPurgesEveryOwnedNetworkCacheAndArtworkMetadataWithoutRestoringThem() {
+        val (selected, retained) = seedRegenerableCaches()
+        seedProfileFiles("work", "data_work.db")
+
+        assertEquals(1, RescueFiles.resetProfiles(context, listOf("work")).getOrThrow())
+        assertTrue(selected.none(File::exists))
+        assertTrue(retained.all(File::isFile))
+        assertEquals(1, RescueFiles.restoreProfiles(context, listOf("work")).getOrThrow())
+        assertTrue(selected.none(File::exists))
+        assertTrue(retained.all(File::isFile))
+        assertEquals("db", File(databasesDir, "data_work.db").readText())
+    }
+
+    @Test
+    fun deletionPurgesEveryOwnedNetworkCacheAndArtworkMetadata() {
+        val (selected, retained) = seedRegenerableCaches()
+
+        assertEquals(1, RescueFiles.deleteProfiles(context, listOf("work")).getOrThrow())
+        assertTrue(selected.none(File::exists))
+        assertTrue(retained.all(File::isFile))
+        assertEquals("home", File(filesDir, "Profiles_names.txt").readText().trim())
+    }
 
     @Test
     fun resetAndRestoreSwapOnlyTheSelectedProfilesPlaylistCovers() {
@@ -987,9 +1040,10 @@ class RescueFilesProfileOpsTest {
     @Test
     fun clearCacheCoversTheBaseAndEveryProfilesSeparateCaches() {
         File(filesDir, "Profiles_names.txt").writeText("work\nhome\n")
-        seedBaseData()
-        seedSeparateData("work")
-        seedSeparateData("home")
+        val span = "1.0.123.v3.exo"
+        seedBaseData(streamingFileName = span)
+        seedSeparateData("work", streamingFileName = span)
+        seedSeparateData("home", streamingFileName = span)
 
         val result = RescueFiles.clearCache(context)
 

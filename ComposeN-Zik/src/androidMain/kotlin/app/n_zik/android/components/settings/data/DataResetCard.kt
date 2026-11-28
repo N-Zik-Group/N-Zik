@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
 import app.n_zik.android.components.settings.common.showDataResetFeedback
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.SettingsResetEntry
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
@@ -95,14 +95,13 @@ internal fun DataResetCard(
         modifier = Modifier.testTag("data.card.reset"),
         visible = visible,
         content = {
-            OtherSettingsEntry(
+            SettingsResetEntry(
+                scopeLabel = R.string.settings_data_title,
                 modifier = Modifier.settingsSearchTarget("data.settings_reset.settings_reset")
                     .testTag("settings.reset.data.action"),
-                title = stringResource(R.string.settings_reset),
-                text = stringResource(R.string.settings_restore_default_settings),
-                icon = R.drawable.refresh,
-                isEnabled = !reset.running,
-                onClick = reset::start,
+                description = stringResource(R.string.settings_restore_default_settings),
+                enabled = !reset.running,
+                onReset = reset::start,
             )
         }
     )

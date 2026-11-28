@@ -10,30 +10,25 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.isProcessStorageProfile
-import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
-import timber.log.Timber
-
-internal fun themeProfilePayloadBytes(context: Context, profile: String): Long =
-    profileDataPrefs(context, profile).all.entries.sumOf { (key, value) ->
-        if (key.startsWith("themeStore.download.")) {
-            (value as? String)?.encodeToByteArray()?.size?.toLong() ?: 0L
-        } else 0L
-    }
 
 internal fun measureLyricsTextBytes(file: File): Long =
     try {
         openLyricsDatabase(file, SQLiteDatabase.OPEN_READONLY).use { database ->
-            database.rawQuery("SELECT TOTAL(length(CAST(data AS BLOB))) FROM Lyrics", null).use { rows ->
+            if (!database.supportsFetchedLyricsCleanup()) return@use 0L
+            database.rawQuery(
+                "SELECT TOTAL(length(CAST(data AS BLOB))) FROM Lyrics WHERE $fetchedLyricsSelection",
+                arrayOf(System.currentTimeMillis().toString()),
+            ).use { rows ->
                 if (rows.moveToFirst()) rows.getLong(0) else 0L
             }
         }
     } catch (error: SQLiteException) {
-        Timber.tag("DataStorage").d(error, "Lyrics size is unavailable")
-        0L
+        throw IOException("Lyrics size is unavailable", error)
     }
 
 internal data class FetchedLyricsCleanup(
@@ -53,6 +48,15 @@ private fun openLyricsDatabase(file: File, flags: Int): SQLiteDatabase =
         // A storage operation must not remove a damaged library database.
     }
 
+private const val fetchedLyricsSelection = "isEdited = 0 AND (lastFetchedAt IS NULL OR lastFetchedAt <= ?)"
+
+private fun SQLiteDatabase.supportsFetchedLyricsCleanup(): Boolean =
+    rawQuery("PRAGMA table_info(Lyrics)", null).use { columns ->
+        val name = columns.getColumnIndexOrThrow("name")
+        val fields = buildSet { while (columns.moveToNext()) add(columns.getString(name)) }
+        fields.containsAll(listOf("data", "isEdited", "lastFetchedAt"))
+    }
+
 internal fun captureFetchedLyrics(context: Context, owner: ProfileStorageIdentity): FetchedLyricsCleanup? =
     DatabaseRestoreJournal.withProfileStorageMutation(context) {
         if (profileStorageIdentity(context, owner.id) != owner) return@withProfileStorageMutation null
@@ -62,8 +66,9 @@ internal fun captureFetchedLyrics(context: Context, owner: ProfileStorageIdentit
         if (!OsConstants.S_ISREG(stat.st_mode)) return@withProfileStorageMutation null
         val cutoff = System.currentTimeMillis()
         openLyricsDatabase(file, SQLiteDatabase.OPEN_READONLY).use { database ->
+            if (!database.supportsFetchedLyricsCleanup()) return@use null
             database.rawQuery(
-                "SELECT 1 FROM Lyrics WHERE isEdited = 0 AND (lastFetchedAt IS NULL OR lastFetchedAt <= ?) LIMIT 1",
+                "SELECT 1 FROM Lyrics WHERE $fetchedLyricsSelection LIMIT 1",
                 arrayOf(cutoff.toString()),
             ).use { rows ->
                 if (rows.moveToFirst()) FetchedLyricsCleanup(owner, cutoff, stat.st_dev, stat.st_ino) else null
@@ -89,7 +94,7 @@ internal fun clearFetchedLyrics(context: Context, target: FetchedLyricsCleanup):
             runBlocking(NzikDispatchers.DATA) { lyricsTable.deleteFetchedLyrics(target.cutoff) }
         } else {
             openLyricsDatabase(file, SQLiteDatabase.OPEN_READWRITE).use { database ->
-                database.delete("Lyrics", "isEdited = 0 AND (lastFetchedAt IS NULL OR lastFetchedAt <= ?)", arrayOf(target.cutoff.toString()))
+                database.delete("Lyrics", fetchedLyricsSelection, arrayOf(target.cutoff.toString()))
             }
         }
         CleanupResult.COMPLETED

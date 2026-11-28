@@ -14,7 +14,9 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +30,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], application = Application::class)
 class ActiveStreamingCleanupTest {
     @get:Rule val temporary = TemporaryFolder()
+
+    @Test
+    fun `cache spans resolve through a verified physical alias only`() {
+        val root = temporary.newFolder("canonical").canonicalFile
+        val alias = temporary.newFolder("alias").canonicalFile
+        val unrelated = temporary.newFolder("unrelated").canonicalFile
+        val span = "2/10.0.1.v3.exo"
+        val physicalIds = mapOf(
+            root to "dev:100", alias to "dev:100", unrelated to "dev:300",
+            root.resolve("2") to "dev:101", alias.resolve("2") to "dev:101", unrelated.resolve("2") to "dev:301",
+            root.resolve(span) to "dev:102", alias.resolve(span) to "dev:102", unrelated.resolve(span) to "dev:302",
+        )
+        fun normalized(file: File) = ActiveStreamingCleanup.normalizeSpanFile(root, file) { path, _ ->
+            physicalIds.getValue(path)
+        }
+
+        assertEquals(root.resolve(span), normalized(alias.resolve(span)))
+        assertThrows(IllegalStateException::class.java) { normalized(unrelated.resolve(span)) }
+        assertThrows(IllegalStateException::class.java) {
+            ActiveStreamingCleanup.normalizeSpanFile(root, alias.resolve(span)) { path, _ ->
+                if (path == alias.resolve(span)) "dev:303" else physicalIds.getValue(path)
+            }
+        }
+    }
 
     @Test
     fun `cleanup excludes open and playing keys and rechecks keys opened after confirmation`() {
@@ -72,6 +98,35 @@ class ActiveStreamingCleanupTest {
                 assertTrue(streaming.isCached("playing", 0, 5))
                 assertTrue(streaming.isCached("open", 0, 5))
             }
+            val stoppedTarget = checkNotNull(
+                ActiveStreamingCleanup.capture(context, owner, bound, "playing", includeReading = true),
+            )
+            assertEquals(setOf("open", "playing"), stoppedTarget.spans.keys)
+            addSpan(streaming, "new")
+            StreamingCacheReaders.acquire(streaming, "playing").use {
+                assertEquals(
+                    ActiveStreamingCleanup.Outcome.BUSY,
+                    ActiveStreamingCleanup.removeConfirmed(context, stoppedTarget, bound, playing = null),
+                )
+            }
+            addSpan(downloads, "playing")
+            val downloadedSource = service.createDataSourceFactory().createDataSource()
+            try {
+                val spec = DataSpec.Builder().setUri("https://example.test/watch?v=playing")
+                    .setKey("playing").setLength(5).build()
+                assertEquals(5L, downloadedSource.open(spec))
+                assertTrue(StreamingCacheReaders.isReading(downloads, "playing"))
+                assertFalse(StreamingCacheReaders.isReading(streaming, "playing"))
+                assertEquals(
+                    ActiveStreamingCleanup.Outcome.COMPLETED,
+                    ActiveStreamingCleanup.removeConfirmed(context, stoppedTarget, bound, playing = null),
+                )
+                assertTrue(downloads.isCached("playing", 0, 5))
+            } finally {
+                downloadedSource.close()
+            }
+            assertTrue(streaming.isCached("new", 0, 5))
+            assertFalse(streaming.isCached("playing", 0, 5))
         } finally {
             downloads.release()
             streaming.release()

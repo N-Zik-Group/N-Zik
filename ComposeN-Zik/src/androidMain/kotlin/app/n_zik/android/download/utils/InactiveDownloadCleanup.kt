@@ -33,6 +33,10 @@ internal object InactiveDownloadCleanup {
     private const val ABSENT = "-"
     private val sideFiles = listOf("", "-wal", "-shm", "-journal")
     private val uidName = Regex("([0-9a-fA-F]+)\\.uid")
+    private val spanName = Regex("(?:[0-9]+\\.[0-9]+\\.[0-9]+\\.v3|.+\\.[0-9]+\\.[0-9]+\\.v[12])\\.exo")
+    private val legacyIndexFiles = setOf("cached_content_index.exi", "cached_content_index.exi.bak")
+
+    internal fun isSpanName(name: String): Boolean = spanName.matches(name)
 
     enum class Kind(val item: ProfileDataItem) {
         DOWNLOADS(ProfileDataItem.DOWNLOADS),
@@ -56,10 +60,10 @@ internal object InactiveDownloadCleanup {
     fun hasData(context: Context, identity: ProfileStorageIdentity, kind: Kind): Boolean {
         if (profileStorageIdentity(context, identity.id) != identity) return false
         val names = resolveProfileDataDirNames(identity.id, context.profileSharedItems(identity.id))
-        val name = if (kind == Kind.DOWNLOADS) names.downloadsDir else names.mediaCacheDir
-        fun File.isSpan(): Boolean = extension == "exo" && isFile && canonicalFile == absoluteFile
+        val directoryName = if (kind == Kind.DOWNLOADS) names.downloadsDir else names.mediaCacheDir
+        fun File.isSpan(): Boolean = isSpanName(name) && isFile && canonicalFile == absoluteFile
         if (baseRoots(context).any { base ->
-            val root = base.resolve(name)
+            val root = base.resolve(directoryName)
             root.canonicalFile == root && root.listFiles().orEmpty().any { entry ->
                 entry.isSpan() || (entry.name.toIntOrNull() != null && entry.canonicalFile == entry &&
                     entry.listFiles().orEmpty().any { it.isSpan() })
@@ -149,23 +153,50 @@ internal object InactiveDownloadCleanup {
         afterIndexPublished: () -> Unit = {},
     ): Boolean =
         DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            val current = capture(context, confirmed.identity, confirmed.kind, allowSelected)
-            if (current != confirmed) return@withProfileStorageMutation false
-            val directory = directory(context)
-            check(!directory.resolve(PENDING).exists()) { "Another download cleanup is pending" }
-            ProfileResetSnapshot.deleteVerifiedTree(directory)
-            check(directory.mkdir())
-            val clean = directory.resolve(CLEAN_INDEX)
-            val replaceIndex = prepareCleanIndex(context, confirmed, clean)
-            if (capture(context, confirmed.identity, confirmed.kind, allowSelected) != confirmed) {
-                ProfileResetSnapshot.deleteVerifiedTree(directory)
-                return@withProfileStorageMutation false
-            }
-            val operation = Operation(UUID.randomUUID(), confirmed, if (replaceIndex) ProfileResetSnapshot.fingerprint(clean) else null)
-            writeOperation(directory, operation)
-            apply(context, directory, operation, afterIndexPublished)
-            true
+            executeLocked(context, confirmed, allowSelected, afterIndexPublished) != null
         }
+
+    fun executeTogether(context: Context, first: Target, second: Target): Pair<Result<Boolean>, Result<Boolean>> =
+        DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            require(first.identity == second.identity && first.kind != second.kind && first.index == second.index)
+            val firstResult = runCatching { executeLocked(context, first) }
+            val publishedHashes = firstResult.getOrNull()
+            // Rebase only onto the exact index this cleanup published. The second cache roots keep their original hashes.
+            val next = if (publishedHashes != null && first.indexHashes == second.indexHashes) {
+                second.copy(indexHashes = publishedHashes)
+            } else second
+            firstResult.map { it != null } to runCatching { executeLocked(context, next) != null }
+        }
+
+    private fun executeLocked(
+        context: Context,
+        confirmed: Target,
+        allowSelected: Boolean = false,
+        afterIndexPublished: () -> Unit = {},
+    ): List<String>? {
+        fun matches(): Boolean = capture(context, confirmed.identity, confirmed.kind, allowSelected)?.let { current ->
+            current.copy(displayedFiles = confirmed.displayedFiles) == confirmed
+        } == true
+        if (!matches()) return null
+        val directory = directory(context)
+        check(!directory.resolve(PENDING).exists()) { "Another download cleanup is pending" }
+        ProfileResetSnapshot.deleteVerifiedTree(directory)
+        check(directory.mkdir())
+        val clean = directory.resolve(CLEAN_INDEX)
+        val replaceIndex = prepareCleanIndex(context, confirmed, clean)
+        if (!matches()) {
+            ProfileResetSnapshot.deleteVerifiedTree(directory)
+            return null
+        }
+        val cleanHash = if (replaceIndex) ProfileResetSnapshot.fingerprint(clean) else null
+        val operation = Operation(UUID.randomUUID(), confirmed, cleanHash)
+        writeOperation(directory, operation)
+        apply(context, directory, operation, afterIndexPublished)
+        return cleanHash?.let(::publishedIndexHashes) ?: confirmed.indexHashes
+    }
+
+    private fun publishedIndexHashes(cleanHash: String): List<String> =
+        listOf(cleanHash) + List(sideFiles.size - 1) { ABSENT }
 
     /** Runs under the library startup lock, before any profile cache can open. */
     fun resume(context: Context) {
@@ -206,7 +237,7 @@ internal object InactiveDownloadCleanup {
         if (cleanedHash == null) {
             check(actualHashes == target.indexHashes) { "The Media3 index changed after confirmation" }
         } else {
-            val cleanedHashes = listOf(cleanedHash) + List(sideFiles.size - 1) { ABSENT }
+            val cleanedHashes = publishedIndexHashes(cleanedHash)
             if (actualHashes != cleanedHashes) {
                 check(actualHashes == target.indexHashes) { "The Media3 index changed after confirmation" }
                 val clean = directory.resolve(CLEAN_INDEX)
@@ -232,7 +263,13 @@ internal object InactiveDownloadCleanup {
                 check(current == root && !retired.exists()) { "A download root changed after confirmation" }
                 check(root.path.renameTo(retired)) { "Could not retire the confirmed download files" }
             }
-            ProfileResetSnapshot.deleteVerifiedTree(retired)
+            val retiredRoot = snapshotRoot(retired)
+            if (retiredRoot.hash != ABSENT) {
+                check(retiredRoot.device == root.device && retiredRoot.inode == root.inode) {
+                    "The retired Media3 cache changed after confirmation"
+                }
+                ProfileResetSnapshot.deleteVerifiedTree(retired)
+            }
         }
         check(directory.resolve(PENDING).delete()) { "Could not finish the download cleanup" }
         ProfileResetSnapshot.deleteVerifiedTree(directory)
@@ -348,9 +385,19 @@ internal object InactiveDownloadCleanup {
         val hash = ProfileResetSnapshot.fingerprint(path)
         if (hash == ABSENT) return Root(path, "", "", hash)
         check(path.isDirectory) { "The download root is not a directory" }
+        check(checkNotNull(path.listFiles()).all { entry ->
+            if (entry.isDirectory) {
+                entry.name.toIntOrNull() != null && checkNotNull(entry.listFiles()).all { span ->
+                    span.isFile && isSpanName(span.name)
+                }
+            } else {
+                entry.isFile && (isSpanName(entry.name) || uidName.matches(entry.name) || entry.name in legacyIndexFiles)
+            }
+        }) { "The Media3 cache contains unrecognized files" }
         if (File.separatorChar == '\\') {
-            val inode = Files.readAttributes(path.toPath(), BasicFileAttributes::class.java).fileKey()?.toString()
-                ?: path.canonicalPath
+            val attributes = Files.readAttributes(path.toPath(), BasicFileAttributes::class.java)
+            // The host fallback must survive renaming the directory into quarantine.
+            val inode = attributes.fileKey()?.toString() ?: "created:${attributes.creationTime()}"
             return Root(path, Files.getFileStore(path.toPath()).name(), inode, hash)
         }
         val stat = Os.lstat(path.path)

@@ -32,11 +32,14 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassCustomChip
+import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import java.util.UUID
 
-internal typealias SettingsPlayerRestart = (PlayerServiceModern.Binder, (Boolean) -> Unit) -> Unit
+internal typealias SettingsPlayerRestart = (
+    PlayerServiceModern.Binder, ((ActiveStreamingCleanup.BoundCache?) -> Unit)?, (suspend () -> Unit)?, (Boolean) -> Unit,
+) -> Unit
 internal val LocalSettingsPlayerRestart = staticCompositionLocalOf<SettingsPlayerRestart?> { null }
 internal val LocalSettingsPlayerRestartState = staticCompositionLocalOf<SettingsPlayerRestartState?> { null }
 
@@ -111,7 +114,7 @@ internal fun RestartPlayerService() {
             return@SettingsRestartAction
         }
         val request = state.begin() ?: return@SettingsRestartAction
-        requestRestart(connectedBinder) { restarted ->
+        requestRestart(connectedBinder, null, null) { restarted ->
             val applied = state.complete(request, ready = restarted)
             if (restarted) {
                 if (applied && hadStreamRestart) {

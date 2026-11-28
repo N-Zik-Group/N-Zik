@@ -9,11 +9,11 @@ import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.isProcessStorageProfile
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.mediaCacheDir
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.BasicFileAttributes
 
 /** Only a bound, private streaming cache can delete keys through its live Media3 index. */
@@ -31,63 +31,107 @@ internal object ActiveStreamingCleanup {
         }
     }
 
-    fun hasRemovableData(context: Context, expected: ProfileStorageIdentity, bound: BoundCache?, playing: String?): Boolean =
-        bound != null && valid(context, expected, bound) &&
-            bound.cache.keys.any { it != playing && !StreamingCacheReaders.isReading(bound.cache, it) &&
-                bound.cache.getCachedSpans(it).isNotEmpty() }
+    enum class Outcome { COMPLETED, BUSY, TARGET_CHANGED, FAILED }
 
-    fun capture(context: Context, expected: ProfileStorageIdentity, bound: BoundCache?, playing: String?): Target? {
-        if (bound == null || !valid(context, expected, bound)) return null
+    fun cacheRoot(configured: File): File? {
+        val root = checkNotNull(configured.parentFile).canonicalFile.resolve(configured.name)
+        return root.takeIf { it.canonicalFile == it && it.isDirectory }
+    }
+
+    fun hasData(context: Context, expected: ProfileStorageIdentity, bound: BoundCache?): Boolean =
+        bound != null && valid(context, expected, bound) &&
+            bound.cache.keys.any { bound.cache.getCachedSpans(it).isNotEmpty() }
+
+    fun capture(
+        context: Context,
+        expected: ProfileStorageIdentity,
+        bound: BoundCache?,
+        playing: String?,
+        includeReading: Boolean = false,
+    ): Target? = DatabaseRestoreJournal.withProfileStorageMutation(context) {
+        if (bound == null || !valid(context, expected, bound)) return@withProfileStorageMutation null
         val rootIdentity = physicalIdentity(bound.root, directory = true)
         val spans = bound.cache.keys.sorted().mapNotNull { key ->
-            if (key == playing) return@mapNotNull null
-            StreamingCacheReaders.ifIdle(bound.cache, setOf(key)) {
+            val files = if (includeReading) {
                 synchronized(bound.cache) { snapshot(bound, key) }
-            }?.takeIf { it.isNotEmpty() }?.let { key to it }
+            } else {
+                if (key == playing) return@mapNotNull null
+                StreamingCacheReaders.ifIdle(bound.cache, setOf(key)) {
+                    synchronized(bound.cache) { snapshot(bound, key) }
+                }.orEmpty()
+            }
+            files.takeIf { it.isNotEmpty() }?.let { key to it }
         }.toMap()
-        return Target(bound, rootIdentity, spans)
+        Target(bound, rootIdentity, spans)
     }
 
     fun execute(context: Context, confirmed: Target, bound: BoundCache?, playing: String?): Boolean =
+        removeConfirmed(context, confirmed, bound, playing) == Outcome.COMPLETED
+
+    fun removeConfirmed(context: Context, confirmed: Target, bound: BoundCache?, playing: String?): Outcome =
         DatabaseRestoreJournal.withProfileStorageMutation(context) {
             if (bound != confirmed.bound || !valid(context, confirmed.bound.owner, confirmed.bound) ||
-                (playing != null && playing in confirmed.spans.keys)
-            ) return@withProfileStorageMutation false
+                physicalIdentity(confirmed.bound.root, directory = true) != confirmed.rootIdentity
+            ) return@withProfileStorageMutation Outcome.TARGET_CHANGED
+            if (playing != null && playing in confirmed.spans) return@withProfileStorageMutation Outcome.BUSY
             val cache = confirmed.bound.cache
             StreamingCacheReaders.ifIdle(cache, confirmed.spans.keys) {
                 synchronized(cache) {
-                    if (physicalIdentity(confirmed.bound.root, directory = true) != confirmed.rootIdentity ||
-                        confirmed.spans.any { (key, spans) -> snapshot(confirmed.bound, key) != spans }
-                    ) return@synchronized false
-                    confirmed.spans.keys.forEach(cache::removeResource)
-                    confirmed.spans.keys.all { cache.getCachedSpans(it).isEmpty() } &&
-                        confirmed.spans.values.flatten().none { it.file.exists() }
+                    val targets = confirmed.spans.flatMap { (key, spans) ->
+                        val identities = spans.mapTo(mutableSetOf()) { it.identity }
+                        cache.getCachedSpans(key).mapNotNull { current ->
+                            val file = normalizeSpanFile(confirmed.bound.root, checkNotNull(current.file))
+                            val identity = physicalIdentity(file, directory = false)
+                            if (identity in identities) current to file else null
+                        }
+                    }
+                    targets.forEach { (span, _) -> cache.removeSpan(span) }
+                    if (targets.none { (_, file) -> file.exists() } &&
+                        confirmed.spans.values.flatten().none { span ->
+                            span.file.exists() && physicalIdentity(span.file, directory = false) == span.identity
+                        }
+                    ) Outcome.COMPLETED else Outcome.FAILED
                 }
-            } == true
+            } ?: Outcome.BUSY
         }
 
     private fun valid(context: Context, expected: ProfileStorageIdentity, bound: BoundCache): Boolean =
-        expected == bound.owner && isProcessStorageProfile(context, expected.id) &&
-            profileStorageIdentity(context, expected.id) == expected &&
+        expected == bound.owner && isCurrentProcessStorageProfile(context, expected) &&
             !LegacyMediaAccess.isProtected(context, expected.id, ProfileDataItem.MEDIA_CACHE) &&
-            mediaCacheDir(context, expected.id)?.let { configured ->
-                val root = checkNotNull(configured.parentFile).canonicalFile.resolve(configured.name)
-                root == bound.root && root.canonicalFile == root && root.isDirectory
-            } == true
+            mediaCacheDir(context, expected.id)?.let(::cacheRoot) == bound.root
 
     private fun snapshot(bound: BoundCache, key: String): List<Span> = bound.cache.getCachedSpans(key).map { span ->
-        val file = checkNotNull(span.file)
-        check(file.toPath().startsWith(bound.root.toPath()) && file != bound.root)
-        check(file.parentFile?.parentFile == bound.root || file.parentFile == bound.root)
+        val file = normalizeSpanFile(bound.root, checkNotNull(span.file))
         Span(file, physicalIdentity(file, directory = false))
     }
 
+    internal fun normalizeSpanFile(
+        root: File,
+        file: File,
+        identityOf: (File, Boolean) -> String = ::physicalIdentity,
+    ): File {
+        check(root.canonicalFile == root.absoluteFile)
+        check(file.toPath().normalize() == file.toPath())
+        val parent = checkNotNull(file.parentFile)
+        val rootIdentity = identityOf(root, true)
+        val underRoot = parent == root || identityOf(parent, true) == rootIdentity
+        val relative = if (underRoot) file.name else {
+            val candidateRoot = checkNotNull(parent.parentFile)
+            check(parent.name.toIntOrNull() != null && identityOf(candidateRoot, true) == rootIdentity)
+            val expectedParent = root.resolve(parent.name)
+            check(identityOf(parent, true) == identityOf(expectedParent, true))
+            "${parent.name}/${file.name}"
+        }
+        val normalized = root.resolve(relative)
+        check(identityOf(file, false) == identityOf(normalized, false))
+        return normalized
+    }
+
     private fun physicalIdentity(file: File, directory: Boolean): String {
-        check(file.canonicalFile == file.absoluteFile)
-        if (File.separatorChar == '\\') {
-            val attributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+        if (android.os.Build.VERSION.SDK_INT == 0 || File.separatorChar == '\\') {
+            val attributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS)
             check(if (directory) attributes.isDirectory else attributes.isRegularFile)
-            val key = attributes.fileKey()?.toString() ?: file.path
+            val key = attributes.fileKey()?.toString() ?: file.canonicalPath
             return if (directory) key else "$key:${attributes.size()}:${attributes.lastModifiedTime()}"
         }
         val stat = Os.lstat(file.path)

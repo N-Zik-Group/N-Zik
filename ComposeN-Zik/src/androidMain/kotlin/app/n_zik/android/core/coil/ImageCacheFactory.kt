@@ -1204,8 +1204,9 @@ object ImageCacheFactory {
         clearDisk: Boolean,
         metadataFiles: Set<String>,
         verify: () -> Boolean,
+        removeOrphans: () -> Unit,
     ): Boolean = ProfileArtworkCache.clearBoundProfileCache(
-        context, owner, expected, revision, clearDisk, metadataFiles, verify,
+        context, owner, expected, revision, clearDisk, metadataFiles, verify, removeOrphans,
         clearMemory = { LOADER.memoryCache?.clear() },
         resetPresentationCaches = {
             cacheKeyMap.evictAll()

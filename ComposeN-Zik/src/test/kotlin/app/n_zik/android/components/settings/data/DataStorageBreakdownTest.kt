@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,11 +16,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataStorageBreakdownTest {
     @Test
-    fun nestedThemeAndLyricsPayloadCannotDoubleCountPhysicalStorage() {
+    fun lyricsPayloadCannotDoubleCountPhysicalStorage() {
         assertEquals(2048L, storagePayloadBytes(4096L, 2048L))
         assertEquals(4096L, storagePayloadBytes(4096L, 8192L))
         assertEquals(0L, storagePayloadBytes(4096L, -1L))
-        assertTrue(StorageCategory.THEMES in storageAppCategories(isProfile = true))
+        assertFalse(StorageCategory.THEMES in storageAppCategories(isProfile = true))
+        assertTrue(StorageCategory.THEMES in storageAppCategories(isProfile = false))
         assertTrue(StorageCategory.LYRICS in storageAppCategories(isProfile = true))
     }
 
@@ -85,11 +87,38 @@ class DataStorageBreakdownTest {
 
     @Test
     fun countsEmptyCacheInfrastructureAsOtherNzikData() {
-        assertEquals(StorageCategory.OTHER_NZIK, storageAllocationCategory(StorageCategory.IMAGES, "journal", false))
-        assertEquals(StorageCategory.OTHER_NZIK, storageAllocationCategory(StorageCategory.STREAMING, "ab12.uid", false))
-        assertEquals(StorageCategory.OTHER_NZIK, storageAllocationCategory(StorageCategory.DOWNLOADS, "exo_downloads", true))
-        assertEquals(StorageCategory.IMAGES, storageAllocationCategory(StorageCategory.IMAGES, "artwork.0", false))
-        assertEquals(StorageCategory.DOWNLOADS, storageAllocationCategory(StorageCategory.DOWNLOADS, "audio.v3.exo", false))
+        fun allocation(category: StorageCategory, name: String, directory: Boolean = false) =
+            storageAllocationCategory(category, java.io.File(name), directory, size = 4096)
+
+        assertEquals(StorageCategory.OTHER_NZIK, allocation(StorageCategory.IMAGES, "journal"))
+        assertEquals(StorageCategory.OTHER_NZIK, allocation(StorageCategory.NETWORK, "orphan.cache"))
+        assertEquals(StorageCategory.OTHER_NZIK, allocation(StorageCategory.STREAMING, "ab12.uid"))
+        assertEquals(StorageCategory.OTHER_NZIK, allocation(StorageCategory.STREAMING, "unknown.exo"))
+        assertEquals(StorageCategory.OTHER_NZIK, allocation(StorageCategory.DOWNLOADS, "exo_downloads", directory = true))
+        assertEquals(StorageCategory.IMAGES, allocation(StorageCategory.IMAGES, "${"b".repeat(64)}.0"))
+        assertEquals(StorageCategory.NETWORK, allocation(StorageCategory.NETWORK, "${"a".repeat(32)}.1"))
+        assertEquals(StorageCategory.DOWNLOADS, allocation(StorageCategory.DOWNLOADS, "42.0.100.v3.exo"))
+
+        val usage = requireNotNull(partitionStorage(
+            30_000, 10_000,
+            mapOf(allocation(StorageCategory.NETWORK, "journal") to 4096L),
+        ))
+        assertEquals(0L, usage.bytes.getValue(StorageCategory.NETWORK))
+        assertEquals(4096L, usage.bytes.getValue(StorageCategory.OTHER_NZIK))
+    }
+
+    @Test
+    fun countsOnlyFilesAtRecognizedDepthsInCleanupRoots() {
+        val root = java.io.File("cache")
+        fun measured(category: StorageCategory, name: String) =
+            storageAllocationCategory(category, root.resolve(name), false, 4096L, cleanupRoot = root)
+
+        assertEquals(StorageCategory.WAVEFORMS, measured(StorageCategory.WAVEFORMS, "track.json"))
+        assertEquals(StorageCategory.OTHER_NZIK, measured(StorageCategory.WAVEFORMS, "other/track.json"))
+        assertEquals(StorageCategory.OTHER_NZIK, measured(StorageCategory.IMAGES, "other/${"a".repeat(64)}.1"))
+        assertEquals(StorageCategory.OTHER_NZIK, measured(StorageCategory.NETWORK, "other/${"a".repeat(32)}.1"))
+        assertEquals(StorageCategory.DOWNLOADS, measured(StorageCategory.DOWNLOADS, "3/42.0.100.v3.exo"))
+        assertEquals(StorageCategory.OTHER_NZIK, measured(StorageCategory.DOWNLOADS, "other/42.0.100.v3.exo"))
     }
 
     @Test

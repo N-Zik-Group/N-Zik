@@ -84,6 +84,8 @@ import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.selectColdStorageProfile
 import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.core.utils.Toaster
@@ -98,6 +100,7 @@ import app.n_zik.android.intents.DeliverLibraryUri
 import app.n_zik.android.intents.DrainDeferredLibraryIntents
 import app.n_zik.android.intents.LibraryLinkDestination
 import app.n_zik.android.intents.PendingLibraryNavigation
+import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.intents.consumeOpenPlayerExtras
 import app.n_zik.android.intents.consumeProfileShortcutExtra
 import app.n_zik.android.intents.consumeRewindReminderIntent
@@ -114,6 +117,7 @@ import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.listentogether.openListenTogetherInvite
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 import app.n_zik.android.listentogether.saveListenTogetherInvite
+import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.privacy.PermissionFeature
@@ -203,7 +207,7 @@ class MainActivity :
     // notification's content intent (spec GH-275 follow-up). Set on cold start (onCreate)
     // and warm start (onNewIntent), consumed once by the navigation effect that opens the
     // playlist directly. Internal for the same reason as [rewindDeckTarget].
-    internal var rewindPlaylistTarget by mutableStateOf<Long?>(null)
+    internal var rewindPlaylistTarget by mutableStateOf<RewindPlaylistNotificationTarget?>(null)
 
     // Generic « Profiles » launcher shortcut (spec-profile-shortcuts): set on cold start
     // (onCreate) and warm start (onNewIntent) when the intent action is [action_profiles],
@@ -295,36 +299,59 @@ class MainActivity :
     }
 
     @UnstableApi
-    internal fun restartSettingsPlayer(service: PlayerServiceModern.Binder, onComplete: (Boolean) -> Unit) {
-        if (settingsPlayerRestartInProgress || !libraryUiBound || binder !== service || !service.canRestartFromSettings) {
+    internal fun restartSettingsPlayer(
+        service: PlayerServiceModern.Binder,
+        afterPlaybackStops: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?,
+        afterServiceDestruction: (suspend () -> Unit)?,
+        onComplete: (Boolean) -> Unit,
+    ) {
+        val owner = profileStorageIdentity(this, getActiveProfile(this))
+        if (owner == null || settingsPlayerRestartInProgress || !libraryUiBound || binder !== service ||
+            lifecycle.currentState == Lifecycle.State.DESTROYED ||
+            !service.canRestartFromSettings
+        ) {
             onComplete(false)
             return
         }
-        val profileId = getActiveProfile(this)
         val playback = service.captureSettingsRestartPlayback()
         settingsPlayerRestartInProgress = true
         lifecycleScope.launch(NzikDispatchers.UI.immediate) {
-            val restarted = try {
-                ListenTogetherPlayerBridge.withoutPlayerServiceBinding(
+            var restarted = false
+            try {
+                restarted = ListenTogetherPlayerBridge.withoutPlayerServiceBinding(
                     onReconnect = { ListenTogetherManager.getInstance()?.requestSync() },
                 ) {
                     settingsPlayerDestructionPending = true
                     val destroyed = try {
-                        service.stopForSettingsRestart()
+                        service.stopForSettingsRestart(afterPlaybackStops)
                         unbindLibraryUi()
-                        withTimeoutOrNull(2_000L) { service.awaitDestruction() } != null
+                        val destructionBegan = withTimeoutOrNull(2_000L) { service.awaitDestructionStarted() } != null
+                        if (destructionBegan) {
+                            service.awaitDestruction()
+                            if (isCurrentProcessStorageProfile(this@MainActivity, owner)) {
+                                try {
+                                    afterServiceDestruction?.invoke()
+                                } catch (cancelled: CancellationException) {
+                                    currentCoroutineContext().ensureActive()
+                                    Timber.tag("MainActivity").w(cancelled, "Player restart cleanup was interrupted")
+                                } catch (error: Exception) {
+                                    Timber.tag("MainActivity").w(error, "Player restart cleanup failed")
+                                }
+                            }
+                        }
+                        destructionBegan
                     } finally {
                         settingsPlayerDestructionPending = false
                     }
                     if (destroyed) {
                         val bindingRequested = lifecycle.withStarted {
-                            if (getActiveProfile(this@MainActivity) != profileId) return@withStarted false
+                            if (!isCurrentProcessStorageProfile(this@MainActivity, owner)) return@withStarted false
                             bindLibraryUi()
                             libraryUiBound
                         }
                         bindingRequested && withTimeoutOrNull(5_000L) {
                             val replacement = snapshotFlow { binder }.filterNotNull().first { it !== service }
-                            if (getActiveProfile(this@MainActivity) != profileId) return@withTimeoutOrNull false
+                            if (!isCurrentProcessStorageProfile(this@MainActivity, owner)) return@withTimeoutOrNull false
                             if (playback != null) replacement.restoreSettingsRestartPlayback(playback)
                             true
                         } == true
@@ -332,7 +359,7 @@ class MainActivity :
                         Timber.tag("MainActivity").w("Player restart timed out waiting for service destruction")
                         service.cancelSettingsRestartStop()
                         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-                            getActiveProfile(this@MainActivity) == profileId
+                            isCurrentProcessStorageProfile(this@MainActivity, owner)
                         ) {
                             bindLibraryUi()
                         }
@@ -341,14 +368,12 @@ class MainActivity :
                 }
             } catch (_: CancellationException) {
                 currentCoroutineContext().ensureActive()
-                false
             } catch (error: Exception) {
                 Timber.tag("MainActivity").e(error, "Could not restart the player service")
-                false
             } finally {
                 settingsPlayerRestartInProgress = false
+                onComplete(restarted)
             }
-            onComplete(restarted)
         }
     }
 
@@ -620,7 +645,7 @@ class MainActivity :
     }
 
     @Composable
-    internal fun DeliverPendingLibraryNavigation(navController: NavController) {
+    internal fun DeliverPendingLibraryNavigation(navController: NavController, onRouteChanged: () -> Unit) {
     DrainDeferredLibraryIntents(
         lifecycle = lifecycle,
         navController = navController,
@@ -642,7 +667,11 @@ class MainActivity :
         delivery = libraryIntentDelivery,
         navigationReady = onboardingStep == null,
         isStillPending = { uri, delivery -> intentUriData == uri && libraryIntentDelivery == delivery },
-        open = { openLibraryUri(navController, it) },
+        open = {
+            val oldRoute = navController.currentBackStackEntry?.id
+            openLibraryUri(navController, it)
+            if (navController.currentBackStackEntry?.id != oldRoute) onRouteChanged()
+        },
         onDelivered = { intentUriData = null },
     )
     }

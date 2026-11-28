@@ -20,9 +20,11 @@ import app.n_zik.android.components.dialog.backup.BackupContentOption
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
+import androidx.media3.common.Player
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.download.utils.ActiveDownloadCleanup
 import app.n_zik.android.playback.services.ActiveStreamingCleanup
@@ -33,10 +35,15 @@ import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalogDirectory
+import app.n_zik.android.components.settings.appearance.preview.themeCatalogMetadataFiles
+import app.n_zik.android.components.settings.appearance.preview.withThemeCatalogMetadata
 import app.n_zik.android.components.settings.common.CardCategoryLabel
+import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsCardSectionDivider
+import app.n_zik.android.components.settings.common.SettingsPlayerRestart
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.utils.Toaster
@@ -48,11 +55,13 @@ import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.utils.debug.debugLogFiles
+import app.n_zik.android.utils.normalizedSongId
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.coilImageCacheDir
@@ -60,18 +69,29 @@ import app.n_zik.android.utils.debug.diagnosticFileMutationLock
 import app.n_zik.android.core.profiles.waveformsDir
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File
+import java.io.StringReader
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.BasicFileAttributes
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.xml.sax.InputSource
+import org.xml.sax.helpers.DefaultHandler
 import timber.log.Timber
 
 private val cleanupInProgress = MutableStateFlow(false)
+private val cleanupRevision = MutableStateFlow(0L)
+internal val storageCleanupRevision = cleanupRevision.asStateFlow()
+private val incompleteCleanupResult = MutableStateFlow<List<CleanupReportItem>?>(null)
 
 internal enum class CleanupAction(
     val searchTargetId: String,
@@ -185,6 +205,20 @@ private fun CleanupAction.category(): StorageCategory = when (this) {
     CleanupAction.ALL -> StorageCategory.OTHER_NZIK
 }
 
+private fun CleanupAction.transferredItem(): ProfileDataItem? = when (this) {
+    CleanupAction.IMAGES -> ProfileDataItem.IMAGES
+    CleanupAction.STREAMING -> ProfileDataItem.MEDIA_CACHE
+    CleanupAction.DOWNLOADS -> ProfileDataItem.DOWNLOADS
+    else -> null
+}
+
+private fun hasUnpublishedCleanupCopy(context: Context, identity: ProfileStorageIdentity, action: CleanupAction): Boolean =
+    action.transferredItem()?.let { item ->
+        DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            ProfileCacheLocationMigration.verifiedUnpublishedCopies(context, identity, item).isNotEmpty()
+        }
+    } == true
+
 internal data class WaveformCleanupFile(
     val name: String,
     val device: Long,
@@ -201,7 +235,14 @@ internal data class WaveformCleanupTarget(
     val action: CleanupAction = CleanupAction.WAVEFORMS,
 )
 
-internal enum class CleanupResult { COMPLETED, SKIPPED, FAILED, SCHEDULED }
+internal enum class CleanupResult { COMPLETED, SKIPPED, FAILED, SCHEDULED, TARGET_CHANGED }
+
+private data class CleanupReportItem(
+    val profileLabel: String?,
+    val action: CleanupAction,
+    val result: CleanupResult,
+    val blockedReason: Int?,
+)
 
 private val okHttpCacheEntry = Regex("[0-9a-f]{32}\\.[01](\\.tmp)?")
 
@@ -212,9 +253,14 @@ private fun readCleanupNode(file: File): CleanupNode {
     if (Build.VERSION.SDK_INT == 0 || File.separatorChar == '\\') {
         val attributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         check(attributes.isDirectory || attributes.isRegularFile)
+        val fileKey = attributes.fileKey()?.toString()?.hashCode() ?: if (attributes.isDirectory) {
+            listOf(file.path, attributes.creationTime()).hashCode()
+        } else {
+            listOf(file.path, attributes.creationTime(), attributes.lastModifiedTime(), attributes.size()).hashCode()
+        }
         return CleanupNode(
             Files.getFileStore(file.toPath()).name().hashCode().toLong(),
-            (attributes.fileKey()?.toString() ?: file.path).hashCode().toLong(),
+            fileKey.toLong(),
             attributes.isDirectory,
         )
     }
@@ -265,13 +311,48 @@ private fun validateCleanupTree(directory: File, device: Long) {
 private val coilCacheEntry = Regex("[0-9a-f]{64}\\.[01](\\.tmp)?")
 private val coilJournals = setOf("journal", "journal.tmp", "journal.bkp")
 
+internal fun removeConfirmedCoilOrphans(target: WaveformCleanupTarget) {
+    val root = readCleanupNode(target.directory)
+    check(root.directory && root.device == target.device && root.inode == target.inode)
+    val files = target.files.filter { coilCacheEntry.matches(it.name) }.mapNotNull { captured ->
+        val file = target.directory.resolve(captured.name)
+        if (!Files.exists(file.toPath(), NOFOLLOW_LINKS)) return@mapNotNull null
+        val node = readCleanupNode(file)
+        check(!node.directory && node.device == captured.device && node.inode == captured.inode &&
+            ProfileResetSnapshot.fingerprint(file) == captured.hash)
+        file
+    }
+    files.forEach(ProfileResetSnapshot::deleteVerifiedTree)
+}
+
 /** Cache bookkeeping is measured on disk but does not by itself create a cleanup action. */
 internal fun isMeasuredCleanupPayload(category: StorageCategory, file: File, size: Long): Boolean =
     when (category) {
-        StorageCategory.IMAGES, StorageCategory.NETWORK -> file.name !in coilJournals
-        StorageCategory.DIAGNOSTICS -> size > 0L
-        StorageCategory.DOWNLOADS, StorageCategory.STREAMING -> file.extension != "uid"
+        StorageCategory.IMAGES -> coilCacheEntry.matches(file.name)
+        StorageCategory.NETWORK -> okHttpCacheEntry.matches(file.name)
+        StorageCategory.DIAGNOSTICS -> size > 0L && file.parentFile?.let { file in debugLogFiles(it) } == true
+        StorageCategory.DOWNLOADS, StorageCategory.STREAMING -> InactiveDownloadCleanup.isSpanName(file.name)
+        StorageCategory.WAVEFORMS -> file.extension == "json"
+        StorageCategory.THEMES -> file.name in themeCatalogMetadataFiles
         else -> true
+    }
+
+internal fun isImageMetadataPayload(file: File): Boolean = runCatching {
+    if (!file.isFile || file.canonicalFile != file.absoluteFile) return@runCatching false
+    val builder = DocumentBuilderFactory.newInstance().apply { isExpandEntityReferences = false }.newDocumentBuilder()
+    builder.setEntityResolver { _, _ -> InputSource(StringReader("")) }
+    builder.setErrorHandler(DefaultHandler())
+    val map = file.inputStream().use { builder.parse(it).documentElement }
+    map.tagName == "map" && map.getElementsByTagName("string").length > 0
+}.getOrDefault(false)
+
+internal fun isTemporaryCleanupCandidate(namespace: String, file: File, directory: Boolean): Boolean =
+    when (namespace) {
+        ScopedTemporaryFiles.IMAGE_EDITOR -> directory && PickedImageEditor.isAbandonedDirectory(file)
+        ScopedTemporaryFiles.REWIND_CAPTURE -> !directory && isExpiredRewindCapture(file)
+        ScopedTemporaryFiles.PRIVATE_ARTWORK, ScopedTemporaryFiles.PUBLIC_ARTWORK ->
+            !directory && ScopedTemporaryFiles.isExpiredArtwork(file)
+        else -> false
     }
 
 private fun captureDiskCache(
@@ -304,14 +385,14 @@ internal fun captureFiles(
         return when (action) {
             CleanupAction.TEMPORARY_FILES -> listOf(
                 captureFileSet(null, action, cache, ScopedTemporaryFiles.publicArtwork(context), presenceOnly = presenceOnly) {
-                    ScopedTemporaryFiles.isExpiredArtwork(it)
+                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.PUBLIC_ARTWORK, it, directory = false)
                 }
             )
-            CleanupAction.THEMES -> listOf(
-                captureFileSet(null, action, files, files.resolve("theme-store-catalog"), presenceOnly = presenceOnly) {
-                    it.name in setOf("catalog-v1.json", "verified-creators.json")
-                }
-            )
+            CleanupAction.THEMES -> withThemeCatalogMetadata {
+                listOf(captureFileSet(
+                    null, action, files, files.resolve(ThemeStoreCatalogDirectory), presenceOnly = presenceOnly,
+                ) { isMeasuredCleanupPayload(StorageCategory.THEMES, it, 0L) })
+            }
             else -> null
         }
     }
@@ -320,23 +401,25 @@ internal fun captureFiles(
         CleanupAction.WAVEFORMS -> {
             if (!presenceOnly && isLegacyStorageShared(context, identity.id, ProfileDataItem.WAVEFORMS)) return null
             listOf(captureFileSet(identity, action, files, files.resolve(waveformsDir(context, identity.id).name), presenceOnly = presenceOnly) {
-                it.extension == "json"
+                isMeasuredCleanupPayload(StorageCategory.WAVEFORMS, it, 0L)
             })
         }
         CleanupAction.DIAGNOSTIC_LOGS -> {
             if (active && !presenceOnly && !allowActive) return null
             val directory = files.resolve("profiles/${identity.id}/diagnostics")
-            val names = debugLogFiles(directory).map { it.name }.toSet()
-            listOf(captureFileSet(identity, action, files, directory, presenceOnly = presenceOnly) { it.name in names && it.length() > 0L })
+            listOf(captureFileSet(identity, action, files, directory, presenceOnly = presenceOnly) {
+                isMeasuredCleanupPayload(StorageCategory.DIAGNOSTICS, it, it.length())
+            })
         }
         CleanupAction.NETWORK -> {
-            if (active && !presenceOnly && !allowActive) return null
-            val configured = NetworkClientFactory.profileCacheDirectory(context, identity.id)
-            val original = context.externalCacheDir ?: context.cacheDir
-            val anchor = original.canonicalFile
-            listOf(captureDiskCache(
-                identity, action, anchor, anchor.resolve(configured.relativeTo(original).path), presenceOnly, okHttpCacheEntry,
-            ))
+            NetworkClientFactory.profileCacheRoots(context).map { root ->
+                val directory = NetworkClientFactory.profileCacheDirectory(root, identity.id)
+                checkNotNull(NetworkClientFactory.withProfileCacheOwner(directory) {
+                    captureFileSet(identity, action, root, directory, presenceOnly = presenceOnly) {
+                        okHttpCacheEntry.matches(it.name)
+                    }
+                })
+            }.distinctBy { it.device to it.inode }
         }
         CleanupAction.IMAGES -> {
             if (!presenceOnly && ((active && !allowActive) || isLegacyStorageShared(context, identity.id, ProfileDataItem.IMAGES))) return null
@@ -346,19 +429,24 @@ internal fun captureFiles(
             }
             val data = File(context.applicationInfo.dataDir).canonicalFile
             val metadata = ImageCacheFactory.profileMetadataFiles(identity)
-            caches + captureFileSet(identity, action, data, data.resolve("shared_prefs"), presenceOnly = presenceOnly) { it.name in metadata }
+            val preferences = data.resolve("shared_prefs")
+            val populated = metadata.asSequence().filter { isImageMetadataPayload(preferences.resolve(it)) }
+                .map { it.removeSuffix(".bak") }.toSet()
+            caches + captureFileSet(identity, action, data, preferences, presenceOnly = presenceOnly) {
+                it.name in metadata && it.name.removeSuffix(".bak") in populated
+            }
         }
         CleanupAction.TEMPORARY_FILES -> {
             fun directory(namespace: String) = ScopedTemporaryFiles.directory(context, namespace, identity)
             listOf(
                 captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.IMAGE_EDITOR), allowDirectories = true, presenceOnly = presenceOnly) {
-                    PickedImageEditor.isAbandonedDirectory(it)
+                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.IMAGE_EDITOR, it, directory = true)
                 },
                 captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.REWIND_CAPTURE), presenceOnly = presenceOnly) {
-                    isExpiredRewindCapture(it)
+                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.REWIND_CAPTURE, it, directory = false)
                 },
                 captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.PRIVATE_ARTWORK), presenceOnly = presenceOnly) {
-                    ScopedTemporaryFiles.isExpiredArtwork(it)
+                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.PRIVATE_ARTWORK, it, directory = false)
                 },
             )
         }
@@ -371,17 +459,16 @@ internal fun cleanConfirmedWaveforms(context: Context, confirmed: WaveformCleanu
 
 internal fun cleanConfirmedFiles(context: Context, confirmed: List<WaveformCleanupTarget>): CleanupResult =
     DatabaseRestoreJournal.withProfileStorageMutation(context) {
-        runCatching {
+        fun clean(): CleanupResult = runCatching {
             val first = confirmed.first()
-            val current = captureFiles(context, first.identity, first.action)
-                ?: return@withProfileStorageMutation CleanupResult.SKIPPED
+            val current = captureFiles(context, first.identity, first.action) ?: return@runCatching CleanupResult.SKIPPED
             if (confirmed.any { previous ->
                 current.none {
                     it.identity == previous.identity && it.action == previous.action &&
                         it.directory == previous.directory && it.device == previous.device && it.inode == previous.inode &&
                         if (first.action == CleanupAction.IMAGES) it.files == previous.files else it.files.containsAll(previous.files)
                 }
-            }) return@withProfileStorageMutation CleanupResult.SKIPPED
+            }) return@runCatching CleanupResult.SKIPPED
             confirmed.forEach { root ->
                 root.files.forEach { file -> ProfileResetSnapshot.deleteVerifiedTree(root.directory.resolve(file.name)) }
             }
@@ -390,6 +477,7 @@ internal fun cleanConfirmedFiles(context: Context, confirmed: List<WaveformClean
             Timber.tag("DataStorageCleanup").w(error, "Could not clean the confirmed profile files")
             CleanupResult.FAILED
         }
+        if (confirmed.firstOrNull()?.action == CleanupAction.THEMES) withThemeCatalogMetadata(::clean) else clean()
     }
 
 private fun cleanLiveFiles(context: Context, confirmed: List<WaveformCleanupTarget>, imageRevision: Long?): CleanupResult =
@@ -417,16 +505,19 @@ private fun cleanLiveFiles(context: Context, confirmed: List<WaveformCleanupTarg
                 }
             }
         }
-        val verify = { captureFiles(context, owner, first.action, allowActive = true) == confirmed }
         when (first.action) {
             CleanupAction.IMAGES -> {
                 val expected = coilImageCacheDir(context, owner.id).canonicalFile
                 val disk = confirmed.singleOrNull { it.directory == expected }
                 val metadata = confirmed.firstOrNull { it.directory.name == "shared_prefs" }
                     ?.files.orEmpty().map { it.name }.toSet()
+                val verify = { captureFiles(context, owner, first.action, allowActive = true) == confirmed }
                 if (isLegacyStorageShared(context, owner.id, ProfileDataItem.IMAGES) ||
                     imageRevision == null || disk == null ||
-                    !ImageCacheFactory.clearBoundProfileCache(context, owner, expected, imageRevision, disk.files.isNotEmpty(), metadata, verify)
+                    !ImageCacheFactory.clearBoundProfileCache(
+                        context, owner, expected, imageRevision, disk.files.isNotEmpty(), metadata, verify,
+                        removeOrphans = { removeConfirmedCoilOrphans(disk) },
+                    )
                 ) return@withProfileStorageMutation CleanupResult.SKIPPED
                 // The other physical root is closed and was included in the exact preflight.
                 confirmed.filter { it.directory != expected && it.directory.name != "shared_prefs" }.forEach { root ->
@@ -434,17 +525,175 @@ private fun cleanLiveFiles(context: Context, confirmed: List<WaveformCleanupTarg
                 }
                 CleanupResult.COMPLETED
             }
-            CleanupAction.NETWORK -> {
-                val directory = confirmed.single().directory
-                val entries = first.files.map { it.name }.filter(okHttpCacheEntry::matches)
-                val keys = entries.map { it.substringBefore('.') }.toSet()
-                if (entries.any { it.endsWith(".tmp") } || keys.isEmpty()) CleanupResult.SKIPPED
-                else if (NetworkClientFactory.clearBoundProfileCache(directory, keys, verify)) CleanupResult.COMPLETED
-                else CleanupResult.SKIPPED
-            }
             else -> CleanupResult.SKIPPED
         }
     }
+
+private suspend fun cleanLiveNetworkCache(context: Context, confirmed: WaveformCleanupTarget): CleanupResult {
+    val owner = checkNotNull(confirmed.identity)
+    val directory = confirmed.directory
+    val entries = confirmed.files.filter { okHttpCacheEntry.matches(it.name) }
+        .groupBy { it.name.substringBefore('.') }
+    repeat(8) { attempt ->
+        val result = DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            if (profileStorageIdentity(context, owner.id) != owner) {
+                return@withProfileStorageMutation NetworkClientFactory.CacheCleanup.TARGET_CHANGED
+            }
+            NetworkClientFactory.clearBoundProfileCache(
+                directory, entries.keys,
+                verify = {
+                    val root = NetworkClientFactory.profileCacheRoots(context).firstOrNull {
+                        NetworkClientFactory.profileCacheDirectory(it, owner.id) == directory
+                    }
+                    val current = root?.let {
+                        captureFileSet(owner, CleanupAction.NETWORK, it, directory, presenceOnly = true) { file ->
+                            okHttpCacheEntry.matches(file.name)
+                        }
+                    }
+                    current != null && current.directory == directory &&
+                        current.device == confirmed.device && current.inode == confirmed.inode
+                },
+                removeOrphan = { key ->
+                    // OkHttp has no row or writer for these files. Remove only the confirmed inodes.
+                    entries.getValue(key).forEach { old ->
+                        val file = directory.resolve(old.name)
+                        if (file.isFile) {
+                            val node = readCleanupNode(file)
+                            if (!node.directory && node.device == old.device && node.inode == old.inode) {
+                                ProfileResetSnapshot.deleteVerifiedTree(file)
+                            }
+                        }
+                    }
+                },
+                hasPayload = {
+                    checkNotNull(directory.list()).any { name ->
+                        okHttpCacheEntry.matches(name) && name.substringBefore('.') in entries
+                    }
+                },
+            )
+        }
+        when (result) {
+            NetworkClientFactory.CacheCleanup.COMPLETED -> return CleanupResult.COMPLETED
+            NetworkClientFactory.CacheCleanup.TARGET_CHANGED -> return CleanupResult.TARGET_CHANGED
+            NetworkClientFactory.CacheCleanup.RETRY -> if (attempt < 7) delay(250)
+        }
+    }
+    Timber.tag("DataStorageCleanup").w("The selected network cache entries were still present after retrying")
+    return CleanupResult.FAILED
+}
+
+private suspend fun cleanNetworkCaches(context: Context, confirmed: List<WaveformCleanupTarget>): CleanupResult {
+    val outcomes = confirmed.filter { it.files.isNotEmpty() }.map { cleanLiveNetworkCache(context, it) }
+    return when {
+        CleanupResult.FAILED in outcomes -> CleanupResult.FAILED
+        CleanupResult.TARGET_CHANGED in outcomes -> CleanupResult.TARGET_CHANGED
+        else -> CleanupResult.COMPLETED
+    }
+}
+
+@UnstableApi
+private suspend fun cleanActiveMedia(
+    context: Context,
+    streaming: ConfirmedStorageTarget.ActiveStreaming?,
+    downloads: ConfirmedStorageTarget.ActiveDownloads?,
+    binder: PlayerServiceModern.Binder?,
+    restart: SettingsPlayerRestart?,
+): Pair<CleanupResult?, CleanupResult?> {
+    val (mediaId, playing) = withContext(NzikDispatchers.UI) {
+        val player = binder?.player
+        val item = player?.currentMediaItem
+        val reading = player?.playWhenReady == true &&
+            player.playbackState in setOf(Player.STATE_BUFFERING, Player.STATE_READY)
+        item?.mediaId to item?.normalizedSongId?.takeIf { reading }
+    }
+    val streamed = streaming?.let {
+        cleanStorageOr(ActiveStreamingCleanup.Outcome.FAILED) {
+            ActiveStreamingCleanup.removeConfirmed(context, it.target, binder?.streamingCleanupCache, playing)
+        }
+    }
+    val streamingUsesPlayer = streamed == ActiveStreamingCleanup.Outcome.BUSY
+    val downloadsUsePlayer = downloads?.let {
+        it.includesPlaying && (it.target.hasProtectedEntries || it.target.protects(mediaId))
+    } == true
+    if (binder == null || restart == null || (!streamingUsesPlayer && !downloadsUsePlayer)) {
+        val downloaded = downloads?.let {
+            cleanStorageOr(CleanupResult.FAILED) {
+                ActiveDownloadCleanup.execute(context, it.target) { binder?.player?.currentMediaItem?.mediaId }
+                    .asCleanupResult(it.target.hasProtectedEntries)
+            }
+        }
+        return streamed?.asCleanupResult() to downloaded
+    }
+
+    val streamingCleanup = CompletableDeferred<ActiveStreamingCleanup.Outcome>()
+    val downloadCleanup = CompletableDeferred<CleanupResult>()
+    val replacement = CompletableDeferred<Boolean>()
+    val afterPlaybackStops: ((ActiveStreamingCleanup.BoundCache?) -> Unit)? = if (streamingUsesPlayer && streaming != null) {
+        { bound ->
+            streamingCleanup.complete(
+                runCatching { ActiveStreamingCleanup.removeConfirmed(context, streaming.target, bound, playing = null) }
+                    .getOrElse { error ->
+                        Timber.tag("DataStorageCleanup").w(error, "Could not clean the stopped player's streaming cache")
+                        ActiveStreamingCleanup.Outcome.FAILED
+                    },
+            )
+        }
+    } else null
+    val afterDestruction: (suspend () -> Unit)? = downloads?.let { confirmed ->
+        suspend {
+            downloadCleanup.complete(cleanStorageOr(CleanupResult.FAILED) {
+                if (confirmed.includesPlaying) {
+                    ActiveDownloadCleanup.executeAfterPlayerDestruction(context, confirmed.target).asCleanupResult()
+                } else {
+                    ActiveDownloadCleanup.execute(context, confirmed.target) { null }
+                        .asCleanupResult(confirmed.target.hasProtectedEntries)
+                }
+            })
+            Unit
+        }
+    }
+    withContext(NzikDispatchers.UI) {
+        restart(binder, afterPlaybackStops, afterDestruction) { replacement.complete(it) }
+    }
+    val restored = replacement.await()
+    val streamingResult = streaming?.let {
+        when {
+            !isCurrentProcessStorageProfile(context, it.target.bound.owner) -> CleanupResult.TARGET_CHANGED
+            !streamingUsesPlayer -> streamed?.asCleanupResult()
+            restored && streamingCleanup.isCompleted -> streamingCleanup.await().asCleanupResult()
+            else -> CleanupResult.FAILED
+        }
+    }
+    val downloadResult = downloads?.let {
+        when {
+            !isCurrentProcessStorageProfile(context, it.target.commands.consumer) -> CleanupResult.TARGET_CHANGED
+            restored && downloadCleanup.isCompleted -> downloadCleanup.await()
+            else -> CleanupResult.FAILED
+        }
+    }
+    return streamingResult to downloadResult
+}
+
+private suspend fun <T> cleanStorageOr(failure: T, action: suspend () -> T): T = try {
+    action()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (error: Exception) {
+    Timber.tag("DataStorageCleanup").w(error, "Could not clean the confirmed active media cache")
+    failure
+}
+
+private fun ActiveStreamingCleanup.Outcome.asCleanupResult(): CleanupResult = when (this) {
+    ActiveStreamingCleanup.Outcome.COMPLETED -> CleanupResult.COMPLETED
+    ActiveStreamingCleanup.Outcome.TARGET_CHANGED -> CleanupResult.TARGET_CHANGED
+    ActiveStreamingCleanup.Outcome.BUSY, ActiveStreamingCleanup.Outcome.FAILED -> CleanupResult.FAILED
+}
+
+private fun ActiveDownloadCleanup.Outcome.asCleanupResult(keptPlaying: Boolean = false): CleanupResult = when (this) {
+    ActiveDownloadCleanup.Outcome.COMPLETED -> if (keptPlaying) CleanupResult.SKIPPED else CleanupResult.COMPLETED
+    ActiveDownloadCleanup.Outcome.SKIPPED -> CleanupResult.SKIPPED
+    ActiveDownloadCleanup.Outcome.FAILED -> CleanupResult.FAILED
+}
 
 private val verifiedActions = setOf(
     CleanupAction.IMAGES, CleanupAction.STREAMING, CleanupAction.DOWNLOADS, CleanupAction.WAVEFORMS, CleanupAction.DIAGNOSTIC_LOGS,
@@ -474,8 +723,11 @@ private sealed interface ConfirmedStorageTarget {
         override val files get() = target.displayedFiles
     }
 
-    data class ActiveDownloads(val target: ActiveDownloadCleanup.Target) : ConfirmedStorageTarget {
-        override val files get() = target.eligibleEntries.flatMap { entry ->
+    data class ActiveDownloads(
+        val target: ActiveDownloadCleanup.Target,
+        val includesPlaying: Boolean,
+    ) : ConfirmedStorageTarget {
+        override val files get() = target.confirmedEntries(includesPlaying).flatMap { entry ->
             listOf(entry.request.id) + entry.spans.map { it.file.relativeTo(target.root).invariantSeparatorsPath }
         }
     }
@@ -492,6 +744,16 @@ private data class StorageCleanupPlan(
     val targets: List<CleanupPlanItem>,
     val scopeLabel: String,
     val actions: Set<CleanupAction>,
+    val global: Boolean,
+)
+
+private fun Result<Boolean>.asCleanupResult(): CleanupResult = fold(
+    onSuccess = { if (it) CleanupResult.COMPLETED else CleanupResult.SKIPPED },
+    onFailure = { error ->
+        if (error is CancellationException) throw error
+        Timber.tag("DataStorageCleanup").w(error, "Could not clean the confirmed inactive media cache")
+        CleanupResult.FAILED
+    },
 )
 
 @UnstableApi
@@ -499,11 +761,11 @@ private data class StorageCleanupPlan(
 internal fun DataStorageCleanup(
     profiles: List<ProfileStorageUsage>,
     selected: ProfileStorageUsage?,
-    onCleanupComplete: () -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
     val scope = if (selected == null) profiles else listOf(selected)
     val binder = LocalPlayerServiceBinder.current
+    val restartPlayer = LocalSettingsPlayerRestart.current
     val planningScope = rememberCoroutineScope()
     var choosing by remember(selected?.identity) { mutableStateOf(false) }
     val eligibleActions = CleanupAction.entries.filter { it != CleanupAction.ALL && (it != CleanupAction.THEMES || selected == null) }
@@ -511,14 +773,16 @@ internal fun DataStorageCleanup(
     var choices by remember(selected?.identity) { mutableStateOf(emptySet<CleanupAction>()) }
     var planning by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<StorageCleanupPlan?>(null) }
-    var incompleteResult by remember { mutableStateOf<String?>(null) }
+    val inProgress by cleanupInProgress.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    val incompleteResult by incompleteCleanupResult.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     val searchRegistry = LocalSettingsTargets.current
     val searchAction = CleanupAction.entries.firstOrNull { it.searchTargetId == searchRegistry?.storageEntryTarget }
     val searchProfile = searchRegistry?.storageProfileTarget
-    LaunchedEffect(searchAction, searchProfile, selected?.identity) {
+    LaunchedEffect(searchAction, searchProfile, selected?.identity, inProgress, incompleteResult) {
         if (searchRegistry != null && !searchRegistry.storageCleanupOpened &&
             (searchAction == CleanupAction.ALL || searchAction in eligibleActions) &&
-            (searchProfile == null || searchProfile == selected?.identity) && !planning && !cleanupInProgress.value
+            (searchProfile == null || searchProfile == selected?.identity) && !planning &&
+            !cleanupInProgress.value && incompleteCleanupResult.value == null
         ) {
             searchRegistry.storageCleanupOpened = true
             choices = emptySet()
@@ -544,7 +808,6 @@ internal fun DataStorageCleanup(
 
     suspend fun inspect(profile: ProfileStorageUsage, action: CleanupAction): CleanupPlanItem? {
         var reason = unavailableReason(profile, action)
-        val playing = binder?.player?.currentMediaItem?.mediaId
         val streaming = binder?.streamingCleanupCache
         val hasData = withContext(NzikDispatchers.DATA) {
             try {
@@ -554,8 +817,8 @@ internal fun DataStorageCleanup(
                             else InactiveDownloadCleanup.Kind.STREAMING
                         val onDisk = InactiveDownloadCleanup.hasData(context, profile.identity, kind)
                         onDisk || (reason == null && binder != null && isProcessStorageProfile(context, profile.identity.id) &&
-                            if (action == CleanupAction.DOWNLOADS) ActiveDownloadCleanup.hasRemovableEntries(context, playing)
-                            else ActiveStreamingCleanup.hasRemovableData(context, profile.identity, streaming, playing))
+                            if (action == CleanupAction.DOWNLOADS) ActiveDownloadCleanup.hasEntries(context)
+                            else ActiveStreamingCleanup.hasData(context, profile.identity, streaming))
                     }
                     else -> captureFiles(context, profile.identity, action, presenceOnly = true)
                         .orEmpty().any { it.files.isNotEmpty() }
@@ -579,6 +842,9 @@ internal fun DataStorageCleanup(
         val blocked = unavailableReason(profile, action)
         if (blocked != null) return CleanupPlanItem(profile, action, null, blocked)
         return try {
+            if (withContext(NzikDispatchers.DATA) { hasUnpublishedCleanupCopy(context, profile.identity, action) }) {
+                return CleanupPlanItem(profile, action, null, R.string.settings_cache_location_change_pending)
+            }
             val target = withContext(NzikDispatchers.DATA) {
                 if (action == CleanupAction.DOWNLOADS || action == CleanupAction.STREAMING) {
                     val kind = if (action == CleanupAction.DOWNLOADS) InactiveDownloadCleanup.Kind.DOWNLOADS
@@ -586,12 +852,17 @@ internal fun DataStorageCleanup(
                     val active = isProcessStorageProfile(context, profile.identity.id)
                     val live = if (active && binder != null) {
                         try {
-                            val current = withContext(NzikDispatchers.UI) { binder.player.currentMediaItem?.mediaId }
+                            val (current, canRestart) = withContext(NzikDispatchers.UI) {
+                                binder.player.currentMediaItem to (restartPlayer != null && binder.canRestartFromSettings)
+                            }
                             if (action == CleanupAction.DOWNLOADS) {
-                                ActiveDownloadCleanup.capture(context, profile.identity, current)
-                                    ?.let { ConfirmedStorageTarget.ActiveDownloads(it) }
+                                ActiveDownloadCleanup.capture(context, profile.identity, current?.mediaId)
+                                    ?.let { ConfirmedStorageTarget.ActiveDownloads(it, canRestart) }
                             } else {
-                                ActiveStreamingCleanup.capture(context, profile.identity, binder.streamingCleanupCache, current)
+                                ActiveStreamingCleanup.capture(
+                                    context, profile.identity, binder.streamingCleanupCache,
+                                    current?.normalizedSongId, includeReading = true,
+                                )
                                     ?.let { ConfirmedStorageTarget.ActiveStreaming(it) }
                             }
                         } catch (cancelled: CancellationException) {
@@ -601,7 +872,7 @@ internal fun DataStorageCleanup(
                             null
                         }
                     } else null
-                    if (active) live?.takeIf { it.files.isNotEmpty() }
+                    if (active) live
                     else DatabaseRestoreJournal.withProfileStorageMutation(context) {
                         InactiveDownloadCleanup.capture(context, profile.identity, kind)?.let { ConfirmedStorageTarget.InactiveMedia(it) }
                     }
@@ -615,6 +886,9 @@ internal fun DataStorageCleanup(
                                     ConfirmedStorageTarget.LiveFiles(files, revision)
                                 }
                             }
+                        } else if (action == CleanupAction.NETWORK) {
+                            captureFiles(context, profile.identity, action, presenceOnly = true)
+                                ?.let { ConfirmedStorageTarget.LiveFiles(it) }
                         } else {
                             captureFiles(context, profile.identity, action, allowActive = live)?.let { files ->
                                 if (live) ConfirmedStorageTarget.LiveFiles(files) else ConfirmedStorageTarget.FileSet(files)
@@ -624,12 +898,19 @@ internal fun DataStorageCleanup(
                 }
             }
             val executable = target?.takeIf { it.files.isNotEmpty() }
+            val hasProtectedDownloads = target is ConfirmedStorageTarget.ActiveDownloads &&
+                !target.includesPlaying && target.target.hasProtectedEntries
             CleanupPlanItem(
                 profile, action, executable,
-                if (target == null) {
-                    if (action == CleanupAction.STREAMING || action == CleanupAction.DOWNLOADS) R.string.storage_cleanup_active_files
-                    else R.string.storage_cleanup_unverified
-                } else R.string.storage_cleanup_no_files.takeIf { executable == null },
+                when {
+                    hasProtectedDownloads -> R.string.storage_cleanup_download_playing
+                    target == null && action in setOf(CleanupAction.STREAMING, CleanupAction.DOWNLOADS) -> R.string.storage_cleanup_active_files
+                    target == null -> R.string.storage_cleanup_unverified
+                    executable == null && action in setOf(CleanupAction.STREAMING, CleanupAction.DOWNLOADS) &&
+                        action.category() in profile.fileCategories -> R.string.storage_cleanup_unverified
+                    executable == null -> R.string.storage_cleanup_no_files
+                    else -> null
+                },
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -674,17 +955,19 @@ internal fun DataStorageCleanup(
                 val installation = sharedActions.mapNotNull { category ->
                     withContext(NzikDispatchers.DATA) {
                         DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                            runCatching { captureFiles(context, null, category) }
-                                .onFailure { Timber.tag("DataStorageCleanup").w(it, "Could not confirm installation cleanup") }
-                                .getOrNull()
-                                ?.let { ConfirmedStorageTarget.FileSet(it) }
-                                ?.takeIf { it.files.isNotEmpty() }
-                                ?.let { CleanupPlanItem(null, category, it) }
+                            runCatching { captureFiles(context, null, category) }.fold(
+                                onSuccess = { files -> files?.let { ConfirmedStorageTarget.FileSet(it) }
+                                    ?.takeIf { it.files.isNotEmpty() }?.let { CleanupPlanItem(null, category, it) } },
+                                onFailure = { error ->
+                                    Timber.tag("DataStorageCleanup").w(error, "Could not confirm installation cleanup")
+                                    CleanupPlanItem(null, category, null, R.string.storage_cleanup_unverified)
+                                },
+                            )
                         }
                     }
                 }
                 val targets = confirmed + installation
-                confirmation = StorageCleanupPlan(targets, scopeLabel, actions)
+                confirmation = StorageCleanupPlan(targets, scopeLabel, actions, globalAtClick)
             } finally {
                 planning = false
             }
@@ -697,7 +980,7 @@ internal fun DataStorageCleanup(
         icon = R.drawable.trash,
         modifier = Modifier.testTag("data.storage.cleanup.all"),
         onClick = {
-            if (!planning && !cleanupInProgress.value) {
+            if (!planning && !cleanupInProgress.value && incompleteCleanupResult.value == null) {
                 choices = emptySet()
                 choosing = true
             }
@@ -762,8 +1045,37 @@ internal fun DataStorageCleanup(
         val containsDownloads = plan.targets.any { it.action == CleanupAction.DOWNLOADS && it.target != null }
         val details = buildString {
             append(context.getString(R.string.storage_cleanup_dialog_scope, plan.scopeLabel, description))
+            if (plan.global) {
+                val verifiedProfiles = plan.targets.filter { it.target != null }.mapNotNull { it.profile }
+                    .distinctBy { it.identity }
+                if (verifiedProfiles.isNotEmpty()) {
+                    append('\n')
+                    append(verifiedProfiles.joinToString("\n") { it.label })
+                }
+            }
             append("\n\n")
             append(plan.actions.joinToString("\n") { context.getString(it.selectionLabel()) })
+            plan.targets.forEach { item ->
+                val reason = item.blockedReason?.takeUnless { it == R.string.storage_cleanup_no_files } ?: return@forEach
+                append('\n')
+                append(context.getString(
+                    R.string.storage_cleanup_target_detail,
+                    item.profile?.label ?: context.getString(R.string.storage_breakdown_installation),
+                    context.getString(item.action.selectionLabel()),
+                    context.getString(reason),
+                ))
+            }
+            val restartNotice = when {
+                plan.targets.any { (it.target as? ConfirmedStorageTarget.ActiveDownloads)?.includesPlaying == true } ->
+                    R.string.storage_cleanup_media_restart_notice
+                plan.targets.any { it.target is ConfirmedStorageTarget.ActiveStreaming } ->
+                    R.string.storage_cleanup_streaming_restart_notice
+                else -> null
+            }
+            if (restartNotice != null) {
+                append("\n\n")
+                append(context.getString(restartNotice))
+            }
             if (containsDownloads) {
                 append(' ')
                 append(context.getString(R.string.storage_cleanup_downloads_warning))
@@ -794,12 +1106,26 @@ internal fun DataStorageCleanup(
             onDismiss = { confirmation = null },
             onConfirm = {
                 confirmation = null
-                if (!cleanupInProgress.compareAndSet(false, true)) return@ConfirmationDialog
+                if (incompleteCleanupResult.value != null || !cleanupInProgress.compareAndSet(false, true)) {
+                    return@ConfirmationDialog
+                }
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                     try {
+                        val targets = plan.targets.filter { it.target != null || it.blockedReason != R.string.storage_cleanup_no_files }
                         val outcomes = withContext(NzikDispatchers.DATA) {
-                            plan.targets.filter { it.target != null || it.blockedReason != R.string.storage_cleanup_no_files }.map { item ->
+                            val pairedMediaResults = mutableMapOf<InactiveDownloadCleanup.Target, CleanupResult>()
+                            val activeMediaResults = mutableMapOf<ProfileStorageIdentity, Pair<CleanupResult?, CleanupResult?>>()
+                            targets.map { item ->
                                 try {
+                                    val inactive = item.target as? ConfirmedStorageTarget.InactiveMedia
+                                    inactive?.let { pairedMediaResults[it.target] }?.let { return@map it }
+                                    val owner = item.profile?.identity
+                                    if (owner != null && profileStorageIdentity(context, owner.id) != owner) {
+                                        return@map CleanupResult.TARGET_CHANGED
+                                    }
+                                    if (owner != null && hasUnpublishedCleanupCopy(context, owner, item.action)) {
+                                        return@map CleanupResult.SKIPPED
+                                    }
                                     when (val target = item.target) {
                                         null -> CleanupResult.SKIPPED
                                         is ConfirmedStorageTarget.FileSet -> {
@@ -807,24 +1133,45 @@ internal fun DataStorageCleanup(
                                                 withRewindCaptures { cleanConfirmedFiles(context, target.target) }
                                             } else cleanConfirmedFiles(context, target.target)
                                         }
-                                        is ConfirmedStorageTarget.LiveFiles -> cleanLiveFiles(context, target.target, target.imageRevision)
+                                        is ConfirmedStorageTarget.LiveFiles -> {
+                                            if (item.action == CleanupAction.NETWORK) cleanNetworkCaches(context, target.target)
+                                            else cleanLiveFiles(context, target.target, target.imageRevision)
+                                        }
                                         is ConfirmedStorageTarget.Lyrics -> clearFetchedLyrics(context, target.target)
-                                        is ConfirmedStorageTarget.InactiveMedia -> {
-                                            if (InactiveDownloadCleanup.execute(context, target.target)) CleanupResult.COMPLETED
+                                        is ConfirmedStorageTarget.InactiveMedia -> DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                                            val other = plan.targets.firstOrNull { candidate ->
+                                                candidate.action != item.action && candidate.profile?.identity == owner &&
+                                                    candidate.target is ConfirmedStorageTarget.InactiveMedia
+                                            }
+                                            val otherMedia = other?.target as? ConfirmedStorageTarget.InactiveMedia
+                                            if (other != null && otherMedia != null && owner != null &&
+                                                !hasUnpublishedCleanupCopy(context, owner, other.action)
+                                            ) {
+                                                val (first, second) = InactiveDownloadCleanup.executeTogether(context, target.target, otherMedia.target)
+                                                pairedMediaResults[otherMedia.target] = second.asCleanupResult()
+                                                first.asCleanupResult()
+                                            } else if (InactiveDownloadCleanup.execute(context, target.target)) CleanupResult.COMPLETED
                                             else CleanupResult.SKIPPED
                                         }
-                                        is ConfirmedStorageTarget.ActiveStreaming -> {
-                                            val current = withContext(NzikDispatchers.UI) { binder?.player?.currentMediaItem?.mediaId }
-                                            if (ActiveStreamingCleanup.execute(context, target.target, binder?.streamingCleanupCache, current)) {
-                                                CleanupResult.COMPLETED
-                                            } else CleanupResult.SKIPPED
-                                        }
-                                        is ConfirmedStorageTarget.ActiveDownloads -> when (
-                                            ActiveDownloadCleanup.execute(context, target.target) { binder?.player?.currentMediaItem?.mediaId }
-                                        ) {
-                                            ActiveDownloadCleanup.Outcome.COMPLETED -> CleanupResult.COMPLETED
-                                            ActiveDownloadCleanup.Outcome.SKIPPED -> CleanupResult.SKIPPED
-                                            ActiveDownloadCleanup.Outcome.FAILED -> CleanupResult.FAILED
+                                        is ConfirmedStorageTarget.ActiveStreaming, is ConfirmedStorageTarget.ActiveDownloads -> {
+                                            val activeOwner = checkNotNull(owner)
+                                            val (streaming, downloads) = activeMediaResults.getOrPut(activeOwner) {
+                                                val ready = targets.filter { candidate ->
+                                                    candidate.profile?.identity == activeOwner &&
+                                                        (candidate.target is ConfirmedStorageTarget.ActiveStreaming ||
+                                                            candidate.target is ConfirmedStorageTarget.ActiveDownloads) &&
+                                                        !hasUnpublishedCleanupCopy(context, activeOwner, candidate.action)
+                                                }
+                                                cleanActiveMedia(
+                                                    context,
+                                                    ready.firstNotNullOfOrNull { it.target as? ConfirmedStorageTarget.ActiveStreaming },
+                                                    ready.firstNotNullOfOrNull { it.target as? ConfirmedStorageTarget.ActiveDownloads },
+                                                    binder,
+                                                    restartPlayer,
+                                                )
+                                            }
+                                            (if (target is ConfirmedStorageTarget.ActiveStreaming) streaming else downloads)
+                                                ?: CleanupResult.SKIPPED
                                         }
                                     }
                                 } catch (cancelled: CancellationException) {
@@ -835,36 +1182,62 @@ internal fun DataStorageCleanup(
                                 }
                             }
                         }
-                        if (outcomes.any { it == CleanupResult.SKIPPED || it == CleanupResult.FAILED }) {
-                            incompleteResult = context.getString(
-                                R.string.storage_cleanup_result_counts,
-                                outcomes.count { it == CleanupResult.COMPLETED },
-                                outcomes.count { it == CleanupResult.SKIPPED },
-                                outcomes.count { it == CleanupResult.FAILED },
-                            )
+                        if (outcomes.any { it == CleanupResult.SKIPPED || it == CleanupResult.FAILED || it == CleanupResult.TARGET_CHANGED }) {
+                            incompleteCleanupResult.value = targets.zip(outcomes) { item, outcome ->
+                                CleanupReportItem(item.profile?.label, item.action, outcome, item.blockedReason)
+                            }
                         } else if (outcomes.any { it == CleanupResult.COMPLETED }) {
                             Toaster.s(R.string.storage_cleanup_completed)
                         }
                         WaveformExtractor.refreshSignal.tryEmit(System.currentTimeMillis())
                     } finally {
+                        cleanupRevision.value++
                         cleanupInProgress.value = false
-                        onCleanupComplete()
                     }
                 }
             },
         )
     }
-    DialogPresence(target = incompleteResult) { result ->
+    DialogPresence(target = incompleteResult) { report ->
+        val result = stringResource(
+            R.string.storage_cleanup_result_counts,
+            report.count { it.result == CleanupResult.COMPLETED },
+            report.count { it.result == CleanupResult.SKIPPED || it.result == CleanupResult.TARGET_CHANGED },
+            report.count { it.result == CleanupResult.FAILED },
+        )
+        val dismiss: () -> Unit = { incompleteCleanupResult.compareAndSet(report, null) }
         DialogFrame(
-            onDismiss = { incompleteResult = null },
+            onDismiss = dismiss,
             title = stringResource(R.string.storage_breakdown_title),
             footer = {
                 ButtonRow(listOf(DialogButton(
-                    stringResource(R.string.common_action_close), { incompleteResult = null }, danger = true,
+                    stringResource(R.string.common_action_close), dismiss, danger = true,
                 )))
             },
         ) {
-            BasicText(result, style = typography().s.copy(color = colorPalette().text))
+            val style = typography().s.copy(color = colorPalette().text)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                BasicText(result, style = style)
+                report.forEach { item ->
+                    val reason = when (item.result) {
+                        CleanupResult.FAILED -> R.string.storage_cleanup_failed
+                        CleanupResult.TARGET_CHANGED -> R.string.storage_cleanup_target_changed
+                        CleanupResult.SKIPPED -> item.blockedReason ?: R.string.storage_cleanup_unverified
+                        else -> null
+                    }
+                    if (reason != null) {
+                        BasicText(
+                            stringResource(
+                                R.string.storage_cleanup_target_detail,
+                                item.profileLabel ?: stringResource(R.string.storage_breakdown_installation),
+                                stringResource(item.action.selectionLabel()),
+                                stringResource(reason),
+                            ),
+                            style = style,
+                        )
+                    }
+                }
+            }
         }
     }
 }

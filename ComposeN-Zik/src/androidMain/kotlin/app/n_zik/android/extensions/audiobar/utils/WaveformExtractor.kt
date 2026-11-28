@@ -65,7 +65,10 @@ object WaveformExtractor {
 
     /** Explicit cache resets must report a waveform file that could not be removed. */
     internal fun deleteWaveformOrThrow(context: Context, mediaId: String) =
-        deleteWaveform(context, mediaId, getActiveProfile(context), requireDeletion = true)
+        deleteWaveformOrThrow(context, mediaId, getActiveProfile(context))
+
+    internal fun deleteWaveformOrThrow(context: Context, mediaId: String, profileId: String) =
+        deleteWaveform(context, mediaId, profileId, requireDeletion = true)
 
     private fun deleteWaveform(context: Context, mediaId: String, profileId: String, requireDeletion: Boolean) {
         Timber.tag(TAG).d("DELETE [$mediaId] Start deleteWaveform")
