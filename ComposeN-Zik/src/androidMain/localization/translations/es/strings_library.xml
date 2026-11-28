@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Elija un idioma de traducción</string>
     <!-- Album -->
     <string name="album_action_bookmark">Marcadores de álbum</string>
     <string name="album_action_open">Ir al álbum</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Desvincular de la biblioteca de YouTube</string>
     <string name="playlist_bookmark_unsupported_message">No se puede marcar la lista de reproducción de episodios</string>
     <string name="playlist_create_dialog_title">Crear nueva lista de reproducción</string>
+    <string name="playlist_saved_locally_publication_pending">Lista de reproducción guardada localmente. No se pudo confirmar la publicación de YouTube.</string>
     <string name="playlist_delete_all_confirmation_count_format">¿Estás seguro de que quieres eliminar TODAS LAS listas de reproducción %d?</string>
     <string name="playlist_delete_confirmation">¿Seguro que quieres eliminar esta lista de reproducción?</string>
     <string name="playlist_delete_dialog_title">Borrar lista</string>
     <string name="playlist_deletion_failed">No se pudo eliminar la lista de reproducción de este dispositivo.</string>
+    <string name="playlist_add_source_incomplete">Sólo las pistas disponibles hasta ahora pueden ser añadidas.</string>
     <string name="playlist_deletion_partial">Algunas listas de reproducción fueron eliminadas de este dispositivo.</string>
     <string name="playlist_deletion_local_success">Eliminado de este dispositivo.</string>
     <string name="playlist_deletion_remote_success">Eliminado de la música de YouTube.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Lista de reproducción deslizar a la derecha</string>
     <string name="playlist_selection_action_deselect">Deseleccionar</string>
     <string name="playlist_shuffle_positions_confirmation">¿Seguro que quieres re-enumerar las posiciones en esta lista de reproducción?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Se necesitan al menos dos canciones para cambiar las posiciones.</string>
     <string name="playlist_contains_song">Ya está en esta lista</string>
     <string name="playlist_song_already_present">La canción está presente en una de las listas de reproducción</string>
     <string name="playlist_top">Lista de reproducción top</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Habla ahora</string>
     <!-- Song -->
     <string name="song_delete_confirmation">¿Realmente desea eliminar esta canción? Se eliminará de la base de datos.\nEsta acción es irreversible.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">¿Eliminar “%1$s” de la biblioteca y eliminar su archivo de audio de este dispositivo? Esta acción es irreversible.</string>
     <string name="song_delete_dialog_title">Borrar canciones</string>
     <string name="song_metadata_update_action_open">Abrir diálogo de actualización</string>
     <string name="song_metadata_updated_count">Actualizadas canciones %1$d</string>
