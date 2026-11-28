@@ -201,6 +201,7 @@ import app.n_zik.android.nativeSurfaceMix
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.LocalShimmerClock
 import app.n_zik.android.ui.components.LocalShimmerPalette
 import app.n_zik.android.ui.components.rememberShimmerClock
@@ -345,6 +346,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     var fadeFromAppearance by remember { mutableStateOf<Appearance?>(null) }
     var dynamicArtworkColors by remember(preferences) { mutableStateOf<ArtworkDisplayColors?>(null) }
     val glassMenuHost = remember { GlassMenuHostState() }
+    val menuState = remember { MenuState() }
 
     fun appearanceSurfaceMix(palette: ColorPalette) = nativeSurfaceMix(
         preferences.getEnum(colorPaletteModeKey, ColorPaletteMode.Dark),
@@ -943,6 +945,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     val queueSmartShuffle = app.n_zik.android.components.ui.screens.player.rememberQueueSmartShuffle(binder)
                     val importMenu = rememberLibraryPlaylistImportMenu(offlineMode)
                     CompositionLocalProvider(
+                    LocalMenuState provides menuState,
                     LocalLibraryPlaylistImport provides importMenu,
                     app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle provides queueSmartShuffle,
                     LocalPlaylistAddChoice provides { playlistActions = it },
@@ -1184,7 +1187,6 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                         onDismiss = { videoSession.manualSearchQuery = null },
                     )
 
-                    val menuState = LocalMenuState.current
                     val menuSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
                     AppAppearanceMenu(menuState, menuSheetState)
                     val activePlaylistActions = playlistActions

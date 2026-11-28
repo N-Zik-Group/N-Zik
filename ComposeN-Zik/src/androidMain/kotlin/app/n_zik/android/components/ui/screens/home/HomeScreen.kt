@@ -46,7 +46,6 @@ import app.n_zik.android.utils.transitionEffectKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import app.n_zik.android.core.utils.Toaster
 import kotlin.system.exitProcess
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -81,6 +80,14 @@ internal fun tabIdForIndex(tabIndex: Int): String? = when (tabIndex) {
     else -> null
 }
 
+internal fun defaultHomePageChoices(activeTabs: List<String>): List<HomeScreenTabs> =
+    HomeScreenTabs.entries.filter { tab ->
+        tab == HomeScreenTabs.Default || tab == HomeScreenTabs.Search || tabIdForIndex(tab.index) in activeTabs
+    }
+
+internal fun effectiveDefaultHomePage(preferred: HomeScreenTabs, choices: List<HomeScreenTabs>): HomeScreenTabs =
+    preferred.takeIf(choices::contains) ?: HomeScreenTabs.Default
+
 /**
  * Resolves the initial home tab index for a launcher shortcut request.
  *
@@ -92,21 +99,14 @@ internal fun resolveInitialTabIndex(
     preferredTab: HomeScreenTabs,
     activeTabIds: List<String>
 ): Int {
-    val targetIndex = when (openTabFromShortcut) {
-        OPEN_SEARCH_SHORTCUT, -1 -> when (preferredTab) {
-            HomeScreenTabs.Default -> HomeScreenTabs.QuickPics.index
-            else -> preferredTab.index
-        }
-        else -> openTabFromShortcut
+    val defaultIndex = activeTabIds.indexOf("quickpicks").coerceAtLeast(0)
+    if (openTabFromShortcut != OPEN_SEARCH_SHORTCUT && openTabFromShortcut != -1) {
+        val shortcut = tabIdForIndex(openTabFromShortcut) ?: return defaultIndex
+        return activeTabIds.indexOf(shortcut).coerceAtLeast(0)
     }
-
-    val targetTabId = tabIdForIndex(targetIndex) ?: run {
-        Timber.tag("HomeScreen").w("Unknown tab index $targetIndex, falling back to quickpicks")
-        "quickpicks"
-    }
-
-    val foundIndex = activeTabIds.indexOf(targetTabId)
-    return if (foundIndex != -1) foundIndex else 0
+    val preferred = effectiveDefaultHomePage(preferredTab, defaultHomePageChoices(activeTabIds))
+    val tabId = tabIdForIndex(preferred.index) ?: return defaultIndex
+    return activeTabIds.indexOf(tabId).takeIf { it >= 0 } ?: defaultIndex
 }
 
 /**
@@ -317,7 +317,7 @@ fun HomeScreen(
         previousOfflineMode = offlineMode
     }
 
-    if (tabIndex >= activeTabs.size) tabIndex = 0
+    if (tabIndex !in activeTabs.indices) tabIndex = initialtabIndex
 
     val topContentInset = rememberTopContentInsetProvider(
         hasNavBar = activeTabs.size >= 2,

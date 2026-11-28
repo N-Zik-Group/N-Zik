@@ -50,7 +50,8 @@ import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.ui.screens.home.activeHomeTabIds
-import app.n_zik.android.components.ui.screens.home.tabIdForIndex
+import app.n_zik.android.components.ui.screens.home.defaultHomePageChoices
+import app.n_zik.android.components.ui.screens.home.effectiveDefaultHomePage
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.homeTabsOrderKey
@@ -67,11 +68,6 @@ import app.n_zik.android.components.settings.common.SliderSettingsEntry
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.R
-
-private fun defaultHomePageChoices(activeTabs: List<String>): List<HomeScreenTabs> =
-    HomeScreenTabs.entries.filter {
-        it == HomeScreenTabs.Default || it == HomeScreenTabs.Search || tabIdForIndex(it.index) in activeTabs
-    }
 
 internal fun defaultHomePageChoices(context: Context): List<HomeScreenTabs> {
     val (order, enabled) = HomeTabsSettingsDialog.loadPrefs(context.preferences)
@@ -318,7 +314,7 @@ internal fun UiInterfaceCard(search: Search) {
                 }
 
                 val defaultPageChoices = rememberDefaultHomePageChoices()
-                val effectiveDefaultPage = indexNavigationTab.takeIf { it in defaultPageChoices } ?: HomeScreenTabs.Default
+                val effectiveDefaultPage = effectiveDefaultHomePage(indexNavigationTab, defaultPageChoices)
                 var showDefPageDialog by remember { mutableStateOf(false) }
                 if (search.inputValue.isBlank() || stringResource(R.string.settings_home_default_page_label).contains(search.inputValue, true)) {
                     OtherSettingsEntry(

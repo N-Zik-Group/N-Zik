@@ -391,7 +391,8 @@ class LocalArtistItemMenu private constructor(
             ArtistItemDisplay(
                 title = artist.name,
                 thumbnailUrl = artist.thumbnailUrl,
-                subscribersCount = pluralStringResource(R.plurals.library_song_count, songs.size, songs.size)
+                subscribersCount = if (songsLoading) stringResource(R.string.common_loading_message)
+                else pluralStringResource(R.plurals.library_song_count, songs.size, songs.size)
             )
 
             if (menuStyle == MenuStyle.List)

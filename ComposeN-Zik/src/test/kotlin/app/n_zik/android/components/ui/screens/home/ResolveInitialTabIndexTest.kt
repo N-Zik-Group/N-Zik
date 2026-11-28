@@ -52,6 +52,15 @@ class ResolveInitialTabIndexTest {
     }
 
     @Test
+    fun `hidden default page uses the same Quick Picks fallback as explicit Default`() {
+        val tabs = listOf("songs", "quickpicks", "artists")
+        val choices = defaultHomePageChoices(tabs)
+        assertEquals(HomeScreenTabs.Default, effectiveDefaultHomePage(HomeScreenTabs.Albums, choices))
+        assertEquals(1, resolveInitialTabIndex(-1, HomeScreenTabs.Albums, tabs))
+        assertEquals(0, resolveInitialTabIndex(-1, HomeScreenTabs.Albums, listOf("songs", "artists")))
+    }
+
+    @Test
     fun `search shortcut gate is one-shot`() {
         assertTrue(shouldOpenSearchFromShortcut(OPEN_SEARCH_SHORTCUT, false))
         assertFalse(shouldOpenSearchFromShortcut(OPEN_SEARCH_SHORTCUT, true))
