@@ -134,7 +134,7 @@
     <string name="glass_effect_tint_source">Source de la couleur du verre</string>
     <string name="glass_effect_tint_source_custom">Personnalisé</string>
     <string name="glass_effect_tint_strength">Tint strength</string>
-    <string name="glass_effect_tint_strength_requires_color">Choisissez une source de couleur de verre qui applique une teinte pour ajuster la force de la teinte.</string>
+    <string name="glass_effect_tint_strength_requires_color">Choisissez une source de couleur d\'effet verre appliquant une teinte pour en ajuster l\'intensité.</string>
     <string name="glass_effect_unsupported">Ce téléphone n\'a pas de flou matériel, donc chaque surface utilise le filtre teinté.</string>
     <string name="glass_effect_where_action_buttons">Boutons d\'action</string>
     <string name="glass_effect_where_action_buttons_description">L\'aspect habituel des boutons et des barres d\'outils. Les choix dans les autres groupes peuvent le remplacer.</string>
