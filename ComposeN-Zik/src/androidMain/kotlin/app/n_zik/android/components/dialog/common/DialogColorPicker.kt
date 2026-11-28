@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -42,8 +43,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toRect
@@ -53,6 +67,7 @@ import kotlinx.coroutines.launch
 import android.graphics.Color as AndroidColor
 import app.n_zik.android.uiRoundnessShape
 import android.graphics.LinearGradient
+import kotlin.math.roundToInt
 
 /** HSV color picker on the shared [DefaultDialog] (moved from the legacy tree). */
 @Composable
@@ -130,6 +145,23 @@ private fun SatValPanel(
     }
     var panelSize by remember { mutableStateOf(IntSize.Zero) }
     val onChange by rememberUpdatedState(setSatVal)
+    val panelLabel = stringResource(R.string.common_color_picker_sat_val)
+    val panelValue = stringResource(
+        R.string.common_color_picker_sat_val_state,
+        (saturation * 100).roundToInt(),
+        (brightness * 100).roundToInt(),
+    )
+    fun adjust(sat: Float = saturation, value: Float = brightness): Boolean {
+        val nextSaturation = sat.coerceIn(0f, 1f)
+        val nextBrightness = value.coerceIn(0f, 1f)
+        if (nextSaturation == saturation && nextBrightness == brightness) return false
+        onChange(nextSaturation, nextBrightness)
+        return true
+    }
+    val increaseSaturation = stringResource(R.string.common_color_picker_increase_saturation)
+    val decreaseSaturation = stringResource(R.string.common_color_picker_decrease_saturation)
+    val increaseBrightness = stringResource(R.string.common_color_picker_increase_brightness)
+    val decreaseBrightness = stringResource(R.string.common_color_picker_decrease_brightness)
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
             (interaction as? PressInteraction.Press)?.pressPosition?.let { position ->
@@ -147,9 +179,30 @@ private fun SatValPanel(
         modifier = Modifier
             .size(300.dp)
             .onSizeChanged { panelSize = it }
+            .onKeyEvent { event ->
+                event.type == KeyEventType.KeyDown && when (event.key) {
+                    Key.DirectionLeft -> adjust(sat = saturation - .05f)
+                    Key.DirectionRight -> adjust(sat = saturation + .05f)
+                    Key.DirectionDown -> adjust(value = brightness - .05f)
+                    Key.DirectionUp -> adjust(value = brightness + .05f)
+                    else -> false
+                }
+            }
+            .focusable()
+            .clearAndSetSemantics {
+                contentDescription = panelLabel
+                stateDescription = panelValue
+                customActions = listOf(
+                    CustomAccessibilityAction(increaseSaturation) { adjust(sat = saturation + .05f) },
+                    CustomAccessibilityAction(decreaseSaturation) { adjust(sat = saturation - .05f) },
+                    CustomAccessibilityAction(increaseBrightness) { adjust(value = brightness + .05f) },
+                    CustomAccessibilityAction(decreaseBrightness) { adjust(value = brightness - .05f) },
+                )
+            }
             .emitDragGesture(interactionSource)
             .clip(uiRoundnessShape())
     ) {
+        if (size.width < 1f || size.height < 1f) return@Canvas
         val cornerRadius = 12.dp.toPx()
         val bitmap = Bitmap.createBitmap(size.width.toInt(), size.height.toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -222,6 +275,14 @@ private fun HueBar(
     val interactionSource = remember { MutableInteractionSource() }
     var panelSize by remember { mutableStateOf(IntSize.Zero) }
     val onChange by rememberUpdatedState(setColor)
+    val hueLabel = stringResource(R.string.common_color_picker_hue)
+    val hueValue = stringResource(R.string.common_color_picker_hue_state, selectedHue.roundToInt())
+    fun adjustHue(hue: Float): Boolean {
+        val nextHue = hue.coerceIn(0f, 360f)
+        if (nextHue == selectedHue) return false
+        onChange(nextHue)
+        return true
+    }
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
             (interaction as? PressInteraction.Press)?.pressPosition?.let { position ->
@@ -235,8 +296,23 @@ private fun HueBar(
             .width(300.dp)
             .onSizeChanged { panelSize = it }
             .clip(uiRoundnessShape())
+            .onKeyEvent { event ->
+                event.type == KeyEventType.KeyDown && when (event.key) {
+                    Key.DirectionLeft -> adjustHue(selectedHue - 5f)
+                    Key.DirectionRight -> adjustHue(selectedHue + 5f)
+                    else -> false
+                }
+            }
+            .focusable()
+            .clearAndSetSemantics {
+                contentDescription = hueLabel
+                stateDescription = hueValue
+                progressBarRangeInfo = ProgressBarRangeInfo(selectedHue, 0f..360f)
+                setProgress { adjustHue(it) }
+            }
             .emitDragGesture(interactionSource)
     ) {
+        if (size.width < 1f || size.height < 1f) return@Canvas
         val bitmap = Bitmap.createBitmap(size.width.toInt(), size.height.toInt(), Bitmap.Config.ARGB_8888)
         val hueCanvas = Canvas(bitmap)
         val huePanel = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
