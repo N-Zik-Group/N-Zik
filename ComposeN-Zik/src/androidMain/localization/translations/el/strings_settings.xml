@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Επιλέξτε ποιες ρυθμίσεις θα επαναφέρετε</string>
     <string name="settings_reset_choose_scope_description">Επιλέξτε μια ενότητα ρυθμίσεων και στη συνέχεια επαναφέρετε τις προεπιλογές της.</string>
     <string name="settings_reset_scope">Επαναφορά όλων των ρυθμίσεων %1$s (σε όλες τις κατηγορίες)</string>
+    <string name="settings_reset_scope_confirmation">Επαναφορά των προεπιλεγμένων ρυθμίσεων για %1$s?</string>
     <string name="settings_reset_scope_back">Πίσω</string>
     <string name="settings_restart_required_message">Απαιτείται επανεκκίνηση</string>
     <string name="settings_restore_default_settings">Επαναφορά προεπιλεγμένων ρυθμίσεων</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Σάρωση κατά την εκκίνηση</string>
     <string name="settings_local_music_scan_on_startup_description">Σάρωση μουσικής στη συσκευή όταν ξεκινήσει αυτό το προφίλ.</string>
     <string name="settings_local_music_scan_not_run">Κανένα αποτέλεσμα σάρωσης ακόμα</string>
+    <string name="settings_local_music_scan_failed">Δεν ήταν δυνατή η σάρωση μουσικής σε αυτήν τη συσκευή.</string>
     <string name="settings_local_music_summary_title">Περίληψη βιβλιοθήκης συσκευής</string>
     <string name="settings_local_music_summary_description">Δείτε την ανίχνευση μουσικής και φακέλων για αυτό το προφίλ.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
