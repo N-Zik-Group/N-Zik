@@ -218,7 +218,7 @@ import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import timber.log.Timber
 
 private const val ALBUM_INSIGHTS_ROUTE = "albumInsights"
-private const val ALBUM_SONGS_HEADER_ITEMS = 6
+private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5
 
 @Composable
 internal fun OnlineAlbumToolbar(
@@ -633,7 +633,11 @@ fun AlbumDetails(
     val shuffle = SongShuffler.fromMediaItems(::getMediaItems)
     val radio = Radio.fromMediaItem { getSongs().randomOrNull()?.let(::albumMediaItem) }
     val trackRows = remember(visibleTracks, smartShuffle.recommendations, query) { smartShuffle.trackRows(visibleTracks, query) }
-    val locator = Locator(lazyListState, listItemOffset = ALBUM_SONGS_HEADER_ITEMS) {
+    val showAlbumInformation = query.isBlank()
+    val locator = Locator(
+        lazyListState,
+        listItemOffset = ALBUM_SONGS_FIXED_HEADER_ITEMS + if (showAlbumInformation) 1 else 0,
+    ) {
         trackRows.mapNotNull { it.recommendation ?: it.original?.value?.value }
     }
     val playNext = PlayNext {
@@ -840,10 +844,11 @@ fun AlbumDetails(
                             OnlineAlbumToolbar(
                                 modifier = Modifier.padding(top = 8.dp),
                                 bookmark = {
-                                    if (initialSongsLoading && album == null) TabToolBar.Icon(
+                                    if (forceSongPlaceholders || (initialSongsLoading && album == null)) TabToolBar.Icon(
                                         icon = bookmark.icon,
                                         tint = colorPalette().textDisabled,
                                         enabled = false,
+                                        contentDescription = bookmark.menuIconTitle,
                                         onClick = {},
                                     )
                                     else bookmark.ToolBarButton()
@@ -858,7 +863,7 @@ fun AlbumDetails(
                             Column { search.SearchBar(this, barPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) }
                         }
 
-                        if (query.isBlank()) item("info_and_community") {
+                        if (showAlbumInformation) item("info_and_community") {
                             InfoAndCommunity(
                                 modifier = Modifier.animateItem(placementSpec = null).animateContentSize(),
                                 rating = album?.rating,

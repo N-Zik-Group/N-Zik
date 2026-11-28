@@ -2528,7 +2528,7 @@ fun Player(
             inheritedUnderlayCovered = inheritedUnderlayCovered,
             queueNavigationSurface = queueNavigationSurface,
             preview = preview != null,
-            onDiscoverClick = { binder?.service?.nzikRadio?.toggleDiscover() },
+            onDiscoverClick = { binder?.service?.toggleDiscover() },
             onClosePlayer = onDismiss,
         )
 

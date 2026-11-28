@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import app.n_zik.android.colorPalette
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -35,6 +37,7 @@ import app.n_zik.android.components.shuffleButtonIconRes
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.rememberPreference
@@ -57,6 +60,7 @@ fun Discover(
         get() = stringResource( R.string.queue_discover_title )
     override val iconId: Int get() = discoverButtonIconRes(isFirstColor)
     override val messageId: Int = R.string.queue_discover_description
+    override val menuLongClick: () -> Unit get() = this::onLongClick
 
     // Active state of this button
     override var isFirstColor: Boolean by rememberPreference(discoverKey, false)
@@ -64,14 +68,14 @@ fun Discover(
 
     private val guestLocked = rememberListenTogetherGuestLock()
     override val isEnabled: Boolean
-        get() = !guestLocked
+        get() = isDiscoverClickable && !guestLocked
 
     override val color: Color
         @Composable
-        get() = if (isDiscoverClickable) super<DynamicColor>.color else super<DynamicColor>.color.copy(alpha = 0.4f)
+        get() = if (isEnabled) super<DynamicColor>.color else colorPalette().textDisabled
 
     override fun onShortClick() {
-        if (!guestLocked) onDiscoverClick()
+        if (isEnabled) onDiscoverClick()
     }
 }
 
@@ -140,38 +144,48 @@ fun ShuffleQueue(
     coroutineScope: CoroutineScope,
     itemSelector: ItemSelector<Any>,
     selectedWindowUids: () -> Set<Any> = { itemSelector.toSet() },
-): MenuIcon = object: MenuIcon, Descriptive {
-    private val serviceBinder = LocalPlayerServiceBinder.current
-    override val iconId: Int get() = shuffleButtonIconRes( serviceBinder )
-    override val messageId: Int = R.string.player_action_shuffle
-    override val menuIconTitle: String
-        @Composable
-        get() = stringResource( messageId )
+): MenuIcon {
+    val canShuffleQueue = remember(player) { mutableStateOf(player.mediaItemCount > 1) }
+    player.DisposableListener {
+        object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                canShuffleQueue.value = timeline.windowCount > 1
+            }
+        }
+    }
+    return object : MenuIcon, Descriptive {
+        private val serviceBinder = LocalPlayerServiceBinder.current
+        override val iconId: Int get() = shuffleButtonIconRes(serviceBinder)
+        override val messageId: Int = R.string.player_action_shuffle
+        override val menuIconTitle: String
+            @Composable
+            get() = stringResource(messageId)
 
-    private val guestLocked by rememberUpdatedState(rememberListenTogetherGuestLock())
-    override val isEnabled: Boolean
-        get() = !guestLocked && (!itemSelector.isActive || selectedWindowUids().size > 1)
+        private val guestLocked by rememberUpdatedState(rememberListenTogetherGuestLock())
+        override val isEnabled: Boolean
+            get() = !guestLocked && if (itemSelector.isActive) selectedWindowUids().size > 1 else canShuffleQueue.value
 
-    override fun onShortClick() {
-        if (!isEnabled) return
-        try {
-            if (itemSelector.isActive) {
-                val selectedIndices = selectedQueueIndices(player.currentTimeline, selectedWindowUids())
-                if (selectedIndices.size < 2) return
-                val shuffled = selectedIndices.shuffled()
-                val desiredOrder = if (shuffled == selectedIndices) shuffled.drop(1) + shuffled.first() else shuffled
-                shuffleQueueSelection(selectedIndices, desiredOrder, player::moveMediaItem)
-                Toaster.s(R.string.player_queue_shuffled_count_format, formatArgs = *arrayOf(selectedIndices.size))
-            } else if (!player.shuffleQueue()) {
+        override fun onShortClick() {
+            if (!isEnabled) return
+            try {
+                if (itemSelector.isActive) {
+                    val selectedIndices = selectedQueueIndices(player.currentTimeline, selectedWindowUids())
+                    if (selectedIndices.size < 2) return
+                    val shuffled = selectedIndices.shuffled()
+                    val desiredOrder = if (shuffled == selectedIndices) shuffled.drop(1) + shuffled.first() else shuffled
+                    shuffleQueueSelection(selectedIndices, desiredOrder, player::moveMediaItem)
+                    Toaster.s(R.string.player_queue_shuffled_count_format, formatArgs = *arrayOf(selectedIndices.size))
+                } else if (!player.shuffleQueue()) {
+                    return
+                }
+            } catch (e: Exception) {
+                Timber.tag("ShuffleQueue").e(e, "Failed to shuffle queue")
+                Toaster.e(R.string.player_no_song_found)
                 return
             }
-        } catch (e: Exception) {
-            Timber.tag("ShuffleQueue").e(e, "Failed to shuffle queue")
-            Toaster.e(R.string.player_no_song_found)
-            return
+            serviceBinder?.triggerShuffleOkFlash()
+            coroutineScope.launch { lazyListState.smoothScrollToTop() }
         }
-        serviceBinder?.triggerShuffleOkFlash()
-        coroutineScope.launch { lazyListState.smoothScrollToTop() }
     }
 }
 
@@ -181,6 +195,32 @@ internal fun selectedQueueIndices(timeline: Timeline, selectedWindowUids: Set<An
     return (0 until timeline.windowCount).filter { index ->
         timeline.getWindow(index, window).uid in selectedWindowUids
     }
+}
+
+@OptIn(UnstableApi::class)
+private fun Timeline.queueWindowUids(): Set<Any> {
+    val window = Timeline.Window()
+    return (0 until windowCount).mapTo(LinkedHashSet(windowCount)) { getWindow(it, window).uid }
+}
+
+internal data class QueueRemoval(val uids: Set<Any>, val wholeQueue: Boolean) {
+    fun matchingIndices(timeline: Timeline): List<Int>? {
+        if (uids.isEmpty() || wholeQueue && timeline.windowCount != uids.size) return null
+        return selectedQueueIndices(timeline, uids).takeIf { it.size == uids.size }
+    }
+}
+
+@Composable
+private fun rememberRemovalTimeline(player: Player): State<Timeline> {
+    val observedTimeline = remember(player) { mutableStateOf(player.currentTimeline) }
+    player.DisposableListener {
+        object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                observedTimeline.value = timeline
+            }
+        }
+    }
+    return observedTimeline
 }
 
 internal fun shuffleQueueSelection(
@@ -204,6 +244,7 @@ internal fun shuffleQueueSelection(
 }
 
 @SuppressLint("ComposableNaming")
+@OptIn(UnstableApi::class)
 @Composable
 internal fun DeleteFromQueue(
     player: Player,
@@ -224,50 +265,85 @@ internal fun DeleteFromQueue(
         @Composable
         get() {
             val selected = pendingRemoval
-            return if (selected != null)
-                stringResource(R.string.player_queue_remove_selected_confirmation_format, selected.size)
+            return if (selected != null && !selected.wholeQueue)
+                stringResource(R.string.player_queue_remove_selected_confirmation_format, selected.uids.size)
             else
                 stringResource( R.string.player_queue_clear_confirmation )
         }
 
-    private val guestLocked = rememberListenTogetherGuestLock()
+    private val guestLocked by rememberUpdatedState(rememberListenTogetherGuestLock())
     private val binder = LocalPlayerServiceBinder.current
+    private val timeline by rememberRemovalTimeline(player)
     override val isEnabled: Boolean
-        get() = !guestLocked && (!itemSelector.isActive || selectedWindowUids().isNotEmpty())
+        get() = !guestLocked && !timeline.isEmpty &&
+            (!itemSelector.isActive || selectedWindowUids().isNotEmpty())
 
-    private var pendingRemoval by remember { mutableStateOf<Set<Any>?>(null) }
+    private var pendingRemoval by remember(player) { mutableStateOf<QueueRemoval?>(null) }
     private var finishSelection by remember { mutableStateOf<(() -> Unit)?>(null) }
     override var isActive: Boolean by remember { mutableStateOf(false) }
 
     override fun onShortClick() {
         if (!isEnabled) return
-        pendingRemoval = if (itemSelector.isActive) {
-            selectedWindowUids().takeIf { it.isNotEmpty() } ?: return
-        } else null
+        val liveTimeline = player.currentTimeline
+        val wholeQueue = !itemSelector.isActive
+        val removal = QueueRemoval(
+            if (wholeQueue) liveTimeline.queueWindowUids() else selectedWindowUids().toSet(),
+            wholeQueue,
+        )
+        if (removal.matchingIndices(liveTimeline) == null) {
+            Toaster.w(R.string.player_queue_removal_stale)
+            return
+        }
+        pendingRemoval = removal
         finishSelection = itemSelector.captureSelectionCompletion()
         isActive = true
     }
 
     override fun onConfirm() {
         if (!isActive || guestLocked) return
-        val selected = pendingRemoval
+        val removal = pendingRemoval ?: return
         val complete = finishSelection
         onDismiss()
+        pendingRemoval = null
         try {
-            if (selected == null) {
+            val indices = removal.matchingIndices(player.currentTimeline)
+            if (indices == null) {
+                Toaster.w(R.string.player_queue_removal_stale)
+                return
+            }
+            if (removal.wholeQueue) {
                 binder?.onExplicitQueueClear()
                 player.stop()
+                if (removal.matchingIndices(player.currentTimeline) == null) {
+                    Toaster.w(R.string.player_queue_removal_stale)
+                    return
+                }
                 player.clearMediaItems()
+                if (!player.currentTimeline.isEmpty) {
+                    Toaster.e(R.string.player_queue_removal_failed)
+                    return
+                }
                 Toaster.s(R.string.common_delete_success)
             } else {
-                val indices = selectedQueueIndices(player.currentTimeline, selected)
-                if (indices.isEmpty()) return
-                indices.asReversed().forEach(player::removeMediaItem)
+                val window = Timeline.Window()
+                for (index in indices.asReversed()) {
+                    val liveTimeline = player.currentTimeline
+                    if (index >= liveTimeline.windowCount || liveTimeline.getWindow(index, window).uid !in removal.uids) {
+                        Toaster.w(R.string.player_queue_removal_stale)
+                        return
+                    }
+                    player.removeMediaItem(index)
+                }
+                if (selectedQueueIndices(player.currentTimeline, removal.uids).isNotEmpty()) {
+                    Toaster.e(R.string.player_queue_removal_failed)
+                    return
+                }
                 Toaster.s(R.string.player_queue_deleted_item_format, formatArgs = *arrayOf(indices.size.toString()))
                 complete?.invoke()
             }
         } catch (e: Exception) {
             Timber.tag("Queue").e(e, "Failed to delete from queue")
+            Toaster.e(R.string.player_queue_removal_failed)
         }
     }
 }

@@ -22,6 +22,7 @@ import app.n_zik.android.components.glass.glassGlobalIndication
 import app.n_zik.android.components.ui.DownloadIconButton
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.uiRoundnessShape
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -37,10 +38,12 @@ fun HeaderIconButton(
     onLongClick: (() -> Unit)? = null,
     placementModifier: Modifier = Modifier,
     contentDescription: String? = null,
+    onLongClickLabel: String? = null,
 ) {
     if (GlassToolbarIcon(painterResource(icon), color, iconSize ?: 18.dp, enabled,
             modifier = placementModifier.then(modifier), modifierOnContainer = true,
-            onClick = onClick, onLongClick = onLongClick, contentDescription = contentDescription)) return
+            onClick = onClick, onLongClick = onLongClick, contentDescription = contentDescription,
+            onLongClickLabel = onLongClickLabel)) return
     IconButton(
         icon = icon,
         color = color,
@@ -50,6 +53,7 @@ fun HeaderIconButton(
         onLongClick = onLongClick,
         placementModifier = placementModifier,
         contentDescription = contentDescription,
+        onLongClickLabel = onLongClickLabel,
         modifier = modifier
             .padding(all = 2.dp)
             .size(iconSize ?: 18.dp)
@@ -68,7 +72,10 @@ fun IconButton(
     onLongClick: (() -> Unit)? = null,
     placementModifier: Modifier = Modifier,
     contentDescription: String? = null,
+    onLongClickLabel: String? = null,
 ) {
+    val holdAction = onLongClick ?: toolbarInformation(contentDescription)
+    val holdLabel = onLongClickLabel ?: contentDescription
     if (icon == R.drawable.download || icon == R.drawable.downloaded || icon == R.drawable.download_progress) {
         DownloadIconButton(
             onClick = onClick,
@@ -77,8 +84,10 @@ fun IconButton(
             modifier = modifier,
             enabled = enabled,
             indication = indication,
-            onLongClick = onLongClick,
+            onLongClick = holdAction,
             placementModifier = placementModifier,
+            contentDescription = contentDescription,
+            onLongClickLabel = holdLabel,
         )
         return
     }
@@ -92,7 +101,8 @@ fun IconButton(
                 interactionSource = remember { MutableInteractionSource() },
                 enabled = enabled,
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onLongClick = holdAction,
+                onLongClickLabel = holdLabel,
                 placementModifier = placementModifier,
             )
     )

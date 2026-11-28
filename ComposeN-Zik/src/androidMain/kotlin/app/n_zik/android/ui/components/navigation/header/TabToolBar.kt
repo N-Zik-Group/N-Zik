@@ -1,44 +1,39 @@
 package app.n_zik.android.ui.components.navigation.header
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import app.n_zik.android.components.ui.reservedIconActionCanvas
-import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.components.glass.glassGlobalIndication
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.uiRoundnessShape
-
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.GlassToolbarIcon
+import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.ui.nativeControlIndication
+import app.n_zik.android.components.ui.reservedIconActionCanvas
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
-import app.n_zik.android.components.glass.GlassToolbarIcon
+import app.n_zik.android.ui.components.tab.toolbar.RenderToolbarButtons
+import app.n_zik.android.uiRoundnessShape
 
 object TabToolBar {
 
@@ -54,8 +49,8 @@ object TabToolBar {
         modifier: Modifier = Modifier,
     ) {
         BoxWithConstraints(modifier.fillMaxWidth().padding(HORIZONTAL_PADDING, VERTICAL_PADDING)) {
-            val canDisplay = ((maxWidth - HORIZONTAL_PADDING * 2) / (TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(0)
-            if (canDisplay == 0) {
+            val canDisplay = ((maxWidth - HORIZONTAL_PADDING * 2) / (TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(1)
+            if (buttons.isEmpty()) {
                 Spacer(Modifier.fillMaxWidth())
             } else {
                 val clustered = buttons.size > canDisplay
@@ -67,7 +62,7 @@ object TabToolBar {
                     horizontalArrangement = horizontalArrangement,
                     verticalAlignment = verticalAlignment,
                 ) {
-                    visible.forEach { it.ToolBarButton() }
+                    visible.RenderToolbarButtons()
                     if (clustered) ellipsis.ToolBarButton()
                 }
             }
@@ -90,22 +85,24 @@ object TabToolBar {
         enabled: Boolean = true,
         modifier: Modifier = Modifier,
         contentDescription: String? = null,
+        stateSemantics: Modifier = Modifier,
         onClick: () -> Unit = {}
     ) {
-        if (GlassToolbarIcon(icon, tint, size, enabled, modifier, onClick, contentDescription = contentDescription)) return
+        if (GlassToolbarIcon(icon, tint, size, enabled, modifier, onClick, contentDescription = contentDescription, stateSemantics = stateSemantics)) return
         val interactionSource = remember { MutableInteractionSource() }
         Box(
-            modifier = Modifier.minimumInteractiveComponentSize().reservedIconActionCanvas(
+            modifier = stateSemantics.minimumInteractiveComponentSize().reservedIconActionCanvas(
                 shape = uiRoundnessShape(), interactionSource = interactionSource,
                 indication = glassGlobalIndication(nativeControlIndication()),
-                enabled = enabled, onClick = onClick, role = Role.Button),
+                enabled = enabled, onClick = onClick, role = Role.Button,
+                onLongClick = toolbarInformation(contentDescription), onLongClickLabel = contentDescription),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            ToolbarGlyph(
                 painter = icon,
                 contentDescription = contentDescription,
                 modifier = modifier.size(size).padding(horizontal = 4.dp),
-                tint = tint,
+                tint = if (enabled) tint else tint.copy(alpha = 0.5f),
             )
         }
     }
@@ -121,12 +118,15 @@ object TabToolBar {
         onClick: () -> Unit = {},
         onLongClick: () -> Unit,
         contentDescription: String? = null,
+        stateSemantics: Modifier = Modifier,
+        onLongClickLabel: String? = null,
     ) {
         if (GlassToolbarIcon(icon, tint, size, enabled, modifier, onClick, onLongClick,
-                contentDescription = contentDescription, modifierOnContainer = true)) return
+                contentDescription = contentDescription, modifierOnContainer = true, stateSemantics = stateSemantics,
+                onLongClickLabel = onLongClickLabel)) return
         val interactionSource = remember { MutableInteractionSource() }
         Box(
-            modifier = modifier
+            modifier = stateSemantics.then(modifier)
                 .minimumInteractiveComponentSize()
                 .reservedIconActionCanvas(
                     shape = uiRoundnessShape(),
@@ -135,11 +135,12 @@ object TabToolBar {
                     enabled = enabled,
                     onClick = onClick,
                     onLongClick = onLongClick,
+                    onLongClickLabel = onLongClickLabel ?: contentDescription,
                     role = Role.Button,
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            ToolbarGlyph(
                 painter = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier
@@ -169,9 +170,9 @@ object TabToolBar {
                 enabled = enabled, onClick = onClick, role = Role.Button),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            ToolbarGlyph(
                 painter = painterResource( iconId ),
-                tint = tint,
+                tint = if (enabled) tint else tint.copy(alpha = 0.5f),
                 contentDescription = null,
                 modifier = modifier
                     .size(size)
@@ -206,7 +207,7 @@ object TabToolBar {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            ToolbarGlyph(
                 painter = painterResource(iconId),
                 contentDescription = null,
                 modifier = Modifier
@@ -263,7 +264,7 @@ object TabToolBar {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            ToolbarGlyph(
                 painter = painterResource(if (toggleCondition) onIconId else offIconId),
                 contentDescription = null,
                 modifier = Modifier
@@ -323,7 +324,7 @@ object TabToolBar {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            ToolbarGlyph(
                 painter = painterResource(iconId),
                 contentDescription = null,
                 modifier = Modifier

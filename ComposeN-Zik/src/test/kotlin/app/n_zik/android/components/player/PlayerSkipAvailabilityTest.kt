@@ -26,32 +26,40 @@ import org.robolectric.annotation.Config
 class PlayerSkipAvailabilityTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `queue and command changes refresh skip state without recreating player`() {
+    @Test fun `queue and command changes refresh shuffle and skip state without recreating player`() {
         val player = mockk<Player>(relaxed = true)
         var next = false
+        var queueSize = 1
         val listener = slot<Player.Listener>()
         val visible = mutableStateOf(true)
         every { player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) } answers { next }
         every { player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) } returns false
         every { player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS) } returns true
+        every { player.mediaItemCount } answers { queueSize }
         every { player.addListener(capture(listener)) } returns Unit
         compose.setContent {
             if (visible.value) {
                 val state = rememberPlayerSkipAvailability(player).value
-                Text("${state.next}/${state.previousItem}/${state.previous}")
+                Text("${state.next}/${state.previousItem}/${state.previous}/${state.shuffle}")
             } else Text("gone")
         }
-        compose.onNodeWithText("false/false/true").assertExists()
+        compose.onNodeWithText("false/false/true/false").assertExists()
         compose.runOnIdle {
             next = true
+            queueSize = 2
             listener.captured.onEvents(player, Player.Events(FlagSet.Builder().add(Player.EVENT_TIMELINE_CHANGED).build()))
         }
-        compose.onNodeWithText("true/false/true").assertExists()
+        compose.onNodeWithText("true/false/true/true").assertExists()
         compose.runOnIdle {
             next = false
             listener.captured.onAvailableCommandsChanged(Player.Commands.EMPTY)
         }
-        compose.onNodeWithText("false/false/true").assertExists()
+        compose.onNodeWithText("false/false/true/true").assertExists()
+        compose.runOnIdle {
+            queueSize = 1
+            listener.captured.onEvents(player, Player.Events(FlagSet.Builder().add(Player.EVENT_TIMELINE_CHANGED).build()))
+        }
+        compose.onNodeWithText("false/false/true/false").assertExists()
         compose.runOnIdle { visible.value = false }
         compose.onNodeWithText("gone").assertExists()
         verify { player.removeListener(listener.captured) }

@@ -250,7 +250,8 @@ internal fun ArtistOverview(
     fun getSongs() = itemSelector.actionTargets(visibleSongs, Song::id, Song::id, selectionOrder = true)
     fun hasSelection() = getSongs().isNotEmpty()
 
-    val followButton = localArtist?.let { artist -> FollowButton { artist } }
+    val toolbarEnabled = !isGlobalLoading && !forceShimmer
+    val followButton = localArtist?.let { artist -> FollowButton(enabled = toolbarEnabled) { artist } }
     val isPreview = LocalThemePreview.current != null
     val recommendationSource = remember(songsBySection) { songsBySection.values.flatten().distinctBy(Song::id) }
     val smartShuffle = rememberCollectionSmartShuffle(
@@ -285,7 +286,7 @@ internal fun ArtistOverview(
     }
     val followAction: @Composable () -> Unit = {
         if (isPreview || followButton == null) {
-            ArtistFollowButton(likeState = null, onClick = {}, enabled = isPreview)
+            ArtistFollowButton(likeState = null, onClick = {}, enabled = isPreview && toolbarEnabled)
         } else {
             followButton.ToolBarButton()
         }
@@ -482,7 +483,7 @@ internal fun ArtistOverview(
                     )
                     CollectionButtonToolbar(
                         bookmark = followAction,
-                        enabled = !isGlobalLoading && !forceShimmer,
+                        enabled = toolbarEnabled,
                         buttons = visible.mapNotNull { control ->
                             if (control == ToolbarControl.SMART_SHUFFLE) {
                                 smartShuffle.action

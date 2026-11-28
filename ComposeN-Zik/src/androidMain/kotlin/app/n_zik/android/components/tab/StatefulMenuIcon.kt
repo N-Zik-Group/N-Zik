@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -35,5 +36,5 @@ open class StatefulMenuIcon(
         if (closeMenuAfterAction) menuState.hide()
     }
 
-    override fun onLongClick() = Unit
+    override fun onLongClick() = Toaster.i(titleRes)
 }

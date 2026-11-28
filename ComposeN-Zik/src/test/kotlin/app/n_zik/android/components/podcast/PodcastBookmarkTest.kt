@@ -1,5 +1,6 @@
 package app.n_zik.android.components.podcast
 
+import app.n_zik.android.R
 import app.n_zik.android.models.Playlist
 import app.n_zik.innertube.Innertube
 import org.junit.Assert.assertEquals
@@ -7,6 +8,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PodcastBookmarkTest {
+    @Test fun `bookmark label describes the operation for each persisted state`() {
+        val saved = podcastBookmarkPlaylist("MPSPPL123", "Podcast title")
+
+        assertEquals(R.string.library_action_bookmark, podcastBookmarkOperation(null).actionLabel)
+        assertEquals(R.string.library_action_remove_bookmark, podcastBookmarkOperation(saved).actionLabel)
+        assertEquals(R.string.playlist_action_import, podcastBookmarkOperation(saved.copy(isEditable = true)).actionLabel)
+    }
+
     @Test fun `podcast and playlist browse IDs remain exact local snapshot identities`() {
         for (browseId in listOf("MPSPPL123", "VLPL123", "PL123")) {
             val saved = podcastBookmarkPlaylist(browseId, "Podcast title", Innertube.Info("Podcast host", null))

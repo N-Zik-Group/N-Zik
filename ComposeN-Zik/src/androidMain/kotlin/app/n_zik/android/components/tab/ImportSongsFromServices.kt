@@ -67,6 +67,12 @@ class ImportSongsFromServices private constructor(
                             
                             val isSpotifyFormat = row.containsKey("Track URI")
                             val isRiplayFormat = row.containsKey("AlbumId") || row.containsKey("ArtistIds")
+                            val formatMatches = when (source?.removeSuffix("_HOMESONGS")) {
+                                "SPOTIFY_IMPORT" -> isSpotifyFormat
+                                "RIPLAY_IMPORT" -> isRiplayFormat && !isSpotifyFormat
+                                else -> true
+                            }
+                            require(formatMatches) { "CSV headers do not match the selected import source" }
                             if (targetPlaylistId == 0L && (isSpotifyFormat || isRiplayFormat)) {
                                 createPlaylist = true
                             }

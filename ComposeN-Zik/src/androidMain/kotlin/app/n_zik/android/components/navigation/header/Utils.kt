@@ -10,17 +10,16 @@ import app.n_zik.android.components.glass.glassAreaContour
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import app.n_zik.android.uiRoundnessShape
@@ -40,6 +39,8 @@ import app.n_zik.android.components.glass.IconContrast
 import app.n_zik.android.components.glass.glassPaneForeground
 import app.n_zik.android.components.glass.glassSurfaceDarkness
 import app.n_zik.android.components.glass.surfaceBackdropColor
+import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbarInformation
 
 /** Matches the visible N-ZIK logo bounds without resizing its glyphs. */
 internal val HeaderActionCanvasSize = 36.dp
@@ -62,6 +63,7 @@ internal fun sectionHeaderPadding(vertical: Dp, hasTrailingActions: Boolean = tr
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 internal fun HeaderIcon(
     iconId: Int,
     tint: Color = LocalContentColor.current,
@@ -76,22 +78,26 @@ internal fun HeaderIcon(
     val foreground = if (material) glassPaneForeground(tint, effectiveSurfaceColor(
         surfaceBackdropColor(), glassFilmColor(glass.forArea(GlassArea.Header), filmRole, menu = false),
     ), IconContrast, glassSurfaceDarkness(glass), glyph = true) else tint
+    val label = stringResource(when (iconId) {
+        R.drawable.search -> R.string.search_title
+        R.drawable.notification2 -> R.string.notification_inbox_title
+        R.drawable.chevron_back -> R.string.glass_effect_back
+        else -> R.string.common_menu_label
+    })
+    val hold = toolbarInformation(label)
     val icon: @Composable () -> Unit = {
-        Icon(
-            imageVector = ImageVector.vectorResource(iconId),
-            contentDescription = stringResource(when (iconId) {
-                R.drawable.search -> R.string.search_title
-                R.drawable.notification2 -> R.string.notification_inbox_title
-                R.drawable.chevron_back -> R.string.glass_effect_back
-                else -> R.string.common_menu_label
-            }),
-            modifier = Modifier.size(if (glass.usesGlassMaterial(GlassArea.Header)) GlassActionIconSize else size),
+        ToolbarGlyph(
+            painter = painterResource(iconId),
+            contentDescription = label,
+            modifier = Modifier.size(if (material) GlassActionIconSize else size),
             tint = foreground,
         )
     }
     if (material) {
         LiquidButton(
             onClick = onClick,
+            onLongClick = hold,
+            onLongClickLabel = label,
             backdrop = LocalGlassBackdrop.current,
             settings = glass.forArea(GlassArea.Header),
             filmColor = filmRole,
@@ -109,7 +115,8 @@ internal fun HeaderIcon(
         }
         Box(
             modifier = modifier.size(HeaderActionCanvasSize).glassMenuTrigger(menuTrigger).clip(shape)
-                .glassAreaContour(glass, GlassArea.Header, shape).clickable(onClick = onClick),
+                .glassAreaContour(glass, GlassArea.Header, shape)
+                .combinedClickable(onClick = onClick, onLongClick = hold, onLongClickLabel = label),
             contentAlignment = Alignment.Center,
         ) { icon() }
     }

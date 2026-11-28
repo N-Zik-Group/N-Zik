@@ -6,8 +6,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.utils.cleaned
-import app.n_zik.android.utils.enqueue
-import app.n_zik.android.utils.launchForcePlayAtIndex
 import app.n_zik.android.utils.normalizedSongId
 
 /** Tracks menu requests across player swaps while allowing an explicit clear to invalidate them. */
@@ -40,12 +38,12 @@ internal class MenuQueueEdits(
             context: Context,
             playNext: Boolean,
         ): Boolean = withFilteredQueueItems(mediaItems, context, currentPlayer) { player, items ->
-            when {
-                playNext -> player.addNextFromMenu(items, setShuffleOrder)
-                player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED ->
-                    player.launchForcePlayAtIndex(items, 0, canApplyQueue = { currentPlayer() === player })
-                else -> player.enqueue(items)
-            }
+            val applied = if (playNext) {
+                player.addNextFromMenu(items, setShuffleOrder)
+                true
+            } else player.enqueueFilteredAndAwait(items, currentPlayer)
+            reportQueueEdit(applied, playNext)
+            applied
         }
     }
 }

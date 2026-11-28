@@ -263,6 +263,7 @@ fun GlassActionGroupItem(
     fillCell: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     shape: Shape = toolbarItemShape(),
+    onLongClickLabel: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val cellSize = LocalGlassActionCellSize.current
@@ -292,7 +293,8 @@ fun GlassActionGroupItem(
             .then(if (onLongClick == null) Modifier.clickable(interactionSource = interaction,
                 indication = indication, enabled = enabled, role = Role.Button, onClick = onClick)
             else Modifier.combinedClickable(interactionSource = interaction, indication = indication,
-                enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick)),
+                enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel)),
         contentAlignment = Alignment.Center,
     ) {
         // Keep the click target and menu source anchor fixed while the cell's drawing responds.

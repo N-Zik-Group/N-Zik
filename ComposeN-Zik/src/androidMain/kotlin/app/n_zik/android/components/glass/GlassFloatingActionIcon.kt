@@ -46,6 +46,7 @@ fun GlassFloatingActionIcon(
     settings: GlassSettings = rememberGlassSettings(),
     filmColor: Color? = null,
     shape: Shape = uiRoundnessShape(),
+    onLongClick: (() -> Unit)? = null,
 ): Boolean {
     if (!settings.usesGlassMaterial(GlassArea.ActionButtons)) return false
     val background = colorPalette().background0
@@ -63,6 +64,7 @@ fun GlassFloatingActionIcon(
     if (enabled) {
         LiquidButton(
             onClick = onClick,
+            onLongClick = onLongClick,
             backdrop = backdrop,
             modifier = modifier.size(size),
             settings = settings.forArea(GlassArea.ActionButtons),

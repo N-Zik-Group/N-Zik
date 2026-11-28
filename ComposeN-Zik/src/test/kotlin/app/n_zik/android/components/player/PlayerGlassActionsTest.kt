@@ -35,6 +35,10 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -44,12 +48,14 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
+import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize
@@ -94,6 +100,53 @@ class PlayerGlassActionsTest {
     @get:Rule val compose = createComposeRule()
     private val settings = GlassSettings(film = 0f, rim = 0f, blur = 0f,
         vibrancy = 0f, depth = 0f, amount = 0f)
+
+    @Test fun `download and cancel keep their press targets and expose state information in each player layout`() {
+        val layout = mutableStateOf(0)
+        val state = mutableStateOf(Download.STATE_FAILED)
+        var starts = 0
+        var cancels = 0
+        compose.setContent {
+            AppearanceProvider(RoundedCornerShape(12.dp)) {
+                val action = PlayerActionSlot("download") {
+                    PlayerDownloadAction(
+                        onClick = { starts++ },
+                        onCancelButtonClicked = { cancels++ },
+                        icon = R.drawable.download,
+                        color = Color.White,
+                        modifier = Modifier.size(24.dp),
+                        downloadState = state.value,
+                    )
+                }
+                if (layout.value == 0) action.content()
+                else PlayerActionToolbar(
+                    listOf(action),
+                    spaceEvenly = true,
+                    settings = settings.copy(enabled = layout.value == 2),
+                )
+            }
+        }
+
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        for (mode in 0..2) {
+            compose.runOnIdle { layout.value = mode; state.value = Download.STATE_FAILED }
+            val failed = context.getString(R.string.downloads_failed)
+            compose.onNodeWithContentDescription(failed)
+                .assert(SemanticsMatcher("download hold shows the failed state") {
+                    it.config.getOrNull(SemanticsActions.OnLongClick)?.label == failed
+                })
+                .performTouchInput { click() }
+            compose.runOnIdle { state.value = Download.STATE_QUEUED }
+            val queued = context.getString(R.string.downloads_state_queued)
+            compose.onNodeWithContentDescription(queued)
+                .assert(SemanticsMatcher("download hold shows the queued state") {
+                    it.config.getOrNull(SemanticsActions.OnLongClick)?.label == queued
+                })
+                .performTouchInput { click() }
+        }
+        assertEquals(3, starts)
+        assertEquals(3, cancels)
+    }
 
     @Test fun `changing action releases and restores its slot progressively`() {
         val visibility = MutableTransitionState(true)

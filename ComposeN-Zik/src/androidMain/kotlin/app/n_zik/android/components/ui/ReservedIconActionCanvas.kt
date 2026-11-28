@@ -21,9 +21,11 @@ internal fun Modifier.reservedIconActionCanvas(
     onLongClick: (() -> Unit)? = null,
     role: Role? = null,
     placementModifier: Modifier = Modifier,
+    onLongClickLabel: String? = null,
 ): Modifier = placementModifier.clip(shape)
     .combinedClickable(interactionSource = interactionSource, indication = indication,
-        enabled = enabled, onClick = onClick, onLongClick = onLongClick, role = role)
+        enabled = enabled, onClick = onClick, onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel, role = role)
     .then(this)
     .clip(shape)
 

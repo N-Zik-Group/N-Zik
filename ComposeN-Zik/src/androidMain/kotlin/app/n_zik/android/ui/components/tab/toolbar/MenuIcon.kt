@@ -15,6 +15,7 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuToggleSemantics
 import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.uiRoundnessShape
 
 interface MenuIcon: Icon {
@@ -27,13 +28,6 @@ interface MenuIcon: Icon {
     val menuToggleState: Boolean? get() = null
     @get:Composable
     val menuStateDescription: String? get() = null
-
-    @Composable
-    private fun entryModifier(): Modifier {
-        val toggled = modifier.menuToggleSemantics(menuToggleState)
-        val description = menuStateDescription ?: return toggled
-        return toggled.semantics { stateDescription = description }
-    }
 
     @Composable
     private fun SettingIcon() {
@@ -69,29 +63,42 @@ interface MenuIcon: Icon {
     }
 
     @Composable
-    fun GridMenuItem() = GridMenu.Entry(
-        text = menuIconTitle,
-        icon = { SettingIcon() },
-        modifier = entryModifier(),
-        iconHasOwnBackground = color != Color.Unspecified,
-        enabled = isEnabled,
-        onClick = ::onShortClick,
-        onLongClick = menuLongClick,
-        onLongClickLabel = menuLongClickLabel,
-    )
+    fun GridMenuItem() {
+        val title = menuIconTitle
+        GridMenu.Entry(
+            text = title,
+            icon = { SettingIcon() },
+            modifier = modifier.then(controlStateSemantics()),
+            iconHasOwnBackground = color != Color.Unspecified,
+            enabled = isEnabled,
+            onClick = ::onShortClick,
+            onLongClick = menuLongClick ?: toolbarInformation(title),
+            onLongClickLabel = menuLongClickLabel ?: title,
+        )
+    }
 
     @Composable
-    fun ListMenuItem() = ListMenu.Entry(
-        text = menuIconTitle,
-        icon = { SettingIcon() },
-        modifier = entryModifier(),
-        enabled = isEnabled,
-        onClick = ::onShortClick,
-        onLongClick = menuLongClick,
-        onLongClickLabel = menuLongClickLabel,
-    )
+    fun ListMenuItem() {
+        val title = menuIconTitle
+        ListMenu.Entry(
+            text = title,
+            icon = { SettingIcon() },
+            modifier = modifier.then(controlStateSemantics()),
+            enabled = isEnabled,
+            onClick = ::onShortClick,
+            onLongClick = menuLongClick ?: toolbarInformation(title),
+            onLongClickLabel = menuLongClickLabel ?: title,
+        )
+    }
 }
 
 
 
 
+
+@Composable
+internal fun MenuIcon.controlStateSemantics(): Modifier {
+    val toggle = Modifier.menuToggleSemantics(menuToggleState)
+    val description = menuStateDescription ?: return toggle
+    return toggle.semantics { stateDescription = description }
+}

@@ -12,11 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
@@ -27,7 +24,6 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.glass.GlassToolbarIcon
 import app.n_zik.android.core.database.CollectionFavorites
 import app.n_zik.android.core.database.CollectionFavoritesChange
 import app.n_zik.android.core.database.CollectionFavoritesSelection
@@ -35,7 +31,6 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -149,28 +144,6 @@ private class CollectionFavoritesButton(
         @Composable get() = stringResource(R.string.library_collection_favorites_action_manage)
 
     override fun onShortClick() = onOpen()
-
-    @Composable
-    override fun ToolBarButton() {
-        val title = menuIconTitle
-        val tint = color
-        if (GlassToolbarIcon(
-                icon = painterResource(iconId),
-                tint = tint,
-                size = sizeDp,
-                enabled = isEnabled,
-                onClick = ::onShortClick,
-                contentDescription = title,
-            )
-        ) return
-        TabToolBar.Icon(
-            iconId = iconId,
-            tint = tint,
-            enabled = isEnabled,
-            modifier = Modifier.semantics { contentDescription = title },
-            onClick = ::onShortClick,
-        )
-    }
 }
 
 @Composable

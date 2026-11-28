@@ -32,13 +32,15 @@ internal fun collectionQueueActions(
     captureQueueEdit: () -> MenuQueueEdits.Request?,
     songs: List<Song>?,
     loadFailed: Boolean = false,
+    queueAvailable: Boolean = true,
     mediaItemForQueue: (Song) -> MediaItem,
 ): Pair<MenuIcon, MenuIcon> {
+    val guestLocked = rememberListenTogetherGuestLock()
     var pending by remember { mutableStateOf(false) }
-    val canEditQueue = !rememberListenTogetherGuestLock() && !pending
+    val canEditQueue = queueAvailable && !guestLocked && !pending
 
     fun queue(playNext: Boolean) {
-        if (pending) return
+        if (!queueAvailable || pending || guestLocked) return
         if (songs == null) {
             if (loadFailed) Toaster.e(R.string.common_load_failed) else ToastRelay.loadingWarning()
             return
@@ -58,7 +60,9 @@ internal fun collectionQueueActions(
             try {
                 val mediaItems = withContext(NzikDispatchers.DATA) { songs.map(mediaItemForQueue) }
                 val queued = queueEdit.queue(mediaItems, context, playNext)
-                if (queued && menuState.isCurrentMenu(menuKey)) menuState.hide()
+                if (menuState.isCurrentMenu(menuKey)) {
+                    if (queued) menuState.hide()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

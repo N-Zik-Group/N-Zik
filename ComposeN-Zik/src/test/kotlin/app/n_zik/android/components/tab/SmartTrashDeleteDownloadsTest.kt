@@ -6,10 +6,12 @@ import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -27,23 +29,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
 
-/**
- * Issue #606 H4 — [deleteDownloadsOffMain] is the SmartTrash "delete downloads" batch extracted
- * from `SmartTrash.deleteDownloads`, which used to run a per-song `DocumentFile` I/O +
- * `removeResource` + `asyncTransaction` + `removeDownload` loop on the Main thread. It must
- * evict both the streaming and the download cache, remove the download, and run off the caller's
- * (UI-simulating) thread.
- *
- * Robolectric + JUnit 4: `Song.asMediaItem` builds a `Bundle`. The songs carry a plain HTTP
- * thumbnail URL so `asMediaItem` resolves its artwork from the URL (never the
- * `appContext()`/drawable fallback). [Database] is mocked (relaxed) to execute the suspending
- * format cleanup without a real database; [MyDownloadHelper] is object-mocked to verify the `removeDownload` fan-out.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SmartTrashDeleteDownloadsTest {
 
     private val callerThread = Thread.currentThread()
+    private val owner = mockk<ProfileDownloadCommands>()
 
     @After
     fun tearDown() {
@@ -70,7 +61,7 @@ class SmartTrashDeleteDownloadsTest {
         }
         val threads = CopyOnWriteArrayList<Thread>()
         mockkObject(MyDownloadHelper)
-        every { MyDownloadHelper.removeDownload(any(), any()) } answers {
+        coEvery { MyDownloadHelper.requestDownloadRemoval(any(), any(), owner) } coAnswers {
             order += "remove:${secondArg<MediaItem>().mediaId}"
             threads += Thread.currentThread()
         }
@@ -84,7 +75,7 @@ class SmartTrashDeleteDownloadsTest {
         }
 
         withContext(NzikDispatchers.DATA) {
-            deleteDownloadsOffMain(songs(3), cache, downloadCache, context)
+            deleteDownloadsOffMain(songs(3), cache, downloadCache, context, owner)
         }
 
         assertEquals(
@@ -99,7 +90,7 @@ class SmartTrashDeleteDownloadsTest {
         threads.forEach { assertNotEquals(callerThread, it) }
         verify(exactly = 3) { cache.removeResource(any()) }
         verify(exactly = 3) { downloadCache.removeResource(any()) }
-        verify(exactly = 3) { MyDownloadHelper.removeDownload(any(), any()) }
+        coVerify(exactly = 3) { MyDownloadHelper.requestDownloadRemoval(any(), any(), owner) }
     }
 
     @Test
@@ -112,11 +103,11 @@ class SmartTrashDeleteDownloadsTest {
         coEvery { Database.awaitWriteBatch<Unit>(any(), any()) } just Runs
 
         withContext(NzikDispatchers.DATA) {
-            deleteDownloadsOffMain(emptyList(), cache, downloadCache, context)
+            deleteDownloadsOffMain(emptyList(), cache, downloadCache, context, owner)
         }
 
         verify(exactly = 0) { cache.removeResource(any()) }
         verify(exactly = 0) { downloadCache.removeResource(any()) }
-        verify(exactly = 0) { MyDownloadHelper.removeDownload(any(), any()) }
+        coVerify(exactly = 0) { MyDownloadHelper.requestDownloadRemoval(any(), any(), owner) }
     }
 }

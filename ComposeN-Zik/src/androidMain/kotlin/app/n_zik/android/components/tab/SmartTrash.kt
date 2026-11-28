@@ -1,10 +1,6 @@
 package app.n_zik.android.components.tab
 
 import android.content.Context
-import androidx.media3.datasource.cache.Cache
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.launch
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -13,21 +9,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
+import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.models.Song
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.isLegacyStorageShared
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.appContext
 
 @UnstableApi
 class SmartTrash private constructor(
@@ -36,10 +42,22 @@ class SmartTrash private constructor(
     private val builtInPlaylist: () -> BuiltInPlaylist,
     private val getSongs: () -> List<Song>,
     private val isSelectionActive: () -> Boolean,
-    private val selectionModeAtOpen: MutableState<Boolean>,
+    private val pending: MutableState<CleanupSelection?>,
+    runningState: MutableState<Boolean>,
 ): MenuIcon, Descriptive, ConfirmDialog {
 
+    private data class CleanupSelection(
+        val owner: ProfileStorageIdentity,
+        val collection: BuiltInPlaylist,
+        val songs: List<Song>,
+        val selectionActive: Boolean,
+    )
+
+    private var running by runningState
+
     companion object {
+        private const val SONG_ID_BATCH_SIZE = 500
+
         @Composable
         operator fun invoke(
             builtInPlaylist: () -> BuiltInPlaylist,
@@ -51,6 +69,7 @@ class SmartTrash private constructor(
             builtInPlaylist,
             getSongs,
             isSelectionActive,
+            remember { mutableStateOf(null) },
             remember { mutableStateOf(false) },
         )
     }
@@ -61,11 +80,10 @@ class SmartTrash private constructor(
         @Composable
         get() = stringResource( R.string.library_cleanup_title )
 
-    private val hasSelection get() = selectionModeAtOpen.value
-    private val songCount get() = getSongs().size
+    private val collectionAtOpen get() = pending.value?.collection ?: BuiltInPlaylist.All
 
     override val confirmationTitle: String
-        @Composable get() = stringResource(when (builtInPlaylist()) {
+        @Composable get() = stringResource(when (collectionAtOpen) {
             BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> R.string.library_favorites_remove_dialog_title
             BuiltInPlaylist.Offline -> R.string.cache_clear_song_dialog_title
             BuiltInPlaylist.Downloaded -> R.string.downloads_delete_dialog_title
@@ -73,7 +91,7 @@ class SmartTrash private constructor(
             else -> R.string.song_delete_dialog_title
         })
     override val confirmationAction: String
-        @Composable get() = stringResource(when (builtInPlaylist()) {
+        @Composable get() = stringResource(when (collectionAtOpen) {
             BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> R.string.common_action_remove
             BuiltInPlaylist.Offline -> R.string.common_action_clear
             BuiltInPlaylist.Top -> R.string.common_action_reset
@@ -83,8 +101,9 @@ class SmartTrash private constructor(
     override val dialogTitle: String
         @Composable
         get() {
-            val count = songCount
-            return when( builtInPlaylist() ) {
+            val count = pending.value?.songs?.size ?: 0
+            val hasSelection = pending.value?.selectionActive == true
+            return when( collectionAtOpen ) {
                 BuiltInPlaylist.All -> {
                     if( hasSelection )
                         stringResource( R.string.library_cleanup_selected_songs_confirmation, count )
@@ -126,109 +145,108 @@ class SmartTrash private constructor(
         }
 
     override var isActive: Boolean by activeState
+    override val isEnabled: Boolean get() = !running
 
     override fun onShortClick() {
-        val selectionActive = isSelectionActive()
-        if (selectionActive && getSongs().isEmpty()) return
-        selectionModeAtOpen.value = selectionActive
+        if (isActive || running) return
+        val collection = builtInPlaylist()
+        val songs = getSongs().distinctBy(Song::id)
+        if (songs.isEmpty() || collection == BuiltInPlaylist.OnDevice) return
+        val owner = try {
+            checkNotNull(ProfileWorkOwner.capture(appContext())) { "The library profile is unavailable" }
+        } catch (error: Exception) {
+            Timber.tag("SmartTrash").w(error, "Unable to capture the library profile")
+            Toaster.e(R.string.storage_cleanup_failed)
+            return
+        }
+        pending.value = CleanupSelection(owner, collection, songs, isSelectionActive())
         super.onShortClick()
     }
 
     override fun onConfirm() {
-        val songs = getSongs()
-        if (hasSelection != isSelectionActive() || (hasSelection && songs.isEmpty())) {
-            onDismiss()
-            return
-        }
-
-        when( builtInPlaylist() ) {
-            BuiltInPlaylist.All -> deleteFromDatabase(songs, cleanLibrary = !hasSelection)
-            BuiltInPlaylist.Favorites -> removeFromFavorites( songs )
-            BuiltInPlaylist.Offline -> clearCache( songs )
-            BuiltInPlaylist.Downloaded -> deleteDownloads( songs )
-            BuiltInPlaylist.Top -> resetPlayHistory( songs )
-            BuiltInPlaylist.OnDevice -> {}
-            BuiltInPlaylist.Disliked -> removeFromFavorites( songs )
-        }
-
-        Toaster.done()
-    }
-
-    private fun deleteFromDatabase(songs: List<Song>, cleanLibrary: Boolean) {
-        Database.asyncTransaction {
-            songs.forEach { song ->
-                binder?.cache?.removeResource( song.id )
-                binder?.downloadCache?.removeResource( song.id )
-                songPlaylistMapTable.deleteBySongId( song.id )
-                songArtistMapTable.deleteBySongId( song.id )
-                songAlbumMapTable.deleteBySongId( song.id )
-                formatTable.deleteBySongId( song.id )
-                songTable.delete( song )
-                WaveformExtractor.deleteWaveform(appContext(), song.id)
-            }
-            if (!cleanLibrary) return@asyncTransaction
-
-            // Clean up orphaned artists, albums and empty playlists
-            val deletedArtists = artistTable.deleteOrphaned()
-            val deletedAlbums = albumTable.deleteOrphaned()
-            // Delete playlists that have no songs left
-            val playlists = playlistTable.getAll()
-            for (playlist in playlists) {
-                val songCount = songPlaylistMapTable.countSongsInPlaylist(playlist.id)
-                if (songCount == 0) {
-                    playlistTable.delete(playlist)
+        val target = pending.value ?: return
+        if (!isActive || running) return
+        onDismiss()
+        running = true
+        val context = appContext()
+        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+            try {
+                withContext(NzikDispatchers.DATA) { executeCleanup(context, target) }
+                if (target.collection == BuiltInPlaylist.Downloaded) {
+                    Toaster.i(R.string.library_cleanup_download_removal_requested)
+                } else {
+                    Toaster.done()
                 }
-            }
-            Database.importSongTable.clear()
-            Timber.tag("SmartTrash").d("Cleaned up $deletedArtists orphaned artists, $deletedAlbums orphaned albums")
-        }
-    }
-
-    private fun removeFromFavorites( songs: List<Song> ) {
-        Database.asyncTransaction {
-            songTable.unlikeByIds( songs.map { it.id } )
-        }
-    }
-
-    private fun clearCache( songs: List<Song> ) {
-        Database.asyncTransaction {
-            songs.forEach { song ->
-                binder?.cache?.removeResource( song.id )
-                binder?.downloadCache?.removeResource( song.id )
-                WaveformExtractor.deleteWaveform(appContext(), song.id)
-                formatTable.deleteBySongId( song.id )
-                formatTable.updateContentLengthOf( song.id )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("SmartTrash").w(error, "Library cleanup did not finish")
+                Toaster.e(R.string.storage_cleanup_failed)
+            } finally {
+                running = false
             }
         }
     }
 
-    private fun deleteDownloads( songs: List<Song> ) {
-        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            deleteDownloadsOffMain( songs, binder?.cache, binder?.downloadCache, appContext() )
-        }
-    }
-
-    private fun resetPlayHistory( songs: List<Song> ) {
-        Database.asyncTransaction {
-            eventTable.deleteBySongIds( songs.map { it.id } )
+    private suspend fun executeCleanup(context: Context, target: CleanupSelection) {
+        Database.awaitWriteBatch(retries = 1) {
+            check(ProfileWorkOwner.isBound(context, target.owner)) { "The library profile changed" }
+            val cache = binder?.cache
+            val downloadCache = binder?.downloadCache
+            when (target.collection) {
+                BuiltInPlaylist.All, BuiltInPlaylist.Offline -> {
+                    val clearWaveforms = !isLegacyStorageShared(context, target.owner.id, ProfileDataItem.WAVEFORMS)
+                    target.songs.forEach { song ->
+                        cache?.removeResource(song.id)
+                        downloadCache?.removeResource(song.id)
+                        if (clearWaveforms) WaveformExtractor.deleteWaveformOrThrow(context, song.id, target.owner.id)
+                    }
+                    if (target.collection == BuiltInPlaylist.All) {
+                        deleteSmartTrashSongRows(target.songs)
+                    } else {
+                        transaction {
+                            target.songs.forEach { formatTable.deleteBySongId(it.id) }
+                        }
+                    }
+                }
+                BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> transaction {
+                    target.songs.chunked(SONG_ID_BATCH_SIZE).forEach { songTable.unlikeByIds(it.map(Song::id)) }
+                }
+                BuiltInPlaylist.Top -> transaction {
+                    target.songs.chunked(SONG_ID_BATCH_SIZE).forEach { eventTable.deleteBySongIds(it.map(Song::id)) }
+                }
+                BuiltInPlaylist.Downloaded -> {
+                    val downloadOwner = ProfileDownloadCommands.capture(context)
+                        ?.takeIf { it.consumer == target.owner }
+                    checkNotNull(downloadOwner) { "The download profile changed" }
+                    deleteDownloadsOffMain(target.songs, cache, downloadCache, context, downloadOwner)
+                }
+                BuiltInPlaylist.OnDevice -> error("Device songs cannot be cleaned from the library toolbar")
+            }
         }
     }
 }
 
-/**
- * Deletes the downloads for a batch of songs (issue #606 H4) — one scope per batch,
- * never one per song. Runs on the dispatcher it is launched from; null caches are no-ops.
- *
- * @param cache the streaming cache, may be null
- * @param downloadCache the download cache, may be null
- * @param context application context passed through to [MyDownloadHelper.removeDownload]
- */
+internal suspend fun Database.deleteSmartTrashSongRows(songs: List<Song>) {
+    transaction {
+        songs.forEach { song ->
+            songPlaylistMapTable.deleteBySongId(song.id)
+            songArtistMapTable.deleteBySongId(song.id)
+            songAlbumMapTable.deleteBySongId(song.id)
+            formatTable.deleteBySongId(song.id)
+            songTable.delete(song)
+        }
+    }
+}
+
+/** Evicts cached audio and submits download removals from the caller's data dispatcher. */
 @UnstableApi
 internal suspend fun deleteDownloadsOffMain(
     songs: List<Song>,
     cache: Cache?,
     downloadCache: Cache?,
-    context: Context
+    context: Context,
+    owner: ProfileDownloadCommands,
 ) {
     if (songs.isEmpty()) return
     Database.awaitWriteBatch(retries = 1) {
@@ -239,7 +257,7 @@ internal suspend fun deleteDownloadsOffMain(
                 formatTable.deleteBySongId(song.id)
             }
             MyDownloadHelper.songUrlCache.invalidate(song.id)
-            MyDownloadHelper.removeDownload(context, song.asMediaItem)
+            MyDownloadHelper.requestDownloadRemoval(context, song.asMediaItem, owner)
         }
     }
 }

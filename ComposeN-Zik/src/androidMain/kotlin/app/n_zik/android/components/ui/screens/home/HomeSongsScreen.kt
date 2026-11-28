@@ -6,6 +6,7 @@ import app.n_zik.android.components.settings.appearance.preview.LocalThemePrevie
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.appTextResources
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import android.os.Build
@@ -257,10 +258,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     }
     fun getSongs() = itemSelector.actionTargets(visibleSongs(), Song::id, Song::id, selectionOrder = true)
     fun getRemoteSongs() = getSongs().filterNot(Song::isLocal)
-    val eligibleSelection by remember(builtInPlaylist, includeDeviceSongs) {
-        derivedStateOf { itemSelector.isNotEmpty() && getSongs().isNotEmpty() }
-    }
-    val hasEligibleSelection = { eligibleSelection }
+    val hasEligibleSelection = { getSongs().isNotEmpty() }
 
     val openMatch by rememberUpdatedState<() -> Unit> {
         val running = SongMatch.state.value?.takeIf {
@@ -282,7 +280,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
 
     val search = Search.forHome()
     val locator = Locator( lazyListState, ::visibleSongs )
-    val import = ImportSongsFromCSV(sourceSuffix = "HOMESONGS", likeImported = builtInPlaylist == BuiltInPlaylist.Favorites, onImportComplete = {
+    val import = ImportSongsFromCSV(sourceSuffix = HOME_SONGS_CSV_SUFFIX, likeImported = builtInPlaylist == BuiltInPlaylist.Favorites, onImportComplete = {
         val prefs = appContext().preferences
         val key = if (builtInPlaylist == BuiltInPlaylist.Favorites) Preference.HOME_SONGS_FAVORITES_SORT_BY.key else Preference.HOME_SONGS_SORT_BY.key
         prefs.edit().putString(key, SongSortBy.Custom.name).apply()
@@ -476,11 +474,13 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
 
     val shuffle = SongShuffler.fromMediaItems {
         val recommendationIds = recommendationsOnDisplay.value
-        getSongs().map { it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds) }
+        getSongs().filterNot(Song::isUnmatched)
+            .map { it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds) }
     }
     val smartShuffle = SmartShuffle(
         isRecommendationEnabled = { isRecommendationEnabled },
         isRecommendationsLoading = { isRecommendationsLoading },
+        isActionAvailable = { isRecommendationEnabled || visibleSongs().any { !it.isLocal && !it.isUnmatched } },
         onToggleRecommendation = {
             isRecommendationEnabled = !isRecommendationEnabled
             reportRecommendationResult = isRecommendationEnabled
@@ -488,8 +488,12 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     )
     fun queueSelection(playNext: Boolean) {
         val player = binder?.player ?: return
-        val songs = getSongs().toList()
-        if (songs.isEmpty()) return
+        val selected = getSongs()
+        val songs = selected.filterNot(Song::isUnmatched)
+        if (songs.isEmpty()) {
+            if (selected.isNotEmpty()) Toaster.w(R.string.player_matching_required_message)
+            return
+        }
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = queueMenuState.transitionKey
         val recommendationIds = recommendationsOnDisplay.value
@@ -506,8 +510,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         }
     }
 
-    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
-    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
+    val playNext = PlayNext(enabled = binder != null, dismissOnClick = false) { queueSelection(playNext = true) }
+    val enqueue = Enqueue(enabled = binder != null, dismissOnClick = false) { queueSelection(playNext = false) }
     val addToFavorite = LikeComponent(::getSongs)
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
@@ -590,7 +594,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             override val messageId: Int = R.string.song_matching_action_open
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             override fun onShortClick() { openMatch() }
-            override fun onLongClick() {}
         }
     }
 
@@ -638,6 +641,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         canImportCollection = "import_menu" in visibleToolbarOrder &&
             (builtInPlaylist == BuiltInPlaylist.All || builtInPlaylist == BuiltInPlaylist.Favorites),
         hasTracks = "add_to_playlist" in visibleToolbarOrder && getSongs().isNotEmpty(),
+        supportsAdd = "add_to_playlist" in visibleToolbarOrder,
+        supportsExport = "export_dialog" in visibleToolbarOrder && builtInPlaylist != BuiltInPlaylist.OnDevice,
         importFromCurrentCollection = false,
         canExport = "export_dialog" in visibleToolbarOrder && (builtInPlaylist != BuiltInPlaylist.OnDevice && getSongs().isNotEmpty()),
         openExport = exportDialog::onShortClick,
@@ -656,9 +661,9 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                 "download_all" -> if (!offlineMode && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(downloadAllDialog) { getRemoteSongs().isNotEmpty() })
                 "delete_downloads" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(deleteDownloadsDialog) { getRemoteSongs().isNotEmpty() })
                 "update" -> if (!offlineMode && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(updateSongsDialog) { getRemoteSongs().isNotEmpty() })
-                "shuffle" -> add(itemSelector.guard(shuffle, hasEligibleSelection))
+                "shuffle" -> add(itemSelector.guard(shuffle) { binder != null && getSongs().any { !it.isUnmatched } })
                 "smart_shuffle" -> if (!offlineMode) add( smartShuffle )
-                "item_selector" -> add( itemSelector )
+                "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || visibleSongs().isNotEmpty() })
                 "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
                 "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
                 "add_to_favorite" -> add(itemSelector.guard(addToFavorite, hasEligibleSelection))
@@ -678,7 +683,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                             selectedCacheTargets = targets.takeIf { selectedCacheExport }
                             showExportCacheConfirmDialog = true
                         }
-                        override fun onLongClick() {}
                     }, hasEligibleSelection)
                 )
                 "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) { getRemoteSongs().isNotEmpty() })

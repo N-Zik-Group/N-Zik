@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
@@ -29,8 +30,10 @@ import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,15 +45,47 @@ import org.robolectric.annotation.Config
 class HomeLibraryActionSourceTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun `group actions require tracks from the matching device or non-device source`() {
+        val nonDeviceGroups = setOf("populated", "device-stale")
+        val deviceGroups = setOf("device-populated", "unloaded")
+        fun hasTracks(vararg ids: String) = hasHomeLibraryGroupTracks(
+            ids.asSequence(), nonDeviceGroups, deviceGroups, { it.startsWith("device-") },
+        )
+
+        assertFalse(hasTracks())
+        assertFalse(hasTracks("unloaded", "device-stale"))
+        assertTrue(hasTracks("unloaded", "populated"))
+        assertTrue(hasTracks("unloaded", "device-populated"))
+    }
+
     // runBlocking executes the captured suspend read for synchronous JUnit assertions.
-    @Test fun `a failed playlist source read reports the error and yields no tracks`() = runBlocking {
+    @Test fun `a failed queue source read reports only the load error`() = runBlocking {
         mockkObject(Toaster)
         every { Toaster.e(R.string.common_load_failed, duration = any()) } just Runs
         try {
-            val load = requireNotNull(HomeSongAction<Song>("HomeLibrary") { { error("Read failed") } }.snapshot())
+            val load = requireNotNull(HomeSongAction<MediaItem>("HomeLibrary") { { error("Read failed") } }.snapshot())
 
-            assertNull(load())
+            assertFalse(queueHomeCollection(load) { error("A failed read must skip queue edits") })
             verify(exactly = 1) { Toaster.e(R.string.common_load_failed, duration = any()) }
+            verify(exactly = 0) { Toaster.i(R.string.player_no_song_found, duration = any()) }
+        } finally {
+            unmockkObject(Toaster)
+        }
+    }
+
+    // runBlocking executes the suspend loader and queue action for synchronous JUnit assertions.
+    @Test fun `an empty queue source reports no songs and a populated source forwards its items`() = runBlocking {
+        mockkObject(Toaster)
+        every { Toaster.i(R.string.player_no_song_found, duration = any()) } just Runs
+        try {
+            assertFalse(queueHomeCollection({ emptyList() }) { error("An empty source must skip queue edits") })
+            val tracks = listOf(MediaItem.Builder().setMediaId("track").build())
+            assertTrue(queueHomeCollection({ tracks }) { items ->
+                assertEquals(tracks, items)
+                true
+            })
+            verify(exactly = 1) { Toaster.i(R.string.player_no_song_found, duration = any()) }
+            verify(exactly = 0) { Toaster.e(R.string.common_load_failed, duration = any()) }
         } finally {
             unmockkObject(Toaster)
         }

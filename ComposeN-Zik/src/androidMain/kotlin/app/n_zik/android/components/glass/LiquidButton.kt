@@ -59,6 +59,7 @@ fun LiquidButton(
     backdropScale: Float? = null,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    onLongClickLabel: String? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val interactive = enabled && isInteractive && isGlassMotionAllowed()
@@ -140,6 +141,7 @@ fun LiquidButton(
                         role = Role.Button,
                         onClick = onClick,
                         onLongClick = onLongClick,
+                        onLongClickLabel = onLongClickLabel,
                     )
                 } else {
                     Modifier.clickable(

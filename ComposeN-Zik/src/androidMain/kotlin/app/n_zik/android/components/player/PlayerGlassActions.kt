@@ -10,10 +10,11 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbarInformation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,7 +65,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -74,10 +74,14 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import app.n_zik.android.R
 import app.n_zik.android.ui.components.themed.DownloadStateIconButton
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
@@ -227,6 +231,7 @@ private fun Modifier.playerVisibleToolbarBounds(settings: GlassSettings, backgro
 
 /** Upper controls can refract the passive information plate where their surfaces overlap. */
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun PlayerTopAction(
     @DrawableRes icon: Int,
     color: Color,
@@ -238,14 +243,16 @@ fun PlayerTopAction(
 ) {
     val settings = settings.inScope(GlassScope.PlayerActions)
     val backdrop = playerInformationControlBackdrop()
+    val hold = toolbarInformation(contentDescription)
     CompositionLocalProvider(LocalGlassContainerBackdrop provides backdrop) {
     if (GlassFloatingActionIcon(painterResource(icon), onClick, size = GlassActionCellHeight,
             iconSize = 24.dp, iconModifier = Modifier.rotate(rotation), tint = color,
-            settings = settings, contentDescription = contentDescription, filmColor = glassFilm)) return@CompositionLocalProvider
+            settings = settings, contentDescription = contentDescription, filmColor = glassFilm,
+            onLongClick = hold)) return@CompositionLocalProvider
     Box(Modifier.size(GlassActionCellHeight)
         .glassAreaContour(settings, GlassArea.ActionButtons, uiRoundnessShape())
-        .clip(uiRoundnessShape()).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Image(painterResource(icon), contentDescription, colorFilter = ColorFilter.tint(color),
+        .clip(uiRoundnessShape()).combinedClickable(onClick = onClick, onLongClick = hold), contentAlignment = Alignment.Center) {
+        ToolbarGlyph(painterResource(icon), contentDescription, tint = color,
             modifier = Modifier.rotate(rotation).size(24.dp))
     }
     }
@@ -439,6 +446,7 @@ fun PlayerActionIcon(
     val style = LocalPlayerToolbar.current
     val selectedModifier = modifier.menuToggleSemantics(selected)
     val interactive = enabled && !loading
+    val hold = onLongClick ?: toolbarInformation(contentDescription)
     if (style == null) {
         if (loading) {
             UiIconButton(onClick = onClick, enabled = false) {
@@ -447,17 +455,20 @@ fun PlayerActionIcon(
         } else {
             IconButton(
                 onClick, icon, color, selectedModifier, interactive,
-                onLongClick = onLongClick,
+                onLongClick = hold,
                 contentDescription = contentDescription,
             )
         }
         return
     }
-    PlayerActionCell(interactive, onClick, onLongClick) {
+    PlayerActionCell(interactive, onClick, hold) {
         if (loading) {
             InlineCircularLoader(selectedModifier, color = color)
         } else {
-            Image(painterResource(icon), contentDescription, colorFilter = ColorFilter.tint(surfaceGlyphColor(color, LocalPlayerActionSurface.current)), modifier = selectedModifier)
+            ToolbarGlyph(
+                painterResource(icon), contentDescription, modifier = selectedModifier,
+                tint = surfaceGlyphColor(color, LocalPlayerActionSurface.current),
+            )
         }
     }
 }
@@ -468,6 +479,7 @@ private fun PlayerActionCell(
     enabled: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val style = LocalPlayerToolbar.current ?: return
@@ -518,7 +530,8 @@ private fun PlayerActionCell(
             .glassGroupPressMotion(interaction, enabled = enabled && glass)
             .combinedClickable(interactionSource = interaction,
             indication = if (glass) null else ripple(), enabled = enabled,
-            onClick = onClick, onLongClick = onLongClick), contentAlignment = Alignment.Center) {
+            onClick = onClick, onLongClick = onLongClick,
+            onLongClickLabel = onLongClickLabel), contentAlignment = Alignment.Center) {
             Box(Modifier.matchParentSize().glassButtonFeedback(interaction, shape,
                 enabled = enabled && glass, clipToBounds = true, retainPressUntilUp = true,
                 animateMotion = LocalGlassGroupPressMotion.current == null), contentAlignment = Alignment.Center) { content() }
@@ -562,17 +575,23 @@ fun PlayerDownloadAction(
     downloadState: Int,
     mediaId: String? = null,
 ) {
+    val label = stringResource(playerDownloadLabelRes(downloadState))
+    val hold = toolbarInformation(label)
     if (LocalPlayerToolbar.current == null) {
         DownloadStateIconButton(onClick, onCancelButtonClicked, icon, color, modifier, enabled,
-            downloadState = downloadState, mediaId = mediaId)
+            downloadState = downloadState, mediaId = mediaId, contentDescription = label,
+            onLongClick = hold, onLongClickLabel = label)
         return
     }
     val active = downloadState == Download.STATE_DOWNLOADING || downloadState == Download.STATE_QUEUED ||
         downloadState == Download.STATE_RESTARTING
     val progress = if (mediaId != null) getDownloadProgress(mediaId) else 0f
-    PlayerActionCell(enabled, if (active) onCancelButtonClicked else onClick) {
-        if (!active) Image(painterResource(icon), null, colorFilter = ColorFilter.tint(surfaceGlyphColor(color, LocalPlayerActionSurface.current)), modifier = modifier)
-        else Box(modifier, contentAlignment = Alignment.Center) {
+    PlayerActionCell(enabled, if (active) onCancelButtonClicked else onClick, hold, label) {
+        if (!active) ToolbarGlyph(
+            painterResource(icon), label, modifier = modifier,
+            tint = surfaceGlyphColor(color, LocalPlayerActionSurface.current),
+        )
+        else Box(modifier.semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
             val arc = surfaceGlyphColor(colorPalette().accent, LocalPlayerActionSurface.current)
             val track = surfaceProgressTrackColor(arc, colorPalette().textDisabled, LocalPlayerActionSurface.current)
             val stroke = Stroke(with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
@@ -586,4 +605,16 @@ fun PlayerDownloadAction(
                 stroke = stroke, trackStroke = stroke)
         }
     }
+}
+
+@UnstableApi
+@androidx.annotation.StringRes
+internal fun playerDownloadLabelRes(state: Int): Int = when (state) {
+    Download.STATE_QUEUED, Download.STATE_RESTARTING -> R.string.downloads_state_queued
+    Download.STATE_DOWNLOADING -> R.string.downloads_state_downloading
+    Download.STATE_COMPLETED -> R.string.downloads_state_downloaded
+    Download.STATE_STOPPED -> R.string.downloads_state_paused
+    Download.STATE_REMOVING -> R.string.downloads_state_removing
+    Download.STATE_FAILED -> R.string.downloads_failed
+    else -> R.string.downloads_title
 }

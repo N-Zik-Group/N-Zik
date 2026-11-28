@@ -375,9 +375,10 @@ fun ArtistLocalSongs(
                 ),
             )
             val availableActions = actions + (ToolbarControl.SMART_SHUFFLE to smartShuffle.action)
+            val toolbarEnabled = songs != null && !forceShimmer
             CollectionButtonToolbar(
-                bookmark = { FollowButton { localArtist }.ToolBarButton() },
-                enabled = songs != null && !forceShimmer,
+                bookmark = { FollowButton(enabled = toolbarEnabled) { localArtist }.ToolBarButton() },
+                enabled = toolbarEnabled,
                 bookmarkWidth = 100.dp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                 buttons = ToolbarSurface.ARTIST_LIBRARY.ordered(

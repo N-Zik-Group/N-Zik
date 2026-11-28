@@ -31,6 +31,7 @@ fun DownloadIconButton(
     onLongClick: (() -> Unit)? = null,
     placementModifier: Modifier = Modifier,
     contentDescription: String? = null,
+    onLongClickLabel: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val feedback = glassGlobalIndication(indication ?: nativeControlIndication())
@@ -41,6 +42,7 @@ fun DownloadIconButton(
             enabled = enabled,
             onClick = onClick,
             onLongClick = onLongClick,
+            onLongClickLabel = onLongClickLabel,
         ),
     ) {
         // The badge reaches the glyph corners; only the feedback canvas may be clipped.

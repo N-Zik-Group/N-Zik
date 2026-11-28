@@ -29,9 +29,17 @@ import androidx.compose.ui.test.captureToImage
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,10 +49,18 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.components.ui.screens.player.Discover
+import app.n_zik.android.components.ui.app.MenuStackContent
+import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -68,6 +84,156 @@ import org.robolectric.annotation.GraphicsMode
 class GlassToolbarButtonsTest {
     @get:Rule val compose = createComposeRule()
     private val settings = GlassSettings(quality = GlassQuality.Performance)
+
+    @Test fun `toolbar exposes informational and secondary hold labels in native and Glass`() {
+        val glass = mutableStateOf(false)
+        var taps = 0
+        var secondaryActions = 0
+        val information = object : MenuIcon {
+            override val iconId = R.drawable.play
+            override val menuIconTitle @Composable get() = "Play"
+            override fun onShortClick() { taps++ }
+        }
+        val secondary = object : MenuIcon {
+            override val iconId = R.drawable.sync
+            override val menuIconTitle @Composable get() = "Sync"
+            override val menuLongClick: () -> Unit = { secondaryActions++ }
+            override val menuLongClickLabel @Composable get() = "Remove imported favorites"
+            override fun onShortClick() { taps++ }
+        }
+        compose.setContent {
+            AppearanceProvider {
+                GlassToolbarRow(2, settings = settings.copy(enabled = glass.value)) {
+                    information.ToolBarButton()
+                    secondary.ToolBarButton()
+                }
+            }
+        }
+
+        for (material in listOf(false, true)) {
+            compose.runOnIdle { glass.value = material }
+            compose.onNodeWithContentDescription("Play").assert(holdLabel("Play"))
+            compose.onNodeWithContentDescription("Sync")
+                .assert(holdLabel("Remove imported favorites"))
+                .performSemanticsAction(SemanticsActions.OnLongClick)
+        }
+        assertEquals(2, secondaryActions)
+        assertEquals(0, taps)
+    }
+
+    private fun holdLabel(label: String) = SemanticsMatcher("long press label $label") { node ->
+        node.config.getOrNull(SemanticsActions.OnLongClick)?.label == label
+    }
+
+    @Test fun `toggle state is exposed by compact toolbar icons in native and Glass`() {
+        val glass = mutableStateOf(false)
+        val selected = mutableStateOf(false)
+        val action = object : MenuIcon {
+            override val iconId = R.drawable.play
+            override val menuIconTitle @Composable get() = "Playback toggle"
+            override val menuToggleState get() = selected.value
+            override fun onShortClick() { selected.value = !selected.value }
+        }
+        compose.setContent {
+            AppearanceProvider {
+                GlassToolbarRow(1, settings = settings.copy(enabled = glass.value), compact = true) {
+                    action.ToolBarButton()
+                }
+            }
+        }
+
+        for (material in listOf(false, true)) {
+            compose.runOnIdle {
+                glass.value = material
+                selected.value = false
+            }
+            compose.onNodeWithContentDescription("Playback toggle").assertIsOff().performClick().assertIsOn()
+        }
+    }
+
+    @Test fun `an overflow that becomes empty returns to its owning menu page`() {
+        val menu = MenuState()
+        val toolbarWidth = mutableStateOf(88.dp)
+        var menuLabel = ""
+        val buttons = List(2) { index ->
+            object : MenuIcon {
+                override val iconId = R.drawable.play
+                override val menuIconTitle @Composable get() = "Action $index"
+                override fun onShortClick() = Unit
+            }
+        }
+        compose.setContent {
+            AppearanceProvider {
+                CompositionLocalProvider(LocalMenuState provides menu) {
+                    val label = stringResource(R.string.common_menu_label)
+                    SideEffect { menuLabel = label }
+                    Column {
+                        GlassToolbarButtons(buttons, modifier = Modifier.width(toolbarWidth.value), settings = settings)
+                        MenuStackContent(menu, TransitionEffect.None)
+                    }
+                }
+            }
+        }
+
+        compose.runOnIdle { menu.display { Box(Modifier.size(32.dp).testTag("overflow.parent")) } }
+        compose.onNodeWithContentDescription(menuLabel).performClick()
+        compose.runOnIdle {
+            assertTrue(menu.hasPrevious)
+            toolbarWidth.value = 240.dp
+        }
+        compose.onNodeWithTag("overflow.parent").assertExists()
+        compose.runOnIdle {
+            assertTrue(menu.isDisplayed)
+            assertFalse(menu.hasPrevious)
+        }
+    }
+
+    @Test fun `very narrow glass toolbar keeps the overflow control`() {
+        var menuLabel = ""
+        val buttons = List(2) { index ->
+            object : MenuIcon {
+                override val iconId = R.drawable.play
+                override val menuIconTitle @Composable get() = "Action $index"
+                override fun onShortClick() = Unit
+            }
+        }
+        compose.setContent {
+            AppearanceProvider {
+                val label = stringResource(R.string.common_menu_label)
+                SideEffect { menuLabel = label }
+                GlassToolbarButtons(buttons, modifier = Modifier.width(88.dp), settings = settings)
+            }
+        }
+
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(menuLabel).assertExists()
+    }
+
+    @Test fun `queue Discover disables both taps and semantics without radio or autofill`() {
+        val available = mutableStateOf(false)
+        val material = mutableStateOf(false)
+        var activations = 0
+        var label = ""
+        compose.setContent {
+            AppearanceProvider {
+                val discover = Discover(available.value) { activations++ }
+                val title = discover.menuIconTitle
+                SideEffect { label = title }
+                GlassToolbarButtons(listOf(discover), settings = settings.copy(enabled = material.value))
+            }
+        }
+
+        for (glass in listOf(false, true)) {
+            compose.runOnIdle {
+                material.value = glass
+                available.value = false
+            }
+            compose.onNodeWithContentDescription(label).assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnIdle { available.value = true }
+            compose.onNodeWithContentDescription(label).assertIsEnabled().performTouchInput { click() }
+        }
+        compose.runOnIdle { assertEquals(2, activations) }
+    }
 
     @Test fun `native and Glass replace toolbar content without retaining outgoing controls`() {
         val glass = mutableStateOf(false)

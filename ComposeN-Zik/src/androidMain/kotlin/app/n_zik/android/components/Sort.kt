@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.iconBadgeBackground
@@ -297,11 +295,11 @@ open class Sort<T> (
             color,
             sizeDp,
             isEnabled,
-            this.modifier.semantics { onLongClick(label = longClickLabel, action = null) }
-                .graphicsLayer { rotationZ = animatedArrow },
+            this.modifier.graphicsLayer { rotationZ = animatedArrow },
             this::onShortClick,
             this::onLongClick,
             contentDescription = label,
+            onLongClickLabel = longClickLabel,
         )
     }
 }

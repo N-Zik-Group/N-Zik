@@ -7,12 +7,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.media3.common.Player
 
-data class PlayerSkipAvailability(val next: Boolean, val previousItem: Boolean, val previous: Boolean)
+data class PlayerSkipAvailability(
+    val next: Boolean,
+    val previousItem: Boolean,
+    val previous: Boolean,
+    val shuffle: Boolean = false,
+)
 
 internal fun Player.skipAvailability() = PlayerSkipAvailability(
     next = isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM),
     previousItem = isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM),
     previous = isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS),
+    shuffle = mediaItemCount > 1,
 )
 
 /** Track timeline, repeat and shuffle changes through the player's command events. */

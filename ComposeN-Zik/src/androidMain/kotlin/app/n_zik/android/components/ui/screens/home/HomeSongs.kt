@@ -550,7 +550,6 @@ fun HomeSongs(
             override val messageId: Int = R.string.song_matching_action_open
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             override fun onShortClick() { onMatchClick?.invoke() }
-            override fun onLongClick() {}
         }
     }
 
@@ -734,7 +733,7 @@ fun HomeSongs(
                                                 playbackJob?.cancel()
                                                 playbackJob = playbackScope.launch {
                                                     val mediaItems = withContext(NzikDispatchers.MEDIA) {
-                                                        targets.filter { includeDeviceSongs || !it.isLocal }.map {
+                                                        targets.filter { (includeDeviceSongs || !it.isLocal) && !it.isUnmatched }.map {
                                                             it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds)
                                                         }
                                                     }

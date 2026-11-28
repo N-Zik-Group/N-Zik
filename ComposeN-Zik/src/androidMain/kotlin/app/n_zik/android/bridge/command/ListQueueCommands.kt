@@ -120,13 +120,13 @@ internal class BinderPhoneQueue(
 
     override suspend fun addNext(items: List<MediaItem>): Boolean = withContext(NzikDispatchers.UI) {
         val current = binder() ?: return@withContext false
-        current.player.addNextOffMain(items, appContext)
+        current.player.addNextOffMain(items, appContext, feedback = false)
         true
     }
 
     override suspend fun enqueue(items: List<MediaItem>): Boolean = withContext(NzikDispatchers.UI) {
         val current = binder() ?: return@withContext false
-        current.player.enqueueOffMain(items, appContext)
+        current.player.enqueueOffMain(items, appContext, feedback = false)
         true
     }
 }

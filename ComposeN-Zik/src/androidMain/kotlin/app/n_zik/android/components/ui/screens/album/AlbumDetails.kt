@@ -18,12 +18,11 @@ import app.n_zik.android.R
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.colorPalette
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.DualIcon
 import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
-import app.n_zik.android.ui.components.tab.toolbar.Icon
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.IDialog
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.utils.syncPushAlbumBookmarkKey
@@ -169,12 +168,12 @@ fun AlbumBookmark(
 class Translate private constructor(
     activeState: MutableState<Boolean>,
     private val onLongClickAction: () -> Unit
-): DynamicColor, Icon, Descriptive, Clickable {
+): DynamicColor, Descriptive {
 
     companion object {
         @JvmStatic
         @Composable
-        fun init(onLongClick: () -> Unit = {}) = Translate(
+        fun init(onLongClick: () -> Unit) = Translate(
             rememberSaveable { mutableStateOf(false) },
             onLongClick
         )
@@ -189,7 +188,16 @@ class Translate private constructor(
 
     @Composable
     override fun ToolBarButton() {
-        GlassDescriptionTranslate(color, ::onShortClick, ::onLongClick) { super<Icon>.ToolBarButton() }
+        GlassDescriptionTranslate(color, ::onShortClick, ::onLongClick) {
+            TabToolBar.Icon(
+                icon = icon,
+                tint = color,
+                onClick = ::onShortClick,
+                onLongClick = ::onLongClick,
+                contentDescription = stringResource(R.string.common_action_translate),
+                onLongClickLabel = stringResource(R.string.library_action_choose_translation_language),
+            )
+        }
     }
 
     override fun onShortClick() { isFirstColor = !isFirstColor }

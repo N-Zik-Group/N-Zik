@@ -66,7 +66,6 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.MutableFloatState
@@ -387,6 +386,16 @@ fun HomeArtists(
     }
     val gridReady = baseReady && completedSearchQuery == search.filterQuery
     val displayedGrid = rememberHomeFilteredGrid("artists", lazyGridState, gridReady, itemsOnDisplay) { it.id }
+    val trackCounts by remember(preview) {
+        if (preview == null) Database.songArtistMapTable.observeNonDeviceSongCounts() else flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
+    val collectionIdsWithTracks = remember(trackCounts) { trackCounts.mapTo(hashSetOf()) { it.id } }
+    val hasTrackTargets = {
+        hasHomeLibraryGroupTracks(
+            actionTargets().asSequence().map(Artist::id), collectionIdsWithTracks, groups.orEmpty(), ::isDeviceArtistId,
+        )
+    }
+    val hasPlaybackTargets = { gridReady && preview == null && binder != null && hasTrackTargets() }
     val action = rememberHomeSongAction("HomeArtist") {
         if (!gridReady || preview != null) return@rememberHomeSongAction null
         val eligibleIds = actionTargets().map { it.id }
@@ -401,8 +410,8 @@ fun HomeArtists(
     val smartShuffle = rememberCollectionSmartShuffle(
         key = itemsOnDisplay,
         enabled = gridReady && artistType != ArtistsType.OnDevice && preview == null &&
-            itemsOnDisplay.any { !isDeviceArtistId(it.id) },
-        actionEnabled = !itemSelector.isActive,
+            itemsOnDisplay.any { !isDeviceArtistId(it.id) && it.id in collectionIdsWithTracks },
+        actionEnabled = !itemSelector.isActive && binder != null,
         loadSource = { action.snapshot()?.invoke().orEmpty() },
     )
     val shuffle = SongShuffler.deferredMediaItems {
@@ -416,9 +425,12 @@ fun HomeArtists(
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val items = withContext(NzikDispatchers.DATA) { load()?.map { it.asMediaItem } ?: emptyList() }
-            val queued = if (playNext) player.addNextOffMain(items, context)
+            val queued = queueHomeCollection(
+                load = { withContext(NzikDispatchers.DATA) { load()?.map(Song::asMediaItem) } },
+            ) { items ->
+                if (playNext) player.addNextOffMain(items, context)
                 else player.enqueueOffMain(items, context)
+            }
             if (queued) {
                 endSelection()
                 if (menuState.isCurrentMenu(menuKey)) menuState.hide()
@@ -444,15 +456,7 @@ fun HomeArtists(
         action::snapshot,
         selectionActive = { itemSelector.isActive },
     )
-    val eligibleSelection by remember(gridReady, artistType) {
-        derivedStateOf { gridReady && itemSelector.isNotEmpty() && actionTargets().isNotEmpty() }
-    }
-    val hasEligibleSelection = { eligibleSelection }
-    val trackCounts by remember(preview) {
-        if (preview == null) Database.songArtistMapTable.observeNonDeviceSongCounts() else flowOf(emptyList())
-    }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
-    val collectionIdsWithTracks = remember(trackCounts) { trackCounts.mapTo(hashSetOf()) { it.id } }
-    val hasPlaylistTargets = actionTargets().any { it.id in collectionIdsWithTracks || isDeviceArtistId(it.id) }
+    val hasPlaylistTargets = hasTrackTargets()
 
 
     SearchEmptyFeedback(
@@ -512,6 +516,8 @@ fun HomeArtists(
                     menuState = menuState,
                     canImportCollection = false,
                     hasTracks = "add_to_playlist" in toolbarOrder && gridReady && hasPlaylistTargets,
+                    supportsAdd = "add_to_playlist" in toolbarOrder,
+                    supportsExport = "export_dialog" in toolbarOrder && artistType != ArtistsType.OnDevice,
                     importFromCurrentCollection = false,
                     canExport = "export_dialog" in toolbarOrder && (gridReady && artistType != ArtistsType.OnDevice && hasPlaylistTargets),
                     openImport = {},
@@ -527,11 +533,11 @@ fun HomeArtists(
                             "sync" -> { if (isYouTubeSyncEnabled() && !offlineMode) add(sync) }
                             "search" -> add(search)
                             "randomizer" -> add(randomizer)
-                            "shuffle" -> add(itemSelector.guard(shuffle, hasEligibleSelection))
+                            "shuffle" -> add(itemSelector.guard(shuffle, hasPlaybackTargets))
                             "smart_shuffle" -> add(smartShuffle.action)
-                            "item_selector" -> add(itemSelector)
-                            "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
-                            "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
+                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || (gridReady && itemsOnDisplay.isNotEmpty()) })
+                            "play_next" -> add(itemSelector.guard(playNext, hasPlaybackTargets))
+                            "enqueue" -> add(itemSelector.guard(enqueue, hasPlaybackTargets))
                             playlistAnchor -> add(playlistActions)
                             "item_size" -> add(itemSize)
                         }

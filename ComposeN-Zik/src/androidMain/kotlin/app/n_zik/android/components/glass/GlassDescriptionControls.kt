@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.uiRoundnessShape
@@ -39,7 +40,9 @@ fun GlassDescriptionTranslate(
     if (settings.usesGlassMaterial(GlassArea.ActionButtons)) {
         GlassToolbarRow(actionCount = 1, settings = settings) {
             GlassToolbarIcon(painterResource(R.drawable.translate), color, 18.dp, true,
-                onClick = onClick, onLongClick = onLongClick)
+                onClick = onClick, onLongClick = onLongClick,
+                contentDescription = stringResource(R.string.common_action_translate),
+                onLongClickLabel = stringResource(R.string.library_action_choose_translation_language))
         }
     } else if (settings.usesGlassContour(GlassArea.ActionButtons)) {
         Box(Modifier.glassAreaContour(settings, GlassArea.ActionButtons, uiRoundnessShape())) { nativeContent() }

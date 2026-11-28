@@ -64,3 +64,15 @@ internal fun PlayerServiceModern.Binder.stopActiveRadio(): Boolean {
     return true
 }
 
+@UnstableApi
+internal fun PlayerServiceModern.Binder?.toggleCollectionRadio(targets: () -> List<MediaItem>): Boolean {
+    val binder = this ?: return false
+    if (binder.stopActiveRadio()) return true
+    val eligible = targets()
+    val first = eligible.firstOrNull() ?: return false
+    val currentId = binder.player.currentMediaItem?.mediaId
+    val seed = eligible.firstOrNull { it.mediaId == currentId } ?: first
+    binder.startRadio(seed, isExplicit = true)
+    return true
+}
+

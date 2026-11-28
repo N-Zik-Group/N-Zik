@@ -32,7 +32,8 @@ import kotlinx.coroutines.delay
 import android.content.Intent
 import androidx.compose.ui.res.stringResource
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import app.n_zik.android.components.glass.GlassHorizontalSeparator
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import app.n_zik.android.core.navigation.currentSearchShortcutRoute
 import app.n_zik.android.R
 import app.n_zik.android.artistThumbnailShape
@@ -88,11 +90,14 @@ import app.n_zik.android.components.glass.GlassVerticalActionGroup
 import app.n_zik.android.components.glass.GlassActionGroupNativeItem
 import app.n_zik.android.components.glass.GlassActionGroupItem
 import app.n_zik.android.components.glass.GlassActionIconSize
-import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.res.painterResource
 import app.n_zik.android.components.glass.GlassMenuTriggerState
 import app.n_zik.android.components.glass.glassMenuTrigger
+import app.n_zik.android.components.glass.glassAreaContour
 import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
@@ -411,13 +416,16 @@ private fun HamburgerMenu(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun ActionBar(
     navController: NavController,
     vertical: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    val routeEntry by navController.currentBackStackEntryAsState()
+    var expanded by remember(routeEntry?.id) { mutableStateOf(false) }
     val menuTrigger = rememberHeaderMenuTrigger(vertical)
     val menuLabel = stringResource(R.string.common_menu_label)
+    val profileLabel = stringResource(R.string.profile_title)
     val menuStateLabel = stringResource(
         if (expanded) R.string.accessibility_menu_open else R.string.accessibility_menu_closed,
     )
@@ -455,12 +463,17 @@ fun ActionBar(
     val openNotifications: () -> Unit = {
         navController.navigate(NavRoutes.notifications.name) { launchSingleTop = true }
     }
+    val notificationLabel = stringResource(R.string.notification_inbox_title)
+    val searchLabel = stringResource(R.string.search_title)
+    val notificationInformation = toolbarInformation(notificationLabel)
+    val searchInformation = toolbarInformation(searchLabel)
+    val profileInformation = toolbarInformation(profileLabel)
     val notificationIcon: @Composable () -> Unit = {
         val palette = colorPalette()
         val iconSize = if (useGlass) GlassActionIconSize else HeaderNativeActionIconSize
         Box(Modifier.size(HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.notification2), stringResource(R.string.notification_inbox_title),
-                modifier = Modifier.size(iconSize))
+            ToolbarGlyph(painterResource(R.drawable.notification2), notificationLabel,
+                modifier = Modifier.size(iconSize), tint = LocalContentColor.current)
             if (unread > 0) {
                 val label = stringResource(R.string.notification_inbox_unread, unread)
                 BasicText(
@@ -499,12 +512,19 @@ fun ActionBar(
                     ToolbarAction.NOTIFICATIONS -> if (vertical || useGlass) {
                         GlassActionGroupItem(
                             onClick = openNotifications,
+                            onLongClick = notificationInformation,
+                            onLongClickLabel = notificationLabel,
                             groupIndex = index.takeUnless { vertical },
                             nativeIndication = !useGlass,
                         ) { notificationIcon() }
                     } else {
                         GlassActionGroupNativeItem(index) {
-                            GlassActionGroupItem(onClick = openNotifications, nativeIndication = true) { notificationIcon() }
+                            GlassActionGroupItem(
+                                onClick = openNotifications,
+                                onLongClick = notificationInformation,
+                                onLongClickLabel = notificationLabel,
+                                nativeIndication = true,
+                            ) { notificationIcon() }
                         }
                     }
                     ToolbarAction.SEARCH -> {
@@ -512,19 +532,38 @@ fun ActionBar(
                             if (vertical || useGlass) {
                                 GlassActionGroupItem(
                                     onClick = openSearch,
+                                    onLongClick = searchInformation,
+                                    onLongClickLabel = searchLabel,
                                     groupIndex = index.takeIf { !vertical && it >= 0 },
                                     enabled = showHeaderSearch,
                                     nativeIndication = !useGlass,
                                 ) {
-                                    Icon(
+                                    ToolbarGlyph(
                                         painterResource(R.drawable.search),
-                                        stringResource(R.string.search_title),
+                                        searchLabel,
                                         modifier = Modifier.size(GlassActionIconSize),
+                                        tint = LocalContentColor.current,
                                     )
                                 }
                             } else {
                                 GlassActionGroupNativeItem(index.coerceAtLeast(0)) {
-                                    HeaderIcon(R.drawable.search) { if (showHeaderSearch) openSearch() }
+                                    val shape = uiRoundnessShape()
+                                    GlassActionGroupItem(
+                                        onClick = openSearch,
+                                        modifier = Modifier.glassAreaContour(glass, GlassArea.Header, shape),
+                                        enabled = showHeaderSearch,
+                                        nativeIndication = true,
+                                        onLongClick = searchInformation,
+                                        onLongClickLabel = searchLabel,
+                                        shape = shape,
+                                    ) {
+                                        ToolbarGlyph(
+                                            painterResource(R.drawable.search),
+                                            searchLabel,
+                                            modifier = Modifier.size(HeaderNativeActionIconSize),
+                                            tint = LocalContentColor.current,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -534,6 +573,8 @@ fun ActionBar(
                     ToolbarAction.PROFILE_MENU -> if (vertical || useGlass) {
                         GlassActionGroupItem(
                             onClick = { expanded = !expanded },
+                            onLongClick = profileInformation,
+                            onLongClickLabel = profileLabel,
                             modifier = profileMenuSemantics,
                             menuTrigger = menuTrigger,
                             groupIndex = index.takeUnless { vertical },
@@ -550,7 +591,12 @@ fun ActionBar(
                                 modifier = Modifier.size(HeaderActionCanvasSize).glassMenuTrigger(menuTrigger)
                                     .clip(sourceShape)
                                     .then(profileMenuSemantics)
-                                    .clickable(role = Role.Button) { expanded = !expanded },
+                                    .combinedClickable(
+                                        role = Role.Button,
+                                        onClick = { expanded = !expanded },
+                                        onLongClick = profileInformation,
+                                        onLongClickLabel = profileLabel,
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) { profileContent() }
                         }

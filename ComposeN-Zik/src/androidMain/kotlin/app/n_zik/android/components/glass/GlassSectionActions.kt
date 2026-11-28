@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import app.n_zik.android.components.ui.InlineCircularLoader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,9 +24,11 @@ import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.HeaderActionCellSize
 import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas
+import app.n_zik.android.components.ui.toolbarInformation
 
 /** Shared native action seat; the glyph remains independently sized. */
 internal val NativeIconActionSize = 42.dp
@@ -72,7 +73,8 @@ internal fun GlassSectionActions(
             Box(modifier.size(HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
                 LiquidButton(
                     onClick = singleAction.onClick,
-                    onLongClick = singleAction.onLongClick,
+                    onLongClick = singleAction.onLongClick ?: toolbarInformation(singleAction.contentDescription),
+                    onLongClickLabel = singleAction.contentDescription,
                     backdrop = backdrop,
                     modifier = Modifier.size(HeaderActionCanvasSize),
                     settings = settings.forArea(GlassArea.ActionButtons),
@@ -82,7 +84,7 @@ internal fun GlassSectionActions(
                     contentPadding = 0.dp,
                     shape = uiRoundnessShape(),
                 ) {
-                    Icon(
+                    ToolbarGlyph(
                         painterResource(singleAction.icon), singleAction.contentDescription,
                         tint = if (singleAction.enabled) singleAction.glassColor ?: colorPalette().textSecondary else colorPalette().textDisabled,
                         modifier = Modifier.size(GlassActionIconSize).then(singleAction.iconModifier),
@@ -105,10 +107,11 @@ internal fun GlassSectionActions(
                     } else {
                         GlassActionGroupItem(
                             onClick = action.onClick,
-                            onLongClick = action.onLongClick,
+                            onLongClick = action.onLongClick ?: toolbarInformation(action.contentDescription),
+                            onLongClickLabel = action.contentDescription,
                             enabled = action.enabled,
                         ) {
-                            Icon(
+                            ToolbarGlyph(
                                 painterResource(action.icon), action.contentDescription,
                                 tint = if (action.enabled) action.glassColor ?: colorPalette().textSecondary else colorPalette().textDisabled,
                                 modifier = Modifier.size(GlassActionIconSize).then(action.iconModifier),
@@ -173,8 +176,9 @@ internal fun NativeSectionIconAction(
             .glassAreaContour(settings, GlassArea.ActionButtons, shape)
             .reservedIconActionCanvas(shape, remember { MutableInteractionSource() },
                 glassGlobalIndication(nativeControlIndication()), enabled = enabled,
-                onClick = onClick, onLongClick = onLongClick, role = Role.Button), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), contentDescription, tint = color,
+                onClick = onClick, onLongClick = onLongClick ?: toolbarInformation(contentDescription),
+                onLongClickLabel = contentDescription, role = Role.Button), contentAlignment = Alignment.Center) {
+            ToolbarGlyph(painterResource(icon), contentDescription, tint = color,
                 modifier = Modifier.size(iconSize).then(iconModifier))
         }
     }

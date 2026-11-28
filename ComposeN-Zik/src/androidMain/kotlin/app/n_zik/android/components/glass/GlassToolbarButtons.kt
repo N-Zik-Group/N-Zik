@@ -3,7 +3,6 @@ package app.n_zik.android.components.glass
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import app.n_zik.android.components.ui.InlineCircularLoader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -25,20 +22,24 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import app.n_zik.android.components.ui.nativeControlIndication
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.glass.backdrop.Backdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.ui.InlineCircularLoader
+import app.n_zik.android.components.ui.nativeControlIndication
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.glass.backdrop.Backdrop
+import app.n_zik.android.ui.components.tab.toolbar.RenderToolbarButtons
 import app.n_zik.android.uiRoundnessShape
 
 /** Individual toolbar controls use the same roundness policy as native short and long actions. */
@@ -72,8 +73,8 @@ fun GlassToolbarButtons(
     // Match the original TabToolBar measurement exactly, including its caller's
     // width fraction. Glass must not reveal additional actions or change overflow.
     BoxWithConstraints(modifier.fillMaxWidth().padding(TabToolBar.HORIZONTAL_PADDING, TabToolBar.VERTICAL_PADDING)) {
-        val canDisplay = ((maxWidth - TabToolBar.HORIZONTAL_PADDING * 2) / (TabToolBar.TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(0)
-        if (canDisplay == 0) {
+        val canDisplay = ((maxWidth - TabToolBar.HORIZONTAL_PADDING * 2) / (TabToolBar.TOOLBAR_ICON_SIZE + 15.dp)).toInt().coerceAtLeast(1)
+        if (buttons.isEmpty()) {
             Spacer(Modifier.fillMaxWidth())
         } else {
             val clustered = buttons.size > canDisplay
@@ -88,7 +89,7 @@ fun GlassToolbarButtons(
                     itemShape = itemShape,
                     trailingSeparator = clustered && showTrailingSeparator,
                 ) {
-                    visible.forEach { it.ToolBarButton() }
+                    visible.RenderToolbarButtons()
                     if (clustered) ellipsis.ToolBarButton()
                 }
             }
@@ -195,31 +196,36 @@ fun GlassToolbarIcon(
     onLongClick: (() -> Unit)? = null,
     contentDescription: String? = null,
     modifierOnContainer: Boolean = false,
+    stateSemantics: Modifier = Modifier,
+    onLongClickLabel: String? = null,
 ): Boolean {
     val style = LocalToolbarStyle.current ?: return false
+    val holdAction = onLongClick ?: toolbarInformation(contentDescription)
+    val holdLabel = onLongClickLabel ?: contentDescription
     val backdrop = toolbarActionBackdrop()
     val itemShape = toolbarItemShape(style.itemShape)
     val foreground = toolbarForeground(style, tint, enabled)
     val glyph: @Composable () -> Unit = {
         val iconSize = if (style.wide && !style.compact) (size - 8.dp).coerceIn(GlassActionIconSize, 24.dp) else GlassActionIconSize
-        Icon(icon, contentDescription, Modifier.size(iconSize).then(if (modifierOnContainer || style.compact) Modifier else modifier),
+        ToolbarGlyph(icon, contentDescription, Modifier.size(iconSize).then(if (modifierOnContainer || style.compact) Modifier else modifier),
             tint = if (enabled) foreground else foreground.copy(alpha = .5f))
     }
     // Collection rows own the complete cell. Legacy per-icon padding must not
     // enlarge a cell after the row has divided its available width.
-    val containerModifier = if (modifierOnContainer && !style.compact) modifier else Modifier
+    val containerModifier = if (modifierOnContainer && !style.compact) stateSemantics.then(modifier) else stateSemantics
     if (style.compact && !style.settings.usesGlassMaterial(GlassArea.ActionButtons)) {
         Box(containerModifier.size(style.actionWidth, style.cellHeight).clip(itemShape)
             .glassAreaContour(style.settings, GlassArea.ActionButtons, itemShape)
             .combinedClickable(remember { MutableInteractionSource() },
                 glassGlobalIndication(nativeControlIndication()), enabled = enabled, role = Role.Button,
-                onClick = onClick, onLongClick = onLongClick),
+                onClick = onClick, onLongClick = holdAction, onLongClickLabel = holdLabel),
             contentAlignment = Alignment.Center) { glyph() }
         return true
     }
     if (style.count == 1 && enabled) {
         LiquidButton(onClick, backdrop, containerModifier.size(style.actionWidth, style.cellHeight),
-            onLongClick = onLongClick, settings = style.settings.forArea(GlassArea.ActionButtons),
+            onLongClick = holdAction, onLongClickLabel = holdLabel,
+            settings = style.settings.forArea(GlassArea.ActionButtons),
             filmColor = glassActionFilmColor(),
             contentHeight = style.cellHeight, contentPadding = 0.dp, shape = itemShape, content = { glyph() })
     } else {
@@ -229,7 +235,8 @@ fun GlassToolbarIcon(
             ownBackdrop = backdrop,
             filmColor = glassActionFilmColor(),
         ) else dimensions
-        GlassActionGroupItem(onClick, modifier = surface, enabled = enabled, onLongClick = onLongClick,
+        GlassActionGroupItem(onClick, modifier = surface, enabled = enabled,
+            onLongClick = holdAction, onLongClickLabel = holdLabel,
             shape = itemShape) { glyph() }
     }
     return true

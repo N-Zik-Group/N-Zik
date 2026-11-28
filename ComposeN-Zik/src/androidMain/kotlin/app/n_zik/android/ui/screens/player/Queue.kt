@@ -333,10 +333,15 @@ fun Queue(
             itemsOnDisplay = queueSnapshot.songs
         }
 
-        val exportDialog = ExportSongsToCSVDialog(
+        val exportDialog = ExportSongsToCSVDialog.deferred(
             playlistName = "",
-            songs = ::getSongs,
+            capture = {
+                val windows = selectedQueueWindows().toList()
+                if (queueSnapshot.source !== windowsInQueue || windows.isEmpty()) null
+                else suspend { playerQueueBulkSongs(queueSnapshot, windows, emptyList()) }
+            },
             selectionActive = { itemSelector.isActive },
+            requireCapture = true,
         )
         val shuffle = ShuffleQueue(player, lazyListState, coroutineScope, itemSelector) {
             selectedQueueWindows().mapTo(LinkedHashSet()) { it.uid }
@@ -407,6 +412,8 @@ fun Queue(
             menuState = menuState,
             canImportCollection = false,
             hasTracks = ToolbarAction.ADD_TO_PLAYLIST in visibleToolbarActions && getSongs().isNotEmpty(),
+            supportsAdd = ToolbarAction.ADD_TO_PLAYLIST in visibleToolbarActions,
+            supportsExport = ToolbarAction.EXPORT in visibleToolbarActions,
             importFromCurrentCollection = false,
             canExport = ToolbarAction.EXPORT in visibleToolbarActions && getSongs().isNotEmpty(),
             openImport = {},

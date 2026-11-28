@@ -31,8 +31,11 @@ interface Icon: Button {
 
     @Composable
     override fun ToolBarButton() {
-        val label = (this as? MenuIcon)?.menuIconTitle
-        if( this is Clickable)
+        val menuIcon = this as? MenuIcon
+        val label = menuIcon?.menuIconTitle
+        val stateSemantics = menuIcon?.controlStateSemantics() ?: Modifier
+        val holdAction = menuIcon?.menuLongClick ?: (this as? Clickable)?.let { it::onLongClick }
+        if (holdAction != null)
             TabToolBar.Icon(
                 icon,
                 color,
@@ -40,8 +43,10 @@ interface Icon: Button {
                 isEnabled,
                 modifier,
                 this::onShortClick,
-                this::onLongClick,
+                holdAction,
                 contentDescription = label,
+                stateSemantics = stateSemantics,
+                onLongClickLabel = menuIcon?.menuLongClickLabel,
             )
         else
             TabToolBar.Icon(
@@ -51,6 +56,7 @@ interface Icon: Button {
                 isEnabled,
                 modifier,
                 contentDescription = label,
+                stateSemantics = stateSemantics,
                 onClick = this::onShortClick,
             )
     }

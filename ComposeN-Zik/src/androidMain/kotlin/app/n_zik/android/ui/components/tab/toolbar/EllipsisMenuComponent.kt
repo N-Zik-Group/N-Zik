@@ -2,6 +2,7 @@ package app.n_zik.android.ui.components.tab.toolbar
 
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -9,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.ui.components.LocalMenuEntry
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
@@ -40,7 +42,9 @@ class EllipsisMenuComponent private constructor(
 
     override var menuStyle: MenuStyle by styleState
 
-    override fun onShortClick() = openMenu()
+    override fun onShortClick() {
+        if (buttons().any { it is MenuIcon }) openMenu()
+    }
 
     @Composable
     override fun ToolBarButton() {
@@ -51,25 +55,27 @@ class EllipsisMenuComponent private constructor(
     @Composable
     override fun ListMenu() {
         ListMenu.Menu {
-            buttons().forEach {
-                if( it is MenuIcon)
-                    it.ListMenuItem()
-            }
+            buttons().filterIsInstance<MenuIcon>().forEach { it.ListMenuItem() }
         }
     }
 
     @Composable
     override fun GridMenu() {
         GridMenu.Menu {
-            items( buttons(), Button::hashCode ) {
-                if( it is MenuIcon)
-                    it.GridMenuItem()
-            }
+            items(buttons().filterIsInstance<MenuIcon>(), key = Button::hashCode) { it.GridMenuItem() }
         }
     }
 
     @Composable
     override fun MenuComponent() {
+        val entry = LocalMenuEntry.current
+        val hasActions = buttons().any { it is MenuIcon }
+        val active = entry != null && menuState.isDisplayed && menuState.presentationState.second === entry
+        LaunchedEffect(entry, active, hasActions) {
+            if (active && !hasActions && menuState.isDisplayed && menuState.presentationState.second === entry) {
+                menuState.pop()
+            }
+        }
         if( menuStyle == MenuStyle.Grid )
             GridMenu()
         else

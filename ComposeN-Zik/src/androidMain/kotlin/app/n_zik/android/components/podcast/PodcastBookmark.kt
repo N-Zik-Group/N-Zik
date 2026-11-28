@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.compose.ui.res.stringResource
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.appContext
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
@@ -43,6 +44,13 @@ internal fun podcastBookmarkOperation(existing: Playlist?): PodcastBookmarkOpera
         PodcastBookmarkOperation.Remove
     else -> PodcastBookmarkOperation.ExistingImport
 }
+
+internal val PodcastBookmarkOperation.actionLabel: Int
+    get() = when (this) {
+        PodcastBookmarkOperation.Create -> R.string.library_action_bookmark
+        PodcastBookmarkOperation.Remove -> R.string.library_action_remove_bookmark
+        PodcastBookmarkOperation.ExistingImport -> R.string.playlist_action_import
+    }
 
 /** Podcast browse IDs (including MPSP...) are not playlist IDs: keep them verbatim and local. */
 internal fun podcastBookmarkPlaylist(browseId: String, title: String, owner: PlaylistOwner? = null): Playlist =
@@ -82,19 +90,27 @@ internal fun PodcastBookmarkAction(
     title: String,
     episodes: List<MediaItem>,
     owner: PlaylistOwner?,
+    enabled: Boolean,
     onExistingImport: () -> Unit,
 ) {
     val existing by remember(browseId) { Database.playlistTable.findByBrowseId(browseId) }
         .collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
     var busy by remember(browseId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val actionLabel = podcastBookmarkOperation(existing).actionLabel
     GlassToolbarRow(actionCount = 1, compact = true) {
         HeaderIconButton(
             icon = if (existing != null) R.drawable.bookmark else R.drawable.bookmark_outline,
-            color = if (existing != null) colorPalette().favoritesIcon else colorPalette().text,
+            contentDescription = stringResource(actionLabel),
+            color = when {
+                !enabled -> colorPalette().textDisabled
+                existing != null -> colorPalette().favoritesIcon
+                else -> colorPalette().text
+            },
             modifier = Modifier.padding(horizontal = 5.dp).clip(uiRoundnessShape()),
+            enabled = enabled && !busy,
             onClick = {
-                if (!busy) {
+                if (enabled && !busy) {
                     busy = true
                     scope.launch {
                         try {
@@ -105,11 +121,12 @@ internal fun PodcastBookmarkAction(
                             throw cancelled
                         } catch (error: Exception) {
                             Timber.tag("PodcastBookmark").e(error, "Unable to update local podcast bookmark")
+                            Toaster.e(R.string.common_error_title)
                         } finally { busy = false }
                     }
                 }
             },
-            onLongClick = { Toaster.i(R.string.library_action_bookmark) },
+            onLongClick = { Toaster.i(actionLabel) },
         )
     }
 }

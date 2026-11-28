@@ -54,7 +54,7 @@ class MenuQueueEditsTest {
         val edits = MenuQueueEdits({ player }, setShuffleOrder = {})
         mockkStatic("app.n_zik.android.utils.PlayerKt")
         try {
-            every { player.excludeMediaItems(songs, context) } answers {
+            every { player.excludeMediaItems(songs, context, reportAllExcluded = true) } answers {
                 filterStarted.complete(Unit)
                 runBlocking { withTimeout(5_000) { filterCanFinish.await() } }
                 songs

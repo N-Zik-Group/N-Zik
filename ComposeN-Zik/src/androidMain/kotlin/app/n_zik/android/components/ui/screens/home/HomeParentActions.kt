@@ -3,6 +3,7 @@ package app.n_zik.android.components.ui.screens.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.media3.common.MediaItem
 import app.n_zik.android.R
 import app.n_zik.android.core.database.HomeParentSong
 import app.n_zik.android.core.utils.Toaster
@@ -45,6 +46,15 @@ internal suspend fun loadHomeLibraryGroupSongs(
     loadDeviceGroups: suspend () -> Map<String, Set<String>>,
 ): List<Song> = loadHomeLibraryGroupItems(ids, load, isDeviceGroup, loadDeviceGroups) { _, song -> song }
 
+internal fun hasHomeLibraryGroupTracks(
+    ids: Sequence<String>,
+    nonDeviceGroupsWithTracks: Set<String>,
+    deviceGroupsWithTracks: Set<String>,
+    isDeviceGroup: (String) -> Boolean,
+): Boolean = ids.any { id ->
+    if (isDeviceGroup(id)) id in deviceGroupsWithTracks else id in nonDeviceGroupsWithTracks
+}
+
 internal suspend fun <T> loadHomeLibraryGroupItems(
     ids: List<String>,
     load: suspend (List<String>) -> List<HomeParentSong>,
@@ -77,6 +87,18 @@ internal class HomeSongAction<T>(
             }
         }
     }
+}
+
+internal suspend fun queueHomeCollection(
+    load: suspend () -> List<MediaItem>?,
+    enqueue: suspend (List<MediaItem>) -> Boolean,
+): Boolean {
+    val items = load() ?: return false
+    if (items.isEmpty()) {
+        Toaster.i(R.string.player_no_song_found)
+        return false
+    }
+    return enqueue(items)
 }
 
 @Composable

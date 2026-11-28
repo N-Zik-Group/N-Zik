@@ -16,6 +16,7 @@ import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.ui.components.tab.toolbar.controlStateSemantics
 
 /** Selection state shared by the rows and the toolbar. Exiting selection mode clears the list. */
 class ItemSelector<E> private constructor(
@@ -91,17 +92,16 @@ class ItemSelector<E> private constructor(
         }
     }
 
-    /** Guards default toolbar icons and their overflow entries with the same live predicate. */
-    fun guard(action: MenuIcon, hasEligibleSelection: () -> Boolean): MenuIcon {
-        val selectionAllowsAction = { !isActive || hasEligibleSelection() }
+    /** Applies the same target requirement to inline and overflow actions in either mode. */
+    fun guard(action: MenuIcon, hasEligibleTargets: () -> Boolean): MenuIcon {
         return if (action is Clickable) {
-            object : SelectionGuardedMenuIcon(action, selectionAllowsAction), Clickable {
+            object : SelectionGuardedMenuIcon(action, hasEligibleTargets), Clickable {
                 override fun onLongClick() {
                     if (isEnabled) action.onLongClick()
                 }
             }
         } else {
-            SelectionGuardedMenuIcon(action, selectionAllowsAction)
+            SelectionGuardedMenuIcon(action, hasEligibleTargets)
         }
     }
 
@@ -114,6 +114,7 @@ class ItemSelector<E> private constructor(
             true,
             Modifier,
             contentDescription = menuIconTitle,
+            stateSemantics = controlStateSemantics(),
             onClick = this::onShortClick,
         )
     }
@@ -150,6 +151,7 @@ private open class SelectionGuardedMenuIcon(
     private val action: MenuIcon,
     private val selectionAllowsAction: () -> Boolean,
 ) : MenuIcon {
+    override val toolbarIdentity: Any get() = action.toolbarIdentity
     override val iconId: Int get() = action.iconId
     override val color: Color
         @Composable get() = action.color

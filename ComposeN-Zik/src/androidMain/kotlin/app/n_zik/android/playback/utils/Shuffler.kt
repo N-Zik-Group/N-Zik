@@ -7,6 +7,8 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -28,7 +30,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -204,26 +205,18 @@ object Shuffler {
 
     fun <T> shuffle(list: List<T>): List<T> = list.shuffled()
 
-    fun positions(playlistId: Long) {
-        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            try {
-                val items = Database.songPlaylistMapTable.allSongsOf(playlistId).first()
-                val count = items.size
-                if (count == 0) return@launch
-                val shuffled = items.shuffled()
-                Database.asyncTransaction {
-                    shuffled.forEachIndexed { i, song ->
-                        Database.songPlaylistMapTable.updatePosition(playlistId, song.id, i)
-                    }
+    internal suspend fun positions(playlistId: Long, owner: ProfileStorageIdentity): Int =
+        Database.awaitWriteBatch {
+            var count = 0
+            transaction {
+                check(ProfileWorkOwner.isBound(appContext(), owner)) { "The playlist profile changed" }
+                val mappings = songPlaylistMapTable.mappingsByPosition(playlistId)
+                if (mappings.size < 2) return@transaction
+                mappings.shuffled().forEachIndexed { position, mapping ->
+                    songPlaylistMapTable.updatePosition(playlistId, mapping.songId, position)
                 }
-                withContext(NzikDispatchers.UI) {
-                    ToastRelay.successWithPlural(R.plurals.playlist_positions_shuffled_count, R.string.playlist_positions_shuffled, count)
-                }
-            } catch (e: Exception) {
-                withContext(NzikDispatchers.UI) {
-                    Toaster.e(R.string.player_no_song_found)
-                }
+                count = mappings.size
             }
+            count
         }
-    }
 }

@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 @OptIn(UnstableApi::class)
@@ -52,6 +53,30 @@ class QueueSelectionShuffleTest {
         val remaining = windows.map { it.uid }.toMutableList()
         selected.asReversed().forEach { remaining.removeAt(it) }
         assertEquals(listOf("unchecked-occurrence"), remaining)
+    }
+
+    @Test
+    fun `full queue removal rejects an empty changed or replaced timeline`() {
+        val removal = QueueRemoval(setOf("first", "second"), wholeQueue = true)
+        assertEquals(listOf(0, 1), removal.matchingIndices(timeline("second", "first")))
+        assertNull(removal.matchingIndices(timeline()))
+        assertNull(removal.matchingIndices(timeline("first", "second", "new")))
+        assertNull(removal.matchingIndices(timeline("first", "new")))
+    }
+
+    @Test
+    fun `selected removal follows live indices and rejects a missing checked occurrence`() {
+        val removal = QueueRemoval(setOf("first", "second"), wholeQueue = false)
+        assertEquals(listOf(1, 3), removal.matchingIndices(timeline("new", "second", "unchecked", "first")))
+        assertNull(removal.matchingIndices(timeline("first", "unchecked", "replacement")))
+    }
+
+    private fun timeline(vararg uids: String): Timeline {
+        val windows = uids.map { window(it, MediaItem.EMPTY) }
+        return mockk {
+            every { windowCount } returns windows.size
+            every { getWindow(any(), any()) } answers { windows[firstArg()] }
+        }
     }
 
     private fun window(uid: String, item: MediaItem) = Timeline.Window().apply {

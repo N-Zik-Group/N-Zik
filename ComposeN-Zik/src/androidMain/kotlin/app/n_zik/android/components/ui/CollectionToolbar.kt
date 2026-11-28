@@ -28,12 +28,10 @@ import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
 import app.n_zik.android.ui.components.tab.toolbar.Icon
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.core.utils.Toaster
 
 private val PrimaryGap = 8.dp
 private val CollectionToolbarMaxWidth = 356.dp
@@ -162,7 +160,7 @@ internal fun collectionToolbarAction(
     onClick: () -> Unit = {},
 ): MenuIcon {
     val menuState = LocalMenuState.current
-    return object : MenuIcon, Clickable {
+    return object : MenuIcon {
         override val iconId = icon
         override val isEnabled = enabled
         override val color: Color
@@ -178,10 +176,6 @@ internal fun collectionToolbarAction(
             if (!isEnabled) return
             if (dismissMenu && menuState.isDisplayed) menuState.hide()
             onClick()
-        }
-
-        override fun onLongClick() {
-            Toaster.i(label)
         }
     }
 }

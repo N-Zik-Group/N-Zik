@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
@@ -14,12 +15,15 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.components.dialog.media.MediaDownloadDialog
 import timber.log.Timber
+import kotlinx.coroutines.CancellationException
 
 @UnstableApi
 class DeleteAllDownloadedSongsDialog(
@@ -31,7 +35,10 @@ class DeleteAllDownloadedSongsDialog(
 
     companion object {
         @Composable
-        operator fun invoke(getSongs: () -> List<Song>) = invoke(getSongs, ::downloadRequestIds)
+        operator fun invoke(getSongs: () -> List<Song>): DeleteAllDownloadedSongsDialog {
+            val downloads = MyDownloadHelper.downloads.collectAsStateWithLifecycle()
+            return invoke(getSongs, removableSongIds = { downloads.value.keys })
+        }
 
         @Composable
         operator fun invoke(
@@ -53,11 +60,14 @@ class DeleteAllDownloadedSongsDialog(
 
     override val messageId: Int = R.string.downloads_action_remove_all
     override val iconId: Int = R.drawable.download
+    override val isEnabled: Boolean get() {
+        val requests = removableSongIds()
+        return requests.isNotEmpty() && getSongs().any { it.id in requests }
+    }
     override val dialogTitle: String
         @Composable
         get() {
-            val requestIds = removableSongIds()
-            val count = confirmationSongs.count { it.id in requestIds }
+            val count = confirmationSongs.size
             return if( count > 0 )
                 stringResource( R.string.downloads_delete_all_count_confirmation, count )
             else
@@ -68,9 +78,9 @@ class DeleteAllDownloadedSongsDialog(
         get() = stringResource( messageId )
 
     override fun onShortClick() {
-        val songs = getSongs()
         val requestIds = removableSongIds()
-        if (songs.any { it.id in requestIds }) {
+        val songs = getSongs().filter { it.id in requestIds }.distinctBy(Song::id)
+        if (songs.isNotEmpty()) {
             openForSongs(songs)
         } else {
             app.n_zik.android.core.utils.Toaster.toast(
@@ -85,15 +95,23 @@ class DeleteAllDownloadedSongsDialog(
         val downloadedSongs = confirmationSongs.filter { it.id in requestIds }
 
         if (downloadedSongs.isEmpty()) {
-            Timber.tag("DeleteAllDownloadedSongsDialog").d("No downloaded songs to delete")
+            Toaster.i(R.string.downloads_nothing_to_delete)
             onDismiss()
             return
         }
 
         onDismiss()
+        val context = appContext()
+        val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(R.string.common_error_title)
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            downloadedSongs.forEach {
-                MyDownloadHelper.removeDownload(appContext(), it.asMediaItem)
+            try {
+                downloadedSongs.forEach { MyDownloadHelper.requestDownloadRemoval(context, it.asMediaItem, owner) }
+                Toaster.s(R.string.library_cleanup_download_removal_requested)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("DeleteAllDownloadedSongsDialog").e(error, "Unable to request download removal")
+                Toaster.e(R.string.common_error_title)
             }
         }
     }

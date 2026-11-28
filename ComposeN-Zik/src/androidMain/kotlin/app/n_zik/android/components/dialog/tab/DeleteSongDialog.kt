@@ -5,8 +5,10 @@ import android.provider.MediaStore
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
@@ -37,19 +39,30 @@ import kotlinx.coroutines.withContext
 open class DeleteSongDialog(
     activeState: MutableState<Boolean>,
     menuState: MenuState,
-    private val binder: PlayerServiceModern.Binder?
+    private val binder: PlayerServiceModern.Binder?,
+    confirmedSongState: MutableState<Song?> = mutableStateOf(null),
 ) : DeleteDialog(activeState, menuState) {
 
     companion object {
         @Composable
-        operator fun invoke() = DeleteSongDialog(
-            remember { mutableStateOf(false) },
-            LocalMenuState.current,
-            LocalPlayerServiceBinder.current
-        )
+        operator fun invoke(): DeleteSongDialog {
+            val menuState = LocalMenuState.current
+            val binder = LocalPlayerServiceBinder.current
+            val activeState = remember { mutableStateOf(false) }
+            val confirmedSong = remember { mutableStateOf<Song?>(null) }
+            return remember(menuState, binder) { DeleteSongDialog(activeState, menuState, binder, confirmedSong) }
+        }
     }
 
+    override var isActive: Boolean by activeState
     var song = Optional.empty<Song>()
+    private var confirmedSong by confirmedSongState
+
+    override fun onShortClick() {
+        if (isActive) return
+        confirmedSong = song.orElse(null) ?: return
+        super.onShortClick()
+    }
 
     override val confirmationTitle: String
         @Composable get() = stringResource(R.string.song_delete_dialog_title)
@@ -58,7 +71,15 @@ open class DeleteSongDialog(
 
     override val dialogTitle: String
         @Composable
-        get() = stringResource( R.string.song_delete_confirmation )
+        get() {
+            val target = confirmedSong?.cleanTitle()?.takeIf(String::isNotBlank) ?: confirmedSong?.id
+            val question = stringResource(R.string.song_delete_confirmation)
+            return when {
+                target == null -> question
+                confirmedSong?.isLocal == true -> stringResource(R.string.song_delete_local_target_confirmation, target)
+                else -> stringResource(R.string.song_delete_target_confirmation, target, question)
+            }
+        }
 
     override fun onDismiss() {
         song = Optional.empty()
@@ -66,7 +87,7 @@ open class DeleteSongDialog(
     }
 
     override fun onConfirm() {
-        song.ifPresent { s ->
+        confirmedSong?.takeIf { isActive }?.let { s ->
             val context = appContext()
             val owner = ProfileWorkOwner.capture(context)
             menuState.hide()

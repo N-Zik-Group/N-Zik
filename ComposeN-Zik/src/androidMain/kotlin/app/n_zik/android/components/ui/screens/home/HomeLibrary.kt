@@ -1,6 +1,8 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.components.ui.screens.home
 
+import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
+
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 
@@ -8,6 +10,7 @@ import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
@@ -56,7 +59,6 @@ import app.n_zik.android.utils.color
 import app.n_zik.android.utils.semiBold
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.MutableFloatState
@@ -327,7 +329,6 @@ fun HomeLibrary(
         }
     }
 
-    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var searchDataReady by remember(playlistType, sort.sortBy, sort.sortOrder) { mutableStateOf(false) }
     var completedSearchQuery by remember(playlistType, sort.sortBy, sort.sortOrder, items) { mutableStateOf<String?>(null) }
     val forceShimmer = forceLoadingShimmerPreview()
@@ -392,20 +393,19 @@ fun HomeLibrary(
     fun actionTargets() = if (gridReady) {
         homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive)
     } else emptyList()
-    val eligibleSelection by remember(gridReady, playlistType) {
-        derivedStateOf { itemSelector.isNotEmpty() && actionTargets().isNotEmpty() }
-    }
-    val hasEligibleSelection = { eligibleSelection }
-    var deleteSelectionMode by remember { mutableStateOf(false) }
+    val hasEligibleSelection = { actionTargets().isNotEmpty() }
+    data class Deletion(val playlists: List<Playlist>, val hasSelection: Boolean, val owner: ProfileStorageIdentity)
+    var pendingDeletion by remember { mutableStateOf<Deletion?>(null) }
     val deletePlaylistsButton = object : MenuIcon, Descriptive {
         override val iconId: Int = R.drawable.trash
         override val messageId: Int = R.string.playlist_action_delete_selected
         @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
         override fun onShortClick() {
-            deleteSelectionMode = itemSelector.isActive
-            showDeleteConfirmDialog = true
+            if (pendingDeletion != null) return
+            val playlists = actionTargets().map { it.playlist }
+            val owner = ProfileWorkOwner.capture(context) ?: return
+            if (playlists.isNotEmpty()) pendingDeletion = Deletion(playlists, itemSelector.isActive, owner)
         }
-        override fun onLongClick() {}
     }
     val action = rememberHomeSongAction("HomeLibrary") {
         if (!gridReady || previewSession != null) return@rememberHomeSongAction null
@@ -452,9 +452,10 @@ fun HomeLibrary(
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val items = load().orEmpty()
-            val queued = if (playNext) player.addNextOffMain(items, context)
+            val queued = queueHomeCollection(load) { items ->
+                if (playNext) player.addNextOffMain(items, context)
                 else player.enqueueOffMain(items, context)
+            }
             if (queued) {
                 endSelection()
                 if (menuState.isCurrentMenu(menuKey)) menuState.hide()
@@ -466,9 +467,7 @@ fun HomeLibrary(
     val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
-        captureMediaItems = {
-            captureMediaItems() ?: if (itemSelector.isActive) null else suspend { emptyList() }
-        },
+        captureMediaItems = captureMediaItems,
         onFailure = { error, preview ->
             Timber.tag("HomeLibrary").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
         },
@@ -597,6 +596,7 @@ fun HomeLibrary(
 
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
+    val createPlaylist = NewPlaylistDialog(localOnly = playlistType == PlaylistsType.OnDevice)
 
     DeviceLibraryPullRefresh(playlistType == PlaylistsType.OnDevice, isOnline, refreshing, ::refreshPodcasts) {
         Box(
@@ -623,14 +623,16 @@ fun HomeLibrary(
                     sourceId = "library",
                     menuState = menuState,
                     canImportCollection = "import_menu" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
-                    hasTracks = "add_to_playlist" in toolbarOrder && gridReady &&
-                        libraryScope.canOpenPlaylistPicker(hasTracksToAdd, itemSelector.isActive),
+                    hasTracks = "add_to_playlist" in toolbarOrder && hasTracksToAdd,
+                    supportsAdd = "add_to_playlist" in toolbarOrder,
+                    supportsExport = "export_dialog" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
                     importFromCurrentCollection = false,
                     canExport = "export_dialog" in toolbarOrder && (playlistType != PlaylistsType.OnDevice && hasTracksToAdd),
                     openExport = exportDialog::onShortClick,
                     importDialogOpen = importMenu.isOpen,
                     openImport = importMenu::open,
                     openPicker = addToPlaylist::openPicker,
+                    openCreate = createPlaylist::onShortClick,
                 )
 
                 val toolbarButtons = buildList<Button> {
@@ -640,13 +642,13 @@ fun HomeLibrary(
                             "position_lock" -> { if (sort.sortBy == PlaylistSortBy.Custom) add(positionLock) }
                             "sync" -> { if (isYouTubeSyncEnabled() && !offlineMode) add(sync) }
                             "search" -> add(search)
-                            "shuffle" -> add(itemSelector.guard(shuffle, hasEligibleSelection))
+                            "shuffle" -> add(itemSelector.guard(shuffle) { binder != null && hasTracksToAdd })
                             "smart_shuffle" -> if (playlistType != PlaylistsType.YTPlaylist ||
                                 youtubeLibraryFilter != YouTubeLibraryFilter.Podcasts
                             ) add(smartShuffle.action)
-                            "item_selector" -> add(itemSelector)
-                            "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
-                            "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
+                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || filteredItems.isNotEmpty() })
+                            "play_next" -> add(itemSelector.guard(playNext) { binder != null && hasTracksToAdd })
+                            "enqueue" -> add(itemSelector.guard(enqueue) { binder != null && hasTracksToAdd })
                             playlistAnchor -> add(addPlaylistAction)
                             "delete_playlists" -> add(itemSelector.guard(deletePlaylistsButton, hasEligibleSelection))
                             "item_size" -> add(itemSize)
@@ -688,10 +690,10 @@ fun HomeLibrary(
                                 }
                             }
                     exportDialog.Render()
+                    createPlaylist.Render()
                     
-                    AboveMenuDialogPresence(menuState, visible = showDeleteConfirmDialog) {
-                        val itemsToDelete = actionTargets()
-                        val hasSelection = deleteSelectionMode
+                    AboveMenuDialogPresence(menuState, target = pendingDeletion) { deletion ->
+                        val (itemsToDelete, hasSelection, owner) = deletion
                         val text = if (hasSelection) {
                             pluralStringResource(R.plurals.playlist_delete_selected_confirmation_count, itemsToDelete.size, itemsToDelete.size)
                         } else {
@@ -700,12 +702,14 @@ fun HomeLibrary(
                         ConfirmationDialog(
                             title = stringResource(R.string.playlist_delete_multiple_dialog_title),
                             confirmText = stringResource(R.string.common_action_delete),
-                            text = playlistDeletionConfirmationText(text, itemsToDelete.map { it.playlist }),
-                            onDismiss = { showDeleteConfirmDialog = false },
+                            text = playlistDeletionConfirmationText(text, itemsToDelete),
+                            onDismiss = { pendingDeletion = null },
                             onConfirm = {
-                                showDeleteConfirmDialog = false
-                                if (itemSelector.isActive != hasSelection) return@ConfirmationDialog
-                                launchLocalPlaylistDeletion(context, itemsToDelete.map { it.playlist }) {
+                                if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
+                                    !ProfileWorkOwner.isBound(context, owner)
+                                ) return@ConfirmationDialog
+                                pendingDeletion = null
+                                launchLocalPlaylistDeletion(context, itemsToDelete) {
                                     if (itemSelector.isActive == hasSelection) itemSelector.isActive = false
                                 }
                             }

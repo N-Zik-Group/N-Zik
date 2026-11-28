@@ -57,7 +57,7 @@ abstract class MediaDownloadDialog(
         }
 
         if (songsToDownload.isEmpty()) {
-            Timber.tag("MediaDownloadDialog").d("All songs already downloaded, nothing to do")
+            Toaster.i(R.string.downloads_empty_message)
             onDismiss()
             return
         }

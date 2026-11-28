@@ -60,7 +60,7 @@ class GlassInfoSectionOverflowTest {
             val palette = DefaultDarkColorPalette.copy(textSecondary = Color.Blue)
             val settings = GlassSettings(enabled = enabled.value, quality = GlassQuality.Performance)
             refresh = stringResource(R.string.metadata_musicbrainz_resync)
-            val translate = Translate.init()
+            val translate = Translate.init(onLongClick = {})
             CompositionLocalProvider(LocalAppearance provides Appearance(
                 palette, Typography.fallback, shape, shape, shape,
             ), LocalGlassPreviewSettings provides settings) {

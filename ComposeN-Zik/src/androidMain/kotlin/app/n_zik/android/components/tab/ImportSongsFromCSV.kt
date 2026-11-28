@@ -12,10 +12,10 @@ import app.n_zik.android.R
 import app.n_zik.android.exception.InvalidHeaderException
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.csvYouTubePlaylistSource
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.appContext
-import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
@@ -139,7 +139,7 @@ class ImportSongsFromCSV(
                 if (name.isBlank()) {
                     straySongs.addAll(songs)
                 } else {
-                    val importedSource = sourceId.takeUnless(RewindPlaylists::isGeneratedSourceId).orEmpty()
+                    val importedSource = csvYouTubePlaylistSource(sourceId).orEmpty()
                     val browseId = if (sourceSuffix.isEmpty()) importedSource else "${importedSource}_$sourceSuffix"
                     val playlist = Playlist(name = appContext().portablePlaylistName(name), browseId = browseId)
                     playlists[playlist] = playlists[playlist].orEmpty() + songs
@@ -151,14 +151,14 @@ class ImportSongsFromCSV(
             }
             if (!ProfileWorkOwner.isBound(context, owner)) return false
             if (target != null) {
-                return importSongsToPlaylist(target, straySongs + playlists.values.flatten(), owner) {
+                return importSongsToPlaylist(target, straySongs + playlists.values.flatten(), owner, likeImported) {
                     target.youtubePlaylistPushId() == null || playlistYouTubeAccount() == account
                 }
             }
             val preferences = context.preferences
             val createdPlaylists = Database.awaitWriteBatch {
                 check(ProfileWorkOwner.isBound(context, owner)) { "Import profile changed" }
-                importCsvSongs(straySongs, playlists)
+                importCsvSongs(straySongs, playlists, likeImported)
             }
             if (ProfileWorkOwner.isBound(context, owner)) preferences.saveImportedPlaylistSort(createdPlaylists)
             return true

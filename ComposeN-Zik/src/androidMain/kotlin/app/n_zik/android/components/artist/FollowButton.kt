@@ -2,7 +2,8 @@ package app.n_zik.android.components.artist
 
 import app.n_zik.android.core.sync.showFavoriteChange
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.text.BasicText
@@ -28,6 +29,7 @@ import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.syncPushArtistFollowKey
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
@@ -59,18 +61,23 @@ const val ArtistToolbarActionCount = 4
 
 class FollowButton private constructor(
     private val localOnly: Boolean,
+    private val enabled: Boolean,
     private val getArtist: () -> Artist
 ): Button, Descriptive {
 
     companion object {
         @Composable
-        operator fun invoke(localOnly: Boolean = false, getArtist: () -> Artist): FollowButton =
-            FollowButton(localOnly, getArtist)
+        operator fun invoke(
+            localOnly: Boolean = false,
+            enabled: Boolean = true,
+            getArtist: () -> Artist,
+        ): FollowButton = FollowButton(localOnly, enabled, getArtist)
     }
 
     override val messageId: Int = R.string.artist_action_follow
 
     override fun onShortClick() {
+        if (!enabled) return
         if (!localOnly && isYouTubeSyncEnabled() && !isNetworkConnected(appContext())){
             Toaster.noInternet()
         } else {
@@ -135,12 +142,13 @@ class FollowButton private constructor(
             Database.artistTable
                     .likeState(artistId)
         }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-        ArtistFollowButton(likeState, onClick = ::onShortClick)
+        ArtistFollowButton(likeState, onClick = ::onShortClick, enabled = enabled)
     }
 }
 
 /** Presentation is separate from following/syncing so palette updates stay reactive. */
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 internal fun ArtistFollowButton(
     likeState: Boolean?,
     onClick: () -> Unit,
@@ -172,6 +180,8 @@ internal fun ArtistFollowButton(
         }
 
         val shape = uiRoundnessShape()
+        val label = stringResource(buttonProps.first)
+        val holdAction = toolbarInformation(label)
         val material = settings.usesGlassMaterial(GlassArea.ActionButtons)
         val height = GlassActionCellHeight
         val bounds = modifier.requiredSize(100.dp, height)
@@ -186,6 +196,8 @@ internal fun ArtistFollowButton(
                 onClick = onClick,
                 backdrop = backdrop,
                 modifier = bounds,
+                onLongClick = holdAction,
+                onLongClickLabel = label,
                 settings = settings.forArea(GlassArea.ActionButtons),
                 enabled = enabled,
                 filmColor = buttonProps.second,
@@ -193,7 +205,7 @@ internal fun ArtistFollowButton(
                 contentPadding = 0.dp,
                 shape = shape,
             ) {
-                BasicText(stringResource(buttonProps.first), style = typography().s.copy(
+                BasicText(label, style = typography().s.copy(
                     color = if (enabled) foreground else colorPalette.textDisabled,
                 ))
             }
@@ -204,11 +216,12 @@ internal fun ArtistFollowButton(
                                .clip(shape)
                                .background(buttonProps.second)
                                .glassAreaContour(settings, GlassArea.ActionButtons, shape)
-                               .clickable(enabled = enabled, onClick = onClick),
+                               .combinedClickable(enabled = enabled, onClick = onClick,
+                                   onLongClick = holdAction, onLongClickLabel = label),
             contentAlignment = Alignment.Center
         ) {
             BasicText(
-                text = stringResource( buttonProps.first ),
+                text = label,
                 style = typography().s.copy(color = if (enabled) buttonProps.third else colorPalette.textDisabled),
             )
         }

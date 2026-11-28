@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -39,7 +41,10 @@ fun DownloadStateIconButton(
     enabled: Boolean = true,
     indication: Indication? = null,
     downloadState: Int,
-    mediaId: String? = null
+    mediaId: String? = null,
+    contentDescription: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val progress = if (mediaId != null) getDownloadProgress(mediaId) else 0f
 
@@ -47,6 +52,8 @@ fun DownloadStateIconButton(
                 || downloadState == Download.STATE_QUEUED
                 || downloadState == Download.STATE_RESTARTING
                 ){
+        val labelModifier = if (contentDescription == null) Modifier
+            else Modifier.semantics { this.contentDescription = contentDescription }
         Box(
             modifier = modifier.reservedIconActionCanvas(
                     shape = uiRoundnessShape(),
@@ -54,7 +61,9 @@ fun DownloadStateIconButton(
                     interactionSource = remember { MutableInteractionSource() },
                     enabled = enabled,
                     onClick = onCancelButtonClicked,
-                ),
+                    onLongClick = onLongClick,
+                    onLongClickLabel = onLongClickLabel,
+                ).then(labelModifier),
             contentAlignment = Alignment.Center
         ) {
             if (progress > 0.01f && downloadState == Download.STATE_DOWNLOADING) {
@@ -84,6 +93,9 @@ fun DownloadStateIconButton(
             modifier = modifier,
             enabled = enabled,
             indication = indication,
+            contentDescription = contentDescription,
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClickLabel,
         )
     }
 }

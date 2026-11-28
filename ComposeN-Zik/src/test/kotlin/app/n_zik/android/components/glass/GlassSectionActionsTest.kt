@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
@@ -22,8 +23,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.FontType
@@ -131,6 +135,46 @@ class GlassSectionActionsTest {
         }
     }
 
+    @Test fun `section actions expose a default long press and preserve custom actions in each layout`() {
+        val mode = mutableStateOf(GlassAreaMode.Disabled)
+        val grouped = mutableStateOf(false)
+        var shortClicks = 0
+        var longClicks = 0
+        compose.setContent {
+            AppearanceProvider {
+                GlassSectionActions(
+                    actions = buildList {
+                        add(GlassSectionAction(R.drawable.play, "Play") { shortClicks++ })
+                        if (grouped.value) {
+                            add(GlassSectionAction(R.drawable.sync, "Refresh", onLongClick = { longClicks++ }) {
+                                shortClicks++
+                            })
+                        }
+                    },
+                    settings = GlassSettings(
+                        quality = GlassQuality.Performance,
+                        areaModes = mapOf(GlassArea.ActionButtons to mode.value),
+                    ),
+                )
+            }
+        }
+        val playLongPress = SemanticsMatcher("Play long-press action") {
+            it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Play"
+        }
+        for (areaMode in listOf(GlassAreaMode.Disabled, GlassAreaMode.GlassOnly)) {
+            compose.runOnIdle {
+                mode.value = areaMode
+                grouped.value = false
+            }
+            compose.onNodeWithContentDescription("Play").assert(playLongPress)
+            compose.runOnIdle { grouped.value = true }
+            compose.onNodeWithContentDescription("Play").assert(playLongPress)
+            compose.onNodeWithContentDescription("Refresh").performSemanticsAction(SemanticsActions.OnLongClick)
+        }
+        assertEquals(0, shortClicks)
+        assertEquals(2, longClicks)
+    }
+
     @Test fun `single action expands beyond its resting contour and follows drag in both renderers`() {
         var clicks = 0
         val quality = mutableStateOf(GlassQuality.Balanced)
@@ -139,14 +183,13 @@ class GlassSectionActionsTest {
             AppearanceProvider {
                 Box(Modifier.testTag("single.host").padding(12.dp)) {
                     GlassSectionActions(
-                        listOf(GlassSectionAction(R.drawable.play, "single") { clicks++ }),
+                        listOf(GlassSectionAction(R.drawable.play, null) { clicks++ }),
                         Modifier.testTag("single.actions"),
                         GlassSettings(quality = quality.value, film = 1f),
                     )
                 }
             }
         }
-        val action = compose.onNodeWithContentDescription("single")
         val slot = compose.onNodeWithTag("single.actions")
         listOf(GlassQuality.Balanced, GlassQuality.Performance).forEachIndexed { index, renderer ->
             compose.runOnIdle { quality.value = renderer }
@@ -164,16 +207,16 @@ class GlassSectionActionsTest {
             }
             val resting = renderedPixels()
             val restingExterior = renderedPixels(localBounds)
-            action.performTouchInput { down(center) }
+            slot.performTouchInput { down(center) }
             compose.mainClock.advanceTimeBy(800)
             compose.runOnIdle { assertEquals(index * 2, clicks) }
             assertEquals(bounds, slot.fetchSemanticsNode().boundsInRoot)
             assertTrue("$renderer must expand the painted contour", restingExterior != renderedPixels(localBounds))
             val held = renderedPixels()
-            action.performTouchInput { moveTo(center + Offset(width * 0.35f, 0f)) }
+            slot.performTouchInput { moveTo(center + Offset(width * 0.35f, 0f)) }
             compose.mainClock.advanceTimeBy(160)
             assertTrue("$renderer must follow the finger", held != renderedPixels())
-            action.performTouchInput { up() }
+            slot.performTouchInput { up() }
             compose.mainClock.advanceTimeBy(1600)
             compose.runOnIdle { assertEquals(index * 2 + 1, clicks) }
             assertEquals(bounds, slot.fetchSemanticsNode().boundsInRoot)
@@ -194,7 +237,7 @@ class GlassSectionActionsTest {
                 "$renderer resting mean channel delta=$meanDelta, max=${channelDeltas.maxOrNull()}",
                 meanDelta <= 1.0 / 255.0,
             )
-            action.performTouchInput { click() }
+            slot.performTouchInput { click() }
             compose.mainClock.advanceTimeBy(1600)
             compose.runOnIdle { assertEquals(index * 2 + 2, clicks) }
         }

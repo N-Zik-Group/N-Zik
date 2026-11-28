@@ -92,7 +92,7 @@ import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScroll
 import app.n_zik.android.ui.components.themed.FontSizeRange
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.stopActiveRadio
+import app.n_zik.android.components.tab.toggleCollectionRadio
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.collectionToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
@@ -180,6 +180,7 @@ fun Podcast(
     maxDepth: Int?,
 ) {
     val binder = LocalPlayerServiceBinder.current
+    val currentBinder by rememberUpdatedState(binder)
     val context = LocalContext.current
     val menuState = LocalMenuState.current
 
@@ -275,7 +276,7 @@ fun Podcast(
     val collectionActionEnabled = !itemSelector.isActive || hasEpisodeTargets
     val radioActive = binder?.isRadioActive == true
     val ltGuestLocked = rememberListenTogetherGuestLock()
-    val canUseRadio = !ltGuestLocked && (hasEpisodeTargets || radioActive)
+    val canUseRadio = binder != null && !ltGuestLocked && (hasEpisodeTargets || radioActive)
     val favoriteMediaItems = remember(browseId, episodes) { episodes.map { it.asPodcastMediaItem(browseId) } }
     val playNext = PlayNext(enabled = hasEpisodeTargets && !ltGuestLocked && binder != null, dismissOnClick = false) {
         val player = binder?.player ?: return@PlayNext
@@ -412,13 +413,10 @@ fun Podcast(
             icon = radioButtonIcon(),
             label = binder?.radioActionTextRes ?: R.string.radio_action_start,
             selected = radioActive,
+            dismissMenu = false,
         ) {
-            if (binder?.stopActiveRadio() == true) return@collectionToolbarAction
-            val eligible = targetMediaItems()
-            val first = eligible.firstOrNull() ?: return@collectionToolbarAction
-            val currentId = binder?.player?.currentMediaItem?.mediaId
-            val seed = eligible.firstOrNull { it.mediaId == currentId } ?: first
-            binder?.startRadio(seed, isExplicit = true)
+            val applied = currentBinder.toggleCollectionRadio(::targetMediaItems)
+            if (applied && menuState.isDisplayed) menuState.hide()
         },
         ToolbarControl.ADD_TO_PLAYLIST to addAction,
     )
@@ -631,6 +629,7 @@ fun Podcast(
                                     episodes = podcastPage?.listEpisode.orEmpty()
                                         .map { it.asPodcastMediaItem(browseId) },
                                     owner = owner,
+                                    enabled = !forceShimmer,
                                     onExistingImport = importDialog::onShortClick,
                                 )
                             }

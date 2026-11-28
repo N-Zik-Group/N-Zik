@@ -1,8 +1,10 @@
 package app.n_zik.android.components.tab
 
 import android.app.Application
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.createComposeRule
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,6 +19,35 @@ import org.robolectric.annotation.Config
 class ItemSelectorCompletionTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun `a target-dependent action is disabled in an empty browsing view`() {
+        lateinit var selector: ItemSelector<String>
+        var clicks = 0
+        compose.setContent {
+            val current = ItemSelector<String>()
+            SideEffect { selector = current }
+        }
+        val icon = object : MenuIcon {
+            override val iconId = android.R.drawable.ic_menu_add
+            override val menuIconTitle: String @Composable get() = "Action"
+            override fun onShortClick() { clicks++ }
+        }
+        compose.runOnIdle {
+            var rows = emptyList<String>()
+            val action = selector.guard(icon) { selector.actionTargets(rows).isNotEmpty() }
+            assertFalse(action.isEnabled)
+            action.onShortClick()
+            assertEquals(0, clicks)
+            rows = listOf("Track")
+            assertTrue(action.isEnabled)
+            selector.isActive = true
+            assertFalse(action.isEnabled)
+            selector.add("Track")
+            action.onShortClick()
+            assertEquals(1, clicks)
+        }
+    }
 
     @Test
     fun `delayed completion keeps the replacement selection`() {

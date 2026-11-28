@@ -5,7 +5,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import java.util.concurrent.atomic.AtomicReference
 import app.n_zik.android.utils.addNext
-import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.excludeMediaItems
 import io.mockk.Runs
 import io.mockk.every
@@ -59,30 +58,29 @@ class PlayerQueueOffMainTest {
         val context = mockk<Context>()
         val original = listOf(mediaItem("a"), mediaItem("b"))
         val filtered = listOf(mediaItem("a"))
-        every { player.excludeMediaItems(original, context) } returns filtered
+        every { player.excludeMediaItems(original, context, reportAllExcluded = true) } returns filtered
         every { player.addNext(any<List<MediaItem>>(), any()) } just Runs
 
-        player.addNextOffMain(original, context)
+        player.addNextOffMain(original, context, feedback = false)
 
-        verify(exactly = 1) { player.excludeMediaItems(original, context) }
+        verify(exactly = 1) { player.excludeMediaItems(original, context, reportAllExcluded = true) }
         verify(exactly = 1) { player.addNext(filtered, null) }
         verify(exactly = 0) { player.addNext(original, context) }
     }
 
     @Test
-    fun `enqueueOffMain calls enqueue with the filtered list and a null context`() = runBlocking {
+    fun `enqueueOffMain appends only the filtered list`() = runBlocking {
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
         val original = listOf(mediaItem("a"), mediaItem("b"))
         val filtered = listOf(mediaItem("b"))
-        every { player.excludeMediaItems(original, context) } returns filtered
-        every { player.enqueue(any<List<MediaItem>>(), any()) } just Runs
+        every { player.excludeMediaItems(original, context, reportAllExcluded = true) } returns filtered
+        every { player.playbackState } returns Player.STATE_READY
 
-        player.enqueueOffMain(original, context)
+        player.enqueueOffMain(original, context, feedback = false)
 
-        verify(exactly = 1) { player.excludeMediaItems(original, context) }
-        verify(exactly = 1) { player.enqueue(filtered, null) }
-        verify(exactly = 0) { player.enqueue(original, context) }
+        verify(exactly = 1) { player.excludeMediaItems(original, context, reportAllExcluded = true) }
+        verify(exactly = 1) { player.addMediaItems(0, match { it.map(MediaItem::mediaId) == listOf("b") }) }
     }
 
     @Test
@@ -92,13 +90,13 @@ class PlayerQueueOffMainTest {
         val items = listOf(mediaItem("a"))
         val callerThreadName = Thread.currentThread().name
         var filterThreadName: String? = null
-        every { player.excludeMediaItems(items, context) } answers {
+        every { player.excludeMediaItems(items, context, reportAllExcluded = true) } answers {
             filterThreadName = Thread.currentThread().name
             items
         }
         every { player.addNext(any<List<MediaItem>>(), any()) } just Runs
 
-        player.addNextOffMain(items, context)
+        player.addNextOffMain(items, context, feedback = false)
 
         assertNotEquals(
             "excludeMediaItems must not run on the caller's (UI-simulating) thread once dispatched via addNextOffMain",
@@ -114,13 +112,13 @@ class PlayerQueueOffMainTest {
         val items = listOf(mediaItem("a"))
         val callerThreadName = Thread.currentThread().name
         var filterThreadName: String? = null
-        every { player.excludeMediaItems(items, context) } answers {
+        every { player.excludeMediaItems(items, context, reportAllExcluded = true) } answers {
             filterThreadName = Thread.currentThread().name
             items
         }
-        every { player.enqueue(any<List<MediaItem>>(), any()) } just Runs
+        every { player.playbackState } returns Player.STATE_READY
 
-        player.enqueueOffMain(items, context)
+        player.enqueueOffMain(items, context, feedback = false)
 
         assertNotEquals(
             "excludeMediaItems must not run on the caller's (UI-simulating) thread once dispatched via enqueueOffMain",
@@ -134,14 +132,14 @@ class PlayerQueueOffMainTest {
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
         val items = listOf(mediaItem("excluded"))
-        every { player.excludeMediaItems(items, context) } returns emptyList()
+        every { player.excludeMediaItems(items, context, reportAllExcluded = true) } returns emptyList()
 
         assertFalse(player.addNextOffMain(emptyList(), context))
         assertFalse(player.enqueueOffMain(emptyList(), context))
         assertFalse(player.addNextOffMain(items, context))
         assertFalse(player.enqueueOffMain(items, context))
         verify(exactly = 0) { player.addNext(any<List<MediaItem>>(), any()) }
-        verify(exactly = 0) { player.enqueue(any<List<MediaItem>>(), any()) }
+        verify(exactly = 0) { player.addMediaItems(any<Int>(), any<List<MediaItem>>()) }
     }
 
     @Test
@@ -151,21 +149,21 @@ class PlayerQueueOffMainTest {
         val activePlayer = AtomicReference(oldPlayer)
         val context = mockk<Context>()
         val items = listOf(mediaItem("track"))
-        every { oldPlayer.excludeMediaItems(items, context) } answers {
+        every { oldPlayer.excludeMediaItems(items, context, reportAllExcluded = true) } answers {
             activePlayer.set(replacement)
             items
         }
         every { replacement.addNext(items, null) } just Runs
-        every { replacement.enqueue(items, null) } just Runs
+        every { replacement.playbackState } returns Player.STATE_READY
 
         for (playNext in listOf(true, false)) {
             activePlayer.set(oldPlayer)
-            assertTrue(queueMediaItemsOffMain(items, context, playNext, activePlayer::get))
+            assertTrue(queueMediaItemsOffMain(items, context, playNext, feedback = false, currentPlayer = activePlayer::get))
         }
 
         verify(exactly = 1) { replacement.addNext(items, null) }
-        verify(exactly = 1) { replacement.enqueue(items, null) }
+        verify(exactly = 1) { replacement.addMediaItems(0, match { it.map(MediaItem::mediaId) == listOf("track") }) }
         verify(exactly = 0) { oldPlayer.addNext(any<List<MediaItem>>(), any()) }
-        verify(exactly = 0) { oldPlayer.enqueue(any<List<MediaItem>>(), any()) }
+        verify(exactly = 0) { oldPlayer.addMediaItems(any<Int>(), any<List<MediaItem>>()) }
     }
 }

@@ -226,18 +226,18 @@ internal fun rememberQueueSmartShuffle(binder: PlayerServiceModern.Binder?): Que
                     withFilteredQueueItems(recommended, context, { binder.player.takeIf { it === player } }) { livePlayer, eligible ->
                         val liveTimeline = livePlayer.currentTimeline
                         if (offline || QueueToolBarState.selectionActive || QueueToolBarState.dragInProgress || livePlayer.currentMediaItem.isQueuePodcast || liveTimeline.isEmpty ||
-                            liveTimeline.getWindow(0, Timeline.Window()).uid != anchor) return@withFilteredQueueItems
+                            liveTimeline.getWindow(0, Timeline.Window()).uid != anchor) return@withFilteredQueueItems false
                         val current = livePlayer.currentMediaItemIndex
                         val count = livePlayer.mediaItemCount
-                        if (current !in 0 until count) return@withFilteredQueueItems
+                        if (current !in 0 until count) return@withFilteredQueueItems false
                         val ids = (0 until count).mapTo(HashSet()) { livePlayer.getMediaItemAt(it).normalizedSongId }
                         val additions = eligible.filterNot { it.normalizedSongId in ids }
                             .take((maxQueueSize.toInt() - count).coerceAtLeast(0))
-                        if (additions.isEmpty()) return@withFilteredQueueItems
+                        if (additions.isEmpty()) return@withFilteredQueueItems false
                         if (livePlayer.shuffleModeEnabled) {
                             val order = liveTimeline.shuffledQueueIndices()
                             val split = order.indexOf(current) + 1
-                            if (split == 0) return@withFilteredQueueItems
+                            if (split == 0) return@withFilteredQueueItems false
                             val mixed = insertQueueRecommendations(order.drop(split), additions.indices.map { count + it })
                             livePlayer.addMediaItems(additions)
                             binder.setQueueSmartShuffleOrder(livePlayer, (order.take(split) + mixed).toIntArray())
@@ -249,6 +249,7 @@ internal fun rememberQueueSmartShuffle(binder: PlayerServiceModern.Binder?): Que
                         }
                         addedCount = (livePlayer.mediaItemCount - count).coerceAtLeast(0)
                         state = livePlayer.currentTimeline.queueRecommendationState(livePlayer.shuffleModeEnabled)
+                        addedCount > 0
                     }
                     showSmartShuffleResult(addedCount)
                 } finally {

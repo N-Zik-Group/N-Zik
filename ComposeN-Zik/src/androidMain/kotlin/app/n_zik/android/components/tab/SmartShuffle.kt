@@ -2,22 +2,17 @@ package app.n_zik.android.components.tab
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import app.n_zik.android.components.ui.UiIconButton as IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassToolbarIcon
 import app.n_zik.android.components.glass.GlassToolbarLoading
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
@@ -75,31 +70,19 @@ class SmartShuffle private constructor(
 
     @Composable
     override fun ToolBarButton() {
-        if (isRecommendationsLoading()) {
-            if (GlassToolbarLoading()) return
-        } else if (GlassToolbarIcon(
-            painterResource(iconId),
-            if (isRecommendationEnabled()) colorPalette().text else colorPalette().textDisabled,
-            32.dp, isEnabled, onClick = ::onShortClick, contentDescription = menuIconTitle,
-        )) return
+        if (!isRecommendationsLoading()) {
+            super<MenuIcon>.ToolBarButton()
+            return
+        }
+        if (GlassToolbarLoading()) return
         Box(
-            modifier = Modifier.size(48.dp), // Standard IconButton size
+            modifier = Modifier.size(48.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (isRecommendationsLoading()) {
-                InlineCircularLoader(
-                    modifier = Modifier.size(24.dp),
-                    color = colorPalette().text,
-                )
-            } else {
-                IconButton(onClick = ::onShortClick, enabled = isEnabled, shape = uiRoundnessShape()) {
-                    Icon(
-                        painter = painterResource(R.drawable.smart_shuffle),
-                        contentDescription = stringResource(R.string.recommendations_action_smart_shuffle),
-                        tint = if (isRecommendationEnabled()) colorPalette().text else colorPalette().textDisabled
-                    )
-                }
-            }
+            InlineCircularLoader(
+                modifier = Modifier.size(24.dp),
+                color = colorPalette().text,
+            )
         }
     }
 } 

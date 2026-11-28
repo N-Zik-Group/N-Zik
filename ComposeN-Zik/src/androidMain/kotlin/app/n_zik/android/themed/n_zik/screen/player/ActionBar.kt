@@ -114,6 +114,7 @@ import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.player.PlayerActionToolbar
 import app.n_zik.android.components.player.PlayerActionPanel
 import app.n_zik.android.components.player.PlayerActionIcon
+import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.player.PlayerDownloadAction
 import app.n_zik.android.components.player.PlayerChangingAction
 import app.n_zik.android.components.player.playerTextOutlineColor
@@ -530,7 +531,7 @@ internal fun playerActionBarActions(
                     val isAutoFillEnabled by rememberPreference(autoLoadSongsInQueueKey, true)
                     if ((placedAtTop || showButtonPlayerDiscover) && !offlineMode) {
                         var discoverIsEnabled by discoverState
-                        val isDiscoverClickable = binder?.service?.nzikRadio?.isRadioActive == true || isAutoFillEnabled
+                        val isDiscoverClickable = binder != null && (binder.isRadioActive || isAutoFillEnabled)
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 // Issue #866 (gh-866): state icon — discover_stop while
@@ -539,8 +540,9 @@ internal fun playerActionBarActions(
                                 color = if (discoverIsEnabled && isDiscoverClickable) colorPalette().accent else Color.Gray,
                                 // Guest lock: Discover is a stateful ON/OFF control owned by the
                                 // host — blocked in NZikRadio.toggleDiscover + grayed here
-                                enabled = !ltGuestLocked,
-                                onClick = { binder?.service?.nzikRadio?.toggleDiscover() },
+                                enabled = !ltGuestLocked && isDiscoverClickable,
+                                contentDescription = stringResource(R.string.queue_discover_title),
+                                onClick = { binder?.service?.toggleDiscover() },
                                 onLongClick = { Toaster.i(R.string.queue_discover_description) },
                                 modifier = Modifier
                                     .size(24.dp)
@@ -607,6 +609,7 @@ internal fun playerActionBarActions(
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = queueLoopType.iconId,
+                                contentDescription = stringResource(R.string.player_action_repeat),
                                 color = colorPalette().accent,
                                 // Guest lock: repeat "loop" is a stateful control owned by the
                                 // host — the preference write is blocked (the service applies
@@ -631,17 +634,20 @@ internal fun playerActionBarActions(
                     val showButtonPlayerShuffle by rememberPreference( showButtonPlayerShuffleKey, true )
                     if (placedAtTop || showButtonPlayerShuffle)
                         playerActions.add(PlayerActionSlot(buttonId) {
+                            val availability by rememberPlayerSkipAvailability(player)
+                            val enabled = !ltGuestLocked && availability.shuffle
                             PlayerActionIcon(
                                 // Issue #866 (gh-866): app-wide shuffle confirmation flash (shuffle_ok ~1 s).
                                 icon = shuffleButtonIcon(),
+                                contentDescription = stringResource(R.string.player_action_shuffle),
                                 color = colorPalette().accent,
-                                // Guest lock: shuffle is host-only — blocked by the central
-                                // guard (queue ops) + grayed here
-                                enabled = !ltGuestLocked,
-                                onClick = { if ( !ltGuestLocked ) { player.shuffleQueue(); binder?.triggerShuffleOkFlash() } },
+                                enabled = enabled,
+                                onClick = {
+                                    if (enabled && player.shuffleQueue()) binder?.triggerShuffleOkFlash()
+                                },
                                 modifier = Modifier
                                     .size( 24.dp )
-                                    .alpha(guestLockAlpha)
+                                    .alpha(guestLockedAlpha(!enabled))
                             )
                         })
                 }
@@ -674,6 +680,7 @@ internal fun playerActionBarActions(
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.song_lyrics,
+                                contentDescription = stringResource(R.string.lyrics_title),
                                 color = if ( isShowingLyrics ) colorPalette().accent else Color.Gray,
                                 enabled = true,
                                 onClick = {
@@ -696,6 +703,7 @@ internal fun playerActionBarActions(
                             playerActions.add(PlayerActionSlot(buttonId, nativeHeight = 20.dp) {
                             PlayerActionIcon(
                                     icon = R.drawable.maximize,
+                                    contentDescription = stringResource(R.string.settings_player_expanded_label),
                                     // Inverted: the player reads as expanded while the persisted
                                     // state is false, so the button lights up when it is NOT set.
                                     color = if ( expandedPlayer ) Color.Gray else colorPalette().accent,
@@ -715,6 +723,7 @@ internal fun playerActionBarActions(
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.sleep,
+                                contentDescription = stringResource(R.string.player_mini_button_sleep_timer),
                                 color = if (ltGuestLocked) colorPalette().textDisabled
                                     else if (sleepTimerMillisLeft != null) colorPalette().accent
                                     else Color.Gray,
@@ -738,6 +747,7 @@ internal fun playerActionBarActions(
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.sound_effect,
+                                contentDescription = stringResource(R.string.player_mini_button_visualizer),
                                 color = if ( isShowingVisualizer ) colorPalette().accent else Color.Gray,
                                 onClick = {
                                     if (isShowingLyrics)
@@ -756,6 +766,7 @@ internal fun playerActionBarActions(
                         playerActions.add(PlayerActionSlot(buttonId, nativeHeight = 20.dp) {
                             PlayerActionIcon(
                                 icon = R.drawable.equalizer,
+                                contentDescription = stringResource(R.string.settings_audio_equalizer_label),
                                 color = colorPalette().accent,
                                 onClick = {
                                     try {
@@ -800,6 +811,7 @@ internal fun playerActionBarActions(
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.chevron_up,
+                                contentDescription = stringResource(R.string.player_mini_button_queue),
                                 color = colorPalette().accent,
                                 enabled = true,
                                 onClick = {
@@ -819,6 +831,7 @@ internal fun playerActionBarActions(
                                 // Issue #866 (gh-866): state icon — radio_stop while the radio is
                                 // active (the state change is the press feedback).
                                 icon = radioButtonIcon(),
+                                contentDescription = stringResource(if (isRadioActive) R.string.radio_action_stop else R.string.radio_action_start),
                                 color = if (isRadioActive) colorPalette().accent else Color.Gray,
                                 // Guest lock: Radio is a stateful ON/OFF control owned by the
                                 // host — blocked in NZikRadio.startRadio + grayed here
@@ -841,6 +854,7 @@ internal fun playerActionBarActions(
                             val menuLabel = stringResource(R.string.common_action_show_more)
                             PlayerActionIcon(
                                 icon = R.drawable.ellipsis_vertical,
+                                contentDescription = menuLabel,
                                 color = colorPalette().accent,
                                 onClick = {
                                     menuState.display {
@@ -858,7 +872,6 @@ internal fun playerActionBarActions(
                                 },
                                 modifier = Modifier
                                     .size(24.dp)
-                                    .semantics { contentDescription = menuLabel }
                                     .graphicsLayer {
                                         rotationZ = if (isInLandscape) 90f else 0f
                                     }
