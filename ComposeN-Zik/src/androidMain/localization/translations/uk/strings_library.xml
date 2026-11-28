@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Неможливо виконати цю дію, коли усі пісні не сподобалися</string>
     <string name="playlist_error_action_on_disliked_song">Неможливо виконати цю дію з піснями, що не сподобалися.</string>
     <string name="playlist_import_default_name">Імпортовано список відтворення</string>
+    <string name="playlist_import_youtube_incomplete">YouTube не повернув повний список відтворення. Спробуйте ще раз.</string>
     <string name="playlist_import_failed">Помилка при імпорті локального плейлиста</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Формат не підтримується</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Видалити вибрані пісні з цього списку відтворення?</string>
     <string name="playlist_remove_songs_confirmation">Видалити вибір з списку відтворення? Вибрані треки: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Деякі пісні не може бути вилучено. Повторіть спробу видалення.</string>
     <string name="playlist_rename_dialog_title">Перейменувати список відтворення</string>
     <string name="playlist_reorder_ascending_sort_required_message">Впорядкувати можливо лише при упорядкуванні</string>
     <string name="playlist_reorder_lock_toggle_label">Заблокувати/розблокувати Зміну порядку пісень</string>
