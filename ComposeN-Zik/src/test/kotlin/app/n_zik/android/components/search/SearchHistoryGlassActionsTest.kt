@@ -5,8 +5,6 @@ import android.content.Context
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -83,8 +81,7 @@ class SearchHistoryGlassActionsTest {
         }
         compose.mainClock.advanceTimeBy(400)
         compose.waitForIdle()
-        val delete = if (glass && !contourOnly) compose.onNodeWithContentDescription(context.getString(R.string.common_action_delete))
-            else compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        val delete = compose.onNodeWithContentDescription(context.getString(R.string.common_action_delete))
         delete.performTouchInput { click() }
         delete.performTouchInput { longClick() }
         val historyRow = compose.onNodeWithText("Saved query").fetchSemanticsNode().boundsInRoot
