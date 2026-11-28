@@ -103,34 +103,25 @@ object PlaylistEditThrottle {
 
 @OptIn(UnstableApi::class)
 suspend fun ytmPrivatePlaylistSync(playlist: Playlist, playlistId: Long) = withContext(NzikDispatchers.DATA) {
-    val plist = playlist
-    // Network call on IO thread
-    val remotePlaylist = plist.browseId?.let {
-        YtMusic.getPlaylist(playlistId = it.removePrefix(MODIFIED_PREFIX)).completed().getOrNull()
-    }
-    remotePlaylist?.let { rp ->
-        Timber.tag("SyncYTMusicUtils").d("ytmPrivatePlaylistSync Remote playlist editable: ${rp.isEditable}")
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext
+    val browseId = playlist.browseId ?: return@withContext
+    val remotePlaylist = YtMusic.getPlaylist(playlistId = browseId.removePrefix(MODIFIED_PREFIX))
+        .completed().getOrThrow()
+    Timber.tag("SyncYTMusicUtils").d("ytmPrivatePlaylistSync Remote playlist editable: ${remotePlaylist.isEditable}")
+    val mediaItems = remotePlaylist.songs.map(Innertube.SongItem::asMediaItem)
 
-        val allSongs = rp.songs.toMutableList()
-        var continuation = rp.songsContinuation
-        while (continuation != null) {
-            val contPage = YtMusic.getPlaylistContinuation(continuation).getOrNull()
-            if (contPage != null) {
-                allSongs.addAll(contPage.songs)
-                continuation = contPage.continuation
-            } else {
-                break
+    Database.awaitWriteBatch {
+        transaction {
+            if (!ProfileWorkOwner.isBound(context, owner)) return@transaction
+            val stored = playlistTable.findById(playlistId).first() ?: return@transaction
+            if (stored.browseId != browseId) return@transaction
+            if (remotePlaylist.isEditable == true) {
+                playlistTable.update(stored.copy(isEditable = true))
             }
-        }
-        val mediaItems = allSongs.map( Innertube.SongItem::asMediaItem )
-
-        Database.asyncTransaction {
-            if (rp.isEditable == true)
-                Database.playlistTable
-                        .update( playlist.copy(isEditable = true) )
             mediaItems.forEach { mediaItem ->
-                Database.insertIgnore( mediaItem )
-                Database.songPlaylistMapTable.map( mediaItem.mediaId, playlistId )
+                insertIgnore(mediaItem)
+                songPlaylistMapTable.map(mediaItem.mediaId, playlistId)
             }
         }
     }
@@ -360,6 +351,7 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
 
     Timber.tag("SyncYTMusicUtils").d("YTM playlists: ${ytmPlaylists.size}")
 
+    var failed = 0
     ytmPlaylists.forEach { remotePlaylist ->
         val browseIdWithVL = if (remotePlaylist.key.startsWith("VL")) remotePlaylist.key else "VL${remotePlaylist.key}"
 
@@ -394,9 +386,21 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
         }
 
         val playlist = Database.playlistTable.findById(playlistId).first()
-        if (playlist != null) {
+        try {
+            checkNotNull(playlist)
             ytmPrivatePlaylistSync(playlist, playlistId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            failed++
+            Timber.tag("SyncYTMusicUtils").w(error, "Could not sync playlist contents")
         }
+    }
+
+    if (failed > 0) {
+        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_playlists_failed)
+        if (showDetails) Toaster.e(R.string.sync_failed)
+        return@withContext false
     }
 
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_playlists_synced, ytmPlaylists.size)

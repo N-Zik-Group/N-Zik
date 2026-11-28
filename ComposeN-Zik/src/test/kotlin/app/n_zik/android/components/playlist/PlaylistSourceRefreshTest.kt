@@ -57,14 +57,19 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.verify
 import io.mockk.unmockkAll
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.requests.PlaylistPage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Before
@@ -167,6 +172,53 @@ class PlaylistSourceRefreshTest {
             listOf(media("remote-add"), media("remote-keep"))
         })
         assertEquals(listOf("concurrent-local", "remote-keep", "remote-add"), ids(row))
+    }
+
+    @Test fun `a track removed locally stays out while it is still in the source`() = runBlocking {
+        val row = saved(editable = true)
+        assertTrue(refreshPlaylistSource(row) { listOf(media("a"), media("b")) })
+        db.songPlaylistMapTable.deleteBySongId("a", row.id)
+
+        assertTrue(refreshPlaylistSource(row) { listOf(media("a"), media("b"), media("c")) })
+        assertEquals(listOf("b", "c"), ids(row))
+        assertTrue(refreshPlaylistSource(row) { listOf(media("b"), media("c")) })
+        assertTrue(refreshPlaylistSource(row) { listOf(media("b"), media("c"), media("a")) })
+        assertEquals(listOf("b", "c", "a"), ids(row))
+    }
+
+    @Test fun `cancelling the caller during publication keeps membership and provenance paired`() = runBlocking {
+        val row = saved(editable = true)
+        assertTrue(refreshPlaylistSource(row) { listOf(media("a"), media("b")) })
+        val refreshed = async {
+            var checks = 0
+            refreshPlaylistSource(row, refreshAllowed = {
+                if (++checks == 3) cancel()
+                true
+            }) { listOf(media("b"), media("c")) }
+        }
+        refreshed.join()
+
+        assertTrue(refreshed.isCancelled)
+        assertEquals(listOf("b", "c"), ids(row))
+        db.songPlaylistMapTable.deleteBySongId("c", row.id)
+        assertTrue(refreshPlaylistSource(row) { listOf(media("b"), media("c")) })
+        assertEquals(listOf("b"), ids(row))
+    }
+
+    @Test fun `source follows section pagination and rejects conflicting first-page tokens`() = runBlocking {
+        val firstSong = mockk<Innertube.SongItem>()
+        val nextSong = mockk<Innertube.SongItem>()
+        val page = PlaylistPage(mockk(), null, listOf(firstSong), null, "section-token")
+
+        val songs = collectPlaylistSourcePages(page) { token ->
+            assertEquals("section-token", token)
+            PlaylistContinuationPage(songs = listOf(nextSong), continuation = null)
+        }
+        assertEquals(listOf(firstSong, nextSong), songs)
+        assertNull(collectPlaylistSourcePages(page.copy(songsContinuation = "different-token")) {
+            error("A conflicting page must never be published")
+        })
+        assertNull(collectPlaylistSourcePages(page) { null })
     }
 
     @Test fun `editable source ignores previous provenance after relinking or generations change`() = runBlocking {

@@ -25,8 +25,15 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.utils.collectPlaylistSongs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -39,19 +46,30 @@ internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? {
     if (isPodcastBrowseId(browseId)) {
         return loadCompletePodcastEpisodes(browseId).map { it.asPodcastMediaItem(browseId) }
     }
-    val page = YtMusic.getPlaylist(playlistId = browseId.removePrefix(MODIFIED_PREFIX)).getOrNull()
-        ?: return null
-    val songs = page.songs.toMutableList()
-    val seen = mutableSetOf<String>()
-    var continuation = page.songsContinuation
-    while (continuation != null) {
-        val token = continuation
-        if (token.isBlank() || seen.size >= 1000 || !seen.add(token)) return null
-        val next = YtMusic.getPlaylistContinuation(token).getOrNull() ?: return null
-        songs.addAll(next.songs)
-        continuation = next.continuation
+    val page = YtMusic.getPlaylist(playlistId = browseId.removePrefix(MODIFIED_PREFIX)).getOrElse {
+        if (it is CancellationException) throw it
+        return null
     }
-    return songs.map(Innertube.SongItem::asMediaItem)
+    return collectPlaylistSourcePages(page) { token ->
+        YtMusic.getPlaylistContinuation(token).getOrElse {
+            if (it is CancellationException) throw it
+            null
+        }
+    }
+        ?.map(Innertube.SongItem::asMediaItem)
+}
+
+internal suspend fun collectPlaylistSourcePages(
+    page: PlaylistPage,
+    loadNext: suspend (String) -> PlaylistContinuationPage?,
+): List<Innertube.SongItem>? = try {
+    page.collectPlaylistSongs(maxPages = 1000) { token ->
+        requireNotNull(loadNext(token)) { "Missing playlist continuation page" }
+    }
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: IllegalArgumentException) {
+    null
 }
 
 private val playlistSourceRefreshLocks = List(32) { Mutex() }
@@ -122,11 +140,28 @@ private suspend fun publishPlaylistSource(
     requestAllowed: () -> Boolean,
     load: suspend (String) -> List<MediaItem>?,
 ): Boolean {
-    val source = load(browseId)
+    val caller = currentCoroutineContext()
+    val loaded = load(browseId)
+    caller.ensureActive()
+    val source = loaded
         ?.filterNot(MediaItem::isLocal)
         ?.takeIf { items -> items.isNotEmpty() && items.none { it.mediaId.isBlank() } }
         ?: return false
     val sourceById = source.distinctBy(MediaItem::mediaId).associateBy(MediaItem::mediaId)
+    // Finish once SQL starts, including publishing the source snapshot after the commit.
+    return withContext(NonCancellable) {
+        publishCompletePlaylistSource(context, owner, playlist, browseId, { caller.isActive && requestAllowed() }, sourceById)
+    }
+}
+
+private suspend fun publishCompletePlaylistSource(
+    context: Context,
+    owner: ProfileStorageIdentity,
+    playlist: Playlist,
+    browseId: String,
+    requestAllowed: () -> Boolean,
+    sourceById: Map<String, MediaItem>,
+): Boolean {
     var snapshot: PlaylistSourceSnapshot? = null
     var refreshed = false
     Database.transaction {
@@ -138,20 +173,19 @@ private suspend fun publishPlaylistSource(
                 !profileDataPrefs(context, owner.id).getBoolean(syncPushPlaylistKey, false) ||
                 !playlistPushAllowed(context))
         snapshot = if (latest.isEditable) PlaylistSourceSnapshot.open(context, owner, latest.id, browseId) else null
-        val removedSourceIds = snapshot?.previousIds().orEmpty() - sourceById.keys
-        // Retire stale provenance before deleting rows, even if the process dies before publishing the new snapshot.
-        val confirmedRemovals = if (removedSourceIds.isNotEmpty() && snapshot?.discard() == true) {
-            removedSourceIds
-        } else emptySet()
+        val previousSourceIds = snapshot?.previousIds().orEmpty()
+        val departed = previousSourceIds - sourceById.keys
         val mappings = songPlaylistMapTable.mappingsByPosition(latest.id)
         val previousById = mappings.associateBy { it.songId }
         val removedIds = if (preserveLocalMembership) {
-            confirmedRemovals
+            // Retire provenance before applying removals so a stale file cannot delete local re-additions.
+            if (departed.isNotEmpty() && snapshot?.discard() == true) departed else emptySet()
         } else {
             previousById.keys - sourceById.keys
         }
         val orderedIds = if (preserveLocalMembership || isReadOnlyPlaylistSource(latest)) {
-            previousById.keys.filterNot(removedIds::contains) + sourceById.keys.filterNot(previousById::containsKey)
+            val knownIds = if (preserveLocalMembership) previousById.keys + previousSourceIds else previousById.keys
+            previousById.keys.filterNot(removedIds::contains) + sourceById.keys.filterNot(knownIds::contains)
         } else sourceById.keys.toList()
         sourceById.values.forEach { mediaItem ->
             val fetched = mediaItem.asSong
@@ -179,7 +213,7 @@ private suspend fun publishPlaylistSource(
         }
         refreshed = true
     }
-    if (refreshed && requestAllowed()) snapshot?.remember(sourceById.keys)
+    if (refreshed) snapshot?.remember(sourceById.keys)
     return refreshed
 }
 

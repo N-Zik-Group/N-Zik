@@ -2251,3 +2251,9 @@ Updater:
 - fix(updater): align changelog bullets with section headings
   - Use the section heading icon slot and spacing for changelog bullet rows.
   - Center the marker under the badge and align wrapped text with the section title.
+
+Playlists:
+- fix(playlists): validate pagination and retain local removals
+  - Share continuation validation between PlaylistSourceRefresh and Innertube, including the initial token used by online menus. Let SyncYTMusicUtils report incomplete remote loads to the sync queue.
+  - Use PlaylistSourceRefresh provenance to keep locally removed tracks out until the remote source removes and re-adds them.
+  - Check caller cancellation before the PlaylistSourceRefresh publication transaction and finish snapshot bookkeeping once writes have started.

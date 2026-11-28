@@ -3,6 +3,7 @@ package app.n_zik.innertube
 import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.utils.InnertubeLogger
+import app.n_zik.innertube.utils.firstSongContinuation
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.CreatePlaylistResponse
@@ -330,19 +331,24 @@ object YtMusic {
         InnertubeLogger.e("YtMusic", "getPlaylist error", it)
     }
 
-    internal fun parsePlaylistFirstPage(playlistId: String, response: BrowseResponse): PlaylistPage =
-        if (response.header != null) getPlaylistPreviousMode(playlistId, response)
+    internal fun parsePlaylistFirstPage(playlistId: String, response: BrowseResponse): PlaylistPage {
+        val page = if (response.header != null) getPlaylistPreviousMode(playlistId, response)
         else getPlaylistNewMode(playlistId, response)
+        return page.copy(songsContinuation = page.firstSongContinuation(), continuation = null)
+    }
 
     private fun playlistContinuationToken(
         continuations: List<Continuation>?,
         contents: List<MusicShelfRenderer.Content>? = null,
     ): String? {
-        val token = continuations?.getContinuation() ?: contents?.getContinuation()
-        val advertisesNextPage = !continuations.isNullOrEmpty() ||
-            contents.orEmpty().any { it.continuationItemRenderer != null }
-        require(!advertisesNextPage || !token.isNullOrBlank()) { "Missing playlist continuation token" }
-        return token
+        val metadataTokens = continuations.orEmpty().map { it.nextContinuationData?.continuation }
+        val inlineTokens = contents.orEmpty().mapNotNull { it.continuationItemRenderer }.map {
+            it.continuationEndpoint?.continuationCommand?.token
+        }
+        val tokens = (metadataTokens + inlineTokens).distinct()
+        require(tokens.none { it.isNullOrBlank() }) { "Missing playlist continuation token" }
+        require(tokens.size <= 1) { "Conflicting playlist continuation tokens" }
+        return tokens.singleOrNull()
     }
 
     internal fun playlistChannel(header: Runs?): Innertube.Info<NavigationEndpoint.Endpoint.Browse>? =
@@ -407,7 +413,7 @@ object YtMusic {
                 ?.description?.musicDescriptionShelfRenderer?.description?.text,
             songs = songs,
             songsContinuation = songsContinuation,
-            continuation = section?.continuations?.getContinuation()
+            continuation = playlistContinuationToken(section?.continuations)
         )
     }
 
@@ -424,15 +430,15 @@ object YtMusic {
 
         InnertubeLogger.d("YtMusic", "getPlaylist new mode editable: $isEditable")
 
-        val songsContinuation = run {
-            val shelf = response.contents?.twoColumnBrowseResultsRenderer
-                ?.secondaryContents?.sectionListRenderer?.contents?.firstOrNull()
-            val continuations = shelf?.musicPlaylistShelfRenderer?.continuations
-                ?: shelf?.musicShelfRenderer?.continuations
-            val contents = shelf?.musicPlaylistShelfRenderer?.contents
-                ?: shelf?.musicShelfRenderer?.contents
-            playlistContinuationToken(continuations, contents)
-        }
+        val section = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
+        val sections = section?.contents.orEmpty()
+        val playlistShelf = sections.firstNotNullOfOrNull { it.musicPlaylistShelfRenderer }
+        val genericShelf = if (playlistShelf == null) sections.firstNotNullOfOrNull { it.musicShelfRenderer } else null
+        val shelfContents = requireNotNull(playlistShelf?.contents ?: genericShelf?.contents)
+        val songsContinuation = playlistContinuationToken(
+            playlistShelf?.continuations ?: genericShelf?.continuations,
+            shelfContents,
+        )
 
         return PlaylistPage(
             playlist = Innertube.PlaylistItem(
@@ -458,17 +464,10 @@ object YtMusic {
             description = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
                 ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer
                 ?.description?.musicDescriptionShelfRenderer?.description?.text,
-            songs = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
-                ?.contents?.firstOrNull()?.musicPlaylistShelfRenderer?.contents?.mapNotNull {
-                    it.musicResponsiveListItemRenderer?.let { it1 ->
-                        PlaylistPage.fromMusicResponsiveListItemRenderer(
-                            it1
-                        )
-                    }
-                }!!,
+            songs = shelfContents.mapNotNull { it.musicResponsiveListItemRenderer }
+                .map { PlaylistPage.fromMusicResponsiveListItemRenderer(it) },
             songsContinuation = songsContinuation,
-            continuation = response.contents.twoColumnBrowseResultsRenderer.secondaryContents.sectionListRenderer
-                .continuations?.getContinuation(),
+            continuation = playlistContinuationToken(section?.continuations),
             isEditable = isEditable
         )
     }
@@ -490,7 +489,7 @@ object YtMusic {
         val section = continuationContents?.sectionListContinuation
         val playlistShelf = continuationContents?.musicPlaylistShelfContinuation
         val musicShelf = continuationContents?.musicShelfContinuation
-        val nestedShelfContinuation = section?.contents?.firstNotNullOfOrNull { content ->
+        val nestedShelfContinuations = section?.contents.orEmpty().mapNotNull { content ->
             playlistContinuationToken(
                 content.musicPlaylistShelfRenderer?.continuations ?: content.musicShelfRenderer?.continuations,
                 content.musicPlaylistShelfRenderer?.contents ?: content.musicShelfRenderer?.contents,
@@ -513,18 +512,27 @@ object YtMusic {
         songs += appendedItems.mapNotNull { it.musicResponsiveListItemRenderer }
             .mapNotNull { renderer -> PlaylistPage.fromMusicResponsiveListItemRenderer(renderer) }
 
-        val appendedContinuation = appendedItems.lastOrNull { it.continuationItemRenderer != null }
-        val nextContinuation = playlistContinuationToken(section?.continuations)
-            ?: playlistContinuationToken(playlistShelf?.continuations, playlistShelf?.contents)
-            ?: playlistContinuationToken(musicShelf?.continuations, musicShelf?.contents)
-            ?: nestedShelfContinuation
-            ?: allShelfContents.getContinuation()
-            ?: appendedContinuation?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
-        require(nextContinuation == null || nextContinuation.isNotBlank()) { "Empty playlist continuation token" }
-        require(appendedContinuation == null || nextContinuation != null) { "Missing playlist continuation token" }
+        val appendContinuations = appendedItems.mapNotNull { item ->
+            item.continuationItemRenderer?.let {
+                requireNotNull(it.continuationEndpoint?.continuationCommand?.token?.takeIf(String::isNotBlank)) {
+                    "Missing playlist continuation token"
+                }
+            }
+        }
+        val tokens = (listOfNotNull(
+            playlistContinuationToken(section?.continuations),
+            playlistContinuationToken(playlistShelf?.continuations, playlistShelf?.contents),
+            playlistContinuationToken(musicShelf?.continuations, musicShelf?.contents),
+        ) + nestedShelfContinuations + appendContinuations).distinct()
+        require(tokens.size <= 1) { "Conflicting playlist continuation tokens" }
+        val nextContinuation = tokens.singleOrNull()
         require(
-            section?.contents != null || playlistShelf?.contents != null || musicShelf?.contents != null ||
-                appendBatches.isNotEmpty() || nextContinuation != null
+            nextContinuation != null || songs.isNotEmpty() || section?.contents?.isEmpty() == true ||
+                playlistShelf?.contents?.isEmpty() == true || musicShelf?.contents?.isEmpty() == true ||
+                section?.contents.orEmpty().any {
+                    it.musicPlaylistShelfRenderer?.contents?.isEmpty() == true ||
+                        it.musicShelfRenderer?.contents?.isEmpty() == true
+                } || appendBatches.any { it.isEmpty() }
         ) { "Missing playlist continuation contents" }
 
         return PlaylistContinuationPage(

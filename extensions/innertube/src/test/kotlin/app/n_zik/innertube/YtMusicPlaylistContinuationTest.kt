@@ -22,6 +22,33 @@ class YtMusicPlaylistContinuationTest {
     }
 
     @Test
+    fun `playlist parser rejects conflicting continuation tokens instead of choosing a partial branch`() {
+        val response = json.decodeFromString<BrowseResponse>(
+            """{"continuationContents":{"sectionListContinuation":{
+                "continuations":[{"nextContinuationData":{"continuation":"section"}}],
+                "contents":[{"musicPlaylistShelfRenderer":{"contents":[],
+                    "continuations":[{"nextContinuationData":{"continuation":"shelf"}}]}}]
+            }}}""",
+        )
+
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(response) }
+    }
+
+    @Test
+    fun `playlist parser checks agreement among all tokens within one shelf`() {
+        fun response(inlineToken: String) = json.decodeFromString<BrowseResponse>(
+            """{"continuationContents":{"musicPlaylistShelfContinuation":{
+                "contents":[{"continuationItemRenderer":{"continuationEndpoint":{
+                    "continuationCommand":{"token":"$inlineToken"}}}}],
+                "continuations":[{"nextContinuationData":{"continuation":"shelf"}}]
+            }}}""",
+        )
+
+        assertEquals("shelf", YtMusic.parsePlaylistContinuation(response("shelf")).continuation)
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(response("conflict")) }
+    }
+
+    @Test
     fun `playlist page without songs retains its shelf continuation`() {
         val response = json.decodeFromString<BrowseResponse>(
             """
@@ -93,6 +120,34 @@ class YtMusicPlaylistContinuationTest {
     }
 
     @Test
+    fun `section token marks the first playlist page as incomplete`() {
+        val response = json.decodeFromString<BrowseResponse>(
+            """
+            {
+                "header": {"musicDetailHeaderRenderer": {
+                    "title": {"runs": [{"text": "Playlist"}]},
+                    "subtitle": {},
+                    "secondSubtitle": {},
+                    "thumbnail": {},
+                    "menu": {"menuRenderer": {}}
+                }},
+                "contents": {"singleColumnBrowseResultsRenderer": {
+                    "tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {
+                        "continuations": [{"nextContinuationData": {"continuation": "next-section"}}],
+                        "contents": [{"musicPlaylistShelfRenderer": {"contents": []}}]
+                    }}}}]
+                }}
+            }
+            """.trimIndent(),
+        )
+
+        val page = YtMusic.parsePlaylistFirstPage("VLPLexample", response)
+
+        assertEquals("next-section", page.songsContinuation)
+        assertNull(page.continuation)
+    }
+
+    @Test
     fun `playlist page with only an append continuation retains its token`() {
         val response = json.decodeFromString<BrowseResponse>(
             """
@@ -114,8 +169,12 @@ class YtMusicPlaylistContinuationTest {
             """{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[]}}}""",
         )
         val missing = json.decodeFromString<BrowseResponse>("{}")
+        val unknown = json.decodeFromString<BrowseResponse>(
+            """{"continuationContents":{"sectionListContinuation":{"contents":[{}]}}}""",
+        )
 
         assertNull(YtMusic.parsePlaylistContinuation(terminal).continuation)
         assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(missing) }
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(unknown) }
     }
 }

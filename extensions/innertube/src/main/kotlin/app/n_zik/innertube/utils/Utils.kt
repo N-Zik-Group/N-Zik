@@ -6,50 +6,50 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import kotlinx.coroutines.delay
 import java.security.MessageDigest
 
+
+internal fun PlaylistPage.firstSongContinuation(): String? {
+    val tokens = listOfNotNull(songsContinuation, continuation).distinct()
+    require(tokens.size <= 1) { "Conflicting first playlist continuation tokens" }
+    return tokens.singleOrNull()
+}
+
+/** Follows all advertised song pages, or fails without returning an incomplete list. */
+suspend fun PlaylistPage.collectPlaylistSongs(
+    maxPages: Int,
+    loadNext: suspend (String) -> PlaylistContinuationPage,
+): List<Innertube.SongItem> {
+    val result = songs.toMutableList()
+    val seen = mutableSetOf<String>()
+    var token = firstSongContinuation()
+    while (token != null) {
+        require(token.isNotBlank() && seen.size < maxPages && seen.add(token)) { "Invalid playlist pagination" }
+        val next = loadNext(token)
+        result.addAll(next.songs)
+        token = next.continuation
+    }
+    return result
+}
 
 @JvmName("getPlaylistCompleted")
 suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching {
     val page = getOrThrow()
-    val songs = page.songs.toMutableList()
-    var continuation = page.songsContinuation
-    val seenContinuations = mutableSetOf<String>()
-    var requestCount = 0
-    val maxRequests = 50
-
-    while (continuation != null && requestCount < maxRequests) {
-        if (continuation in seenContinuations) break
-        seenContinuations.add(continuation)
-        requestCount++
-
-        var continuationPage = YtMusic.getPlaylistContinuation(continuation).getOrNull()
-        if (continuationPage == null) {
-            // Retry up to2 more times with delay
-            for (attempt in 1..2) {
-                kotlinx.coroutines.delay(1000L * attempt)
-                continuationPage = YtMusic.getPlaylistContinuation(continuation).getOrNull()
-                if (continuationPage != null) break
+    val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
+        var fetched = YtMusic.getPlaylistContinuation(token)
+        repeat(2) { attempt ->
+            fetched.exceptionOrNull()?.let { failure ->
+                if (failure is CancellationException) throw failure
+                delay(1000L * (attempt + 1))
+                fetched = YtMusic.getPlaylistContinuation(token)
             }
         }
-
-        if (continuationPage != null) {
-            songs += continuationPage.songs
-            continuation = continuationPage.continuation
-        } else {
-            // Log the failure but try to continue with next continuation if possible
-            continuation = null
-        }
+        fetched.getOrThrow()
     }
-    PlaylistPage(
-        playlist = page.playlist,
-        songs = songs,
-        songsContinuation = null,
-        continuation = page.continuation,
-        description = page.description,
-        isEditable = page.isEditable,
-    )
-}
+    page.copy(songs = songs, songsContinuation = null, continuation = null)
+}.onFailure { if (it is CancellationException) throw it }
 
 @JvmName("getArtistItemsPageCompleted")
 suspend fun Result<ArtistItemsPage>.completed(): Result<ArtistItemsPage> = runCatching {
