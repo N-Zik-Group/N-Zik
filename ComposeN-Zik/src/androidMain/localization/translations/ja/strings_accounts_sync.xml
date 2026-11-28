@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">現在のローカルプロファイルから保存された写真を削除します。</string>
     <string name="profile_photo_set">設定</string>
     <string name="profile_remove_confirmation">このプロファイルを削除しますか？</string>
+    <string name="profile_remove_named_confirmation">プロファイル「%1$s」を削除しますか？</string>
     <string name="profile_rename">名前を変更</string>
     <string name="profile_restart_required">アプリの再起動が必要です</string>
     <string name="profile_share_downloads">ダウンロードを共有</string>
