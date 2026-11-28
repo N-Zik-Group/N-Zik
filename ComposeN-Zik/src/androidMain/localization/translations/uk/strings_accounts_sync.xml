@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Видалити збережену фотографію з поточного локального профілю.</string>
     <string name="profile_photo_set">Сет</string>
     <string name="profile_remove_confirmation">Видалити цей профіль?</string>
+    <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">Перейменувати</string>
     <string name="profile_restart_required">Необхідне перезавантаження додатку</string>
     <string name="profile_share_downloads">Поділитися завантаженнями</string>
