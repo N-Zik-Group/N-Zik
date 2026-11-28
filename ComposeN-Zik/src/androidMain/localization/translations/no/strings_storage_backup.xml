@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Kortlevde filer forbundet med denne profilen.</string>
     <string name="storage_cleanup_unverified">Cleanup er utilgjengelig inntil eier og filer kan verifiseres.</string>
     <string name="storage_cleanup_active_files">Disse filene er ikke tilgjengelige for opprydding mens profilen er i bruk.</string>
+    <string name="storage_cleanup_download_playing">Spilleren som er frakoblet bruker vil bli spart.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separasjon venter · Start på nytt forsøk</string>
     <string name="storage_separation_conflict">Målet inneholder allerede forskjellige filer.</string>
     <string name="storage_separation_quota">Målgrensen kan ikke beholde verifisert lyd fra Internett.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Opprydding er ikke tilgjengelig for disse filene.</string>
     <string name="storage_download_limit_preserves_audio">Den gjeldende grensen er fortsatt i bruk. Velg en høyere grense eller fjern nedlastinger som er frakoblet før du senker den.</string>
     <string name="storage_cleanup_result_counts">Fullført: %1$d · Skippet: %2$d · Feilet: %3$d</string>
+    <string name="storage_cleanup_target_changed">Den bekreftede profilen eller lagringen av den endret seg.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Spilleren kan starte på nytt for å tømme strømmen i bruk. N-Zik vil gjenopprette køen og avspillingsposisjon.</string>
+    <string name="storage_cleanup_media_restart_notice">Spilleren kan starte på nytt for å slette lyd i bruk. N-Zik vil gjenopprette køen og avspillingsposisjon.</string>
     <string name="settings_cache_location_change_pending">Den gjeldende plasseringen forblir i bruk inntil den nye plasseringen blir verifisert. Start appen på nytt for å prøve overføringen.</string>
     <string name="storage_breakdown_info_title">Om lagring</string>
     <string name="storage_breakdown_nzik_total">Total brukt av N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Eksporter database og innstillinger separat. Databasen bruker ZIP dersom den inkluderer egendefinerte forslag.</string>
     <string name="backup_export_database_with_covers_description">Lagre sanger, spillelister og historie som SQLite. Dersom du har tilpasset forslag, er eksporten en ZIP med databasen og omslagene.</string>
     <string name="backup_export_profile_state_failed">Eksport av profilstatus feilet</string>
-    <string name="backup_export_settings_description">Eksporter lagrede profilinnstillinger, inkludert glass</string>
+    <string name="backup_export_settings_description">Eksporter appinnstillinger og -innstillinger</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importer profillisten og ansiktsbilder fra en .txt-fil</string>
     <string name="backup_import_all">Importer alle</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Profiltilstand importert: %1$d profiler</string>
     <string name="backup_import_profile_state_complete_base">Status importert: basisprofil</string>
     <string name="backup_import_profile_state_failed">Import av profilstatus feilet</string>
-    <string name="backup_import_settings_description">Slå sammen lagrede profilinnstillinger og gjenopprette et Glass øyeblikksbilde</string>
+    <string name="backup_import_settings_description">Importer appinnstillinger og -innstillinger</string>
     <string name="backup_import_target_from_file">Fra filen</string>
     <string name="backup_import_target_profile_title">Importer til hvilken profil?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Alle nedlastinger stemmer allerede med den valgte kvaliteten</string>
     <string name="downloads_refresh_quality_confirmation">Laster ned %d nedlastninger?</string>
     <string name="downloads_refresh_quality_description">Last ned sangene som ble lastet ned på nytt med forskjellig kvalitet</string>
+    <string name="downloads_state_downloaded">Nedlastet</string>
+    <string name="downloads_state_downloading">Laster ned</string>
+    <string name="downloads_state_paused">Nedlasting pauset</string>
+    <string name="downloads_state_queued">Last ned i kø</string>
+    <string name="downloads_state_removing">Fjerner nedlasting</string>
     <string name="downloads_stale_removed">%1$s nedlastingsdata mangler og ble fjernet. Vennligst last den ned på nytt.</string>
     <string name="downloads_stale_startup_removed">%1$d nedlastede sang(er) mangler sine filer og ble fjernet. Vennligst last dem ned på nytt.</string>
     <string name="downloads_title">Last ned</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Vil du slette hele cachen (%d sanger)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vil du fjerne disse %d sangene fra cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vil du slette disse %d nedlastninger?</string>
+    <string name="library_cleanup_download_removal_requested">Nedlastingen er forespurt.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vil du fjerne disse %d sangene fra favorittene?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vil du tilbakestille lytteloggen for disse %d sangene?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ADVARSEL: Dette vil PERMANENT SLETTE disse %d sanger OG fjern dem fra ALLE spillelister. Denne handlingen kan ikke angres!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Profilliste og bilder</string>
     <string name="backup_restore_themes">Temaer</string>
+    <string name="backup_restore_mixed_profile_tags">Databasen er merket for profil %1$s og innstillingene er merket for profil %2$s. Importere både til %3$s-?</string>
     <string name="backup_restore_invalid_part">Kunne ikke lese %1$s. Velg en gyldig sikkerhetskopifil og prøv igjen.</string>
     <string name="backup_restore_write_failure">Kunne ikke fullføre gjenopprettingen av %1$s. Sjekk tilgjengelig lagringsplass og prøv igjen.</string>
     <string name="backup_restore_partial_failure">Kunne ikke fullføre gjenopprettingen av %1$s. Allerede gjenopprettet: %2$s. Prøv de resterende delene på nytt når du sjekker tilgjengelig lagringsplass.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Eksport avbrutt fordi valget ikke kunne gjenopprettes. Velg elementer igjen og prøv på nytt.</string>
     <string name="backup_startup_preparing_library">Forbereder ditt bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunne ikke fullføre gjenopprettingen av biblioteket ditt.</string>
-    <string name="storage_breakdown_themes">Temaer</string>
-    <string name="storage_info_themes">Lagrede temamaterialer og delte tema, forhåndsvisninger og utkast.</string>
     <string name="storage_breakdown_lyrics">Tekster</string>
     <string name="storage_info_lyrics">Tekst byte av nedlastede og egendefinerte tekster lagret i profildatabasen.</string>
     <string name="storage_cleanup_clear_theme_cache">Tøm tema butikk buffer</string>
