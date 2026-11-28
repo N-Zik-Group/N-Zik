@@ -253,6 +253,14 @@
     <string name="storage_samsung_system_usage_message">Du har for tiden %1$s nedlastinger og hurtigbuffer på systemlagring.</string>
     <string name="backup_export_database_failed">Databaseeksporten mislyktes</string>
     <string name="backup_import_failed">Import feilet</string>
+    <string name="backup_restore_credentials">Konto legitimasjon</string>
+    <string name="backup_restore_glass_settings">Innstillinger for Glass</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profilliste og bilder</string>
+    <string name="backup_restore_themes">Temaer</string>
+    <string name="backup_restore_invalid_part">Kunne ikke lese %1$s. Velg en gyldig sikkerhetskopifil og prøv igjen.</string>
+    <string name="backup_restore_write_failure">Kunne ikke fullføre gjenopprettingen av %1$s. Sjekk tilgjengelig lagringsplass og prøv igjen.</string>
+    <string name="backup_restore_partial_failure">Kunne ikke fullføre gjenopprettingen av %1$s. Allerede gjenopprettet: %2$s. Prøv de resterende delene på nytt når du sjekker tilgjengelig lagringsplass.</string>
     <string name="export_no_songs">Ingen sanger eksportert</string>
     <string name="export_cached_songs_generic_error">Eksportering feilet</string>
     <string name="export_selection_lost">Eksport avbrutt fordi valget ikke kunne gjenopprettes. Velg elementer igjen og prøv på nytt.</string>
