@@ -413,7 +413,6 @@ internal fun AppearanceCoverCard(search: Search) {
                         onSlide = { holdToSpeedUpRate = round(it * 10f) / 10f },
                         toDisplay = { stringResource(R.string.player_playback_speed_value, it) },
                         snapToSteps = true,
-                        drawStepPoints = false
                     )
                 }
             }

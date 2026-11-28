@@ -40,6 +40,7 @@ fun SliderControl(
     usePadding: Boolean = true,
     showValue: Boolean = true,
     label: String? = null,
+    snapToDefault: Boolean = true,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier.height(36.dp)
@@ -58,6 +59,7 @@ fun SliderControl(
             stepSize = stepSize,
             defaultValue = defaultValue,
             drawValuePoints = drawValuePoints,
+            snapToDefault = snapToDefault,
             modifier = Modifier
                 .height(36.dp)
                 .alpha(if (isEnabled) 0.6f else 0.5f)

@@ -498,7 +498,7 @@ fun SliderSettingsEntry(
     inputScale: Float = 1f,
     inputFractionDigits: Int = 1,
     snapToSteps: Boolean = false,
-    drawStepPoints: Boolean = true,
+    snapToDefault: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null,
 ) = Column(modifier = modifier) {
 
@@ -572,7 +572,7 @@ fun SliderSettingsEntry(
         defaultValue = defaultValue,
         drawValuePoints = drawValuePoints,
         snapToSteps = snapToSteps,
-        drawStepPoints = drawStepPoints,
+        snapToDefault = snapToDefault,
         modifier = Modifier
             .height(36.dp)
             .let { if (usePadding) it.padding(horizontal = 16.dp) else it }

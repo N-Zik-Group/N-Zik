@@ -27,10 +27,11 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.Spring
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Slider
 
-/** THE unique Slider component of the application: auto ticks from the step size, native magnetism to the nearest step, value always normalized/quantized to the nearest tick. @param onSlideComplete emitted when the finger is lifted @param stepSize step size (e.g. 0.1f, 1f, 5f), default 0.1f @param setState emitted during dragging */
+/** Shared linear slider. Step snapping is independent of the visual default marker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Slider(
@@ -44,7 +45,7 @@ fun Slider(
     drawValuePoints: Boolean = defaultValue != null,
     modifier: Modifier = Modifier,
     snapToSteps: Boolean = false,
-    drawStepPoints: Boolean = true
+    snapToDefault: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isDragged by interactionSource.collectIsDraggedAsState()
@@ -98,8 +99,8 @@ fun Slider(
         onValueChange = { newValue ->
             val normalized = normalize(newValue)
             var finalValue = if (abs(newValue - normalized) <= magneticThreshold) normalized else newValue
-            
-            if (defaultValue != null) {
+
+            if (snapToDefault && defaultValue != null) {
                 val defaultThreshold = rangeSize * 0.02f
                 if (abs(newValue - defaultValue) <= defaultThreshold) {
                     finalValue = defaultValue
@@ -129,7 +130,7 @@ fun Slider(
                 val fraction = if (range.endInclusive > range.start) {
                     ((state - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
                 } else 0f
-                
+
                 // Track Container
                 Box(
                     modifier = Modifier
@@ -147,38 +148,24 @@ fun Slider(
                             .clip(exactUiRoundnessShape())
                             .background(if (isEnabled) colorPalette().accent else colorPalette().text.copy(alpha = 0.4f))
                     )
-                }
-                
-                val showStepPoints = actualSteps > 0 && drawStepPoints
-                if (showStepPoints || drawValuePoints && defaultValue != null) {
-                    val accentColor = colorPalette().accent
-                    val passedColor = colorPalette().text.copy(alpha = 0.5f)
-                    
-                    Canvas(modifier = Modifier.fillMaxWidth().height(4.dp)) {
-                        val currentFraction = if (range.endInclusive > range.start) {
-                            (state - range.start) / (range.endInclusive - range.start)
-                        } else 0f
-                        
-                        fun drawPoint(fraction: Float, radius: Float) {
-                            drawCircle(
-                                color = if (fraction <= currentFraction) passedColor else accentColor,
-                                radius = radius.dp.toPx(),
-                                center = Offset(x = fraction * size.width, y = size.height / 2),
-                            )
-                        }
 
-                        if (showStepPoints) {
-                            val intervals = actualSteps + 1
-                            val stride = if (intervals <= 10) 1 else {
-                                (2..intervals).firstOrNull { intervals % it == 0 && intervals / it in 4..10 }
-                                    ?: (intervals / 8.0).roundToInt().coerceAtLeast(1)
-                            }
-                            for (i in 0..intervals step stride) drawPoint(i.toFloat() / intervals, 2f)
-                            if (intervals % stride != 0) drawPoint(1f, 2f)
-                        }
-                        if (drawValuePoints && defaultValue != null && rangeSize > 0f) {
-                            val defaultFraction = ((defaultValue - range.start) / rangeSize).coerceIn(0f, 1f)
-                            drawPoint(defaultFraction, 3f)
+                    if (drawValuePoints && defaultValue != null && defaultValue in range && rangeSize > 0f) {
+                        val defaultFraction = (defaultValue - range.start) / rangeSize
+                        val markerColor = if (defaultFraction <= fraction || !isEnabled) {
+                            colorPalette().text.copy(alpha = 0.5f)
+                        } else colorPalette().accent
+                        Canvas(modifier = Modifier.fillMaxWidth().height(24.dp)) {
+                            val markerFraction = if (layoutDirection == LayoutDirection.Rtl) {
+                                1f - defaultFraction
+                            } else defaultFraction
+                            // Keep the whole dot inside the thin track at either endpoint.
+                            val radius = minOf(3.dp.toPx(), size.height / 2f, size.width / 2f)
+                            val x = (markerFraction * size.width).coerceIn(radius, size.width - radius)
+                            drawCircle(
+                                color = markerColor,
+                                radius = radius,
+                                center = Offset(x, center.y),
+                            )
                         }
                     }
                 }

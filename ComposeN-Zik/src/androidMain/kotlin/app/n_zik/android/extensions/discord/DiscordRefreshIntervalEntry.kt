@@ -44,6 +44,8 @@ fun DiscordRefreshIntervalEntry(modifier: Modifier = Modifier) {
         range = DiscordAdvancedSettings.MIN_REFRESH_INTERVAL_MS / 1000f
             ..DiscordAdvancedSettings.MAX_REFRESH_INTERVAL_MS / 1000f,
         stepSize = 1f,
+        defaultValue = DiscordAdvancedSettings.DEFAULTS.refreshIntervalMs / 1000f,
+        snapToDefault = false,
         onSlide = { secondsUi = it },
         onSlideComplete = { refreshIntervalMs = secondsUi.toInt() * 1000 },
         toDisplay = { "${it.toInt()} s" },

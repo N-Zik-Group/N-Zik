@@ -40,11 +40,14 @@ class BlurAdjuster private constructor(
 ): Dialog {
 
     companion object {
+        private const val DEFAULT_STRENGTH = 25f
+        private const val DEFAULT_BACKDROP = 0f
+
         @Composable
         operator fun invoke() = BlurAdjuster(
             remember { mutableStateOf( false ) },
-            rememberPreference( blurStrengthKey, 25f ),
-            rememberPreference( playerBackdropKey, 0f ),
+            rememberPreference( blurStrengthKey, DEFAULT_STRENGTH ),
+            rememberPreference( playerBackdropKey, DEFAULT_BACKDROP ),
             rememberPreference( rotatingAlbumCoverKey, false )
         )
     }
@@ -75,7 +78,7 @@ class BlurAdjuster private constructor(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-                    onClick = { strength = 25f },
+                    onClick = { strength = DEFAULT_STRENGTH },
                     icon = R.drawable.drop_blur,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier.size(24.dp)
@@ -87,7 +90,9 @@ class BlurAdjuster private constructor(
                     onSlideComplete = {},
                     toDisplay = { "${it.toInt()}" },
                     range = PLAYER_BLUR_STRENGTH_RANGE,
-                    stepSize = 1f
+                    stepSize = 1f,
+                    defaultValue = DEFAULT_STRENGTH,
+                    snapToDefault = false,
                 )
             }
             //</editor-fold>
@@ -98,7 +103,7 @@ class BlurAdjuster private constructor(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-                    onClick = { backdrop = 0f },
+                    onClick = { backdrop = DEFAULT_BACKDROP },
                     icon = R.drawable.drop_half_fill,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier.size( 24.dp )
@@ -110,7 +115,9 @@ class BlurAdjuster private constructor(
                     onSlideComplete = {},
                     toDisplay = { "${it.toInt()}" },
                     range = 0f..100f,
-                    stepSize = 1f
+                    stepSize = 1f,
+                    defaultValue = DEFAULT_BACKDROP,
+                    snapToDefault = false,
                 )
             }
             //</editor-fold>

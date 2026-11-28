@@ -106,7 +106,9 @@ fun ThumbnailOffsetDialog(
                         imageCoverSizeValue(imageCoverSize)
                     },
                     stepSize = 5f,
-                    range = 50f..100f
+                    range = 50f..100f,
+                    defaultValue = defaultImageCoverSize,
+                    snapToDefault = false,
                 )
             }
         }
@@ -141,7 +143,9 @@ fun ThumbnailOffsetDialog(
                         onSlideComplete = {},
                         toDisplay = { "%.0f".format(it) },
                         stepSize = 1f,
-                        range = 0f..10f
+                        range = 0f..10f,
+                        defaultValue = defaultFade,
+                        snapToDefault = false,
                     )
 
                 }
@@ -174,7 +178,9 @@ fun ThumbnailOffsetDialog(
                         onSlideComplete = {},
                         toDisplay = { "%.0f".format(it) },
                         stepSize = 1f,
-                        range = 0f..10f
+                        range = 0f..10f,
+                        defaultValue = defaultFade,
+                        snapToDefault = false,
                     )
                 }
             }
@@ -208,6 +214,8 @@ fun ThumbnailOffsetDialog(
                     onSlideComplete = {},
                     toDisplay = { "%.0f".format(it) },
                     range = -50f..50f,
+                    defaultValue = defaultSpacing,
+                    snapToDefault = false,
                     stepSize = 1f
                 )
             }
@@ -242,6 +250,8 @@ fun ThumbnailOffsetDialog(
                     onSlideComplete = {},
                     toDisplay = { "%.0f".format(it) },
                     range = -50f..50f,
+                    defaultValue = defaultSpacing,
+                    snapToDefault = false,
                     stepSize = 1f
                 )
             }

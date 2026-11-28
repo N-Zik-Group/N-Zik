@@ -34,8 +34,9 @@ fun LyricsSizeDialog(
     sizeValue: (Float) -> Unit,
     sizeValueL: (Float) -> Unit,
 ) {
-    var lyricsSize by rememberPreference(lyricsSizeKey, 20f)
-    var lyricsSizeL by rememberPreference(lyricsSizeLKey, 20f)
+    val defaultSize = 20f
+    var lyricsSize by rememberPreference(lyricsSizeKey, defaultSize)
+    var lyricsSizeL by rememberPreference(lyricsSizeLKey, defaultSize)
     DefaultDialog(
         title = stringResource(R.string.lyrics_size),
         onDismiss = {
@@ -62,7 +63,7 @@ fun LyricsSizeDialog(
                 IconButton(
                     foregroundFilm = surfaceColor(colorPalette().background2),
                     onClick = {
-                        lyricsSize = 20f
+                        lyricsSize = defaultSize
                     },
                     icon = R.drawable.text,
                     color = colorPalette().favoritesIcon,
@@ -81,7 +82,9 @@ fun LyricsSizeDialog(
                     onSlideComplete = {},
                     toDisplay = { "%.0f".format(it) },
                     stepSize = 1f,
-                    range = 18f..100f
+                    range = 18f..100f,
+                    defaultValue = defaultSize,
+                    snapToDefault = false,
                 )
             }
         }
@@ -95,7 +98,7 @@ fun LyricsSizeDialog(
                 IconButton(
                     foregroundFilm = surfaceColor(colorPalette().background2),
                     onClick = {
-                        lyricsSizeL = 20f
+                        lyricsSizeL = defaultSize
                     },
                     icon = R.drawable.text,
                     color = colorPalette().favoritesIcon,
@@ -114,7 +117,9 @@ fun LyricsSizeDialog(
                     onSlideComplete = {},
                     toDisplay = { "%.0f".format(it) },
                     range = 18f..100f,
-                    stepSize = 1f
+                    stepSize = 1f,
+                    defaultValue = defaultSize,
+                    snapToDefault = false,
                 )
             }
         }

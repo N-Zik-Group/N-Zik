@@ -218,6 +218,8 @@ class ShowOffsetDialog private constructor(
                     },
                     range = -3000f..3000f,
                     stepSize = 100f,
+                    defaultValue = 0f,
+                    snapToDefault = false,
                     modifier = Modifier.weight(1f)
                 )
 

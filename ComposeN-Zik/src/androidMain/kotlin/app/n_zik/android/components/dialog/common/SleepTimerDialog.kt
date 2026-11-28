@@ -40,6 +40,7 @@ import app.n_zik.android.uiRoundnessShape
 
 private const val MINUTES_TO_MILLIS = 60 * 1000L
 private const val STEP_MINUTES = 5
+private const val DEFAULT_AMOUNT = 1
 private const val MAX_SLIDER_VALUE = 120f
 
 /**
@@ -72,7 +73,7 @@ fun SleepTimerDialog(
     } else {
         val palette = colorPalette()
         var showCircularSlider by remember { mutableStateOf(false) }
-        var amount by remember { mutableStateOf(1) }
+        var amount by remember { mutableStateOf(DEFAULT_AMOUNT) }
         DialogFrame(
             onDismiss = onDismiss,
             title = stringResource(R.string.player_sleep_timer_action_set),
@@ -164,6 +165,7 @@ fun SleepTimerDialog(
                             thumbColor = palette.accent,
                             text = formatAsDuration(sleepTimeMillis),
                             initialProgress = amount / MAX_SLIDER_VALUE,
+                            defaultProgress = DEFAULT_AMOUNT / MAX_SLIDER_VALUE,
                             modifier = Modifier
                                 .testTag("sleepTimerSlider")
                                 .fillMaxWidth()

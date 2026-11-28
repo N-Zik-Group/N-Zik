@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -766,6 +767,13 @@ private fun RewindBgmVolumeSlider(
                     .background(colors.lime, RoundedCornerShape(2.dp))
             )
         }
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = (28f - 0.56f * DataStoreUtils.DEFAULT_REWIND_BGM_VOLUME).dp)
+                .size(6.dp)
+                .background(colors.cream, CircleShape)
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

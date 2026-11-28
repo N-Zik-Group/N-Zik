@@ -21,6 +21,7 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.colorPalette
 import kotlin.math.PI
@@ -45,6 +46,7 @@ fun CircularSlider(
     debug: Boolean = false,
     text: String = "",
     initialProgress: Float = 0f,
+    defaultProgress: Float? = null,
     onChange: ((Float)->Unit)? = null
 ){
     var width by remember { mutableStateOf(0) }
@@ -55,6 +57,7 @@ fun CircularSlider(
     var appliedAngle by remember { mutableStateOf(initialProgress.coerceIn(0f, 1f) * 300f) }
 
     val textMeasurer = rememberTextMeasurer()
+    val markerColor = colorPalette().text
     val style = TextStyle(
         fontSize = 25.sp,
         color = colorPalette().text,
@@ -135,6 +138,14 @@ fun CircularSlider(
                 cap = cap
             )
         )
+        if (defaultProgress != null && defaultProgress in 0f..1f) {
+            val angle = (120f + defaultProgress * 300f) * PI / 180
+            drawCircle(
+                color = markerColor,
+                radius = 3.dp.toPx(),
+                center = center + Offset(radius * cos(angle).toFloat(), radius * sin(angle).toFloat()),
+            )
+        }
         drawCircle(
             color = thumbColor,
             radius = stroke,
