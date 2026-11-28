@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Poista tallennettu kuva nykyisestä paikallisesta profiilista.</string>
     <string name="profile_photo_set">Aseta</string>
     <string name="profile_remove_confirmation">Poistetaanko profiili?</string>
+    <string name="profile_remove_named_confirmation">Poistetaanko profiili “%1$s”?</string>
     <string name="profile_rename">Nimeä uudelleen</string>
     <string name="profile_restart_required">Tämä vaatii sovelluksen uudelleenkäynnistyksen</string>
     <string name="profile_share_downloads">Jaa lataukset</string>
