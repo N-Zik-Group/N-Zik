@@ -110,6 +110,41 @@ class UpdaterFetchStateTest {
     }
 
     @Test
+    fun `last checked time advances only for a valid release response`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val call = mockk<Call>()
+        every { httpClient.newCall(any()) } returns call
+        context.preferences.edit().putLong(lastUpdateCheckKey, 42L).commit()
+        NewUpdateAvailableDialog.isCancelled = true
+        // JUnit waits for the updater job before reading preferences.
+        runBlocking { Updater.checkForUpdate(automatic = true).join() }
+        assertEquals(42L, context.preferences.getLong(lastUpdateCheckKey, 0L))
+        verify(exactly = 0) { NetworkClientFactory.getClient() }
+
+        every { call.execute() } returns response(503, null)
+        runBlocking { Updater.checkForUpdate(isForced = true).join() }
+        assertEquals(42L, context.preferences.getLong(lastUpdateCheckKey, 0L))
+        assertFalse(Updater.noCompatibleRelease)
+        every { call.execute() } returns response(200, "[]")
+        runBlocking { Updater.checkForUpdate(isForced = true).join() }
+        assertTrue(context.preferences.getLong(lastUpdateCheckKey, 0L) > 42L)
+        assertTrue(Updater.noCompatibleRelease)        assertNull(Updater.githubRelease)    }
+
+    @Test
+    // The synchronous JUnit test waits for both updater requests to finish.
+    fun `reenabling automatic checks retries a failed stable channel request`() = runBlocking {
+        Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)
+        scriptResponse(code = 503)
+        checkNotNull(Updater.reconcileUpdatePreferences(CheckUpdateState.Enabled, false)).join()
+        assertTrue(NewUpdateAvailableDialog.isCancelled)
+
+        Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, false)
+        scriptResponse(code = 200, body = "[]")
+        checkNotNull(Updater.reconcileUpdatePreferences(CheckUpdateState.Enabled, false)).join()
+        verify(exactly = 2) { NetworkClientFactory.getClient() }
+    }
+
+    @Test
     fun `applying Ask or Disabled with a different channel clears the cached release without calling GitHub`() {
         Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = true)
         Updater.githubRelease = release("v8.5.0-beta")

@@ -454,6 +454,7 @@ private fun UpdateRowTrailingStatus() {
         Updater.isVersionNewer(release.tagName, BuildConfig.VERSION_NAME)
     val status = stringResource(
         when {
+            Updater.noCompatibleRelease -> R.string.updates_no_update_available
             release == null -> R.string.audio_quality_format_unknown
             hasUpdate -> R.string.updates_available
             else -> R.string.updates_up_to_date

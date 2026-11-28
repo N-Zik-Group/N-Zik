@@ -178,6 +178,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
 
     val currentVersion = BuildConfig.VERSION_NAME
     val release = Updater.githubRelease.takeIf { BuildConfig.IS_AUTOUPDATE }
+    val noCompatibleRelease = BuildConfig.IS_AUTOUPDATE && Updater.noCompatibleRelease
     val newVersion = if (release != null) Updater.getDisplayVersion() else currentVersion
     val hasUpdate = release != null && Updater.isVersionNewer(release.tagName, currentVersion)
     val isFoss = BuildConfig.BUILD_TYPE.equals("foss", ignoreCase = true)
@@ -726,7 +727,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                                 style = typography().xs.copy(color = colorPalette().textSecondary)
                                             )
                                         }
-                                    } else if (release != null) {
+                                    } else if (release != null || noCompatibleRelease) {
                                         Box(
                                             modifier = Modifier
                                                 .size(64.dp)
@@ -743,7 +744,9 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                         }
                                         Spacer(modifier = Modifier.height(16.dp))
                                         BasicText(
-                                            text = stringResource(R.string.updates_up_to_date),
+                                            text = stringResource(
+                                                if (noCompatibleRelease) R.string.updates_no_update_available else R.string.updates_up_to_date,
+                                            ),
                                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                                             maxLines = 1,
                                             style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)

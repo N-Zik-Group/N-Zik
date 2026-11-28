@@ -64,6 +64,8 @@ object Updater {
      */
     lateinit var build: GithubRelease.Build
     var githubRelease: GithubRelease? by mutableStateOf(null)
+    internal var noCompatibleRelease by mutableStateOf(false)
+        private set
     private var releaseChannel: Boolean? = null
     private var observedChannel: Boolean? = null
     private var observedCheckMode: CheckUpdateState? = null
@@ -451,12 +453,17 @@ object Updater {
             }
             response.body?.string()
         }
-        if (resBody.isNullOrBlank()) return
+        if (resBody.isNullOrBlank()) throw java.io.IOException("Empty release response")
 
         val json = Json {
             ignoreUnknownKeys = true
         }
         val releases = json.decodeFromString<List<GithubRelease>>(resBody)
+        if (!withCurrentCheck(checkId) {
+            appContext().preferences.edit()
+                .putLong(lastUpdateCheckKey, System.currentTimeMillis())
+                .apply()
+        }) return
         
         // Find the best release based on current version and beta preferences
         val bestRelease = findBestRelease(releases, checkBetaUpdates)
@@ -494,6 +501,7 @@ object Updater {
                 withCurrentCheck(checkId) { isFetchingChangelog = false }
             }
         } else {
+            withCurrentCheck(checkId) { noCompatibleRelease = true }
             throw NoSuchFileException("")
         }
     }
@@ -670,11 +678,6 @@ object Updater {
         }
 
         return NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            if (!enabled) return@launch
-
-            appContext().preferences.edit()
-                .putLong(lastUpdateCheckKey, System.currentTimeMillis())
-                .apply()
             if (!shouldCheck) return@launch
 
             try {
@@ -700,8 +703,9 @@ object Updater {
     internal fun reconcileUpdatePreferences(mode: CheckUpdateState, checkBetaUpdates: Boolean): Job? {
         if (!hasAutoUpdate()) return null
         val previousChannel = observedChannel
+        val previousMode = observedCheckMode
         val channelChanged = previousChannel != null && previousChannel != checkBetaUpdates
-        val modeChanged = observedCheckMode != mode
+        val modeChanged = previousMode != mode
         if (!channelChanged && !modeChanged) return null
         observedChannel = checkBetaUpdates
         observedCheckMode = mode
@@ -721,6 +725,9 @@ object Updater {
             clearRelease()
         }
         if (modeChanged) {
+            if (previousMode != null && mode == CheckUpdateState.Enabled) {
+                NewUpdateAvailableDialog.isCancelled = false
+            }
             CheckForUpdateDialog.isActive = mode == CheckUpdateState.Ask
         }
         return if (mode == CheckUpdateState.Enabled && !NewUpdateAvailableDialog.isCancelled) {
@@ -736,6 +743,7 @@ object Updater {
     private fun clearRelease() {
         releaseChannel = null
         githubRelease = null
+        noCompatibleRelease = false
         latestChangelog = null
         isFetchingChangelog = false
         NewUpdateAvailableDialog.isActive = false
