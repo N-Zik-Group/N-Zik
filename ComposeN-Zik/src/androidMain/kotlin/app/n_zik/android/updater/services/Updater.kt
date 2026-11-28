@@ -35,7 +35,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.core.utils.Toaster
@@ -48,7 +47,10 @@ import kotlin.math.pow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 
 object Updater {
     var isCheckingForUpdate by mutableStateOf(false)
@@ -62,6 +64,11 @@ object Updater {
      */
     lateinit var build: GithubRelease.Build
     var githubRelease: GithubRelease? by mutableStateOf(null)
+    private var releaseChannel: Boolean? = null
+    private var observedChannel: Boolean? = null
+    private var observedCheckMode: CheckUpdateState? = null
+    private var checkGeneration = 0L
+    private var automaticFetchGeneration: Long? = null
 
     /** Extracts the APK build type name (asset-name base) from the version string: "8.4.5-r64" returns "release64", "8.4.5-beta32" returns "beta32", "8.4.5-m32" returns "minified32", "8.4.5-dev64-20261013" returns "dev64"; unknown suffixes default to "release64" */
     fun extractBuildType(versionStr: String): String {
@@ -300,6 +307,10 @@ object Updater {
         }
     }
 
+    @Synchronized
+    internal fun downloadForRelease(release: GithubRelease): Pair<String, String>? =
+        if (githubRelease === release && ::build.isInitialized) build.downloadUrl to getDisplayVersion() else null
+
     /**
      * The APK build types a user on [currentVersion] can install, in
      * priority order, given their beta preference.
@@ -426,34 +437,21 @@ object Updater {
      *
      * > **NOTE**: This is a blocking process, it should never run on UI thread
      */
-    private suspend fun fetchUpdate(checkBetaUpdates: Boolean = false) = withContext(NzikDispatchers.DATA) {
+    private fun fetchUpdate(checkBetaUpdates: Boolean, checkId: Long) {
         assert(Looper.myLooper() != Looper.getMainLooper()) {
             "Cannot run fetch update on main thread"
         }
 
-        // Clear any previously found release so a failed fetch or a no-update
-        // result never leaves a stale update visible to the UI
-        this@Updater.githubRelease = null
-        // Same for the previous release's changelog — a new release without a
-        // changelog link must not keep showing the old one
-        latestChangelog = null
-
         // Get all releases to find the best one
         val url = UpdateEndpoints.RELEASES_API_URL
         val request = Request.Builder().url(url).build()
-        val response = NetworkClientFactory.getClient().newCall(request).execute()
-
-        if (!response.isSuccessful) {
-            Timber.tag("Updater").w("Release request failed: HTTP %d", response.code)
-            Toaster.e(R.string.updates_check_failed)
-            return@withContext
+        val resBody = NetworkClientFactory.getClient().newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw java.io.IOException("Release request failed: HTTP ${response.code}")
+            }
+            response.body?.string()
         }
-
-        val resBody = response.body?.string()
-        if (resBody.isNullOrBlank()) {
-            Toaster.i(R.string.updates_no_update_available)
-            return@withContext
-        }
+        if (resBody.isNullOrBlank()) return
 
         val json = Json {
             ignoreUnknownKeys = true
@@ -464,48 +462,36 @@ object Updater {
         val bestRelease = findBestRelease(releases, checkBetaUpdates)
         
         if (bestRelease != null) {
-            // Only publish the release once its APK resolved successfully, so a
-            // failed extraction (e.g. a 32-bit user whose best release ships no
-//
-            // 32-bit asset) reports "no update" instead of a stale or
-            // undeliverable one
-            build = extractBuild(bestRelease.builds, checkBetaUpdates)
-            this@Updater.githubRelease = bestRelease
+            // Only publish releases with an APK compatible with this device.
+            val selectedBuild = extractBuild(bestRelease.builds, checkBetaUpdates)
+            if (!withCurrentCheck(checkId) {
+                build = selectedBuild
+                releaseChannel = checkBetaUpdates
+                githubRelease = bestRelease
+            }) return
 
             try {
-                val isDevRelease = isDevFamily(bestRelease.tagName)
-                
-                if (isDevRelease) {
+                val downloadUrl = if (isDevFamily(bestRelease.tagName)) {
                     // Dev builds use a single generic changelog file (the
                     // version code is irrelevant for the dev family)
-                    isFetchingChangelog = true
-                    val downloadUrl = currentChangelogUrl(BuildConfig.VERSION_CODE, bestRelease.tagName)
-                    val txtReq = Request.Builder().url(downloadUrl).build()
-                    val txtRes = NetworkClientFactory.getClient().newCall(txtReq).execute()
-                    if (txtRes.isSuccessful) {
-                        latestChangelog = txtRes.body?.string()
-                    }
+                    currentChangelogUrl(BuildConfig.VERSION_CODE, bestRelease.tagName)
                 } else {
                     // Stable/beta: find the exact version code linked in the release body
                     val regex = """${UpdateEndpoints.CHANGELOGS_PATH}/(\d+)\.txt""".toRegex()
-                    val match = regex.find(bestRelease.body)
-                    
-                    if (match != null) {
-                        isFetchingChangelog = true
-                        val versionCodeStr = match.groupValues[1]
-                        val downloadUrl = "${UpdateEndpoints.CHANGELOGS_URL}/$versionCodeStr.txt"
-                        
-                        val txtReq = Request.Builder().url(downloadUrl).build()
-                        val txtRes = NetworkClientFactory.getClient().newCall(txtReq).execute()
-                        if (txtRes.isSuccessful) {
-                            latestChangelog = txtRes.body?.string()
-                        }
+                    regex.find(bestRelease.body)?.groupValues?.get(1)?.let {
+                        "${UpdateEndpoints.CHANGELOGS_URL}/$it.txt"
                     }
                 }
+                if (downloadUrl == null || !withCurrentCheck(checkId) { isFetchingChangelog = true }) return
+                val request = Request.Builder().url(downloadUrl).build()
+                val changelog = NetworkClientFactory.getClient().newCall(request).execute().use { response ->
+                    if (response.isSuccessful) response.body?.string() else null
+                }
+                withCurrentCheck(checkId) { latestChangelog = changelog }
             } catch (e: Exception) {
                 Timber.tag("Updater").e(e, "Error fetching changelog")
             } finally {
-                isFetchingChangelog = false
+                withCurrentCheck(checkId) { isFetchingChangelog = false }
             }
         } else {
             throw NoSuchFileException("")
@@ -659,69 +645,126 @@ object Updater {
         return bestRelease
     }
 
+    private inline fun withCurrentCheck(checkId: Long, action: () -> Unit): Boolean = synchronized(this) {
+        if (checkGeneration != checkId) return@synchronized false
+        action()
+        true
+    }
+
+    @Synchronized
     fun checkForUpdate(
         isForced: Boolean = false,
         checkBetaUpdates: Boolean = false,
-        showDialog: Boolean = true
-    ) = NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-        if (!hasAutoUpdate()) return@launch
-
-        // Update the last check timestamp at the beginning
-        appContext().preferences.edit()
-            .putLong(lastUpdateCheckKey, System.currentTimeMillis())
-            .apply()
-            
-        if (!isForced && NewUpdateAvailableDialog.isCancelled) return@launch
-
-        try {
-            if (!::build.isInitialized || isForced) {
-                fetchUpdate(checkBetaUpdates)
-            }
-
-            // Check if the new version is actually newer (githubRelease is only
-            // set once a release AND a downloadable APK were found)
-            val hasUpdate = githubRelease?.let {
-                isVersionNewer(it.tagName, BuildConfig.VERSION_NAME)
-            } ?: false
-            
-            if (showDialog) {
-                NewUpdateAvailableDialog.isActive = hasUpdate
-            }
-            
-            if (!hasUpdate) {
-                if (isForced) {
-                    Toaster.i(R.string.updates_no_update_available)
-                }
-                NewUpdateAvailableDialog.isCancelled = true
-                // Also reset the cancelled state in SharedPreferences when no update is available
-                appContext().preferences.edit()
-                    .putBoolean(updateCancelledKey, false)
-                    .apply()
-            } else {
-                if (isForced) {
-                    Toaster.i(R.string.updates_available)
-                }
-                // If there's an update available, reset the cancelled state
-                NewUpdateAvailableDialog.isCancelled = false
-            }
-        } catch (e: Exception) {
-            val message = when (e) {
-                is UnknownHostException -> appTextResources().getString(R.string.common_error_no_internet)
-                is NoSuchFileException -> appTextResources().getString(R.string.updates_no_update_available)
-                else -> {
-                    Timber.tag("Updater").w(e, "Update check failed")
-                    appTextResources().getString(R.string.updates_check_failed)
-                }
-            }
-            
-            // Use appropriate toast type based on exception
-            when (e) {
-                is NoSuchFileException -> Toaster.i(message) // Blue for no update available
-                else -> Toaster.e(message) // Red for other errors
-            }
-
-            NewUpdateAvailableDialog.isCancelled = true
+        showDialog: Boolean = true,
+        automatic: Boolean = false,
+    ): Job {
+        val enabled = hasAutoUpdate()
+        val shouldCheck = enabled && (!automatic || isForced || !NewUpdateAvailableDialog.isCancelled)
+        val supersedesAutomatic = !automatic && automaticFetchGeneration == checkGeneration
+        val shouldFetch = shouldCheck &&
+            (isForced || supersedesAutomatic || githubRelease == null || releaseChannel != checkBetaUpdates)
+        val checkId = if (shouldFetch) ++checkGeneration else checkGeneration
+        if (shouldFetch) {
+            automaticFetchGeneration = checkId.takeIf { automatic }
+            clearRelease()
         }
+
+        return NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+            if (!enabled) return@launch
+
+            appContext().preferences.edit()
+                .putLong(lastUpdateCheckKey, System.currentTimeMillis())
+                .apply()
+            if (!shouldCheck) return@launch
+
+            try {
+                if (shouldFetch) fetchUpdate(checkBetaUpdates, checkId)
+                withCurrentCheck(checkId) {
+                    if (!automatic || observedCheckMode == CheckUpdateState.Enabled) showCheckResult(isForced, showDialog)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                withCurrentCheck(checkId) {
+                    if (!automatic || observedCheckMode == CheckUpdateState.Enabled) showCheckError(e)
+                }
+            } finally {
+                withCurrentCheck(checkId) {
+                    if (shouldFetch && automatic) automaticFetchGeneration = null
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    internal fun reconcileUpdatePreferences(mode: CheckUpdateState, checkBetaUpdates: Boolean): Job? {
+        if (!hasAutoUpdate()) return null
+        val previousChannel = observedChannel
+        val channelChanged = previousChannel != null && previousChannel != checkBetaUpdates
+        val modeChanged = observedCheckMode != mode
+        if (!channelChanged && !modeChanged) return null
+        observedChannel = checkBetaUpdates
+        observedCheckMode = mode
+
+        val wasShowingUpdate = NewUpdateAvailableDialog.isActive
+        if (previousChannel == null || channelChanged) {
+            UpdateDownloadManager.reconcileUpdateDownload(appContext(), checkBetaUpdates, channelChanged)
+        }
+        if (channelChanged) {
+            ++checkGeneration
+            automaticFetchGeneration = null
+            clearRelease()
+            NewUpdateAvailableDialog.isCancelled = false
+        } else if (modeChanged && mode != CheckUpdateState.Enabled && automaticFetchGeneration == checkGeneration) {
+            ++checkGeneration
+            automaticFetchGeneration = null
+            clearRelease()
+        }
+        if (modeChanged) {
+            CheckForUpdateDialog.isActive = mode == CheckUpdateState.Ask
+        }
+        return if (mode == CheckUpdateState.Enabled && !NewUpdateAvailableDialog.isCancelled) {
+            checkForUpdate(
+                isForced = channelChanged,
+                checkBetaUpdates = checkBetaUpdates,
+                showDialog = !channelChanged || wasShowingUpdate,
+                automatic = true,
+            )
+        } else null
+    }
+
+    private fun clearRelease() {
+        releaseChannel = null
+        githubRelease = null
+        latestChangelog = null
+        isFetchingChangelog = false
+        NewUpdateAvailableDialog.isActive = false
+    }
+
+    private fun showCheckResult(isForced: Boolean, showDialog: Boolean) {
+        val hasUpdate = githubRelease?.let { isVersionNewer(it.tagName, BuildConfig.VERSION_NAME) } == true
+        if (showDialog) NewUpdateAvailableDialog.isActive = hasUpdate
+        if (isForced) {
+            Toaster.i(if (hasUpdate) R.string.updates_available else R.string.updates_no_update_available)
+        }
+        NewUpdateAvailableDialog.isCancelled = !hasUpdate
+        if (!hasUpdate) {
+            appContext().preferences.edit()
+                .putBoolean(updateCancelledKey, false)
+                .apply()
+        }
+    }
+
+    private fun showCheckError(error: Exception) {
+        when (error) {
+            is UnknownHostException -> Toaster.e(appTextResources().getString(R.string.common_error_no_internet))
+            is NoSuchFileException -> Toaster.i(R.string.updates_no_update_available)
+            else -> {
+                Timber.tag("Updater").w(error, "Update check failed")
+                Toaster.e(R.string.updates_check_failed)
+            }
+        }
+        NewUpdateAvailableDialog.isCancelled = true
     }
 
     /**

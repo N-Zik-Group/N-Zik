@@ -2194,3 +2194,8 @@ Settings:
 - fix(settings): improve maintenance and search results
   - Keep maintenance file I/O off the UI thread.
   - Align the artwork quality search values with the choices shown in settings.
+
+Updater:
+- fix(updater): honor the selected update channel and mode
+  - Invalidate stale automatic checks when the update channel or mode changes, and preserve explicit checks.
+  - Validate the active profile's channel before opening the package installer and move download cleanup off the UI thread.

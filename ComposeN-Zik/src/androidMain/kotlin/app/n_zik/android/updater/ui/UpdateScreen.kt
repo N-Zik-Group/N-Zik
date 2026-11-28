@@ -133,6 +133,9 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
     // Ignore stale channel preferences for builds without auto-update.
     val (effectiveCheckState, effectiveCheckBeta) =
         Updater.effectiveUpdaterSettings(checkUpdateState, checkBetaUpdates, BuildConfig.IS_AUTOUPDATE)
+    LaunchedEffect(effectiveCheckState, effectiveCheckBeta) {
+        Updater.reconcileUpdatePreferences(effectiveCheckState, effectiveCheckBeta)
+    }
 
     var otherLanguageApp by rememberPreference(otherLanguageAppUpdateKey, Languages.System)
     val appLocale = Locale.getDefault()
@@ -158,7 +161,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
         onDispose {
             val currentState = UpdateDownloadManager.downloadState.value
             if (BuildConfig.IS_AUTOUPDATE && currentState is UpdateDownloadManager.DownloadState.Failed) {
-                UpdateDownloadManager.resetState()
+                UpdateDownloadManager.resetFailure(currentState)
             }
         }
     }
@@ -350,7 +353,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                             if (state is UpdateDownloadManager.DownloadState.Failed) {
                                 LaunchedEffect(state) {
                                     Toaster.e(state.error)
-                                    UpdateDownloadManager.resetState()
+                                    UpdateDownloadManager.resetFailure(state)
                                 }
                             }
 
@@ -358,15 +361,12 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                if (BuildConfig.IS_AUTOUPDATE && hasUpdate) {
+                                if (BuildConfig.IS_AUTOUPDATE && release != null && hasUpdate) {
                                     UpdaterActionCard(
                                         onClick = {
-                                                UpdateDownloadManager.startDownload(
-                                                    context,
-                                                    Updater.build.downloadUrl,
-                                                    newVersion
-                                                )
-
+                                            Updater.downloadForRelease(release)?.let { (url, version) ->
+                                                UpdateDownloadManager.startDownload(context, url, version)
+                                            }
                                         },
                                         modifier = Modifier
                                             .weight(1f),
@@ -563,6 +563,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                             ) {
                                                 highlightRequestedOption = false
                                                 checkBetaUpdates = !checkBetaUpdates
+                                                Updater.reconcileUpdatePreferences(checkUpdateState, checkBetaUpdates)
                                             }
                                         )
                                     }
@@ -586,6 +587,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                                     CheckUpdateState.Ask -> CheckUpdateState.Disabled
                                                     CheckUpdateState.Disabled -> CheckUpdateState.Enabled
                                                 }
+                                                Updater.reconcileUpdatePreferences(checkUpdateState, checkBetaUpdates)
                                             }
                                         )
                                     }

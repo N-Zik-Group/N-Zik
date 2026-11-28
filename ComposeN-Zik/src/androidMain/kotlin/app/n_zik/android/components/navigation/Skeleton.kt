@@ -302,27 +302,8 @@ fun Skeleton(
         val check4UpdateState by rememberPreference( checkUpdateStateKey, CheckUpdateState.Enabled )
         val checkBetaUpdates by rememberPreference( checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME) )
         
-        // Reset update state when beta preferences change
-        LaunchedEffect( checkBetaUpdates ) {
-            if (!BuildConfig.IS_AUTOUPDATE) return@LaunchedEffect
-            if (NewUpdateAvailableDialog.isActive) {
-                // If beta preferences changed and there's an active update dialog, recheck
-                NewUpdateAvailableDialog.isCancelled = false
-                // Forced: the cached build is already initialized from the
-                // previous channel, so a plain check would re-evaluate the stale release
-
-                // instead of re-fetching with the new channel
-                Updater.checkForUpdate(isForced = true, checkBetaUpdates = checkBetaUpdates)
-            }
-        }
-        
-        LaunchedEffect( check4UpdateState ) {
-            if (!BuildConfig.IS_AUTOUPDATE) return@LaunchedEffect
-            when( check4UpdateState ) {
-                CheckUpdateState.Enabled  -> if( !NewUpdateAvailableDialog.isCancelled ) Updater.checkForUpdate(checkBetaUpdates = checkBetaUpdates)
-                CheckUpdateState.Ask      -> CheckForUpdateDialog.isActive = true
-                CheckUpdateState.Disabled -> { /* Does nothing */ }
-            }
+        LaunchedEffect(check4UpdateState, checkBetaUpdates) {
+            Updater.reconcileUpdatePreferences(check4UpdateState, checkBetaUpdates)
         }
 
 

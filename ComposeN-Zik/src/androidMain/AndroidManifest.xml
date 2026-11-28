@@ -80,6 +80,12 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
+            android:name="app.n_zik.android.updater.services.UpdateInstallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name="app.n_zik.android.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"

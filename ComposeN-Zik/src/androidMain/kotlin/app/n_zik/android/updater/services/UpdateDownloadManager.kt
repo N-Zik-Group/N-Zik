@@ -5,9 +5,12 @@ import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.os.Environment
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -16,21 +19,22 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
 import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.components.settings.common.hasAutoUpdate
 import kotlinx.coroutines.CancellationException
+import app.n_zik.android.utils.checkBetaUpdatesKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.preferences
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Request
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import okhttp3.CacheControl
 
 /**
@@ -52,14 +56,19 @@ object UpdateDownloadManager {
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
+    @Volatile
     var downloadingVersion: String? = null
         private set
 
     private var downloadJob: Job? = null
     private var activeCall: Call? = null
+    private var installPendingIntent: PendingIntent? = null
+    private var downloadGeneration = 0L
+    private val updateFilesLock = Any()
 
     internal const val UPDATE_CHANNEL_ID = "update_channel"
     private const val UPDATE_NOTIFICATION_ID = 9999
+    internal const val INSTALL_VERSION_EXTRA = "app.n_zik.update.install_version"
 
     /**
      * Starts downloading the APK from the given URL.
@@ -69,9 +78,8 @@ object UpdateDownloadManager {
     fun startDownload(context: Context, apkUrl: String, version: String) {
         if (!BuildConfig.IS_AUTOUPDATE) return
 
-        // Cancel any existing download
-        cancelDownload(context)
-
+        cancelCurrentDownload(context)
+        val generation = downloadGeneration
         downloadingVersion = version
         _downloadState.value = DownloadState.Starting
 
@@ -84,204 +92,240 @@ object UpdateDownloadManager {
             .setOngoing(true)
             .setProgress(100, 0, false)
             .setOnlyAlertOnce(true)
-
-        try {
-            notificationManager.notify(UPDATE_NOTIFICATION_ID, notificationBuilder.build()); PermissionUsageJournal.record(context, PermissionFeature.DOWNLOADS, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
-        } catch (e: SecurityException) {
-            Timber.tag("UpdateDownloadManager").w(e, "Missing POST_NOTIFICATIONS permission")
-        }
+        postDownloadNotification(context, notificationManager, notificationBuilder)
 
         downloadJob = NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            var outputStream: FileOutputStream? = null
             var outputFile: File? = null
+            var completed = false
             try {
+                cleanupForDownloadGeneration(context, generation)
+                ensureActive()
                 val request = Request.Builder()
                     .url(apkUrl)
                     .cacheControl(CacheControl.FORCE_NETWORK)
                     .build()
-
                 val call = NetworkClientFactory.getClient().newCall(request)
-                activeCall = call
-                val response = call.execute()
+                if (!withCurrentDownload(generation) { activeCall = call }) return@launch
 
-                if (!response.isSuccessful) {
-                    try { notificationManager.cancel(UPDATE_NOTIFICATION_ID) } catch (e: Exception) { Timber.tag("UpdateDownloadManager").w(e, "Failed to cancel notification") }
-                    _downloadState.value = DownloadState.Failed(
-                        context.getString(R.string.updates_download_server_error, response.code.toString(), response.message)
+                call.execute().use { response ->
+                    if (!response.isSuccessful || response.body == null) {
+                        val error = if (!response.isSuccessful) {
+                            context.getString(R.string.updates_download_server_error, response.code.toString(), response.message)
+                        } else {
+                            context.getString(R.string.updates_download_empty_response)
+                        }
+                        withCurrentDownload(generation) {
+                            cancelDownloadNotification(notificationManager)
+                            _downloadState.value = DownloadState.Failed(error)
+                        }
+                        return@launch
+                    }
+                    val body = requireNotNull(response.body)
+                    val downloadDir = File(
+                        context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+                        "nzik_updates",
                     )
-                    return@launch
-                }
-
-                val body = response.body ?: run {
-                    try { notificationManager.cancel(UPDATE_NOTIFICATION_ID) } catch (e: Exception) { Timber.tag("UpdateDownloadManager").w(e, "Failed to cancel notification") }
-                    _downloadState.value = DownloadState.Failed(context.getString(R.string.updates_download_empty_response))
-                    return@launch
-                }
-
-                val contentLength = body.contentLength()
-                val inputStream = body.byteStream()
-
-                // Create download directory
-                val downloadDir = File(
-                    context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-                    "nzik_updates"
-                )
-                if (!downloadDir.exists()) {
-                    downloadDir.mkdirs()
-                }
-
-                outputFile = File(downloadDir, "nzik-update-$version.apk")
-                outputStream = FileOutputStream(outputFile)
-
-                val buffer = ByteArray(8192)
-                var bytesRead: Int
-                var totalBytesRead: Long = 0
-                var lastProgressPercent = -1
-
-                _downloadState.value = DownloadState.Downloading(0f)
-
-                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-                    // Check if the coroutine was cancelled between reads
-                    ensureActive()
-
-                    outputStream.write(buffer, 0, bytesRead)
-                    totalBytesRead += bytesRead
-
-                    if (contentLength > 0) {
-                        val progress = totalBytesRead.toFloat() / contentLength.toFloat()
-                        _downloadState.value = DownloadState.Downloading(progress.coerceIn(0f, 1f))
-                        
-                        val progressPercent = (progress * 100).toInt()
-                        if (progressPercent != lastProgressPercent && progressPercent % 2 == 0) {
-                            lastProgressPercent = progressPercent
-                            notificationBuilder.setProgress(100, progressPercent, false)
-                            try { notificationManager.notify(UPDATE_NOTIFICATION_ID, notificationBuilder.build()); PermissionUsageJournal.record(context, PermissionFeature.DOWNLOADS, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED) } catch (e: Exception) { Timber.tag("UpdateDownloadManager").w(e, "Failed to update progress notification") }
+                    val file = synchronized(updateFilesLock) {
+                        if (!isCurrentDownload(generation)) return@launch
+                        downloadDir.mkdirs()
+                        File.createTempFile("nzik-update-$version-", ".apk", downloadDir)
+                    }
+                    outputFile = file
+                    if (!withCurrentDownload(generation) { _downloadState.value = DownloadState.Downloading(0f) }) {
+                        return@launch
+                    }
+                    val contentLength = body.contentLength()
+                    body.byteStream().use { input ->
+                        FileOutputStream(file).use { output ->
+                            val buffer = ByteArray(8192)
+                            var bytesRead: Int
+                            var totalBytesRead = 0L
+                            var lastProgressPercent = 0
+                            while (input.read(buffer).also { bytesRead = it } != -1) {
+                                ensureActive()
+                                output.write(buffer, 0, bytesRead)
+                                totalBytesRead += bytesRead
+                                if (contentLength > 0) {
+                                    val progress = (totalBytesRead.toFloat() / contentLength).coerceIn(0f, 1f)
+                                    withCurrentDownload(generation) {
+                                        _downloadState.value = DownloadState.Downloading(progress)
+                                        val percent = (progress * 100).toInt()
+                                        if (percent != lastProgressPercent && percent % 2 == 0) {
+                                            lastProgressPercent = percent
+                                            notificationBuilder.setProgress(100, percent, false)
+                                            postDownloadNotification(context, notificationManager, notificationBuilder)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
+                    ensureActive()
+                    withCurrentDownload(generation) {
+                        val action = Intent(context, UpdateInstallActivity::class.java)
+                            .setData(apkUri(context, file))
+                            .putExtra(INSTALL_VERSION_EXTRA, version)
+                        val pendingIntent = PendingIntent.getActivity(
+                            context, 0, action,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                        )
+                        installPendingIntent = pendingIntent
+                        val completedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                            .setSmallIcon(R.drawable.update)
+                            .setContentTitle(context.getString(R.string.updates_download_completed))
+                            .setContentText(context.getString(R.string.updates_notification_install_action))
+                            .setAutoCancel(true)
+                            .setContentIntent(pendingIntent)
+                            .addExtras(Bundle().apply { putString(INSTALL_VERSION_EXTRA, version) })
+                        postDownloadNotification(context, notificationManager, completedNotification)
+                        _downloadState.value = DownloadState.Completed(file.absolutePath)
+                        completed = true
+                    }
                 }
-
-                outputStream.flush()
-                outputStream.close()
-                outputStream = null
-                inputStream.close()
-                activeCall = null
-
-                val installIntent = getInstallIntent(context, outputFile)
-                val pendingIntent = PendingIntent.getActivity(
-                    context, 0, installIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-
-                val completedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.update)
-                    .setContentTitle(context.getString(R.string.updates_download_completed))
-                    .setContentText(context.getString(R.string.updates_notification_install_action))
-                    .setOngoing(false)
-                    .setAutoCancel(true)
-                    .setContentIntent(pendingIntent)
-                    .build()
-                try {
-                    notificationManager.cancel(UPDATE_NOTIFICATION_ID)
-                    notificationManager.notify(UPDATE_NOTIFICATION_ID, completedNotification)
-                    PermissionUsageJournal.record(context, PermissionFeature.DOWNLOADS, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
-                } catch (e: Exception) {
-                    Timber.tag("UpdateDownloadManager").e(e, "Failed to show completed notification")
-                }
-
-                _downloadState.value = DownloadState.Completed(outputFile.absolutePath)
-
-            } catch (e: CancellationException) {
-                // Download was cancelled - clean up silently
-                try { notificationManager.cancel(UPDATE_NOTIFICATION_ID) } catch (ex: Exception) { Timber.tag("UpdateDownloadManager").w(ex, "Failed to cancel notification on cancellation") }
-                outputStream?.runCatching { close() }
-                activeCall = null
-                cleanupTempFiles(context)
-                _downloadState.value = DownloadState.Idle
-            } catch (e: IOException) {
-                // OkHttp throws IOException when a Call is cancelled
-                outputStream?.runCatching { close() }
-                activeCall = null
-                if (downloadJob?.isCancelled == true) {
-                    try { notificationManager.cancel(UPDATE_NOTIFICATION_ID) } catch (ex: Exception) { Timber.tag("UpdateDownloadManager").w(ex, "Failed to cancel notification on job cancel") }
-                    cleanupTempFiles(context)
-                    _downloadState.value = DownloadState.Idle
-                } else {
-                    Timber.tag("UpdateDownloadManager").e(e, "Update download failed")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                withCurrentDownload(generation) {
+                    Timber.tag("UpdateDownloadManager").e(error, "Update download failed")
                     val failedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
                         .setSmallIcon(R.drawable.update)
                         .setContentTitle(context.getString(R.string.updates_download_failed))
                         .setContentText(context.getString(R.string.updates_download_failed))
-                        .setOngoing(false)
-                        .setAutoCancel(true)
-                        .build()
-                    try { notificationManager.notify(UPDATE_NOTIFICATION_ID, failedNotification) } catch (ex: Exception) { Timber.tag("UpdateDownloadManager").e(ex, "Failed to show failed notification") }
-                    
-                    _downloadState.value = DownloadState.Failed(
-                        context.getString(R.string.updates_download_failed)
-                    )
+                    postDownloadNotification(context, notificationManager, failedNotification)
+                    _downloadState.value = DownloadState.Failed(context.getString(R.string.updates_download_failed))
                 }
-            } catch (e: Exception) {
-                outputStream?.runCatching { close() }
-                activeCall = null
-                cleanupTempFiles(context)
-                Timber.tag("UpdateDownloadManager").e(e, "Update download failed")
-                val failedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.update)
-                    .setContentTitle(context.getString(R.string.updates_download_failed))
-                    .setContentText(context.getString(R.string.updates_download_failed))
-                    .setOngoing(false)
-                    .setAutoCancel(true)
-                    .build()
-                try { notificationManager.notify(UPDATE_NOTIFICATION_ID, failedNotification) } catch (ex: Exception) { Timber.tag("UpdateDownloadManager").e(ex, "Failed to show failed notification") }
-                
-                _downloadState.value = DownloadState.Failed(
-                    context.getString(R.string.updates_download_failed)
-                )
+            } finally {
+                if (!completed) outputFile?.delete()
+                withCurrentDownload(generation) { activeCall = null }
             }
         }
     }
 
-    /**
-     * Cancels an ongoing download and cleans up temporary files.
-     */
+    private fun withCurrentDownload(generation: Long, action: () -> Unit): Boolean = synchronized(this) {
+        if (generation != downloadGeneration) return@synchronized false
+        action()
+        true
+    }
+
+    @Synchronized
+    private fun isCurrentDownload(generation: Long): Boolean = generation == downloadGeneration
+
+    private fun postDownloadNotification(
+        context: Context,
+        manager: NotificationManagerCompat,
+        builder: NotificationCompat.Builder,
+    ) {
+        try {
+            manager.notify(UPDATE_NOTIFICATION_ID, builder.build())
+            PermissionUsageJournal.record(context, PermissionFeature.DOWNLOADS, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
+        } catch (error: Exception) {
+            Timber.tag("UpdateDownloadManager").w(error, "Could not post update notification")
+        }
+    }
+
+    private fun cancelDownloadNotification(manager: NotificationManagerCompat) {
+        try {
+            manager.cancel(UPDATE_NOTIFICATION_ID)
+        } catch (error: Exception) {
+            Timber.tag("UpdateDownloadManager").w(error, "Could not cancel update notification")
+        }
+    }
+
+    @Synchronized
+    internal fun reconcileUpdateDownload(context: Context, checkBetaUpdates: Boolean, channelChanged: Boolean) {
+        val savedNotification = context.getSystemService(NotificationManager::class.java)
+            ?.activeNotifications?.firstOrNull { it.id == UPDATE_NOTIFICATION_ID }?.notification
+        val version = downloadingVersion ?: savedNotification?.extras?.getString(INSTALL_VERSION_EXTRA)
+        if (version == BuildConfig.VERSION_NAME) return
+        if (version == null && savedNotification == null) return
+        if (!channelChanged && version != null && isInstallAllowed(version, checkBetaUpdates)) return
+
+        val completed = _downloadState.value as? DownloadState.Completed
+        savedNotification?.contentIntent?.cancel()
+        cancelCurrentDownload(context)
+        if (completed != null) {
+            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                val file = File(completed.filePath)
+                if (!file.delete() && file.exists()) {
+                    Timber.tag("UpdateDownloadManager").w("Could not delete invalidated update file ${file.name}")
+                }
+            }
+        }
+    }
+
+    /** Cancels an ongoing download and clears its install action. */
+    @Synchronized
     fun cancelDownload(context: Context) {
-        // Cancel the OkHttp call first - this unblocks inputStream.read() immediately
+        cancelCurrentDownload(context)
+        val generation = downloadGeneration
+        val app = context.applicationContext
+        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+            cleanupForDownloadGeneration(app, generation)
+        }
+    }
+
+    private fun cancelCurrentDownload(context: Context) {
+        ++downloadGeneration
         activeCall?.cancel()
         activeCall = null
         downloadJob?.cancel()
         downloadJob = null
-        cleanupTempFiles(context)
+        installPendingIntent?.cancel()
+        installPendingIntent = null
+        cancelDownloadNotification(NotificationManagerCompat.from(context))
         downloadingVersion = null
         _downloadState.value = DownloadState.Idle
     }
 
-    /**
-     * Resets the state back to Idle without cancelling.
-     */
-    fun resetState() {
+    @Synchronized
+    fun resetFailure(failure: DownloadState.Failed) {
+        if (_downloadState.value !== failure) return
         downloadingVersion = null
         _downloadState.value = DownloadState.Idle
     }
 
-    private fun getInstallIntent(context: Context, file: File): Intent {
-        val uri = FileProvider.getUriForFile(
+    private fun apkUri(context: Context, file: File): Uri =
+        FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
-        return Intent(Intent.ACTION_VIEW).apply {
+
+    private fun getInstallIntent(uri: Uri): Intent =
+        Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    internal fun isInstallAllowed(version: String, checkBetaUpdates: Boolean): Boolean =
+        version == BuildConfig.VERSION_NAME || checkBetaUpdates || !Updater.isBetaFamily(version)
+
+    private fun Context.allowsInstall(version: String): Boolean =
+        isInstallAllowed(version, preferences.getBoolean(checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME)))
+
+    internal fun installFromNotification(context: Context, action: Intent) {
+        if (!hasAutoUpdate()) return
+        val version = action.getStringExtra(INSTALL_VERSION_EXTRA) ?: return
+        val uri = action.data ?: return
+        try {
+            if (context.allowsInstall(version)) context.startActivity(getInstallIntent(uri))
+        } catch (error: Exception) {
+            Timber.tag("UpdateDownloadManager").w(error, "Could not open the updater notification installer")
         }
     }
 
     /**
      * Triggers the Android package installer for the downloaded APK.
      */
+    @Synchronized
     fun installApk(context: Context, filePath: String) {
         if (!BuildConfig.IS_AUTOUPDATE) return
+        if ((_downloadState.value as? DownloadState.Completed)?.filePath != filePath) return
 
         try {
+            val version = downloadingVersion ?: return
+            if (!context.allowsInstall(version)) return
             val file = File(filePath)
             if (!file.exists()) {
                 Timber.tag("UpdateDownloadManager").w("APK file not found at $filePath, skipping install")
@@ -289,7 +333,7 @@ object UpdateDownloadManager {
                 return
             }
 
-            val installIntent = getInstallIntent(context, file)
+            val installIntent = getInstallIntent(apkUri(context, file))
             context.startActivity(installIntent)
         } catch (e: Exception) {
             Timber.tag("UpdateDownloadManager").e(e, "Failed to launch APK installer")
@@ -302,15 +346,22 @@ object UpdateDownloadManager {
     /**
      * Clears all downloaded APKs from the cache directory.
      */
-    @Synchronized
-    fun clearCache(context: Context): Boolean {
-        if (downloadJob?.isActive == true || _downloadState.value is DownloadState.Starting ||
-            _downloadState.value is DownloadState.Downloading
-        ) return false
+    fun clearCache(context: Context): Boolean = synchronized(updateFilesLock) {
+        val generation = synchronized(this) {
+            if (downloadJob?.isActive == true || _downloadState.value is DownloadState.Starting ||
+                _downloadState.value is DownloadState.Downloading
+            ) return false
+            downloadGeneration
+        }
         if (!cleanupTempFiles(context)) return false
-        downloadingVersion = null
-        _downloadState.value = DownloadState.Idle
-        return true
+        withCurrentDownload(generation) { cancelCurrentDownload(context) }
+        true
+    }
+
+    private fun cleanupForDownloadGeneration(context: Context, generation: Long) {
+        synchronized(updateFilesLock) {
+            if (isCurrentDownload(generation)) cleanupTempFiles(context)
+        }
     }
 
     private fun cleanupTempFiles(context: Context): Boolean =
