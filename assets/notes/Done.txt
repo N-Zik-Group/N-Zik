@@ -2246,3 +2246,8 @@ Menus:
 - fix(menu): keep the debug logs row within the burger width
   - Clamp both debug logging labels to the Rescue Center reference used by other burger rows.
   - Wrap the destructive command when scrolling text is disabled; otherwise keep the marquee without widening the dropdown.
+
+Updater:
+- fix(updater): align changelog bullets with section headings
+  - Use the section heading icon slot and spacing for changelog bullet rows.
+  - Center the marker under the badge and align wrapped text with the section title.

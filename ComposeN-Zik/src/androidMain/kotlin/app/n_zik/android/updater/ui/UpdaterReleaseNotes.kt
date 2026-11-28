@@ -255,6 +255,9 @@ fun ChangelogCard(rawText: String, translatedText: String?, colorPaletteMode: Co
 
     if (displaySections.isEmpty()) return
 
+    val sectionIconSize = 32.dp
+    val sectionLabelSpacing = 8.dp
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -287,9 +290,9 @@ fun ChangelogCard(rawText: String, translatedText: String?, colorPaletteMode: Co
                                 else -> R.drawable.information
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(sectionIconSize),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(sectionLabelSpacing))
                         BasicText(
                             text = section.second,
                             style = typography().s.semiBold.copy(color = colorPalette().text)
@@ -315,22 +318,26 @@ fun ChangelogCard(rawText: String, translatedText: String?, colorPaletteMode: Co
                                     modifier = Modifier.padding(vertical = 6.dp)
                                 ) {
                                     Box(
-                                        modifier = Modifier
-                                            .padding(top = 6.dp)
-                                            .size(6.dp)
-                                            .clip(uiRoundnessShape())
-                                            .background(
-                                                when (section.first.lowercase()) {
-                                                    UpdaterConstants.CHANGELOG_ADDED -> Color(0xFF4CAF50)
-                                                    UpdaterConstants.CHANGELOG_CHANGED -> Color(0xFFFF9800)
-                                                    UpdaterConstants.CHANGELOG_IMPROVED -> Color(0xFF2196F3)
-                                                    UpdaterConstants.CHANGELOG_FIXED -> Color(0xFFF44336)
-                                                    UpdaterConstants.CHANGELOG_DEV -> Color(0xFFFFEB3B)
-                                                    else -> colorPalette().accent
-                                                }
-                                            )
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                        modifier = Modifier.width(sectionIconSize).padding(top = 6.dp),
+                                        contentAlignment = Alignment.TopCenter,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(uiRoundnessShape())
+                                                .background(
+                                                    when (section.first.lowercase()) {
+                                                        UpdaterConstants.CHANGELOG_ADDED -> Color(0xFF4CAF50)
+                                                        UpdaterConstants.CHANGELOG_CHANGED -> Color(0xFFFF9800)
+                                                        UpdaterConstants.CHANGELOG_IMPROVED -> Color(0xFF2196F3)
+                                                        UpdaterConstants.CHANGELOG_FIXED -> Color(0xFFF44336)
+                                                        UpdaterConstants.CHANGELOG_DEV -> Color(0xFFFFEB3B)
+                                                        else -> colorPalette().accent
+                                                    }
+                                                )
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(sectionLabelSpacing))
                                     BasicText(
                                         text = change,
                                         style = typography().xs.copy(color = colorPalette().text),
