@@ -105,6 +105,7 @@ import app.n_zik.android.core.database.migration.From40To41Migration
 import app.n_zik.android.core.database.migration.From41To42Migration
 import app.n_zik.android.core.database.migration.From42To43Migration
 import app.n_zik.android.core.database.migration.From43To44Migration
+import app.n_zik.android.core.database.migration.From44To45Migration
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.playback.services.PersistentQueueArtwork
@@ -179,7 +180,7 @@ object Database {
             "insertIgnore", "updateReplace", "updateId", "upsert", "delete",
             "rotateLikeState", "clearAllDisliked", "toggleDislike", "toggleLike", "likeState",
             "updateTitle", "updateCover", "updateCoverForAlbum", "updatePosition",
-            "updateArtists", "updateTotalPlayTime", "deleteByIds", "deleteAll",
+            "updateArtists", "updateTotalPlayTime", "setPodcastSourceIfMissing", "deleteByIds", "deleteAll",
             "unlikeByIds", "unlikeAll", "resetPlayTimeByIds", "clearHiddenSongs",
         ),
         AlbumTable::class.java to setOf(
@@ -380,6 +381,7 @@ object Database {
                 totalPlayTimeMs = dbSong?.totalPlayTimeMs ?: 0,
                 position = dbSong?.position ?: -1,
                 isYoutubeSong = dbSong?.isYoutubeSong ?: song.isYoutubeSong,
+                podcastBrowseId = dbSong?.podcastBrowseId,
             ).apply { playCount = dbSong?.playCount ?: song.playCount }
             if (dbSong != finalSong) {
                 songTable.upsert(finalSong)
@@ -555,6 +557,7 @@ object Database {
                 totalPlayTimeMs = dbSong.totalPlayTimeMs,
                 position = dbSong.position,
                 isYoutubeSong = dbSong.isYoutubeSong,
+                podcastBrowseId = dbSong.podcastBrowseId ?: newSong.podcastBrowseId,
             ).apply { playCount = dbSong.playCount }
         } else newSong.copy(thumbnailUrl = artwork.songThumbnail)
         songTable.upsert(mergedSong)
@@ -788,8 +791,14 @@ object Database {
             } else playlistTable.insert(playlist)
             val existingIds = songPlaylistMapTable.songIdsInPlaylist(pId).toHashSet()
             val remotePlaylist = isYouTubePlaylistSource(playlist.browseId, playlist.isYoutubePlaylist)
-            val newSongs = songs.distinctBy(Song::id).filter {
-                it.id !in existingIds && (!remotePlaylist || !it.id.startsWith(LOCAL_KEY_PREFIX))
+            val eligibleSongs = songs.distinctBy(Song::id).filter {
+                !remotePlaylist || !it.id.startsWith(LOCAL_KEY_PREFIX)
+            }
+            val newSongs = eligibleSongs.filterNot { it.id in existingIds }
+            eligibleSongs.forEach { song ->
+                podcastSourceBrowseId(song.podcastBrowseId)?.let { source ->
+                    songTable.setPodcastSourceIfMissing(song.id, source)
+                }
             }
             if (newSongs.isEmpty()) return@transaction
 
@@ -1116,6 +1125,7 @@ abstract class DatabaseInitializer protected constructor() : RoomDatabase() {
                     From41To42Migration,
                     From42To43Migration,
                     From43To44Migration,
+                    From44To45Migration,
                 )
                 .fallbackToDestructiveMigration()
                 .build()

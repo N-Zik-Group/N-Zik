@@ -5,6 +5,7 @@ import java.io.File
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import app.n_zik.android.EXPLICIT_PREFIX
@@ -15,6 +16,7 @@ import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
@@ -47,6 +49,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,6 +95,7 @@ class AutoSuggestedQueueLoaderTest {
         coEvery { songs.getSongsByDislikedArtists() } returns emptyList()
         coEvery { songs.getSongsByDislikedAlbums() } returns emptyList()
         every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(emptyList())
+        every { playlists.findById(any()) } returns flowOf(null)
         every { artists.sortFollowingByPlayCount(8) } returns flowOf(emptyList())
         every { artists.sortInLibraryByPlayCount(8) } returns flowOf(emptyList())
         every { albums.sortBookmarkedByPlayCount(8) } returns flowOf(emptyList())
@@ -167,6 +171,38 @@ class AutoSuggestedQueueLoaderTest {
     }
 
     private fun song(id: String) = Song(id, id, durationText = "3:00", thumbnailUrl = "https://example.invalid/$id.jpg")
+
+    // JUnit waits for the dashboard loader to fetch the saved collection and its episodes.
+    @Test fun `suggested podcast keeps its source and episode type`() = runBlocking {
+        val podcast = Playlist(7, "Saved podcast", browseId = "MPSPtest", isEditable = false)
+        every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(podcast, 2)))
+        every { playlists.findById(7) } returns flowOf(podcast)
+        every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(
+            song("legacy-episode"), song("known-episode").copy(podcastBrowseId = "MPSPknown"),
+        ))
+
+        val result = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        val suggestion = result.single { it.title == "Saved podcast" }
+        assertEquals(MediaMetadata.MEDIA_TYPE_PODCAST, suggestion.mediaType)
+        assertEquals(listOf("MPSPtest", "MPSPknown"), suggestion.items.map { it.podcastBrowseId })
+        assertTrue(suggestion.items.all { it.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE })
+    }
+
+    @Test fun `editable podcast suggestion preserves the origin of each track`() = runBlocking {
+        val podcast = Playlist(7, "Edited podcast", browseId = "MPSPtest", isEditable = true)
+        every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(podcast, 2)))
+        every { playlists.findById(7) } returns flowOf(podcast)
+        every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(
+            song("ordinary-track"), song("other-episode").copy(podcastBrowseId = "MPSPother"),
+        ))
+
+        val result = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        val items = result.single { it.title == "Edited podcast" }.items.associateBy { it.mediaId }
+        val ordinaryTrack = items.getValue("ordinary-track")
+        assertNull(ordinaryTrack.podcastBrowseId)
+        assertEquals(MediaMetadata.MEDIA_TYPE_MUSIC, ordinaryTrack.mediaMetadata.mediaType)
+        assertEquals("MPSPother", items.getValue("other-episode").podcastBrowseId)
+    }
 
     // JUnit is synchronous; the actual mapper registers private files for external car renderers.
     @Test fun `dashboard artwork uses accessible provider identities for private covers and local audio`() = runBlocking {

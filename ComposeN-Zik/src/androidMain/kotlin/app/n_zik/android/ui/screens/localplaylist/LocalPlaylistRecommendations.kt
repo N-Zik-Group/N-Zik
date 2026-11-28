@@ -14,12 +14,14 @@ import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.relatedSongs
 
+internal fun Song.isSmartShuffleSeed(): Boolean = !isLocal && podcastBrowseId == null
+
 internal suspend fun loadLocalPlaylistRecommendations(
     items: List<Song>,
     recommendationsNumber: RecommendationsNumber,
     allowSong: (Song) -> Boolean = { true },
 ): Map<Song, Int> {
-    val remoteTracks = items.filterNot(Song::isLocal)
+    val remoteTracks = items.filter(Song::isSmartShuffleSeed)
     if (remoteTracks.isEmpty()) return emptyMap()
 
     val targetRecommendations = recommendationsNumber.calculateAdaptiveRecommendations(items.size)

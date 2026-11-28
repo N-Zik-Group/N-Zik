@@ -15,7 +15,7 @@ import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.shouldPushPlaylistChanges
 import app.n_zik.android.utils.syncPushPlaylistKey
-import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.components.playlist.PodcastContinuationFailure
@@ -112,9 +112,9 @@ internal fun PlaylistPage.toOnlinePlaylistMenuContent(): OnlinePlaylistContent {
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
-internal fun onlinePlaylistMenuMediaItem(song: Song, content: OnlinePlaylistContent?, browseId: String): MediaItem =
+internal fun onlinePlaylistMenuMediaItem(song: Song, content: OnlinePlaylistContent?, podcastFallback: String?): MediaItem =
     content?.getSourceItem(song.id)?.let { playerMenuMediaItem(it, song) }
-        ?: song.asMediaItem.withPodcastSource(browseId)
+        ?: song.asMediaItem.withPodcastSourceFallback(podcastFallback)
 
 internal fun canPushPlaylistBookmark(context: Context): Boolean =
     shouldPushPlaylistChanges(

@@ -19,6 +19,7 @@ import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.persistentQueueKey
+import app.n_zik.android.utils.withPodcastSource
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.appContext
@@ -102,6 +103,7 @@ object SessionMediaItemMapper {
             .setUri(if (song.isLocal) ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 song.id.substringAfter(LOCAL_KEY_PREFIX).toLong()) else song.id.toUri())
             .setCustomCacheKey(song.id).setMediaMetadata(metadata.build()).build()
+            .withPodcastSource(song.podcastBrowseId)
     }
 
     /** Embeds the placeholder so the head unit can render tracks without artwork. */

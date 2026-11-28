@@ -34,7 +34,6 @@ import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
@@ -43,6 +42,7 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.tab.SmartShuffle
 import app.n_zik.android.components.tab.showSmartShuffleResult
+import app.n_zik.android.ui.screens.localplaylist.isSmartShuffleSeed
 import app.n_zik.android.ui.screens.localplaylist.loadLocalPlaylistRecommendations
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -107,7 +107,7 @@ internal fun rememberCollectionSmartShuffle(
     val maxQueueSize by rememberPreference(maxSongsInQueueKey, MaxSongs.Unlimited)
     val parentalControl by rememberPreference(parentalControlEnabledKey, false)
     val player = LocalPlayerServiceBinder.current?.player
-    val seedIds = remember(source) { source.asSequence().filterNot(Song::isLocal).map(Song::id).toSet() }
+    val seedIds = remember(source) { source.asSequence().filter(Song::isSmartShuffleSeed).map(Song::id).toSet() }
     val available = enabled && (!fetchRecommendations || (!offline && connected && (seedIds.isNotEmpty() || loadSource != null)))
     var active by remember(key) { mutableStateOf(initiallyActive) }
     var loading by remember(key) { mutableStateOf(false) }

@@ -128,6 +128,7 @@ import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.thumbnailShape
+import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.typography
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -489,7 +490,7 @@ class OnlinePlaylistItemMenu private constructor(
         }
 
         val currentContent = sourceContent
-        fun mediaItem(song: Song) = onlinePlaylistMenuMediaItem(song, currentContent, sourceId)
+        fun mediaItem(song: Song) = onlinePlaylistMenuMediaItem(song, currentContent, localPlaylist.podcastEpisodeFallback())
 
         val (playNext, enqueue) = collectionQueueActions(
             context, menuState, { binder?.captureMenuQueueEdit() }, songs, contentUnavailable, ::mediaItem,

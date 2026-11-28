@@ -2224,3 +2224,9 @@ Android Auto:
 - fix(auto): align collection shuffle and quick picks
   - Use the configured Quick Picks order and add Play All and Shuffle to browseable collections.
   - Apply dislikes to the effective shuffle queue while keeping direct track selection and Play All available.
+
+Podcasts:
+- fix(podcasts): preserve episode origins across storage and playback
+  - Preserve episode sources in Room 45, player items, Android Auto, database backups and CSV imports and exports.
+  - Verify legacy editable copies against the podcast source without changing list order, track membership or known origins.
+  - Keep podcast episodes out of Smart Shuffle seeds and update Android Auto when episode origin changes.

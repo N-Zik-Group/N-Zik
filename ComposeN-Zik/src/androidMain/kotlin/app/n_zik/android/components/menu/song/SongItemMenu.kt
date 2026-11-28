@@ -154,7 +154,7 @@ class SongItemMenu private constructor(
                 song = song,
                 playbackAlbumId = playbackAlbumId,
                 playbackAlbumTitle = playbackAlbumTitle,
-                podcastBrowseId = podcastBrowseId,
+                podcastBrowseId = podcastBrowseId ?: song.podcastBrowseId,
                 sourceMediaItem = sourceMediaItem,
                 menuState = LocalMenuState.current,
                 styleState = rememberPreference( menuStyleKey, MenuStyle.List ),

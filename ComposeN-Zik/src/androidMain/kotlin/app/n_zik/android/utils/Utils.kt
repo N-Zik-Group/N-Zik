@@ -102,7 +102,7 @@ private const val PODCAST_BROWSE_ID_EXTRA = "podcastBrowseId"
 internal val MediaItem.podcastBrowseId: String?
     get() = podcastSourceBrowseId(mediaMetadata.extras?.getString(PODCAST_BROWSE_ID_EXTRA))
 
-/** Carry an exact source across the conversion from stored playlist rows to playback items. */
+/** Carries the source of an episode retrieved from a podcast. */
 internal fun MediaItem.withPodcastSource(browseId: String?): MediaItem {
     val source = podcastSourceBrowseId(browseId) ?: return this
     val metadata = mediaMetadata
@@ -115,6 +115,10 @@ internal fun MediaItem.withPodcastSource(browseId: String?): MediaItem {
         .build()
     return buildUpon().setMediaMetadata(episode).build()
 }
+
+/** Keeps the episode's stored source when applying a trusted collection fallback. */
+internal fun MediaItem.withPodcastSourceFallback(browseId: String?): MediaItem =
+    if (podcastBrowseId == null) withPodcastSource(browseId) else this
 
 @UnstableApi
 internal fun Innertube.Podcast.EpisodeItem.asPodcastMediaItem(browseId: String): MediaItem =
@@ -129,7 +133,6 @@ internal fun Innertube.Podcast.EpisodeItem.asPodcastMediaItem(browseId: String):
                 .setArtworkUri(thumbnail.lastOrNull()?.url?.thumbnail(1200)?.toUri())
                 .setExtras(
                     bundleOf(
-                        PODCAST_BROWSE_ID_EXTRA to browseId,
                         "durationText" to durationString,
                         "artistNames" to author?.takeIf(String::isNotBlank)?.let { arrayListOf(it) },
                         EXTRAS_KEY_IS_EXPLICIT to false,
@@ -138,6 +141,7 @@ internal fun Innertube.Podcast.EpisodeItem.asPodcastMediaItem(browseId: String):
                 .build()
         )
         .build()
+        .withPodcastSource(browseId)
 
 val Innertube.SongItem.asMediaItem: MediaItem
     @UnstableApi
@@ -311,6 +315,7 @@ val Song.asMediaItem: MediaItem
             )
             .setCustomCacheKey(id)
             .build()
+            .withPodcastSource(podcastBrowseId)
     }
 
 val Innertube.VideoItem.asSong: Song
@@ -339,7 +344,8 @@ val MediaItem.asSong: Song
             } else {
                 null
             }
-        }
+        },
+        podcastBrowseId = podcastBrowseId,
     )
 
 val MediaItem.cleaned: MediaItem

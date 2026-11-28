@@ -281,7 +281,7 @@ class AutoLibraryPodcastBrowseTest {
         val podcastId = "MPSPmodified"
         seed(Playlist(id = 42, name = "Modified podcast", browseId = "$MODIFIED_PREFIX$podcastId"))
         onDatabase {
-            Database.songTable.upsert(Song.makePlaceholder("episode"))
+            Database.songTable.upsert(Song.makePlaceholder("episode").copy(podcastBrowseId = podcastId))
             Database.songPlaylistMapTable.map("episode", 42)
         }
         val legacy = MediaItem.Builder().setMediaId("playlist/42/episode").build()

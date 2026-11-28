@@ -22,7 +22,8 @@ data class Song(
     val likedAt: Long? = null,
     val totalPlayTimeMs: Long = 0,
     @ColumnInfo(defaultValue = "-1") val position: Int = -1,
-    @ColumnInfo(defaultValue = "0") val isYoutubeSong: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isYoutubeSong: Boolean = false,
+    val podcastBrowseId: String? = null,
 ) {
     @ColumnInfo(name = "playCount", defaultValue = "0")
     var playCount: Int = 0

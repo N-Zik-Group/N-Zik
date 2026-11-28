@@ -66,6 +66,10 @@ fun isPodcastBrowseId(browseId: String?): Boolean = browseId?.startsWith("MPSP")
 internal fun podcastSourceBrowseId(browseId: String?): String? =
     browseId?.removePrefix(MODIFIED_PREFIX)?.takeIf(::isPodcastBrowseId)
 
+/** A saved, read-only podcast can identify legacy episodes that lack their own source. */
+internal fun Playlist?.podcastEpisodeFallback(): String? =
+    this?.takeUnless(Playlist::isEditable)?.browseId?.takeIf(::isPodcastBrowseId)
+
 /** Source identity is independent of the mutable remote-library bookmark flag. */
 fun isYouTubePlaylistSource(browseId: String?, remoteSource: Boolean = false): Boolean =
     remoteSource || playlistLinkKind(browseId) != PlaylistLinkKind.Local

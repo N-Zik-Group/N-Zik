@@ -14,6 +14,8 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
@@ -23,6 +25,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.widget.PlaylistQuickPickSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -52,11 +55,16 @@ object AutoSuggestedQueueLoader {
         val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
         val limit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
         PlaylistQuickPickSource.shared.load(context, database).mapNotNull { entry ->
+            val playlist = (entry.target as? PlaylistQuickPickSource.Target.Playlist)?.let {
+                database.playlistTable.findById(it.id).first()
+            }
+            val playlistSource = podcastSourceBrowseId(playlist?.browseId)
             val (parentId, browseId, mediaType) = when (val target = entry.target) {
                 PlaylistQuickPickSource.Target.Favorites -> Triple(AutoSessionConstants.ID_SONGS_FAVORITES,
                     AutoSessionConstants.ID_SONGS_FAVORITES, MediaMetadata.MEDIA_TYPE_PLAYLIST)
                 is PlaylistQuickPickSource.Target.Playlist -> Triple("${AutoSessionConstants.ID_PLAYLISTS_LOCAL}/${target.id}",
-                    "${PlayerServiceModern.PLAYLIST}/${target.id}", MediaMetadata.MEDIA_TYPE_PLAYLIST)
+                    "${PlayerServiceModern.PLAYLIST}/${target.id}",
+                    if (playlistSource != null) MediaMetadata.MEDIA_TYPE_PODCAST else MediaMetadata.MEDIA_TYPE_PLAYLIST)
                 is PlaylistQuickPickSource.Target.Artist -> Triple("${AutoSessionConstants.ID_ARTISTS_LIBRARY}/${target.id}",
                     "${PlayerServiceModern.ARTIST}/${target.id}", MediaMetadata.MEDIA_TYPE_ARTIST)
                 is PlaylistQuickPickSource.Target.Album -> Triple("${AutoSessionConstants.ID_ALBUMS_LIBRARY}/${target.id}",
@@ -85,8 +93,9 @@ object AutoSuggestedQueueLoader {
                     ).mediaMetadata.artworkUri
                 else -> drawableUri(context, R.drawable.ic_launcher_box)
             }
+            val episodeFallback = playlist.podcastEpisodeFallback()
             SuggestedQueue(parentId, entry.title, uri, mediaType,
-                eligible.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it) }, browseId)
+                eligible.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it).withPodcastSourceFallback(episodeFallback) }, browseId)
         }
     }
 }

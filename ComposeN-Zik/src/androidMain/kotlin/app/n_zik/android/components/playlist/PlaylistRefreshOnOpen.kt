@@ -15,9 +15,13 @@ import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.StatefulMenuIcon
+import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.isReadOnlyPlaylistSource
+import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 
 /** Toolbar and menu action share the same profile-scoped per-playlist preference. */
 class PlaylistRefreshOnOpenAction(
@@ -68,6 +72,16 @@ fun RefreshPlaylistOnOpening(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var attempted by remember(playlistId) { mutableStateOf(false) }
+    LaunchedEffect(playlistId, playlist?.browseId, playlist?.isEditable, offline) {
+        if (offline || playlist?.isEditable != true || podcastSourceBrowseId(playlist.browseId) == null) return@LaunchedEffect
+        try {
+            repairEditablePodcastOrigins(playlist)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("PlaylistRefresh").w(error, "Unable to verify saved podcast episode origins")
+        }
+    }
     LaunchedEffect(playlistId, playlist?.browseId, playlist?.isEditable) {
         if (playlist == null || attempted) return@LaunchedEffect
         attempted = true

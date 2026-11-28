@@ -12,6 +12,7 @@ import app.n_zik.android.R
 import app.n_zik.android.exception.InvalidHeaderException
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.appContext
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
@@ -42,7 +43,7 @@ import timber.log.Timber
  *
  * This is the template of CSV file:
  *
- * | PlaylistBrowseId | PlaylistName | MediaId | Title | Artists | Duration | ThumbnailUrl |
+ * | PlaylistBrowseId | PlaylistName | MediaId | Title | Artists | Duration | ThumbnailUrl | PodcastBrowseId (optional) |
  * | --- | --- | --- | --- | --- | --- | --- |
  * | 1 | Awesome Playlist | dQw4w9WgXcQ | A song | Anonymous | 212 | https://... |
  */
@@ -90,7 +91,8 @@ class ImportSongsFromCSV(
                               title = row["Title"].orEmpty(),
                               artists = row["Artists"].orEmpty(),
                               thumbnailUrl = row["ThumbnailUrl"].orEmpty(),
-                              duration = convertedDuration
+                              duration = convertedDuration,
+                              podcastBrowseId = podcastSourceBrowseId(row["PodcastBrowseId"]),
                           )
                       }
                       .toList()        // Make it immutable
@@ -107,7 +109,8 @@ class ImportSongsFromCSV(
                              thumbnailUrl = it.thumbnailUrl,
                              durationText = it.duration,
                              totalPlayTimeMs = 1L,       // Bypass hidden song checker
-                             likedAt = if (likeImported) System.currentTimeMillis() else null
+                             likedAt = if (likeImported) System.currentTimeMillis() else null,
+                             podcastBrowseId = it.podcastBrowseId,
                          )
                      }
                  }

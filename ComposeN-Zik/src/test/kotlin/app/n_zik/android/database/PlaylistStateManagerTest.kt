@@ -187,8 +187,11 @@ class PlaylistStateManagerTest {
         val original = snapshots.first()
         assertEquals(listOf("shown"), original.map { it.id })
         val observing = CompletableDeferred<Unit>()
-        val change = async {
-            snapshots.onEach { observing.complete(Unit) }.savedPlaylistMetadataChanges().first()
+        val firstChange = CompletableDeferred<Unit>()
+        val changes = async {
+            snapshots.onEach { observing.complete(Unit) }.savedPlaylistMetadataChanges().take(2).collect {
+                firstChange.complete(Unit)
+            }
         }
         withTimeout(10_000) { observing.await() }
 
@@ -199,7 +202,12 @@ class PlaylistStateManagerTest {
 
         db.songTable.updateTitle("shown", "Renamed track")
         shadowOf(Looper.getMainLooper()).idle()
-        withTimeout(10_000) { change.await() }
+        withTimeout(10_000) { firstChange.await() }
         assertEquals("Renamed track", snapshots.first().single().title)
+
+        db.songTable.setPodcastSourceIfMissing("shown", "MPSPoriginal")
+        shadowOf(Looper.getMainLooper()).idle()
+        withTimeout(10_000) { changes.await() }
+        assertEquals("MPSPoriginal", snapshots.first().single().podcastBrowseId)
     }
 }

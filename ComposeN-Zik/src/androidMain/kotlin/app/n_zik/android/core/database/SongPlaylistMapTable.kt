@@ -24,6 +24,7 @@ data class SavedPlaylistSongMetadata(
     val artistsText: String?,
     val durationText: String?,
     val thumbnailUrl: String?,
+    val podcastBrowseId: String?,
 )
 
 @Dao
@@ -65,9 +66,9 @@ interface SongPlaylistMapTable {
     @Query("SELECT * FROM SongPlaylistMap WHERE songId LIKE 'local:%'")
     fun observeDeviceTrackMappings(): Flow<List<SongPlaylistMap>>
 
-    /** Observes display fields without including listening counters. */
+    /** Observes display and episode source fields without including listening counters. */
     @Query("""
-        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl
+        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.podcastBrowseId
         FROM SongPlaylistMap M JOIN Song S ON S.id = M.songId
         WHERE M.playlistId IN (:playlistIds)
         ORDER BY S.id
@@ -336,7 +337,7 @@ interface SongPlaylistMapTable {
         }
 
     @Query("""
-        SELECT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, COUNT(E.songId) as playCount
+        SELECT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, S.podcastBrowseId, COUNT(E.songId) as playCount
         FROM SongPlaylistMap spm
         LEFT JOIN Song S ON S.id = spm.songId
         LEFT JOIN Event E ON E.songId = S.id

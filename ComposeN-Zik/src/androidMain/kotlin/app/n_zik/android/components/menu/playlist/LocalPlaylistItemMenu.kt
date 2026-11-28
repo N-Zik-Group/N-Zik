@@ -67,7 +67,7 @@ import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.checkFileExists
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -122,6 +122,7 @@ import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
@@ -476,13 +477,13 @@ class LocalPlaylistItemMenu private constructor(
         renamePlaylist.Render()
         renameAuthor.Render()
         changePlaylistId.Render()
-        val source = savedPlaylist.browseId
+        val source = savedPlaylist.podcastEpisodeFallback()
         val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, songs) {
-            it.asMediaItem.withPodcastSource(source)
+            it.asMediaItem.withPodcastSourceFallback(source)
         }
 
         val shuffleAction = SongShuffler.fromMediaItems {
-            songs.orEmpty().map { it.asMediaItem.withPodcastSource(playlistPreview.playlist.browseId) }
+            songs.orEmpty().map { it.asMediaItem.withPodcastSourceFallback(source) }
         }
         val shuffle = shuffleAction.withMenuGuestLock {
             if (songs == null) ToastRelay.loadingWarning()

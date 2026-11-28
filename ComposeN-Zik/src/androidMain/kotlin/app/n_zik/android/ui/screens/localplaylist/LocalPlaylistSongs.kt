@@ -153,6 +153,7 @@ import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistLinkKind
@@ -223,7 +224,7 @@ import app.n_zik.android.ui.styling.px
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.checkFileExists
 import app.n_zik.android.utils.color
@@ -301,9 +302,10 @@ fun LocalPlaylistSongs(
     }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
     val playlist = playlistResult?.getOrNull()
     val podcastBrowseId = podcastSourceBrowseId(playlist?.browseId)
+    val podcastEpisodeFallback = playlist.podcastEpisodeFallback()
     var recommendationsOnDisplay by remember(playlistId) { mutableStateOf(emptySet<String>()) }
     fun playbackItem(song: Song) = song.asMediaItem
-        .withPodcastSource(podcastBrowseId)
+        .withPodcastSourceFallback(podcastEpisodeFallback)
         .asSmartShuffleRecommendation(song.id in recommendationsOnDisplay)
 
     // Spec 2: generated `rewind-*` playlists are protected (Spotify principle) and get
@@ -576,7 +578,7 @@ fun LocalPlaylistSongs(
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             val items = withContext(NzikDispatchers.DATA) {
                 songs.map { song ->
-                    song.asMediaItem.withPodcastSource(podcastBrowseId)
+                    song.asMediaItem.withPodcastSourceFallback(podcastEpisodeFallback)
                         .asSmartShuffleRecommendation(song.id in recommendationIds)
                 }
             }
@@ -640,7 +642,7 @@ fun LocalPlaylistSongs(
 
     val networkAvailable by NetworkQualityHelper.isNetworkAvailableComposable(context)
     val recommendationSeedIds = remember(items) {
-        items.asSequence().filterNot(Song::isLocal).map(Song::id).toSet()
+        items.asSequence().filter(Song::isSmartShuffleSeed).map(Song::id).toSet()
     }
     val canStartRecommendations = podcastBrowseId == null && !onDeviceOnly && !offlineMode && networkAvailable &&
         recommendationSeedIds.isNotEmpty()
@@ -1219,8 +1221,8 @@ fun LocalPlaylistSongs(
                             }
 
                             val isRecommended = song.id in recommendationsOnDisplay
-                            val sourceMediaItem = remember(song, podcastBrowseId, isRecommended) {
-                                song.asMediaItem.withPodcastSource(podcastBrowseId).asSmartShuffleRecommendation(isRecommended)
+                            val sourceMediaItem = remember(song, podcastEpisodeFallback, isRecommended) {
+                                song.asMediaItem.withPodcastSourceFallback(podcastEpisodeFallback).asSmartShuffleRecommendation(isRecommended)
                             }
                             SwipeableQueueItem(
                         mediaItem = sourceMediaItem,
@@ -1263,7 +1265,7 @@ fun LocalPlaylistSongs(
                             inPlaylist = playlistStatesMap[song.id],
                             itemSelector = itemSelector,
                             navController = navController,
-                            podcastBrowseId = podcastBrowseId,
+                            podcastBrowseId = song.podcastBrowseId ?: podcastEpisodeFallback,
                             isRecommended = isRecommended,
                             sourceMediaItem = if (isRecommended) ({ sourceMediaItem }) else null,
                             modifier = Modifier,

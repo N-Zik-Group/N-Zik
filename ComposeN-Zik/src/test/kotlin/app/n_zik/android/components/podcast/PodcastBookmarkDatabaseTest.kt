@@ -1,19 +1,31 @@
 package app.n_zik.android.components.podcast
 
+import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.utils.asPodcastMediaItem
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.withPodcastSource
 import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.PlaylistAddResult
+import app.n_zik.android.core.database.addTracksToStoredPlaylist
+import app.n_zik.android.ui.screens.localplaylist.isSmartShuffleSeed
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
@@ -32,7 +44,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = Application::class)
 // runBlocking bridges synchronous JUnit entrypoints to Room's suspend transaction APIs.
 class PodcastBookmarkDatabaseTest {
     private lateinit var db: DatabaseInitializer
@@ -40,6 +52,7 @@ class PodcastBookmarkDatabaseTest {
 
     @Before fun setup() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        Dependencies.init(mockk<MainApplication> { every { applicationContext } returns context })
         db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java)
             .allowMainThreadQueries().build()
         mockkObject(DatabaseInitializer.Companion)
@@ -84,6 +97,46 @@ class PodcastBookmarkDatabaseTest {
         val states = BookmarkStateManager.getPlaylistBookmarkStates(listOf("PL123", podcastId)).first()
         assertFalse(states.getValue("PL123"))
         assertFalse(states.containsKey(podcastId))
+    }
+
+    @Test fun `ordinary playlist rehydrates origin for both new and existing episodes`() = runBlocking {
+        val playlistId = Database.playlistTable.insert(Playlist(name = "Ordinary playlist"))
+        val existingEpisode = Song(
+            id = "existing-episode",
+            title = "My episode title",
+            durationText = "12:30",
+            thumbnailUrl = "https://example.org/episode.jpg",
+            likedAt = 42L,
+        )
+        val ordinarySong = existingEpisode.copy(id = "track", title = "Track")
+        db.songTable.insertIgnore(existingEpisode)
+        assertEquals(
+            PlaylistAddResult.Added,
+            Database.addTracksToStoredPlaylist(playlistId, listOf(existingEpisode, ordinarySong)),
+        )
+        val existingMediaItem = episode(existingEpisode.id).withPodcastSource(podcastId)
+        val newMediaItem = episode("new-episode").withPodcastSource(podcastId)
+        assertEquals(
+            PlaylistAddResult.Added,
+            Database.addTracksToStoredPlaylist(playlistId, listOf(existingMediaItem.asSong, newMediaItem.asSong)),
+        )
+        assertEquals(
+            PlaylistAddResult.AlreadyPresent,
+            Database.addTracksToStoredPlaylist(
+                playlistId,
+                listOf(existingMediaItem.withPodcastSource("MPSPincorrect").asSong),
+            ),
+        )
+
+        val songs = db.songPlaylistMapTable.songsByPositionDirect(playlistId).associateBy(Song::id)
+        val recovered = songs.getValue(existingEpisode.id)
+        assertEquals(existingEpisode.copy(podcastBrowseId = podcastId), recovered)
+        assertEquals(podcastId, songs.getValue(newMediaItem.mediaId).podcastBrowseId)
+        val playbackItem = recovered.asMediaItem
+        assertEquals(recovered.id, playbackItem.mediaId)
+        assertEquals(podcastId, playbackItem.podcastBrowseId)
+        assertEquals(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE, playbackItem.mediaMetadata.mediaType)
+        assertEquals(listOf(ordinarySong.id), songs.values.filter(Song::isSmartShuffleSeed).map(Song::id))
     }
 
     @Test fun `bookmark stores loaded episodes and removes only its own mappings`() = runBlocking {
@@ -160,6 +213,40 @@ class PodcastBookmarkDatabaseTest {
         assertEquals(listOf("old-episode"), db.songPlaylistMapTable.songsByPositionDirect(saved.id).map { it.id })
     }
 
+    @Test fun `opening an editable podcast copy repairs only confirmed episode origins`() = runBlocking {
+        val editable = Playlist(name = "Edited copy", browseId = podcastId, isEditable = true)
+        val saved = editable.copy(id = db.playlistTable.insert(editable))
+        Database.mapIgnore(
+            saved,
+            Song.makePlaceholder("music"),
+            Song.makePlaceholder("episode"),
+            Song.makePlaceholder("other-episode").copy(podcastBrowseId = "MPSPother"),
+        )
+
+        repairEditablePodcastOrigins(saved) { source ->
+            assertEquals(podcastId, source)
+            listOf("episode", "other-episode", "missing")
+        }
+
+        val songs = db.songPlaylistMapTable.songsByPositionDirect(saved.id)
+        assertEquals(listOf("music", "episode", "other-episode"), songs.map { it.id })
+        assertEquals(listOf(null, podcastId, "MPSPother"), songs.map { it.podcastBrowseId })
+        assertNull(db.songTable.findByIdDirect("missing"))
+    }
+
+    @Test fun `relinking during podcast verification discards the completed lookup`() = runBlocking {
+        val editable = Playlist(name = "Edited copy", browseId = podcastId, isEditable = true)
+        val saved = editable.copy(id = db.playlistTable.insert(editable))
+        Database.mapIgnore(saved, Song.makePlaceholder("episode"))
+
+        repairEditablePodcastOrigins(saved) {
+            db.playlistTable.update(saved.copy(browseId = "MPSPnew"))
+            listOf("episode")
+        }
+
+        assertNull(db.songTable.findByIdDirect("episode")?.podcastBrowseId)
+    }
+
     @Test fun `empty podcast feed preserves snapshot and missing bookmark is not recreated`() = runBlocking {
         togglePodcastBookmark(podcastId, "Podcast", listOf(episode("old-episode")))
         val saved = requireNotNull(Database.playlistTable.findByBrowseId(podcastId).first())
@@ -167,7 +254,7 @@ class PodcastBookmarkDatabaseTest {
         assertEquals(listOf("old-episode"), db.songPlaylistMapTable.songsByPositionDirect(saved.id).map { it.id })
         Database.playlistTable.delete(saved)
         assertFalse(refreshPodcastPlaylist(saved.id, podcastId) { listOf(episode("new-episode")) })
-        assertEquals(PodcastBookmarkOperation.Remove, removeSavedPodcastBookmark(saved.id))
+        assertNull(removeSavedPodcastBookmark(saved.id))
         assertNull(Database.playlistTable.findByBrowseId(podcastId).first())
     }
 }

@@ -73,6 +73,7 @@ internal suspend fun Database.mergeCsvImportSongs(songs: List<Song>) {
                     artistsText = stored.artistsText.takeUnless { it.isNullOrBlank() } ?: imported.artistsText,
                     durationText = stored.durationText.takeUnless { it.isNullOrBlank() } ?: imported.durationText,
                     thumbnailUrl = stored.thumbnailUrl.takeUnless { it.isNullOrBlank() } ?: imported.thumbnailUrl,
+                    podcastBrowseId = stored.podcastBrowseId ?: imported.podcastBrowseId,
                     likedAt = stored.likedAt ?: imported.likedAt,
                     totalPlayTimeMs = maxOf(stored.totalPlayTimeMs, imported.totalPlayTimeMs),
                 ).apply { playCount = stored.playCount }

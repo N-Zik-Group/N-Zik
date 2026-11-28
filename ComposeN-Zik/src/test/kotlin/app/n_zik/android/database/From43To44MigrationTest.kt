@@ -9,6 +9,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.migration.From43To44Migration
+import app.n_zik.android.core.database.migration.From44To45Migration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -41,7 +42,7 @@ class From43To44MigrationTest {
         helper.close()
 
         val db = Room.databaseBuilder(context, DatabaseInitializer::class.java, name)
-            .addMigrations(From43To44Migration).openHelperFactory(factory)
+            .addMigrations(From43To44Migration, From44To45Migration).openHelperFactory(factory)
             .allowMainThreadQueries().build()
         try {
             val table = db.playlistTable

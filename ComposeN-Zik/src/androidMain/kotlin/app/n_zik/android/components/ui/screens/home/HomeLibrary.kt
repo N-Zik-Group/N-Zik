@@ -176,10 +176,11 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
@@ -410,16 +411,16 @@ fun HomeLibrary(
         if (!gridReady || previewSession != null) return@rememberHomeSongAction null
         val targets = actionTargets()
         val ids = targets.map { it.playlist.id }
-        val sources = targets.associate { it.playlist.id to it.playlist.browseId }
+        val playlists = targets.associate { it.playlist.id to it.playlist }
         if (itemSelector.isActive && ids.isEmpty()) return@rememberHomeSongAction null
         val deviceOnly = playlistType == PlaylistsType.OnDevice
-        val load: suspend () -> List<Pair<Song, String?>> = {
+        val load: suspend () -> List<Pair<Song, Playlist?>> = {
             val eligible = if (deviceOnly) context.scanDeviceLibrary().songIds else emptySet()
             loadHomeParentItems(
                 ids, Database.songPlaylistMapTable::songsForHomePlaylists,
                 include = { _, song -> !deviceOnly || (song.isLocal && song.id in eligible) },
             ) { playlistId, song ->
-                song to sources[playlistId]
+                song to playlists[playlistId]
             }
         }
         load
@@ -428,17 +429,17 @@ fun HomeLibrary(
         action.snapshot()?.let { load ->
             suspend {
                 withContext(NzikDispatchers.DATA) {
-                    load()?.map { (song, source) -> song.asMediaItem.withPodcastSource(source) }
+                    load()?.map { (song, playlist) -> song.asMediaItem.withPodcastSourceFallback(playlist.podcastEpisodeFallback()) }
                 }
             }
         }
     }
     val smartShuffle = rememberCollectionSmartShuffle(
-        key = itemsOnDisplay,
+        key = filteredItems,
         enabled = gridReady && playlistType != PlaylistsType.OnDevice && previewSession == null &&
-            itemsOnDisplay.any { it.songCount > 0 && podcastSourceBrowseId(it.playlist.browseId) == null },
+            filteredItems.any { it.songCount > 0 && podcastSourceBrowseId(it.playlist.browseId) == null },
         actionEnabled = !itemSelector.isActive,
-        loadSource = { action.snapshot()?.invoke().orEmpty().filter { podcastSourceBrowseId(it.second) == null }.map { it.first } },
+        loadSource = { action.snapshot()?.invoke().orEmpty().filter { podcastSourceBrowseId(it.second?.browseId) == null }.map { it.first } },
     )
     val shuffle = SongShuffler.deferredMediaItems {
         val includeRecommendations = !itemSelector.isActive

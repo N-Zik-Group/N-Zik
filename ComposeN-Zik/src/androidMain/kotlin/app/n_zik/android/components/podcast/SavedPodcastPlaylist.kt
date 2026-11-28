@@ -1,14 +1,19 @@
 package app.n_zik.android.components.podcast
 
+import android.os.SystemClock
+import android.util.LruCache
 import androidx.media3.common.MediaItem
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPodcastBrowseId
+import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -93,4 +98,44 @@ internal suspend fun refreshPodcastPlaylist(
     val latest = Database.playlistTable.findById(playlistId).first()
         ?.takeIf { it.browseId == browseId && !it.isEditable } ?: return@withContext false
     refreshPlaylistSource(latest, load = loadEpisodes)
+}
+
+private data class VerifiedPodcastEpisodes(val checkedAt: Long, val ids: Set<String>)
+
+private val verifiedPodcastEpisodes = LruCache<Pair<ProfileStorageIdentity, String>, VerifiedPodcastEpisodes>(4)
+private const val podcastVerificationCacheMs = 5 * 60_000L
+
+/** Repairs confirmed episode IDs in an editable import without changing its contents. */
+internal suspend fun repairEditablePodcastOrigins(
+    playlist: Playlist,
+    repairAllowed: () -> Boolean = { true },
+    loadEpisodeIds: (suspend (String) -> List<String>)? = null,
+): Unit = withContext(NzikDispatchers.DATA) {
+    val source = podcastSourceBrowseId(playlist.browseId) ?: return@withContext
+    if (!playlist.isEditable || !repairAllowed()) return@withContext
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext
+    val unknownIds = Database.songPlaylistMapTable.songsByPositionDirect(playlist.id)
+        .filter { it.podcastBrowseId == null && !it.isLocal }.mapTo(HashSet()) { it.id }
+    if (unknownIds.isEmpty() || !repairAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@withContext
+
+    val cacheKey = owner to source
+    val episodeIds = loadEpisodeIds?.invoke(source)?.toSet()
+        ?: verifiedPodcastEpisodes.get(cacheKey)
+            ?.takeIf { SystemClock.elapsedRealtime() - it.checkedAt < podcastVerificationCacheMs }?.ids
+        ?: loadCompletePodcastEpisodes(source).mapTo(HashSet()) { it.videoId }.also {
+            if (repairAllowed() && ProfileWorkOwner.isBound(context, owner)) {
+                verifiedPodcastEpisodes.put(cacheKey, VerifiedPodcastEpisodes(SystemClock.elapsedRealtime(), it))
+            }
+        }
+    val confirmed = episodeIds.intersect(unknownIds)
+    if (confirmed.isEmpty()) return@withContext
+    Database.transaction {
+        if (!repairAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@transaction
+        val current = playlistTable.findById(playlist.id).first()
+        if (current?.browseId != playlist.browseId || current?.isEditable != true) return@transaction
+        songPlaylistMapTable.mappingsByPosition(playlist.id).forEach { mapping ->
+            if (mapping.songId in confirmed) songTable.setPodcastSourceIfMissing(mapping.songId, source)
+        }
+    }
 }

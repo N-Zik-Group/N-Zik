@@ -50,7 +50,8 @@ class ExportSongsToCSVDialog private constructor(
                     "Title",
                     "Artists",
                     "Duration",
-                    "ThumbnailUrl"
+                    "ThumbnailUrl",
+                    "PodcastBrowseId",
                 )
                 flush()
 

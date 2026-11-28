@@ -24,11 +24,13 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
 import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
 import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlaylists
@@ -88,11 +90,11 @@ class PlaylistDetailHandler internal constructor(
             }
             if (songs.isEmpty()) return emptyList()
             val action = if (deviceOnly) AutoMediaIdContract.devicePlaylistAction(localId) else playlistId
-            val browseId = database.playlistTable.findById(localId).first()?.browseId
+            val episodeFallback = database.playlistTable.findById(localId).first().podcastEpisodeFallback()
             return listOf(AutoSessionConstants.shuffleItem(context, AutoMediaIdContract.playlistShuffle(action))) +
                 songs.map { song ->
                     CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
-                        .withPodcastSource(browseId)
+                        .withPodcastSourceFallback(episodeFallback)
                 }
         }
         // The shuffle item must carry the playlist id so queue resolution can

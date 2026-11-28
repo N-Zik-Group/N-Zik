@@ -303,6 +303,21 @@ class PlaylistInsertionTest {
         assertTrue(db.playlistTable.getAll().isEmpty())
     }
 
+    // JUnit is synchronous, while the CSV import awaits its Room write batch.
+    @Test fun `native CSV retains podcast links independently of the containing playlist`() = runBlocking<Unit> {
+        db.songTable.upsert(Song.makePlaceholder("episode").copy(totalPlayTimeMs = 8000))
+        val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl,PodcastBrowseId\n" +
+            ",Ordinary mix,episode,Episode,Host,100,,MPSPshow\n" +
+            ",Ordinary mix,track,Track,Artist,100,,VLPLnotapodcast\n"
+
+        assertTrue(csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) })
+
+        val imported = db.playlistTable.getAll().single()
+        val songs = db.songPlaylistMapTable.songsByPositionDirect(imported.id)
+        assertEquals(listOf("MPSPshow", null), songs.map { it.podcastBrowseId })
+        assertEquals(8000L, songs.first().totalPlayTimeMs)
+    }
+
     @Test fun `an older exported Rewind CSV imports as an ordinary editable copy`() = runBlocking<Unit> {
         val name = RewindPlaylists.yearlyName(2025)
         val source = RewindPlaylists.generatedSourceId(name)

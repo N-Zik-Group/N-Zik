@@ -2,6 +2,7 @@ package app.n_zik.android.database
 
 import app.n_zik.android.core.database.migration.From42To43Migration
 import app.n_zik.android.core.database.migration.From43To44Migration
+import app.n_zik.android.core.database.migration.From44To45Migration
 
 import android.content.Context
 import androidx.room.Room
@@ -295,7 +296,7 @@ class EventTableTest {
         rawDb.execSQL("PRAGMA user_version = 42")
 
         val fileDb = Room.databaseBuilder(context, DatabaseInitializer::class.java, dbName)
-            .addMigrations(From42To43Migration, From43To44Migration)
+            .addMigrations(From42To43Migration, From43To44Migration, From44To45Migration)
             .openHelperFactory(FrameworkSQLiteOpenHelperFactory())
             .allowMainThreadQueries()
             .build()

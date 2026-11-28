@@ -218,6 +218,9 @@ interface SongTable {
     @Query("UPDATE Song SET durationText = :duration WHERE id = :id AND durationText IS :expected")
     suspend fun updateDurationIfUnchanged(id: String, expected: String?, duration: String)
 
+    @Query("UPDATE Song SET podcastBrowseId = :browseId WHERE id = :id AND podcastBrowseId IS NULL")
+    suspend fun setPodcastSourceIfMissing(id: String, browseId: String): Int
+
     /** Inserts [song], replacing the existing row's columns when its primary key already exists. */
     @Upsert
     suspend fun upsert( song: Song )
@@ -430,7 +433,7 @@ interface SongTable {
         }
 
     @Query("""
-        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, COUNT(E.songId) as playCount
+        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, S.podcastBrowseId, COUNT(E.songId) as playCount
         FROM Song S
         LEFT JOIN Event E ON E.songId = S.id
         WHERE CASE WHEN :dislikedOnly THEN S.likedAt < 0 ELSE S.totalPlayTimeMs >= :excludeHidden END
@@ -547,7 +550,7 @@ interface SongTable {
         }
 
     @Query("""
-        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, COUNT(E.songId) as playCount
+        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, S.podcastBrowseId, COUNT(E.songId) as playCount
         FROM Song S
         LEFT JOIN Event E ON E.songId = S.id
         WHERE S.likedAt IS NOT NULL AND S.likedAt > 0

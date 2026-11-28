@@ -6,7 +6,7 @@ import java.io.FileNotFoundException
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val LIBRARY_SCHEMA_VERSION = 44
+internal const val LIBRARY_SCHEMA_VERSION = 45
 
 /** Checks the staged database against exported Room schemas without starting Room in rescue. */
 internal object LibraryBackupSchema {

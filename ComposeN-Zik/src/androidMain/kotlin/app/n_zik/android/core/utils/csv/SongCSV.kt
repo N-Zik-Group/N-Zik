@@ -11,7 +11,8 @@ data class SongCSV(
     val title: String,
     val artists: String,
     val duration: String,
-    val thumbnailUrl: String
+    val thumbnailUrl: String,
+    val podcastBrowseId: String? = null,
 ) {
     constructor(
         song: Song,
@@ -24,11 +25,12 @@ data class SongCSV(
         title = song.title,
         artists = song.artistsText ?: "",
         duration = durationTextToMillis( song.durationText ?: "" ).div( 1000 ).toString(),
-        thumbnailUrl = song.thumbnailUrl ?: ""
+        thumbnailUrl = song.thumbnailUrl ?: "",
+        podcastBrowseId = song.podcastBrowseId,
     )
 
     fun write( writer: ICsvFileWriter ) {
-        writer.writeRow( playlistBrowseId, playlistName, songId, title, artists, duration, thumbnailUrl )
+        writer.writeRow( playlistBrowseId, playlistName, songId, title, artists, duration, thumbnailUrl, podcastBrowseId.orEmpty() )
         writer.flush()      // Always flush after write to prevent overlapping
     }
 }
