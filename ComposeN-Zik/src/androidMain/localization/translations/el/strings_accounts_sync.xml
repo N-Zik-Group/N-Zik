@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Επιλέξτε ποιο προφίλ ή συνδεδεμένος λογαριασμός παρέχει το εμφανιζόμενο όνομα σας.</string>
     <string name="profile_display_name_source_youtube">Λογαριασμός στο YouTube</string>
     <string name="profile_error_dialog_title">Σφάλμα προφίλ</string>
+    <string name="profile_save_failed">Δεν ήταν δυνατή η αποθήκευση του ονόματος προφίλ</string>
+    <string name="profile_delete_failed">Αδυναμία αφαίρεσης του προφίλ</string>
     <string name="profile_face">Πρόσωπο προφίλ</string>
     <string name="profile_face_description">Το όνομα και το avatar που εμφανίζονται στην εφαρμογή</string>
     <string name="profile_identity_source_discord">Λογαριασμός Discord</string>
