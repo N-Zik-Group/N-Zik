@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Lyhytaikaiset tiedostot liittyvät tähän profiiliin.</string>
     <string name="storage_cleanup_unverified">Siivoaminen ei ole käytettävissä, kunnes tallennustilan omistaja ja tiedostot voidaan todentaa.</string>
     <string name="storage_cleanup_active_files">Näitä tiedostoja ei ole saatavilla siivousta varten kun profiili on käytössä.</string>
+    <string name="storage_cleanup_download_playing">Offline ääni, jota soitin käyttää, säilytetään.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Erotus odottaa · Käynnistä uudelleen yrittääksesi uudelleen</string>
     <string name="storage_separation_conflict">Määränpää sisältää jo erilaisia tiedostoja.</string>
     <string name="storage_separation_quota">Määränpääraja ei voi pitää todennettua offline-ääntä.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Puhdistus ei ole saatavilla näille tiedostoille.</string>
     <string name="storage_download_limit_preserves_audio">Nykyinen raja pysyy käytössä. Valitse korkeampi raja tai poista offline-lataukset ennen sen alentamista.</string>
     <string name="storage_cleanup_result_counts">Valmis: %1$d · Ohitettu: %2$d · Epäonnistui: %3$d</string>
+    <string name="storage_cleanup_target_changed">Vahvistettu profiili tai sen tallennustila muuttui.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Soitin voi käynnistää uudelleen tyhjentääksesi suoratoistoäänen käytössä. N-Zik palauttaa jonon ja toiston sijainnin.</string>
+    <string name="storage_cleanup_media_restart_notice">Soitin voi käynnistää uudelleen tyhjentääksesi äänen käytössä. N-Zik palauttaa jonon ja toiston sijainnin.</string>
     <string name="settings_cache_location_change_pending">Nykyinen sijainti pysyy käytössä, kunnes uusi sijainti on vahvistettu. Käynnistä sovellus uudelleen yrittääksesi siirtoa uudelleen.</string>
     <string name="storage_breakdown_info_title">Tietoja tallennustilasta</string>
     <string name="storage_breakdown_nzik_total">Yhteensä käytetty N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Vie tietokanta ja asetukset erikseen. Tietokanta käyttää ZIP jos se sisältää mukautettuja kannet.</string>
     <string name="backup_export_database_with_covers_description">Tallenna kappaleita, soittolistoja ja historiaa SQLitenä. Jos sinulla on mukautettuja kansia, vienti on ZIP tietokannan ja kannet.</string>
     <string name="backup_export_profile_state_failed">Profiilin tilan vienti epäonnistui</string>
-    <string name="backup_export_settings_description">Vie tallennetut profiiliasetukset, mukaan lukien lasi</string>
+    <string name="backup_export_settings_description">Vie sovellusasetukset ja asetukset</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Tuo profiililuettelo ja kasvokuvat .txt tiedostosta</string>
     <string name="backup_import_all">Tuo kaikki</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Profiilin tila tuotu: %1$d profiilia</string>
     <string name="backup_import_profile_state_complete_base">Profiilin tila tuotu: perusprofiili</string>
     <string name="backup_import_profile_state_failed">Profiilin tilan tuonti epäonnistui</string>
-    <string name="backup_import_settings_description">Yhdistä tallennetut profiiliasetukset ja palauta mikä tahansa lasinen tilannekuva</string>
+    <string name="backup_import_settings_description">Tuo sovellusasetukset ja asetukset</string>
     <string name="backup_import_target_from_file">Tiedostosta alkaen</string>
     <string name="backup_import_target_profile_title">Tuo mihin profiiliin?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Kaikki lataukset vastaavat jo valittua laatua</string>
     <string name="downloads_refresh_quality_confirmation">Lataa %d latausta uudelleen?</string>
     <string name="downloads_refresh_quality_description">Lataa uudelleen kappaleet, jotka on ladattu eri laatuisia</string>
+    <string name="downloads_state_downloaded">Ladatut</string>
+    <string name="downloads_state_downloading">Ladataan</string>
+    <string name="downloads_state_paused">Lataus keskeytetty</string>
+    <string name="downloads_state_queued">Lataus jonossa</string>
+    <string name="downloads_state_removing">Poistetaan latausta</string>
     <string name="downloads_stale_removed">%1$s lataustiedot puuttuvat ja ne poistettiin. Lataa ne uudelleen.</string>
     <string name="downloads_stale_startup_removed">%1$d ladatut kappaleet puuttuvat heidän tiedostonsa ja ne poistettiin. Ole hyvä ja lataa ne uudelleen.</string>
     <string name="downloads_title">Lataa</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Haluatko tyhjentää koko kätkön (%d kappaletta)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Haluatko poistaa nämä %d kappaleet välimuistista?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Haluatko poistaa nämä %d lataukset?</string>
+    <string name="library_cleanup_download_removal_requested">Lataus poisto pyydetty</string>
     <string name="library_cleanup_selected_favorites_confirmation">Haluatko poistaa nämä %d kappaleet suosikeista?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Haluatko nollata kuunteluhistorian näille %d kappaleille?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VAROITUS: Tämä poistaa nämä %d kappaleet ja poistaa ne kaikista soittolistoista. Tätä toimintoa ei voi peruuttaa!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Profiililista ja valokuvista</string>
     <string name="backup_restore_themes">Teemat</string>
+    <string name="backup_restore_mixed_profile_tags">Tietokanta on merkitty profiiliin %1$s ja asetukset on merkitty profiilille %2$s. Tuo molemmat %3$s?</string>
     <string name="backup_restore_invalid_part">%1$sei voitu lukea. Valitse kelvollinen varmuuskopiotiedosto ja yritä uudelleen.</string>
     <string name="backup_restore_write_failure">%1$spalautusta ei voitu suorittaa. Tarkista käytettävissä oleva tallennustila ja yritä uudelleen.</string>
     <string name="backup_restore_partial_failure">%1$spalauttamista ei voitu suorittaa. Jo palautettu: %2$s. Yritä jäljellä olevia osia uudelleen käytettävissä olevan tallennustilan tarkistamisen jälkeen.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Vienti peruutettiin, koska valintaa ei voitu palauttaa. Valitse kohteet uudelleen ja yritä uudelleen.</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Kirjaston palauttaminen ei onnistunut.</string>
-    <string name="storage_breakdown_themes">Teemat</string>
-    <string name="storage_info_themes">Tallennetut teematietueet ja jaetut teemakaupan resurssit, esikatselut ja luonnokset.</string>
     <string name="storage_breakdown_lyrics">Sanoitukset</string>
     <string name="storage_info_lyrics">Teksti tavuja ladatuista ja mukautetuista sanoituksista tallennettu profiilitietokantaan.</string>
     <string name="storage_cleanup_clear_theme_cache">Tyhjennä teemakaupan välimuisti</string>
