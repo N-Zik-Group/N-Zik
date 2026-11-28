@@ -269,8 +269,8 @@
     <string name="theme_store_submission_minimum_version">Version minimale de N-Zik</string>
     <string name="theme_store_submission_minimum_description">La version la plus ancienne compatible avec ce thème. Les nouveaux thèmes utilisent par défaut le code de version %3$d. Vous utilisez N-Zik %1$s (code de version %2$d).</string>
     <string name="theme_store_submission_feature_requires_update">Ce thème nécessite la version Android N-Zik %1$d pour pouvoir être publié.</string>
-    <string name="theme_store_local_feature_requires_update">Ce thème nécessite le code de version Android N-Zik %1$d avant de pouvoir être sauvegardé.</string>
-    <string name="theme_store_submission_appearance_unsupported">Cette version de N-Zik ne peut pas lire l\'apparence sauvegardée. Mettre à jour N-Zik ou choisir Utiliser l\'apparence actuelle pour le remplacer.</string>
+    <string name="theme_store_local_feature_requires_update">Ce thème nécessite le code de version %1$d d\'Android N-Zik avant d\'être enregistré.</string>
+    <string name="theme_store_submission_appearance_unsupported">Cette version de N-Zik ne peut pas lire l\'apparence enregistrée. Mettez à jour N-Zik ou sélectionnez « Utiliser l\'apparence actuelle » pour la remplacer.</string>
     <string name="theme_store_submission_version_code_label">Code de version minimale</string>
     <string name="theme_store_submission_find_version_code">Rechercher les versions et les codes de N-Zik</string>
     <string name="theme_store_submission_version_with_code">%1$s (code %2$d)</string>
@@ -338,7 +338,7 @@
     <string name="theme_store_creator_open_github">Ouvrir GitHub</string>
     <string name="theme_store_edit_creator">Modifier mon profil</string>
     <string name="theme_store_creator_sign_in">Connectez-vous à GitHub pour modifier votre profil de créateur.</string>
-    <string name="theme_store_creator_action_sign_in_required">Connectez votre compte GitHub pour accéder à cette action créateur.</string>
+    <string name="theme_store_creator_action_sign_in_required">Connectez votre compte GitHub pour accéder à cette fonctionnalité de création.</string>
     <string name="theme_store_creator_draft">Les modifications sont enregistrées sur cet appareil sous forme de brouillon.</string>
     <string name="theme_store_creator_display_name">Nom public</string>
     <string name="theme_store_creator_bio">Biographie</string>
