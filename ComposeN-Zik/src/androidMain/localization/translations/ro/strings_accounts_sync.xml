@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Alegeți profilul sau contul de conectare care vă furnizează numele afișat.</string>
     <string name="profile_display_name_source_youtube">Cont YouTube</string>
     <string name="profile_error_dialog_title">Eroare de profil</string>
+    <string name="profile_save_failed">Nu s-a putut salva numele profilului</string>
+    <string name="profile_delete_failed">Nu s-a putut elimina profilul</string>
     <string name="profile_face">Față profil</string>
     <string name="profile_face_description">Numele și avatarul afișate în aplicație</string>
     <string name="profile_identity_source_discord">Cont Discord</string>
