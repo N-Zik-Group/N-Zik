@@ -164,6 +164,18 @@ class YtMusicPlaylistContinuationTest {
     }
 
     @Test
+    fun `playlist parser rejects an unknown append row alongside a valid token`() {
+        val response = json.decodeFromString<BrowseResponse>(
+            """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":[
+                {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"next"}}}},
+                {}
+            ]}}]}""",
+        )
+
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(response) }
+    }
+
+    @Test
     fun `an explicit empty terminal page completes but a missing payload fails`() {
         val terminal = json.decodeFromString<BrowseResponse>(
             """{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[]}}}""",

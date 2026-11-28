@@ -1,6 +1,11 @@
 package app.n_zik.innertube
 
+import com.metrolist.innertubex.InnerTube
 import io.ktor.client.call.body
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.firstSongContinuation
@@ -52,6 +57,50 @@ object YtMusic {
         Innertube.addToPlaylist(playlistId = playlistId, videoId = videoId)
     }.onFailure {
         InnertubeLogger.e("YtMusic", "addToPlaylist(single) error", it)
+    }
+
+    suspend fun addPlaylistOccurrence(playlistId: String, videoId: String): Result<String?> = runCatching {
+        val response = Innertube.addToPlaylist(playlistId = playlistId, videoId = videoId).body<JsonObject>()
+        confirmedAddedOccurrence(response)
+    }
+
+    /** Keeps mutations on the account captured before the upload, even if the UI switches accounts. */
+    suspend fun <T> withPlaylistPublisher(session: YouTubeSession, publish: suspend PlaylistPublisher.() -> T): T {
+        val source = Innertube.isolatedYouTubeSession(session)
+        return try {
+            PlaylistPublisher(source).publish()
+        } finally {
+            source.close()
+        }
+    }
+
+    class PlaylistPublisher internal constructor(private val source: InnerTube) {
+        suspend fun create(title: String): Result<String> = runCatching {
+            Innertube.createPlaylistForPublication(source, title).body<CreatePlaylistResponse>().playlistId
+        }
+
+        suspend fun append(playlistId: String, videoId: String): Result<String?> = runCatching {
+            confirmedAddedOccurrence(Innertube.appendPlaylistForPublication(source, playlistId, videoId).body())
+        }
+    }
+
+    private fun confirmedAddedOccurrence(response: JsonObject): String? {
+        validatePlaylistEdit(response)
+        val results = response["playlistEditResults"] as? JsonArray
+        val added = (results?.singleOrNull() as? JsonObject)?.get("playlistEditVideoAddedResult") as? JsonObject
+        return added?.get("setVideoId")?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
+    }
+
+    suspend fun removePlaylistOccurrence(playlistId: String, videoId: String, occurrenceId: String): Result<Unit> = runCatching {
+        validatePlaylistEdit(Innertube.removeFromPlaylist(
+            playlistId = playlistId, videoId = videoId, setVideoId = occurrenceId,
+        ).body())
+    }
+
+    private fun validatePlaylistEdit(response: JsonObject) {
+        check(response["status"]?.jsonPrimitive?.contentOrNull == "STATUS_SUCCEEDED") {
+            "YouTube did not confirm the playlist edit"
+        }
     }
 
     suspend fun addToPlaylist(playlistId: String, videoIds: List<String>) = runCatching {
@@ -334,7 +383,8 @@ object YtMusic {
     internal fun parsePlaylistFirstPage(playlistId: String, response: BrowseResponse): PlaylistPage {
         val page = if (response.header != null) getPlaylistPreviousMode(playlistId, response)
         else getPlaylistNewMode(playlistId, response)
-        return page.copy(songsContinuation = page.firstSongContinuation(), continuation = null)
+        val continuation = page.firstSongContinuation()
+        return page.copy(songsContinuation = continuation, continuation = null, explicitlyEmpty = page.explicitlyEmpty && continuation == null)
     }
 
     private fun playlistContinuationToken(
@@ -382,8 +432,7 @@ object YtMusic {
             ?.tabRenderer?.content?.sectionListRenderer
         val shelf = requireNotNull(section?.contents?.firstOrNull()?.musicPlaylistShelfRenderer)
         val shelfContents = requireNotNull(shelf.contents)
-        val songs = shelfContents.mapNotNull { it.musicResponsiveListItemRenderer }
-            .mapNotNull { PlaylistPage.fromMusicResponsiveListItemRenderer(it) }
+        val songs = playlistSongItems(shelfContents)
         val songsContinuation = playlistContinuationToken(shelf.continuations, shelfContents)
 
         return PlaylistPage(
@@ -413,7 +462,9 @@ object YtMusic {
                 ?.description?.musicDescriptionShelfRenderer?.description?.text,
             songs = songs,
             songsContinuation = songsContinuation,
-            continuation = playlistContinuationToken(section?.continuations)
+            continuation = playlistContinuationToken(section?.continuations),
+            isEditable = editable,
+            explicitlyEmpty = shelfContents.isEmpty(),
         )
     }
 
@@ -464,11 +515,11 @@ object YtMusic {
             description = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
                 ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer
                 ?.description?.musicDescriptionShelfRenderer?.description?.text,
-            songs = shelfContents.mapNotNull { it.musicResponsiveListItemRenderer }
-                .map { PlaylistPage.fromMusicResponsiveListItemRenderer(it) },
+            songs = playlistSongItems(shelfContents),
             songsContinuation = songsContinuation,
             continuation = playlistContinuationToken(section?.continuations),
-            isEditable = isEditable
+            isEditable = isEditable,
+            explicitlyEmpty = shelfContents.isEmpty(),
         )
     }
 
@@ -503,14 +554,17 @@ object YtMusic {
 
         val allShelfContents = mainContents + playlistShelf?.contents.orEmpty() + musicShelf?.contents.orEmpty()
 
-        val songs = allShelfContents.mapNotNull { it.musicResponsiveListItemRenderer }
-            .mapNotNull { renderer -> PlaylistPage.fromMusicResponsiveListItemRenderer(renderer) }.toMutableList()
+        val songs = playlistSongItems(allShelfContents).toMutableList()
 
         val appendBatches = response.onResponseReceivedActions.orEmpty()
             .mapNotNull { it.appendContinuationItemsAction?.continuationItems }
         val appendedItems = appendBatches.flatten()
+        require(appendedItems.all { it.musicResponsiveListItemRenderer != null || it.continuationItemRenderer != null }) {
+            "Unrecognized playlist continuation row"
+        }
         songs += appendedItems.mapNotNull { it.musicResponsiveListItemRenderer }
-            .mapNotNull { renderer -> PlaylistPage.fromMusicResponsiveListItemRenderer(renderer) }
+            .map { renderer -> PlaylistPage.fromMusicResponsiveListItemRenderer(renderer) }
+        require(songs.none { it.key.isBlank() }) { "Playlist row has no video ID" }
 
         val appendContinuations = appendedItems.mapNotNull { item ->
             item.continuationItemRenderer?.let {
@@ -540,6 +594,17 @@ object YtMusic {
             continuation = nextContinuation
         )
     }
+
+    private fun playlistSongItems(contents: List<MusicShelfRenderer.Content>): List<Innertube.SongItem> =
+        contents.mapNotNull { item ->
+            val renderer = item.musicResponsiveListItemRenderer
+            if (renderer == null) {
+                require(item.continuationItemRenderer != null) { "Unrecognized playlist shelf row" }
+                null
+            } else PlaylistPage.fromMusicResponsiveListItemRenderer(renderer).also {
+                require(it.key.isNotBlank()) { "Playlist row has no video ID" }
+            }
+        }
 
     suspend fun getArtistItemsContinuation(continuation: String) = runCatching {
         val response = Innertube.browse(

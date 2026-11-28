@@ -21,6 +21,7 @@ data class PlaylistPage(
     val songsContinuation: String?,
     val continuation: String?,
     val isEditable: Boolean? = false,
+    val explicitlyEmpty: Boolean = false,
 ) {
     companion object {
         fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): Innertube.SongItem {
