@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">اختر لغة ترجمة</string>
     <!-- Album -->
     <string name="album_action_bookmark">ألبوم الإشارة المرجعية</string>
     <string name="album_action_open">الذهاب إلى الألبوم</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">إلغاء الارتباط من مكتبة اليوتيوب</string>
     <string name="playlist_bookmark_unsupported_message">لا يمكن الإشارة المرجعية إلى الأغاني المعجبة أو قائمة الحلقات</string>
     <string name="playlist_create_dialog_title">إنشاء قائمة تشغيل جديدة</string>
+    <string name="playlist_saved_locally_publication_pending">قائمة التشغيل محفوظة محليًا. تعذر تأكيد نشر يوتيوب.</string>
     <string name="playlist_delete_all_confirmation_count_format">هل أنت متأكد من أنك تريد حذف جميع قوائم التشغيل %d؟</string>
     <string name="playlist_delete_confirmation">هل تريد حقاً حذف قائمة التشغيل هذه؟</string>
     <string name="playlist_delete_dialog_title">حذف قائمة التشغيل</string>
     <string name="playlist_deletion_failed">تعذر حذف قائمة التشغيل من هذا الجهاز.</string>
+    <string name="playlist_add_source_incomplete">ولا يمكن إضافة سوى المسارات المتاحة حتى الآن.</string>
     <string name="playlist_deletion_partial">تم حذف بعض قوائم التشغيل من هذا الجهاز.</string>
     <string name="playlist_deletion_local_success">تم الحذف من هذا الجهاز.</string>
     <string name="playlist_deletion_remote_success">تم الحذف من يوتيوب الموسيقى.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">قائمة التشغيل التمرير الأيمن</string>
     <string name="playlist_selection_action_deselect">إلغاء التحديد</string>
     <string name="playlist_shuffle_positions_confirmation">Do you really want to renumbering positions in this playlist?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">وهناك حاجة إلى أغنيتين على الأقل لتبديل المواقع.</string>
     <string name="playlist_contains_song">بالفعل في قائمة التشغيل هذه</string>
     <string name="playlist_song_already_present">الأغنية موجودة في إحدى قوائم التشغيل</string>
     <string name="playlist_top">Playlist Top</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">تحدث الآن</string>
     <!-- Song -->
     <string name="song_delete_confirmation">هل تريد حقاً حذف هذه الأغنية؟ سيتم حذفها من قاعدة البيانات.\nهذا الإجراء لا رجعة فيه.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">حذف \"%1$s\" من المكتبة وإزالة الملف الصوتي من هذا الجهاز؟ هذا الإجراء لا رجعة فيه.</string>
     <string name="song_delete_dialog_title">حذف الأغاني</string>
     <string name="song_metadata_update_action_open">فتح مربع حوار التحديث</string>
     <string name="song_metadata_updated_count">تم تحديث %1$d أغنية</string>
