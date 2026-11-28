@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Wählen Sie die wiederherzustellenden Einstellungen</string>
     <string name="settings_reset_choose_scope_description">Wählen Sie einen Einstellungsbereich aus und stellen Sie dann seine Standardwerte wieder her.</string>
     <string name="settings_reset_scope">Alle %1$s Einstellungen zurücksetzen (über Kategorien hinweg)</string>
+    <string name="settings_reset_scope_confirmation">Standardeinstellungen für %1$s wiederherstellen?</string>
     <string name="settings_reset_scope_back">Zurück</string>
     <string name="settings_restart_required_message">Neustart ist erforderlich</string>
     <string name="settings_restore_default_settings">Standardeinstellungen wiederherstellen</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Beim Start suchen</string>
     <string name="settings_local_music_scan_on_startup_description">Scanne Musik auf dem Gerät, wenn dieses Profil gestartet wird.</string>
     <string name="settings_local_music_scan_not_run">Noch kein Scanergebnis</string>
+    <string name="settings_local_music_scan_failed">Musik auf diesem Gerät konnte nicht gescannt werden.</string>
     <string name="settings_local_music_summary_title">Zusammenfassung der Gerätebibliothek</string>
     <string name="settings_local_music_summary_description">Sehen Sie sich Musik und Ordner für dieses Profil an.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
