@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">تعيين عتبة موضع التشغيل للعودة إلى المسار السابق. (Automatic Translation)</string>
     <string name="player_queue_action_remove">إزالة من قائمة الانتظار</string>
     <string name="player_queue_added_next_message">تمت الإضافة للتشغيل التالي</string>
+    <string name="player_queue_added_message">تمت الإضافة إلى قائمة الانتظار</string>
     <string name="player_queue_clear_confirmation">هل تريد حقاً تنظيف قائمة الانتظار؟</string>
     <string name="player_queue_deleted_item_format">تم حذف %1$s</string>
     <string name="player_queue_duration_visible_description">عرض المدة المجمعة للمسارات في قائمة انتظار اللعب.</string>
     <string name="player_queue_preview_artwork_description">تضمين الأعمال الفنية الألبوم إلى جانب المسارات القادمة في معاينة اللاعب.</string>
     <string name="player_queue_preview_song_count_description">اختر عدد المسارات القادمة التي تظهر في معاينة اللاعب.</string>
+    <string name="player_queue_removal_failed">لا يمكن إزالة المسارات من قائمة الانتظار.</string>
+    <string name="player_queue_removal_stale">تم تغيير قائمة الانتظار. تحقق من المسارات وحاول مرة أخرى.</string>
     <string name="player_queue_remove_selected_confirmation_format">إزالة التحديد من قائمة الانتظار؟ المسارات المحددة: %d</string>
     <string name="player_queue_shuffled_count_format">قائمة الانتظار تملأ ( أغاني%d)</string>
     <string name="player_remaining_time_visible_description">إظهار الوقت المتبقي في المسار الحالي.</string>
