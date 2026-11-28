@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Kortlevede filer i forbindelse med denne profil.</string>
     <string name="storage_cleanup_unverified">Oprydning er utilgængelig, indtil ejeren af lageret og filer kan verificeres.</string>
     <string name="storage_cleanup_active_files">Disse filer er ikke tilgængelige til oprydning mens profilen er i brug.</string>
+    <string name="storage_cleanup_download_playing">Den offline lyd, som afspilleren bruger, vil blive bibeholdt.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separation afventende · Genstart for at prøve igen</string>
     <string name="storage_separation_conflict">Destinationen indeholder allerede forskellige filer.</string>
     <string name="storage_separation_quota">Destinationsgrænsen kan ikke holde den verificerede offline lyd.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Oprydning er ikke tilgængelig for disse filer.</string>
     <string name="storage_download_limit_preserves_audio">Din nuværende grænse forbliver i brug. Vælg en højere grænse eller fjern offline downloads, før du sænker den.</string>
     <string name="storage_cleanup_result_counts">Afsluttet: %1$d · Skippet: %2$d · Mislykkedes: %3$d</string>
+    <string name="storage_cleanup_target_changed">Den bekræftede profil eller dens lagerplads ændret.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Spilleren kan genstarte for at rydde streaming lyd i brug. N-Zik vil gendanne køen og afspilning position.</string>
+    <string name="storage_cleanup_media_restart_notice">Spilleren kan genstarte for at rydde lyd i brug. N-Zik vil genoprette køen og afspilningspositionen.</string>
     <string name="settings_cache_location_change_pending">Den aktuelle placering forbliver i brug, indtil den nye placering er bekræftet. Genstart app\'en for at prøve overførslen.</string>
     <string name="storage_breakdown_info_title">Om lagerplads</string>
     <string name="storage_breakdown_nzik_total">I alt brugt af N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Eksporter databasen og indstillinger separat. Databasen bruger ZIP hvis den indeholder brugerdefinerede omslag.</string>
     <string name="backup_export_database_with_covers_description">Gem sange, afspilningslister og historik som SQLite. Hvis du har brugerdefinerede omslag, er eksporten en ZIP med databasen og omslag.</string>
     <string name="backup_export_profile_state_failed">Profil tilstand eksport mislykkedes</string>
-    <string name="backup_export_settings_description">Eksporter gemte profilindstillinger, herunder Glass</string>
+    <string name="backup_export_settings_description">Eksporter app-indstillinger og præferencer</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importér profillisten og ansigtsbillederne fra en .txt-fil</string>
     <string name="backup_import_all">Importer alle</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Profil tilstand importeret: %1$d profiler</string>
     <string name="backup_import_profile_state_complete_base">Profil tilstand importeret: base profil</string>
     <string name="backup_import_profile_state_failed">Profil tilstand import mislykkedes</string>
-    <string name="backup_import_settings_description">Flet gemte profilindstillinger og gendanne ethvert Glass snapshot</string>
+    <string name="backup_import_settings_description">Importer app-indstillinger og præferencer</string>
     <string name="backup_import_target_from_file">Fra filen</string>
     <string name="backup_import_target_profile_title">Importer til hvilken profil?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Alle downloads matcher allerede den valgte kvalitet</string>
     <string name="downloads_refresh_quality_confirmation">Gendownload %d downloads?</string>
     <string name="downloads_refresh_quality_description">Gendownload de sange, der blev hentet med en anden kvalitet</string>
+    <string name="downloads_state_downloaded">Hentet</string>
+    <string name="downloads_state_downloading">Downloader</string>
+    <string name="downloads_state_paused">Download sat på pause</string>
+    <string name="downloads_state_queued">Download i kø</string>
+    <string name="downloads_state_removing">Fjerner download</string>
     <string name="downloads_stale_removed">%1$s download data mangler og blev fjernet. Download den venligst igen.</string>
     <string name="downloads_stale_startup_removed">%1$d downloadede sange mangler deres filer og blev fjernet. Download dem venligst igen.</string>
     <string name="downloads_title">Hent</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Vil du rydde hele cachen (%d sange)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vil du fjerne disse %d sange fra cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vil du slette disse %d downloads?</string>
+    <string name="library_cleanup_download_removal_requested">Download fjernelse forespurgt.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vil du fjerne disse %d sange fra favoritter?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vil du nulstille lyttehistorikken for disse %d sange?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ADVARSEL: Dette vil PERMANENTLIG SLET disse %d sange og fjerne dem fra ALLE spillelister. Denne handling kan ikke fortrydes!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Profil liste og fotos</string>
     <string name="backup_restore_themes">Temaer</string>
+    <string name="backup_restore_mixed_profile_tags">Databasen er tagget til profil %1$s og indstillingerne er tagget til profil %2$s. Importer begge til %3$s?</string>
     <string name="backup_restore_invalid_part">Kunne ikke læse %1$s. Vælg en gyldig backupfil og prøv igen.</string>
     <string name="backup_restore_write_failure">Kunne ikke fuldføre gendannelse af %1$s. Tjek den tilgængelige lagerplads og prøv igen.</string>
     <string name="backup_restore_partial_failure">Kunne ikke fuldføre gendannelse af %1$s. Allerede genoprettet: %2$s. Prøv de resterende dele igen efter at have tjekket den tilgængelige lagerplads.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Eksport annulleret fordi markeringen ikke kunne gendannes. Vælg elementerne igen og prøv igen.</string>
     <string name="backup_startup_preparing_library">Forbereder dit bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunne ikke fuldføre gendannelse af dit bibliotek.</string>
-    <string name="storage_breakdown_themes">Temaer</string>
-    <string name="storage_info_themes">Gemte tema optegnelser og delte tema Store aktiver, forhåndsvisninger og kladder.</string>
     <string name="storage_breakdown_lyrics">Sangtekster</string>
     <string name="storage_info_lyrics">Tekst bytes af downloadede og brugerdefinerede sangtekster gemt i profildatabasen.</string>
     <string name="storage_cleanup_clear_theme_cache">Ryd temabutik cache</string>
