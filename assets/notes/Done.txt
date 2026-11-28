@@ -149,6 +149,9 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- test(android): update Auto device groups and Smart Trash fixtures
+  - Match album and artist DAO calls that include on-device groups.
+  - Drive the Robolectric main looper while awaiting the confirmed cleanup and its completion message.
 - fix(player): use zero dB as the loudness base gain default
   - Use the same 0 dB value in the player, Audio Effects and both playback menu layouts.
   - Align the default marker and reset action with 0 dB while retaining existing saved gains.
