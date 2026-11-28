@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Alegeți o limbă de traducere</string>
     <!-- Album -->
     <string name="album_action_bookmark">Marchează albumul</string>
     <string name="album_action_open">Accesează albumul</string>
@@ -235,10 +236,12 @@
     <string name="playlist_action_unlink_youtube_library">Deconectează biblioteca Youtube</string>
     <string name="playlist_bookmark_unsupported_message">Nu se poate marca Favorite Melodii sau Episod</string>
     <string name="playlist_create_dialog_title">Creează un playlist nou</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist salvat local. Publicarea YouTube nu a putut fi confirmată.</string>
     <string name="playlist_delete_all_confirmation_count_format">Ești sigur că vrei să ștergi TOATE playlist-urile %d?</string>
     <string name="playlist_delete_confirmation">Chiar vrei să ștergi acest playlist?</string>
     <string name="playlist_delete_dialog_title">Șterge playlist</string>
     <string name="playlist_deletion_failed">Nu s-a putut șterge lista de redare de pe acest dispozitiv.</string>
+    <string name="playlist_add_source_incomplete">Doar piesele disponibile până acum pot fi adăugate.</string>
     <string name="playlist_deletion_partial">Unele liste de redare au fost șterse de pe acest dispozitiv.</string>
     <string name="playlist_deletion_local_success">Șters de pe acest dispozitiv.</string>
     <string name="playlist_deletion_remote_success">Şters din YouTube Music.</string>
@@ -279,6 +282,7 @@
     <string name="playlist_right_swipe">Glisare la dreapta în playlist</string>
     <string name="playlist_selection_action_deselect">Deselectează</string>
     <string name="playlist_shuffle_positions_confirmation">Vrei cu adevărat să amesteci pozițiile melodiilor în acest playlist?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Cel puțin două melodii sunt necesare pentru a amesteca pozițiile.</string>
     <string name="playlist_contains_song">Deja în această listă de redare</string>
     <string name="playlist_song_already_present">Melodia este prezentă într-una dintre playlisturi</string>
     <string name="playlist_top">Top Playlisturi</string>
@@ -402,6 +406,8 @@
     <string name="voice_search_speak_now">Vorbește acum</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Sunteţi sigur că doriţi să ştergeţi această melodie? Va fi şters din baza de date.\nAceastă acţiune este ireversibilă.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Ştergeţi \"%1$s\" din bibliotecă şi eliminaţi fişierul audio de pe acest dispozitiv? Această acţiune este ireversibilă.</string>
     <string name="song_delete_dialog_title">Ștergere melodii</string>
     <string name="song_metadata_update_action_open">Deschide dialogul de actualizare</string>
     <string name="song_metadata_updated_count">Actualizat %1$d melodii</string>
