@@ -1,7 +1,10 @@
 package app.n_zik.android.ui.screens.info
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -171,175 +175,180 @@ fun VideoOrSongInfoScreen(
         else info?.title?.takeIf(String::isNotBlank) ?: songTitle
     val displayThumbnail = songThumbnailUrl.takeIf { it.isNotBlank() }
 
-    InformationMenuSurface(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(topUiRoundnessShape())
-    ) {
-        // ── Top Section (Separated Header) ───────────────────────────────────
-        InformationMenuBand(
-            film = informationMenuHeaderColor(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val metadataHeightLimit = maxHeight / 2
+        InformationMenuSurface(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(topUiRoundnessShape())
         ) {
-            MenuSheetDragHandle(color = colorPalette().text)
-            MenuHeaderTitle(
-                title = null,
-                leading = menuHeaderBackLeading(onNavigateUp),
-                trailing = null,
-            )
-
-            // ── Main Info: Cover + Title + Artist + Album ─────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // ── Top Section (Separated Header) ───────────────────────────────────
+            InformationMenuBand(
+                film = informationMenuHeaderColor(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                // Pochette
-                if (displayThumbnail != null) {
-                    ImageCacheFactory.AsyncImage(
-                        shape = uiRoundnessShape(),
-                        thumbnailUrl = displayThumbnail,
-                        contentDescription = displayTitle,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(100.dp) // Slightly smaller for the menu header
-                            .clip(uiRoundnessShape())
-                    )
-                    Spacer(Modifier.width(16.dp))
-                }
+                MenuSheetDragHandle(color = colorPalette().text)
+                MenuHeaderTitle(
+                    title = null,
+                    leading = menuHeaderBackLeading(onNavigateUp),
+                    trailing = null,
+                )
 
-                // Text Infos
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    InfoRow(
-                        label = stringResource(R.string.metadata_info_title_label),
-                        value = displayTitle,
-                        showArrow = playAction != null,
-                        onClick = playAction,
-                    )
-
-                    artists.forEach { (artistId, artistName) ->
-                        Spacer(Modifier.height(8.dp))
-                        InfoRow(
-                            label = stringResource(R.string.library_artists_title),
-                            value = artistName,
-                            showArrow = navController != null && !isLoading,
-                            onClick = {
-                                if (navController != null) {
-                                    if (artistId.isNotBlank()) {
-                                        if (navigateToMenuEntity(navController, menuState, NavRoutes.artist, artistId)) {
-                                            onEntityNavigation()
-                                        }
-                                    } else if (openTrackMetadataSearch(navController, artistName, TrackMetadataSearch.Artist, menuState)) {
-                                        onClose()
-                                        onEntityNavigation()
-                                    }
-                                }
-                            },
-                        )
-                    }
-
-                    if (artists.isEmpty() && !isLoading) {
-                        Spacer(Modifier.height(8.dp))
-                        InfoRow(
-                            label = stringResource(R.string.library_artists_title),
-                            value = stringResource(R.string.metadata_unknown_artist),
-                            showArrow = false,
-                        )
-                    }
-
-                    // Album + Flèche
-                    if (albumId.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        InfoRow(
-                            label = stringResource(R.string.library_sort_album),
-                            value = if (!isLoading && cleanPrefix(albumTitle).isBlank()) {
-                                stringResource(R.string.metadata_unknown_album)
-                            } else albumTitle,
-                            showArrow = navController != null,
-                            onClick = {
-                                if (navController != null) {
-                                    if (navigateToMenuEntity(navController, menuState, NavRoutes.album, albumId)) {
-                                        onEntityNavigation()
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(Modifier.height(1.dp))
-        }
-
-        InformationMenuBand(film = informationMenuBodyColor(), modifier = Modifier.weight(1f)) {
-            // Only remote tracks require an online metadata lookup.
-            if (!isLoading && info == null && LOCAL_KEY_PREFIX !in videoId) {
-                OfflineContent(
+                // ── Main Info: Cover + Title + Artist + Album ─────────────────────
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 16.dp)
-                )
-            }
-
-            // ── Body ───────────────────────────────────────────────────────────
-            LazyColumn(
-                state = rememberLazyListState(),
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                contentPadding = PaddingValues(
-                    top = 16.dp,
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = 32.dp
-                )
-            ) {
-                // ── Stats card ────────────────────────────────────────────────────
-                item {
-                    InformationStatsCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp),
-                    ) {
-                        Row(
+                        .heightIn(max = metadataHeightLimit)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Pochette
+                    if (displayThumbnail != null) {
+                        ImageCacheFactory.AsyncImage(
+                            shape = uiRoundnessShape(),
+                            thumbnailUrl = displayThumbnail,
+                            contentDescription = displayTitle,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            StatItem(label = stringResource(R.string.metadata_video_subscribers_label), value = info?.subscribers, shimmer = shimmer)
-                            StatItem(label = stringResource(R.string.metadata_video_views_label), value = info?.viewCount, shimmer = shimmer)
-                            StatItem(label = stringResource(R.string.metadata_video_likes_label), value = info?.like, shimmer = shimmer)
-                            StatItem(label = stringResource(R.string.metadata_video_dislikes_label), value = info?.dislike, shimmer = shimmer)
+                                .size(100.dp) // Slightly smaller for the menu header
+                                .clip(uiRoundnessShape())
+                        )
+                        Spacer(Modifier.width(16.dp))
+                    }
+
+                    // Text Infos
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        InfoRow(
+                            label = stringResource(R.string.metadata_info_title_label),
+                            value = displayTitle,
+                            showArrow = playAction != null,
+                            onClick = playAction,
+                        )
+
+                        artists.forEach { (artistId, artistName) ->
+                            Spacer(Modifier.height(8.dp))
+                            InfoRow(
+                                label = stringResource(R.string.library_artists_title),
+                                value = artistName,
+                                showArrow = navController != null && !isLoading,
+                                onClick = {
+                                    if (navController != null) {
+                                        if (artistId.isNotBlank()) {
+                                            if (navigateToMenuEntity(navController, menuState, NavRoutes.artist, artistId)) {
+                                                onEntityNavigation()
+                                            }
+                                        } else if (openTrackMetadataSearch(navController, artistName, TrackMetadataSearch.Artist, menuState)) {
+                                            onClose()
+                                            onEntityNavigation()
+                                        }
+                                    }
+                                },
+                            )
+                        }
+
+                        if (artists.isEmpty() && !isLoading) {
+                            Spacer(Modifier.height(8.dp))
+                            InfoRow(
+                                label = stringResource(R.string.library_artists_title),
+                                value = stringResource(R.string.metadata_unknown_artist),
+                                showArrow = false,
+                            )
+                        }
+
+                        // Album + Flèche
+                        if (albumId.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            InfoRow(
+                                label = stringResource(R.string.library_sort_album),
+                                value = if (!isLoading && cleanPrefix(albumTitle).isBlank()) {
+                                    stringResource(R.string.metadata_unknown_album)
+                                } else albumTitle,
+                                showArrow = navController != null,
+                                onClick = {
+                                    if (navController != null) {
+                                        if (navigateToMenuEntity(navController, menuState, NavRoutes.album, albumId)) {
+                                            onEntityNavigation()
+                                        }
+                                    }
+                                }
+                            )
                         }
                     }
                 }
 
-                // ── Description ───────────────────────────────────────────────────
-                val desc = info?.description
-                item {
-                    Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.metadata_description_title),
-                            style = typography().m,
-                            color = colorPalette().accent,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                        if (isLoading) {
-                            for (width in listOf(1f, 0.93f, 0.76f)) {
-                                ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
+                HorizontalDivider(Modifier.height(1.dp))
+            }
+
+            InformationMenuBand(film = informationMenuBodyColor(), modifier = Modifier.weight(1f)) {
+                // Only remote tracks require an online metadata lookup.
+                if (!isLoading && info == null && LOCAL_KEY_PREFIX !in videoId) {
+                    OfflineContent(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp)
+                    )
+                }
+
+                // ── Body ───────────────────────────────────────────────────────────
+                LazyColumn(
+                    state = rememberLazyListState(),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                    contentPadding = PaddingValues(
+                        top = 16.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 32.dp
+                    )
+                ) {
+                    // ── Stats card ────────────────────────────────────────────────────
+                    item {
+                        InformationStatsCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                StatItem(label = stringResource(R.string.metadata_video_subscribers_label), value = info?.subscribers, shimmer = shimmer)
+                                StatItem(label = stringResource(R.string.metadata_video_views_label), value = info?.viewCount, shimmer = shimmer)
+                                StatItem(label = stringResource(R.string.metadata_video_likes_label), value = info?.like, shimmer = shimmer)
+                                StatItem(label = stringResource(R.string.metadata_video_dislikes_label), value = info?.dislike, shimmer = shimmer)
                             }
-                        } else if (shimmer && !desc.isNullOrBlank()) {
-                            MeasuredMetadataPlaceholder(desc, typography().xs)
-                        } else Text(
-                            text = if (!desc.isNullOrBlank()) desc else stringResource(R.string.common_description_unavailable),
-                            style = typography().xs,
-                            color = colorPalette().text,
-                            fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
-                        )
+                        }
+                    }
+
+                    // ── Description ───────────────────────────────────────────────────
+                    val desc = info?.description
+                    item {
+                        Column(modifier = Modifier.padding(bottom = 8.dp)) {
+                            Text(
+                                text = stringResource(R.string.metadata_description_title),
+                                style = typography().m,
+                                color = colorPalette().accent,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            if (isLoading) {
+                                for (width in listOf(1f, 0.93f, 0.76f)) {
+                                    ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
+                                }
+                            } else if (shimmer && !desc.isNullOrBlank()) {
+                                MeasuredMetadataPlaceholder(desc, typography().xs)
+                            } else Text(
+                                text = if (!desc.isNullOrBlank()) desc else stringResource(R.string.common_description_unavailable),
+                                style = typography().xs,
+                                color = colorPalette().text,
+                                fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
+                            )
+                        }
                     }
                 }
             }
