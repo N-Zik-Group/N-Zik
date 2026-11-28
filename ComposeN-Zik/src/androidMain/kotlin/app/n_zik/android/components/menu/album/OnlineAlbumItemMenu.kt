@@ -69,6 +69,7 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.menu.collectionMenuPickerSongs
+import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
 import app.n_zik.android.ui.styling.Dimensions
@@ -499,7 +500,11 @@ class OnlineAlbumItemMenu private constructor(
             credits = storedCredits,
         )
         val playbackAlbumTitle = displayedAlbum.cleanTitle()
-        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, songs, songsUnavailable, queueAvailable = binder != null) {
+        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+        val playableSongs = remember(songs, parentalControlEnabled) {
+            songs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
+        }
+        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, songsUnavailable, queueAvailable = binder != null) {
             it.asMediaItem.withPlaybackAlbum(browseId, playbackAlbumTitle)
         }
 
@@ -507,7 +512,6 @@ class OnlineAlbumItemMenu private constructor(
             if (songsUnavailable) Toaster.e(R.string.common_load_failed) else ToastRelay.loadingWarning()
         }
 
-        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
         val pickerSongs = remember(songs, partialSongs, parentalControlEnabled) {
             collectionMenuPickerSongs(songs, partialSongs, parentalControlEnabled)
         }
@@ -569,7 +573,7 @@ class OnlineAlbumItemMenu private constructor(
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             override fun onShortClick() {
                 if (!Shuffler.canStart()) return
-                val currentSongs = songs
+                val currentSongs = playableSongs
                 if (currentSongs == null) {
                     warnAlbumSongsUnavailable()
                 } else if (currentSongs.isNotEmpty()) {

@@ -67,6 +67,8 @@ import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
@@ -367,16 +369,19 @@ class OnlineArtistItemMenu private constructor(
         val changeTitle = ChangeArtistTitleDialog(artistProvider)
         val changeCover = ChangeArtistCoverDialog(artistProvider)
         val changeId = ChangeArtistBrowseIdDialog(menuState = menuState, getArtist = artistProvider)
+        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+
+        fun playableArtistItem(item: Innertube.Item) = when (item) {
+            is Innertube.SongItem -> item.asSong
+                .takeIf { menuAllowsTrack(it.title, parentalControlEnabled) }?.asMediaItem
+            is Innertube.VideoItem -> item
+                .takeIf { menuAllowsTrack(it.info?.name.orEmpty(), parentalControlEnabled) }?.asMediaItem
+            else -> null
+        }
 
         val radioSeed = artistPage?.sections.orEmpty().asSequence()
             .flatMap { it.items.asSequence() }
-            .firstNotNullOfOrNull { item ->
-                when (item) {
-                    is Innertube.SongItem -> item.asMediaItem
-                    is Innertube.VideoItem -> item.asMediaItem
-                    else -> null
-                }
-            }
+            .firstNotNullOfOrNull(::playableArtistItem)
         val radioAction = Radio.fromMediaItem { radioSeed }
         val playRadio = radioAction.withMenuClick {
             when {
@@ -390,7 +395,8 @@ class OnlineArtistItemMenu private constructor(
         val shuffle = object : MenuIcon, Descriptive, Clickable {
             override val iconId: Int get() = shuffleButtonIconRes(binder)
             override val isEnabled: Boolean
-                get() = !listenTogetherGuestLock.value && (!useSavedSongs || savedSongs.isNotEmpty())
+                get() = binder != null && !listenTogetherGuestLock.value &&
+                    (!useSavedSongs || savedSongs.any { menuAllowsTrack(it.title, parentalControlEnabled) })
             override val color: androidx.compose.ui.graphics.Color
                 @Composable
                 get() = colorPalette().text
@@ -403,15 +409,11 @@ class OnlineArtistItemMenu private constructor(
                 } else if (!useSavedSongs && artistPage == null) {
                     Toaster.e(R.string.common_load_failed)
                 } else {
-                    val allMediaItems = if (useSavedSongs) savedSongs.map { it.asMediaItem } else {
+                    val allMediaItems = if (useSavedSongs) {
+                        savedSongs.filter { menuAllowsTrack(it.title, parentalControlEnabled) }.map { it.asMediaItem }
+                    } else {
                         artistPage?.sections.orEmpty().flatMap { section ->
-                            section.items.mapNotNull { item ->
-                                when (item) {
-                                    is Innertube.SongItem -> item.asSong?.asMediaItem
-                                    is Innertube.VideoItem -> item.asMediaItem
-                                    else -> null
-                                }
-                            }
+                            section.items.mapNotNull(::playableArtistItem)
                         }
                     }
                     if (allMediaItems.isNotEmpty()) {

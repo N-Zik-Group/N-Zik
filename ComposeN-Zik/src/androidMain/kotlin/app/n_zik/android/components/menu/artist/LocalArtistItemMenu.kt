@@ -63,6 +63,8 @@ import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
@@ -343,7 +345,11 @@ class LocalArtistItemMenu private constructor(
             .collectAsStateWithLifecycle(DeviceLibraryResults.current(profile))
         val eligible = snapshot?.artistSongIds?.get(artist.id).orEmpty()
         val songsLoading = mappedSongs == null || (deviceGroup && snapshot == null)
-        val songs = mappedSongs.orEmpty().filter { it.isLocal == deviceGroup && (!deviceGroup || it.id in eligible) }
+        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+        val songs = mappedSongs.orEmpty().filter {
+            it.isLocal == deviceGroup && (!deviceGroup || it.id in eligible) &&
+                menuAllowsTrack(it.title, parentalControlEnabled)
+        }
 
         val playAll = object : MenuIcon, Descriptive, Clickable {
             override val iconId: Int = R.drawable.play

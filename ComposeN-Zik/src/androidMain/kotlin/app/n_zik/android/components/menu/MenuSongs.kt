@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.listentogether.listenTogetherGuestLock
@@ -36,12 +37,15 @@ internal fun MenuIcon.withMenuClick(
 internal fun MenuIcon.withMenuGuestLock(onClick: () -> Unit = this::onShortClick): MenuIcon =
     withMenuClick(enabledWhen = { !listenTogetherGuestLock.value }, onClick = onClick)
 
+internal fun menuAllowsTrack(title: String, parentalControlEnabled: Boolean): Boolean =
+    !parentalControlEnabled || (!title.hasExplicitPrefix() && !title.startsWith(EXPLICIT_PREFIX, ignoreCase = true))
+
 internal fun collectionMenuPickerSongs(
     completeOrStored: List<Song>?,
     partial: List<Song>?,
     parentalControlEnabled: Boolean,
 ): List<Song> = completeOrStored.orEmpty().ifEmpty { partial.orEmpty() }
-    .filterNot { parentalControlEnabled && it.title.hasExplicitPrefix() }
+    .filter { menuAllowsTrack(it.title, parentalControlEnabled) }
 
 /** Observes song metadata even when the provider collection has never been saved locally. */
 @Composable

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.menu
 
+import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -14,6 +15,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MenuSongsTest {
+    @Test
+    fun `parental control keeps clean menu tracks and excludes explicit metadata variants`() {
+        val titles = listOf("Plain track", "e:Explicit", "E:Explicit", "${MODIFIED_PREFIX}e:Edited explicit")
+        assertEquals(listOf("Plain track"), titles.filter { menuAllowsTrack(it, parentalControlEnabled = true) })
+        assertEquals(titles, titles.filter { menuAllowsTrack(it, parentalControlEnabled = false) })
+    }
+
     @Test
     fun `online-only queue observes edited song without any saved collection`() = runBlocking {
         val first = Song("first", "Old", durationText = "1:00", thumbnailUrl = null)
