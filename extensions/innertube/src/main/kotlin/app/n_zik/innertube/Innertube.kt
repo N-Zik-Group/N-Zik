@@ -34,6 +34,8 @@ import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.parseCookieString
 import app.n_zik.innertube.utils.sha1
 import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -197,9 +199,21 @@ object Innertube {
             if (regionOverrideActive) applyLocale()
         }
 
+    private val mutableBrowseSessionGeneration = MutableStateFlow(0L)
+
+    /** Changes when playlist browse credentials or the authenticated browse mode change. */
+    val browseSessionGeneration = mutableBrowseSessionGeneration.asStateFlow()
+
     var useLoginForBrowse: Boolean
         get() = innerTubeX.useLoginForBrowse
-        set(value) { innerTubeX.useLoginForBrowse = value }
+        set(value) {
+            synchronized(this) {
+                if (innerTubeX.useLoginForBrowse != value) {
+                    innerTubeX.useLoginForBrowse = value
+                    mutableBrowseSessionGeneration.value++
+                }
+            }
+        }
 
     // When false, [search] sends guest requests (no account cookie/auth/dataSyncId)
     // even while an account session is loaded — keeps searches out of the account
@@ -261,13 +275,25 @@ object Innertube {
 
     var dataSyncId: String?
         get() = innerTubeX.dataSyncId
-        set(value) { innerTubeX.dataSyncId = value }
+        set(value) {
+            synchronized(this) {
+                if (innerTubeX.dataSyncId != value) {
+                    innerTubeX.dataSyncId = value
+                    mutableBrowseSessionGeneration.value++
+                }
+            }
+        }
 
     var cookie: String?
         get() = innerTubeX.cookie
         set(value) {
-            innerTubeX.cookie = value
-            cookieMap = if (value == null) emptyMap() else parseCookieString(value)
+            synchronized(this) {
+                if (innerTubeX.cookie != value) {
+                    innerTubeX.cookie = value
+                    cookieMap = value?.let(::parseCookieString).orEmpty()
+                    mutableBrowseSessionGeneration.value++
+                }
+            }
         }
 
     var cookieMap = emptyMap<String, String>()
@@ -287,6 +313,20 @@ object Innertube {
             useLoginForBrowse = innerTubeX.useLoginForBrowse,
         )
         cookieMap = session.cookie?.let(::parseCookieString).orEmpty()
+        mutableBrowseSessionGeneration.value++
+    }
+
+    @Synchronized
+    internal fun isolatedPlaylistBrowseSession(generation: Long): InnerTube? {
+        if (browseSessionGeneration.value != generation) return null
+        return innerTubeX.createIsolatedSession(includeAccount = true)
+    }
+
+    @Synchronized
+    internal fun playlistBrowseVisitorData(generation: Long, candidate: String?): String? {
+        if (browseSessionGeneration.value != generation) return candidate
+        return innerTubeX.visitorData?.takeIf(String::isNotBlank)
+            ?: candidate?.also { innerTubeX.visitorData = it }
     }
 
     @Synchronized
@@ -949,8 +989,9 @@ object Innertube {
         locale: YouTubeLocale,
         browseId: String? = null,
         continuation: String? = null,
+        transport: InnerTube = innerTubeX,
     ): BrowseResponse {
-        val guest = innerTubeX.createIsolatedSession(includeAccount = false)
+        val guest = transport.createIsolatedSession(includeAccount = false)
         try {
             guest.locale = com.metrolist.innertubex.models.YouTubeLocale(gl = locale.gl, hl = locale.hl)
             guest.visitorData = null
