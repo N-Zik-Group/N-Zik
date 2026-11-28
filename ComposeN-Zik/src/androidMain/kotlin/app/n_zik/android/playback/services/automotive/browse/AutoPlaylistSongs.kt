@@ -32,7 +32,7 @@ internal suspend fun loadAutoFavorites(context: Context, database: Database, dow
     val preferences = context.preferences
     val sort = Preference.HOME_SONGS_FAVORITES_SORT_BY.let { preferences.getEnum(it.key, it.default) }
     val order = Preference.HOME_SONGS_FAVORITES_SORT_ORDER.let { preferences.getEnum(it.key, it.default) }
-    return when (sort) {
+    val songs = when (sort) {
         SongSortBy.OnDevice -> loadAutoDeviceSortedFavorites(context, database, order)
         SongSortBy.Downloaded -> {
             downloads.getDownloadManager(context)
@@ -43,6 +43,7 @@ internal suspend fun loadAutoFavorites(context: Context, database: Database, dow
         }
         else -> database.songTable.sortFavorites(sort, order).first()
     }
+    return songs.filterNot(Song::isUnmatchedPlaylistImport)
 }
 
 private suspend fun loadAutoDeviceSortedFavorites(context: Context, database: Database, order: SortOrder): List<Song> {

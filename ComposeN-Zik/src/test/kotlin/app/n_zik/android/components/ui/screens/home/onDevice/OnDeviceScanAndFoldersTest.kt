@@ -2,17 +2,21 @@ package app.n_zik.android.components.ui.screens.home.onDevice
 
 import android.app.Application
 import android.content.ContentUris
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.DeviceLibraryMediaObserver
 import app.n_zik.android.core.ondevice.deviceAudioPermission
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.ondevice.scanDeviceLibraryResult
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.core.utils.localAudioSelection
 import app.n_zik.android.core.utils.localAudioTitle
+import app.n_zik.android.core.utils.readDeviceLibrary
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.utils.DeviceScan
 import app.n_zik.android.core.utils.DeviceSongOrder
@@ -20,6 +24,10 @@ import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.setActiveProfile
+import io.mockk.coEvery
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -117,6 +125,27 @@ class OnDeviceScanAndFoldersTest {
         requests.request("default")
         assertEquals(2L, requests.forProfile("default").first())
         assertEquals(0L, requests.forProfile("work").first())
+    }
+
+    @Test
+    fun `settings scan result distinguishes a MediaStore failure from an empty library`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val owner = requireNotNull(ProfileWorkOwner.capture(app))
+        profileDataPrefs(app, owner.id).edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, true).commit()
+        shadowOf(app).grantPermissions(deviceAudioPermission)
+        val error = IOException("MediaStore unavailable")
+
+        mockkStatic(Context::readDeviceLibrary)
+        try {
+            coEvery { any<Context>().readDeviceLibrary() } throws error
+            assertEquals(error, app.scanDeviceLibraryResult(refresh = true).exceptionOrNull())
+            assertEquals(DeviceLibrarySnapshot(), app.scanDeviceLibrary())
+
+            coEvery { any<Context>().readDeviceLibrary() } returns DeviceScan(emptyMap(), DeviceLibrarySnapshot())
+            assertEquals(DeviceLibrarySnapshot(), app.scanDeviceLibraryResult(refresh = true).getOrThrow())
+        } finally {
+            unmockkStatic(Context::readDeviceLibrary)
+        }
     }
 
     @Test

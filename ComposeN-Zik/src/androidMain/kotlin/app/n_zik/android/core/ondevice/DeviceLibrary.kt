@@ -133,23 +133,25 @@ internal object DeviceLibraryMediaObserver {
     }
 }
 
-internal suspend fun Context.scanDeviceLibrary(refresh: Boolean = false): DeviceLibrarySnapshot = withContext(NzikDispatchers.DATA) {
-    if (!isDeviceLibraryEnabled()) return@withContext DeviceLibrarySnapshot()
-    if (!hasDeviceAudioPermission()) {
-        return@withContext DeviceLibrarySnapshot()
-    }
+internal suspend fun Context.scanDeviceLibrary(refresh: Boolean = false): DeviceLibrarySnapshot =
+    scanDeviceLibraryResult(refresh).getOrElse { DeviceLibrarySnapshot() }
 
-    val profile = getActiveProfile(this@scanDeviceLibrary)
-    try {
-        if (refresh) localSongRefreshRequests.request(profile)
-        withLocalFolderProfile(profile).readDeviceLibrary().snapshot
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Timber.tag("DeviceLibrary").w(error, "Could not read on-device groups")
-        DeviceLibrarySnapshot()
+internal suspend fun Context.scanDeviceLibraryResult(refresh: Boolean = false): Result<DeviceLibrarySnapshot> =
+    withContext(NzikDispatchers.DATA) {
+        if (!isDeviceLibraryEnabled() || !hasDeviceAudioPermission()) {
+            return@withContext Result.failure(IllegalStateException("Local music is disabled or audio access was revoked"))
+        }
+        val profile = getActiveProfile(this@scanDeviceLibraryResult)
+        try {
+            if (refresh) localSongRefreshRequests.request(profile)
+            Result.success(withLocalFolderProfile(profile).readDeviceLibrary().snapshot)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("DeviceLibrary").w(error, "Could not read on-device groups")
+            Result.failure(error)
+        }
     }
-}
 
 internal fun Context.observeDeviceLibrary() = flow {
     val profile = getActiveProfile(this@observeDeviceLibrary)

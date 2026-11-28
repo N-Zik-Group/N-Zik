@@ -32,6 +32,7 @@ import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.widget.PlaylistQuickPickSource
 import app.n_zik.android.widget.PlaylistWidgetManager
@@ -171,6 +172,17 @@ class AutoSuggestedQueueLoaderTest {
     }
 
     private fun song(id: String) = Song(id, id, durationText = "3:00", thumbnailUrl = "https://example.invalid/$id.jpg")
+
+    // JUnit is synchronous; verify the same source used by car browsing and shuffle.
+    @Test fun `car library favorites omit unresolved service imports`() = runBlocking {
+        val resolved = song("dQw4w9WgXcQ").copy(likedAt = 1L)
+        val unresolved = song("spotify:track:unmatched").copy(likedAt = 1L, totalPlayTimeMs = 1L)
+        every { songs.sortFavorites(any(), any(), any()) } returns flowOf(listOf(unresolved, resolved))
+
+        assertEquals(listOf(resolved), loadAutoHomeSongs(
+            context, Database, MyDownloadHelper, null, AutoSessionConstants.ID_SONGS_FAVORITES, emptySet(),
+        ))
+    }
 
     // JUnit waits for the dashboard loader to fetch the saved collection and its episodes.
     @Test fun `suggested podcast keeps its source and episode type`() = runBlocking {

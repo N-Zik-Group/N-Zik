@@ -20,6 +20,7 @@ import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
@@ -181,7 +182,7 @@ internal suspend fun loadAutoHomeSongs(
             else -> it.likedAt != -1L && it.id !in excludedIds
         }
         val localAllowed = !it.isLocal || category == AutoSessionConstants.ID_SONGS_ONDEVICE || it.id in localIds
-        eligible && localAllowed && source.matchesOrigin(it.isYoutubeSong) &&
+        eligible && !it.isUnmatchedPlaylistImport() && localAllowed && source.matchesOrigin(it.isYoutubeSong) &&
             (!parentalControl || !it.title.hasExplicitPrefix())
     }
     if (groupByDevice) return filtered.groupByDeviceAvailability(order) { it.id in localIds }
