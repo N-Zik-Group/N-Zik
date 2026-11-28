@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Geri yüklenecek ayarları seçin</string>
     <string name="settings_reset_choose_scope_description">Bir ayarlar bölümünü seçin, ardından varsayılan ayarlarına geri yükleyin.</string>
     <string name="settings_reset_scope">Tüm %1$s ayarlarını sıfırla (tüm kategorilerde)</string>
+    <string name="settings_reset_scope_confirmation">Restore the default settings for %1$s?</string>
     <string name="settings_reset_scope_back">Geri</string>
     <string name="settings_restart_required_message">Yeniden başlatma gereklidir</string>
     <string name="settings_restore_default_settings">Varsayılan ayarları geri yükle</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Başlangıçta tara</string>
     <string name="settings_local_music_scan_on_startup_description">Bu profil başlatıldığında cihazdaki müzikleri tarayın.</string>
     <string name="settings_local_music_scan_not_run">Henüz tarama sonucu yok</string>
+    <string name="settings_local_music_scan_failed">Couldn’t scan music on this device.</string>
     <string name="settings_local_music_summary_title">Cihaz içi kütüphane özeti</string>
     <string name="settings_local_music_summary_description">Bu profil için algılanan müzikleri ve klasörleri görüntüleyin.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
