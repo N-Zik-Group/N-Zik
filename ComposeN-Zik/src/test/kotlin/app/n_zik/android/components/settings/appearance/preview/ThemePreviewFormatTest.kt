@@ -371,7 +371,7 @@ class ThemePreviewFormatTest {
         val serialized = preview.plain.getValue(playerActionBarButtonOrderKey) as String
 
         val defaultOrder = listOf(
-            "discover", "shuffle", "start_radio", "loop", "download", "add_to_playlist",
+            "discover", "shuffle", "smart_shuffle", "start_radio", "loop", "download", "add_to_playlist",
             "expanded_player", "lyrics", "visualizer", "sleep_timer", "equalizer", "audioVideo", "arrow", "menu",
         )
         assertEquals(defaultOrder, resolvePlayerActionBarOrder(""))
@@ -417,6 +417,17 @@ class ThemePreviewFormatTest {
         assertThrows(IllegalArgumentException::class.java) {
             parseThemeAppearance(encoded.replace("\"visualizerCoverDimmingOpacity\":0.0", "\"visualizerCoverDimmingOpacity\":1.01"))
         }
+    }
+
+    @Test
+    fun smartShuffleOrderOnCode100UsesTheVersionThatCanRoundTripIt() {
+        val order = """["smart_shuffle","play_pause"]"""
+        val preferences = mapOf(miniPlayerButtonOrderKey to order)
+        val schema = themeAppearanceSchemaFor(100, preferences)
+        assertEquals(ThemeAppearanceV3, schema)
+        val document = encodeThemeAppearance(preferences, emptyMap<String, Any>(), schemaVersion = schema)
+        assertEquals(order, parseThemeAppearance(document).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain[miniPlayerButtonOrderKey])
+        assertEquals(101, themeAppearancePublicationMinimumVersionCode(document))
     }
 
     @Test

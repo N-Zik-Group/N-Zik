@@ -35,13 +35,31 @@ internal fun stockLibraryToolbarKeys(): List<String> =
             listOf(list.orderKey) + list.ids.map { list.visibilityPrefix + it + list.visibilitySuffix }
         } + DockToolbarPreferences.orderKey
 
+internal fun hasV3SmartShuffleToolbarSettings(preferences: Map<String, *>): Boolean {
+    fun hasOrderEntry(key: String, id: String): Boolean =
+        (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains(id) == true
+
+    val lists = libraryToolbarLists().filterKeys { it != "songs" }.values.flatMap { it.values } +
+        LocalPlaylistToolbarSettingsDialog.portableList()
+    if (lists.any { list ->
+        val id = "smart_shuffle"
+        id in list.ids &&
+            (preferences[list.visibilityPrefix + id + list.visibilitySuffix] is Boolean || hasOrderEntry(list.orderKey, id))
+    }) return true
+    val action = ToolbarAction.SMART_SHUFFLE
+    return ToolbarSurface.entries.any { surface ->
+        action in surface.actions &&
+            (preferences[surface.visibilityKey(action)] is Boolean || hasOrderEntry(surface.orderKey, action.id))
+    }
+}
+
 internal fun ThemeFields.toolbars(schemaVersion: Int) {
     optional("toolbars") {
         group("toolbars") {
             libraryToolbarLists().forEach { (field, lists) ->
                 val compatibleLists = if (field == "songs" || schemaVersion >= ThemeAppearanceV3) lists
                     else lists.mapValues { (_, list) -> list.copy(ids = list.ids - "smart_shuffle") }
-                controlLists(field, compatibleLists)
+                controlLists(field, compatibleLists, legacyHomeToolbar = field != "songs")
             }
             val localPlaylist = LocalPlaylistToolbarSettingsDialog.portableList()
             controlList("localPlaylist", if (schemaVersion >= ThemeAppearanceV3) localPlaylist
@@ -111,15 +129,20 @@ private fun ThemeFields.customToolbars(schemaVersion: Int) {
 internal fun Iterable<String>.hasCustomToolbarSettings(): Boolean =
     any { it.startsWith("customToolbar.") }
 
-private fun ThemeFields.controlLists(field: String, lists: Map<String, PortableControlList>) {
+private fun ThemeFields.controlLists(
+    field: String,
+    lists: Map<String, PortableControlList>,
+    legacyHomeToolbar: Boolean = false,
+) {
     optional(field) {
         group(field) {
-            lists.forEach { (name, list) -> controlList(name, list) }
+            lists.forEach { (name, list) -> controlList(name, list, legacyHomeToolbar) }
         }
     }
 }
 
-private fun ThemeFields.controlList(field: String, list: PortableControlList) {
+private fun ThemeFields.controlList(field: String, list: PortableControlList, legacyHomeToolbar: Boolean = false) {
+    val visibilityDefaults = if (legacyHomeToolbar) legacyHomeToolbarVisibility(list) else emptyMap()
     optional(field) {
         group(field) {
             optional("order") {
@@ -129,7 +152,7 @@ private fun ThemeFields.controlList(field: String, list: PortableControlList) {
                 group("visibility") {
                     list.ids.forEach { id ->
                         optional(id) {
-                            flag(id, list.visibilityPrefix + id + list.visibilitySuffix, true)
+                            flag(id, list.visibilityPrefix + id + list.visibilitySuffix, visibilityDefaults[id] ?: true)
                         }
                     }
                 }

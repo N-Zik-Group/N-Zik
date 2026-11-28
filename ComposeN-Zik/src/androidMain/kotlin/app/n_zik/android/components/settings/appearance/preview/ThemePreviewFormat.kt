@@ -4,6 +4,8 @@ import app.n_zik.android.utils.effectRotationDefault
 import app.n_zik.android.utils.showButtonPlayerVideoDefault
 import app.n_zik.android.components.dialog.settings.defaultHomeTabsOrder
 import app.n_zik.android.components.dialog.settings.playerActionBarThemeIds
+import app.n_zik.android.components.dialog.settings.readHomeToolbar
+import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassContextArea
@@ -359,7 +361,12 @@ internal fun themeAppearanceSchemaFor(
 ): Int = when {
     versionCode >= ThemeAppearanceV3MinimumVersionCode || playerActionBarTopSlotsKey in preferences ||
         preferences[playerActionBarBottomAudioVideoKey] == true ||
-        coverDimmingKeys.any(preferences::containsKey) -> ThemeAppearanceV3
+        coverDimmingKeys.any(preferences::containsKey) ||
+        preferences[showMiniPlayerSmartShuffleKey] is Boolean ||
+        preferences[showButtonPlayerSmartShuffleKey] is Boolean ||
+        listOf(miniPlayerButtonOrderKey, playerActionBarButtonOrderKey).any { key ->
+            (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains("smart_shuffle") == true
+        } || hasV3SmartShuffleToolbarSettings(preferences) -> ThemeAppearanceV3
     versionCode >= ThemeAppearanceV2MinimumVersionCode -> ThemeAppearanceV2
     else -> 1
 }
@@ -532,6 +539,9 @@ private class ExportThemeFields(private val preferences: Map<String, *>) : Theme
 
     fun hasPreference(key: String): Boolean = key in preferences
 
+    fun homeToolbarVisibility(list: PortableControlList): Map<String, Boolean> =
+        list.readHomeToolbar(preferences).visibility
+
     override fun flag(field: String, key: String, default: Boolean) {
         values[field] = JsonPrimitive(preferences[key] as? Boolean ?: default)
     }
@@ -581,6 +591,9 @@ private class ExportThemeFields(private val preferences: Map<String, *>) : Theme
         values[field] = JsonObject(ExportThemeFields(preferences).apply(block).values)
     }
 }
+
+internal fun ThemeFields.legacyHomeToolbarVisibility(list: PortableControlList): Map<String, Boolean> =
+    (this as? ExportThemeFields)?.homeToolbarVisibility(list).orEmpty()
 
 internal fun ThemeFields.acceptsPortableKey(key: String): Boolean =
     this !is ExportThemeFields || hasPreference(key)

@@ -2204,3 +2204,8 @@ Dialogs:
 - fix(dialogs): make row reordering accessible
   - Share the reorder callback between drag handles and the keyboard and TalkBack move menu.
   - Preserve pinned rows, unavailable rows and the existing checkbox rules.
+
+Themes:
+- fix(themes): preserve toolbar settings in portable themes
+  - Export the same toolbar visibility the active profile derives from older saved layouts.
+  - Select the appearance schema that can preserve Smart Shuffle placement.

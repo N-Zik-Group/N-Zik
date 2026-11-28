@@ -22,14 +22,16 @@ internal data class HomeToolbarConfiguration(
     val visibleIds get() = order.filter { visibility.getValue(it) }
 }
 
-internal fun PortableControlList.readHomeToolbar(prefs: SharedPreferences): HomeToolbarConfiguration {
-    val keys = prefs.all
+internal fun PortableControlList.readHomeToolbar(prefs: SharedPreferences): HomeToolbarConfiguration =
+    readHomeToolbar(prefs.all)
+
+internal fun PortableControlList.readHomeToolbar(keys: Map<String, *>): HomeToolbarConfiguration {
     val saved = DockToolbarPreferences.parseOrder(keys[orderKey] as? String ?: "").filter { it in ids }
     val order = saved + ids.filterNot { it in saved }
     val visibility = ids.associateWith { id ->
         val explicit = keys[visibilityPrefix + id + visibilitySuffix] as? Boolean
         // Older editors omitted disabled buttons from the saved list.
-        id in homeToolbarLockedIds || (explicit ?: (saved.isEmpty() || id in saved))
+        id in homeToolbarLockedIds || (explicit ?: (saved.isEmpty() || id in saved || id == "smart_shuffle"))
     }
     return HomeToolbarConfiguration(order, visibility)
 }
