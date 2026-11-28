@@ -66,8 +66,10 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.components.dialog.common.FfmpegPreparation
 import app.n_zik.android.modules.ModuleState
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -124,6 +126,7 @@ class EditMetadataDialog internal constructor(
     private val ffmpegPreparation = FfmpegPreparation()
     private var filePath by mutableStateOf<String?>(null)
     private var coverArtBytes by mutableStateOf<ByteArray?>(null)
+    private var coverChanged = false
     private var dialogSong: Song? = null
     private var dialogProfile: String? = null
     private var generation by mutableStateOf(0)
@@ -141,6 +144,7 @@ class EditMetadataDialog internal constructor(
             val bytes = withContext(NzikDispatchers.DATA) { readCoverArtBytes(context, uri) }
             if (bytes != null && isCurrent()) {
                 coverArtBytes = bytes
+                coverChanged = true
                 true
             } else {
                 false
@@ -183,11 +187,13 @@ class EditMetadataDialog internal constructor(
         val rawId: String,
         val value: TextFieldValue,
         val isStandardTag: Boolean,
-        val isCoverArt: Boolean = false
+        val isCoverArt: Boolean = false,
+        val initialText: String = value.text,
     )
 
     companion object {
         private val mediaStoreWriteMutex = Mutex()
+        private val oggExtensions = setOf("ogg", "opus", "oga", "spx")
 
         val STANDARD_TAGS = listOf(
             "TITLE", "ARTIST", "ALBUM", "GENRE", "DATE", "TRACK", "DISC_NUMBER",
@@ -300,6 +306,7 @@ class EditMetadataDialog internal constructor(
         saveJob?.cancel()
         saveJob = null
         coverArtBytes = null
+        coverChanged = false
         filePath = null
         clearPendingWrite()
     }
@@ -351,6 +358,7 @@ class EditMetadataDialog internal constructor(
             opening = false
             fields.clear()
             coverArtBytes = null
+            coverChanged = false
 
             val result = withContext(NzikDispatchers.DATA) { readTagsFromFile(context, song) }
             if (!currentTarget(token)) {
@@ -532,7 +540,9 @@ class EditMetadataDialog internal constructor(
         val song = dialogSong ?: return null
         val token = generation
         if (!currentTarget(token) || coverDialog.isActive || !canEdit || pendingWrites.hasPending()) return null
-        return MetadataSaveRequest(song, dialogProfile ?: return null, token, path, fields.toList(), coverArtBytes?.copyOf())
+        return MetadataSaveRequest(
+            song, dialogProfile ?: return null, token, path, changedMetadataFields(fields), coverArtBytes?.copyOf(),
+        )
     }
 
     private fun saveToFile() {
@@ -541,7 +551,12 @@ class EditMetadataDialog internal constructor(
         val request = captureSaveRequest(path) ?: return
         val song = request.song
         val selectedCoverBytes = request.coverBytes
-        val selectedFields = request.fields
+        val replaceCover = coverChanged
+        if (!replaceCover && request.fields.isEmpty()) {
+            Toaster.done()
+            hideDialog()
+            return
+        }
         launchSave {
             // The FFmpeg module (spec-ffmpeg-extension-module) must be ready before
             // ANY FFprobeKit/FFmpegKit touch
@@ -572,16 +587,16 @@ class EditMetadataDialog internal constructor(
             var coverFile: File? = null
 
             try {
-                val commandBuilder = StringBuilder()
-                var isOpus = ext.equals("opus", ignoreCase = true) || ext.equals("ogg", ignoreCase = true)
+                val arguments = mutableListOf("-y", "-nostdin", "-i", originalFile.absolutePath)
+                var isOgg = tempExt.lowercase() in oggExtensions
 
-                if (!isOpus) {
+                if (!isOgg) {
                     try {
                         val probeSession = FFprobeKit.getMediaInformation(originalFile.absolutePath)
                         val codec = probeSession.mediaInformation?.streams?.firstOrNull()?.codec
                         Timber.tag("EditMetadata").i("Probed codec: $codec")
                         if (codec?.contains("opus", ignoreCase = true) == true) {
-                            isOpus = true
+                            isOgg = true
                             tempFile = File(cacheDir, "edit_meta_$tempId.ogg")
                             Timber.tag("EditMetadata").w("Extension mismatch: file contains Opus but ext=$ext. Overriding, tempFile=${tempFile.name}")
                         }
@@ -590,12 +605,10 @@ class EditMetadataDialog internal constructor(
                     }
                 }
 
-                Timber.tag("EditMetadata").i("isOpus=$isOpus, hasCover=${selectedCoverBytes != null}, mediaStoreUri=$mediaStoreUri")
-                
-                commandBuilder.append("-y -nostdin -i \"${originalFile.absolutePath}\" ")
-                
-                if (selectedCoverBytes != null && !isOpus) {
-                    val bytes = selectedCoverBytes ?: return@launchSave
+                Timber.tag("EditMetadata").i("isOgg=$isOgg, hasCover=${selectedCoverBytes != null}, mediaStoreUri=$mediaStoreUri")
+
+                if (replaceCover && selectedCoverBytes != null && !isOgg) {
+                    val bytes = selectedCoverBytes
                     val imgOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, imgOpts)
                     val imgCodec = when {
@@ -603,51 +616,29 @@ class EditMetadataDialog internal constructor(
                         imgOpts.outMimeType?.contains("webp") == true -> "webp"
                         else -> "mjpeg"
                     }
-                    coverFile = File(cacheDir, "temp_cover_${System.currentTimeMillis()}.jpg")
+                    coverFile = File(cacheDir, "temp_cover_$tempId.jpg")
                     coverFile.writeBytes(bytes)
                     Timber.tag("EditMetadata").i("Cover file created: ${coverFile.absolutePath} (${bytes.size} bytes, codec=$imgCodec)")
-                    commandBuilder.append("-i \"${coverFile.absolutePath}\" -map 0:a -map 1:v ")
-                    commandBuilder.append("-c:v $imgCodec -disposition:v attached_pic ")
+                    arguments += listOf("-i", coverFile.absolutePath, "-map", "0:a", "-map", "1:v")
+                    arguments += listOf("-c:v", imgCodec, "-disposition:v", "attached_pic")
                 } else {
-                    commandBuilder.append("-map 0:a ")
-                }
-
-                commandBuilder.append("-map_metadata -1 -map_metadata:s:a -1 -c:a copy ")
-
-                fun escape(str: String): String {
-                    return str.replace("\\", "\\\\")
-                        .replace("\"", "\\\"")
-                        .replace("\n", " ")
-                        .replace("\r", "")
-                        .replace("\u0000", "")
-                        .replace(Regex("[\\x00-\\x08\\x0E-\\x1F]"), "")
-                }
-
-                selectedFields.forEach { field ->
-                    val value = field.value.text.trim()
-                    if (value.isNotEmpty() && field.key != "COVERART") {
-                        val ffmpegKey = FFMPEG_KEY_MAP[field.key] ?: field.key.lowercase()
-                        Timber.tag("EditMetadata").d("Setting tag: $ffmpegKey = ${value.take(80)}")
-                        commandBuilder.append("-metadata $ffmpegKey=\"${escape(value)}\" ")
+                    arguments += listOf("-map", "0:a")
+                    if (!isOgg) {
+                        // Preserve attached artwork without copying regular video streams.
+                        arguments += listOf("-map", "0:v?", "-map", "-0:V?", "-c:v", "copy")
                     }
                 }
 
-                if (isOpus && selectedCoverBytes != null) {
-                    try {
-                        val bytes = selectedCoverBytes ?: return@launchSave
-                        val flacPicBase64 = ExportCacheDialog.generateFlacPictureBase64(bytes)
-                        commandBuilder.append("-metadata METADATA_BLOCK_PICTURE=\"$flacPicBase64\" ")
-                    } catch (e: Exception) {
-                        Timber.tag("EditMetadata").e(e, "Failed to build FlacPicture for Opus")
-                    }
+                arguments += listOf("-c:a", "copy")
+                arguments += metadataTagArguments(request.fields, isOgg)
+
+                if (isOgg && selectedCoverBytes != null) {
+                    val flacPicBase64 = ExportCacheDialog.generateFlacPictureBase64(selectedCoverBytes)
+                    arguments += listOf("-metadata:s:a", "METADATA_BLOCK_PICTURE=$flacPicBase64")
                 }
 
-                commandBuilder.append("\"${tempFile.absolutePath}\"")
-                
-                val command = commandBuilder.toString()
-                Timber.tag("EditMetadata").i("Executing FFmpeg: $command")
-
-                val session = FFmpegKit.execute(command)
+                arguments += tempFile.absolutePath
+                val session = FFmpegKit.executeWithArguments(arguments.toTypedArray())
                 val returnCode = session.returnCode
                 if (!ReturnCode.isSuccess(returnCode)) {
                     val logs = session.allLogsAsString
@@ -764,13 +755,19 @@ class EditMetadataDialog internal constructor(
     private suspend fun onWriteSuccess(request: MetadataSaveRequest) {
         coroutineContext.ensureActive()
         if (!currentTarget(request)) return
-        Database.transaction {
-            if (!currentTarget(request)) return@transaction
-            songTable.insertIgnore(request.song)
-            val newTitle = request.fields.firstOrNull { it.key == "TITLE" }?.value?.text?.trim().orEmpty()
-            val newArtist = request.fields.firstOrNull { it.key == "ARTIST" }?.value?.text?.trim().orEmpty()
-            if (newTitle.isNotEmpty()) songTable.updateTitle(request.song.id, "$MODIFIED_PREFIX$newTitle")
-            if (newArtist.isNotEmpty()) songTable.updateArtists(request.song.id, "$MODIFIED_PREFIX$newArtist")
+        val newTitle = metadataLibraryValue(request.fields, "TITLE")
+        val newArtist = metadataLibraryValue(request.fields, "ARTIST")
+        if (newTitle != null || newArtist != null) {
+            Database.transaction {
+                if (!currentTarget(request)) return@transaction
+                val songId = request.song.id
+                songTable.insertIgnore(request.song)
+                if (newTitle != null) {
+                    val currentTitle = songTable.findByIdDirect(songId)?.title ?: request.song.title
+                    songTable.updateTitle(songId, renamedMetadataTitle(currentTitle, newTitle))
+                }
+                if (newArtist != null) songTable.updateArtists(songId, "$MODIFIED_PREFIX$newArtist")
+            }
         }
         withContext(NzikDispatchers.UI) {
             if (currentTarget(request)) { Toaster.done(); hideDialog() }
@@ -854,7 +851,7 @@ class EditMetadataDialog internal constructor(
                         "ALBUM" -> "ALBUM"
                         "DATE", "YEAR" -> "DATE"
                         "TRACK", "TRACKNUMBER" -> "TRACK"
-                        "DISCNUMBER", "TPOS", "DISK" -> "DISC_NUMBER"
+                        "DISC", "DISCNUMBER", "TPOS", "DISK" -> "DISC_NUMBER"
                         "ALBUMARTIST", "ALBUM_ARTIST", "TPE2" -> "ALBUM_ARTIST"
                         "GENRE" -> "GENRE"
                         "COMPOSER" -> "COMPOSER"
@@ -872,7 +869,7 @@ class EditMetadataDialog internal constructor(
                     }
                     if (tagKey !in seen && value.isNotEmpty()) {
                         seen += tagKey
-                        result.add(EditableField(tagKey, tagKey, TextFieldValue(value), true))
+                        result.add(EditableField(tagKey, key, TextFieldValue(value), true))
                     }
                 }
             } catch (e: CancellationException) {
@@ -884,8 +881,7 @@ class EditMetadataDialog internal constructor(
 
             if (cover == null) {
                 try {
-                    val isOpusPath = path.endsWith(".opus", ignoreCase = true) || path.endsWith(".ogg", ignoreCase = true)
-                    if (isOpusPath) {
+                    if (File(path).extension.lowercase() in oggExtensions) {
                         val session = FFprobeKit.getMediaInformation(path)
                         val mbpTag = session.mediaInformation?.tags?.optString("METADATA_BLOCK_PICTURE", null)
                             ?: session.mediaInformation?.streams?.firstOrNull()?.tags?.optString("METADATA_BLOCK_PICTURE", null)
@@ -927,7 +923,8 @@ class EditMetadataDialog internal constructor(
                         "EXPORTED" -> "N-Zik"
                         else -> ""
                     }
-                    result.add(EditableField(defaultKey, defaultKey, TextFieldValue(fallback), true))
+                    val ffmpegKey = FFMPEG_KEY_MAP.getValue(defaultKey)
+                    result.add(EditableField(defaultKey, ffmpegKey, TextFieldValue(fallback), true))
                 }
             }
 
@@ -955,3 +952,38 @@ internal fun orderEditableMetadataFields(
         else -> EditMetadataDialog.STANDARD_TAGS.indexOf(field.key).takeIf { it >= 0 } ?: Int.MAX_VALUE - 1
     }
 }
+
+internal fun changedMetadataFields(
+    fields: List<EditMetadataDialog.EditableField>,
+): List<EditMetadataDialog.EditableField> = fields.filter { !it.isCoverArt && it.value.text != it.initialText }
+
+private val metadataControlCharacters = Regex("[\\x00-\\x08\\x0E-\\x1F]")
+
+private fun metadataFieldValue(field: EditMetadataDialog.EditableField): String = field.value.text.trim()
+    .replace('\n', ' ')
+    .replace("\r", "")
+    .replace(metadataControlCharacters, "")
+
+internal fun metadataTagArguments(
+    fields: List<EditMetadataDialog.EditableField>,
+    isOgg: Boolean,
+): List<String> = buildList {
+    fields.forEach { field ->
+        val tag = "${field.rawId}=${metadataFieldValue(field)}"
+        add("-metadata")
+        add(tag)
+        if (isOgg) {
+            // Ogg muxers merge global defaults into comments on each audio stream.
+            add("-metadata:s:a")
+            add(tag)
+        }
+    }
+}
+
+internal fun metadataLibraryValue(
+    fields: List<EditMetadataDialog.EditableField>,
+    key: String,
+): String? = fields.firstOrNull { it.key == key }?.let(::metadataFieldValue)?.takeIf { it.isNotEmpty() }
+
+internal fun renamedMetadataTitle(currentTitle: String, newTitle: String): String =
+    MODIFIED_PREFIX + (if (currentTitle.hasExplicitPrefix()) EXPLICIT_PREFIX else "") + newTitle

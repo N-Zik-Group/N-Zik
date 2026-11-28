@@ -1,16 +1,23 @@
 package app.n_zik.android.components.dialog.song
 
 import android.net.Uri
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.models.Song
 import io.mockk.mockk
 import java.nio.file.Files
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MetadataSaveRequestTest {
+    private fun field(key: String, text: String, cover: Boolean = false, rawId: String = key.lowercase()) =
+        EditMetadataDialog.EditableField(key, rawId, TextFieldValue(text), isStandardTag = !cover, isCoverArt = cover)
+
     private fun request() = MetadataSaveRequest(
         Song("local:123", "Original", "Artist", "1:00", null),
         "profile-one", 7, "original.mp3", emptyList(), null
@@ -18,8 +25,6 @@ class MetadataSaveRequestTest {
 
     @Test
     fun `loading places existing fields before empty fields and keeps cover first`() {
-        fun field(key: String, text: String, cover: Boolean = false) =
-            EditMetadataDialog.EditableField(key, key, TextFieldValue(text), isStandardTag = !cover, isCoverArt = cover)
         val ordered = orderEditableMetadataFields(listOf(
             field("TITLE", ""),
             field("CUSTOM", "Custom"),
@@ -27,6 +32,62 @@ class MetadataSaveRequestTest {
             field("COVERART", "", cover = true),
         ))
         assertEquals(listOf("COVERART", "ARTIST", "CUSTOM", "TITLE"), ordered.map { it.key })
+    }
+
+    @Test
+    fun `genre edit does not write loaded title or artist to file or library`() {
+        val title = field("TITLE", "  Embedded title  ")
+        val artist = field("ARTIST", "Embedded artist")
+        val genre = field("GENRE", "Pop").copy(value = TextFieldValue(" Rock "))
+        val changes = changedMetadataFields(listOf(title, artist, genre))
+
+        assertEquals(listOf("-metadata", "genre=Rock"), metadataTagArguments(changes, isOgg = false))
+        assertNull(metadataLibraryValue(changes, "TITLE"))
+        assertNull(metadataLibraryValue(changes, "ARTIST"))
+    }
+
+    @Test
+    fun `cover save ignores fallback values and cursor movement`() {
+        val title = field("TITLE", "Title supplied by library")
+        val movedCursor = title.copy(value = title.value.copy(selection = TextRange(1)))
+        val changes = changedMetadataFields(
+            listOf(movedCursor, field("EXPORTED", "N-Zik"), field("COVERART", "", cover = true)),
+        )
+
+        assertTrue(changes.isEmpty())
+        assertNull(metadataLibraryValue(changes, "TITLE"))
+    }
+
+    @Test
+    fun `explicit title stays explicit after a real title edit`() {
+        val title = field("TITLE", "Embedded title").copy(value = TextFieldValue("  New title  "))
+        val changes = changedMetadataFields(listOf(title, field("ARTIST", "Embedded artist")))
+        val newTitle = requireNotNull(metadataLibraryValue(changes, "TITLE"))
+
+        assertEquals("New title", newTitle)
+        assertEquals(
+            "$MODIFIED_PREFIX${EXPLICIT_PREFIX}Library title",
+            renamedMetadataTitle("${EXPLICIT_PREFIX}Old title", "Library title"),
+        )
+        assertEquals(
+            "$MODIFIED_PREFIX${EXPLICIT_PREFIX}New title",
+            renamedMetadataTitle("$MODIFIED_PREFIX${EXPLICIT_PREFIX}Library title", newTitle),
+        )
+        assertEquals("${MODIFIED_PREFIX}New title", renamedMetadataTitle("Library title", newTitle))
+        assertNull(metadataLibraryValue(changes, "ARTIST"))
+    }
+
+    @Test
+    fun `blank changed tags clear the original Ogg keys and leave absent artist updates`() {
+        val year = field("DATE", "2020", rawId = "YEAR").copy(value = TextFieldValue(""))
+        val artist = field("ARTIST", "Embedded artist").copy(value = TextFieldValue(" "))
+        val changes = changedMetadataFields(listOf(year, artist))
+
+        assertEquals(
+            listOf("-metadata", "YEAR=", "-metadata:s:a", "YEAR=", "-metadata", "artist=", "-metadata:s:a", "artist="),
+            metadataTagArguments(changes, isOgg = true),
+        )
+        assertNull(metadataLibraryValue(changes, "ARTIST"))
     }
 
     @Test
