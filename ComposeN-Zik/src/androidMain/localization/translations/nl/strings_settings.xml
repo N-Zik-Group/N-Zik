@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Kies welke instellingen u wilt herstellen</string>
     <string name="settings_reset_choose_scope_description">Selecteer een sectie instellingen om de standaardwaarden te herstellen.</string>
     <string name="settings_reset_scope">Reset alle %1$s instellingen (over categorieën)</string>
+    <string name="settings_reset_scope_confirmation">Herstel de standaardinstellingen voor %1$s?</string>
     <string name="settings_reset_scope_back">Achterzijde</string>
     <string name="settings_restart_required_message">Opnieuw starten is vereist</string>
     <string name="settings_restore_default_settings">Herstel standaardinstellingen</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Bij opstarten scannen</string>
     <string name="settings_local_music_scan_on_startup_description">Scan muziek op apparaat wanneer dit profiel wordt gestart.</string>
     <string name="settings_local_music_scan_not_run">Nog geen scanresultaat</string>
+    <string name="settings_local_music_scan_failed">Kon geen muziek scannen op dit apparaat.</string>
     <string name="settings_local_music_summary_title">Overzicht bibliotheek van apparaten</string>
     <string name="settings_local_music_summary_description">Zie gedetecteerde muziek en mappen voor dit profiel.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
