@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">前のトラックに戻るための再生位置のしきい値を設定します。</string>
     <string name="player_queue_action_remove">キューから削除</string>
     <string name="player_queue_added_next_message">次の再生曲として追加しました</string>
+    <string name="player_queue_added_message">キューに追加しました</string>
     <string name="player_queue_clear_confirmation">本当にキューをクリーンアップしますか？</string>
     <string name="player_queue_deleted_item_format">%1$s が削除されました</string>
     <string name="player_queue_duration_visible_description">再生キューにトラックの組み合わせ時間を表示します。</string>
     <string name="player_queue_preview_artwork_description">プレーヤーのプレビューに今後のトラックの横にあるアルバムアートワークを含めます。</string>
     <string name="player_queue_preview_song_count_description">プレイヤーのプレビューに表示される今後のトラックの数を選択します。</string>
+    <string name="player_queue_removal_failed">キューからトラックを削除できませんでした。</string>
+    <string name="player_queue_removal_stale">キューが変更されました。トラックを確認して再度お試し下さい。</string>
     <string name="player_queue_remove_selected_confirmation_format">キューから選択を削除しますか? 選択したトラック: %d</string>
     <string name="player_queue_shuffled_count_format">キューがシャッフルされました (%d 曲)</string>
     <string name="player_remaining_time_visible_description">現在のトラックに残り時間を表示します。</string>
