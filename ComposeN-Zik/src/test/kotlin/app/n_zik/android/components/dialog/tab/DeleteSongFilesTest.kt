@@ -24,6 +24,32 @@ class DeleteSongFilesTest {
     }
 
     @Test
+    fun `a removed MediaStore row alone does not confirm physical deletion`() {
+        assertThrows(LocalSongDeletionException::class.java) {
+            confirmLocalSongDeletion(deleteMediaRow = { 1 }, isFileAbsent = { false })
+        }
+    }
+
+    @Test
+    fun `an absent file alone does not confirm the requested MediaStore deletion`() {
+        assertThrows(LocalSongDeletionException::class.java) {
+            confirmLocalSongDeletion(deleteMediaRow = { 0 }, isFileAbsent = { true })
+        }
+    }
+
+    @Test
+    fun `confirmed media deletion requires one removed row and an absent file`() {
+        confirmLocalSongDeletion(deleteMediaRow = { 1 }, isFileAbsent = { true })
+    }
+
+    @Test
+    fun `MediaStore permission denial propagates to the caller`() {
+        assertThrows(SecurityException::class.java) {
+            confirmLocalSongDeletion(deleteMediaRow = { throw SecurityException() }, isFileAbsent = { true })
+        }
+    }
+
+    @Test
     fun `local song file deletion runs off the calling thread`() = runBlocking {
         val callerThread = Thread.currentThread()
         val deleteThreads = CopyOnWriteArrayList<Thread>()

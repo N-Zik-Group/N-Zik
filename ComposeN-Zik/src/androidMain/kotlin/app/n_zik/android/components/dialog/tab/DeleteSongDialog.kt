@@ -2,6 +2,9 @@ package app.n_zik.android.components.dialog.tab
 
 import android.content.ContentUris
 import android.provider.MediaStore
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -26,6 +29,7 @@ import app.n_zik.android.ui.components.themed.DeleteDialog
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.util.Optional
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.appContext
@@ -94,6 +98,10 @@ open class DeleteSongDialog(
             NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                 try {
                     Database.awaitWriteBatch(retries = 1) {
+                        if (s.isLocal) {
+                            check(owner != null && ProfileWorkOwner.isBound(context, owner))
+                        }
+                        deleteSongFiles(s)
                         evictSongCache { binder?.cache?.removeResource(s.id) }
                         evictSongCache { binder?.downloadCache?.removeResource(s.id) }
                         awaitWriteBatch {
@@ -104,7 +112,6 @@ open class DeleteSongDialog(
                             }
                         }
                         WaveformExtractor.deleteWaveform(context, s.id)
-                        deleteSongFiles(s)
                     }
                     if (owner != null && ProfileWorkOwner.isBound(context, owner)) {
                         MyDownloadHelper.removeDownload(context, s.asMediaItem)
@@ -114,7 +121,13 @@ open class DeleteSongDialog(
                     throw cancelled
                 } catch (error: Exception) {
                     Timber.tag("DeleteSongDialog").w("Unable to delete song (%s)", error.javaClass.simpleName)
-                    Toaster.e(R.string.common_error_title)
+                    Toaster.e(
+                        when {
+                            s.isLocal && error is SecurityException -> R.string.song_delete_local_permission_required
+                            s.isLocal && error is LocalSongDeletionException -> R.string.song_delete_local_file_failed
+                            else -> R.string.common_error_title
+                        }
+                    )
                 }
             }
         }
@@ -133,33 +146,35 @@ internal fun evictSongCache(evict: () -> Unit) {
     }
 }
 
+internal class LocalSongDeletionException : IOException("Local audio file deletion could not be verified")
+
 internal fun deleteLocalSongFile(song: Song) {
-    try {
-        val mediaStoreId = song.id.substringAfter(LOCAL_KEY_PREFIX).toLongOrNull() ?: return
-        val context = appContext()
-
-        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
-
-        var resolvedPath: String? = null
-        context.contentResolver.query(
-            uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                resolvedPath = cursor.getString(0)
-            }
-        }
-
-        val path = resolvedPath
-        if (path != null) {
-            val deleted = File(path).delete()
-            Timber.tag("DeleteSongDialog").d("Local audio file deleted: %s", deleted)
-        }
-
-        val rowsDeleted = context.contentResolver.delete(uri, null, null)
-        Timber.tag("DeleteSongDialog").d("MediaStore rows deleted: %d", rowsDeleted)
-    } catch (e: Exception) {
-        Timber.tag("DeleteSongDialog").w("Unable to delete local audio file (%s)", e.javaClass.simpleName)
+    val mediaStoreId = song.id.removePrefix(LOCAL_KEY_PREFIX).toLongOrNull()
+        ?.takeIf { song.id.startsWith(LOCAL_KEY_PREFIX) && it > 0 }
+        ?: throw LocalSongDeletionException()
+    val resolver = appContext().contentResolver
+    val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+    val path = resolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
     }
+    val audioFile = path?.takeIf(String::isNotBlank)?.let(::File)?.takeIf(File::isAbsolute)?.canonicalFile
+        ?: throw LocalSongDeletionException()
+    confirmLocalSongDeletion(
+        deleteMediaRow = { resolver.delete(uri, null, null) },
+        isFileAbsent = {
+            try {
+                Os.lstat(audioFile.path)
+                false
+            } catch (error: ErrnoException) {
+                error.errno == OsConstants.ENOENT
+            }
+        },
+    )
+}
+
+internal fun confirmLocalSongDeletion(deleteMediaRow: () -> Int, isFileAbsent: () -> Boolean) {
+    // MediaStore can remove the row even if its physical file deletion fails.
+    if (deleteMediaRow() != 1 || !isFileAbsent()) throw LocalSongDeletionException()
 }
 
 /**

@@ -430,6 +430,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Delete “%1$s” from the library and remove its audio file from this device? This action is irreversible.</string>
     <string name="song_delete_dialog_title">Delete songs</string>
+    <string name="song_delete_local_file_failed">Could not verify deletion of the audio file. The song is still in your library.</string>
+    <string name="song_delete_local_permission_required">Android did not allow deletion of the audio file. The song is still in your library.</string>
     <string name="song_metadata_update_action_open">Open update dialog</string>
     <string name="song_metadata_updated_count">Updated %1$d songs</string>
     <string name="song_play_time_action_reset">Reset total play time</string>
