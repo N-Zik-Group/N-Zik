@@ -544,6 +544,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_reset_choose_scope">Choisissez les paramètres à restaurer</string>
     <string name="settings_reset_choose_scope_description">Sélectionnez une section des paramètres, puis rétablissez ses paramètres par défaut.</string>
     <string name="settings_reset_scope">Réinitialiser tous les paramètres %1$s (toutes catégories confondues)</string>
+    <string name="settings_reset_scope_confirmation">Restaurer les paramètres par défaut pour %1$s?</string>
     <string name="settings_reset_scope_back">Retour</string>
     <string name="settings_restart_required_message">Un redémarrage est requis</string>
     <string name="settings_restore_default_settings">Restaurer les paramètres par défaut</string>
@@ -623,6 +624,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_local_music_scan_on_startup_title">Analyse au démarrage</string>
     <string name="settings_local_music_scan_on_startup_description">Analysez la musique présente sur l\'appareil au démarrage de ce profil.</string>
     <string name="settings_local_music_scan_not_run">Aucun résultat d\'analyse pour l\'instant</string>
+    <string name="settings_local_music_scan_failed">Impossible d\'analyser de la musique sur cet appareil.</string>
     <string name="settings_local_music_summary_title">Résumé des bibliothèques intégrées à l\'appareil</string>
     <string name="settings_local_music_summary_description">Afficher la musique et les dossiers détectés pour ce profil.</string>
     <string name="settings_local_music_summary_count">%1$s : %2$d</string>
