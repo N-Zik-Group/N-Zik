@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Välj vilken profil eller anslutna konton som visar ditt visade namn.</string>
     <string name="profile_display_name_source_youtube">YouTube-konto</string>
     <string name="profile_error_dialog_title">Profil fel</string>
+    <string name="profile_save_failed">Kunde inte spara profilnamnet</string>
+    <string name="profile_delete_failed">Kunde inte ta bort profilen</string>
     <string name="profile_face">Profilens yta</string>
     <string name="profile_face_description">Namnet och avatar som visas i appen</string>
     <string name="profile_identity_source_discord">Discord-konto</string>
