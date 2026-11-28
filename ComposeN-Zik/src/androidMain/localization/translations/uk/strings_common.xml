@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Значення повинно бути більше, ніж "</string>
     <string name="common_validation_minimum_value_format">Value must be at least %1$d</string>
+    <string name="common_validation_maximum_value_format">Value must be at most %1$d</string>
     <string name="common_validation_name_in_use">Ім\'я вже використовується</string>
     <string name="common_value_input_hint">Введіть значення</string>
     <string name="common_unknown">Невідомо</string>
