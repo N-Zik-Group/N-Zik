@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Hodnota musí být vyšší než "</string>
     <string name="common_validation_minimum_value_format">Hodnota musí být alespoň %1$d</string>
+    <string name="common_validation_maximum_value_format">Hodnota musí být nanejvýš %1$d</string>
     <string name="common_validation_name_in_use">Název je již používán</string>
     <string name="common_value_input_hint">Zadat hodnotu</string>
     <string name="common_unknown">Neznámá</string>
