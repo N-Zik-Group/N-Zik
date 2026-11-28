@@ -543,6 +543,7 @@
     <string name="settings_reset_choose_scope">Valitse palautettavat asetukset</string>
     <string name="settings_reset_choose_scope_description">Valitse asetusosio ja palauta sen oletukset.</string>
     <string name="settings_reset_scope">Nollaa kaikki %1$s asetukset (eri kategorioissa)</string>
+    <string name="settings_reset_scope_confirmation">Palauta oletusasetukset %1$s varten?</string>
     <string name="settings_reset_scope_back">Takaisin</string>
     <string name="settings_restart_required_message">Uudelleenkäynnistys vaaditaan</string>
     <string name="settings_restore_default_settings">Palauta oletusasetukset</string>
@@ -622,6 +623,7 @@
     <string name="settings_local_music_scan_on_startup_title">Skannaa käynnistettäessä</string>
     <string name="settings_local_music_scan_on_startup_description">Skannaa laitteen musiikki, kun profiili alkaa.</string>
     <string name="settings_local_music_scan_not_run">Ei vielä skannaus tuloksia</string>
+    <string name="settings_local_music_scan_failed">Musiikkia ei voitu skannata tällä laitteella.</string>
     <string name="settings_local_music_summary_title">Laitteen kirjaston yhteenveto</string>
     <string name="settings_local_music_summary_description">Katso tämän profiilin havaitut musiikit ja kansiot.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
