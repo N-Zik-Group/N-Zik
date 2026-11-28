@@ -1,6 +1,5 @@
 package app.n_zik.android.components
 
-import app.n_zik.android.utils.preferences
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -18,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
@@ -52,6 +50,16 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
+
+internal fun <T : Any> visibleSortMenuOptions(
+    options: Map<String, T>,
+    availableIds: List<String>,
+    savedOrder: List<String>,
+    visibleIds: Set<String>,
+    activeId: String,
+): List<T> = (savedOrder + availableIds + activeId).distinct().mapNotNull { id ->
+    options[id].takeIf { id == activeId || id in visibleIds }
+}.ifEmpty { listOfNotNull(availableIds.firstNotNullOfOrNull(options::get)) }
 
 open class Sort<T> (
     override val menuState: MenuState,
@@ -101,8 +109,8 @@ open class Sort<T> (
 
     open var sortBy: T
         get() = sortByState.value.let { saved ->
-            if (!onDeviceCriterionAvailable && saved.name == "OnDevice") saved.declaringJavaClass.enumConstants.first()
-            else saved
+            val allowed = getEnumConstants()
+            saved.takeIf(allowed::contains) ?: allowed.firstOrNull() ?: saved
         }
         set(value) { sortByState.value = value }
     open var sortOrder: SortOrder by sortOrderState
@@ -117,7 +125,7 @@ open class Sort<T> (
 
     @Suppress("UNCHECKED_CAST")
     protected open fun getEnumConstants(): List<T> {
-        return (sortBy.javaClass.enumConstants as? Array<T>)?.toList().orEmpty()
+        return (sortByState.value.declaringJavaClass.enumConstants as? Array<T>)?.toList().orEmpty()
             .filter { onDeviceCriterionAvailable || it.name != "OnDevice" }
     }
 
@@ -126,11 +134,7 @@ open class Sort<T> (
         if (sortMenuOrderKey == null || sortMenuPrefix == null) {
             return getEnumConstants()
         }
-        val ctx = LocalContext.current
-        val prefs = ctx.preferences
-        val savedOrderJson = remember(prefs, sortMenuOrderKey) {
-            prefs.getString(sortMenuOrderKey, "") ?: ""
-        }
+        val savedOrderJson = rememberPreference(sortMenuOrderKey, "").value
         val constantsById = getEnumConstants().associateBy(optionId)
         val availableIds = optionIds ?: constantsById.keys.toList()
 
@@ -148,16 +152,10 @@ open class Sort<T> (
             } catch (_: Exception) { null }
         }
 
-        val visibleIds = remember(availableIds, prefs, sortMenuPrefix) {
-            availableIds.filter { id ->
-                prefs.getBoolean("${sortMenuPrefix}_sort_${id}_visible", true)
-            }.toSet()
-        }
-
-        val visible = (savedIds.orEmpty() + availableIds).distinct().mapNotNull { id ->
-            constantsById[id].takeIf { id in visibleIds }
-        }
-        return visible.ifEmpty { listOfNotNull(availableIds.firstNotNullOfOrNull(constantsById::get)) }
+        val visibleIds = availableIds.filter { id ->
+            rememberPreference("${sortMenuPrefix}_sort_${id}_visible", true).value
+        }.toSet()
+        return visibleSortMenuOptions(constantsById, availableIds, savedIds.orEmpty(), visibleIds, optionId(sortBy))
     }
 
     @Composable

@@ -29,11 +29,23 @@ private fun libraryToolbarLists() = mapOf(
     "library" to HomeLibraryToolbarSettingsDialog.portableLists(),
 )
 
+private fun librarySortMenuLists() = mapOf(
+    "songs" to HomeSongsSortSettingsDialog.portableLists(),
+    "artists" to HomeArtistsSortSettingsDialog.portableLists(),
+    "albums" to HomeAlbumsSortSettingsDialog.portableLists(),
+    "library" to HomeLibrarySortSettingsDialog.portableLists(),
+)
+
+private fun PortableControlList.preferenceKeys(): List<String> =
+    listOf(orderKey) + ids.map { visibilityPrefix + it + visibilitySuffix }
+
 internal fun stockLibraryToolbarKeys(): List<String> =
     (libraryToolbarLists().values.flatMap { it.values } + LocalPlaylistToolbarSettingsDialog.portableList())
-        .flatMap { list ->
-            listOf(list.orderKey) + list.ids.map { list.visibilityPrefix + it + list.visibilitySuffix }
-        } + DockToolbarPreferences.orderKey
+        .flatMap(PortableControlList::preferenceKeys) + DockToolbarPreferences.orderKey
+
+internal fun stockSortMenuKeys(): List<String> =
+    (librarySortMenuLists().values.flatMap { it.values } + LocalPlaylistSortSettingsDialog.portableList() +
+        HistorySortSettingsDialog.portableList()).flatMap(PortableControlList::preferenceKeys)
 
 internal fun hasV3SmartShuffleToolbarSettings(preferences: Map<String, *>): Boolean {
     fun hasOrderEntry(key: String, id: String): Boolean =
@@ -72,10 +84,9 @@ internal fun ThemeFields.toolbars(schemaVersion: Int) {
     }
     optional("sortMenus") {
         group("sortMenus") {
-            controlLists("songs", HomeSongsSortSettingsDialog.portableLists().mapValues { it.value.withoutDeviceSort() })
-            controlLists("artists", HomeArtistsSortSettingsDialog.portableLists().mapValues { it.value.withoutDeviceSort() })
-            controlLists("albums", HomeAlbumsSortSettingsDialog.portableLists().mapValues { it.value.withoutDeviceSort() })
-            controlLists("library", HomeLibrarySortSettingsDialog.portableLists().mapValues { it.value.withoutDeviceSort() })
+            librarySortMenuLists().forEach { (field, lists) ->
+                controlLists(field, lists.mapValues { it.value.withoutDeviceSort() })
+            }
             controlList("localPlaylist", LocalPlaylistSortSettingsDialog.portableList().withoutDeviceSort())
             controlList("history", HistorySortSettingsDialog.portableList().withoutDeviceSort())
         }

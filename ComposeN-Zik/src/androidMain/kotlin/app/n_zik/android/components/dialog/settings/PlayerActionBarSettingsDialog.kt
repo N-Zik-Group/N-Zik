@@ -111,6 +111,8 @@ internal fun assignPlayerTopSlot(slots: List<String>, index: Int, action: String
 
 object PlayerActionBarSettingsDialog : ContentFramedDialog {
 
+    internal fun visibilityPreferenceKeys(): List<String> = buildButtonDefs().values.map(ButtonDef::preferenceKey)
+
     /** Exact searchable options from the same definitions used by this dialog. */
     internal fun searchOptions(): List<SettingsNestedOption> {
         val buttonDefs = buildButtonDefs()

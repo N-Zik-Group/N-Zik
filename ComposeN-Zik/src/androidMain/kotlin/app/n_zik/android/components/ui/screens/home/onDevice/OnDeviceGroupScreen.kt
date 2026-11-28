@@ -386,8 +386,8 @@ private fun OnDeviceGroupScreen(
                 CollectionButtonToolbar(
                     bookmark = {
                         when {
-                            isLoading && !isArtist -> (bookmark as? MenuIcon)?.disabledWhileLoading()?.ToolBarButton()
-                            isLoading && bookmark == null -> PageButton(
+                            showShimmer && !isArtist -> (bookmark as? MenuIcon)?.disabledWhileLoading()?.ToolBarButton()
+                            showShimmer && isArtist -> PageButton(
                                 onClick = {},
                                 modifier = Modifier.size(100.dp, GlassActionCellHeight),
                                 enabled = false,
@@ -405,8 +405,9 @@ private fun OnDeviceGroupScreen(
                             itemSelector -> !itemSelector.isActive && matchingTracks.isEmpty()
                             else -> !hasTargets
                         }
-                        if (isLoading || unavailable) action.disabledWhileLoading() else action
+                        if (unavailable) action.disabledWhileLoading() else action
                     },
+                    enabled = !showShimmer,
                     showBookmark = bookmark != null || (isLoading && isArtist),
                     bookmarkWidth = if (isArtist) 100.dp else GlassStandaloneActionSize,
                     modifier = if (isArtist) Modifier.padding(top = 12.dp, bottom = 8.dp)
