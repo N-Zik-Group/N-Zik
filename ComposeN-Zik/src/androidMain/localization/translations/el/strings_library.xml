@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Δεν είναι δυνατή η εκτέλεση αυτής της ενέργειας όταν όλα τα τραγούδια είναι Dislikked</string>
     <string name="playlist_error_action_on_disliked_song">Δεν είναι δυνατή η εκτέλεση αυτής της ενέργειας με τα τραγούδια του Disliked</string>
     <string name="playlist_import_default_name">Λίστα Αναπαραγωγής</string>
+    <string name="playlist_import_youtube_incomplete">Το YouTube δεν επέστρεψε την πλήρη λίστα αναπαραγωγής. Δοκιμάστε ξανά.</string>
     <string name="playlist_import_failed">Παρουσιάστηκε σφάλμα κατά την εισαγωγή της τοπικής λίστας αναπαραγωγής</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Μη υποστηριζόμενη μορφή</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Αφαίρεση των επιλεγμένων τραγουδιών από αυτήν τη λίστα αναπαραγωγής?</string>
     <string name="playlist_remove_songs_confirmation">Αφαίρεση επιλογής από τη λίστα αναπαραγωγής? Επιλεγμένα κομμάτια: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Δεν ήταν δυνατή η αφαίρεση ορισμένων κομματιών. Δοκιμάστε ξανά την αφαίρεση.</string>
     <string name="playlist_rename_dialog_title">Μετονομασία λίστας αναπαραγωγής</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sort</string>
     <string name="playlist_reorder_lock_toggle_label">Κλείδωμα/Ξεκλείδωμα αναδιαμόρφωσης τραγουδιών</string>
