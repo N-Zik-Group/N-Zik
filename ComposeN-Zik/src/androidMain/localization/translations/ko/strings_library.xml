@@ -249,6 +249,7 @@
     <string name="playlist_error_action_on_all_disliked_songs">Cannot Perform this Action when all the Songs are Disliked</string>
     <string name="playlist_error_action_on_disliked_song">이 행동을 싫어요 표시된 곡에 수행할 수 없습니다</string>
     <string name="playlist_import_default_name">Imported Playlist</string>
+    <string name="playlist_import_youtube_incomplete">YouTube did not return the complete playlist. Try again.</string>
     <string name="playlist_import_failed">Error occurs while importing local playlist</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Unsupported format</string>
@@ -271,6 +272,7 @@
     <string name="playlist_remove_selected_confirmation">Remove the selected songs from this playlist?</string>
     <string name="playlist_remove_songs_confirmation">Remove the selection from the playlist? Selected tracks: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Some tracks could not be removed. Retry the removal.</string>
     <string name="playlist_rename_dialog_title">Rename playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sorting</string>
     <string name="playlist_reorder_lock_toggle_label">곡 재정렬 잠금/해제</string>
