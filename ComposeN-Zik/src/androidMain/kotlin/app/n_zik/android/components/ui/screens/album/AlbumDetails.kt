@@ -35,10 +35,12 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.appContext
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.YtMusic
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -126,41 +128,59 @@ fun AlbumBookmark(
 
     override fun onShortClick() {
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+            val previousState = likeState
             val pushAlbumBookmark = appContext().preferences.getBoolean(syncPushAlbumBookmarkKey, false)
             val syncDir = getSyncDirection()
+            val cachedAlbumFetch = Database.albumTable.findByIdDirect(albumId)?.lastFetch
+            val changed = try {
+                if (showDisliked) Database.albumTable.rotateLikeState(albumId)
+                else Database.albumTable.toggleBookmark(albumId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                timber.log.Timber.w(error, "Unable to update the album bookmark")
+                0
+            }
+            if (changed == 0) {
+                Toaster.e(R.string.library_collection_favorites_update_failed)
+                return@launch
+            }
+            var remoteSyncFailed = false
             // Only sync to YouTube if NOT disliked (dislike is local only)
-            if (!localOnly && likeState != false && isYouTubeSyncEnabled() && pushAlbumBookmark && syncDir != SyncDirection.YT_TO_APP && isNetworkConnected(appContext())) {
+            if (!localOnly && previousState != false && isYouTubeSyncEnabled() && pushAlbumBookmark && syncDir != SyncDirection.YT_TO_APP) {
                 val playlistId = album?.shareUrl
                     ?.substringAfter("list=")
                     ?.takeIf { it.isNotBlank() }
                 if (playlistId != null) {
-                    if (likeState == true) YtMusic.removelikePlaylistOrAlbum(playlistId)
-                    else YtMusic.likePlaylistOrAlbum(playlistId)
+                    remoteSyncFailed = if (!isNetworkConnected(appContext())) {
+                        true
+                    } else {
+                        val remote = if (previousState == true) YtMusic.removelikePlaylistOrAlbum(playlistId)
+                            else YtMusic.likePlaylistOrAlbum(playlistId)
+                        val error = remote.exceptionOrNull()
+                        if (error is CancellationException) throw error
+                        error != null
+                    }
                 }
-            }
-            val cachedAlbumFetch = Database.albumTable.findByIdDirect(albumId)?.lastFetch
-            if (showDisliked) {
-                Database.albumTable.rotateLikeState( albumId )
-            } else {
-                Database.albumTable.toggleBookmark( albumId )
             }
             if (!localOnly && Database.albumTable.isBookmarked(albumId).first()) {
                 MyDownloadHelper.downloadBookmarkedAlbum(appContext(), albumId, cachedAlbumFetch)
             }
             val newState = if (showDisliked) {
-                when(likeState) {
+                when(previousState) {
                     true -> false // bookmarked → disliked
                     false -> null // disliked → neutral
                     null -> true  // neutral → bookmarked
                 }
             } else {
-                when(likeState) {
+                when(previousState) {
                     true -> null  // bookmarked → neutral
                     false -> true // disliked → bookmarked
                     null -> true  // neutral → bookmarked
                 }
             }
-            showFavoriteChange(likeState, newState, album?.title)
+            if (remoteSyncFailed) Toaster.w(R.string.library_collection_favorites_sync_failed)
+            else showFavoriteChange(previousState, newState, album?.title)
         }
     }
 }

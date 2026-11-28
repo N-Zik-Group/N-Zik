@@ -54,7 +54,9 @@ import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.YtMusic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /** Local and online artist action bars share the same visible footprint. */
 const val ArtistToolbarActionCount = 4
@@ -92,14 +94,6 @@ class FollowButton private constructor(
 
             val showDisliked = appContext().preferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() }?.isEnabled ?: true
 
-            Database.asyncTransaction {
-                if (showDisliked) {
-                    artistTable.rotateLikeState( artist.id )
-                } else {
-                    artistTable.toggleBookmark( artist.id )
-                }
-            }
-
             val newState = if (showDisliked) {
                 when(currentState) {
                     true -> false // followed → disliked
@@ -113,23 +107,36 @@ class FollowButton private constructor(
                     null -> true  // neutral → followed
                 }
             }
-            showFavoriteChange(currentState, newState, artist.name)
-            // Only sync to YouTube if NOT disliked (dislike is local only)
-            if (!localOnly && newState != false) {
-                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                    if( !isYouTubeSyncEnabled() ) return@launch
-
-                    val pushArtistFollow = appContext().preferences.getBoolean(syncPushArtistFollowKey, false)
-                    if( !pushArtistFollow ) return@launch
-
-                    val syncDirection = getSyncDirection()
-                    if( syncDirection == SyncDirection.YT_TO_APP ) return@launch
-                    if( !isNetworkConnected(appContext()) ) return@launch
-
-                    if ( newState == null ) // unfollow
-                        YtMusic.unsubscribeChannel( artist.id )
-                    else // follow
-                        YtMusic.subscribeChannel( artist.id )
+            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                val updated = try {
+                    Database.awaitWriteBatch {
+                        if (showDisliked) artistTable.rotateLikeState(artist.id)
+                        else artistTable.toggleBookmark(artist.id)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.w(error, "Unable to update the artist follow state")
+                    0
+                }
+                if (updated == 0) {
+                    Toaster.e(R.string.library_collection_favorites_update_failed)
+                    return@launch
+                }
+                val canPush = !localOnly && newState != false && isYouTubeSyncEnabled() &&
+                    appContext().preferences.getBoolean(syncPushArtistFollowKey, false) &&
+                    getSyncDirection() != SyncDirection.YT_TO_APP
+                val pushOffline = canPush && !isNetworkConnected(appContext())
+                val error = if (canPush && !pushOffline) {
+                    val remote = if (newState == null) YtMusic.unsubscribeChannel(artist.id)
+                        else YtMusic.subscribeChannel(artist.id)
+                    remote.exceptionOrNull()
+                } else null
+                if (error is CancellationException) throw error
+                if (error != null || pushOffline) {
+                    Toaster.w(R.string.library_collection_favorites_sync_failed)
+                } else {
+                    showFavoriteChange(currentState, newState, artist.name)
                 }
             }
         }
