@@ -2428,6 +2428,13 @@ Fixed:
 - fix(settings): keep the shortcut viewport full size during navigation
   - Give the nested settings NavHost the full viewport immediately so the arriving card is visible across its width during the transition.
   - Verify the Profiles shortcut on the Pixel and cover shortcut routing and back navigation with the existing settings tests.
+- fix(playlists): preserve import order and verify YouTube publication
+  - Keep the source order in newly imported playlists and preserve the saved sort when adding to an existing playlist.
+  - Recheck the local playlist under the publication lock before creating its remote mirror. Check the account and API result when sending saved episodes.
+- fix(settings): validate custom statistics and playlist limits
+  - Keep the shared limit dialog open on invalid input and allow correction in place. Preserve the existing nine-digit limit and minimum saved value of one.
+- test(search): identify the history delete action by its label
+  - Exercise taps and long presses on Delete in each appearance mode even when other controls expose a long press.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
