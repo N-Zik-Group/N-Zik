@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"值必须于 "</string>
     <string name="common_validation_minimum_value_format">值必须至少为 %1$d</string>
+    <string name="common_validation_maximum_value_format">值最多必须是 %1$d</string>
     <string name="common_validation_name_in_use">名称已被使用</string>
     <string name="common_value_input_hint">输入自定值</string>
     <string name="common_unknown">未知的</string>
