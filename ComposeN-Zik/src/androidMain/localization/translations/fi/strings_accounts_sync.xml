@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Valitse, mikä profiili tai yhdistetty tili toimittaa näytetyn nimesi.</string>
     <string name="profile_display_name_source_youtube">YouTube-tili</string>
     <string name="profile_error_dialog_title">Profiilin virhe</string>
+    <string name="profile_save_failed">Profiilin nimeä ei voitu tallentaa</string>
+    <string name="profile_delete_failed">Profiilia ei voitu poistaa</string>
     <string name="profile_face">Profiilin kasvot</string>
     <string name="profile_face_description">Sovelluksen nimi ja avatar</string>
     <string name="profile_identity_source_discord">Discord-tili</string>
