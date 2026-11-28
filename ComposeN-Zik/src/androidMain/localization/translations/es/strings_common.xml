@@ -42,6 +42,7 @@
     <string name="common_validation_invalid_input">¡Entrada no válida!</string>
     <string name="common_validation_minimum_value">"El valor debe ser mayor que "</string>
     <string name="common_validation_minimum_value_format">El valor debe ser al menos %1$d</string>
+    <string name="common_validation_maximum_value_format">El valor debe ser como máximo %1$d</string>
     <string name="common_validation_name_in_use">Nombre ya en uso</string>
     <string name="common_value_input_hint">Ingresar el valor</string>
     <string name="common_unknown">Desconocida</string>
