@@ -56,11 +56,13 @@ class DatabaseBackupTest {
         val artist = cover(coversDir(source, "source"), "cover_artist.jpg", Color.BLUE)
         val foreign = image(coversDir(source, "private"), "cover_foreign.jpg", "private")
         image(coversDir(source, "source"), "cover_orphan.jpg", "orphan")
-        val playlist = cover(source.filesDir.resolve("thumbnail"), "playlist_7", Color.YELLOW)
-        image(source.filesDir.resolve("thumbnail"), "playlist_8", "orphan")
+        val playlist = cover(source.filesDir.resolve("playlist-thumbnails/source"), "playlist_7", Color.YELLOW)
+        image(source.filesDir.resolve("playlist-thumbnails/source"), "playlist_8", "orphan")
         image(source.filesDir, "profile.jpg", "face")
-        image(destination.filesDir.resolve("thumbnail"), "playlist_7", "old playlist")
-        val unrelated = image(destination.filesDir.resolve("thumbnail"), "playlist_8", "keep playlist")
+        image(destination.filesDir.resolve("playlist-thumbnails/work"), "playlist_7", "old playlist")
+        val unrelated = image(destination.filesDir.resolve("playlist-thumbnails/work"), "playlist_8", "keep playlist")
+        val otherProfile = image(destination.filesDir.resolve("playlist-thumbnails/default"), "playlist_7", "base cover")
+        val legacy = image(destination.filesDir.resolve("thumbnail"), "playlist_7", "shared legacy cover")
 
         library(source, "source").use { db ->
             db.enableWriteAheadLogging()
@@ -107,18 +109,20 @@ class DatabaseBackupTest {
         assertArrayEquals(album.readBytes(), privateCovers.resolve(album.name).readBytes())
         assertArrayEquals(artist.readBytes(), privateCovers.resolve(artist.name).readBytes())
         assertFalse(destination.filesDir.resolve("app_covers").exists())
-        assertArrayEquals(playlist.readBytes(), destination.filesDir.resolve("thumbnail/playlist_7").readBytes())
+        assertArrayEquals(playlist.readBytes(), destination.filesDir.resolve("playlist-thumbnails/work/playlist_7").readBytes())
         assertEquals("keep playlist", unrelated.readText())
+        assertEquals("base cover", otherProfile.readText())
+        assertEquals("shared legacy cover", legacy.readText())
         assertTrue(source.cacheDir.listFiles().orEmpty().isEmpty())
         assertTrue(destination.cacheDir.listFiles().orEmpty().isEmpty())
     }
 
     @Test
-    fun `orphan files produce SQLite and bare import preserves destination images`() {
+    fun `unowned legacy and orphan files produce SQLite and bare import preserves destination images`() {
         val source = device("source")
         val destination = device("destination")
         val emptyCover = image(coversDir(source, "default"), "cover_empty.jpg", "")
-        image(source.filesDir.resolve("thumbnail"), "playlist_7", "")
+        cover(source.filesDir.resolve("thumbnail"), "playlist_7", Color.YELLOW)
         library(source, "default").use { db ->
             insertCover(db, "Song", "empty", owned(emptyCover))
             addPlaylist(db)
@@ -126,7 +130,7 @@ class DatabaseBackupTest {
         image(coversDir(source, "default"), "cover_orphan.jpg", "orphan")
         image(source.filesDir.resolve("thumbnail"), "playlist_9", "orphan")
         val localCover = image(coversDir(destination, "work"), "cover_local.jpg", "keep")
-        val localPlaylist = image(destination.filesDir.resolve("thumbnail"), "playlist_9", "keep")
+        val localPlaylist = image(destination.filesDir.resolve("playlist-thumbnails/work"), "playlist_9", "keep")
 
         DatabaseBackup.prepareExport(source, "default").use { export ->
             assertEquals(DatabaseBackup.Format.SQLITE, export.format)
@@ -297,7 +301,7 @@ class DatabaseBackupTest {
     fun `export rejects a nonempty unreadable image`() {
         val source = device("source")
         library(source, "default").use(::addPlaylist)
-        val thumbnail = source.filesDir.resolve("thumbnail").apply { mkdirs() }.resolve("playlist_7")
+        val thumbnail = source.filesDir.resolve("playlist-thumbnails/default").apply { mkdirs() }.resolve("playlist_7")
         thumbnail.writeBytes(byteArrayOf(1, 2, 3))
 
         assertThrows(IllegalArgumentException::class.java) {

@@ -61,7 +61,10 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.utils.checkFileExists
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
+import app.n_zik.android.core.profiles.playlistThumbnailProfile
+import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.medium
@@ -79,6 +82,23 @@ import app.n_zik.android.ui.styling.favoritesIcon
 
 val HTTP_REGEX = Regex("^https?://.*")
 val FOUR_CORNERS = listOf( Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd )
+
+@Composable
+internal fun rememberPlaylistThumbnail(playlistId: Long): String? {
+    val context = LocalContext.current
+    val profile = playlistThumbnailProfile(context)
+    val thumbnail by remember(context, profile, playlistId) {
+        ArtworkRevisions.changes
+            .map {
+                runCatching { ownedPlaylistThumbnail(context, profile, "playlist_$playlistId") }
+                    .getOrNull()?.let { ArtworkRevisions.current(it.absolutePath) }
+            }
+            .distinctUntilChanged()
+            .map { findPlaylistThumbnail(context, playlistId, profile)?.toURI()?.toString() }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
+    return thumbnail
+}
 
 @Composable
 fun RenderThumbnail(
@@ -210,14 +230,10 @@ fun PlaylistItem(
     isEditable: Boolean,
     thumbnailOverlay: @Composable () -> Unit = {}
 ) {
-    val context = LocalContext.current
-
     val preview = LocalThemePreview.current
     val playlistId = playlist.playlist.id
-    val knownCovers = remember(context, playlistId, preview) {
-        if (preview != null) listOfNotNull(ThemePreviewDemo.playlistCover(playlistId))
-        else checkFileExists(context, "thumbnail/playlist_$playlistId")?.let { listOf(it) }
-    }
+    val knownCovers = if (preview != null) listOfNotNull(ThemePreviewDemo.playlistCover(playlistId))
+        else rememberPlaylistThumbnail(playlistId)?.let(::listOf)
     val thumbnails = knownCovers ?: rememberPlaylistSongThumbnails(playlistId)
 
     PlaylistItem(

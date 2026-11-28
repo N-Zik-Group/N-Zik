@@ -74,6 +74,13 @@ object BackupManager {
 
     private const val WORK_NAME = "AutoBackupWorker"
 
+    internal fun calendarPreferenceRange(key: String): IntRange? = when (key) {
+        PREF_SCHEDULE_HOUR -> 0..23
+        PREF_SCHEDULE_DAY_OF_WEEK -> 1..7
+        PREF_SCHEDULE_DAY_OF_MONTH -> 1..31
+        else -> null
+    }
+
     internal fun isEnabled(preferences: SharedPreferences): Boolean {
         if (preferences.contains(PREF_ENABLED)) return preferences.getBoolean(PREF_ENABLED, false)
         // Legacy backups were implicitly enabled by a destination and an active trigger.
@@ -101,6 +108,9 @@ object BackupManager {
 
         val now = LocalDateTime.now()
         var targetTime = now
+        val settings = prefs.all
+        fun calendarPreference(key: String, defaultValue: Int): Int =
+            (settings[key] as? Int)?.takeIf { it in checkNotNull(calendarPreferenceRange(key)) } ?: defaultValue
 
         when (interval) {
             INTERVAL_HOURLY -> {
@@ -119,24 +129,23 @@ object BackupManager {
                 }
             }
             INTERVAL_DAILY -> {
-                val hour = prefs.getInt(PREF_SCHEDULE_HOUR, 2)
+                val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
                 targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
                 if (!targetTime.isAfter(now)) {
                     targetTime = targetTime.plusDays(1)
                 }
             }
             INTERVAL_WEEKLY -> {
-                val hour = prefs.getInt(PREF_SCHEDULE_HOUR, 2)
-                val dayOfWeek = prefs.getInt(PREF_SCHEDULE_DAY_OF_WEEK, 1) // 1 = Monday
+                val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
+                val dayOfWeek = calendarPreference(PREF_SCHEDULE_DAY_OF_WEEK, 1)
                 targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
-                
-                while (targetTime.dayOfWeek.value != dayOfWeek || !targetTime.isAfter(now)) {
-                    targetTime = targetTime.plusDays(1)
-                }
+                val daysUntilTarget = (dayOfWeek - targetTime.dayOfWeek.value + 7) % 7
+                targetTime = targetTime.plusDays(daysUntilTarget.toLong())
+                if (!targetTime.isAfter(now)) targetTime = targetTime.plusWeeks(1)
             }
             INTERVAL_MONTHLY -> {
-                val hour = prefs.getInt(PREF_SCHEDULE_HOUR, 2)
-                val dayOfMonth = prefs.getInt(PREF_SCHEDULE_DAY_OF_MONTH, 1)
+                val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
+                val dayOfMonth = calendarPreference(PREF_SCHEDULE_DAY_OF_MONTH, 1)
                 targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
                 
                 val maxDays = targetTime.month.length(Year.isLeap(targetTime.year.toLong()))

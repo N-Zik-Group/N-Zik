@@ -57,13 +57,14 @@ internal fun saveOwnedImage(
     source: Uri,
     directory: String,
     name: String,
+    profile: String = getActiveProfile(context),
 ): Uri? {
     var bitmap: Bitmap? = null
     return try {
         val root = context.filesDir.canonicalFile
         val target = File(File(root, directory), name).canonicalFile
         require(target.path.startsWith(root.path + File.separator))
-        if (keepsOriginalArtwork(context)) {
+        if (keepsOriginalArtwork(context, profile)) {
             writeOwnedImageAtomically(target) { output ->
                 check(copyArtwork(context, source, output)) { "Cannot open artwork" }
                 output.flush()

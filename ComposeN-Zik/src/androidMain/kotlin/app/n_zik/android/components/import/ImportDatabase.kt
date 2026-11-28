@@ -39,18 +39,32 @@ class ImportDatabase private constructor(
          * still replace shared artwork, including globally stored playlist thumbnails.
          */
         suspend fun importTo(context: Context, uri: Uri, profile: String) {
+            DatabaseBackup.prepareRestore(context, uri, profile).use { restore ->
+                install(context, profile, restore)
+            }
+        }
+
+        internal suspend fun install(
+            context: Context,
+            profile: String,
+            prepared: DatabaseBackup.Restore,
+            beforeReplace: () -> Unit = {},
+            onInstalled: () -> Unit = {},
+        ) {
             val isActive = profile == getActiveProfile(context)
             val activeOwner = if (isActive) checkNotNull(profileStorageIdentity(context, profile)) else null
             Timber.tag("ImportDatabase").d("Importing database into profile '$profile' (active: $isActive)")
             val restore: suspend () -> Unit = {
                 ownedCoverMutationMutex.withLock {
-                    DatabaseBackup.restore(context, uri, profile) {
+                    prepared.install {
+                        beforeReplace()
                         if (activeOwner != null) {
                             check(isCurrentProcessStorageProfile(context, activeOwner)) { "The import target changed" }
                             Database.checkpoint()
                             Database.close()
                         }
                     }
+                    onInstalled()
                 }
             }
             if (activeOwner == null) {

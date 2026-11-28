@@ -5,68 +5,96 @@ import android.net.Uri
 import app.n_zik.android.components.image.ownedCoverMutationMutex
 import app.n_zik.android.components.image.saveOwnedImage
 import app.n_zik.android.components.image.restoreOwnedCover
+import app.n_zik.android.components.image.writeOwnedImageAtomically
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
+import app.n_zik.android.core.profiles.playlistThumbnailName
+import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import java.io.File
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/** Replaces the shared playlist thumbnail after the cover dialog confirms its draft. */
+/** Replaces the profile's playlist thumbnail after the cover dialog confirms its draft. */
 internal suspend fun savePlaylistThumbnail(
     context: Context,
     uri: Uri,
     thumbnailName: String,
+    owner: ProfileStorageIdentity? = ProfileWorkOwner.capture(context),
     isCurrentTarget: () -> Boolean = { true },
-    save: (Context, Uri, String, String) -> Uri? = ::saveOwnedImage,
+    save: (Context, Uri, String, String) -> Uri? = { app, source, directory, name ->
+        owner?.let { saveOwnedImage(app, source, directory, name, it.id) }
+    },
 ): Uri? {
-    if (!isCurrentTarget()) return null
-    if (!thumbnailName.matches(Regex("playlist_[0-9]+"))) return null
+    if (owner == null || !playlistThumbnailName.matches(thumbnailName) || !isCurrentTarget()) return null
     return ownedCoverMutationMutex.withLock {
-        var replacedFile: File? = null
-        var previousBytes: ByteArray? = null
-        var committed = false
-        try {
-            val saved = withContext(NzikDispatchers.DATA) {
-                if (!isCurrentTarget()) return@withContext null
-                val directory = File(context.filesDir, "thumbnail").canonicalFile
-                val target = File(directory, thumbnailName).canonicalFile
-                require(target.parentFile == directory)
-                previousBytes = target.takeIf(File::exists)?.readBytes()
-                replacedFile = target
-                val saved = save(context, uri, "thumbnail", thumbnailName) ?: return@withContext null
-                for (quality in ImageCacheFactory.NetworkQuality.entries) {
-                    ImageCacheFactory.clearCacheForKey(saved.toString(), quality)
-                    ImageCacheFactory.clearCacheForKey(target.absolutePath, quality)
-                }
-                saved
-            } ?: return@withLock null
-            currentCoroutineContext().ensureActive()
-            if (!isCurrentTarget()) return@withLock null
-            committed = true
-            saved
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("PlaylistThumbnail").e(error, "Could not apply playlist thumbnail")
-            null
-        } finally {
-            val target = replacedFile
-            if (!committed && target != null) withContext(NonCancellable + NzikDispatchers.DATA) {
-                try {
-                    restoreOwnedCover(target, previousBytes)
-                    for (quality in ImageCacheFactory.NetworkQuality.entries) {
-                        ImageCacheFactory.clearCacheForKey(Uri.fromFile(target).toString(), quality)
-                        ImageCacheFactory.clearCacheForKey(target.absolutePath, quality)
+        withContext(NzikDispatchers.DATA) {
+            val operation = currentCoroutineContext()
+            try {
+                DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                    if (!ProfileWorkOwner.isBound(context, owner) || !isCurrentTarget()) return@withProfileStorageMutation null
+                    val target = ownedPlaylistThumbnail(context, owner.id, thumbnailName)
+                    val directory = checkNotNull(target.parentFile).relativeTo(context.filesDir.canonicalFile)
+                    val previousBytes = target.takeIf { it.exists() }?.readBytes()
+                    var committed = false
+                    try {
+                        val saved = save(context, uri, directory.invariantSeparatorsPath, target.name)
+                            ?: return@withProfileStorageMutation null
+                        clearPlaylistThumbnailCache(target.absolutePath, saved.toString())
+                        operation.ensureActive()
+                        if (!ProfileWorkOwner.isBound(context, owner) || !isCurrentTarget()) return@withProfileStorageMutation null
+                        committed = true
+                        saved
+                    } finally {
+                        if (!committed) {
+                            runCatching {
+                                restoreOwnedCover(target, previousBytes)
+                                clearPlaylistThumbnailCache(target.absolutePath, Uri.fromFile(target).toString())
+                            }.onFailure { Timber.tag("PlaylistThumbnail").e(it, "Could not restore playlist thumbnail") }
+                        }
                     }
-                } catch (error: Exception) {
-                    Timber.tag("PlaylistThumbnail").e(error, "Could not restore playlist thumbnail")
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("PlaylistThumbnail").e(error, "Could not apply playlist thumbnail")
+                null
             }
         }
+    }
+}
+
+internal suspend fun resetPlaylistThumbnail(context: Context, owner: ProfileStorageIdentity, playlistId: Long): Boolean =
+    ownedCoverMutationMutex.withLock {
+        withContext(NzikDispatchers.DATA) {
+            try {
+                DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                    if (!ProfileWorkOwner.isBound(context, owner) || findPlaylistThumbnail(context, playlistId, owner.id) == null) {
+                        return@withProfileStorageMutation false
+                    }
+                    val target = ownedPlaylistThumbnail(context, owner.id, "playlist_$playlistId")
+                    writeOwnedImageAtomically(target) { }
+                    ArtworkRevisions.invalidateFile(target)
+                    clearPlaylistThumbnailCache(target.absolutePath, Uri.fromFile(target).toString())
+                    true
+                }
+            } catch (error: Exception) {
+                Timber.tag("PlaylistThumbnail").e(error, "Could not remove playlist thumbnail")
+                false
+            }
+        }
+    }
+
+private fun clearPlaylistThumbnailCache(path: String, uri: String) {
+    for (quality in ImageCacheFactory.NetworkQuality.entries) {
+        ImageCacheFactory.clearCacheForKey(path, quality)
+        ImageCacheFactory.clearCacheForKey(uri, quality)
     }
 }

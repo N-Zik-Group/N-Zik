@@ -17,12 +17,12 @@ internal class GitHubAccountStorage(
     private fun identity(): JSONObject? {
         val profile = activeProfile()
         val preferences = identityStore(profile)
-        parseIdentity(preferences.getString("identity", null))?.let { return it }
+        parseGitHubBackupIdentity(preferences.getString("identity", null))?.let { return it }
         if (preferences.getBoolean("signedOut", false)) return null
         val restored = runCatching {
             val encrypted = encryptedStore(profile)
-            parseIdentity(encrypted.getString("githubBackupIdentity", null)) ?: run {
-                val legacy = parseIdentity(legacyIdentityStore.getString("identity", null)) ?: return@run null
+            parseGitHubBackupIdentity(encrypted.getString("githubBackupIdentity", null)) ?: run {
+                val legacy = parseGitHubBackupIdentity(legacyIdentityStore.getString("identity", null)) ?: return@run null
                 val credentials = encrypted.getString("githubPublicationSession", null)?.let(::JSONObject)
                 legacy.takeIf { credentials?.optLong("id") == it.getLong("id") }
             }
@@ -47,7 +47,7 @@ internal class GitHubAccountStorage(
 
     fun save(id: Long, login: String, token: String, expires: Long, profile: String = activeProfile()): Boolean {
         if (activeProfile() != profile || token.isBlank() || expires <= now()) return false
-        val identity = checkNotNull(parseIdentity(JSONObject().put("id", id).put("login", login).toString())).toString()
+        val identity = checkNotNull(parseGitHubBackupIdentity(JSONObject().put("id", id).put("login", login).toString())).toString()
         val credentials = JSONObject().put("id", id).put("token", token).put("expires", expires)
         runCatching {
             encryptedStore(profile).edit().putString("githubPublicationSession", credentials.toString())
@@ -82,16 +82,19 @@ internal class GitHubAccountStorage(
 
     /** An explicit backup import may restore identity, but never reuses an old publication token. */
     fun restoreIdentity(value: String, profile: String = activeProfile()) {
-        val identity = parseIdentity(value) ?: return
+        val identity = parseGitHubBackupIdentity(value) ?: return
         clearPublicationToken(profile)
         check(identityStore(profile).edit().putString("identity", identity.toString()).remove("signedOut").commit()) {
             "Could not restore the GitHub account identity"
         }
     }
 
-    private fun parseIdentity(value: String?): JSONObject? = runCatching {
-        value?.let(::JSONObject)?.takeIf {
-            it.getLong("id") > 0 && it.getString("login").matches(Regex("[A-Za-z0-9-]{1,39}"))
-        }
-    }.getOrNull()
 }
+
+internal fun parseGitHubBackupIdentity(value: String?): JSONObject? = runCatching {
+    value?.let(::JSONObject)?.takeIf {
+        val id = it.opt("id")
+        (id is Int || id is Long) && it.getLong("id") > 0 &&
+            (it.opt("login") as? String)?.matches(Regex("[A-Za-z0-9-]{1,39}")) == true
+    }
+}.getOrNull()

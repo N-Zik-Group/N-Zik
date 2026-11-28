@@ -230,6 +230,7 @@ internal fun privateProfileMediaPaths(context: Context, profileId: String): Map<
     val hasPrivateIndex = isPrivate(ProfileDataItem.DOWNLOADS) && isPrivate(ProfileDataItem.MEDIA_CACHE)
 
     return buildMap {
+        put("playlist-thumbnails", playlistThumbnailDir(context, profileId))
         if (hasPrivateIndex) {
             put("downloads", cacheRoot.resolve(names.downloadsDir))
             put("downloads-private", filesRoot.resolve(names.downloadsDir))

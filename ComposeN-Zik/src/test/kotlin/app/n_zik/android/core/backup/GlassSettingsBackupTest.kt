@@ -5,6 +5,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.glass.*
+import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
+import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.android.enums.ExoPlayerCacheLocation
@@ -14,6 +16,7 @@ import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.proxyPasswordKey
 import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.utils.showButtonPlayerDownloadKey
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import org.junit.Assert.*
@@ -60,6 +63,49 @@ class GlassSettingsBackupTest {
         assertTrue(editor.commit())
         assertEquals("local download", plain.getString(key, null))
         assertEquals("Off", plain.getString(mode, null))
+    }
+
+    @Test fun `restoring an exported default clears tracked toolbar and Glass overrides`() {
+        val orderKey = DockToolbarPreferences.orderKey
+        val queue = ToolbarSurface.QUEUE
+        val visibilityKey = queue.visibilityKey(queue.actions.first())
+        val destination = uri("toolbar-defaults.csv")
+        RescueFiles.exportSettings(context, destination).getOrThrow()
+        plain.edit().putString(orderKey, "[\"library\"]").putBoolean(visibilityKey, false)
+            .putBoolean(showButtonPlayerDownloadKey, false).putBoolean(glassEnabledKey, true)
+            .putString("localOnly", "preserved").commit()
+        credentials.edit().putString(ytCookieKey, "local cookie").commit()
+
+        RescueFiles.importSettings(context, destination, Result.success(credentials)).getOrThrow()
+
+        assertFalse(plain.contains(orderKey))
+        assertFalse(plain.contains(visibilityKey))
+        assertFalse(plain.contains(showButtonPlayerDownloadKey))
+        assertFalse(plain.contains(glassEnabledKey))
+        assertEquals("preserved", plain.getString("localOnly", null))
+        assertEquals("local cookie", credentials.getString(ytCookieKey, null))
+    }
+
+    @Test fun `explicit toolbar choices round trip and legacy CSV only merges its own fields`() {
+        val orderKey = DockToolbarPreferences.orderKey
+        val order = DockToolbarPreferences.serializeOrder(listOf("library", "globe"))
+        plain.edit().putString(orderKey, order).putBoolean(showButtonPlayerDownloadKey, false)
+            .putBoolean(glassEnabledKey, true).commit()
+        val current = uri("toolbar-custom.csv")
+        RescueFiles.exportSettings(context, current).getOrThrow()
+        plain.edit().remove(orderKey).remove(showButtonPlayerDownloadKey).remove(glassEnabledKey).commit()
+        RescueFiles.importSettings(context, current).getOrThrow()
+        assertEquals(order, plain.getString(orderKey, null))
+        assertFalse(plain.getBoolean(showButtonPlayerDownloadKey, true))
+        assertTrue(plain.getBoolean(glassEnabledKey, false))
+
+        val legacy = File(context.cacheDir, "toolbar-legacy.csv")
+        legacy.writeText("Type,Key,Value\nString,legacySetting,restored\n")
+        RescueFiles.importSettings(context, Uri.fromFile(legacy)).getOrThrow()
+        assertEquals(order, plain.getString(orderKey, null))
+        assertFalse(plain.getBoolean(showButtonPlayerDownloadKey, true))
+        assertTrue(plain.getBoolean(glassEnabledKey, false))
+        assertEquals("restored", plain.getString("legacySetting", null))
     }
 
     @Test fun `master backup switch keeps legacy schedules and explicit pauses`() {

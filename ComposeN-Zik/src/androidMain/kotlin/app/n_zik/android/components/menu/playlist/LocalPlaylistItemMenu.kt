@@ -68,7 +68,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
-import app.n_zik.android.utils.checkFileExists
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.menuStyleKey
@@ -283,7 +283,7 @@ class LocalPlaylistItemMenu private constructor(
                             songs = Database.songPlaylistMapTable.sortSongsByPlayTime(snapshot.id),
                             revisions = ArtworkRevisions.changes,
                             ownsProfile = { getActiveProfile(context) == snapshot.profile },
-                            customThumbnail = { checkFileExists(context, "thumbnail/playlist_${snapshot.id}") }
+                            customThumbnail = { findPlaylistThumbnail(context, snapshot.id, snapshot.profile)?.toURI()?.toString() }
                         )
                     }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
 

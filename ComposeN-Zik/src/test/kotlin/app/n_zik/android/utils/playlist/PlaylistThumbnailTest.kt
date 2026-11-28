@@ -5,7 +5,12 @@ import android.content.Context
 import java.io.File
 import app.n_zik.android.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.utils.setActiveProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,7 +68,7 @@ class PlaylistThumbnailTest {
         val permanent = mockk<Uri>()
         val result = savePlaylistThumbnail(context, editedUri, "playlist_42") { _, uri, directory, name ->
             assertSame(editedUri, uri)
-            assertEquals("thumbnail", directory)
+            assertEquals("playlist-thumbnails/default", directory)
             assertEquals("playlist_42", name)
             assertNotEquals(caller, Thread.currentThread())
             permanent
@@ -72,8 +77,8 @@ class PlaylistThumbnailTest {
     }
 
     @Test
-    fun `playlist edit waits for a database import to finish replacing shared covers`() = runBlocking {
-        val target = File(context.filesDir, "thumbnail/playlist_42").apply {
+    fun `playlist edit waits for a database import to finish replacing profile covers`() = runBlocking {
+        val target = File(context.filesDir, "playlist-thumbnails/default/playlist_42").apply {
             parentFile?.mkdirs()
             writeText("old")
         }
@@ -99,7 +104,7 @@ class PlaylistThumbnailTest {
 
     @Test
     fun `failed apply restores an existing thumbnail after a partial replacement`() = runBlocking {
-        val target = File(context.filesDir, "thumbnail/playlist_1").apply { parentFile?.mkdirs(); writeText("old") }
+        val target = File(context.filesDir, "playlist-thumbnails/default/playlist_1").apply { parentFile?.mkdirs(); writeText("old") }
         assertNull(savePlaylistThumbnail(context, editedUri, "playlist_1") { _, _, _, _ ->
             target.writeText("partial replacement")
             null
@@ -109,7 +114,7 @@ class PlaylistThumbnailTest {
 
     @Test
     fun `target change during blocking save restores previous thumbnail and invalidates cached pixels`() = runBlocking {
-        val target = File(context.filesDir, "thumbnail/playlist_1").apply { parentFile?.mkdirs(); writeText("old") }
+        val target = File(context.filesDir, "playlist-thumbnails/default/playlist_1").apply { parentFile?.mkdirs(); writeText("old") }
         val previousRevision = ArtworkRevisions.current()
         var current = true
         val result = savePlaylistThumbnail(context, editedUri, "playlist_1", isCurrentTarget = { current }) { _, _, _, _ ->
@@ -125,7 +130,7 @@ class PlaylistThumbnailTest {
 
     @Test
     fun `cancellation inside blocking save rolls back before cleanup completes`() = runBlocking {
-        val target = File(context.filesDir, "thumbnail/playlist_1").apply { parentFile?.mkdirs(); writeText("old") }
+        val target = File(context.filesDir, "playlist-thumbnails/default/playlist_1").apply { parentFile?.mkdirs(); writeText("old") }
         val worker = launch {
             val job = requireNotNull(currentCoroutineContext()[Job])
             savePlaylistThumbnail(context, editedUri, "playlist_1") { _, _, _, _ ->
@@ -141,7 +146,7 @@ class PlaylistThumbnailTest {
 
     @Test
     fun `failed first save removes uncommitted thumbnail`() = runBlocking {
-        val target = File(context.filesDir, "thumbnail/playlist_17")
+        val target = File(context.filesDir, "playlist-thumbnails/default/playlist_17")
         target.delete()
         assertNull(savePlaylistThumbnail(context, editedUri, "playlist_17") { _, _, _, _ ->
             target.parentFile?.mkdirs()
@@ -152,7 +157,35 @@ class PlaylistThumbnailTest {
     }
 
     @Test
-    fun `missing playlist identity cannot write shared null cover`() = runBlocking {
+    fun `missing playlist identity cannot write a null cover`() = runBlocking {
         assertNull(savePlaylistThumbnail(context, editedUri, "playlist_null") { _, _, _, _ -> error("must not save") })
+    }
+
+    @Test
+    fun `profiles sharing a playlist id can override and suppress a legacy cover independently`() = runBlocking {
+        context.filesDir.resolve(PROFILE_NAMES_FILE_NAME).writeText("work\n")
+        val legacy = context.filesDir.resolve("thumbnail/playlist_42").apply {
+            parentFile?.mkdirs()
+            writeText("legacy image")
+        }
+        assertEquals(legacy, findPlaylistThumbnail(context, 42, "default"))
+        assertEquals(legacy, findPlaylistThumbnail(context, 42, "work"))
+
+        setActiveProfile("work", context)
+        val workOwner = checkNotNull(ProfileWorkOwner.capture(context))
+        val work = ownedPlaylistThumbnail(context, "work", "playlist_42")
+        assertEquals(Uri.fromFile(work), savePlaylistThumbnail(context, editedUri, work.name, workOwner) { _, _, directory, name ->
+            context.filesDir.resolve(directory).apply { mkdirs() }.resolve(name).writeText("work image")
+            Uri.fromFile(work)
+        })
+        assertEquals(work, findPlaylistThumbnail(context, 42, "work"))
+        assertEquals(legacy, findPlaylistThumbnail(context, 42, "default"))
+        assertTrue(resetPlaylistThumbnail(context, workOwner, 42))
+        assertNull(findPlaylistThumbnail(context, 42, "work"))
+        assertEquals("legacy image", legacy.readText())
+        assertEquals(legacy, findPlaylistThumbnail(context, 42, "default"))
+
+        setActiveProfile("default", context)
+        assertNull(savePlaylistThumbnail(context, editedUri, work.name, workOwner) { _, _, _, _ -> error("stale owner") })
     }
 }

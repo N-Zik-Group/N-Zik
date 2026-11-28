@@ -56,7 +56,7 @@ class ChangePlaylistCoverDialogTest {
 
     @Test
     fun `confirmation publishes the permanent thumbnail URI to the open playlist`() {
-        val target = File(context.filesDir, "thumbnail/playlist_42")
+        val target = File(context.filesDir, "playlist-thumbnails/default/playlist_42")
         val permanentUri = Uri.fromFile(target)
         val initialThumbnail = target.toURI().toString()
         val draft = File(context.cacheDir, "playlist-cover-draft.png")

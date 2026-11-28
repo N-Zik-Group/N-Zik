@@ -83,7 +83,7 @@ class ImportSettingsProfileTargetTest {
         RemovedSettingsMigration.REMOVED_KEYS.forEach { key ->
             verify(exactly = 1) { targetPlainEditor.remove(key) }
         }
-        verify { targetSecureEditor.commit() }
+        verify(exactly = 0) { targetSecureEditor.commit() }
         verify(exactly = 0) { basePlain.edit() }
     }
 
@@ -110,20 +110,18 @@ class ImportSettingsProfileTargetTest {
             Type,Key,Value
             string,greet,hello
         """.trimIndent().toByteArray(StandardCharsets.UTF_8)
-        // The base profile's plain prefs are the un-suffixed "preferences" file, and
-        // the secure store is resolved for the base target too.
+        // The base profile's plain prefs are the un-suffixed "preferences" file.
         val baseEditor = mockk<SharedPreferences.Editor>()
         every { baseEditor.remove(any()) } returns baseEditor
         every { baseEditor.putString(any(), any()) } returns baseEditor
         every { baseEditor.commit() } returns true
         every { basePlain.edit() } returns baseEditor
-        every { profileSecurePrefs(any(), DEFAULT_PROFILE_ID) } returns targetSecure
 
         ImportSettings.onImport(context, ByteArrayInputStream(csv), DEFAULT_PROFILE_ID)
 
         verify { baseEditor.putString("greet", "hello") }
         verify { baseEditor.commit() }
-        verify { targetSecureEditor.commit() }
+        verify(exactly = 0) { targetSecureEditor.commit() }
         verify(exactly = 0) { targetPlain.edit() }
     }
 }

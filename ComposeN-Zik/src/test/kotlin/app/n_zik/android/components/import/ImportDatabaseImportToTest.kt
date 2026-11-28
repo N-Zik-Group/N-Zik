@@ -195,7 +195,7 @@ class ImportDatabaseImportToTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `ZIP restore waits for cover edit rollback before replacing the image`() = runBlocking {
         val baseDb = dbPath("data.db").apply { writeText("current") }
-        val thumbnail = context.filesDir.resolve("thumbnail/playlist_7").apply {
+        val thumbnail = context.filesDir.resolve("playlist-thumbnails/default/playlist_7").apply {
             parentFile?.mkdirs()
             writeText("pending edit")
         }

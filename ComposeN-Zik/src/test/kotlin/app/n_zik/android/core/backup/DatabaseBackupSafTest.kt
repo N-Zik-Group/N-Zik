@@ -14,14 +14,28 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import app.n_zik.android.BuildConfig
+import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.import.ImportChainRunner
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.utils.showButtonPlayerDownloadKey
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,11 +68,63 @@ class DatabaseBackupSafTest {
     }
 
     @Test
+    fun `malformed combined settings leave active and inactive SQLite libraries intact`() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        mockkObject(Toaster, Database)
+        every { Toaster.e(any<String>()) } just Runs
+        every { Database.isClosed } returns false
+        RestartAppDialog.isActive = false
+        try {
+            context.writeProfileEntries(listOf("work" to "Work"))
+            val registry = context.filesDir.resolve(PROFILE_NAMES_FILE_NAME).readText()
+            val backup = tmp.newFile()
+            openBackupFixture(context, backup).use {
+                it.execSQL("INSERT INTO Playlist (id, name, isEditable) VALUES (7, 'Incoming playlist', 1)")
+            }
+            val badSettings = listOf(
+                Triple("Int", "broken", "invalid"),
+                Triple("String", showButtonPlayerDownloadKey, "false"),
+                Triple("String", "githubBackupIdentity", """{"id":-1,"login":"creator"}"""),
+            ).map { malformed ->
+                tmp.newFile().apply {
+                    outputStream().use { stream ->
+                        RescueFiles.writeSettingsCsv(stream, listOf(Triple("String", "plainImport", "incoming"), malformed))
+                    }
+                }
+            }
+            for (profile in listOf("default", "work")) {
+                val live = context.getDatabasePath(Database.fileNameForProfile(profile))
+                openBackupFixture(context, live).use {
+                    it.execSQL("INSERT INTO Playlist (id, name, isEditable) VALUES (7, 'Backup playlist', 1)")
+                }
+                val name = if (profile == "default") "preferences" else "preferences_$profile"
+                val settings = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                settings.edit().putString("plainImport", "existing").commit()
+
+                for (badFile in badSettings) {
+                    ImportChainRunner.runChain(
+                        context, profile, Uri.fromFile(backup), Uri.fromFile(badFile), null,
+                        onCompleted = { error("Invalid settings must stop the restore") },
+                    )
+
+                    assertPlaylist(live)
+                    assertEquals("existing", settings.getString("plainImport", null))
+                    assertEquals(registry, context.filesDir.resolve(PROFILE_NAMES_FILE_NAME).readText())
+                    assertFalse(RestartAppDialog.isActive)
+                }
+            }
+        } finally {
+            unmockkObject(Toaster, Database)
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `automatic backup creates and writes a ZIP document using the same prepared export`() {
         val provider = registerProvider()
         val image = backupJpeg(Color.BLUE)
         createLibraryWithPlaylist()
-        context.filesDir.resolve("thumbnail").apply { mkdirs() }.resolve("playlist_7").writeBytes(image)
+        context.filesDir.resolve("playlist-thumbnails/default").apply { mkdirs() }.resolve("playlist_7").writeBytes(image)
 
         // BackupManager exposes the worker entry point as a suspend function.
         val success = runBlocking { BackupManager.executeBackup(context, "content://$AUTHORITY/tree/root") }
@@ -85,12 +151,13 @@ class DatabaseBackupSafTest {
         val image = backupJpeg(Color.RED)
         val active = createLibraryWithPlaylist()
         val previousActive = active.readBytes()
-        context.filesDir.resolve("thumbnail").apply { mkdirs() }.resolve("playlist_7").writeBytes(image)
+        context.filesDir.resolve("playlist-thumbnails/default").apply { mkdirs() }.resolve("playlist_7").writeBytes(image)
         DatabaseBackup.prepareExport(context, "default").use { export ->
             export.file.copyTo(provider.file, overwrite = true)
         }
-        val thumbnail = context.filesDir.resolve("thumbnail/playlist_7")
-        assertTrue(thumbnail.delete())
+        val activeThumbnail = context.filesDir.resolve("playlist-thumbnails/default/playlist_7")
+        val activeImage = backupJpeg(Color.BLUE)
+        activeThumbnail.writeBytes(activeImage)
         RescueFiles.initialize(context)
         RescueFiles.setRescueProfile("rescue-work")
         try {
@@ -100,7 +167,9 @@ class DatabaseBackupSafTest {
             RescueFiles.importDatabase(context, provider.documentUri).getOrThrow()
 
             assertPlaylist(selected)
-            assertArrayEquals(image, thumbnail.readBytes())
+            val restoredThumbnail = context.filesDir.resolve("playlist-thumbnails/rescue-work/playlist_7")
+            assertArrayEquals(image, restoredThumbnail.readBytes())
+            assertArrayEquals(activeImage, activeThumbnail.readBytes())
             assertArrayEquals(previousActive, active.readBytes())
         } finally {
             RescueFiles.setRescueProfile("default")
@@ -111,7 +180,7 @@ class DatabaseBackupSafTest {
     fun `rescue rejects a valid ZIP while the main process owns the database lease`() {
         val provider = registerProvider()
         val active = createLibraryWithPlaylist()
-        val thumbnail = context.filesDir.resolve("thumbnail").apply { mkdirs() }.resolve("playlist_7")
+        val thumbnail = context.filesDir.resolve("playlist-thumbnails/default").apply { mkdirs() }.resolve("playlist_7")
         thumbnail.writeBytes(backupJpeg(Color.RED))
         DatabaseBackup.prepareExport(context, "default").use { export ->
             export.file.copyTo(provider.file, overwrite = true)

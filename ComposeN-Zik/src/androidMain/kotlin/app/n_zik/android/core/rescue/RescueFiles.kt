@@ -2,6 +2,7 @@ package app.n_zik.android.core.rescue
 
 import android.app.ActivityManager
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
+import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.ui.screens.profiles.evictProfileSecurePrefs
 import app.n_zik.android.utils.clearEncryptedPreferencesCache
@@ -397,17 +398,19 @@ object RescueFiles {
             }
             val editor = profileDataPrefs(context, profile).edit()
             val encEditor = openEncryptedPreferences()?.getOrNull()?.edit()
-            val glassEditor = SettingsPreferencesBridge.stageGlass(context, rows, profile)
+            val glass = SettingsPreferencesBridge.readGlass(rows)
+            val hasToolbarDefaults = SettingsPreferencesBridge.stageToolbarDefaults(rows, editor)
             val stats = applySettingRows(rows, editor, encEditor) { key, value ->
                 SettingsPreferencesBridge.stageStorageRow(context, target, editor, key, value)
             }
-            if (!hasImportableSettings(rows, stats, hasGlassSettings = glassEditor != null)) {
+            if (!hasImportableSettings(rows, stats, hasSnapshots = glass != null || hasToolbarDefaults)) {
                 if (stats.encryptedSkipped > 0) {
                     return@withProfileStorageMutation SettingsOutcome(encryptedSkipped = true)
                 }
                 throw ActionUnavailableException(R.string.recovery_no_importable_settings)
             }
 
+            val glassEditor = glass?.let { SettingsPreferencesBridge.glassEditor(context, profile, it) }
             check(editor.commit()) { "Could not save the settings" }
             check(encEditor?.commit() ?: true) { "Could not save the credentials" }
             check(glassEditor?.commit() ?: true) { "Could not save the Glass settings" }
@@ -430,8 +433,8 @@ object RescueFiles {
     internal fun hasImportableSettings(
         rows: List<Triple<String, String, String>>,
         stats: SettingsImportStats,
-        hasGlassSettings: Boolean,
-    ): Boolean = stats.imported > 0 || hasGlassSettings ||
+        hasSnapshots: Boolean,
+    ): Boolean = stats.imported > 0 || hasSnapshots ||
         rows.any { RemovedSettingsMigration.isRemovedKey(it.second) }
 
     /**
@@ -443,6 +446,7 @@ object RescueFiles {
         rows: List<Triple<String, String, String>>,
         plainEditor: SharedPreferences.Editor,
         encryptedEditor: SharedPreferences.Editor?,
+        strictValues: Boolean = false,
         stageStorage: (String, String) -> Unit = { _, _ -> error("No storage migration target") },
     ): SettingsImportStats {
         var imported = 0
@@ -452,7 +456,7 @@ object RescueFiles {
         val sessionRoutingKeys = setOf(ytDataSyncIdKey, ytAuthUserKey)
 
         SettingsPreferencesBridge.normalizeStorageRows(rows).forEach { (type, key, value) ->
-            if (SettingsPreferencesBridge.isGlassRecord(type)) return@forEach
+            if (SettingsPreferencesBridge.isSnapshotRecord(type)) return@forEach
             if (RemovedSettingsMigration.isRemovedKey(key)) return@forEach
             if (key in sessionRoutingKeys && ytCookieKey !in importedStrings) return@forEach
             if (SettingsPreferencesBridge.isStorageSetting(key)) {
@@ -468,7 +472,13 @@ object RescueFiles {
                 }
                 encryptedEditor
             } else {
+                SettingsPreferencesBridge.validatePlainRow(type, key, value)
                 plainEditor
+            }
+            if (key == "githubBackupIdentity") {
+                require(type.equals("string", ignoreCase = true) && parseGitHubBackupIdentity(value) != null) {
+                    "Invalid GitHub identity"
+                }
             }
 
             runCatching {
@@ -483,8 +493,8 @@ object RescueFiles {
                     }
                     "int", "integer" -> targetEditor.putInt(key, value.toInt())
                     "long" -> targetEditor.putLong(key, value.toLong())
-                    "float" -> targetEditor.putFloat(key, value.toFloat())
-                    "boolean" -> targetEditor.putBoolean(key, value.toBoolean())
+                    "float" -> targetEditor.putFloat(key, value.toFloat().also { if (strictValues) require(it.isFinite()) })
+                    "boolean" -> targetEditor.putBoolean(key, if (strictValues) value.lowercase().toBooleanStrict() else value.toBoolean())
                     else -> {
                         Timber.tag(TAG).w("Unknown type '%s' for key '%s', skipping", type, key)
                         return@forEach
@@ -495,6 +505,7 @@ object RescueFiles {
                 // Neither the value nor the exception message: NumberFormatException quotes the
                 // input, and the value may be a credential (cookie, token).
                 Timber.tag(TAG).e("Failed to import key '%s' (type=%s): %s", key, type, e.javaClass.simpleName)
+                if (strictValues) throw IllegalArgumentException("Invalid typed setting")
             }
         }
 
@@ -529,8 +540,7 @@ object RescueFiles {
      * its face and/or name); errors when the file carries no valid profile at all.
      */
     fun importProfileState(context: Context, uri: Uri): Result<ProfileStateArchive.ApplyResult> = runCatching {
-        val archive = context.contentResolver.openInputStream(uri)?.use(ProfileStateArchive::readArchive)
-            ?: error("Failed to open input stream for profile state import")
+        val archive = readProfileState(context, uri)
         val applied = runRescueMutation(context) { ProfileStateArchive.apply(context, archive) }.getOrThrow()
         Timber.tag(TAG).i(
             "Profile state imported: %d profiles, %d faces, %d names",
@@ -538,6 +548,10 @@ object RescueFiles {
         )
         applied
     }
+
+    internal fun readProfileState(context: Context, uri: Uri): ProfileStateArchive.Archive =
+        context.contentResolver.openInputStream(uri)?.use(ProfileStateArchive::readArchive)
+            ?: error("Failed to open input stream for profile state import")
 
     /**
      * The `(id, display name)` pairs carried by the profile state archive at [uri], read
@@ -780,7 +794,11 @@ object RescueFiles {
         if (ProfileResetSnapshot.isVerifiedSnapshot(backup) || ProfileResetSnapshot.hasInterruptedRestore(backup)) {
             ProfileResetSnapshot(backup).restore(
                 profileResetPaths(context, profileId), { faceEntries(context, profileId) },
-                missingAsAbsent = setOf("github_account_profile_$profileId.xml", "github_account_profile_$profileId.xml.bak"),
+                missingAsAbsent = setOf(
+                    "github_account_profile_$profileId.xml",
+                    "github_account_profile_$profileId.xml.bak",
+                    "playlist-thumbnails",
+                ),
             ) {
                 restoreFaceEntries(context, profileId, it)
                 check(context.writeProfileEntries(context.currentProfileEntries())) {

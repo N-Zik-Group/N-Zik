@@ -1,7 +1,7 @@
 package app.n_zik.android.ui.screens.localplaylist
 
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
-import app.n_zik.android.components.playlist.launchPlaylistLinkImport
+import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.enqueue
@@ -160,7 +160,7 @@ import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.canRefreshPlaylist
-import app.n_zik.android.core.database.editStoredPlaylistMembership
+import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.network.OfflineMode
@@ -226,11 +226,12 @@ import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.center
-import app.n_zik.android.utils.checkFileExists
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.playlistThumbnailProfile
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.compactPlayTimeLabel
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.deleteFileIfExists
+import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.forcePlayAtIndex
@@ -456,9 +457,8 @@ fun LocalPlaylistSongs(
     DialogPresence(visible = showYouTubeLinkDialog) {
         YouTubeLinkImportDialog(
             onDismiss = { showYouTubeLinkDialog = false },
-            onImport = { sourceId ->
-                launchPlaylistLinkImport(context, coroutineScope, sourceId, playlistId, ::useImportSortIfUnset)
-            }
+            onImport = { sourceId -> importPlaylistLink(context, sourceId, playlistId) },
+            onImported = ::useImportSortIfUnset,
         )
     }
 
@@ -516,22 +516,21 @@ fun LocalPlaylistSongs(
                                 val selectedSongs = selectedStoredSongs()
                                 if (selectedSongs.isEmpty()) return@ConfirmationDialog
                                 val endSelection = itemSelector.captureSelectionCompletion()
+                                val target = playlist ?: return@ConfirmationDialog
+                                val owner = ProfileWorkOwner.capture(context) ?: return@ConfirmationDialog
                                 coroutineScope.launch(NzikDispatchers.DATA) {
-                                    var removed = 0
-                                    editStoredPlaylistMembership(playlistId) {
-                                        selectedSongs.forEach { song ->
-                                            removed += songPlaylistMapTable.deleteBySongId(song.id, playlistId)
-                                        }
-                                    }
-                                    if (removed > 0) withContext(NzikDispatchers.UI) {
-                                        Toaster.s(
-                                            context.getString(
+                                    val result = removeStoredPlaylistSongs(target, selectedSongs.map(Song::id), owner)
+                                    withContext(NzikDispatchers.UI) {
+                                        if (!ProfileWorkOwner.isBound(context, owner)) return@withContext
+                                        if (result.removed > 0) {
+                                            Toaster.s(context.getString(
                                                 R.string.playlist_remove_songs_success_format,
                                                 context.getString(R.string.common_delete_success),
-                                                removed,
-                                            ),
-                                        )
-                                        endSelection()
+                                                result.removed,
+                                            ))
+                                        }
+                                        if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
+                                        else if (result.removed > 0) endSelection()
                                     }
                                 }
                             } else {
@@ -612,20 +611,20 @@ fun LocalPlaylistSongs(
     )
     val thumbnailPicker = ThumbnailPicker { changePlaylistCover.showDialog() }
 
-    fun resetThumbnail() {
-        if(thumbnailUrl.value == "") {
+    val resetThumbnail = ResetThumbnail {
+        if (thumbnailUrl.value.isEmpty()) {
             Toaster.w( R.string.thumbnail_empty )
-            return
+        } else if (profileOwner != null && playlist?.id == playlistId && preview == null) {
+            coroutineScope.launch {
+                if (resetPlaylistThumbnail(context, profileOwner, playlistId)) {
+                    Toaster.s(R.string.thumbnail_remove_success)
+                    thumbnailUrl.value = ""
+                } else {
+                    Toaster.e(R.string.thumbnail_remove_failed)
+                }
+            }
         }
-        val thumbnailName = "thumbnail/playlist_${playlist?.id}"
-        val retVal = deleteFileIfExists(context, thumbnailName)
-        if(retVal == true){
-            Toaster.s( R.string.thumbnail_remove_success )
-            thumbnailUrl.value = ""
-        } else
-            Toaster.e( R.string.thumbnail_remove_failed )
     }
-    val resetThumbnail = ResetThumbnail { resetThumbnail() }
 
     val locator = Locator(lazyListState) {
         if (onDeviceOnly) itemsOnDisplay.filter(Song::isLocal) else itemsOnDisplay
@@ -766,12 +765,11 @@ fun LocalPlaylistSongs(
         empty = itemsOnDisplay.isEmpty(),
         loading = forceShimmer || loadedItems == null || (onDeviceOnly && scan == null) || filteredQuery != query
     )
-    LaunchedEffect( playlistId, playlist?.name ) {
+    val thumbnailProfile = playlistThumbnailProfile(context)
+    LaunchedEffect(playlistId, thumbnailProfile, preview) {
         if (preview != null) return@LaunchedEffect
-        val thumbnailName = "thumbnail/playlist_${playlistId}"
-        val presentThumbnailUrl: String? = checkFileExists(context, thumbnailName)
-        if (presentThumbnailUrl != null) {
-            thumbnailUrl.value = presentThumbnailUrl
+        thumbnailUrl.value = withContext(NzikDispatchers.DATA) {
+            findPlaylistThumbnail(context, playlistId, thumbnailProfile)?.toURI()?.toString().orEmpty()
         }
     }
 
@@ -1231,16 +1229,15 @@ fun LocalPlaylistSongs(
                         },
                         onRemoveFromQueue = {
                             if (membershipEditable && !isRecommended) {
-                                Database.asyncTransaction {
-                                    var removed = 0
-                                    editStoredPlaylistMembership(playlistId) {
-                                        removed = songPlaylistMapTable.deleteBySongId(song.id, playlistId)
-                                    }
-                                    if (removed > 0) {
-                                        Toaster.s(
-                                            "${context.resources.getString(R.string.common_delete_success)} \"${cleanPrefix(song.title)}\""
-                                        )
-                                    }
+                                val target = playlist
+                                val owner = ProfileWorkOwner.capture(context)
+                                if (target != null && owner != null) coroutineScope.launch(NzikDispatchers.DATA) {
+                                    val result = removeStoredPlaylistSongs(target, listOf(song.id), owner)
+                                    if (!ProfileWorkOwner.isBound(context, owner)) return@launch
+                                    if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
+                                    else if (result.removed > 0) Toaster.s(
+                                        "${context.resources.getString(R.string.common_delete_success)} \"${cleanPrefix(song.title)}\""
+                                    )
                                 }
                             }
                         },

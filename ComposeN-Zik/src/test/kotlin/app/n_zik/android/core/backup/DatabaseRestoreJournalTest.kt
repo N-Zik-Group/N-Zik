@@ -126,7 +126,7 @@ class DatabaseRestoreJournalTest {
         val databases = tmp.newFolder("databases")
         val db = databases.resolve("data.db").apply { writeText("old database") }
         val wal = databases.resolve("data.db-wal").apply { writeText("old WAL") }
-        val thumbnail = files.resolve("thumbnail").apply { mkdir() }
+        val thumbnail = files.resolve("playlist-thumbnails/default").apply { mkdirs() }
             .resolve("playlist_7").apply { writeText("old image") }
         val stagedImage = tmp.newFile().apply { writeText("new image") }
         val missingDb = db.resolveSibling("missing")

@@ -2,9 +2,11 @@ package app.n_zik.android.components.settings.appearance.preview
 
 import android.content.Context
 import android.net.Uri
+import app.n_zik.android.core.profiles.profileDataPrefs
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.Closeable
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -132,23 +134,69 @@ internal fun prepareThemeCollectionRestore(
     zip: ZipFile,
     library: ThemeStoreLibrary,
     selectedIds: Set<String>,
-): List<SavedTheme> {
+): List<SavedTheme> = validateThemeCollectionRestore(zip, library, selectedIds).also {
+    cacheCollectionPreviews(context, zip, it)
+}.map { it.saved }
+
+private data class PreparedCollectionTheme(val directory: String, val saved: SavedTheme)
+
+private fun validateThemeCollectionRestore(
+    zip: ZipFile,
+    library: ThemeStoreLibrary,
+    selectedIds: Set<String>,
+): List<PreparedCollectionTheme> {
     val available = readCollectionThemes(zip)
     require(available.map(CollectionTheme::id).containsAll(selectedIds)) { "Selected themes are missing from the collection" }
     val pending = available.filter { it.id in selectedIds && library.download(it.id) == null }
     // Validate the complete selection before changing the library or publishing preview files.
-    val validated = pending.map { (_, directory, theme, storeOrigin) ->
+    return pending.map { (_, directory, theme, storeOrigin) ->
         val document = validateThemeArchiveDocuments(theme,
             read = { path, limit -> zip.read(directory + path, limit) }, validateFeatureCompatibility = false)
         for (preview in theme.previews) {
             validateThemeArchivePreview(preview, zip.read(directory + preview.path, SubmissionPreviewLimit))
         }
-        SavedTheme(theme.title, document, theme, imported = true, storeOrigin = storeOrigin)
+        PreparedCollectionTheme(directory, SavedTheme(theme.title, document, theme, imported = true, storeOrigin = storeOrigin))
     }
-    pending.forEach { (_, directory, theme) ->
-        cacheThemeArchivePreviews(context, theme) { zip.read(directory + it, SubmissionPreviewLimit) }
+}
+
+private fun cacheCollectionPreviews(context: Context, zip: ZipFile, themes: List<PreparedCollectionTheme>) {
+    themes.forEach { (directory, saved) ->
+        cacheThemeArchivePreviews(context, checkNotNull(saved.theme)) { zip.read(directory + it, SubmissionPreviewLimit) }
     }
-    return validated
+}
+
+/** Keeps the validated input available until all files chosen for the restore are ready. */
+internal class PreparedThemeCollection internal constructor(
+    private val archive: File,
+    private val publish: (ZipFile) -> ThemeCollectionResult,
+) : Closeable {
+    fun install(): ThemeCollectionResult = ZipFile(archive).use(publish)
+
+    override fun close() {
+        archive.delete()
+    }
+}
+
+internal fun prepareSelectedThemeCollection(
+    context: Context,
+    target: String,
+    selection: ThemeCollectionImport,
+): PreparedThemeCollection {
+    val archive = checkNotNull(context.contentResolver.openInputStream(selection.source)).use {
+        stageThemeCollection(context, it, CollectionZipLimit)
+    }
+    try {
+        val library = ThemeStoreLibrary(profileDataPrefs(context, target))
+        val validated = ZipFile(archive).use { validateThemeCollectionRestore(it, library, selection.ids) }
+        return PreparedThemeCollection(archive) { zip ->
+            cacheCollectionPreviews(context, zip, validated)
+            val imported = library.restoreImported(validated.map { it.saved })
+            ThemeCollectionResult(imported, selection.ids.size - imported)
+        }
+    } catch (error: Throwable) {
+        archive.delete()
+        throw error
+    }
 }
 
 /** Only catalog-verified revisions can replace restored local copies with Store downloads. */
@@ -245,6 +293,15 @@ internal inline fun <T> withThemeCollection(
     archiveLimit: Long = CollectionZipLimit,
     block: (ZipFile) -> T,
 ): T {
+    val archive = stageThemeCollection(context, source, archiveLimit)
+    try {
+        return ZipFile(archive).use(block)
+    } finally {
+        archive.delete()
+    }
+}
+
+internal fun stageThemeCollection(context: Context, source: InputStream, archiveLimit: Long): File {
     val archive = File.createTempFile("theme-collection-", ".zip", context.cacheDir)
     try {
         archive.outputStream().use { output ->
@@ -258,8 +315,9 @@ internal inline fun <T> withThemeCollection(
                 output.write(buffer, 0, count)
             }
         }
-        return ZipFile(archive).use(block)
-    } finally {
+        return archive
+    } catch (error: Throwable) {
         archive.delete()
+        throw error
     }
 }

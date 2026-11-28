@@ -32,7 +32,7 @@ import app.n_zik.android.playback.services.automotive.session.AutoSessionConstan
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.utils.getEnum
 import kotlinx.coroutines.flow.first
-import java.io.File
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
 
 class PlaylistsBrowseHandler : BrowseHandler {
     override fun handles(parentId: String): Boolean = parentId == PlayerServiceModern.PLAYLIST ||
@@ -94,8 +94,8 @@ class PlaylistsBrowseHandler : BrowseHandler {
             val countResource = if (playlistLinkKind(playlist.browseId) == PlaylistLinkKind.YouTubePodcast) {
                 R.plurals.sync_detail_episodes
             } else R.plurals.library_song_count
-            val artworkFile = File(context.filesDir, "thumbnail/playlist_${playlist.id}")
-            val artwork = if (artworkFile.isFile) {
+            val artworkFile = findPlaylistThumbnail(context, playlist.id)
+            val artwork = if (artworkFile != null) {
                 ArtworkContentProvider.uriForSource(context, "playlist:${playlist.id}", artworkFile)
             } else drawableUri(context, localPlaylistIcon(playlist, deviceOnly || playlist.id in deviceIds))
             browsableMediaItem(

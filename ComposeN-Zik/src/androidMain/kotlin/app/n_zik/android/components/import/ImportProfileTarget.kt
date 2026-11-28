@@ -11,15 +11,21 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.profileDisplayName
 import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.utils.writeProfileEntriesOrThrow
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
-import app.n_zik.android.components.settings.appearance.preview.restoreSelectedThemeCollection
+import app.n_zik.android.components.settings.appearance.preview.prepareSelectedThemeCollection
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageGeneration
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
@@ -96,17 +102,12 @@ fun buildProfileTargetOptions(
  */
 
 /**
- * Runs the deferred per-profile import chain (database -> settings -> profile state)
+ * Runs the deferred import into the profile selected by the user.
  * into the profile chosen in [app.n_zik.android.components.dialog.backup.ImportTargetProfileDialog].
  *
- * The parts that are null are simply skipped. When the database or the settings import
- * fails, the chain stops there — nothing else is written, the host stays open for a
- * retry ([onCompleted] is never reached), and the restart prompt only appears when the
- * live database was already closed by the failed replacement. A profile-state failure
- * stops the chain the same way. On success [onCompleted] closes the host flow, then the
- * restart prompt appears when the target is the active profile and the database or the
- * settings were replaced (the running app must re-read them); for any other target a
- * confirmation toast is shown instead.
+ * All selected inputs are validated before applying any part. Writes stop on a failure
+ * and the caller can retry the remaining parts. The active profile requests a restart
+ * after a database replacement or settings publication.
  */
 object ImportChainRunner {
     private val importLock = Mutex()
@@ -147,79 +148,111 @@ object ImportChainRunner {
         val importSettingsPart = settingsUri != null
         val isActive = target == getActiveProfile(context)
 
-        fun registerTargetIfMissing() {
-            if (target != DEFAULT_PROFILE_ID && target !in context.readProfileIds()) {
-                val registered = context.writeProfileEntries(
-                    context.currentProfileEntries() + (target to context.profileDisplayName(target).orEmpty())
-                )
-                if (registered) ensureProfileChannels(context, target)
-            }
-        }
-
-        if (themes != null) {
-            var restored = false
-            runGuardedImport(
-                onFailure = { error ->
-                    Timber.tag("ImportChain").e(error, "Theme import failed (target: %s)", target)
-                    withContext(NzikDispatchers.UI) { Toaster.e(R.string.theme_backup_restore_error) }
-                },
-                isDatabaseClosed = { false },
-                showRestartPrompt = {},
-            ) {
-                val result = restoreSelectedThemeCollection(context, target, themes)
-                restored = true
-                withContext(NzikDispatchers.UI) {
-                    Toaster.s(context.getString(R.string.theme_backup_import_success, result.imported, result.skipped))
-                }
-            }
-            if (!restored) return
-            // A file-only target needs to exist before settings and storage imports can resolve it.
-            registerTargetIfMissing()
-        }
-
-        // The flag is set synchronously by the guarded block's onFailure handler (same
-        // coroutine, same dispatcher), so it is final when the block returns.
-        var dbSettingsFailed = false
+        val applied = linkedSetOf<Int>()
+        var part = R.string.profile_title
+        var writing = false
+        var plainSettingsStarted = false
+        val databaseLabel = R.string.backup_target_database_label
+        val settingsLabel = R.string.settings_title
+        val profilesLabel = R.string.backup_restore_profile_state
+        val themesLabel = R.string.backup_restore_themes
+        var failed = false
         runGuardedImport(
             onFailure = { e ->
-                dbSettingsFailed = true
-                Timber.tag("ImportChain").e(e, "Import chain failed (target: $target)")
+                failed = true
+                Timber.tag("ImportChain").e(e, "Import chain failed (target: %s, part: %d)", target, part)
                 withContext(NzikDispatchers.UI) {
-                    Toaster.e(R.string.backup_import_failed)
+                    val name = context.getString(part)
+                    val message = when {
+                        applied.isNotEmpty() -> context.getString(
+                            R.string.backup_restore_partial_failure, name,
+                            applied.joinToString { context.getString(it) },
+                        )
+                        !writing && e is RescueFiles.ActionUnavailableException -> context.getString(e.messageRes)
+                        !writing -> context.getString(R.string.backup_restore_invalid_part, name)
+                        else -> context.getString(R.string.backup_restore_write_failure, name)
+                    }
+                    Toaster.e(message)
                 }
             },
-            isDatabaseClosed = { importDb && Database.isClosed },
+            isDatabaseClosed = { isActive && ((importDb && Database.isClosed) || plainSettingsStarted) },
             showRestartPrompt = { RestartAppDialog.showDialog() }
         ) {
-            databaseUri?.let { ImportDatabase.importTo(context, it, target) }
-            settingsUri?.let { ImportSettings.importFile(context, it, target) }
-        }
-        // runGuardedImport swallows the exception (it already reported it): a failure
-        // stops the chain before anything else is written — the host stays open for a
-//
-        // retry, so onCompleted must never be reached past a failed db/settings step.
-        if (dbSettingsFailed) return
-
-        if (importDb || importSettingsPart) registerTargetIfMissing()
-
-        // The profile state reports through a Result (it never throws): a failure
-        // keeps the host open for a retry, and the restart prompt still applies
-//
-        // when the target is the active profile and the database or the settings
-        // were replaced — the app must reload them.
-        stateUri?.let { uri ->
-            val result = RescueFiles.importProfileState(context, uri)
-            if (result.isFailure) {
-                withContext(NzikDispatchers.UI) {
-                    Timber.tag("ImportChain").e(result.exceptionOrNull(), "Profile state import failed (target: $target)")
-                    Toaster.e(context.getString(R.string.backup_import_profile_state_failed))
-                    if (isActive && (importDb || importSettingsPart)) {
-                        RestartAppDialog.showDialog()
+            val existing = profileStorageIdentity(context, target)
+            val owner = existing ?: ProfileStorageIdentity(target, profileStorageGeneration(context, target))
+            val hasProfileContent = importDb || importSettingsPart || themes != null
+            if (hasProfileContent && existing == null) RescueFiles.requireUnoccupiedProfileId(context, target)
+            val settings = settingsUri?.let {
+                part = settingsLabel
+                ImportSettings.prepare(context, it, owner)
+            }
+            val state = stateUri?.let {
+                part = profilesLabel
+                RescueFiles.readProfileState(context, it).also { archive ->
+                    ProfileStateArchive.validate(archive)
+                    val currentIds = context.readProfileIds().toSet()
+                    archive.entries.map { it.first }.filterNot(currentIds::contains).forEach { id ->
+                        RescueFiles.requireUnoccupiedProfileId(context, id)
                     }
                 }
-                return
+            }
+            val preparedThemes = themes?.let {
+                part = themesLabel
+                prepareSelectedThemeCollection(context, target, it)
+            }
+            preparedThemes.use { themeBackup ->
+                val preparedDatabase = databaseUri?.let {
+                    part = databaseLabel
+                    DatabaseBackup.prepareRestore(context, it, target)
+                }
+                preparedDatabase.use { libraryBackup ->
+                    writing = true
+                    if (hasProfileContent) DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                        part = R.string.profile_title
+                        check(profileStorageIdentity(context, target) == existing &&
+                            profileStorageGeneration(context, target) == owner.generation) {
+                            "The import target changed during validation"
+                        }
+                        if (existing == null) {
+                            RescueFiles.requireUnoccupiedProfileId(context, target)
+                            context.writeProfileEntriesOrThrow(
+                                context.currentProfileEntries() + (target to context.profileDisplayName(target).orEmpty())
+                            )
+                            applied += part
+                            ensureProfileChannels(context, target)
+                        }
+                    }
+                    libraryBackup?.let {
+                        part = databaseLabel
+                        ImportDatabase.install(context, target, it, beforeReplace = {
+                            check(profileStorageIdentity(context, target) == owner) { "The import target changed" }
+                        }, onInstalled = { applied += databaseLabel })
+                    }
+                    settings?.let {
+                        part = settingsLabel
+                        it.install(context, onStart = { label ->
+                            part = label
+                            if (label == settingsLabel) plainSettingsStarted = true
+                        }, onInstalled = { label -> applied += label })
+                    }
+                    themeBackup?.let {
+                        part = themesLabel
+                        val result = DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                            check(profileStorageIdentity(context, target) == owner) { "The import target changed" }
+                            it.install().also { applied += themesLabel }
+                        }
+                        withContext(NzikDispatchers.UI) {
+                            Toaster.s(context.getString(R.string.theme_backup_import_success, result.imported, result.skipped))
+                        }
+                    }
+                    state?.let {
+                        part = profilesLabel
+                        ProfileStateArchive.apply(context, it, onInstalled = { applied += profilesLabel })
+                    }
+                }
             }
         }
+        if (failed) return
 
         withContext(NzikDispatchers.UI) {
             if (importDb && isActive) {

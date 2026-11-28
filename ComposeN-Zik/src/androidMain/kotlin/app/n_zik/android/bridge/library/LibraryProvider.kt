@@ -30,6 +30,7 @@ import app.n_zik.android.core.profiles.cacheDatabaseProvider
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.utils.getActiveProfile
 import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.core.rewind.RewindPlaylists
@@ -77,7 +78,6 @@ import app.n_zik.android.playback.services.cachedStreamingIds
 import app.n_zik.android.playback.services.hasCachedStream
 import app.n_zik.android.playback.services.mediaCacheLocation
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -117,7 +117,7 @@ internal interface LibraryProvider {
     suspend fun albumArtwork(albumId: String, size: Int): ArtworkResult
     suspend fun artistArtwork(artistId: String, size: Int): ArtworkResult
 
-    /** Contract §10 (since 1.7.2): the phone's custom playlist cover (its `thumbnail/playlist_<id>` file); `NotFound` when there is none (the client falls back to its mosaic, the phone's own fallback). */
+    /** Contract §10 (since 1.7.2): the phone's custom playlist cover, or `NotFound` so the client shows its mosaic. */
     suspend fun playlistArtwork(playlistId: Long): ArtworkResult
 
     /** Contract §10 (since 1.7.1): the phone's disk caches, used space vs configured cap (its Songs-tab bar). */
@@ -381,10 +381,9 @@ internal class DatabaseLibraryProvider(
     override suspend fun artistArtwork(artistId: String, size: Int): ArtworkResult =
         artwork(size) { Database.artistTable.findByIdDirect(artistId)?.thumbnailUrl }
 
-    /** Contract §10 (since 1.7.2): the phone's custom playlist cover — the `thumbnail/playlist_<id>` file of its files dir (its own save path, its `LocalPlaylistItemMenu.kt` 203), raw bytes (no resizing, like the phone's own display). */
     override suspend fun playlistArtwork(playlistId: Long): ArtworkResult = withContext(NzikDispatchers.DATA) {
-        val file = File(appContext.filesDir, "thumbnail/playlist_$playlistId")
-        if (!file.exists()) return@withContext ArtworkResult.NotFound
+        val file = findPlaylistThumbnail(appContext, playlistId) ?: return@withContext ArtworkResult.NotFound
+        if (Database.playlistTable.findById(playlistId).first() == null) return@withContext ArtworkResult.NotFound
         val bytes = runCatching { file.readBytes() }
             .onFailure { Timber.tag(TAG).w(it, "Could not read the playlist cover") }
             .getOrNull()

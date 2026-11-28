@@ -13,6 +13,9 @@ import app.n_zik.android.core.profiles.LegacyWaveformPublication
 import app.n_zik.android.core.profiles.LegacyImagePublication
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
 import app.n_zik.android.core.profiles.bindSelectedProcessStorageProfile
+import app.n_zik.android.core.profiles.LEGACY_PLAYLIST_THUMBNAIL_DIR
+import app.n_zik.android.core.profiles.PLAYLIST_THUMBNAIL_ROOT
+import app.n_zik.android.core.profiles.playlistThumbnailName
 import app.n_zik.android.download.utils.InactiveDownloadCleanup
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.core.rescue.RescueFiles
@@ -295,7 +298,7 @@ internal object DatabaseRestoreJournal {
                     List(count) {
                         val isDatabase = input.readBoolean()
                         val target = (if (isDatabase) databaseRoot else imageRoot).resolve(input.readUTF())
-                        checkTarget(target)
+                        checkTarget(target, recovering = true)
                         Entry(target, input.readBoolean())
                     }
                 }
@@ -385,7 +388,7 @@ internal object DatabaseRestoreJournal {
             }
         }
 
-        private fun checkTarget(target: File) {
+        private fun checkTarget(target: File, recovering: Boolean = false) {
             val path = target.canonicalFile
             val parent = path.parentFile
             if (profileState) {
@@ -399,8 +402,12 @@ internal object DatabaseRestoreJournal {
                 return
             }
             val isImage = parent != null && parent.parentFile == imageRoot &&
-                (parent.name == "thumbnail" || parent.name == "app_covers" || parent.name.startsWith("app_covers_"))
-            check(target == path && (parent == databaseRoot || isImage)) { "Invalid database restore path" }
+                (parent.name == "app_covers" || parent.name.startsWith("app_covers_"))
+            val isThumbnail = parent != null && playlistThumbnailName.matches(target.name) &&
+                ((parent.parentFile == imageRoot.resolve(PLAYLIST_THUMBNAIL_ROOT) &&
+                    parent.name.isNotBlank() && isProfileIdSafe(parent.name)) ||
+                    (recovering && parent == imageRoot.resolve(LEGACY_PLAYLIST_THUMBNAIL_DIR)))
+            check(target == path && (parent == databaseRoot || isImage || isThumbnail)) { "Invalid database restore path" }
         }
 
         private fun previous(index: Int): File = journal.resolve("previous-$index")

@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.components.dialog.common.CoverEditTarget
 import app.n_zik.android.components.dialog.common.StagedCoverDialog
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.utils.playlist.savePlaylistThumbnail
 import kotlinx.coroutines.CoroutineScope
 
@@ -23,12 +26,13 @@ class ChangePlaylistCoverDialog private constructor(
     getPlaylistId: () -> Long?,
     getThumbnail: () -> String?,
     setThumbnail: (String) -> Unit,
+    owner: ProfileStorageIdentity?,
 ) : StagedCoverDialog(
     activeState, valueState, context, scope,
     getTarget = { getPlaylistId()?.let { CoverEditTarget(it.toString(), getThumbnail()) } },
     savesOwnedArtwork = true,
     applyDraft = { target, uri, isCurrent ->
-        val saved = savePlaylistThumbnail(context, uri, "playlist_${target.id}", isCurrent)
+        val saved = savePlaylistThumbnail(context, uri, "playlist_${target.id}", owner, isCurrent)
         if (saved != null && isCurrent()) {
             setThumbnail(saved.toString())
             true
@@ -53,6 +57,7 @@ class ChangePlaylistCoverDialog private constructor(
                 ChangePlaylistCoverDialog(
                     mutableStateOf(false), mutableStateOf(TextFieldValue()), context, scope,
                     { currentId.value() }, { currentThumbnail.value() }, { currentSetThumbnail.value(it) },
+                    boundProcessStorageIdentity() ?: ProfileWorkOwner.capture(context),
                 )
             }
             DisposableEffect(dialog) { onDispose { dialog.hideDialog() } }

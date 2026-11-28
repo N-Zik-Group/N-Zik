@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +36,7 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.utils.checkFileExists
+import app.n_zik.android.ui.items.rememberPlaylistThumbnail
 
 @Composable
 internal fun RewindArtwork(
@@ -175,10 +174,7 @@ internal fun RewindPlaylistArtwork(
     modifier: Modifier = Modifier
 ) {
     val quadrant = sizeDp / 2
-    val context = LocalContext.current
-    val customThumbnail = remember(context, playlistId) {
-        checkFileExists(context, "thumbnail/playlist_$playlistId")
-    }
+    val customThumbnail = rememberPlaylistThumbnail(playlistId)
     val thumbnails = customThumbnail?.let(::listOf) ?: rememberPlaylistSongThumbnails(playlistId).orEmpty()
 
     val showFallback = emptyFallback && thumbnails.isEmpty()

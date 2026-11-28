@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings.data
 
+import app.n_zik.android.core.profiles.PLAYLIST_THUMBNAIL_ROOT
+
 import java.io.File
 import java.io.IOException
 import android.content.Context
@@ -280,7 +282,7 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
                     return StorageAllocation(StorageCategory.HISTORICAL)
                 }
             }
-            if (parentFile == files.resolve("profiles")) {
+            if (parentFile == files.resolve("profiles") || parentFile == files.resolve(PLAYLIST_THUMBNAIL_ROOT)) {
                 return if (name in ids) StorageAllocation(StorageCategory.OTHER_NZIK, name)
                 else StorageAllocation(StorageCategory.HISTORICAL)
             }

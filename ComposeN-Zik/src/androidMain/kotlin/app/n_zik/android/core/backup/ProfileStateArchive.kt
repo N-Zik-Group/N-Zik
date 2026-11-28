@@ -189,15 +189,21 @@ object ProfileStateArchive {
      * @throws IllegalArgumentException when the archive holds no profile at all (no list line,
      *   no face, no name) — there is nothing to restore.
      */
-    fun apply(context: Context, archive: Archive): ApplyResult =
+    fun validate(archive: Archive) {
+        val restorable = archive.entries.mapTo(mutableSetOf(DEFAULT_PROFILE_ID)) { it.first }
+        require(archive.entries.isNotEmpty() || archive.faces.keys.any(restorable::contains) ||
+            archive.names.keys.any(restorable::contains)) { "Profile state archive contains no valid profile" }
+        require(archive.entries.size <= MAX_ENTRIES && archive.faces.size <= MAX_ENTRIES && archive.names.size <= MAX_ENTRIES)
+        require(archive.entries.all { (id, name) ->
+            validId(id) && id != DEFAULT_PROFILE_ID && name.length <= MAX_FIELD_LENGTH && name.none { it == '\n' || it == '\r' }
+        } && archive.entries.map { it.first }.distinct().size == archive.entries.size)
+        require(archive.names.filterKeys { it in restorable }.all { (id, name) -> validId(id) && name.length <= MAX_FIELD_LENGTH })
+        require(archive.faces.filterKeys { it in restorable }.values.all(::isValidAvatar))
+    }
+
+    fun apply(context: Context, archive: Archive, onInstalled: () -> Unit = {}): ApplyResult =
         DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            require(archive.entries.isNotEmpty() || archive.faces.isNotEmpty() || archive.names.isNotEmpty()) {
-                "Profile state archive contains no valid profile"
-            }
-            require(archive.entries.size <= MAX_ENTRIES && archive.faces.size <= MAX_ENTRIES && archive.names.size <= MAX_ENTRIES)
-            require(archive.entries.all { (id, name) ->
-                validId(id) && id != DEFAULT_PROFILE_ID && name.length <= MAX_FIELD_LENGTH && name.none { it == '\n' || it == '\r' }
-            } && archive.entries.map { it.first }.distinct().size == archive.entries.size)
+            validate(archive)
             val files = context.filesDir.canonicalFile
             recover(context)
             RescueFiles.resumeProfileDeletions(context)
@@ -207,9 +213,7 @@ object ProfileStateArchive {
             val published = (existing + archive.entries.toMap()).toList()
             val restorable = archiveIds + DEFAULT_PROFILE_ID
             val names = archive.entries.toMap() + archive.names.filterKeys { it in restorable }
-            require(names.all { (id, name) -> validId(id) && name.length <= MAX_FIELD_LENGTH })
             val faces = archive.faces.filterKeys { it in restorable }
-            require(faces.values.all(::isValidAvatar))
             val newIds = archiveIds - existing.keys
             newIds.forEach { RescueFiles.requireUnoccupiedProfileId(context, it) }
             val resetActive = active != DEFAULT_PROFILE_ID && active !in existing && active !in archiveIds
@@ -254,6 +258,7 @@ object ProfileStateArchive {
                     }
                 }
                 DatabaseRestoreJournal.installProfileState(files, updates)
+                onInstalled()
                 resumePendingNames(context)
                 newIds.forEach { ensureProfileChannels(context, it) }
                 profileFaceUpdateTrigger++

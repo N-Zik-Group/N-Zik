@@ -34,10 +34,13 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.settings.appearance.preview.PreparedThemeCollection
 import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
 import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionResult
-import app.n_zik.android.components.settings.appearance.preview.restoreSelectedThemeCollection
+import app.n_zik.android.components.settings.appearance.preview.prepareSelectedThemeCollection
 import app.n_zik.android.core.rescue.RescueFiles
 
 // runBlocking preserves the real NzikDispatchers worker hops used by the import chain.
@@ -74,13 +77,20 @@ class ImportChainRunnerTest {
         // The import entry points are stubbed: only the chain's control flow is under test.
         mockkObject(ImportDatabase.Companion)
         mockkObject(ImportSettings.Companion)
+        mockkObject(DatabaseBackup)
+        mockkObject(ProfileStateArchive)
         mockkObject(RescueFiles)
+        every { RescueFiles.requireUnoccupiedProfileId(context, any()) } just Runs
         mockkObject(Database)
         every { Database.isClosed } returns false
         mockkObject(Toaster)
         every { Toaster.e(any<String>()) } just Runs
         every { Toaster.e(any<Int>()) } just Runs
         every { Toaster.i(any<String>()) } just Runs
+        every { context.getString(any()) } answers { firstArg<Int>().toString() }
+        every { context.getString(R.string.backup_restore_invalid_part, any<String>()) } returns "Invalid backup"
+        every { context.getString(R.string.backup_restore_write_failure, any<String>()) } returns "Could not save backup"
+        every { context.getString(R.string.backup_restore_partial_failure, any<String>(), any<String>()) } returns "Partial backup"
 
         onCompleted = mockk(relaxed = true)
         MainApplication.cookieStatus = MainApplication.CookieStatus.NOT_LOGGED_IN
@@ -95,22 +105,46 @@ class ImportChainRunnerTest {
 
     private fun mockUri(): Uri = mockk()
 
+    private fun stubDatabase(uri: Uri, profile: String, installError: IOException? = null) {
+        val prepared = mockk<DatabaseBackup.Restore>()
+        every { prepared.close() } just Runs
+        every { DatabaseBackup.prepareRestore(context, uri, profile) } returns prepared
+        coEvery { ImportDatabase.install(context, profile, prepared, any(), any()) } answers {
+            arg<() -> Unit>(3).invoke()
+            installError?.let { throw it }
+            arg<() -> Unit>(4).invoke()
+        }
+    }
+
+    private fun stubSettings(uri: Uri, profile: String) {
+        val prepared = mockk<PreparedSettings>()
+        every { ImportSettings.prepare(context, uri, match { it.id == profile }) } returns prepared
+        every { prepared.install(context, any(), any()) } answers {
+            secondArg<(Int) -> Unit>()(R.string.settings_title)
+            thirdArg<(Int) -> Unit>()(R.string.settings_title)
+        }
+    }
+
     @Test
     fun combinedImportSendsTheSelectedThemesAndSettingsToTheSameInactiveProfile() = runBlocking {
         val settings = mockUri()
         val selection = ThemeCollectionImport(mockUri(), setOf("selected:1"))
-        mockkStatic(::restoreSelectedThemeCollection)
-        every { restoreSelectedThemeCollection(context, "work", selection) } returns ThemeCollectionResult(1, 0)
+        mockkStatic(::prepareSelectedThemeCollection)
+        val prepared = mockk<PreparedThemeCollection>()
+        every { prepared.install() } returns ThemeCollectionResult(1, 0)
+        every { prepared.close() } just Runs
+        every { prepareSelectedThemeCollection(context, "work", selection) } returns prepared
         every { Toaster.s(any<String>()) } just Runs
         every { context.getString(R.string.theme_backup_import_success, 1, 0) } returns "Themes restored"
         every { context.getString(R.string.profile_base_name) } returns "Default"
         every { context.getString(R.string.backup_import_completed_profile, any<String>()) } returns "Import complete"
-        coEvery { ImportSettings.importFile(context, settings, "work") } just Runs
+        stubSettings(settings, "work")
 
         ImportChainRunner.runChain(context, "work", null, settings, null, onCompleted, themes = selection)
 
-        verify(exactly = 1) { restoreSelectedThemeCollection(context, "work", selection) }
-        coVerify(exactly = 1) { ImportSettings.importFile(context, settings, "work") }
+        verify(exactly = 1) { prepareSelectedThemeCollection(context, "work", selection) }
+        verify(exactly = 1) { prepared.install() }
+        verify(exactly = 1) { ImportSettings.prepare(context, settings, any()) }
         verify(exactly = 1) { onCompleted() }
         assertFalse(RestartAppDialog.isActive)
     }
@@ -119,17 +153,15 @@ class ImportChainRunnerTest {
     fun aDatabaseFailureStopsTheChainBeforeAnythingElseIsWritten() = runBlocking {
         val dbUri = mockUri()
         val stateUri = mockUri()
-        coEvery { ImportDatabase.importTo(context, dbUri, "default") } throws IOException("unreadable file")
-        every { RescueFiles.importProfileState(context, stateUri) } answers {
-            throw AssertionError("the state import must not run after a database failure")
-        }
+        every { DatabaseBackup.prepareRestore(context, dbUri, "default") } throws IOException("unreadable file")
+        every { RescueFiles.readProfileState(context, stateUri) } returns ProfileStateArchive.Archive(emptyList(), emptyMap(), mapOf("default" to "Base"))
 
         ImportChainRunner.runChain(context, "default", dbUri, null, stateUri, onCompleted)
 
         // The host stays open for a retry, and nothing else was written.
         verify(exactly = 0) { onCompleted() }
-        coVerify(exactly = 0) { ImportSettings.importFile(any(), any(), any()) }
-        verify(exactly = 1) { Toaster.e(R.string.backup_import_failed) }
+        verify(exactly = 0) { ProfileStateArchive.apply(any(), any(), any()) }
+        verify(exactly = 1) { Toaster.e("Invalid backup") }
         assertFalse(RestartAppDialog.isActive)
     }
 
@@ -138,16 +170,15 @@ class ImportChainRunnerTest {
         val dbUri = mockUri()
         val settingsUri = mockUri()
         val stateUri = mockUri()
-        coEvery { ImportDatabase.importTo(context, dbUri, "default") } just Runs
-        coEvery { ImportSettings.importFile(context, settingsUri, "default") } throws IOException("bad csv")
-        every { RescueFiles.importProfileState(context, stateUri) } answers {
-            throw AssertionError("the state import must not run after a settings failure")
-        }
+        stubDatabase(dbUri, "default")
+        every { ImportSettings.prepare(context, settingsUri, any()) } throws IOException("bad csv")
 
         ImportChainRunner.runChain(context, "default", dbUri, settingsUri, stateUri, onCompleted)
 
         verify(exactly = 0) { onCompleted() }
-        verify(exactly = 1) { Toaster.e(R.string.backup_import_failed) }
+        verify(exactly = 0) { DatabaseBackup.prepareRestore(any(), any<Uri>(), any()) }
+        coVerify(exactly = 0) { ImportDatabase.install(any(), any(), any(), any(), any()) }
+        verify(exactly = 1) { Toaster.e("Invalid backup") }
         assertFalse(RestartAppDialog.isActive)
     }
 
@@ -157,7 +188,7 @@ class ImportChainRunnerTest {
         // The failure happens after the live database was closed (the real importTo
         // checkpoints and closes it before replacing the file).
         every { Database.isClosed } returns true
-        coEvery { ImportDatabase.importTo(context, dbUri, "default") } throws IOException("unreadable file")
+        stubDatabase(dbUri, "default", IOException("disk write failed"))
 
         ImportChainRunner.runChain(context, "default", dbUri, null, null, onCompleted)
 
@@ -166,27 +197,54 @@ class ImportChainRunnerTest {
     }
 
     @Test
-    fun aProfileStateFailureKeepsTheHostOpenForRetry() = runBlocking {
+    fun invalidProfileStateBlocksDatabaseReplacement() = runBlocking {
         val dbUri = mockUri()
         val stateUri = mockUri()
-        coEvery { ImportDatabase.importTo(context, dbUri, "default") } just Runs
-        every { RescueFiles.importProfileState(context, stateUri) } returns Result.failure(Exception("bad archive"))
-        every { context.getString(R.string.backup_import_profile_state_failed) } returns "Import failed"
+        stubDatabase(dbUri, "default")
+        every { RescueFiles.readProfileState(context, stateUri) } returns ProfileStateArchive.Archive(emptyList(), emptyMap())
 
         ImportChainRunner.runChain(context, "default", dbUri, null, stateUri, onCompleted)
 
         verify(exactly = 0) { onCompleted() }
-        // The active target's live database was replaced: the restart prompt still applies.
+        assertFalse(RestartAppDialog.isActive)
+        coVerify(exactly = 0) { ImportDatabase.install(any(), any(), any(), any(), any()) }
+        verify { Toaster.e("Invalid backup") }
+    }
+
+    @Test
+    fun aStorageFailureReportsCompletedPartsAndKeepsTheFlowOpen() = runBlocking {
+        val dbUri = mockUri()
+        val settingsUri = mockUri()
+        val prepared = mockk<PreparedSettings>()
+        stubDatabase(dbUri, "default")
+        every { ImportSettings.prepare(context, settingsUri, any()) } returns prepared
+        every { prepared.install(context, any(), any()) } answers {
+            secondArg<(Int) -> Unit>()(R.string.settings_title)
+            thirdArg<(Int) -> Unit>()(R.string.settings_title)
+            secondArg<(Int) -> Unit>()(R.string.backup_restore_credentials)
+            throw IOException("disk full")
+        }
+
+        ImportChainRunner.runChain(context, "default", dbUri, settingsUri, null, onCompleted)
+
+        verify(exactly = 0) { onCompleted() }
+        verify {
+            context.getString(
+                R.string.backup_restore_partial_failure,
+                R.string.backup_restore_credentials.toString(),
+                "${R.string.backup_target_database_label}, ${R.string.settings_title}",
+            )
+        }
+        verify { Toaster.e("Partial backup") }
         assertTrue(RestartAppDialog.isActive)
-        verify { Toaster.e("Import failed") }
     }
 
     @Test
     fun aSuccessfulImportIntoAnInactiveProfileClosesTheHostWithoutARestart() = runBlocking {
         val dbUri = mockUri()
         val settingsUri = mockUri()
-        coEvery { ImportDatabase.importTo(context, dbUri, "work") } just Runs
-        coEvery { ImportSettings.importFile(context, settingsUri, "work") } just Runs
+        stubDatabase(dbUri, "work")
+        stubSettings(settingsUri, "work")
         every { context.getString(R.string.profile_base_name) } returns "N-Zik Fan"
         every { context.getString(R.string.backup_import_completed_profile, "work") } returns "Imported into work"
 
@@ -207,7 +265,7 @@ class ImportChainRunnerTest {
         val dbUri = mockUri()
         // "work" already exists locally (an old v1 line): the chain must not add it again.
         File(files, PROFILE_NAMES_FILE_NAME).writeText("work\n")
-        coEvery { ImportDatabase.importTo(context, dbUri, "work") } just Runs
+        stubDatabase(dbUri, "work")
         every { context.getString(R.string.profile_base_name) } returns "N-Zik Fan"
         every { context.getString(R.string.backup_import_completed_profile, "work") } returns "Imported into work"
 
@@ -221,7 +279,7 @@ class ImportChainRunnerTest {
     @Test
     fun aSuccessfulDatabaseImportIntoTheActiveProfileResetsTheLoginState() = runBlocking {
         val dbUri = mockUri()
-        coEvery { ImportDatabase.importTo(context, dbUri, "default") } just Runs
+        stubDatabase(dbUri, "default")
         MainApplication.cookieStatus = MainApplication.CookieStatus.VALID
 
         ImportChainRunner.runChain(context, "default", dbUri, null, null, onCompleted)
@@ -244,7 +302,8 @@ class ImportChainRunnerTest {
         every { workPlain.edit() } returns workEditor
         every { workPlain.contains(any()) } returns false
         every { context.getSharedPreferences("preferences_work", Context.MODE_PRIVATE) } returns workPlain
-        coEvery { ImportDatabase.importTo(context, dbUri, "work") } just Runs
+        File(files, PROFILE_NAMES_FILE_NAME).writeText("work\n")
+        stubDatabase(dbUri, "work")
         MainApplication.cookieStatus = MainApplication.CookieStatus.VALID
 
         ImportChainRunner.runChain(context, "work", dbUri, null, null, onCompleted)

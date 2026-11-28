@@ -491,6 +491,33 @@ class RescueFilesProfileOpsTest {
     private fun backupDir(profile: String) = File(filesDir, "rescue_backups/profiles/$profile")
 
     @Test
+    fun resetAndRestoreSwapOnlyTheSelectedProfilesPlaylistCovers() {
+        filesDir.resolve("Profiles_names.txt").writeText("work\n")
+        seedProfileFiles("work", "data_work.db")
+        val work = filesDir.resolve("playlist-thumbnails/work/playlist_7").apply {
+            parentFile?.mkdirs()
+            writeText("work cover")
+        }
+        val base = filesDir.resolve("playlist-thumbnails/default/playlist_7").apply {
+            parentFile?.mkdirs()
+            writeText("base cover")
+        }
+        val legacy = filesDir.resolve("thumbnail/playlist_7").apply {
+            parentFile?.mkdirs()
+            writeText("legacy cover")
+        }
+        RescueFiles.resetProfiles(context, listOf("work")).getOrThrow()
+        assertFalse(work.exists())
+        assertEquals("base cover", base.readText())
+        assertEquals("legacy cover", legacy.readText())
+
+        RescueFiles.restoreProfiles(context, listOf("work")).getOrThrow()
+        assertEquals("work cover", work.readText())
+        assertEquals("base cover", base.readText())
+        assertEquals("legacy cover", legacy.readText())
+    }
+
+    @Test
     fun resetProfilesBacksUpTheDataBeforeWiping() {
         File(filesDir, "Profiles_names.txt").writeText("work\tBoulot\n")
         store["displayName_work"] = "Boulot"

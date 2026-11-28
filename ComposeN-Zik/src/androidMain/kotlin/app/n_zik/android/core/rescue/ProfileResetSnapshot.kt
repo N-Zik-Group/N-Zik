@@ -127,7 +127,7 @@ internal class ProfileResetSnapshot(private val backup: File) {
             val expected = paths.keys + FACE_ENTRIES
             check(FACE_ENTRIES in records &&
                 (allowSubset || (expected - records.keys).all {
-                    it == "coil" || it == "coil-private" ||
+                    it == "coil" || it == "coil-private" || it == "playlist-thumbnails" ||
                         it.startsWith("github_account_profile_") && (it.endsWith(".xml") || it.endsWith(".xml.bak"))
                 }) &&
                 records.keys.all { it in expected }

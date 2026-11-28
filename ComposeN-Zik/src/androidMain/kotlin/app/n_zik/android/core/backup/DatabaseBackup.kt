@@ -17,6 +17,10 @@ import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.components.image.OWNED_COVER_EXTENSION_PATTERN
 import app.n_zik.android.components.image.validateOwnedArtwork
 import app.n_zik.android.core.profiles.isLegacyStorageShared
+import app.n_zik.android.core.profiles.LEGACY_PLAYLIST_THUMBNAIL_DIR
+import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
+import app.n_zik.android.core.profiles.playlistThumbnailName
+import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
@@ -41,14 +45,13 @@ internal object DatabaseBackup {
 
     private const val DATABASE_ENTRY = "database.db"
     private const val COVERS = "covers"
-    private const val THUMBNAILS = "thumbnail"
+    private const val THUMBNAILS = LEGACY_PLAYLIST_THUMBNAIL_DIR
     private const val MAX_DATABASE = 2L * 1024 * 1024 * 1024
     private const val MAX_IMAGE = 64L * 1024 * 1024
     private const val MAX_TOTAL = 4L * 1024 * 1024 * 1024
     private const val MAX_ENTRIES = 50_000
     private val coverTables = listOf("Song", "Album", "Artist")
     private val coverName = Regex("cover_[^/\\\\\\p{Cntrl}]+\\.(?:$OWNED_COVER_EXTENSION_PATTERN)")
-    private val playlistName = Regex("playlist_[0-9]+")
     private val sidecars = listOf("-wal", "-shm", "-journal")
     private val keepCorruptDatabase = DatabaseErrorHandler { }
 
@@ -100,7 +103,6 @@ internal object DatabaseBackup {
             val snapshot = stage.resolve(DATABASE_ENTRY)
             snapshotDatabase(source, snapshot)
             val images = linkedMapOf<String, File>()
-            val thumbnails = context.filesDir.resolve(THUMBNAILS)
             val baseCoverDir = ProfileDataDirNames.COVERS_DIR
             val allowedCoverDirs = setOf(
                 coversDir(context, profile).canonicalFile,
@@ -125,7 +127,7 @@ internal object DatabaseBackup {
                 }
                 require(ambiguous.none(images::containsKey)) { "Ambiguous cover filename" }
                 for (name in playlistNames(db)) {
-                    val owned = childFile(thumbnails, name)
+                    val owned = ownedPlaylistThumbnail(context, profile, name)
                     if (owned.isFile && owned.length() > 0L) images["$THUMBNAILS/$name"] = owned
                 }
             }
@@ -186,7 +188,17 @@ internal object DatabaseBackup {
         beforeReplace: () -> Unit = {},
         openInput: () -> InputStream,
     ) {
+        prepareRestore(context, profile, openInput).use { it.install(beforeReplace) }
+    }
+
+    internal fun prepareRestore(context: Context, uri: Uri, profile: String): Restore =
+        prepareRestore(context, profile) {
+            checkNotNull(context.contentResolver.openInputStream(uri)) { "Could not open the backup" }
+        }
+
+    private fun prepareRestore(context: Context, profile: String, openInput: () -> InputStream): Restore {
         context.requireLibraryAccess()
+        val generation = profileStorageGeneration(context, profile)
         val staging = DatabaseRestoreJournal.createImportStage(context)
         val stage = staging.directory
         try {
@@ -213,17 +225,47 @@ internal object DatabaseBackup {
             val database = checkNotNull(extracted[DATABASE_ENTRY]) { "Database entry is missing" }
             val images = extracted - DATABASE_ENTRY
             val targets = validateAndMapImages(context, database, images, profile)
+            return Restore(context, profile, generation, staging, database, targets)
+        } catch (error: Throwable) {
+            runCatching { staging.close() }.onFailure(error::addSuppressed)
+            throw error
+        }
+    }
+
+    internal class Restore(
+        private val context: Context,
+        private val profile: String,
+        private val generation: String,
+        private val staging: DatabaseRestoreJournal.ImportStage,
+        private val database: File,
+        private val targets: Map<File, File>,
+    ) : Closeable {
+        fun install(beforeReplace: () -> Unit) {
             val dbFile = context.getDatabasePath(Database.fileNameForProfile(profile))
             DatabaseRestoreJournal.install(
                 filesDir = context.filesDir,
                 database = dbFile,
                 files = targets + sidecars.associate { File(dbFile.path + it) to null } + (dbFile to database),
-                beforeReplace = beforeReplace,
+                beforeReplace = {
+                    check(profileStorageGeneration(context, profile) == generation) { "The restore profile changed" }
+                    val relocatedCovers = targets.keys.filter { it.name.startsWith("cover_") }
+                    if (relocatedCovers.isNotEmpty()) {
+                        val directory = coversDir(context, profile).canonicalFile
+                        check(!isLegacyStorageShared(context, profile, ProfileDataItem.IMAGES) &&
+                            relocatedCovers.all { it.parentFile == directory }) { "The restore cover destination changed" }
+                    }
+                    for (target in targets.keys.filter { playlistThumbnailName.matches(it.name) }) {
+                        check(target == ownedPlaylistThumbnail(context, profile, target.name)) {
+                            "The restore playlist thumbnail destination changed"
+                        }
+                    }
+                    beforeReplace()
+                },
             )
             ArtworkRevisions.invalidateFiles(targets.keys)
-        } finally {
-            staging.close()
         }
+
+        override fun close() = staging.close()
     }
 
     /** Reopens the prepared file after activity recreation while the document picker is open. */
@@ -289,7 +331,7 @@ internal object DatabaseBackup {
                     name == DATABASE_ENTRY -> MAX_DATABASE
                     name == "$COVERS/" || name == "$THUMBNAILS/" -> 0L
                     name.startsWith("$COVERS/") && coverName.matches(name.substringAfter('/')) -> MAX_IMAGE
-                    name.startsWith("$THUMBNAILS/") && playlistName.matches(name.substringAfter('/')) -> MAX_IMAGE
+                    name.startsWith("$THUMBNAILS/") && playlistThumbnailName.matches(name.substringAfter('/')) -> MAX_IMAGE
                     else -> error("Invalid archive entry name")
                 }
                 val minimum = if (limit == 0L) 0L else 1L
@@ -416,7 +458,7 @@ internal object DatabaseBackup {
             buildSet {
                 while (rows.moveToNext()) {
                     val name = "playlist_${rows.getString(0)}"
-                    if (playlistName.matches(name)) add(name)
+                    if (playlistThumbnailName.matches(name)) add(name)
                 }
             }
         }
@@ -472,11 +514,10 @@ internal object DatabaseBackup {
                         arrayOf(cover.prefix + replacement, cover.id),
                     )
                 }
-                val thumbnailDir = context.filesDir.resolve(THUMBNAILS)
                 for (playlist in playlistNames(db)) {
                     val name = "$THUMBNAILS/$playlist"
                     val image = images[name] ?: continue
-                    targets[childFile(thumbnailDir, playlist)] = image
+                    targets[ownedPlaylistThumbnail(context, profile, playlist)] = image
                     matched += name
                 }
                 require(matched == images.keys) { "Archive contains an image unrelated to the database" }
