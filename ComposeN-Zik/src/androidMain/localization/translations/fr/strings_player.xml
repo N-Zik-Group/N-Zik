@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Définissez le seuil de position de lecture pour revenir à la piste précédente.</string>
     <string name="player_queue_action_remove">Supprimer de la file d\'attente</string>
     <string name="player_queue_added_next_message">Ajouté à la lecture suivante</string>
+    <string name="player_queue_added_message">Ajouté à la file d\'attente</string>
     <string name="player_queue_clear_confirmation">Voulez-vous vraiment nettoyer la file d\'attente ?</string>
     <string name="player_queue_deleted_item_format">%1$s supprimé</string>
     <string name="player_queue_duration_visible_description">Afficher la durée combinée des pistes dans la file d\'attente de lecture.</string>
     <string name="player_queue_preview_artwork_description">Inclure les pochettes d\'album à côté des pistes à venir dans l\'aperçu du lecteur.</string>
     <string name="player_queue_preview_song_count_description">Choisissez le nombre de pistes à venir qui apparaissent dans l\'aperçu du lecteur.</string>
+    <string name="player_queue_removal_failed">Impossible de supprimer les titres de la file d\'attente.</string>
+    <string name="player_queue_removal_stale">La file d\'attente a changé. Vérifiez les titres et réessayez.</string>
     <string name="player_queue_remove_selected_confirmation_format">Retirer la sélection de la file d\'attente ? Nombre de titres : %d</string>
     <string name="player_queue_shuffled_count_format">File d\'attente aléatoire (%d titres)</string>
     <string name="player_remaining_time_visible_description">Afficher le temps restant dans la piste actuelle.</string>
