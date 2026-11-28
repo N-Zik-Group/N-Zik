@@ -1,0 +1,85 @@
+package app.n_zik.android.playback.services.automotive.browse
+
+import android.content.Context
+import androidx.media3.common.MediaItem
+import app.n_zik.android.components.ui.screens.home.loadHomeLibraryGroupSongs
+import app.n_zik.android.components.ui.screens.home.loadHomeParentItems
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.podcastEpisodeFallback
+import app.n_zik.android.core.ondevice.isDeviceAlbumId
+import app.n_zik.android.core.ondevice.isDeviceArtistId
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
+import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
+import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
+
+internal data class AutoCollectionTrack(val song: Song, val podcastSource: String? = null)
+
+internal fun autoCollectionActionParent(actionId: String): String? {
+    if (!AutoMediaIdContract.isQueueAction(actionId) || '/' in actionId) return null
+    AutoMediaIdContract.playlistCategoryForAction(actionId)?.let { return it }
+    val target = when (val parent = actionId.removeSuffix("_SHUFFLE").removeSuffix("_PLAY_ALL")) {
+        AutoSessionConstants.ID_ALBUM_SHUFFLE.removeSuffix("_SHUFFLE") -> AutoSessionConstants.ID_ALBUMS_LIBRARY
+        AutoSessionConstants.ID_ARTIST_SHUFFLE.removeSuffix("_SHUFFLE") -> AutoSessionConstants.ID_ARTISTS_LIBRARY
+        else -> parent
+    }
+    return target.takeIf {
+        when (autoOriginParent(it)) {
+            AutoSessionConstants.ID_ALBUMS_LIBRARY, AutoSessionConstants.ID_ALBUMS_FAVORITES,
+            AutoSessionConstants.ID_ALBUMS_DISLIKED, AutoSessionConstants.ID_ARTISTS_LIBRARY,
+            AutoSessionConstants.ID_ARTISTS_FAVORITES, AutoSessionConstants.ID_ARTISTS_DISLIKED -> true
+            else -> false
+        }
+    }
+}
+
+internal suspend fun loadAutoCollectionQueue(
+    context: Context,
+    database: Database,
+    category: String,
+    excludedIds: Set<String>,
+): List<AutoCollectionTrack> {
+    val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
+    val base = autoOriginParent(category)
+    fun eligible(song: Song, includeDisliked: Boolean = false) =
+        (includeDisliked || song.id !in excludedIds) && !song.isUnmatchedPlaylistImport() &&
+            (!parental || !song.title.hasExplicitPrefix())
+
+    return when (base) {
+        AutoSessionConstants.ID_ALBUMS_LIBRARY, AutoSessionConstants.ID_ALBUMS_FAVORITES,
+        AutoSessionConstants.ID_ALBUMS_DISLIKED -> {
+            val albums = loadAutoHomeAlbums(context, database, category)
+            loadHomeLibraryGroupSongs(albums.map { it.id }, database.songAlbumMapTable::songsForHomeAlbums, ::isDeviceAlbumId) {
+                context.scanDeviceLibrary().albumSongIds
+            }.filter { eligible(it, base == AutoSessionConstants.ID_ALBUMS_DISLIKED) }.map { AutoCollectionTrack(it) }
+        }
+        AutoSessionConstants.ID_ARTISTS_LIBRARY, AutoSessionConstants.ID_ARTISTS_FAVORITES,
+        AutoSessionConstants.ID_ARTISTS_DISLIKED -> {
+            val artists = loadAutoHomeArtists(context, database, category)
+            loadHomeLibraryGroupSongs(artists.map { it.id }, database.songArtistMapTable::songsForHomeArtists, ::isDeviceArtistId) {
+                context.scanDeviceLibrary().artistSongIds
+            }.filter { eligible(it, base == AutoSessionConstants.ID_ARTISTS_DISLIKED) }.map { AutoCollectionTrack(it) }
+        }
+        else -> {
+            val deviceIds = if (category == AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE) {
+                context.scanDeviceLibrary().songIds
+            } else null
+            val playlists = loadAutoLibraryPlaylists(context, database, category, deviceIds)
+            val sources = playlists.associate { it.playlist.id to it.playlist.podcastEpisodeFallback() }
+            loadHomeParentItems(sources.keys.toList(), database.songPlaylistMapTable::songsForHomePlaylists,
+                include = { _, song -> eligible(song) && (deviceIds == null || (song.isLocal && song.id in deviceIds)) },
+            ) { id, song -> AutoCollectionTrack(song, sources[id]) }
+        }
+    }
+}
+
+internal suspend fun AutoAccessPolicy.hasPlayableCollectionTrack(tracks: List<AutoCollectionTrack>, parentId: String): Boolean =
+    tracks.isNotEmpty() && eligible(tracks.map { MediaItem.Builder().setMediaId(it.song.id).build() }, parentId).isNotEmpty()

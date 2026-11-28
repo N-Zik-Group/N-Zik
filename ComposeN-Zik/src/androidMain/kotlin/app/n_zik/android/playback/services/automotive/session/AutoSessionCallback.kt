@@ -63,7 +63,10 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.LikedSongsImportOwner
+import app.n_zik.android.utils.autosyncLikesKey
+import app.n_zik.android.utils.importYTMLikedSongs
+import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoHomeTabIds
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.preferences
@@ -76,22 +79,17 @@ import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
+import app.n_zik.android.playback.services.automotive.browse.autoCollectionActionParent
+import app.n_zik.android.playback.services.automotive.browse.loadAutoCollectionQueue
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
-import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
-import app.n_zik.android.components.ui.screens.home.loadHomeLibraryGroupSongs
-import app.n_zik.android.components.ui.screens.home.loadHomeParentItems
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoDeviceFolderParent
+import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoDeviceFolder
 import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
 import app.n_zik.android.components.playlist.refreshPlaylistSource
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.core.ondevice.isDeviceAlbumId
-import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.playback.services.automotive.browse.loadAutoLibraryPlaylists
-import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
@@ -101,6 +99,7 @@ import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
@@ -173,6 +172,7 @@ class AutoSessionCallback(
     var toggleDiscover: () -> Unit = {}
 
     private val autoBrowseTree = AutoBrowseTree(context, database, downloadHelper)
+    private val favoritesVisits = mutableSetOf<Pair<MediaSession.ControllerInfo, String>>()
 
     /** Last browsed album or artist targeted by the dislike action. */
     @Volatile
@@ -354,6 +354,7 @@ class AutoSessionCallback(
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
         connectionCommands.remove(controller)
         playlistVisits.leave(controller)
+        synchronized(selectionRequestLock) { favoritesVisits.removeAll { it.first == controller } }
         autoBrowseTree.releaseBrowser(controller)
         super.onDisconnected(session, controller)
     }
@@ -390,6 +391,9 @@ class AutoSessionCallback(
         parentId: String,
     ): ListenableFuture<LibraryResult<Void>> {
         playlistVisits.leave(browser, parentId)
+        if (isAutoFavoritesParent(parentId)) {
+            synchronized(selectionRequestLock) { favoritesVisits.removeAll { it.first == browser } }
+        }
         return super.onUnsubscribe(session, browser, parentId)
     }
 
@@ -667,6 +671,11 @@ class AutoSessionCallback(
             val pageId = AutoMediaIdContract.parsePage(parentId)
             val pageIndex = pageId?.index ?: -1
             val actualParentId = pageId?.parentId ?: parentId
+            val favoritesParent = isAutoFavoritesParent(actualParentId)
+            val favoritesOwner = if (page == 0 && pageId == null && favoritesParent &&
+                context.preferences.getBoolean(autosyncLikesKey, false) &&
+                context.preferences.getBoolean(showFavoritesPlaylistKey, true) && accessPolicy().online
+            ) LikedSongsImportOwner.capture(context)?.takeIf { it.profile.id == requestProfile } else null
             observePlaylistBrowse(requestProfile, actualParentId)
             noteCurrentContainer(actualParentId)
             repeat(2) { attempt ->
@@ -695,7 +704,17 @@ class AutoSessionCallback(
                             }
                             LibraryResult.ofItemList(ImmutableList.copyOf(credited), params)
                         }
-                        if (published != null) return@future published
+                        if (published != null) {
+                            if (page == 0 && pageId == null) {
+                                val visit = browser to requestProfile
+                                if (!favoritesParent) {
+                                    favoritesVisits.remove(visit)
+                                } else if (favoritesOwner != null && favoritesVisits.add(visit)) {
+                                    refreshFavoritesOnVisit(session, favoritesOwner)
+                                }
+                            }
+                            return@future published
+                        }
                     }
                     // Rebuild an invalidated first page without reinterpreting an already delivered page.
                     currentEpoch.takeIf {
@@ -706,6 +725,22 @@ class AutoSessionCallback(
                 epoch = retryEpoch
             }
             LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+    }
+
+    private fun refreshFavoritesOnVisit(session: MediaLibrarySession, owner: LikedSongsImportOwner) {
+        scope.launch(NzikDispatchers.DATA) {
+            if (!importYTMLikedSongs(owner, showDetails = false) || !owner.isCurrent(context)) return@launch
+            withContext(NzikDispatchers.UI) {
+                if (!owner.isCurrent(context)) return@withContext
+                val parents = synchronized(browsedParents) {
+                    browsedParents.keys.filter { parent ->
+                        parent == PlayerServiceModern.SONG ||
+                            isAutoFavoritesParent(AutoMediaIdContract.parsePage(parent)?.parentId ?: parent)
+                    }
+                }
+                parents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+            }
         }
     }
 
@@ -761,6 +796,7 @@ class AutoSessionCallback(
                 ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 else selection.items[selection.startIndex].buildUpon().setMediaId(mediaId).build()
             val eligible = accessPolicy().eligible(if (scopedAction) selection.items else listOf(item), selection.parentId)
+            if (eligible.isEmpty()) return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
             val credited = refreshAutoArtistCredits(context, database, requestProfile, listOf(item)).single()
             val retained = if (scopedAction) autoBrowseTree.selectionStore.resolveAction(mediaId)
                 else autoBrowseTree.selectionStore.resolve(mediaId)
@@ -768,7 +804,9 @@ class AutoSessionCallback(
                 retained?.items !== selection.items) {
                 return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
             }
-            if (eligible.isEmpty()) return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+            if (!scopedAction && !AutoParentalControl(context).allowsItem(credited)) {
+                return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+            }
             return@future LibraryResult.ofItem(credited, null)
         }
         val songId = mediaId.split('/').lastOrNull() ?: mediaId
@@ -784,7 +822,7 @@ class AutoSessionCallback(
         if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get()) {
             return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
-        if (credited != null) LibraryResult.ofItem(credited, null)
+        if (credited != null && AutoParentalControl(context).allowsItem(credited)) LibraryResult.ofItem(credited, null)
             else LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
     }
     // Mapping and queue resolution perform disk work; Media3 receives the result on its own thread.
@@ -833,7 +871,9 @@ class AutoSessionCallback(
                 if (scopedAction) autoBrowseTree.selectionStore.resolveAction(it)
                 else autoBrowseTree.selectionStore.resolve(it)
             }
+            val parentalControl = AutoParentalControl(context)
             if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get() ||
+                credited.any { !parentalControl.allowsItem(it) } ||
                 (capture != null && currentCapture?.items !== capture.items)) {
                 Timber.tag("AutoSessionCallback").w("Access or capture changed before automotive queue publication")
                 throw CancellationException("Automotive queue publication invalidated")
@@ -871,11 +911,18 @@ class AutoSessionCallback(
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
             }
             val deviceGroupDetail = autoBrowseTree.deviceGroupsHandler.detailParent(selection.parentId) != null
+            val deviceFolder = isAutoDeviceFolderParent(selection.parentId)
             val allowed = accessPolicy().eligible(selection.items, selection.parentId).let { eligible ->
                 val playlistDetail = selection.parentId.split('/')
                 val playlistId = playlistDetail.getOrNull(1)?.toLongOrNull()
                     ?.takeIf { playlistDetail.firstOrNull() == PlayerServiceModern.PLAYLIST }
                 val currentSongs = when {
+                    deviceFolder -> {
+                        val folder = loadAutoDeviceFolder(
+                            context, database, selection.parentId, DislikedExclusion.excludedSongIds(context, database),
+                        )
+                        folder?.let { (path, songs) -> songs.filterValues { it == path }.keys.toList() }.orEmpty()
+                    }
                     deviceGroupDetail ->
                         autoBrowseTree.deviceGroupsHandler.songs(selection.parentId, context, database)
                     playlistId != null -> loadAutoPlaylistSongs(
@@ -914,9 +961,8 @@ class AutoSessionCallback(
         }
         val playlistShuffle = AutoMediaIdContract.parsePlaylistShuffle(selectedId)
         val playlistPlayAll = AutoMediaIdContract.parsePlaylistPlayAll(selectedId)
-        val playlistCategory = AutoMediaIdContract.playlistCategoryForAction(selectedId)
+        val collectionCategory = autoCollectionActionParent(selectedId)
         val actionParent = when {
-            playlistCategory != null -> playlistCategory
             playlistShuffle != null -> "${PlayerServiceModern.PLAYLIST}/$playlistShuffle"
             playlistPlayAll != null -> "${PlayerServiceModern.PLAYLIST}/$playlistPlayAll"
             selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE -> AutoSessionConstants.ID_QUICK_PICKS
@@ -924,7 +970,7 @@ class AutoSessionCallback(
             selectedId.endsWith("_PLAY_ALL") -> selectedId.removeSuffix("_PLAY_ALL")
             else -> null
         }
-        if (actionParent != null && playlistCategory == null) {
+        if (actionParent != null && collectionCategory == null) {
             val displayed = autoBrowseTree.selectionStore.itemsForParent(actionParent)
             if (!displayed.isNullOrEmpty()) {
                 val allowed = accessPolicy().eligible(displayed, actionParent).map { it.value }.let { eligible ->
@@ -938,25 +984,27 @@ class AutoSessionCallback(
             }
         }
         if (playlistPlayAll != null) {
-            return MediaSession.MediaItemsWithStartPosition(
-                playlistQueueItems(playlistPlayAll, playlistSongs(playlistPlayAll)), 0, 0,
-            )
+            val parentalControl = AutoParentalControl(context)
+            val songs = playlistSongs(playlistPlayAll).filter { parentalControl.allowsTitle(it.title) }
+            return MediaSession.MediaItemsWithStartPosition(playlistQueueItems(playlistPlayAll, songs), 0, 0)
         }
         val excludedIds = DislikedExclusion.excludedSongIds(context, database)
-        if (mediaItems.firstOrNull()?.mediaId == AutoSessionConstants.ID_LUCKY_SHUFFLE || mediaItems.firstOrNull()?.mediaId == AutoSessionConstants.ID_LUCKY_SHUFFLE.replace("_SHUFFLE", "_PLAY_ALL")) {
-            val quickPickSongs = (QuickPicksRepository.trendingList.value + (QuickPicksRepository.relatedPage.value?.songs?.map { it.asSong } ?: emptyList())).distinctBy { it.id }
-            val allSongs = if (quickPickSongs.isEmpty()) {
-                database.songTable.sortAll(SongSortBy.DateAdded, SortOrder.Descending, excludeHidden = true).first().filter { it.id !in excludedIds }
-            } else {
-                quickPickSongs
-            }.distinctBy { it.id }.let { if (mediaItems.firstOrNull()?.mediaId?.endsWith("_SHUFFLE") == true) it.shuffled() else it }
-            if (allSongs.isNotEmpty()) return MediaSession.MediaItemsWithStartPosition(allSongs.map { song -> CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal) }, 0, 0)
+        if (selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE || selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE.replace("_SHUFFLE", "_PLAY_ALL")) {
+            val parentalControl = AutoParentalControl(context)
+            val quickPicks = QuickPicksRepository.trendingList.value +
+                QuickPicksRepository.relatedPage.value?.songs.orEmpty().map { it.asSong }
+            val allowed = quickPicks.distinctBy { it.id }.filter { parentalControl.allowsTitle(it.title) }
+            val songs = allowed.ifEmpty {
+                database.songTable.sortAll(SongSortBy.DateAdded, SortOrder.Descending, excludeHidden = true).first()
+                    .filter { it.id !in excludedIds && parentalControl.allowsTitle(it.title) }
+            }
+            val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) songs.shuffled() else songs
+            val items = ordered.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, loadArtwork = it.isLocal) }
+            return MediaSession.MediaItemsWithStartPosition(items, 0, 0)
         }
-        if (AutoMediaIdContract.isQueueAction(selectedId) && !selectedId.contains('/')) {
+        if (collectionCategory == null && AutoMediaIdContract.isQueueAction(selectedId) && !selectedId.contains('/')) {
             val category = when (val target = selectedId.removeSuffix("_SHUFFLE").removeSuffix("_PLAY_ALL")) {
                 AutoSessionConstants.ID_SONG_SHUFFLE.removeSuffix("_SHUFFLE") -> AutoSessionConstants.ID_SONGS_ALL
-                AutoSessionConstants.ID_ALBUM_SHUFFLE.removeSuffix("_SHUFFLE") -> AutoSessionConstants.ID_ALBUMS_LIBRARY
-                AutoSessionConstants.ID_ARTIST_SHUFFLE.removeSuffix("_SHUFFLE") -> AutoSessionConstants.ID_ARTISTS_LIBRARY
                 else -> target
             }
             val base = autoOriginParent(category)
@@ -967,25 +1015,10 @@ class AutoSessionCallback(
                 AutoSessionConstants.ID_SONGS_ONDEVICE,
                 AutoSessionConstants.ID_SONGS_CACHED,
                 AutoSessionConstants.ID_SONGS_TOP,
+                AutoSessionConstants.ID_SONGS_HISTORY,
                 AutoSessionConstants.ID_SONGS_DISLIKED -> loadAutoHomeSongs(
                     context, database, downloadHelper, if (::binder.isInitialized) binder else null, category, excludedIds,
                 )
-                AutoSessionConstants.ID_ALBUMS_LIBRARY,
-                AutoSessionConstants.ID_ALBUMS_FAVORITES,
-                AutoSessionConstants.ID_ALBUMS_DISLIKED -> {
-                    val albums = loadAutoHomeAlbums(context, database, category)
-                    loadHomeLibraryGroupSongs(albums.map { it.id }, database.songAlbumMapTable::songsForHomeAlbums, ::isDeviceAlbumId) {
-                        context.scanDeviceLibrary().albumSongIds
-                    }.filter { base == AutoSessionConstants.ID_ALBUMS_DISLIKED || it.id !in excludedIds }
-                }
-                AutoSessionConstants.ID_ARTISTS_LIBRARY,
-                AutoSessionConstants.ID_ARTISTS_FAVORITES,
-                AutoSessionConstants.ID_ARTISTS_DISLIKED -> {
-                    val artists = loadAutoHomeArtists(context, database, category)
-                    loadHomeLibraryGroupSongs(artists.map { it.id }, database.songArtistMapTable::songsForHomeArtists, ::isDeviceArtistId) {
-                        context.scanDeviceLibrary().artistSongIds
-                    }.filter { base == AutoSessionConstants.ID_ARTISTS_DISLIKED || it.id !in excludedIds }
-                }
                 else -> null
             }
             if (queue != null) {
@@ -995,35 +1028,24 @@ class AutoSessionCallback(
                 return MediaSession.MediaItemsWithStartPosition(eligible, 0, 0)
             }
         }
-        if (playlistCategory != null) {
-            val availableDeviceSongs = if (playlistCategory == AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE) {
-                context.scanDeviceLibrary().songIds
-            } else null
-            val playlists = loadAutoLibraryPlaylists(context, database, playlistCategory, availableDeviceSongs)
-            val sources = playlists.associate { it.playlist.id to it.playlist.podcastEpisodeFallback() }
-            val parentalControl = context.preferences.getBoolean(parentalControlEnabledKey, false)
-            val tracks = loadHomeParentItems(
-                sources.keys.toList(), database.songPlaylistMapTable::songsForHomePlaylists,
-                include = { _, song ->
-                    song.id !in excludedIds && !song.isUnmatchedPlaylistImport() &&
-                        (!parentalControl || !song.title.hasExplicitPrefix()) &&
-                        (availableDeviceSongs == null || (song.isLocal && song.id in availableDeviceSongs))
-                },
-            ) { id, song -> song to sources[id] }
+        if (collectionCategory != null) {
+            val tracks = loadAutoCollectionQueue(context, database, collectionCategory, excludedIds)
             val items = tracks.map { (song, source) ->
                 CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal).withPodcastSourceFallback(source)
             }
-            val allowed = accessPolicy().eligible(items, playlistCategory).map { it.value }
+            val allowed = accessPolicy().eligible(items, collectionCategory).map { it.value }
             val queue = if (AutoMediaIdContract.isShuffle(selectedId)) allowed.shuffled() else allowed
             return MediaSession.MediaItemsWithStartPosition(queue, 0, 0)
         }
         // The shuffle item carries the playlist id ("PLAYLIST_SHUFFLE/{playlistId}")
         // so the right song list can be resolved (issue #777).
-        val playlistShuffleId = AutoMediaIdContract.parsePlaylistShuffle(mediaItems.firstOrNull()?.mediaId)
-        if (playlistShuffleId != null) {
-            val allSongs = playlistSongs(playlistShuffleId).filter { it.id !in excludedIds }.shuffled()
-            if (allSongs.isNotEmpty()) return MediaSession.MediaItemsWithStartPosition(playlistQueueItems(playlistShuffleId, allSongs), 0, 0)
-            Timber.tag("AutoSessionCallback").w("Empty playlist shuffle queue: mediaId=%s", mediaItems.first().mediaId)
+        if (playlistShuffle != null) {
+            val parentalControl = AutoParentalControl(context)
+            val songs = playlistSongs(playlistShuffle).filter { it.id !in excludedIds && parentalControl.allowsTitle(it.title) }
+            if (songs.isNotEmpty()) {
+                return MediaSession.MediaItemsWithStartPosition(playlistQueueItems(playlistShuffle, songs.shuffled()), 0, 0)
+            }
+            Timber.tag("AutoSessionCallback").w("Empty playlist shuffle queue: mediaId=%s", selectedId)
         }
 
         var queryList = emptyList<Song>()
@@ -1032,7 +1054,7 @@ class AutoSessionCallback(
         var selectedPlaylistToken: String? = null
         runCatching {
             var songId = ""
-            val mediaId = mediaItems.first().mediaId
+            val mediaId = selectedId
             val paths = mediaId.split("/")
             when (autoOriginParent(paths.first())) {
                 AutoSessionConstants.ID_QUICK_PICKS -> {
@@ -1093,8 +1115,6 @@ class AutoSessionCallback(
                     } else {
                         songId = selection.songId
                         selectedAlbumId = selection.containerId
-                        // Phone parity (re-negotiation 2026-10-01 « suit l'app »): the tap
-                        // selection queue mirrors the unfiltered album detail list.
                         queryList = database.songAlbumMapTable.allSongsOf(selection.containerId).first()
                     }
                 }
@@ -1184,7 +1204,6 @@ class AutoSessionCallback(
         val requestProfile = getActiveProfile(context)
         val epoch = accessEpoch.get()
         val retained = mutableListOf<Pair<String, List<MediaItem>>>()
-        val parentalControlEnabled = try { context.preferences.getBoolean(parentalControlEnabledKey, false) } catch (e: Exception) { false }
         val mappedItems = mediaItems.fastMap { item ->
             val songId = item.mediaId.split('/').lastOrNull() ?: item.mediaId
             if (AutoMediaIdContract.isScopedSelection(item.mediaId)) {
@@ -1198,9 +1217,7 @@ class AutoSessionCallback(
                 (database.songTable.findById(songId).first()?.let(SessionMediaItemMapper::baseMediaItem)
                     ?: item.buildUpon().setMediaId(songId).build()) to null
             }
-        }.filterNotNull().filter { (item, _) ->
-            !parentalControlEnabled || item.mediaMetadata.extras?.getBoolean(MediaConstants.EXTRAS_KEY_IS_EXPLICIT) != true
-        }
+        }.filterNotNull()
         // Parent policies have two eligibility classes. Filter each class once, then restore
         // request indices rather than regrouping output (which would reorder duplicates).
         val accepted = BooleanArray(mappedItems.size)
@@ -1220,7 +1237,8 @@ class AutoSessionCallback(
             Timber.tag("AutoSessionCallback").w("Profile or capture changed before automotive append publication")
             return@future mutableListOf()
         }
-        credited.toMutableList()
+        val parentalControl = AutoParentalControl(context)
+        credited.filter(parentalControl::allowsItem).toMutableList()
     }
     @Deprecated("Deprecated in Java")
     override fun onPlaybackResumption(

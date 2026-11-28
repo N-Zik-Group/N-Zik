@@ -16,6 +16,7 @@ import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
+import app.n_zik.android.models.Event
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
@@ -32,8 +33,10 @@ import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.coEvery
@@ -47,6 +50,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -270,6 +274,48 @@ class AutoLibraryPlaylistActionsTest {
         val actions = rows.filter { AutoMediaIdContract.isQueueAction(it.mediaId) }.map { it.mediaId }
         assertEquals(setOf("PLAYLISTS_YT_PODCASTS_PLAY_ALL", "PLAYLISTS_YT_PODCASTS_SHUFFLE"), actions.toSet())
         actions.forEach { assertEquals(listOf("b-downloaded"), action(it)) }
+    }
+
+    @Test fun `empty saved playlist category offers no shuffle and stream only rows keep their folder offline`() {
+        val category = AutoSessionConstants.ID_PLAYLISTS_LOCAL
+        fun rows(): List<MediaItem> = callback.onGetChildren(
+            mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(), category, 0, 200, null,
+        ).get(15, TimeUnit.SECONDS).value.orEmpty()
+
+        seed(Playlist(1, "Empty"))
+        assertEquals(listOf("${PlayerServiceModern.PLAYLIST}/1"), rows().map { it.mediaId })
+        seed(Playlist(2, "Stream only"), "stream")
+        assertTrue(rows().any { AutoMediaIdContract.isShuffle(it.mediaId) })
+        online = false
+        assertEquals(2, rows().count { it.mediaMetadata.isBrowsable == true })
+        assertFalse(rows().any { AutoMediaIdContract.isQueueAction(it.mediaId) })
+    }
+
+    @Test fun `saved playlist without custom cover carries its track artwork URI`() {
+        seed(Playlist(31, "Mix"), "cover")
+        val artwork = "https://example.test/cover.jpg"
+        onDatabase { Database.songTable.upsert(song("cover").copy(thumbnailUrl = artwork)) }
+        val item = callback.onGetChildren(
+            mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+            AutoSessionConstants.ID_PLAYLISTS_LOCAL, 0, 200, null,
+        ).get(15, TimeUnit.SECONDS).value.orEmpty().single { it.mediaMetadata.isBrowsable == true }
+        assertEquals(artwork, ArtworkContentProvider.retainedRemoteSource(
+            checkNotNull(item.mediaMetadata.artworkUri), getActiveProfile(context),
+        ))
+    }
+
+    @Test fun `listening history shows latest play first and opens its displayed queue`() {
+        onDatabase {
+            listOf("older", "latest", "never-played").forEach { Database.songTable.upsert(song(it)) }
+            Database.eventTable.insertIgnore(Event(songId = "older", timestamp = 10L, playTime = 100L))
+            Database.eventTable.insertIgnore(Event(songId = "latest", timestamp = 20L, playTime = 100L))
+        }
+        val items = callback.onGetChildren(
+            mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+            AutoSessionConstants.ID_SONGS_HISTORY, 0, 200, null,
+        ).get(15, TimeUnit.SECONDS).value.orEmpty()
+        val first = items.first { AutoMediaIdContract.isScopedSelection(it.mediaId) }
+        assertEquals(listOf("latest", "older"), action(first.mediaId))
     }
 
     @Test fun `Rewind actions reread generation toggles and All retains pinned rows`() {

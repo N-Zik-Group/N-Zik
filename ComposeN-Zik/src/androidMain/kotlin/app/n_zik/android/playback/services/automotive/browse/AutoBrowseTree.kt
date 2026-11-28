@@ -26,6 +26,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrows
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -124,12 +125,21 @@ class AutoBrowseTree(
                 listOf(AutoSessionConstants.shuffleItem(labelContext, action)) + browseRows
             } else browseRows
             val access = AutoAccessPolicy(context, database, downloadHelper, binder)
-            val loaded = if (access.online) loadedRows else {
-                val available = access.eligible(loadedRows.filter { it.mediaMetadata.isPlayable == true }).map { it.value }.toSet()
+            val publishedRows = if (access.online) loadedRows else {
+                val songs = loadedRows.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
+                val available = access.eligible(songs).map { it.value }.toSet()
                 loadedRows.filter { it.mediaMetadata.isPlayable != true || it in available ||
-                    AutoMediaIdContract.playlistCategoryForAction(it.mediaId) != null ||
+                    autoCollectionActionParent(it.mediaId) != null ||
                     AutoMediaIdContract.isDeviceGroupCategoryAction(it.mediaId) ||
                     (AutoMediaIdContract.isQueueAction(it.mediaId) && available.isNotEmpty()) }
+            }
+            val loaded = publishedRows.filter { item ->
+                val collection = autoCollectionActionParent(item.mediaId) ?: return@filter true
+                publishedRows.any { it.mediaMetadata.isBrowsable == true } &&
+                    access.hasPlayableCollectionTrack(
+                        loadAutoCollectionQueue(context, database, collection, DislikedExclusion.excludedSongIds(context, database)),
+                        collection,
+                    )
             }
             synchronized(publicationLock) {
                 // Rejected generations must not mutate retention or legacy parent lookups.

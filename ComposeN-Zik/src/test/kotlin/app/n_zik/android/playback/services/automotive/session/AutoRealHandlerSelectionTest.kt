@@ -5,10 +5,12 @@ import io.mockk.mockkObject
 import io.mockk.every
 import android.content.Context
 import androidx.media3.common.MediaItem
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.Preference
@@ -23,12 +25,15 @@ import app.n_zik.android.core.database.EventTable
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
+import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
+import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.parentalControlEnabledKey
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -40,6 +45,7 @@ import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.requests.ArtistSection
 import app.n_zik.innertube.requests.relatedPage
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -159,6 +165,106 @@ class AutoRealHandlerSelectionTest {
         val rows = browse(ArtistDetailHandler(), "artist/UC_artist/Videos")
         assertSelection(rows, ids)
         coVerify(exactly = 1) { YtMusic.getArtistPage("UC_artist", any()) }
+    }
+
+    @Test
+    fun `album parental control hides explicit tracks and rejects stale selections without changing the clean track identity`() {
+        val albumId = "LOCAL_ALBUM_parental"
+        val parent = "album/$albumId"
+        val songs = listOf(
+            Song.makePlaceholder("explicit").copy(title = "modified:e:Explicit"),
+            Song.makePlaceholder("clean-a").copy(title = "Clean A"),
+            Song.makePlaceholder("clean-b").copy(title = "Clean B"),
+        )
+        // Synchronous JUnit setup must dispatch Room writes off its main thread.
+        runBlocking { withContext(NzikDispatchers.DATA) {
+            Database.albumTable.insertIgnore(Album(id = albumId))
+            songs.forEachIndexed { index, song ->
+                Database.songTable.upsert(song)
+                Database.songAlbumMapTable.map(song.id, albumId, index)
+            }
+        } }
+
+        val stale = browse(AlbumDetailHandler(), parent).filter { AutoMediaIdContract.isScopedSelection(it.mediaId) }
+        assertEquals(listOf(1, 2, 3), stale.map { it.mediaMetadata.trackNumber })
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+
+        val session = mockk<MediaSession>()
+        val controller = mockk<MediaSession.ControllerInfo>()
+        val getExplicit = callback.onGetItem(mockk<MediaLibrarySession>(), controller, stale[0].mediaId)
+            .get(15, TimeUnit.SECONDS)
+        assertEquals(null, getExplicit.value)
+        val rejected = callback.onSetMediaItems(session, controller, mutableListOf(stale[0]), 0, 789L)
+            .get(15, TimeUnit.SECONDS)
+        assertTrue(rejected.mediaItems.isEmpty())
+        val clean = callback.onSetMediaItems(session, controller, mutableListOf(stale[2]), 0, 789L)
+            .get(15, TimeUnit.SECONDS)
+        assertEquals(listOf("clean-a", "clean-b"), clean.mediaItems.map { it.mediaId })
+        assertEquals(1, clean.startIndex)
+        assertEquals(789L, clean.startPositionMs)
+
+        val legacy = callback.onSetMediaItems(
+            session, controller,
+            mutableListOf(
+                MediaItem.Builder().setMediaId("$parent/clean-a").build(),
+                MediaItem.Builder().setMediaId("$parent/explicit").build(),
+            ),
+            1, 789L,
+        ).get(15, TimeUnit.SECONDS)
+        assertTrue(legacy.mediaItems.isEmpty())
+
+        val fresh = browse(AlbumDetailHandler(), parent)
+        assertEquals(listOf(2, 3), fresh.filter { AutoMediaIdContract.isScopedSelection(it.mediaId) }
+            .map { it.mediaMetadata.trackNumber })
+        assertSelection(fresh, listOf("clean-a", "clean-b"))
+    }
+
+    @Test
+    fun `artist song section hides provider explicit tracks and plays the visible order`() {
+        mockkObject(YtMusic)
+        AutoSearchState.searchedSongs = emptyList()
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        val items = listOf("clean-a", "explicit", "clean-b").map { id ->
+            Innertube.SongItem(
+                info = Innertube.Info(name = id, endpoint = NavigationEndpoint.Endpoint.Watch(videoId = id)),
+                authors = emptyList(), album = null, durationText = null, thumbnail = null,
+                explicit = id == "explicit",
+            )
+        }
+        val page = ArtistPage(
+            artist = mockk(relaxed = true), sections = listOf(ArtistSection("Songs", items, null)),
+            description = null, subscribers = null, listeners = null, shuffleEndpoint = null, radioEndpoint = null
+        )
+        coEvery { YtMusic.getArtistPage("UC_artist", any()) } returns Result.success(page)
+
+        val rows = browse(ArtistDetailHandler(), "artist/UC_artist/Songs")
+
+        assertEquals(listOf("clean-a", "clean-b"), AutoSearchState.searchedSongs.map { it.id })
+        assertSelection(rows, listOf("clean-a", "clean-b"))
+    }
+
+    @Test
+    fun `legacy lucky shuffle filters both the Quick Picks cache and the local fallback`() {
+        mockkObject(QuickPicksRepository)
+        val explicit = Song.makePlaceholder("explicit-pick").copy(title = "e:Explicit")
+        val clean = Song.makePlaceholder("clean-pick").copy(title = "Clean")
+        val trending = MutableStateFlow(listOf(explicit, clean))
+        every { QuickPicksRepository.trendingList } returns trending
+        every { QuickPicksRepository.relatedPage } returns MutableStateFlow(null)
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        // Synchronous JUnit setup must dispatch Room writes off its main thread.
+        runBlocking { withContext(NzikDispatchers.DATA) {
+            Database.songTable.upsert(Song.makePlaceholder("explicit-library").copy(title = "e:Explicit", totalPlayTimeMs = 1L))
+            Database.songTable.upsert(Song.makePlaceholder("clean-library").copy(title = "Clean", totalPlayTimeMs = 1L))
+        } }
+        fun luckyQueue(): List<String> = callback.onSetMediaItems(
+            mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(),
+            mutableListOf(MediaItem.Builder().setMediaId(AutoSessionConstants.ID_LUCKY_SHUFFLE).build()), 0, 0L,
+        ).get(15, TimeUnit.SECONDS).mediaItems.map { it.mediaId }
+
+        assertEquals(listOf("clean-pick"), luckyQueue())
+        trending.value = listOf(explicit)
+        assertEquals(listOf("clean-library"), luckyQueue())
     }
 
     @Test
