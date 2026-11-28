@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Ställ in tröskeln för uppspelningsposition för att återvända till föregående spår.</string>
     <string name="player_queue_action_remove">Ta bort från kön</string>
     <string name="player_queue_added_next_message">Lades till att spela nästa</string>
+    <string name="player_queue_added_message">Lades till i kö</string>
     <string name="player_queue_clear_confirmation">Vill du verkligen rensa kön?</string>
     <string name="player_queue_deleted_item_format">%1$s raderad</string>
     <string name="player_queue_duration_visible_description">Visa den kombinerade varaktigheten av spår i spelkön.</string>
     <string name="player_queue_preview_artwork_description">Inkludera album konstverk bredvid kommande spår i förhandsgranskningen.</string>
     <string name="player_queue_preview_song_count_description">Välj hur många kommande låtar som visas i förhandsgranskningen.</string>
+    <string name="player_queue_removal_failed">Det gick inte att ta bort låtarna från kön.</string>
+    <string name="player_queue_removal_stale">Kön har ändrats. Kontrollera låtarna och försök igen.</string>
     <string name="player_queue_remove_selected_confirmation_format">Ta bort valet från kön? Valda låtar: %d</string>
     <string name="player_queue_shuffled_count_format">Kön blandas (%d låtar)</string>
     <string name="player_remaining_time_visible_description">Visa den tid som återstår i det aktuella spåret.</string>
