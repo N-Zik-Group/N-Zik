@@ -639,12 +639,14 @@ fun Podcast(
                                 bookmark = bookmarkAction,
                                 buttons = toolbarButtons,
                                 enabled = !toolbarLoading,
+                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
                             )
                         } else {
                             CollectionButtonToolbar(
                                 bookmark = { DisabledPodcastAction(R.drawable.bookmark_outline) },
                                 buttons = toolbarButtons,
                                 enabled = false,
+                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
                             )
                         }
                     }

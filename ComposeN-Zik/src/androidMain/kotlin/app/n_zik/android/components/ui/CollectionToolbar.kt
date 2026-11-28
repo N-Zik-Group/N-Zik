@@ -98,6 +98,7 @@ internal fun CollectionButtonToolbar(
     enabled: Boolean = true,
     showBookmark: Boolean = true,
     overflowEnabled: Boolean = enabled,
+    availableWhileDisabled: Button? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth.coerceAtMost(CollectionToolbarMaxWidth)
@@ -107,11 +108,12 @@ internal fun CollectionButtonToolbar(
         val inlineWidth = if (showBookmark) width - primaryWidth - gap else width
         val capacity = (inlineWidth / CollectionActionTouchSize).toInt().coerceAtLeast(1)
         val (visibleButtons, pendingOverflow) = collectionToolbarPlacement(buttons, capacity)
-        val currentOverflow by rememberUpdatedState(pendingOverflow)
-        val canOpenOverflow = overflowEnabled || (enabled && pendingOverflow.any { (it as? Icon)?.isEnabled == true })
+        val permittedOverflow = if (enabled) pendingOverflow else pendingOverflow.filter { it === availableWhileDisabled }
+        val currentOverflow by rememberUpdatedState(permittedOverflow)
+        val canOpenOverflow = overflowEnabled || permittedOverflow.any { (it as? Icon)?.isEnabled == true }
         val actions = visibleButtons.map { button ->
             @Composable {
-                if (enabled) button.ToolBarButton()
+                if (enabled || button === availableWhileDisabled) button.ToolBarButton()
                 else if (button is Icon) TabToolBar.Icon(
                     icon = button.icon,
                     tint = colorPalette().textDisabled,

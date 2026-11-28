@@ -2214,3 +2214,8 @@ Playback:
 - fix(player): restore Listen Together after restarting
   - Wait for the replacement player and restored queue before reconnecting Listen Together.
   - Synchronize the new guest session without treating service teardown as an intentional pause.
+
+Menus:
+- fix(menus): keep transitions and actions available
+  - Keep the visible dialog contents mounted through the exit animation.
+  - Keep the import action reachable while an online playlist or podcast is loading.

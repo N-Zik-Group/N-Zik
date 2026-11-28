@@ -89,11 +89,6 @@ class NewPlaylistDialog private constructor(
         super.showDialog()
     }
 
-    override fun hideDialog() {
-        super.hideDialog()
-        value = TextFieldValue()
-    }
-
     @Composable
     override fun LeadingIcon() = Icon(
         imageVector = Icons.Outlined.Edit,

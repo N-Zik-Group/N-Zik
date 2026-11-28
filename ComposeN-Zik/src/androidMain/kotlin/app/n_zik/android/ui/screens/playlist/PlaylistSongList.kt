@@ -874,6 +874,7 @@ fun PlaylistSongList(
                                 bookmark = bookmarkAction,
                                 buttons = toolbarButtons,
                                 enabled = !toolbarLoading,
+                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
                             )
                         } else if (isInitialLoading) {
                             CollectionButtonToolbar(
@@ -885,6 +886,7 @@ fun PlaylistSongList(
                                 },
                                 buttons = toolbarButtons,
                                 enabled = false,
+                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
                             )
                         } else {
                             BasicText(
