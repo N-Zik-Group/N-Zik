@@ -1,6 +1,8 @@
 package app.n_zik.android.components.ui.screens.settings
 
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -122,6 +124,7 @@ fun SettingsScreen(
 
     SearchResultsViewport {
         NavHost(
+            modifier = Modifier.fillMaxSize(),
             navController = innerNavController,
             startDestination = SETTINGS_GLOBAL_ROUTE,
             enterTransition = transitions.enterTransition,
