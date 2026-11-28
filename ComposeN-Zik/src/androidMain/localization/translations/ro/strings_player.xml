@@ -301,11 +301,14 @@
     <string name="player_previous_track_threshold_description">Setează pragul poziției de redare pentru revenirea la piesa anterioară.</string>
     <string name="player_queue_action_remove">Elimină din coadă</string>
     <string name="player_queue_added_next_message">Adăugat pentru redare următoare</string>
+    <string name="player_queue_added_message">Adăugat la coadă</string>
     <string name="player_queue_clear_confirmation">Sigur doriți să curățați coada?</string>
     <string name="player_queue_deleted_item_format">%1$s șters</string>
     <string name="player_queue_duration_visible_description">Afișează durata combinată a pieselor în coada de redare.</string>
     <string name="player_queue_preview_artwork_description">Includeți coperta de album alături de piesele viitoare în previzualizarea playerului.</string>
     <string name="player_queue_preview_song_count_description">Alegeți câte piese viitoare vor apărea în previzualizarea jucătorului.</string>
+    <string name="player_queue_removal_failed">Nu s-a putut elimina piesele din coadă.</string>
+    <string name="player_queue_removal_stale">Coada de aşteptare s-a schimbat. Verificaţi piesele şi încercaţi din nou.</string>
     <string name="player_queue_remove_selected_confirmation_format">Eliminați selecția din coada de așteptare? Piesele selectate: %d</string>
     <string name="player_queue_shuffled_count_format">Coada de amestecare (%d melodii)</string>
     <string name="player_remaining_time_visible_description">Arată timpul rămas în piesa curentă.</string>
