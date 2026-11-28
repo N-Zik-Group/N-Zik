@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Удалить сохраненную фотографию из текущего локального профиля.</string>
     <string name="profile_photo_set">Задать</string>
     <string name="profile_remove_confirmation">Удалить этот профиль?</string>
+    <string name="profile_remove_named_confirmation">Удалить профиль “%1$s”?</string>
     <string name="profile_rename">Переименовать</string>
     <string name="profile_restart_required">Требуется перезагрузка приложения</string>
     <string name="profile_share_downloads">Поделиться загрузками</string>
