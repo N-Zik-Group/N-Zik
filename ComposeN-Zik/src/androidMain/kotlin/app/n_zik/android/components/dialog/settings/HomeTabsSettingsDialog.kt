@@ -17,7 +17,6 @@ import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.ui.platform.LocalContext
 import android.content.Context
 import android.content.SharedPreferences
@@ -125,11 +124,11 @@ object HomeTabsSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
 
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val order = workingOrder.toMutableList()
             val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(from.key)
-            val toIndex = order.indexOf(to.key)
+            val fromIndex = order.indexOf(fromKey)
+            val toIndex = order.indexOf(toKey)
             if (fromIndex != -1 && toIndex != -1) {
                 val item = order.removeAt(fromIndex)
                 order.add(toIndex, item)
@@ -156,7 +155,7 @@ object HomeTabsSettingsDialog : ContentFramedDialog {
             onDismiss = ::hideDialog,
             items = tabItems,
             lazyListState = lazyListState,
-            reorderableState = reorderableState,
+            onMove = moveItem,
             pinnedItemCount = 0,
             enforceMinOneChecked = true,
             checkedStatesOverride = workingToggles.toList(),

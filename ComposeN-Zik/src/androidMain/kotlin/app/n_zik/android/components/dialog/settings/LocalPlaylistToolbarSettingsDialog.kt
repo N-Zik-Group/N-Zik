@@ -19,7 +19,6 @@ import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.utils.localPlaylistToolbarOrderKey
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
 
@@ -107,10 +106,10 @@ object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
         }
 
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val o = workingOrder.toMutableList()
-            val fi = o.indexOfFirst { "pl_$it" == from.key }
-            val ti = o.indexOfFirst { "pl_$it" == to.key }
+            val fi = o.indexOfFirst { "pl_$it" == fromKey }
+            val ti = o.indexOfFirst { "pl_$it" == toKey }
             if (fi != -1 && ti != -1) {
                 val item = o.removeAt(fi)
                 o.add(ti, item)
@@ -180,7 +179,7 @@ object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
         ToggleListDialog(
             frameTitle = dialogTitle,
             onDismiss = ::hideDialog,
-            items = items, lazyListState = lazyListState, reorderableState = reorderableState,
+            items = items, lazyListState = lazyListState, onMove = moveItem,
             enforceMinOneChecked = false,
             lockedCheckedIds = lockedActionIds.mapTo(mutableSetOf()) { "pl_$it" },
             checkedStatesOverride = items.map { workingToggles[it.id.removePrefix("pl_")] ?: true },

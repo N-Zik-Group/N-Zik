@@ -35,7 +35,6 @@ import app.n_zik.android.shortcuts.profileShortcutId
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.shortcuts.resolveActiveShortcutIds
 import app.n_zik.android.core.utils.Toaster
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
  * Definition for a shortcut item in the configuration dialog.
@@ -186,11 +185,11 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
 
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val order = workingOrder.toMutableList()
             val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(from.key)
-            val toIndex = order.indexOf(to.key)
+            val fromIndex = order.indexOf(fromKey)
+            val toIndex = order.indexOf(toKey)
             if (fromIndex != -1 && toIndex != -1) {
                 val item = order.removeAt(fromIndex)
                 order.add(toIndex, item)
@@ -219,7 +218,7 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
             onDismiss = ::hideDialog,
             items = shortcutItems,
             lazyListState = lazyListState,
-            reorderableState = reorderableState,
+            onMove = moveItem,
             pinnedItemCount = 0,
             enforceMinOneChecked = true,
             maxChecked = MAX_ACTIVE_SHORTCUTS,

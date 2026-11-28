@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
 
 import app.n_zik.android.utils.homeAlbumsDislikedToolbarOrderKey
@@ -148,10 +147,10 @@ object HomeAlbumsToolbarSettingsDialog : ContentFramedDialog {
         val currentLockedIds = homeToolbarLockedIds.map { "${tabPrefix}_$it" }.toSet()
 
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val o = currentWorkingOrder.toMutableList()
-            val fi = o.indexOfFirst { "${tabPrefix}_$it" == from.key }
-            val ti = o.indexOfFirst { "${tabPrefix}_$it" == to.key }
+            val fi = o.indexOfFirst { "${tabPrefix}_$it" == fromKey }
+            val ti = o.indexOfFirst { "${tabPrefix}_$it" == toKey }
             if (fi != -1 && ti != -1) {
                 val item = o.removeAt(fi)
                 o.add(ti, item)
@@ -193,7 +192,7 @@ object HomeAlbumsToolbarSettingsDialog : ContentFramedDialog {
                 )
                 Spacer(modifier = Modifier.fillMaxWidth().height(8.dp).testTag("toggleListDialogTabGap"))
             },
-            items = items, lazyListState = lazyListState, reorderableState = reorderableState,
+            items = items, lazyListState = lazyListState, onMove = moveItem,
             enforceMinOneChecked = false,
             lockedCheckedIds = currentLockedIds,
             checkedStatesOverride = items.map { currentWorkingToggles[it.id.removePrefix("${tabPrefix}_")] ?: true },

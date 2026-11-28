@@ -24,7 +24,6 @@ import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.utils.DataStoreUtils
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
 
 /**
@@ -147,11 +146,11 @@ object BurgerMenuSettingsDialog : ContentFramedDialog {
         }
 
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val o = workingOrder.toMutableList()
             val keys = rowKeys(o)
-            val fi = keys.indexOf(from.key)
-            val ti = keys.indexOf(to.key)
+            val fi = keys.indexOf(fromKey)
+            val ti = keys.indexOf(toKey)
             if (fi != -1 && ti != -1) {
                 val item = o.removeAt(fi)
                 o.add(ti, item)
@@ -183,7 +182,7 @@ object BurgerMenuSettingsDialog : ContentFramedDialog {
             onDismiss = ::hideDialog,
             items = items,
             lazyListState = lazyListState,
-            reorderableState = reorderableState,
+            onMove = moveItem,
             enforceMinOneChecked = false,
             lockedCheckedIds = lockedIds + requiredShortcuts,
             extraFooterButton = DialogButton(

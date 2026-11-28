@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
 import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
@@ -141,9 +140,9 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
         val currentTab = tabs[selectedTabIndex]
         val prefix = getPrefix(currentTab)
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-            val o = (workingOrders[currentTab] ?: return@rememberReorderableLazyListState).toMutableList()
-            val fi = o.indexOfFirst { "${prefix}_$it" == from.key }; val ti = o.indexOfFirst { "${prefix}_$it" == to.key }
+        val moveItem: (String, String) -> Unit = move@ { fromKey, toKey ->
+            val o = (workingOrders[currentTab] ?: return@move).toMutableList()
+            val fi = o.indexOfFirst { "${prefix}_$it" == fromKey }; val ti = o.indexOfFirst { "${prefix}_$it" == toKey }
             if (fi != -1 && ti != -1) { val item = o.removeAt(fi); o.add(ti, item); workingOrders = workingOrders.toMutableMap().apply { this[currentTab] = o } }
         }
         val items = (workingOrders[currentTab] ?: emptyList()).distinct().map { id ->
@@ -161,7 +160,7 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
                 )
                 Spacer(modifier = Modifier.fillMaxWidth().height(8.dp).testTag("toggleListDialogTabGap"))
             },
-            items = items, lazyListState = lazyListState, reorderableState = reorderableState, enforceMinOneChecked = true,
+            items = items, lazyListState = lazyListState, onMove = moveItem, enforceMinOneChecked = true,
             checkedStatesOverride = items.map { (workingToggles[currentTab] ?: emptyMap())[it.id.removePrefix("${prefix}_")] ?: true },
             onCheckedChange = { index, newValue ->
                 val id = items[index].id.removePrefix("${prefix}_")

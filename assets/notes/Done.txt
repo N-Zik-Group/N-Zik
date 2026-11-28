@@ -2199,3 +2199,8 @@ Updater:
 - fix(updater): honor the selected update channel and mode
   - Invalidate stale automatic checks when the update channel or mode changes, and preserve explicit checks.
   - Validate the active profile's channel before opening the package installer and move download cleanup off the UI thread.
+
+Dialogs:
+- fix(dialogs): make row reordering accessible
+  - Share the reorder callback between drag handles and the keyboard and TalkBack move menu.
+  - Preserve pinned rows, unavailable rows and the existing checkbox rules.

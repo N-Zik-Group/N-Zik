@@ -18,7 +18,6 @@ import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.utils.historySortMenuOrderKey
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import android.content.Context
 
 object HistorySortSettingsDialog : ContentFramedDialog {
@@ -75,10 +74,10 @@ object HistorySortSettingsDialog : ContentFramedDialog {
         }
 
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val o = workingOrder.toMutableList()
-            val fi = o.indexOfFirst { "hist_$it" == from.key }
-            val ti = o.indexOfFirst { "hist_$it" == to.key }
+            val fi = o.indexOfFirst { "hist_$it" == fromKey }
+            val ti = o.indexOfFirst { "hist_$it" == toKey }
             if (fi != -1 && ti != -1) {
                 val item = o.removeAt(fi)
                 o.add(ti, item)
@@ -92,7 +91,7 @@ object HistorySortSettingsDialog : ContentFramedDialog {
         ToggleListDialog(
             frameTitle = dialogTitle,
             onDismiss = ::hideDialog,
-            items = items, lazyListState = lazyListState, reorderableState = reorderableState, enforceMinOneChecked = true,
+            items = items, lazyListState = lazyListState, onMove = moveItem, enforceMinOneChecked = true,
             checkedStatesOverride = items.map { workingToggles[it.id.removePrefix("hist_")] ?: true },
             onCheckedChange = { index, newValue ->
                 val id = items[index].id.removePrefix("hist_")

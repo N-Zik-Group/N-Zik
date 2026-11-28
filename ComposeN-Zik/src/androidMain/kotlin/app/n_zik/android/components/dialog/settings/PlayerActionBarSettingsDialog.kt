@@ -56,7 +56,6 @@ import app.n_zik.android.themed.n_zik.screen.player.readPlayerActionBarTopSlots
 import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarOrder
 import app.n_zik.android.utils.preferences
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 internal fun playerActionBarThemeIds(): Set<String> = defaultPlayerActionBarOrder.toSet()
 
@@ -176,11 +175,11 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         val lazyListState = rememberLazyListState()
         val slotScrollState = rememberScrollState()
 
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val order = workingOrder.toMutableList()
             val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(from.key)
-            val toIndex = order.indexOf(to.key)
+            val fromIndex = order.indexOf(fromKey)
+            val toIndex = order.indexOf(toKey)
             if (fromIndex != -1 && toIndex != -1) {
                 val item = order.removeAt(fromIndex)
                 order.add(toIndex, item)
@@ -207,7 +206,7 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
             onDismiss = ::hideDialog,
             items = items,
             lazyListState = lazyListState,
-            reorderableState = reorderableState,
+            onMove = moveItem,
             lockedCheckedIds = if (bottomMenuRequired) setOf(ToolbarAction.MENU.id) else emptySet(),
             unavailableIds = workingSlots.filterTo(mutableSetOf()) { it in buttonDefs },
             checkedStatesOverride = if (tabIndex == 0) emptyList() else workingToggles.toList(),

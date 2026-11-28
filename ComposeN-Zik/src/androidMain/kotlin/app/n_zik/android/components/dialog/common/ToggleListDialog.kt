@@ -22,26 +22,36 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.glassDialogButtonBackground
@@ -53,8 +63,7 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.ReorderableLazyListState
+import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
 
 data class ToggleItem(
     val id: String,
@@ -65,14 +74,14 @@ data class ToggleItem(
     val description: String? = null
 )
 
-/** Checkbox list keyed by unique [ToggleItem.id], with optional drag and unlocked-row actions. */
+/** Checkbox list keyed by unique [ToggleItem.id], with optional reordering and unlocked-row actions. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ToggleListDialog(
     items: List<ToggleItem>,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
-    reorderableState: ReorderableLazyListState? = null,
+    onMove: ((fromKey: String, toKey: String) -> Unit)? = null,
     contentHeight: Dp = 480.dp,
     enforceMinOneChecked: Boolean = false,
     maxChecked: Int = Int.MAX_VALUE,
@@ -96,6 +105,16 @@ fun ToggleListDialog(
     val nestedTarget = LocalSettingsTargets.current?.nestedTarget
     val nestedItemId = nestedTarget?.nestedDestination?.itemId
     val itemIds = items.map { it.id }
+    val movableIds = itemIds.drop(pinnedItemCount.coerceAtLeast(0)).filterNot(unavailableIds::contains)
+    val reorderableState = if (onMove != null) {
+        rememberReorderableLazyListState(lazyListState) { from, to ->
+            val fromKey = from.key
+            val toKey = to.key
+            if (fromKey is String && toKey is String && fromKey in movableIds && toKey in movableIds) {
+                onMove(fromKey, toKey)
+            }
+        }
+    } else null
     LaunchedEffect(nestedTarget?.id, itemIds, lazyListState) {
         val index = itemIds.indexOf(nestedItemId)
         if (index >= 0) lazyListState.scrollToItem(index)
@@ -136,9 +155,11 @@ fun ToggleListDialog(
                 val isMaxReached = !isChecked && checkedCount >= maxChecked
                 val enabled = isAvailable && !isLocked && !isLastChecked && !isMaxReached
 
-                val isPinned = index < pinnedItemCount
-
-                if (reorderableState != null && !isPinned && isAvailable) {
+                val position = movableIds.indexOf(item.id)
+                if (reorderableState != null && onMove != null && position >= 0) {
+                    fun moveTo(target: String) {
+                        if (!reorderableState.isAnyItemDragging) onMove(item.id, target)
+                    }
                     ReorderableItem(reorderableState, key = item.id) { isDragging ->
                         ToggleRow(
                             modifier = Modifier.testTag("toggleListDialogItem.$index")
@@ -150,6 +171,8 @@ fun ToggleListDialog(
                             showReorder = true,
                             isDragging = isDragging,
                             dragModifier = Modifier.draggableHandle(),
+                            onMoveUp = movableIds.getOrNull(position - 1)?.let { target -> { moveTo(target) } },
+                            onMoveDown = movableIds.getOrNull(position + 1)?.let { target -> { moveTo(target) } },
                             description = item.description,
                             enabled = enabled,
                             useLocalState = checkedStatesOverride != null,
@@ -269,6 +292,8 @@ private fun ToggleRow(
     useLocalState: Boolean = false,
     onCheckedChange: ((Boolean) -> Unit)? = null,
     onRowAction: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -287,18 +312,17 @@ private fun ToggleRow(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .clickable(
+                .toggleable(
+                    value = isChecked,
                     interactionSource = rowInteraction,
                     indication = null,
                     enabled = enabled,
-                    onClick = {
-                        if (enabled) {
-                            if (useLocalState) {
-                                onCheckedChange?.invoke(!isChecked)
-                            } else {
-                                val prefs = ctx.preferences
-                                prefs.edit().putBoolean(preferenceKey, !isChecked).apply()
-                            }
+                    role = Role.Checkbox,
+                    onValueChange = { checked ->
+                        if (useLocalState) {
+                            onCheckedChange?.invoke(checked)
+                        } else {
+                            ctx.preferences.edit().putBoolean(preferenceKey, checked).apply()
                         }
                     }
                 )
@@ -369,15 +393,62 @@ private fun ToggleRow(
         }
 
         if (showReorder) {
-            Icon(
-                painter = painterResource(app.n_zik.android.R.drawable.reorder),
-                contentDescription = null,
-                tint = if (isDragging) colorPalette().accent else colorPalette().textDisabled,
-                modifier = Modifier
-                    .size(24.dp)
-                    .padding(4.dp)
-                    .then(dragModifier)
-            )
+            ToggleRowReorderHandle(label, isDragging, dragModifier, onMoveUp, onMoveDown)
+        }
+    }
+}
+
+@Composable
+private fun ToggleRowReorderHandle(
+    label: String,
+    isDragging: Boolean,
+    dragModifier: Modifier,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val handleLabel = stringResource(R.string.common_reorder_item_button, label)
+    val hasMoveActions = onMoveUp != null || onMoveDown != null
+
+    Box(
+        modifier = Modifier.size(24.dp).then(dragModifier).then(
+            if (hasMoveActions) Modifier
+                .semantics { contentDescription = handleLabel }
+                .clickable(role = Role.Button) { menuOpen = true }
+            else Modifier,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.reorder),
+            contentDescription = null,
+            tint = if (isDragging) colorPalette().accent else colorPalette().textSecondary,
+            modifier = Modifier.size(16.dp),
+        )
+        DropdownMenu(
+            expanded = menuOpen && hasMoveActions,
+            onDismissRequest = { menuOpen = false },
+            shape = uiRoundnessShape(),
+            containerColor = surfaceColor(colorPalette().background2),
+        ) {
+            if (onMoveUp != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.common_reorder_move_up), color = colorPalette().text) },
+                    onClick = {
+                        menuOpen = false
+                        onMoveUp()
+                    },
+                )
+            }
+            if (onMoveDown != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.common_reorder_move_down), color = colorPalette().text) },
+                    onClick = {
+                        menuOpen = false
+                        onMoveDown()
+                    },
+                )
+            }
         }
     }
 }

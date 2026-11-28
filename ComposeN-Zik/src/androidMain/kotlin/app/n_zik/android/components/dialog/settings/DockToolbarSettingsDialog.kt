@@ -21,7 +21,6 @@ import app.n_zik.android.components.navigation.dock.artistDockTabs
 import app.n_zik.android.components.navigation.dock.searchDockTabs
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
 import app.n_zik.android.components.navigation.dock.statisticsDockTabs
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** Reorders expanded dock tabs with the same drag interaction as other toolbar dialogs. */
 object DockToolbarSettingsDialog : ContentFramedDialog {
@@ -62,9 +61,9 @@ object DockToolbarSettingsDialog : ContentFramedDialog {
                 prefs.getString(DockToolbarPreferences.orderKey, "").orEmpty()))
         }
         val listState = rememberLazyListState()
-        val reorderable = rememberReorderableLazyListState(listState) { from, to ->
-            val fromIndex = order.indexOf(from.key)
-            val toIndex = order.indexOf(to.key)
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
+            val fromIndex = order.indexOf(fromKey)
+            val toIndex = order.indexOf(toKey)
             if (fromIndex >= 0 && toIndex >= 0) {
                 order = order.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
             }
@@ -77,7 +76,7 @@ object DockToolbarSettingsDialog : ContentFramedDialog {
                 ToggleItem(tab.id, tab.iconRes, stringResource(tab.labelRes), "", true)
             },
             lazyListState = listState,
-            reorderableState = reorderable,
+            onMove = moveItem,
             lockedCheckedIds = order.toSet(),
             checkedStatesOverride = order.map { true },
             onReset = { order = defaultOrder },

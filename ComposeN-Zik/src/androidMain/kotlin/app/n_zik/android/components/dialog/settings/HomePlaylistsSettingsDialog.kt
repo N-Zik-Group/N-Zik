@@ -21,7 +21,6 @@ import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import android.content.Context
 import app.n_zik.android.utils.preferences
 internal val playlistsDefaultOrder = listOf("all", "pinned_playlists", "rewind", "yt_playlists", "on_device")
@@ -84,9 +83,9 @@ object HomePlaylistsSettingsDialog : ContentFramedDialog {
         val rewindLabel = stringResource(searchLabelResources.getValue("rewind"))
 
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-            val fromIndex = workingOrder.indexOf(from.key)
-            val toIndex = workingOrder.indexOf(to.key)
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
+            val fromIndex = workingOrder.indexOf(fromKey)
+            val toIndex = workingOrder.indexOf(toKey)
             if (fromIndex > 0 && toIndex > 0) {
                 workingOrder = workingOrder.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
             }
@@ -107,7 +106,7 @@ object HomePlaylistsSettingsDialog : ContentFramedDialog {
         ToggleListDialog(
             frameTitle = dialogTitle,
             onDismiss = ::hideDialog,
-            items = items, lazyListState = lazyListState, reorderableState = reorderableState,
+            items = items, lazyListState = lazyListState, onMove = moveItem,
             enforceMinOneChecked = true,
             pinnedItemCount = 1,
             lockedCheckedIds = setOf("all"),

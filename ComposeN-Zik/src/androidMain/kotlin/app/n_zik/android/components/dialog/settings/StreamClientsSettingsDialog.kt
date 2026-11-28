@@ -33,7 +33,6 @@ import app.n_zik.android.playback.services.clearStreamCaches
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import android.content.Context
 
 private val defaultClientOrder = listOf(
@@ -133,11 +132,11 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
 
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val order = workingOrder.toMutableList()
             val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(from.key)
-            val toIndex = order.indexOf(to.key)
+            val fromIndex = order.indexOf(fromKey)
+            val toIndex = order.indexOf(toKey)
             if (fromIndex != -1 && toIndex != -1) {
                 val item = order.removeAt(fromIndex)
                 order.add(toIndex, item)
@@ -165,7 +164,7 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
             onDismiss = ::hideDialog,
             items = items,
             lazyListState = lazyListState,
-            reorderableState = reorderableState,
+            onMove = moveItem,
             enforceMinOneChecked = true,
             checkedStatesOverride = workingToggles.toList(),
             onCheckedChange = { index, newValue ->

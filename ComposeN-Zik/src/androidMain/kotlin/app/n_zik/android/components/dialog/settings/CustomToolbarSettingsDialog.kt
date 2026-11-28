@@ -25,7 +25,6 @@ import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.queuePlaylistActions
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.preferences
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** Toolbar settings rows also supply the search index and the dialogs' reset targets. */
 internal open class CustomToolbarSettingsDialog(
@@ -76,10 +75,10 @@ internal open class CustomToolbarSettingsDialog(
         val order = orders.getValue(surface)
         val visible = visibility.getValue(surface)
         val lazyListState = rememberLazyListState()
-        val reorderState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
             val moved = order.toMutableList()
-            val fromIndex = moved.indexOfFirst { itemId(surface, it) == from.key }
-            val toIndex = moved.indexOfFirst { itemId(surface, it) == to.key }
+            val fromIndex = moved.indexOfFirst { itemId(surface, it) == fromKey }
+            val toIndex = moved.indexOfFirst { itemId(surface, it) == toKey }
             if (fromIndex >= 0 && toIndex >= 0) {
                 moved.add(toIndex, moved.removeAt(fromIndex))
                 orders = orders + (surface to moved)
@@ -94,7 +93,7 @@ internal open class CustomToolbarSettingsDialog(
         ToggleListDialog(
             items = items,
             lazyListState = lazyListState,
-            reorderableState = reorderState,
+            onMove = moveItem,
             lockedCheckedIds = surface.locked.mapTo(mutableSetOf()) { itemId(surface, it) },
             checkedStatesOverride = order.map(visible::getValue),
             onCheckedChange = { index, checked ->

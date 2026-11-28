@@ -22,7 +22,6 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import android.content.Context
 import app.n_zik.android.utils.preferences
 
@@ -81,8 +80,8 @@ object HomeArtistsSettingsDialog : ContentFramedDialog {
         val dislikedLabel = stringResource(searchLabelResources.getValue("disliked"))
 
         val lazyListState = rememberLazyListState()
-        val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-            val o = workingOrder.toMutableList(); val fi = o.indexOf(from.key); val ti = o.indexOf(to.key)
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
+            val o = workingOrder.toMutableList(); val fi = o.indexOf(fromKey); val ti = o.indexOf(toKey)
             if (fi != -1 && ti != -1) { val item = o.removeAt(fi); o.add(ti, item); workingOrder = o }
         }
 
@@ -99,7 +98,7 @@ object HomeArtistsSettingsDialog : ContentFramedDialog {
         ToggleListDialog(
             frameTitle = dialogTitle,
             onDismiss = ::hideDialog,
-            items = items, lazyListState = lazyListState, reorderableState = reorderableState,
+            items = items, lazyListState = lazyListState, onMove = moveItem,
             enforceMinOneChecked = true,
             lockedCheckedIds = setOf("all"),
             checkedStatesOverride = items.map { workingToggles[it.id] ?: true },
