@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Fișiere cu viață scurtă asociate cu acest profil.</string>
     <string name="storage_cleanup_unverified">Curățarea nu este disponibilă până când proprietarul și fișierele de stocare pot fi verificate.</string>
     <string name="storage_cleanup_active_files">Aceste fișiere nu sunt disponibile pentru curățare în timp ce profilul este în uz.</string>
+    <string name="storage_cleanup_download_playing">Piesa audio offline pe care o utilizează va fi păstrată.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separare în așteptare · Reporniți pentru a reîncerca</string>
     <string name="storage_separation_conflict">Destinația conține deja fișiere diferite.</string>
     <string name="storage_separation_quota">Limita de destinație nu poate păstra verificat audio-ul offline.</string>
@@ -63,6 +65,9 @@
     <string name="storage_cleanup_dialog_unavailable">Curățarea nu este disponibilă pentru aceste fișiere.</string>
     <string name="storage_download_limit_preserves_audio">Limita actuală rămâne în uz. Alegeți o limită mai mare sau eliminați descărcările offline înainte de a le scădea.</string>
     <string name="storage_cleanup_result_counts">Finalizat: %1$d · sărit: %2$d · Eșuat: %3$d</string>
+    <string name="storage_cleanup_target_changed">Profilul confirmat sau stocarea sa a fost modificată.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Player-ul poate reporni pentru a șterge sunetul de streaming în uz. N-Zik va restaura coada de redare și poziția de redare.</string>
+    <string name="storage_cleanup_media_restart_notice">Player-ul poate reporni pentru a șterge sunetul în uz. N-Zik va restaura coada de redare și poziția de redare.</string>
     <string name="settings_cache_location_change_pending">Locația curentă rămâne în uz până la verificarea noii locații. Reporniți aplicația pentru a reîncerca transferul.</string>
     <string name="storage_breakdown_info_title">Despre stocare</string>
     <string name="storage_breakdown_nzik_total">Total folosit de N-Zik</string>
@@ -165,7 +170,7 @@
     <string name="backup_export_database_with_covers_and_settings_description">Exporta baza de date si setarile separat. Baza de date foloseste ZIP daca include coperte personalizate.</string>
     <string name="backup_export_database_with_covers_description">Salvează melodiile, listele de redare și istoricul ca SQLite. Dacă ai coperte personalizate, exportul este un ZIP cu baza de date și coperte.</string>
     <string name="backup_export_profile_state_failed">Export stare profil eșuat</string>
-    <string name="backup_export_settings_description">Exportă setările de profil salvate, inclusiv sticla</string>
+    <string name="backup_export_settings_description">Exportă setările și preferințele aplicației</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importă lista de profil și fotografiile feței dintr-un fișier .txt</string>
     <string name="backup_import_all">Importați toate</string>
@@ -176,7 +181,7 @@
     <string name="backup_import_profile_state_complete">Starea profilului importat: %1$d profiluri</string>
     <string name="backup_import_profile_state_complete_base">Stare profil importat: profil de bază</string>
     <string name="backup_import_profile_state_failed">Importarea stării profilului a eșuat</string>
-    <string name="backup_import_settings_description">Îmbinați setările de profil salvate și restaurați orice instantaneu din sticlă</string>
+    <string name="backup_import_settings_description">Importă setările și preferințele aplicației</string>
     <string name="backup_import_target_from_file">Din fișier</string>
     <string name="backup_import_target_profile_title">Importă în ce profil?</string>
     <!-- Cache -->
@@ -218,6 +223,11 @@
     <string name="downloads_refresh_quality_already_current">Toate descărcările corespund deja calității selectate</string>
     <string name="downloads_refresh_quality_confirmation">Redescărcați descărcările %d?</string>
     <string name="downloads_refresh_quality_description">Redescărcați melodiile care au fost descărcate cu o calitate diferită</string>
+    <string name="downloads_state_downloaded">Descărcate</string>
+    <string name="downloads_state_downloading">Descărcare</string>
+    <string name="downloads_state_paused">Descărcare întreruptă</string>
+    <string name="downloads_state_queued">Descărcare în așteptare</string>
+    <string name="downloads_state_removing">Eliminare descărcare</string>
     <string name="downloads_stale_removed">Datele de descărcare %1$s lipsesc și au fost eliminate. Vă rugăm să le descărcați din nou.</string>
     <string name="downloads_stale_startup_removed">%1$d melodii descărcate lipsesc fișierele lor și au fost eliminate. Vă rugăm să le descărcați din nou.</string>
     <string name="downloads_title">Descarcă</string>
@@ -239,6 +249,7 @@
     <string name="library_cleanup_entire_cache_confirmation">Vrei să ştergi întreaga geocutie (%d melodii)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vrei să elimini aceste melodii %d din cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Doriți să ștergeți aceste descărcări %d?</string>
+    <string name="library_cleanup_download_removal_requested">Descărcare cerută eliminare.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Doriți să eliminați aceste melodii %d din favorite?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vrei să resetezi istoricul de ascultare pentru aceste melodii %d?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ATENŢIE: Aceasta va şterge definitiv aceste melodii %d şi le va şterge din toate listele de redare. Această acţiune nu poate fi anulată!</string>
@@ -258,6 +269,7 @@
     <string name="backup_restore_github_identity">GitHub identity</string>
     <string name="backup_restore_profile_state">Lista de profiluri și fotografii</string>
     <string name="backup_restore_themes">Teme</string>
+    <string name="backup_restore_mixed_profile_tags">Baza de date este etichetată pentru profilul %1$s şi setările sunt etichetate pentru profilul %2$s. Importă ambele în %3$s?</string>
     <string name="backup_restore_invalid_part">Nu s-a putut citi %1$s. Alege un fișier valid de backup și încearcă din nou.</string>
     <string name="backup_restore_write_failure">Nu s-a putut finaliza restaurarea %1$s. Verificați spațiul disponibil și încercați din nou.</string>
     <string name="backup_restore_partial_failure">Nu s-a putut finaliza restaurarea %1$s. Deja restaurat: %2$s. Reîncercați piesele rămase după ce verificați spațiul de stocare disponibil.</string>
@@ -266,8 +278,6 @@
     <string name="export_selection_lost">Exportul a fost anulat deoarece selecția nu a putut fi restaurată. Selectați elementele din nou și încercați din nou.</string>
     <string name="backup_startup_preparing_library">Pregătește-ți biblioteca…</string>
     <string name="backup_startup_recovery_failed">Nu s-a putut finaliza restaurarea bibliotecii tale.</string>
-    <string name="storage_breakdown_themes">Teme</string>
-    <string name="storage_info_themes">Înregistrări cu tema salvate și partajate Stocuri Teme, previzualizări și ciorne.</string>
     <string name="storage_breakdown_lyrics">Versuri</string>
     <string name="storage_info_lyrics">Text octeți de versuri descărcate și stocate în baza de date a profilului.</string>
     <string name="storage_cleanup_clear_theme_cache">Goliţi memoria cache a magazinului de teme</string>
