@@ -161,6 +161,8 @@
     <string name="profile_display_name_source_description">Vælg hvilken profil eller tilsluttet konto der leverer dit viste navn.</string>
     <string name="profile_display_name_source_youtube">YouTube konto</string>
     <string name="profile_error_dialog_title">Profil fejl</string>
+    <string name="profile_save_failed">Kunne ikke gemme profilnavnet</string>
+    <string name="profile_delete_failed">Kunne ikke fjerne profilen</string>
     <string name="profile_face">Profil ansigt</string>
     <string name="profile_face_description">Navnet og avataren, der vises i appen</string>
     <string name="profile_identity_source_discord">Discord konto</string>
