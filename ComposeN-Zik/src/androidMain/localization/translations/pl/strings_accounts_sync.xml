@@ -187,6 +187,7 @@
     <string name="profile_photo_remove_description">Usuń zapisane zdjęcie z bieżącego profilu lokalnego.</string>
     <string name="profile_photo_set">Ustaw</string>
     <string name="profile_remove_confirmation">Usunąć ten profil?</string>
+    <string name="profile_remove_named_confirmation">Usunąć profil „%1$s”?</string>
     <string name="profile_rename">Zmień nazwę</string>
     <string name="profile_restart_required">Wymaga to ponownego uruchomienia aplikacji</string>
     <string name="profile_share_downloads">Udostępnij pobrane</string>
