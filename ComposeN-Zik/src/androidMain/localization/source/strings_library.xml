@@ -141,6 +141,7 @@
 
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Change Authors</string>
+    <string name="metadata_validation_single_artist_name">Enter one artist name without commas.</string>
     <string name="metadata_action_change_cover">Change Cover</string>
     <string name="metadata_action_change_title">Change Title</string>
     <string name="metadata_action_edit">Edit Metadata</string>
@@ -495,4 +496,5 @@
     <string name="search_home_online_action">Search Online</string>
     <string name="search_home_library_action">Search Library</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">No songs</string>
 </resources>

@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.appTextResources
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.models.Album
 import app.n_zik.android.core.utils.Toaster
@@ -61,6 +62,7 @@ class ChangeAlbumAuthorsDialog private constructor(
         val cleanNew = NameConvergence.normalizeText( newValue )
         // Blank input would store a bare "modified:" authorsText: never write it.
         if (cleanNew.isEmpty()) {
+            errorMessage = appTextResources().getString(R.string.common_validation_empty_value)
             Timber.tag("NameConvergence").d("album author edit skipped: blank input for %s", album.id)
             return
         }

@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.appTextResources
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.rememberDeviceGroupOriginalName
 import app.n_zik.android.cleanPrefix
@@ -63,10 +64,12 @@ class ChangeArtistTitleDialog private constructor(
         // position) before it is stored or propagated.
         val cleanNew = NameConvergence.normalizeText( newValue )
         if (cleanNew.isEmpty()) {
+            errorMessage = appTextResources().getString(R.string.common_validation_empty_value)
             Timber.tag("NameConvergence").d("artist rename skipped: blank input for row %s", artist.id)
             return
         }
         if (cleanNew.contains(',')) {
+            errorMessage = appTextResources().getString(R.string.metadata_validation_single_artist_name)
             Timber.tag("NameConvergence").d(
                 "artist rename skipped: multi-token input \"%s\" for row %s", cleanNew, artist.id
             )
@@ -74,7 +77,10 @@ class ChangeArtistTitleDialog private constructor(
         }
         // No change: the row (and its modified: marker) is kept as-is and the
         // full propagation scan is skipped.
-        if (cleanNew.equals(oldName, ignoreCase = true)) return
+        if (cleanNew.equals(oldName, ignoreCase = true)) {
+            hideDialog()
+            return
+        }
         Database.asyncTransaction {
             transaction {
                 if (isDeviceArtistId(artist.id)) rememberDeviceGroupOriginalName(artist.id, artist.name)
