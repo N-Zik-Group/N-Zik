@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">ストレージについて</string>
     <string name="storage_breakdown_nzik_total">N-Zik が使用する合計</string>
     <string name="storage_breakdown_subtitle">ストレージの内訳：</string>
+    <string name="storage_breakdown_inspect_category">ストレージカテゴリを調査する</string>
+    <string name="storage_breakdown_stop_inspection">ストレージカテゴリの検査を停止する</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">キャッシュされた画像</string>
     <string name="storage_breakdown_streamed_audio">ストリーミングオーディオ</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">すべての曲をダウンロード</string>
     <string name="downloads_action_refresh_quality">ダウンロードを更新</string>
+    <string name="downloads_action_remove">ダウンロードを削除</string>
     <string name="downloads_action_remove_all">すべてのダウンロード済みの曲を削除</string>
     <string name="downloads_action_resume">再開</string>
     <string name="downloads_audio_quality_description">新しいダウンロードに最適なオーディオ形式と品質を選択します。</string>
