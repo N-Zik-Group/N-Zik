@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">プレイリストのカスタム順序で新しい曲を追加する場所を選択します。既存の曲と表示のソートは変更されません。</string>
     <string name="playlist_insertion_end">終了</string>
     <string name="playlist_insertion_position">新しい曲の位置</string>
-    <string name="playlist_left_swipe">プレイリスト 左スワイプ</string>
+    <string name="playlist_left_swipe">左スワイプ</string>
     <string name="playlist_like_all_dialog_title">すべての曲にいいね！</string>
     <string name="playlist_like_all_duration_confirmation_suffix">すべての曲を気に入るには（推定時間）が必要です。このプロセスをキャンセルするにはアプリを閉じる必要があります。続行しますか？</string>
     <string name="playlist_name_input_hint">プレイリスト名を入力</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">プレイリストの名前を変更</string>
     <string name="playlist_reorder_ascending_sort_required_message">並べ替えは昇順のソートでのみ可能です</string>
     <string name="playlist_reorder_lock_toggle_label">曲の並び順をロック/ロック解除</string>
-    <string name="playlist_right_swipe">プレイリスト 右スワイプ</string>
+    <string name="playlist_right_swipe">オンラインプレイリスト右スワイプ</string>
     <string name="playlist_selection_action_deselect">選択を解除</string>
     <string name="playlist_shuffle_positions_confirmation">このプレイリストで曲の位置をシャッフルしてもよろしいですか？</string>
     <string name="playlist_shuffle_positions_not_enough_songs">位置をシャッフルするには少なくとも二つの曲が必要です。</string>
