@@ -3,25 +3,23 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 import android.content.Context
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.models.SongAlbumMap
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.playback.services.mergePageValue
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
@@ -43,12 +41,20 @@ class AlbumDetailHandler : BrowseHandler {
     ): List<MediaItem> {
         val parts = parentId.split("/")
         val albumId = parts[1]
+        val owner = ProfileWorkOwner.capture(context) ?: return emptyList()
+        fun ownsLibrary() = ProfileWorkOwner.isBound(context, owner) &&
+            Database.FILE_NAME == Database.fileNameForProfile(owner.id)
+        if (!ownsLibrary()) return emptyList()
         var onlineSongs: List<Song>? = null
         val storedAlbum = database.albumTable.findByIdDirect(albumId)
         var albumTitle = storedAlbum?.cleanTitle()
         suspend fun albumItems(songs: List<Song>, recordForSearch: Boolean = false): List<MediaItem> {
             val parentalControl = AutoParentalControl(context)
-            val allowed = songs.withIndex().filter { parentalControl.allowsTitle(it.value.title) }
+            val allowed = songs.withIndex().filter { (_, song) ->
+                parentalControl.allowsTitle(song.title) &&
+                    (!recordForSearch || database.findEditedAlbumLink(song.id, albumId) == null)
+            }
+            if (!ownsLibrary()) return emptyList()
             if (recordForSearch) {
                 AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + allowed.map { it.value }).distinctBy { it.id }
             }
@@ -70,41 +76,45 @@ class AlbumDetailHandler : BrowseHandler {
         val cleanAlbumId = albumId.removePrefix(MODIFIED_PREFIX)
         
         val online = YtMusic.getAlbum(cleanAlbumId, true).getOrNull()
+        if (!ownsLibrary()) return emptyList()
         if (online != null) {
             val onlineAlbum = online.album
-            val authorsText: String? = onlineAlbum.authors.artistEntryNames().joinToString(", ")
+            val authorsText = onlineAlbum.authors.artistEntryNames().joinToString(", ").takeIf(String::isNotBlank)
             albumTitle = storedAlbum?.takeIf { it.title?.startsWith(MODIFIED_PREFIX, true) == true }?.cleanTitle()
                 ?: onlineAlbum.title ?: albumTitle
             onlineSongs = online.songs.map { it.asSong }
             
-            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                val album = database.albumTable.findById(albumId).first()
-                database.asyncTransaction {
-                    albumTable.upsert(
-                        Album(
-                            id = albumId,
-                            title = PropUtils.retainIfModified(album?.title, onlineAlbum.title),
-                            thumbnailUrl = PropUtils.retainIfModified(album?.thumbnailUrl, onlineAlbum.thumbnail?.url),
-                            year = onlineAlbum.year,
-                            authorsText = PropUtils.retainIfModified(album?.authorsText, authorsText),
-                            shareUrl = online.url,
-                            timestamp = album?.timestamp ?: System.currentTimeMillis(),
-                            bookmarkedAt = album?.bookmarkedAt,
-                            dislikedAt = album?.dislikedAt,
-                            isYoutubeAlbum = album?.isYoutubeAlbum ?: true,
-                            position = album?.position ?: -1
-                        )
-                    )
-
-                    online.songs.map { it.asMediaItem }.onEach { insertIgnore(it) }
-                        .mapIndexed { position, mediaItem ->
-                            SongAlbumMap(
-                                songId = mediaItem.mediaId,
-                                albumId = albumId,
-                                position = position
+            database.asyncTransaction {
+                transaction {
+                    if (!ownsLibrary()) return@transaction
+                    val current = albumTable.findByIdDirect(albumId)
+                    if (current == null) {
+                        albumTable.insertIgnore(
+                            Album(
+                                id = albumId,
+                                title = onlineAlbum.title,
+                                thumbnailUrl = onlineAlbum.thumbnail?.url,
+                                year = onlineAlbum.year,
+                                authorsText = authorsText,
+                                shareUrl = online.url,
+                                timestamp = System.currentTimeMillis(),
                             )
-                        }
-                        .also { songAlbumMapTable.upsert(it) }
+                        )
+                    } else {
+                        albumTable.updateMetadata(
+                            id = albumId,
+                            title = mergePageValue(current.title, onlineAlbum.title),
+                            thumbnailUrl = mergePageValue(current.thumbnailUrl, onlineAlbum.thumbnail?.url),
+                            year = mergePageValue(current.year, onlineAlbum.year),
+                            authorsText = mergePageValue(current.authorsText, authorsText),
+                            shareUrl = mergePageValue(current.shareUrl, online.url),
+                            isYoutubeAlbum = current.isYoutubeAlbum,
+                            position = current.position,
+                            lastFetch = current.lastFetch,
+                        )
+                    }
+
+                    storeAlbumSourceTracks(albumId, online)
                 }
             }
         } else {

@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.innertube.Innertube
@@ -55,7 +56,8 @@ import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.models.SongAlbumMap
+import app.n_zik.android.core.database.storeAlbumSourceMembership
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.ui.components.LocalMenuEntry
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
@@ -69,6 +71,7 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.menu.collectionMenuPickerSongs
+import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
@@ -403,6 +406,7 @@ class OnlineAlbumItemMenu private constructor(
         val isLocalAlbum = browseId.startsWith("LOCAL_ALBUM_")
 
         var fetchedSongs by remember { mutableStateOf<List<Song>?>(null) }
+        var sourceTracks by remember { mutableStateOf(emptyMap<String, Innertube.SongItem>()) }
         var partialSongs by remember(browseId) { mutableStateOf<List<Song>?>(null) }
         var songsLoadFailed by remember(browseId) { mutableStateOf(false) }
 
@@ -451,6 +455,7 @@ class OnlineAlbumItemMenu private constructor(
             songsLoadFailed = false
             withContext(NzikDispatchers.DATA) {
                 if (OfflineMode.enabled(context)) return@withContext
+                val owner = ProfileWorkOwner.capture(context)
                 val result = Innertube.albumPage(browseId = browseId.removePrefix(MODIFIED_PREFIX))?.getOrNull()
                 if (result != null) {
                     sourcePlaylistId = result.url?.let { Uri.parse(it).getQueryParameter("list") } ?: sourcePlaylistId
@@ -462,28 +467,29 @@ class OnlineAlbumItemMenu private constructor(
                     val tracks = result.songsPage?.let { page ->
                         if (page.continuation == null) page else loadPlaylistTrackContinuations(page)
                     }
-                    val loadedSongs = tracks?.items.orEmpty().mapNotNull { it.asSong }
+                    val sourceItems = tracks?.items.orEmpty()
+                    val loadedSongs = sourceItems.map { it.asSong }
                     if (tracks?.continuation != null) {
                         partialSongs = loadedSongs
                         songsLoadFailed = true
                         return@withContext
                     }
+                    sourceTracks = sourceItems.associateBy(Innertube.SongItem::key)
                     fetchedSongs = loadedSongs
+                    val album = Album(
+                        id = browseId,
+                        title = displayTitle,
+                        thumbnailUrl = displayThumbnailUrl,
+                        year = displayYear,
+                        authorsText = displayAuthors,
+                        shareUrl = result.url,
+                        timestamp = System.currentTimeMillis(),
+                    )
                     Database.asyncTransaction {
-                        Database.albumTable.insertIgnore(Album(
-                            id = browseId,
-                            title = displayTitle,
-                            thumbnailUrl = displayThumbnailUrl,
-                            year = displayYear,
-                            authorsText = displayAuthors,
-                            shareUrl = result.url,
-                            timestamp = System.currentTimeMillis()
-                        ))
-                        loadedSongs.forEachIndexed { index, song ->
-                            Database.insertIgnore(song.asMediaItem)
-                            Database.songAlbumMapTable.upsert(
-                                listOf(SongAlbumMap(songId = song.id, albumId = browseId, position = index))
-                            )
+                        transaction {
+                            if (owner != null && ProfileWorkOwner.isBound(context, owner)) {
+                                storeOnlineAlbumMenuSongs(album, sourceItems)
+                            }
                         }
                     }
                 } else {
@@ -504,9 +510,13 @@ class OnlineAlbumItemMenu private constructor(
         val playableSongs = remember(songs, parentalControlEnabled) {
             songs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
         }
-        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, songsUnavailable, queueAvailable = binder != null) {
-            it.asMediaItem.withPlaybackAlbum(browseId, playbackAlbumTitle)
-        }
+        val playbackSources = sourceTracks
+        fun playbackItem(song: Song) = onlineAlbumMenuMediaItem(song, playbackSources[song.id], browseId, playbackAlbumTitle)
+        val (playNext, enqueue) = collectionQueueActions(
+            context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, songsUnavailable,
+            queueAvailable = binder != null,
+            mediaItemForQueue = ::playbackItem,
+        )
 
         fun warnAlbumSongsUnavailable() {
             if (songsUnavailable) Toaster.e(R.string.common_load_failed) else ToastRelay.loadingWarning()
@@ -580,7 +590,7 @@ class OnlineAlbumItemMenu private constructor(
                     val activeBinder = binder ?: return
                     Shuffler.play(
                         activeBinder,
-                        currentSongs.map { it.asMediaItem.withPlaybackAlbum(browseId, playbackAlbumTitle) },
+                        currentSongs.map(::playbackItem),
                         onQueueApplied = activeBinder::triggerShuffleOkFlash,
                     )
                     menuState.hide()
@@ -652,6 +662,18 @@ class OnlineAlbumItemMenu private constructor(
         }
     }
 
+}
+
+@UnstableApi
+internal fun onlineAlbumMenuMediaItem(song: Song, source: Innertube.SongItem?, albumId: String, albumTitle: String?): MediaItem =
+    (source?.let { playerMenuMediaItem(it.asMediaItem, song) } ?: song.asMediaItem)
+        .withPlaybackAlbum(albumId, albumTitle)
+
+/** Stores provider credits while leaving album identity and ordering to the membership writer. */
+internal suspend fun Database.storeOnlineAlbumMenuSongs(album: Album, tracks: List<Innertube.SongItem>) {
+    albumTable.insertIgnore(album)
+    tracks.forEach { insertIgnore(it.copy(album = null).asMediaItem) }
+    storeAlbumSourceMembership(album.id, tracks.map(Innertube.SongItem::key), complete = false)
 }
 
 internal fun onlineAlbumMenuDisplay(

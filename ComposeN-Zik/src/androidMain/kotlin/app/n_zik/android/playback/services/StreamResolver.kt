@@ -64,7 +64,8 @@ import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.models.SongAlbumMap
+import app.n_zik.android.core.database.storeAlbumSourceMembership
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.MODIFIED_PREFIX
 import java.util.concurrent.ConcurrentHashMap
 import app.n_zik.android.core.utils.PropUtils
@@ -425,7 +426,7 @@ internal suspend fun upsertSongInfo(videoId: String, preferredAlbumId: String? =
                 Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId outdated, fetching songs.")
                 scope.launch(NzikDispatchers.PLAYBACK) {
                     try {
-                        val savedCount = fetchAndSaveAlbumSongs(albumId)
+                        val savedCount = fetchAndSaveAlbumSongs(albumId, owner)
                         if (savedCount < 2) {
                             Timber.tag(STREAM_RESOLVER_TAG).w("[Album Cache] $albumId: only $savedCount songs saved")
                         }
@@ -458,7 +459,7 @@ internal fun matchingPlaybackArtists(
  * Fetches all songs from an album and saves them to the database.
  * Called in parallel when streaming a song to fill the album for shuffle.
  */
-private suspend fun fetchAndSaveAlbumSongs(albumId: String): Int {
+private suspend fun fetchAndSaveAlbumSongs(albumId: String, owner: ProfileStorageIdentity?): Int {
     try {
         Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] Fetching album page from network for $albumId")
         val onlineAlbum = YtMusic.getAlbum(albumId.removePrefix(MODIFIED_PREFIX), true).getOrNull()
@@ -468,60 +469,40 @@ private suspend fun fetchAndSaveAlbumSongs(albumId: String): Int {
         }
         val albumPage = onlineAlbum.album
         val songs = onlineAlbum.songs
-        if (songs.isEmpty()) {
+        if (songs.isEmpty() && !onlineAlbum.songsComplete) {
             Timber.tag(STREAM_RESOLVER_TAG).d("No songs found in album $albumId")
             return 0
         }
 
         Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] Saving ${songs.size} songs from album $albumId to database")
-        val songAlbumMaps = mutableListOf<SongAlbumMap>()
-        songs.forEachIndexed { index, song ->
+        for (song in songs) {
+            if (boundProcessStorageIdentity() != owner) return 0
             Database.upsert(song)
-            val videoId = song.info?.endpoint?.videoId?.removePrefix(MODIFIED_PREFIX)
-            if (videoId != null) {
-                songAlbumMaps.add(SongAlbumMap(songId = videoId, albumId = albumId, position = index))
-            }
-            Timber.tag(STREAM_RESOLVER_TAG).d("Saved song: ${song.info?.name} ($videoId) to album $albumId at pos $index")
         }
-        
-        // Mark album as completely fetched so we don't spam the API for 30 days
-        // Also update its metadata while protecting manual modifications
+        val ids = songs.map { it.key.removePrefix(MODIFIED_PREFIX) }
+        suspend fun saveAlbumCache() = Database.transaction {
+            if (boundProcessStorageIdentity() != owner) return@transaction
+            albumTable.findByIdDirect(albumId)?.let { existingAlbum ->
+                albumTable.upsert(existingAlbum.copy(
+                    title = mergePageValue(existingAlbum.title, albumPage.title),
+                    thumbnailUrl = mergePageValue(existingAlbum.thumbnailUrl, albumPage.thumbnail?.url),
+                    authorsText = mergePageValue(existingAlbum.authorsText, albumPage.authors.artistEntryNames().joinToString(", ")),
+                    year = mergePageValue(existingAlbum.year, albumPage.year),
+                    shareUrl = mergePageValue(existingAlbum.shareUrl, onlineAlbum.url),
+                    lastFetch = if (onlineAlbum.songsComplete) System.currentTimeMillis() else existingAlbum.lastFetch,
+                ))
+            }
+            storeAlbumSourceMembership(albumId, ids, onlineAlbum.songsComplete)
+        }
+
         Database.asyncTransaction {
             try {
-                Database.albumTable.findByIdDirect(albumId)?.let { existingAlbum ->
-                    Database.albumTable.upsert(existingAlbum.copy(
-                        title = mergePageValue(existingAlbum.title, albumPage.title),
-                        thumbnailUrl = mergePageValue(existingAlbum.thumbnailUrl, albumPage.thumbnail?.url),
-                        authorsText = mergePageValue(existingAlbum.authorsText, albumPage.authors?.artistEntryNames()?.joinToString(", ")?.takeIf { it.isNotBlank() }),
-                        year = mergePageValue(existingAlbum.year, albumPage.year),
-                        shareUrl = mergePageValue(existingAlbum.shareUrl, onlineAlbum.url),
-                        lastFetch = System.currentTimeMillis()
-                    ))
-                }
-                Database.songAlbumMapTable.clear(albumId)
-                Database.songAlbumMapTable.upsert(songAlbumMaps)
-            } catch (e: SQLiteConstraintException) {
-                Timber.tag(STREAM_RESOLVER_TAG).w("Foreign key constraint failed for album $albumId. Retrying in 5s...")
+                saveAlbumCache()
+            } catch (error: SQLiteConstraintException) {
+                Timber.tag(STREAM_RESOLVER_TAG).w(error, "Album tracks are not ready, retrying in 5s")
                 scope.launch(NzikDispatchers.DATA) {
                     kotlinx.coroutines.delay(5000)
-                    try {
-                        Database.asyncTransaction {
-                            Database.albumTable.findByIdDirect(albumId)?.let { existingAlbum ->
-                                Database.albumTable.upsert(existingAlbum.copy(
-                                    title = mergePageValue(existingAlbum.title, albumPage.title),
-                                    thumbnailUrl = mergePageValue(existingAlbum.thumbnailUrl, albumPage.thumbnail?.url),
-                                    authorsText = mergePageValue(existingAlbum.authorsText, albumPage.authors?.artistEntryNames()?.joinToString(", ")?.takeIf { it.isNotBlank() }),
-                                    year = mergePageValue(existingAlbum.year, albumPage.year),
-                                    shareUrl = mergePageValue(existingAlbum.shareUrl, onlineAlbum.url),
-                                    lastFetch = System.currentTimeMillis()
-                                ))
-                            }
-                            Database.songAlbumMapTable.clear(albumId)
-                            Database.songAlbumMapTable.upsert(songAlbumMaps)
-                        }
-                    } catch (e2: Exception) {
-                        Timber.tag(STREAM_RESOLVER_TAG).e("Failed to save album cache even after delay: ${e2.message}")
-                    }
+                    Database.asyncTransaction { saveAlbumCache() }
                 }
             }
         }

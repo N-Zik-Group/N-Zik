@@ -212,7 +212,8 @@ class StreamResolverPageCacheTest {
         songs = trackVideoIds.map { songItem(it, "Track $it") },
         otherVersions = emptyList(),
         url = "https://music.youtube.com/playlist?list=PL_$albumId",
-        description = null
+        description = null,
+        songsComplete = true,
     )
 
     @Test
@@ -323,6 +324,29 @@ class StreamResolverPageCacheTest {
     }
 
     @Test
+    // The synchronous JUnit entry waits for the cache write scheduled by playback.
+    fun incompleteAlbumPageKeepsExistingMembershipAndFetchTime() = runBlocking {
+        val id = "partialAlbum"
+        val videoId = "vid_partial_album"
+        val stored = Album(id, title = "Stored title", lastFetch = 1L)
+        stubNextPage(videoId)
+        every { songArtistMapTable.findArtistsOf(videoId) } returns flowOf(emptyList())
+        every { songAlbumMapTable.findAlbumsOf(videoId) } returns flowOf(listOf(stored))
+        coEvery { albumTable.findByIdDirect(id) } returns stored
+        val partial = albumPage(id, "Updated", null, emptyList(), null, listOf("partial-track")).copy(songsComplete = false)
+        coEvery { YtMusic.getAlbum(id, true) } returns getAlbumResult(partial)
+
+        upsertSongInfo(videoId)
+
+        val payload = slot<Album>()
+        coVerify(timeout = 15_000) { songAlbumMapTable.map("partial-track", id, -1) }
+        coVerify { albumTable.upsert(capture(payload)) }
+        assertEquals(1L, payload.captured.lastFetch)
+        coVerify(exactly = 0) { songAlbumMapTable.clear(id) }
+        coVerify(exactly = 0) { songAlbumMapTable.deletePairDirect(any(), id) }
+    }
+
+    @Test
     fun nonEmptyAlbumPageOverwritesTheUnmodifiedStoredFields() = runBlocking {
         val videoId = "vid_full_album"
         val albumId = "ALB_full"

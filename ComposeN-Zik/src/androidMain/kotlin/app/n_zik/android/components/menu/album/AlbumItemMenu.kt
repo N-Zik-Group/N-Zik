@@ -71,6 +71,7 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.utils.syncPushAlbumBookmarkKey
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.isLocal
@@ -555,7 +556,9 @@ class AlbumItemMenu private constructor(
 }
 
 internal fun albumMenuPlaybackSongs(songs: List<Song>?, parentalControlEnabled: Boolean): List<Song>? =
-    if (parentalControlEnabled) songs?.filterNot { it.title.hasExplicitPrefix() } else songs
+    if (parentalControlEnabled) songs?.filterNot {
+        it.title.hasExplicitPrefix() || it.title.startsWith(EXPLICIT_PREFIX, ignoreCase = true)
+    } else songs
 
 internal fun currentAlbumShareUrl(album: Album): String? {
     val id = album.id.removePrefix(MODIFIED_PREFIX)

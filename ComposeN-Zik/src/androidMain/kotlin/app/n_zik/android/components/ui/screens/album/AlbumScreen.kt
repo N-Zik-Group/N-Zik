@@ -90,7 +90,6 @@ import androidx.navigation.NavController
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.compose.persist.persistList
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.enums.Languages
@@ -101,7 +100,8 @@ import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.models.SongAlbumMap
+import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.Enqueue
@@ -167,9 +167,11 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.shuffleButtonIcon
-import app.n_zik.android.components.album.AlbumModifier
 import app.n_zik.android.components.menu.album.toAlbumCreditArtists
+import app.n_zik.android.components.menu.album.albumMenuPlaybackSongs
+import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog
+import app.n_zik.android.components.dialog.album.ChangeAlbumTitleDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
@@ -309,6 +311,7 @@ fun AlbumScreen(
     LaunchedEffect(browseId, preview) {
         if (preview != null) return@LaunchedEffect
         val cleanedBrowseId = browseId.removePrefix(MODIFIED_PREFIX)
+        val owner = ProfileWorkOwner.capture(appContext())
 
         songLoadResult = withContext(NzikDispatchers.DATA) {
             YtMusic.getAlbum(cleanedBrowseId, true, onProgress = { count ->
@@ -322,6 +325,7 @@ fun AlbumScreen(
 
                 Database.awaitWriteBatch {
                     transaction {
+                        if (owner == null || !ProfileWorkOwner.isBound(appContext(), owner)) return@transaction
                         val now = System.currentTimeMillis()
                         val inserted = albumTable.insertMetadata(
                             id = browseId,
@@ -333,7 +337,7 @@ fun AlbumScreen(
                             timestamp = now,
                             isYoutubeAlbum = false,
                             position = -1,
-                            lastFetch = now
+                            lastFetch = now.takeIf { online.songsComplete }
                         )
                         if (inserted == -1L) {
                             val current = albumTable.findByIdDirect(browseId)
@@ -346,23 +350,11 @@ fun AlbumScreen(
                                 shareUrl = online.url,
                                 isYoutubeAlbum = current?.isYoutubeAlbum == true,
                                 position = current?.position ?: -1,
-                                lastFetch = now
+                                lastFetch = if (online.songsComplete) now else current?.lastFetch
                             )
                         }
 
-                        songAlbumMapTable.clear(browseId)
-
-                        online.songs
-                            .map(Innertube.SongItem::asMediaItem)
-                            .onEach { insertIgnore(it) }
-                            .mapIndexed { position, mediaItem ->
-                                SongAlbumMap(
-                                    songId = mediaItem.mediaId,
-                                    albumId = browseId,
-                                    position = position
-                                )
-                            }
-                            .also { songAlbumMapTable.upsert(it) }
+                        storeAlbumSourceTracks(browseId, online)
 
                         // Store the YouTube description so the Insights page can reuse it
                         // as a bio fallback without refetching the album page.
@@ -573,7 +565,7 @@ fun AlbumDetails(
     }.collectAsStateWithLifecycle<List<Song>?>(initialValue = null, context = NzikDispatchers.DATA)
 
     val items = remember(rawItems, parentalControlEnabled) {
-        rawItems.orEmpty().filter { !parentalControlEnabled || it.title.startsWith(EXPLICIT_PREFIX, true) != true }
+        albumMenuPlaybackSongs(rawItems, parentalControlEnabled).orEmpty()
     }
     val forceSongPlaceholders = forceLoadingShimmerPreview()
     val songsPublished = !rawItems.isNullOrEmpty()
@@ -678,20 +670,8 @@ fun AlbumDetails(
         canAdd = hasSelection(),
         openPicker = addToPlaylist::openPicker,
     )
-    val changeTitle = AlbumModifier(
-        iconId = R.drawable.title_edit,
-        messageId = R.string.metadata_action_change_title,
-        getDefaultValue = { album?.cleanTitle() ?: "" },
-    ) {
-        updateTitle(browseId, "$MODIFIED_PREFIX$it")
-    }
-    val changeAuthors = AlbumModifier(
-        iconId = R.drawable.artists_edit,
-        messageId = R.string.metadata_action_change_artists,
-        getDefaultValue = { album?.cleanAuthorsText() ?: "" },
-    ) {
-        updateAuthors(browseId, "$MODIFIED_PREFIX$it")
-    }
+    val changeTitle = ChangeAlbumTitleDialog { album }
+    val changeAuthors = ChangeAlbumAuthorsDialog { album }
     val changeCover = ChangeAlbumCoverDialog.forAlbumDetails { album }
     var showTranslateLanguageDialog by remember { mutableStateOf(false) }
     val translate = Translate.init(onLongClick = { showTranslateLanguageDialog = true })
@@ -833,8 +813,8 @@ fun AlbumDetails(
                                 ToolbarControl.RADIO to itemSelector.guard(radio) { radio.active || hasSelection() },
                                 ToolbarControl.LOCATE to locator,
                                 ToolbarControl.SELECT to itemSelector,
-                                ToolbarControl.CHANGE_TITLE to changeTitle,
-                                ToolbarControl.CHANGE_ARTISTS to changeAuthors,
+                                ToolbarControl.CHANGE_TITLE to itemSelector.guard(changeTitle) { preview == null && album != null },
+                                ToolbarControl.CHANGE_ARTISTS to itemSelector.guard(changeAuthors) { preview == null && album != null },
                                 ToolbarControl.CHANGE_COVER to changeCover,
                                 ToolbarControl.PLAY_NEXT to itemSelector.guard(playNext, ::hasSelection),
                                 ToolbarControl.ENQUEUE to itemSelector.guard(enqueue, ::hasSelection),

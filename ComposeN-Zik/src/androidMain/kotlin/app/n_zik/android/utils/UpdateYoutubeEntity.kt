@@ -17,7 +17,9 @@ import app.n_zik.innertube.requests.artistPage
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.models.SongAlbumMap
+import app.n_zik.android.core.database.storeAlbumSourceMembership
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.playback.services.mergePageValue
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.combine
@@ -75,7 +77,7 @@ fun UpdateYoutubeArtist(browseId: String) {
 @UnstableApi
 @Composable
 fun UpdateYoutubeAlbum (browseId: String) {
-    var album by persist<Album?>("album/$browseId/album")
+    val context = LocalContext.current
     var albumPage by persist<Innertube.PlaylistOrAlbumPage?>("album/$browseId/albumPage")
     val tabIndex by rememberSaveable {mutableStateOf(0)}
     LaunchedEffect(browseId) {
@@ -85,49 +87,40 @@ fun UpdateYoutubeAlbum (browseId: String) {
                 .findById( browseId )
                 .combine(snapshotFlow { tabIndex }) { album, tabIndex -> album to tabIndex }
                 .collect { (currentAlbum, tabIndex) ->
-                    album = currentAlbum
-
                     if (albumPage == null && (currentAlbum?.timestamp == null || tabIndex == 1)) {
                         withContext(NzikDispatchers.DATA) {
+                            val owner = ProfileWorkOwner.capture(context)
                             Innertube.albumPage(browseId = browseId.removePrefix(MODIFIED_PREFIX))
                                 ?.onSuccess { currentAlbumPage ->
                                     albumPage = currentAlbumPage
 
-                                    Database.songAlbumMapTable.clear( browseId )
-
-                                    Database.albumTable.upsert(
-                                        Album(
-                                            id = browseId,
-                                            // Empty-page guard (approved legacy fix): mergePageValue keeps
-                                            // the stored value whenever the fetched page value is null/blank.
-                                            title = mergePageValue(album?.title, currentAlbumPage.title),
-                                            thumbnailUrl = mergePageValue(album?.thumbnailUrl, currentAlbumPage.thumbnail?.url),
-                                            year = mergePageValue(album?.year, currentAlbumPage.year),
-                                            authorsText = mergePageValue(album?.authorsText, currentAlbumPage.authors.artistEntryNames().joinToString(", ").takeIf { it.isNotBlank() }),
-                                            shareUrl = mergePageValue(album?.shareUrl, currentAlbumPage.url),
-                                            timestamp = System.currentTimeMillis(),
-                                            bookmarkedAt = album?.bookmarkedAt,
-                                            dislikedAt = album?.dislikedAt
-                                        )
-                                    )
-                                    currentAlbumPage.songsPage
-                                                    ?.items
-                                                    ?.onEach { Database.upsert(it) }
-                                                    ?.map(Innertube.SongItem::asMediaItem)
-                                                    ?.mapIndexed { position, mediaItem ->
-                                                        SongAlbumMap(
-                                                            songId = mediaItem.mediaId,
-                                                            albumId = browseId,
-                                                            position = position
-                                                        )
-                                                    }
-                                                   ?.also { Database.songAlbumMapTable.upsert(it) }
+                                    Database.transaction {
+                                        if (owner != null && ProfileWorkOwner.isBound(context, owner)) {
+                                            storeStatisticsAlbumPage(browseId, currentAlbumPage)
+                                        }
+                                    }
                                 }
                         }
 
                     }
                 }
     }
+}
+
+/** Merges the legacy statistics response inside the profile's album transaction. */
+internal suspend fun Database.storeStatisticsAlbumPage(browseId: String, page: Innertube.PlaylistOrAlbumPage) {
+    val stored = albumTable.findByIdDirect(browseId) ?: Album(id = browseId)
+    albumTable.upsert(stored.copy(
+        title = mergePageValue(stored.title, page.title),
+        thumbnailUrl = mergePageValue(stored.thumbnailUrl, page.thumbnail?.url),
+        year = mergePageValue(stored.year, page.year),
+        authorsText = mergePageValue(stored.authorsText, page.authors.artistEntryNames().joinToString(", ")),
+        shareUrl = mergePageValue(stored.shareUrl, page.url),
+        timestamp = System.currentTimeMillis(),
+    ))
+    val songs = page.songsPage?.items.orEmpty()
+    songs.forEach { upsert(it) }
+    storeAlbumSourceMembership(browseId, songs.map { it.key }, complete = false)
 }
 
 
