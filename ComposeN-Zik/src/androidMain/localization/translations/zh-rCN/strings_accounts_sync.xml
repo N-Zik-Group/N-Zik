@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">删除此配置文件？</string>
     <string name="profile_remove_named_confirmation">删除配置文件“%1$s”？</string>
     <string name="profile_rename">重命名</string>
-    <string name="profile_restart_required">这需要重启应用程序</string>
+    <string name="profile_restart_required">N-Zik将关闭。重新打开它来使用选定的配置文件。</string>
     <string name="profile_share_downloads">共享下载</string>
     <string name="profile_share_downloads_description">使用基本配置文件的下载文件夹和索引，而不是该配置文件自己的下载文件夹。 在下一个应用程序重启时应用；已经在这个配置文件中写入的数据保持在那里。</string>
     <string name="profile_share_images">分享图像</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">导入您上传到YouTube音乐的歌曲</string>
     <string name="sync_imported_playlists_automatic_title">自动同步已导入播放列表</string>
     <string name="sync_likes">自动同步喜欢的歌曲</string>
+    <string name="sync_likes_import_disabled">启用在同步方向从 YouTube 导入以同步喜欢的歌曲。</string>
+    <string name="sync_likes_remove_local_confirmation">从这个个人资料的本地收藏夹中移除所有对 YouTube 音乐感兴趣的歌曲吗？</string>
     <string name="sync_likes_description">自动从 YouTube 音乐导入喜欢的歌曲</string>
     <string name="sync_now">立即同步</string>
     <string name="sync_now_description">强制与 YouTube 音乐完全同步</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">推送艺术家跟随YouTube</string>
     <string name="sync_push_artist_follow_description">在应用程序切换时将艺术家跟随YouTube同步</string>
     <string name="sync_push_episode">推送剧集到 YouTube</string>
-    <string name="sync_push_episode_description">同步剧集保存/清除到 YouTube 音乐</string>
+    <string name="sync_push_episode_description">将本地保存的剧集添加到 YouTube 音乐</string>
+    <string name="sync_saved_episodes_playlist_missing">此配置文件中未找到保存的剧集播放列表</string>
     <string name="sync_push_history">推送播放历史到 YouTube</string>
     <string name="sync_push_history_description">播放歌曲时将播放历史发送到YouTube音乐</string>
     <string name="sync_push_playlist">推送播放列表更改到 YouTube</string>
