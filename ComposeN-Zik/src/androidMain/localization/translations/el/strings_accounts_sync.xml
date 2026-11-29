@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Λεπτομέρειες Κατάστασης Συγχρονισμού</string>
     <string name="sync_status_detail_description">Προβολή της κατάστασης κάθε λειτουργίας συγχρονισμού</string>
     <string name="sync_status_last">Τελευταίος συγχρονισμός: %1$dmin πριν</string>
+    <string name="sync_status_idle">Αδρανής</string>
     <string name="sync_status_never">Ποτέ δεν συγχρονίστηκε</string>
     <string name="sync_status_running">Συγχρονισμός: %1$s</string>
     <!-- Sync Youtube -->
