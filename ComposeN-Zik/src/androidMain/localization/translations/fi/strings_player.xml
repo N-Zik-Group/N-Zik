@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Tuonti tallennettu nimellä %1$s. Valitse tämä vaihtoehto sanoitusten tilan asetuksista nähdäksesi sen.</string>
     <string name="lyrics_editor_export_file">Vie Lyricsfile</string>
     <string name="lyrics_editor_import_error">Ei voitu lukea tätä sanoitustiedostoa.</string>
+    <string name="lyrics_editor_save_error">Näitä sanoituksia ei voitu tallentaa. Muokkauksesi ovat yhä täällä. Yritä uudelleen.</string>
     <string name="lyrics_editor_export_error">Lyricsfile-tiedostoa ei voitu viedä.</string>
     <string name="lyrics_empty">Ei sanoituksia</string>
     <string name="lyrics_fetch_error_message">Tapahtui virhe noudettaessa sanoituksia</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Aseta uniajastin</string>
     <string name="player_sleep_timer_end_of_song">(kappaleen loppu)</string>
+    <string name="player_sleep_timer_use_buttons">Käytä plus ja miinuspainikkeita</string>
     <string name="player_sleep_timer_remaining">%1$s jäljellä</string>
     <string name="player_sleep_timer_set_to">Asetettu</string>
     <string name="player_sleep_timer_stop_confirmation">Haluatko pysäyttää uniajastimen?</string>
