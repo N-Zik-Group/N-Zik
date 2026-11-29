@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Kullanıcı arayüzü</string>
     <string name="settings_languages_title">Diller</string>
     <string name="settings_lastfm_scrobbling_description">Müziğinizi Last.fm’e kaydedin</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Your choices were saved, but the launcher could not update its shortcuts. Tap Apply to try again.</string>
     <string name="settings_launcher_shortcuts_description">Başlatıcı kısayollarını seçin ve sırasını değiştirin</string>
     <string name="settings_launcher_shortcuts_limit_message">Aktif kısayolların sayısı %1$d sınırına ulaştı</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Kurtarma işlevi devre dışı bırakılamaz</string>
