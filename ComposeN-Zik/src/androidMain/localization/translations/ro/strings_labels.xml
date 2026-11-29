@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Alege culoarea</string>
+    <string name="common_color_picker_hue">Nuanță</string>
+    <string name="common_color_picker_hue_state">%1$d grade</string>
+    <string name="common_color_picker_sat_val">Saturație și luminozitate</string>
+    <string name="common_color_picker_sat_val_state">%1$d%%, luminozitate %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Crește saturația</string>
+    <string name="common_color_picker_decrease_saturation">Scăderea saturaţiei</string>
+    <string name="common_color_picker_increase_brightness">Mărește luminozitatea</string>
+    <string name="common_color_picker_decrease_brightness">Scade luminozitatea</string>
     <string name="common_content_explicit_label">Explicit</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">Informații</string>
