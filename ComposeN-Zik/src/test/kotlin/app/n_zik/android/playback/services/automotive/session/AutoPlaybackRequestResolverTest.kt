@@ -101,7 +101,10 @@ class AutoPlaybackRequestResolverTest {
         context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
         coEvery { songs.getAllDislikedIds() } returns listOf("disliked")
         every { songs.findAllTitleArtistContains("match") } returns flowOf(listOf(
-            song("disliked"), song("explicit").copy(title = "$EXPLICIT_PREFIX explicit"), song("clean")))
+            song("disliked"), song("explicit").copy(title = "$EXPLICIT_PREFIX explicit"), song("updated"), song("clean")))
+        coEvery { songs.findByIdsDirect(listOf("updated", "clean")) } returns listOf(
+            song("updated").copy(title = "$EXPLICIT_PREFIX updated"), song("clean"),
+        )
         assertEquals(listOf("clean"), resolver.resolve(query("match")).map { it.mediaId })
         coVerify(exactly = 0) { Innertube.searchPage<Innertube.Item>(any(), any(), any()) }
     }
@@ -109,6 +112,7 @@ class AutoPlaybackRequestResolverTest {
     // JUnit is synchronous; exercise the resolved queue order rather than a sorting helper.
     @Test fun `voice starts exact title ahead of earlier partial title and artist matches`() = runBlocking {
         every { songs.findAllTitleArtistContains("Match") } returns flowOf(listOf(
+            song("spotify:track:unmatched").copy(title = "Match", totalPlayTimeMs = 1L),
             song("partial").copy(title = "Match live"),
             song("artist").copy(title = "Different song", artistsText = "Match"),
             song("exact").copy(title = "match"),
@@ -136,6 +140,10 @@ class AutoPlaybackRequestResolverTest {
         val candidates = (1..52).map { song("local:$it") } +
             song("local:53").copy(title = "$EXPLICIT_PREFIX explicit")
         every { songs.findAllTitleArtistContains("match") } returns flowOf(candidates)
+        coEvery { songs.findByIdsDirect(any()) } answers {
+            val ids = firstArg<List<String>>()
+            candidates.filter { it.id in ids }
+        }
         mockkObject(CancellableAutoMediaItemMapper)
         coEvery { CancellableAutoMediaItemMapper.mapSongToMediaItem(any(), any<Boolean>(), any()) } answers {
             MediaItem.Builder().setMediaId(firstArg<Song>().id).build()
@@ -157,6 +165,9 @@ class AutoPlaybackRequestResolverTest {
 
     // JUnit is synchronous; bridge the actual suspend resolver and eligibility policy.
     @Test fun `online voice fallback maps provider songs and empty blank requests remain empty`() = runBlocking {
+        every { songs.findAllTitleArtistContains("remote") } returns flowOf(listOf(
+            song("spotify:track:unmatched").copy(title = "remote", totalPlayTimeMs = 1L),
+        ))
         val result = Innertube.ItemsPage<Innertube.Item>(listOf(remoteSong("abcdefghijk")), null)
         @Suppress("UNCHECKED_CAST")
         val boxed = Result.success(Result.success(result)) as Result<Innertube.ItemsPage<Innertube.Item>?>?
@@ -174,6 +185,9 @@ class AutoPlaybackRequestResolverTest {
         coVerify(exactly = 0) { Innertube.song(any()) }
         @Suppress("UNCHECKED_CAST")
         val boxed = Result.success(Result.success(remoteSong("12345678901"))) as Result<Innertube.SongItem?>?
+        every { songs.findById("12345678901") } returns flowOf(
+            song("12345678901").copy(durationText = "00:00", totalPlayTimeMs = 1L),
+        )
         coEvery { Innertube.song("12345678901") } returns boxed
         val remote = resolver.resolve(link("https://youtu.be/12345678901")).single()
         assertEquals("12345678901", remote.mediaId)

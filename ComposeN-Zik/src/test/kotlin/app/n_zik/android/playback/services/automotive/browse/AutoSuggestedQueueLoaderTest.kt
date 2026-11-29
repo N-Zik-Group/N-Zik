@@ -9,6 +9,8 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
@@ -147,7 +149,13 @@ class AutoSuggestedQueueLoaderTest {
         MyDownloadHelper.downloads.value = mapOf("downloaded" to complete)
         every { songs.allFavorites(any()) } returns flowOf(listOf(
             song("unavailable"), song("disliked"), song("explicit").copy(title = "$EXPLICIT_PREFIX explicit"), song("downloaded"),
+            song("local:updated"),
         ))
+        coEvery { songs.findByIdsDirect(any()) } answers {
+            firstArg<List<String>>().map { id ->
+                if (id == "local:updated") song(id).copy(title = "$EXPLICIT_PREFIX updated") else song(id)
+            }
+        }
         every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Unavailable playlist"), 1)))
         every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(song("unavailable")))
         val result = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
@@ -172,6 +180,21 @@ class AutoSuggestedQueueLoaderTest {
     }
 
     private fun song(id: String) = Song(id, id, durationText = "3:00", thumbnailUrl = "https://example.invalid/$id.jpg")
+
+    // JUnit waits for both the dashboard selection and its playable queues.
+    @Test fun `dashboard cleans pinned playlist titles and skips unresolved imports before playback`() = runBlocking {
+        val unresolved = song("spotify:track:unmatched").copy(totalPlayTimeMs = 1L)
+        val playable = song("dQw4w9WgXcQ")
+        every { songs.all(any(), any()) } returns flowOf(listOf(unresolved))
+        every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(
+            PlaylistPreview(Playlist(7, "${PINNED_PREFIX}Road trip"), 2),
+        ))
+        every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(unresolved, playable))
+
+        val dashboard = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        assertEquals(listOf(playable.id), dashboard.single { it.title == "Road trip" }.items.map { it.mediaId })
+        assertEquals(2, dashboard.size)
+    }
 
     // JUnit is synchronous; verify the same source used by car browsing and shuffle.
     @Test fun `car library favorites omit unresolved service imports`() = runBlocking {
@@ -221,7 +244,9 @@ class AutoSuggestedQueueLoaderTest {
         val playlistCover = File.createTempFile("playlist-cover", ".jpg", context.cacheDir)
         val artistCover = File.createTempFile("artist-cover", ".jpg", context.cacheDir)
         try {
-            every { songs.all(any(), any()) } returns flowOf(listOf(song("local:42").copy(thumbnailUrl = null)))
+            every { songs.all(any(), any()) } returns flowOf(listOf(
+                song("local:42").copy(title = "${MODIFIED_PREFIX}Local recording", thumbnailUrl = null),
+            ))
             every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Private cover"), 1)))
             every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(
                 song("playlist-song").copy(thumbnailUrl = playlistCover.toURI().toString()),
@@ -233,7 +258,7 @@ class AutoSuggestedQueueLoaderTest {
 
             val result = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
             val localTrack = result.single { entry -> entry.items.any { it.mediaId == "local:42" } }
-            assertEquals("local:42", localTrack.title)
+            assertEquals("Local recording", localTrack.title)
             assertEquals(ArtworkContentProvider.scopedUriFor(context, "default", "local:42"), localTrack.artworkUri)
             assertEquals(ArtworkContentProvider.uriForSource(context, "playlist-song", playlistCover),
                 result.single { it.title == "Private cover" }.artworkUri)

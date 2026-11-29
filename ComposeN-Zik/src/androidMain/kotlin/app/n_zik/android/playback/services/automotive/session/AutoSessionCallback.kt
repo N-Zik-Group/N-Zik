@@ -93,6 +93,7 @@ import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
+import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId
 import app.n_zik.android.playback.services.automotive.browse.savedPlaylistMetadataChanges
 import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
@@ -997,10 +998,12 @@ class AutoSessionCallback(
             val parentalControl = AutoParentalControl(context)
             val quickPicks = QuickPicksRepository.trendingList.value +
                 QuickPicksRepository.relatedPage.value?.songs.orEmpty().map { it.asSong }
-            val allowed = quickPicks.distinctBy { it.id }.filter { parentalControl.allowsTitle(it.title) }
+            val allowed = quickPicks.distinctBy { it.id }.filter {
+                !it.isUnmatchedPlaylistImport() && parentalControl.allowsTitle(it.title)
+            }
             val songs = allowed.ifEmpty {
                 database.songTable.sortAll(SongSortBy.DateAdded, SortOrder.Descending, excludeHidden = true).first()
-                    .filter { it.id !in excludedIds && parentalControl.allowsTitle(it.title) }
+                    .filter { !it.isUnmatchedPlaylistImport() && it.id !in excludedIds && parentalControl.allowsTitle(it.title) }
             }
             val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) songs.shuffled() else songs
             val items = ordered.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, loadArtwork = it.isLocal) }

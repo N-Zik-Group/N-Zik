@@ -16,6 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
+import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
@@ -79,7 +80,9 @@ object AutoSuggestedQueueLoader {
                 is PlaylistQuickPickSource.Target.Album -> database.songAlbumMapTable.allSongsOf(target.id).first()
                 is PlaylistQuickPickSource.Target.Track -> listOf(target.song)
             }
-            val songs = sourceSongs.filter { it.id !in excluded && (!parental || !it.title.hasExplicitPrefix()) }
+            val songs = sourceSongs.filter {
+                !it.isUnmatchedPlaylistImport() && it.id !in excluded && (!parental || !it.title.hasExplicitPrefix())
+            }
             val identities = songs.map { MediaItem.Builder().setMediaId(it.id).build() }
             val eligible = access.eligible(identities).take(limit).map { songs[it.index] }
             if (eligible.isEmpty() && browseId == null) return@mapNotNull null
@@ -94,8 +97,15 @@ object AutoSuggestedQueueLoader {
                 else -> drawableUri(context, R.drawable.ic_launcher_box)
             }
             val episodeFallback = playlist.podcastEpisodeFallback()
-            SuggestedQueue(parentId, entry.title, uri, mediaType,
-                eligible.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it).withPodcastSourceFallback(episodeFallback) }, browseId)
+            val items = eligible.map {
+                CancellableAutoMediaItemMapper.mapSongToMediaItem(it).withPodcastSourceFallback(episodeFallback)
+            }
+            val title = when (entry.target) {
+                is PlaylistQuickPickSource.Target.Playlist -> context.rewindDisplayName(cleanPrefix(entry.title))
+                is PlaylistQuickPickSource.Target.Track -> items.single().mediaMetadata.title.toString()
+                else -> cleanPrefix(entry.title)
+            }
+            SuggestedQueue(parentId, title, uri, mediaType, items, browseId)
         }
     }
 }

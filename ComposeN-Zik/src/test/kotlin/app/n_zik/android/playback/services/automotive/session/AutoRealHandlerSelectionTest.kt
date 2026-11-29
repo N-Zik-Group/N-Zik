@@ -324,14 +324,16 @@ class AutoRealHandlerSelectionTest {
         mockkObject(QuickPicksRepository)
         val explicit = Song.makePlaceholder("explicit-pick").copy(title = "e:Explicit")
         val clean = Song.makePlaceholder("clean-pick").copy(title = "Clean")
-        val trending = MutableStateFlow(listOf(explicit, clean))
+        val unresolved = Song.makePlaceholder("spotify:track:unmatched").copy(totalPlayTimeMs = 1L)
+        val trending = MutableStateFlow(listOf(explicit, unresolved, clean))
         every { QuickPicksRepository.trendingList } returns trending
         every { QuickPicksRepository.relatedPage } returns MutableStateFlow(null)
         context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
         // Synchronous JUnit setup must dispatch Room writes off its main thread.
         runBlocking { withContext(NzikDispatchers.DATA) {
-            Database.songTable.upsert(Song.makePlaceholder("explicit-library").copy(title = "e:Explicit", totalPlayTimeMs = 1L))
-            Database.songTable.upsert(Song.makePlaceholder("clean-library").copy(title = "Clean", totalPlayTimeMs = 1L))
+            Database.songTable.upsert(unresolved)
+            Database.songTable.upsert(Song.makePlaceholder("explicit-library").copy(title = "e:Explicit", totalPlayTimeMs = 1000L))
+            Database.songTable.upsert(Song.makePlaceholder("clean-library").copy(title = "Clean", totalPlayTimeMs = 1000L))
         } }
         fun luckyQueue(): List<String> = callback.onSetMediaItems(
             mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(),
@@ -339,7 +341,7 @@ class AutoRealHandlerSelectionTest {
         ).get(15, TimeUnit.SECONDS).mediaItems.map { it.mediaId }
 
         assertEquals(listOf("clean-pick"), luckyQueue())
-        trending.value = listOf(explicit)
+        trending.value = listOf(explicit, unresolved)
         assertEquals(listOf("clean-library"), luckyQueue())
     }
 

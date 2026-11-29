@@ -12,6 +12,7 @@ import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
@@ -34,7 +35,7 @@ internal class AutoPlaybackRequestResolver(
         if (uri != null) {
             val id = youtubeId(uri)
             if (id == null) emptyList() else {
-                val local = database.songTable.findById(id).first()
+                val local = database.songTable.findById(id).first()?.takeUnless(Song::isUnmatchedPlaylistImport)
                 val song = local ?: if (access.online) Innertube.song(id)?.getOrThrow()?.asSong else null
                 eligible(listOfNotNull(song))
             }
@@ -67,7 +68,7 @@ internal class AutoPlaybackRequestResolver(
 
     private suspend fun eligible(songs: List<Song>): List<MediaItem> {
         val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
-        val candidates = songs.filter { !parental || !it.title.hasExplicitPrefix() }
+        val candidates = songs.filter { !it.isUnmatchedPlaylistImport() && (!parental || !it.title.hasExplicitPrefix()) }
         val identities = candidates.map { MediaItem.Builder().setMediaId(it.id).build() }
         val limit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
         return access.eligible(identities, AutoSessionConstants.ID_SEARCH_SONGS).take(limit).map { eligible ->
