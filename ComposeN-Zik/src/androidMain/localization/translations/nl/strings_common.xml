@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Ingeschakeld</string>
     <string name="common_state_off">UIT</string>
     <string name="common_state_on">op</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" gebruikt"</string>
     <string name="common_validation_empty_value">Waarde kan niet leeg zijn</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
