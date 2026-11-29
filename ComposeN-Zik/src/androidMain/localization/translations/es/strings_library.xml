@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(tiempo estimado) es necesario para dar me gusta a todas las canciones. Debes cerrar la aplicación para cancelar este proceso. ¿Quieres continuar?</string>
     <string name="playlist_name_input_hint">Ingresar el nombre de la lista de reproducción</string>
     <string name="playlist_name_reserved">Este nombre está reservado para listas de Rewind.</string>
+    <string name="playlist_name_reserved_prefix">Este prefijo está reservado. Inicie el nombre de la lista de reproducción de forma diferente.</string>
     <string name="playlist_operation_wait_message">Espera, puede tomar unos minutos...</string>
     <string name="playlist_pinned_title">Listas de reproducción fijadas</string>
     <string name="playlist_positions_shuffled">%d posiciones barajadas</string>
