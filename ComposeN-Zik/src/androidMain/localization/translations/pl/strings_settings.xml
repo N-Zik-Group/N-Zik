@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Interfejs</string>
     <string name="settings_languages_title">Języki</string>
     <string name="settings_lastfm_scrobbling_description">Scrobbluj swoją muzykę do Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Twoje wybory zostały zapisane, ale launcher nie mógł zaktualizować jego skrótów. Naciśnij przycisk Zastosuj, aby spróbować ponownie.</string>
     <string name="settings_launcher_shortcuts_description">Wybierz i zmień kolejność skrótów launchera</string>
     <string name="settings_launcher_shortcuts_limit_message">Osiągnięto maksimum aktywnych skrótów %1$d</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Ratowanie nie może być wyłączone</string>
