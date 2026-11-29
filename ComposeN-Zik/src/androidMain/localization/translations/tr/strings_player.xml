@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">%1$s olarak kaydedildi. Görüntülemek için şarkı sözü modu ayarlarından bu seçeneği seçin.</string>
     <string name="lyrics_editor_export_file">Şarkı sözleri dosyasını dışa aktar</string>
     <string name="lyrics_editor_import_error">Bu şarkı sözü dosyası okunamadı.</string>
+    <string name="lyrics_editor_save_error">Could not save these lyrics. Your edits are still here. Try again.</string>
     <string name="lyrics_editor_export_error">Şarkı sözü dosyası dışa aktarılamadı.</string>
     <string name="lyrics_empty">Şarkı sözü yok</string>
     <string name="lyrics_fetch_error_message">Şarkı sözleri getirilirken bir hata oluştu</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Uyku zamanlayıcısını ayarla</string>
     <string name="player_sleep_timer_end_of_song">(şarkı sonu)</string>
+    <string name="player_sleep_timer_use_buttons">Use plus and minus buttons</string>
     <string name="player_sleep_timer_remaining">%1$s kaldı</string>
     <string name="player_sleep_timer_set_to">Ayarla</string>
     <string name="player_sleep_timer_stop_confirmation">Uyku zamanlayıcısını durdurmak istiyor musunuz?</string>
