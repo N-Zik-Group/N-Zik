@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">О хранилище</string>
     <string name="storage_breakdown_nzik_total">Всего использовано N-Zik</string>
     <string name="storage_breakdown_subtitle">Деление хранилища</string>
+    <string name="storage_breakdown_inspect_category">Проверять категорию хранения</string>
+    <string name="storage_breakdown_stop_inspection">Остановить проверку категории хранения</string>
     <string name="storage_breakdown_waiting">Измерение хранилища…</string>
     <string name="storage_breakdown_cached_images">Кэшированные изображения</string>
     <string name="storage_breakdown_streamed_audio">Трансляция аудио</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Скачать все песни</string>
     <string name="downloads_action_refresh_quality">Обновить загрузки</string>
+    <string name="downloads_action_remove">Удалить загрузку</string>
     <string name="downloads_action_remove_all">Удалить все скачанные песни</string>
     <string name="downloads_action_resume">Возобновить</string>
     <string name="downloads_audio_quality_description">Выберите предпочтительный аудио формат и качество для новых загрузок.</string>
