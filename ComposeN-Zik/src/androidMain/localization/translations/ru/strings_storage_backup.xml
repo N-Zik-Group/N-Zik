@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Экспорт в кэш или скачанную песню</string>
     <string name="export_cached_songs_action">Экспорт кэширован</string>
+    <string name="export_cached_songs_result">%1$d экспортировано, %2$d не удалось</string>
+    <string name="export_cached_songs_player_unavailable">Не удалось экспортировать треки, потому что служба игрока недоступна.</string>
+    <string name="export_cached_songs_prepare_failed">Не удалось подготовить FFmpeg для экспорта треков.</string>
     <string name="export_cached_songs_error">Ошибка экспорта: %s</string>
     <string name="export_cached_songs_failed">Ошибка экспорта: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Экспортировать текст?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Вы хотите удалить эти %d песни из кэша?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Вы хотите удалить эти %d загрузки?</string>
     <string name="library_cleanup_download_removal_requested">Запрошено удаление закачки.</string>
+    <string name="downloads_removal_request_failed">Не удалось запросить удаление файла.</string>
+    <string name="downloads_removal_requests_partial">Android принял запросы на удаление файлов %1$d из %2$d.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Do you want to remove these %d songs from favorites?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Вы хотите сбросить историю прослушивания этих %d песен?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ВНИМАНИЕ: НЕОБХОДИМО УДАЛИТЬ эти %d песни и удалить их из всех плейлистов. Это действие не может быть отменено!</string>
