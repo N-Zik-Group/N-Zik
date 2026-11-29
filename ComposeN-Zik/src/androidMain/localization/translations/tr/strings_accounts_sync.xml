@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Senkronizasyon Durumu Ayrıntıları</string>
     <string name="sync_status_detail_description">Her bir senkronizasyon işleminin durumunu görüntüle</string>
     <string name="sync_status_last">Son senkronizasyon: %1$d dakika önce</string>
+    <string name="sync_status_idle">Idle</string>
     <string name="sync_status_never">Hiç senkronize edilmedi</string>
     <string name="sync_status_running">Senkronizasyon: %1$s</string>
     <!-- Sync Youtube -->
