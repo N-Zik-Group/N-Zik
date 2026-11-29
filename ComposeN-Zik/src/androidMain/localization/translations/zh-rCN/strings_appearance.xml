@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">重置缩略图</string>
     <string name="thumbnail_empty">无缩略图</string>
     <string name="thumbnail_layout_dialog_title">缩略图布局</string>
+    <string name="thumbnail_layout_spacing">缩略图间距</string>
     <string name="thumbnail_not_selected">未选定缩略图</string>
     <string name="thumbnail_remove_failed">删除缩略图失败</string>
     <string name="thumbnail_remove_success">删除缩略图</string>
