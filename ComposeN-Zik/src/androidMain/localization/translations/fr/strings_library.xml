@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Choisissez l\'emplacement où les nouveaux titres seront ajoutés dans l\'ordre personnalisé de la playlist. Les titres existants et l\'ordre d\'affichage restent inchangés.</string>
     <string name="playlist_insertion_end">Fin</string>
     <string name="playlist_insertion_position">Classement des nouveaux titres</string>
-    <string name="playlist_left_swipe">Balayage vers la gauche de la playlist</string>
+    <string name="playlist_left_swipe">Playlist en ligne : balayer vers la gauche</string>
     <string name="playlist_like_all_dialog_title">Aimer toutes les chansons</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(temps estimé) est nécessaire pour aimer tous les titres. Vous devez fermer l\'application pour annuler ce processus. Voulez-vous continuer ?</string>
     <string name="playlist_name_input_hint">Entrez le nom de la playlist</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Renommer la playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">La réorganisation est possible uniquement dans le tri ascendant</string>
     <string name="playlist_reorder_lock_toggle_label">Verrouiller / Déverrouiller la réorganisation des titres</string>
-    <string name="playlist_right_swipe">Balayage vers la droite de la playlist</string>
+    <string name="playlist_right_swipe">Playlist en ligne : balayer vers la droite</string>
     <string name="playlist_selection_action_deselect">Désélectionner</string>
     <string name="playlist_shuffle_positions_confirmation">Voulez-vous vraiment renuméroter les positions dans cette playlist ?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Au moins deux morceaux sont nécessaires pour activer la lecture aléatoire.</string>
