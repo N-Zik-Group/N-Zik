@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">このプロファイルを削除しますか？</string>
     <string name="profile_remove_named_confirmation">プロファイル「%1$s」を削除しますか？</string>
     <string name="profile_rename">名前を変更</string>
-    <string name="profile_restart_required">アプリの再起動が必要です</string>
+    <string name="profile_restart_required">N-Zik は閉じます。選択したプロファイルを使用するには再度開きます。</string>
     <string name="profile_share_downloads">ダウンロードを共有</string>
     <string name="profile_share_downloads_description">ベースプロファイルのダウンロードフォルダとインデックスをこのプロファイルの代わりに使用します。 次のアプリの再起動時に適用されます。このプロファイルのフォルダに既に書き込まれたデータはそのまま残ります</string>
     <string name="profile_share_images">画像を共有</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">YouTube音楽にアップロードした曲をインポート</string>
     <string name="sync_imported_playlists_automatic_title">インポートした再生リストを自動で同期</string>
     <string name="sync_likes">お気に入りの曲を自動同期</string>
+    <string name="sync_likes_import_disabled">同期方向のYouTubeからインポートを有効にして、いいね！された曲を同期します。</string>
+    <string name="sync_likes_remove_local_confirmation">このプロファイルのローカルお気に入りから、YouTube音楽にいいね！されたすべての曲を削除しますか？</string>
     <string name="sync_likes_description">YouTube音楽からいいね曲を自動インポート</string>
     <string name="sync_now">今すぐ同期</string>
     <string name="sync_now_description">YouTube音楽と強制的に完全同期する</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Push Artist follows to YouTube</string>
     <string name="sync_push_artist_follow_description">アプリで切り替えたときにアーティストをYouTubeに同期する</string>
     <string name="sync_push_episode">YouTubeにエピソードをプッシュする</string>
-    <string name="sync_push_episode_description">YouTube音楽にエピソードの保存/削除を同期</string>
+    <string name="sync_push_episode_description">ローカルに保存されたエピソードを YouTube ミュージックに追加する</string>
+    <string name="sync_saved_episodes_playlist_missing">このプロファイルには保存されたエピソードのプレイリストが見つかりませんでした。</string>
     <string name="sync_push_history">Push Play History to YouTube</string>
     <string name="sync_push_history_description">曲を再生するときに再生履歴をYouTubeの音楽に送る</string>
     <string name="sync_push_playlist">プレイリストの変更を YouTube にプッシュする</string>
