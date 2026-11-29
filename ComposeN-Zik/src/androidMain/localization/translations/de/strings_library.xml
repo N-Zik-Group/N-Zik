@@ -20,6 +20,11 @@
     <string name="artist_action_open">Gehe zum Künstler</string>
     <string name="artist_action_play_local_songs">Alle lokalen Titel abspielen</string>
     <string name="artist_action_play_library_songs">Alle Titel in der Bibliothek abspielen</string>
+    <string name="artist_play_local_songs_help">Ersetzen Sie die Warteschlange mit den passenden Songs dieses Künstlers von diesem Gerät und spielen Sie sie in der Reihenfolge.</string>
+    <string name="artist_play_library_songs_help">Ersetzen Sie die Warteschlange mit den passenden Liedern dieses Künstlers aus Ihrer Bibliothek und spielen Sie sie in der Reihenfolge.</string>
+    <string name="artist_play_songs_failed">Die Wiedergabe der Songs dieses Künstlers konnte nicht gestartet werden.</string>
+    <string name="library_sorted_ascending">Sortiert in aufsteigender Reihenfolge.</string>
+    <string name="library_sorted_descending">Sortiert in absteigender Reihenfolge.</string>
     <string name="artist_deduplication_result">%d Duplikat(e) mit dem richtigen Künstler zusammengeführt</string>
     <string name="artist_following_status">Gefolgt</string>
     <string name="artist_link_cleanup_result">%d falsche Interpretenlink(s) entfernt</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Album-Jahr</string>
     <string name="library_sort_artist">Künstler</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Benutzerdefinierte Reinfolge</string>
     <string name="library_sort_date_added">Hinzufüge Datum</string>
     <string name="library_sort_date_liked">Like-Datum</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Song</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Künstler ändern</string>
+    <string name="metadata_title_reserved_prefix">Dieses Präfix ist reserviert. Starten Sie den Titel anders.</string>
+    <string name="metadata_rename_failed">Änderungen konnten nicht gespeichert werden. Versuchen Sie es erneut.</string>
     <string name="metadata_validation_single_artist_name">Geben Sie einen Interpretennamen ohne Komma ein.</string>
     <string name="metadata_action_change_cover">Cover aktualisieren</string>
     <string name="metadata_action_change_title">Song aktualisieren</string>
