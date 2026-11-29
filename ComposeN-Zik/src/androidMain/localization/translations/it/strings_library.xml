@@ -20,6 +20,11 @@
     <string name="artist_action_open">Vai all\'artista</string>
     <string name="artist_action_play_local_songs">Riproduce tutti i brani locali</string>
     <string name="artist_action_play_library_songs">Riproduce tutti i brani nella libreria</string>
+    <string name="artist_play_local_songs_help">Sostituisci la coda con le canzoni eleggibili di questo artista da questo dispositivo e riproduci in ordine.</string>
+    <string name="artist_play_library_songs_help">Sostituisci la coda con le canzoni eleggibili di questo artista dalla tua biblioteca e riproduci in ordine.</string>
+    <string name="artist_play_songs_failed">Non è stato possibile iniziare la riproduzione delle canzoni di questo artista.</string>
+    <string name="library_sorted_ascending">Ordinato in ordine crescente.</string>
+    <string name="library_sorted_descending">Ordinato in ordine decrescente.</string>
     <string name="artist_deduplication_result">%d duplicato(i) con l\'artista giusto</string>
     <string name="artist_following_status">Segui già</string>
     <string name="artist_link_cleanup_result">Rimosso %d link artista errati</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Anno Album</string>
     <string name="library_sort_artist">Artista</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Ordine personalizzato</string>
     <string name="library_sort_date_added">Data di inserimento</string>
     <string name="library_sort_date_liked">Data Preferita</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Titolo</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Cambia Autori</string>
+    <string name="metadata_title_reserved_prefix">Questo prefisso è riservato. Avvia il titolo in modo diverso.</string>
+    <string name="metadata_rename_failed">Impossibile salvare le modifiche. Riprova.</string>
     <string name="metadata_validation_single_artist_name">Inserisci un nome artista senza virgole.</string>
     <string name="metadata_action_change_cover">Cambia Copertina</string>
     <string name="metadata_action_change_title">Cambia Titolo</string>
