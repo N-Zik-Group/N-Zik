@@ -131,6 +131,7 @@
     <string name="library_sort_title">Tittel</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Endre skribenter</string>
+    <string name="metadata_validation_single_artist_name">Angi en artistnavn uten komma.</string>
     <string name="metadata_action_change_cover">Endre forside</string>
     <string name="metadata_action_change_title">Endre tittel</string>
     <string name="metadata_action_edit">Redigere metadata</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Slett “%1$s” fra biblioteket og fjern dens lydfil fra denne enheten? Denne handlingen er irreversibel.</string>
     <string name="song_delete_dialog_title">Slett sanger</string>
+    <string name="song_delete_local_file_failed">Kunne ikke bekrefte slettingen av lydfilen. Sangen er fortsatt i biblioteket.</string>
+    <string name="song_delete_local_permission_required">Android tillater ikke sletting av lydfilen. Sangen er fortsatt i biblioteket.</string>
     <string name="song_metadata_update_action_open">Åpne oppdaterings-dialog</string>
     <string name="song_metadata_updated_count">Oppdaterte %1$d sanger</string>
     <string name="song_play_time_action_reset">Tilbakestille total avspillingstid</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Kunne ikke tilbakestille forsiden.</string>
     <string name="song_update_error_playback_refresh">Endringer lagret, men spilleren kunne ikke gjenoppfriske.</string>
     <string name="song_update_batch_result">Oppdatert: %1$d · Delvis oppdatert: %2$d · Ikke oppdatert: %3$d</string>
+    <string name="song_update_batch_stopping">Stopper etter denne sangen…</string>
+    <string name="song_update_batch_stopped">Stoppet. Oppdatert: %1$d · Delvis oppdatert: %2$d · Feilet: %3$d · Ikke startet: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Match Album/Lyd versjon</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Søk online</string>
     <string name="search_home_library_action">Søk i biblioteket</string>
     <string name="song_matching_result_title_and_artist">%1$s – %2$s</string>
+    <string name="playlist_empty_no_songs">Ingen sanger</string>
 </resources>
