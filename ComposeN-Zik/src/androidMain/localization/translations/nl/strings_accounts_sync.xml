@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Status details synchroniseren</string>
     <string name="sync_status_detail_description">Status van elke synchronisatieactie weergeven</string>
     <string name="sync_status_last">Laatste synchronisatie: %1$dmin geleden</string>
+    <string name="sync_status_idle">Inactief</string>
     <string name="sync_status_never">Nooit gesynchroniseerd</string>
     <string name="sync_status_running">Synchroniseren: %1$s</string>
     <!-- Sync Youtube -->
