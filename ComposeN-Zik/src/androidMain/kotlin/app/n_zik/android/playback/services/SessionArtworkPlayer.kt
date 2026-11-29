@@ -29,7 +29,9 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.playback.utils.smartShuffleSessionTitle
+import app.n_zik.android.playback.utils.sessionTrackTitle
+import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix
+import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
 
 /** Publishes lightweight session metadata with profile-owned artwork identity. */
 @UnstableApi
@@ -125,11 +127,9 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
             override fun getWindow(windowIndex: Int, window: Timeline.Window, defaultPositionProjectionUs: Long): Timeline.Window {
                 val result = super.getWindow(windowIndex, window, defaultPositionProjectionUs)
                 val item = result.mediaItem
-                if (item.isSmartShuffleRecommendation) {
+                if (item.isSmartShuffleRecommendation || item.mediaMetadata.sessionExplicit) {
                     result.mediaItem = markedItems.getOrPut(item) {
-                        item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().apply {
-                            applySmartShuffleTitle(item.mediaMetadata)
-                        }.build()).build()
+                        item.withSessionDisplayTitle()
                     }
                 }
                 return result
@@ -293,7 +293,8 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         }
         val hasReservedDuration = metadata.extras?.containsKey(METADATA_KEY_DURATION) == true
         val recommended = currentItem?.isSmartShuffleRecommendation == true
-        if (providerArtworkUri == null && !clearArtwork && !needsTitleFallback && !needsArtistFallback && correctedArtist == null && !recommended &&
+        val explicit = metadata.sessionExplicit || currentItem?.mediaMetadata?.sessionExplicit == true
+        if (providerArtworkUri == null && !clearArtwork && !needsTitleFallback && !needsArtistFallback && correctedArtist == null && !recommended && !explicit &&
             declaredDuration == metadata.durationMs && !hasReservedDuration
         ) return metadata
         return metadata.buildUpon().apply {
@@ -304,7 +305,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
                 setArtworkUri(providerArtworkUri)
                 setArtworkData(null, null)
             }
-            if (recommended) applySmartShuffleTitle(metadata, correctedArtist)
+            if (recommended || explicit) applySessionTitle(metadata, recommended, explicit, correctedArtist)
             else if (needsTitleFallback) setTitle(appTextResources().getString(R.string.metadata_unknown_title))
             if (correctedArtist != null) setArtist(correctedArtist)
             else if (needsArtistFallback) setArtist(appTextResources().getString(R.string.metadata_unknown_artist))
@@ -312,13 +313,25 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
     }
 }
 
-private fun MediaMetadata.Builder.applySmartShuffleTitle(metadata: MediaMetadata, correctedArtist: String? = null) {
-    val title = metadata.title?.takeUnless(SessionMetadataFallbacks::needsFallback)?.toString()?.let(::cleanPrefix)
-        ?: appTextResources().getString(R.string.metadata_unknown_title)
-    val explicit = metadata.extras?.getBoolean(EXPLICIT_BUNDLE_TAG) == true ||
-        metadata.extras?.getBoolean("isExplicit") == true ||
-        metadata.extras?.getBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT") == true
-    val displayedTitle = smartShuffleSessionTitle(title, explicit)
+internal val MediaMetadata.sessionExplicit: Boolean
+    get() = extras?.getBoolean(EXPLICIT_BUNDLE_TAG) == true || extras?.getBoolean("isExplicit") == true ||
+        extras?.getBoolean(EXTRAS_KEY_IS_EXPLICIT) == true ||
+        title?.toString()?.withoutSmartShuffleSessionPrefix()?.startsWith("🅴 ") == true
+
+internal fun MediaItem.withSessionDisplayTitle(): MediaItem {
+    val recommended = isSmartShuffleRecommendation
+    val explicit = mediaMetadata.sessionExplicit
+    if (!recommended && !explicit) return this
+    val displayed = mediaMetadata.buildUpon().apply {
+        applySessionTitle(mediaMetadata, recommended, explicit)
+    }.build()
+    return buildUpon().setMediaMetadata(displayed).build()
+}
+
+private fun MediaMetadata.Builder.applySessionTitle(metadata: MediaMetadata, recommended: Boolean, explicit: Boolean, correctedArtist: String? = null) {
+    val title = cleanPrefix(metadata.title?.toString().orEmpty().withoutSmartShuffleSessionPrefix())
+        .takeUnless(SessionMetadataFallbacks::needsFallback) ?: appTextResources().getString(R.string.metadata_unknown_title)
+    val displayedTitle = sessionTrackTitle(title, explicit, recommended)
     setTitle(displayedTitle)
     if (metadata.displayTitle != null) {
         setDisplayTitle(displayedTitle)

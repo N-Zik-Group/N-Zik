@@ -2820,8 +2820,7 @@ class PlayerServiceModern : MediaLibraryService(),
             if (sessionTitle != sessionTitle.withoutSmartShuffleSessionPrefix()) {
                 return super.getNotificationContentTitle(metadata)
             }
-            val isExplicit = metadata.extras?.getBoolean("isExplicit") == true ||
-                             metadata.extras?.getBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT") == true
+            val isExplicit = metadata.sessionExplicit
             val title = cleanPrefix(metadata.title?.toString() ?: "").ifBlank { context.getString(R.string.metadata_unknown_title) }.let {
                 if (isExplicit) "\uD83C\uDD74 $it" else it
             }

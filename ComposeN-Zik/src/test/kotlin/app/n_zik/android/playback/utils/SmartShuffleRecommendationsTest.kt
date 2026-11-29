@@ -67,9 +67,11 @@ class SmartShuffleRecommendationsTest {
     @Test
     fun `smart shuffle glyphs appear before the explicit badge`() {
         val title = "Track"
-        assertEquals("🔀✨ 🅴 Track", smartShuffleSessionTitle(title, explicit = true))
-        assertEquals("🔀✨ Track", smartShuffleSessionTitle(title, explicit = false))
-        assertEquals("🅴 Track", smartShuffleSessionTitle(title, explicit = true).withoutSmartShuffleSessionPrefix())
+        assertEquals("🔀✨ 🅴 Track", sessionTrackTitle(title, explicit = true, recommended = true))
+        assertEquals("🔀✨ Track", sessionTrackTitle(title, explicit = false, recommended = true))
+        assertEquals("🅴 Track", sessionTrackTitle(title, explicit = true, recommended = false))
+        assertEquals("Track", sessionTrackTitle(title, explicit = false, recommended = false))
+        assertEquals("🅴 Track", sessionTrackTitle(title, explicit = true, recommended = true).withoutSmartShuffleSessionPrefix())
     }
 
     @Test

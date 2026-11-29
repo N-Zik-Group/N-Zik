@@ -10,8 +10,8 @@ private const val SMART_SHUFFLE_QUEUE_OWNER_EXTRA = "smartShuffleQueueOwner"
 private const val SMART_SHUFFLE_TITLE_PREFIX = "\uD83D\uDD00\u2728 "
 private const val EXPLICIT_TITLE_PREFIX = "\uD83C\uDD74 "
 
-internal fun smartShuffleSessionTitle(title: String, explicit: Boolean): String =
-    SMART_SHUFFLE_TITLE_PREFIX + (if (explicit) EXPLICIT_TITLE_PREFIX else "") + title
+internal fun sessionTrackTitle(title: String, explicit: Boolean, recommended: Boolean): String =
+    (if (recommended) SMART_SHUFFLE_TITLE_PREFIX else "") + (if (explicit) EXPLICIT_TITLE_PREFIX else "") + title
 
 internal fun String.withoutSmartShuffleSessionPrefix(): String = removePrefix(SMART_SHUFFLE_TITLE_PREFIX)
 

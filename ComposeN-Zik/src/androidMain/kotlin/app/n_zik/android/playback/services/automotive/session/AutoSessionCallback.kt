@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session
 
 import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.withSessionDisplayTitle
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
@@ -709,7 +710,7 @@ class AutoSessionCallback(
                                 browsedParents[parentId] = list.size
                                 while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
                             }
-                            LibraryResult.ofItemList(ImmutableList.copyOf(permitted), params)
+                            LibraryResult.ofItemList(ImmutableList.copyOf(permitted.map { it.withSessionDisplayTitle() }), params)
                         }
                         if (published != null) {
                             if (page == 0 && pageId == null) {
@@ -814,7 +815,7 @@ class AutoSessionCallback(
             if (!scopedAction && !AutoParentalControl(context).allowsItem(credited)) {
                 return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
             }
-            return@future LibraryResult.ofItem(credited, null)
+            return@future LibraryResult.ofItem(credited.withSessionDisplayTitle(), null)
         }
         val songId = mediaId.split('/').lastOrNull() ?: mediaId
         val item = database.songTable.findByIdDirect(songId)?.let { song ->
@@ -829,7 +830,7 @@ class AutoSessionCallback(
         if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get()) {
             return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
-        if (credited != null && AutoParentalControl(context).allowsItem(credited)) LibraryResult.ofItem(credited, null)
+        if (credited != null && AutoParentalControl(context).allowsItem(credited)) LibraryResult.ofItem(credited.withSessionDisplayTitle(), null)
             else LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
     }
     // Mapping and queue resolution perform disk work; Media3 receives the result on its own thread.

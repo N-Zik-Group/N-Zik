@@ -2515,6 +2515,8 @@ Fixed:
   - Check on-device voice matches against the current profile scan while preserving eligible streaming results.
 - feat(lyrics): offer saved drafts after Android restores the editor
   - Offer to resume or discard a draft for its original song and profile. Clear it after saving or cancelling.
+- fix(auto): keep explicit badges on published track titles
+  - Show the explicit badge on Android Auto browse rows after refreshing track credits, in the playback queue and in media notifications. Keep the Smart Shuffle marker before the badge.
 - fix(player): coordinate title badges and toolbar motion with artwork
   - Keep the accent on both title badges and retire their spacing smoothly. Open lower action slots before fading in and finish fading out before closing them.
 

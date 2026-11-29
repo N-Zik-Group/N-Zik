@@ -141,6 +141,25 @@ class DiscordPlayingSpeedTest {
     }
 
     @Test
+    fun `ordinary explicit title reaches Discord activity details after title cleanup`() = runTest {
+        val connection = newConnection()
+        val manager = newManager(UnconfinedTestDispatcher(testScheduler), connection)
+        val source = mediaItem(title = "Unforgettable", artist = "French Montana")
+        val flags = mockk<android.os.Bundle>(relaxed = true)
+        every { flags.getBoolean(app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG) } returns true
+        val explicit = source.buildUpon()
+            .setMediaMetadata(source.mediaMetadata.buildUpon().setExtras(flags).build()).build()
+        try {
+            manager.onPlayingStateChanged(explicit, isPlaying = true, position = 1_000, duration = 180_000,
+                playbackSpeed = 1f, getCurrentPosition = { 1_000L }, isPlayingProvider = { true })
+            advanceTimeBy(5_001)
+            assertEquals("🅴 Unforgettable", lastActivity(connection).details)
+        } finally {
+            manager.onStop()
+        }
+    }
+
+    @Test
     fun `speed 1_5x adjusts both timestamp bounds and carries the 1_50x suffix`() = runTest {
         val connection = newConnection()
         val manager = newManager(UnconfinedTestDispatcher(testScheduler), connection)

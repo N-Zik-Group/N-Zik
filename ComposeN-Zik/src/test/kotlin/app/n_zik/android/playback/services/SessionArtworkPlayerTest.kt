@@ -17,6 +17,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.writeProfileEntries
@@ -109,6 +110,26 @@ class SessionArtworkPlayerTest {
         val custom = session.mediaMetadata
         assertEquals("🔀✨ Heartless", custom.displayTitle.toString())
         assertEquals("Kanye West", custom.subtitle.toString())
+    }
+
+    @Test
+    fun `ordinary explicit tracks keep one badge in the queue and the notification session`() {
+        stubAppContext()
+        val upstream = upstreamWith("Unforgettable", "French Montana", "track")
+        val metadata = upstream.mediaMetadata.buildUpon()
+            .setExtras(android.os.Bundle().apply { putBoolean(EXPLICIT_BUNDLE_TAG, true) })
+            .build()
+        for (title in listOf("Unforgettable", "🅴 Unforgettable")) {
+            val item = MediaItem.Builder().setMediaId("track")
+                .setMediaMetadata(metadata.buildUpon().setTitle(title).build()).build()
+            every { upstream.currentMediaItem } returns item
+            every { upstream.currentTimeline } returns SinglePeriodTimeline(60_000_000, true, false, false, null, item)
+            val session = SessionArtworkPlayer(upstream)
+            val published = session.currentTimeline.getWindow(0, Timeline.Window()).mediaItem.mediaMetadata
+            assertEquals("🅴 Unforgettable", published.title.toString())
+            assertEquals("🅴 Unforgettable", session.mediaMetadata.title.toString())
+            assertEquals("French Montana", session.mediaMetadata.artist.toString())
+        }
     }
 
     @Test

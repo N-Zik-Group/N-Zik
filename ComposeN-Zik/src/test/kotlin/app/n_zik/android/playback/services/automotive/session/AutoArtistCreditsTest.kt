@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.playback.services.withSessionDisplayTitle
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
@@ -70,6 +71,22 @@ class AutoArtistCreditsTest {
         assertEquals(first.mediaMetadata.durationMs, corrected[2].mediaMetadata.durationMs)
         assertEquals("specific-album", corrected[2].mediaMetadata.extras?.getString("albumId"))
         verify(exactly = 1) { songs.observePlaybackTracks(tracks) }
+    }
+
+    @Test
+    fun `browse title displays the committed explicit flag after refreshing credits`() = runTest {
+        val songs = mockk<SongTable>()
+        val ids = listOf("track-a", "track-b")
+        every { songs.observePlaybackTracks(ids) } returns flowOf(listOf(
+            PlaybackTrackRow(Song("track-a", "e:🅴 Unforgettable", "French Montana", null, null), emptyList(), emptyList()),
+            PlaybackTrackRow(Song("track-b", "What's Up Danger", "Blackway", null, null), emptyList(), emptyList()),
+        ))
+        val items = ids.mapIndexed { index, id -> queuedItem(AutoMediaIdContract.selection("token", id, index), "") }
+        val displayed = overlayAutoArtistCredits(songs, items, "Unknown Artist", "default") { null }
+            .map { it.withSessionDisplayTitle() }
+        assertEquals(listOf("🅴 Unforgettable", "What's Up Danger"), displayed.map { it.mediaMetadata.title.toString() })
+        assertEquals(items.map { it.mediaId }, displayed.map { it.mediaId })
+        assertEquals("French Montana", displayed.first().mediaMetadata.artist.toString())
     }
 
     private fun queuedItem(id: String, artist: String, modified: Boolean = false): MediaItem =
