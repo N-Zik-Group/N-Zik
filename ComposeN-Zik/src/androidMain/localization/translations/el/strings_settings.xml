@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Διεπαφή</string>
     <string name="settings_languages_title">Γλώσσες</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble τη μουσική σας σε Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Οι επιλογές σας αποθηκεύτηκαν, αλλά ο εκκινητής δεν μπόρεσε να ενημερώσει τις συντομεύσεις του. Πατήστε Πατήστε Εφαρμογή για να δοκιμάσετε ξανά.</string>
     <string name="settings_launcher_shortcuts_description">Επιλογή και αναδιάταξη συντομεύσεων εκκινητή</string>
     <string name="settings_launcher_shortcuts_limit_message">Επιτεύχθηκε το μέγιστο των %1$d ενεργών συντομεύσεων</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Η διάσωση δεν μπορεί να απενεργοποιηθεί</string>
