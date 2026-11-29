@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Palauta pienoiskuva</string>
     <string name="thumbnail_empty">Pienoiskuvaa ei ole saatavilla</string>
     <string name="thumbnail_layout_dialog_title">Pienoiskuvan asettelu</string>
+    <string name="thumbnail_layout_spacing">Pienoiskuvan väli</string>
     <string name="thumbnail_not_selected">Pienoiskuvaa ei ole valittu</string>
     <string name="thumbnail_remove_failed">Pienoiskuvan poisto epäonnistui</string>
     <string name="thumbnail_remove_success">Pienoiskuva poistettu</string>
