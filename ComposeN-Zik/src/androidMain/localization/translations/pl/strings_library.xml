@@ -131,6 +131,7 @@
     <string name="library_sort_title">Tytuł</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Zmień autorów</string>
+    <string name="metadata_validation_single_artist_name">Wprowadź jedną nazwę artysty bez przecinków.</string>
     <string name="metadata_action_change_cover">Zmień okładkę</string>
     <string name="metadata_action_change_title">Zmień tytuł</string>
     <string name="metadata_action_edit">Edytuj metadane</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Usunąć \"%1$s\" z biblioteki i usunąć plik audio z tego urządzenia? Ta akcja jest nieodwracalna.</string>
     <string name="song_delete_dialog_title">Usuń utwory</string>
+    <string name="song_delete_local_file_failed">Nie można zweryfikować usunięcia pliku audio. Utwór nadal znajduje się w twojej bibliotece.</string>
+    <string name="song_delete_local_permission_required">Android nie zezwolił na usunięcie pliku audio. Utwór nadal znajduje się w twojej bibliotece.</string>
     <string name="song_metadata_update_action_open">Otwórz okno dialogowe aktualizacji</string>
     <string name="song_metadata_updated_count">Zaktualizowano %1$d utworów</string>
     <string name="song_play_time_action_reset">Zresetuj całkowity czas odtwarzania</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Nie można zakończyć resetowania okładki.</string>
     <string name="song_update_error_playback_refresh">Zapisano zmiany, ale gracz nie mógł odświeżyć.</string>
     <string name="song_update_batch_result">Zaktualizowano: %1$d · Częściowo zaktualizowane: %2$d · Niezaktualizowane: %3$d</string>
+    <string name="song_update_batch_stopping">Zatrzymywanie po aktualnej piosence…</string>
+    <string name="song_update_batch_stopped">Zatrzymano. Zaktualizowano: %1$d · Częściowo aktualizowane: %2$d · Niepowodzenie: %3$d · Nierozpoczęte: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Dopasuj wersję Album/Audio</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Szukaj online</string>
     <string name="search_home_library_action">Szukaj biblioteki</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Brak utworów</string>
 </resources>
