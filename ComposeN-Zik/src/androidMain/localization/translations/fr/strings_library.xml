@@ -20,6 +20,11 @@
     <string name="artist_action_open">Aller à la page de l\'artiste</string>
     <string name="artist_action_play_local_songs">Jouer toutes les chansons locales</string>
     <string name="artist_action_play_library_songs">Lire tous les titres de la bibliothèque</string>
+    <string name="artist_play_local_songs_help">Remplacer la file d\'attente par les titres éligibles de cet artiste provenant de cet appareil et les lire dans l\'ordre.</string>
+    <string name="artist_play_library_songs_help">Remplacez la file d\'attente par les titres éligibles de cet artiste présents dans votre bibliothèque et écoutez-les dans l\'ordre.</string>
+    <string name="artist_play_songs_failed">Impossible de lancer la lecture des titres de cet artiste.</string>
+    <string name="library_sorted_ascending">Classés par ordre croissant.</string>
+    <string name="library_sorted_descending">Classés par ordre décroissant.</string>
     <string name="artist_deduplication_result">%d artistes en double ont été fusionnés avec le bon artiste</string>
     <string name="artist_following_status">Suit</string>
     <string name="artist_link_cleanup_result">Suppression de %d lien(s) d\'artiste incorrect(s)</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Année de l\'album</string>
     <string name="library_sort_artist">Artiste</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Ordre personnalisée</string>
     <string name="library_sort_date_added">Date d’ajout</string>
     <string name="library_sort_date_liked">Date de mise en favoris</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Titre</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Mettre à jour les auteurs</string>
+    <string name="metadata_title_reserved_prefix">Ce préfixe est réservé. Commencez le titre autrement.</string>
+    <string name="metadata_rename_failed">Impossible d\'enregistrer vos modifications. Veuillez réessayer.</string>
     <string name="metadata_validation_single_artist_name">Entrez un nom d\'artiste sans virgule.</string>
     <string name="metadata_action_change_cover">Mettre à jour la pochette</string>
     <string name="metadata_action_change_title">Mettre à jour le titre</string>
