@@ -1157,7 +1157,7 @@ internal fun PlaylistSongList(
                     }
                 }
 
-                if (!forceSongPlaceholders && playlistPage?.songsContinuation != null &&
+                if (!offlineMode && !forceSongPlaceholders && playlistPage?.songsContinuation != null &&
                     !(isMix && continuationStop == PlaylistContinuationStop.RepeatedToken)
                 ) {
                     item("playlist-continuation") {
@@ -1172,7 +1172,7 @@ internal fun PlaylistSongList(
                                 if (!canLoadMore) {
                                     BasicText(stringResource(R.string.common_load_failed), style = typography().s.secondary)
                                 }
-                                UiButton(onClick = { retryLoad++ }) {
+                                UiButton(onClick = { if (!OfflineMode.enabled(context)) retryLoad++ }) {
                                     Text(stringResource(if (canLoadMore) R.string.common_action_show_more else R.string.common_action_retry))
                                 }
                             }

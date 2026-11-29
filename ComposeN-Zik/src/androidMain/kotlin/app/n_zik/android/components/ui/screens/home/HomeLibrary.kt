@@ -610,7 +610,11 @@ fun HomeLibrary(
 
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
-    val createPlaylist = NewPlaylistDialog(localOnly = playlistType == PlaylistsType.OnDevice)
+    val createFromDeviceTab = playlistType == PlaylistsType.OnDevice
+    val createPlaylist = NewPlaylistDialog(
+        localOnly = createFromDeviceTab,
+        onPlaylistCreated = onPlaylistClick.takeIf { createFromDeviceTab },
+    )
 
     DeviceLibraryPullRefresh(playlistType == PlaylistsType.OnDevice, isOnline, refreshing, ::refreshPodcasts) {
         Box(
