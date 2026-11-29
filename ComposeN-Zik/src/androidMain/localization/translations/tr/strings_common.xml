@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Etkin</string>
     <string name="common_state_off">Kapalı</string>
     <string name="common_state_on">Açık</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" kullanıldı"</string>
     <string name="common_validation_empty_value">Değer boş olamaz</string>
     <string name="common_validation_invalid_input">Geçersiz giriş!</string>
