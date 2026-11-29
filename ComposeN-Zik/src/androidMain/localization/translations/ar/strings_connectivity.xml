@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">كلمة المرور (اختياري)</string>
     <string name="network_proxy_region_placeholder">على سبيل المثال: الولايات المتحدة، FR، DE (فارغ = تلقائي)</string>
     <string name="listen_together_server_request_failed">لم يتمكن خادم \"الاستماع معاً\" من إكمال الطلب.</string>
+    <string name="listen_together_command_send_failed">تعذر إرسال أمر الغرفة. حاول مرة أخرى.</string>
+    <string name="listen_together_blocked_kick_send_failed">تم حظر المستخدم محليًا. لا يمكن إرسال طلب الإزالة.</string>
     <string name="network_stream_retrying_playback">جارٍ إعادة محاولة التشغيل…</string>
     <string name="listen_together_invite_link">الاستماع معا لرابط الدعوة</string>
     <string name="listen_together_server_location_poland">بولندا</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">إعادة اتصال المستخدم</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">المستخدم غير متصل مؤقتاً</string>
     <string name="listen_together_log_event_user_unblocked">تم إلغاء حظر المستخدم</string>
+    <string name="listen_together_user_unblocked_message">%1$s غير محظور.</string>
+    <string name="listen_together_logs_cleared_message">مسح سجلات الاستماع معا.</string>
     <string name="listen_together_log_event_waiting_for_buffering">في انتظار التخزين المؤقت</string>
     <string name="listen_together_log_event_wake_lock_acquired">تم الحصول على قفل التنبيه</string>
     <string name="listen_together_log_event_wake_lock_released">تم تحرير قفل الإيقاظ</string>
