@@ -16,8 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.isAtLeastAndroid6
 import app.n_zik.android.utils.isIgnoringBatteryOptimizations
 import app.n_zik.android.utils.isKeepScreenOnEnabledKey
 import app.n_zik.android.utils.rememberPreference
@@ -29,14 +30,26 @@ import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.tab.Search
+import timber.log.Timber
 
 @SuppressLint("BatteryLife")
+internal fun batteryOptimizationSettingsIntents(packageName: String, exempt: Boolean): List<Intent> = buildList {
+    if (!exempt) {
+        add(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", packageName, null)))
+    }
+    add(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+}
+
 @UnstableApi
 @Composable
 internal fun OtherServiceLifetimeCard(search: Search) {
     val context = LocalContext.current
-    var isIgnoringBatteryOptimizations by remember {
+    var isIgnoringBatteryOptimizations by remember(context) {
         mutableStateOf(context.isIgnoringBatteryOptimizations)
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isIgnoringBatteryOptimizations = context.isIgnoringBatteryOptimizations
     }
 
     val activityResultLauncher =
@@ -77,21 +90,17 @@ internal fun OtherServiceLifetimeCard(search: Search) {
                     },
                     icon = R.drawable.battery_opti,
                     onClick = {
-                        if (!isAtLeastAndroid6) return@OtherSettingsEntry
-                        try {
-                            activityResultLauncher.launch(
-                                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = Uri.parse("package:${context.packageName}")
-                                }
-                            )
-                        } catch (e: ActivityNotFoundException) {
+                        val opened = batteryOptimizationSettingsIntents(context.packageName, context.isIgnoringBatteryOptimizations).any { intent ->
                             try {
-                                activityResultLauncher.launch(
-                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                )
+                                activityResultLauncher.launch(intent)
+                                true
                             } catch (e: ActivityNotFoundException) {
-                                Toaster.i(R.string.settings_service_battery_status_message_format, formatArgs = arrayOf(msgNoBatteryOptim, BuildConfig.APP_NAME))
+                                Timber.tag("BatterySettings").w(e, "Battery optimization screen unavailable for %s", intent.action)
+                                false
                             }
+                        }
+                        if (!opened) {
+                            Toaster.i(R.string.settings_service_battery_status_message_format, formatArgs = arrayOf(msgNoBatteryOptim, BuildConfig.APP_NAME))
                         }
                     }
                 )
