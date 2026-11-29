@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">إزالة هذا الملف الشخصي؟</string>
     <string name="profile_remove_named_confirmation">إزالة الملف الشخصي \"%1$s\"؟</string>
     <string name="profile_rename">إعادة تسمية</string>
-    <string name="profile_restart_required">هذا يتطلب إعادة تشغيل التطبيق</string>
+    <string name="profile_restart_required">سيتم إغلاق N-Zik. أعد فتحه لاستخدام الملف الشخصي المحدد.</string>
     <string name="profile_share_downloads">مشاركة التنزيلات</string>
     <string name="profile_share_downloads_description">استخدم مجلد وفهرسة تنزيلات الملف الشخصي الأساسي بدلاً من هذا الملف الشخصي. ينطبق على إعادة تشغيل التطبيق التالي؛ البيانات المكتوبة بالفعل في مجلد هذا الملف الشخصي الخاص تبقى هناك</string>
     <string name="profile_share_images">مشاركة الصور</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">استيراد الأغاني التي رفعتها إلى يوتيوب الموسيقى</string>
     <string name="sync_imported_playlists_automatic_title">مزامنة تلقائية لقوائم التشغيل المستوردة</string>
     <string name="sync_likes">المزامنة التلقائية للأغاني المعجبة</string>
+    <string name="sync_likes_import_disabled">تمكين الاستيراد من يوتيوب في اتجاه المزامنة لمزامنة الأغاني المعجبة.</string>
+    <string name="sync_likes_remove_local_confirmation">إزالة جميع الأغاني التي تحب على يوتيوب موسيقى من المفضلة المحلية لهذا الملف الشخصي؟</string>
     <string name="sync_likes_description">استيراد الاغاني المعجبة تلقائياً من يوتيوب الموسيقى</string>
     <string name="sync_now">المزامنة الآن</string>
     <string name="sync_now_description">فرض مزامنة كاملة مع موسيقى اليوتيوب</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">دفع الفنان يتبع اليوتيوب</string>
     <string name="sync_push_artist_follow_description">يتبع فنان المزامنة اليوتيوب عند التبديل في التطبيق</string>
     <string name="sync_push_episode">دفع الحلقات إلى يوتيوب</string>
-    <string name="sync_push_episode_description">مزامنة حفظات/إزالة الحلقات إلى موسيقى اليوتيوب</string>
+    <string name="sync_push_episode_description">إضافة الحلقات المحفوظة محليا إلى موسيقى اليوتيوب</string>
+    <string name="sync_saved_episodes_playlist_missing">لم يتم العثور على قائمة تشغيل الحلقات المحفوظة في هذا الملف الشخصي</string>
     <string name="sync_push_history">دفع تاريخ التشغيل إلى اليوتيوب</string>
     <string name="sync_push_history_description">إرسال سجل التشغيل إلى موسيقى اليوتيوب عند تشغيل الأغاني</string>
     <string name="sync_push_playlist">دفع تغييرات قائمة التشغيل على اليوتيوب</string>
