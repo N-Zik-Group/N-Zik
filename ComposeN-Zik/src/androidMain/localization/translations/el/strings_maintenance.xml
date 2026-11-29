@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Εξαγωγή αποσφαλμάτωσης και κατάρρευση αρχείων καταγραφής σε ένα αρχείο</string>
     <string name="logs_export_crash_description">Εξαγωγή αρχείου καταγραφής κατάρρευσης σε αρχείο</string>
     <string name="logs_export_debug_description">Εξαγωγή αρχείου καταγραφής εντοπισμού σφαλμάτων σε ένα αρχείο</string>
+    <string name="logs_export_failed">Αδυναμία εξαγωγής των επιλεγμένων αρχείων καταγραφής.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Όλα τα λειτουργικά συστήματα</string>
     <string name="maintenance_auto_update">Αυτόματη ενημέρωση</string>
