@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(расчетное время) необходимо, чтобы поставить отметку «Нравится» всем песням. Чтобы отменить этот процесс, необходимо закрыть приложение. Хотите продолжить?</string>
     <string name="playlist_name_input_hint">Введите название плейлиста</string>
     <string name="playlist_name_reserved">Это название зарезервировано для плейлистов перемороза.</string>
+    <string name="playlist_name_reserved_prefix">Этот префикс зарезервирован. Начните имя плейлиста по-другому.</string>
     <string name="playlist_operation_wait_message">Пожалуйста, подождите, это может занять несколько минут...</string>
     <string name="playlist_pinned_title">Прикреплено</string>
     <string name="playlist_positions_shuffled">Перемещено %d позиций</string>
