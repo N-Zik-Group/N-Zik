@@ -20,6 +20,11 @@
     <string name="artist_action_open">Μετάβαση στον καλλιτέχνη</string>
     <string name="artist_action_play_local_songs">Αναπαραγωγή όλων των τοπικών τραγουδιών</string>
     <string name="artist_action_play_library_songs">Αναπαραγωγή όλων των τραγουδιών στη βιβλιοθήκη</string>
+    <string name="artist_play_local_songs_help">Αντικαταστήστε την ουρά με τα κατάλληλα τραγούδια αυτού του καλλιτέχνη από αυτήν τη συσκευή και παίξτε τα με σειρά.</string>
+    <string name="artist_play_library_songs_help">Αντικαταστήστε την ουρά με τα κατάλληλα τραγούδια αυτού του καλλιτέχνη από τη βιβλιοθήκη σας και παίξτε τα με σειρά.</string>
+    <string name="artist_play_songs_failed">Δεν μπορούσε να ξεκινήσει η αναπαραγωγή των τραγουδιών αυτού του καλλιτέχνη.</string>
+    <string name="library_sorted_ascending">Ταξινόμηση κατά αύξουσα σειρά.</string>
+    <string name="library_sorted_descending">Ταξινόμηση κατά φθίνουσα σειρά.</string>
     <string name="artist_deduplication_result">Συγχωνευμένος %d διπλός καλλιτέχνης με τον σωστό καλλιτέχνη</string>
     <string name="artist_following_status">Ακολουθεί</string>
     <string name="artist_link_cleanup_result">Αφαιρέθηκε %d εσφαλμένος σύνδεσμος(οι) καλλιτέχνη</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Άλμπουμ</string>
     <string name="library_sort_album_year">Έτος Άλμπουμ</string>
     <string name="library_sort_artist">Καλλιτέχνης</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Προσαρμοσμένη παραγγελία</string>
     <string name="library_sort_date_added">Ημερομηνία Προσθήκης</string>
     <string name="library_sort_date_liked">Date Liked</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Τίτλος</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Αλλαγή Δημιουργών</string>
+    <string name="metadata_title_reserved_prefix">Αυτό το πρόθεμα είναι δεσμευμένο. Ξεκινήστε τον τίτλο διαφορετικά.</string>
+    <string name="metadata_rename_failed">Δεν ήταν δυνατή η αποθήκευση των αλλαγών σας. Δοκιμάστε ξανά.</string>
     <string name="metadata_validation_single_artist_name">Εισάγετε ένα όνομα καλλιτέχνη χωρίς κόμματα.</string>
     <string name="metadata_action_change_cover">Update Cover</string>
     <string name="metadata_action_change_title">Update Title</string>
