@@ -3,7 +3,10 @@ package app.n_zik.android.components.ui.screens.home
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -15,12 +18,21 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -44,6 +56,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [32], application = Application::class)
 class HomeLibraryActionSourceTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `playlist count follows the displayed device and search filters down to zero`() {
+        val catalog = listOf(
+            PlaylistPreview(Playlist(id = 1, name = "Train"), songCount = 2),
+            PlaylistPreview(Playlist(id = 2, name = "Radio"), songCount = 3),
+        )
+        val scope = mutableStateOf(HomeLibraryPlaylistScope(
+            PlaylistsType.Playlist, YouTubeLibraryFilter.All, "", true, true, RewindPlaylists.Filter.All,
+        ))
+        compose.setContent {
+            val shape = RoundedCornerShape(0.dp)
+            CompositionLocalProvider(LocalAppearance provides Appearance(
+                ColorPalette.fallback, Typography.fallback, shape, shape, shape,
+            )) {
+                val displayed = scope.value.visible(catalog, setOf(1L))
+                Row { HomeLibraryPlaylistCount(displayed) }
+            }
+        }
+        compose.onNodeWithText("2").assertExists()
+        compose.runOnIdle { scope.value = scope.value.copy(type = PlaylistsType.OnDevice) }
+        compose.onNodeWithText("1").assertExists()
+        compose.runOnIdle { scope.value = scope.value.copy(query = "Radio") }
+        compose.onNodeWithText("0").assertExists()
+    }
 
     @Test fun `group actions require tracks from the matching device or non-device source`() {
         val nonDeviceGroups = setOf("populated", "device-stale")

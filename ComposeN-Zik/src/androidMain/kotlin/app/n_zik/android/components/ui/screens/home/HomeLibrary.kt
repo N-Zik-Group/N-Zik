@@ -207,6 +207,11 @@ import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 internal fun Modifier.playlistSelectionSemantics(isSelected: Boolean?): Modifier =
     if (isSelected == null) this else semantics { selected = isSelected }
 
+@Composable
+internal fun HomeLibraryPlaylistCount(displayedGrid: List<PlaylistPreview>?) {
+    if (displayedGrid != null) HeaderInfo(displayedGrid.size.toString(), R.drawable.playlist)
+}
+
 @ExperimentalMaterial3Api
 @UnstableApi
 @SuppressLint("SuspiciousIndentation")
@@ -685,7 +690,7 @@ fun HomeLibrary(
                             search.HeaderContent {
                                 CollapsibleTitleRow( titleOffsetState, titleHeightState ) {
                                     TabHeader( R.string.library_playlists_title ) {
-                                        HeaderInfo( items.size.toString(), R.drawable.playlist )
+                                        HomeLibraryPlaylistCount(displayedGrid)
                                     }
                                 }
                             }
