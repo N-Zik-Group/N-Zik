@@ -20,6 +20,11 @@
     <string name="artist_action_open">Gå til kunstner</string>
     <string name="artist_action_play_local_songs">Afspil alle lokale sange</string>
     <string name="artist_action_play_library_songs">Afspil alle sange i biblioteket</string>
+    <string name="artist_play_local_songs_help">Erstat køen med denne kunstners kvalificerede sange fra denne enhed og afspil dem i rækkefølge.</string>
+    <string name="artist_play_library_songs_help">Erstat køen med denne kunstners kvalificerede sange fra dit bibliotek og afspil dem i rækkefølge.</string>
+    <string name="artist_play_songs_failed">Kunne ikke starte afspilning af denne kunstners sange.</string>
+    <string name="library_sorted_ascending">Sorteret i stigende rækkefølge.</string>
+    <string name="library_sorted_descending">Sorteret i faldende rækkefølge.</string>
     <string name="artist_deduplication_result">Fusionerede %d duplikerede kunstnere med højre kunstner</string>
     <string name="artist_following_status">Følger</string>
     <string name="artist_link_cleanup_result">Fjernede %d forkerte kunstnerlink</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Albumår</string>
     <string name="library_sort_artist">Kunstner</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Tilpasset ordre</string>
     <string name="library_sort_date_added">Dato tilføjet</string>
     <string name="library_sort_date_liked">\'Kan lide\'-dato</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Titel</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Skift Forfattere</string>
+    <string name="metadata_title_reserved_prefix">Dette præfiks er reserveret. Start titlen anderledes.</string>
+    <string name="metadata_rename_failed">Kunne ikke gemme dine ændringer. Prøv igen.</string>
     <string name="metadata_validation_single_artist_name">Indtast et kunstnernavn uden kommaer.</string>
     <string name="metadata_action_change_cover">Opdater cover</string>
     <string name="metadata_action_change_title">Opdater titel</string>
