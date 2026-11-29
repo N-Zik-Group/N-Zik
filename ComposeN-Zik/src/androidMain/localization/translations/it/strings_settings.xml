@@ -449,7 +449,6 @@
     <string name="settings_player_action_bar_visualizer_visible_label">Pulsante visualizzatore</string>
     <string name="settings_player_action_restart_service">Riavvia giocatore</string>
     <string name="settings_app_action_restart">Riavvia app</string>
-    <string name="settings_player_actions_spaced_evenly_label">Spaziatura uniforme</string>
     <string name="settings_player_album_cover_visible_label">Mostra copertina album</string>
     <string name="settings_player_appearance_page_description">La sezione aspetto contiene le impostazioni per l\'aspetto visivo del giocatore</string>
     <string name="settings_player_artwork_animation_enabled_label">Mostra l\'animazione della miniatura della copertina</string>
