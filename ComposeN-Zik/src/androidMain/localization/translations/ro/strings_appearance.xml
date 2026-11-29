@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Resetează miniatura</string>
     <string name="thumbnail_empty">Nicio miniatură prezentă</string>
     <string name="thumbnail_layout_dialog_title">Aspect miniaturi</string>
+    <string name="thumbnail_layout_spacing">Spațiere miniatură</string>
     <string name="thumbnail_not_selected">Miniatură neselectată</string>
     <string name="thumbnail_remove_failed">Eliminarea miniaturii a eșuat</string>
     <string name="thumbnail_remove_success">Miniatura a fost eliminată</string>
