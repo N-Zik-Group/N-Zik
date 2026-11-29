@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Εξαγωγή προσωρινά αποθηκευμένου ή ληφθέντος τραγουδιού</string>
     <string name="export_cached_songs_action">Εξαγωγή προσωρινής μνήμης</string>
+    <string name="export_cached_songs_result">Το %1$d εξήχθησε, το %2$d απέτυχε</string>
+    <string name="export_cached_songs_player_unavailable">Δεν ήταν δυνατή η εξαγωγή των κομματιών επειδή η υπηρεσία παικτών δεν είναι διαθέσιμη.</string>
+    <string name="export_cached_songs_prepare_failed">Δεν ήταν δυνατή η προετοιμασία FFmpeg για την εξαγωγή των κομματιών.</string>
     <string name="export_cached_songs_error">Σφάλμα εξαγωγής: %s</string>
     <string name="export_cached_songs_failed">Η εξαγωγή απέτυχε: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Εξαγωγή στίχων?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Θέλετε να αφαιρέσετε αυτά τα %d τραγούδια από την μνήμη cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Θέλετε να διαγράψετε αυτές τις λήψειςchar@@0 %d λήψεις?</string>
     <string name="library_cleanup_download_removal_requested">Αιτήθηκε αφαίρεση λήψης.</string>
+    <string name="downloads_removal_request_failed">Δεν ήταν δυνατή η αίτηση αφαίρεσης λήψης.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Θέλετε να αφαιρέσετε αυτά τα %d τραγούδια από τα αγαπημένα?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Θέλετε να επαναφέρετε το ιστορικό ακρόασης για αυτά τα τραγούδια %d της?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ΠΡΟΕΙΔΟΠΟΙΗΣΗ: Αυτό θα τελειώσει τα τραγούδια %d και θα τα αφαιρέσει από όλες τις λίστες αναπαραγωγής. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί!</string>
