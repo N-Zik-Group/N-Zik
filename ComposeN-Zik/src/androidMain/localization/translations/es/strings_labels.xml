@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Elegir color</string>
+    <string name="common_color_picker_hue">Tono</string>
+    <string name="common_color_picker_hue_state">%1$d grados</string>
+    <string name="common_color_picker_sat_val">Saturación y brillo</string>
+    <string name="common_color_picker_sat_val_state">Saturación %1$d%%, brillo %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Aumentar saturación</string>
+    <string name="common_color_picker_decrease_saturation">Disminuir saturación</string>
+    <string name="common_color_picker_increase_brightness">Aumentar brillo</string>
+    <string name="common_color_picker_decrease_brightness">Disminuir el brillo</string>
     <string name="common_content_explicit_label">Explícito</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">Información</string>
