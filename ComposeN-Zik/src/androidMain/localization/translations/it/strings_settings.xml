@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Interfaccia</string>
     <string name="settings_languages_title">Lingue</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble la tua musica su Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Le tue scelte sono state salvate, ma il launcher non ha potuto aggiornare le scorciatoie. Toccare Applica per riprovare.</string>
     <string name="settings_launcher_shortcuts_description">Scegli e riordina le scorciatoie del launcher</string>
     <string name="settings_launcher_shortcuts_limit_message">Raggiunto il massimo di collegamenti attivi di %1$d</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Il salvataggio non può essere disabilitato</string>
