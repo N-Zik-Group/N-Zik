@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Експортувати журнали налагодження та збої у файл</string>
     <string name="logs_export_crash_description">Експортувати звіт помилки в файл</string>
     <string name="logs_export_debug_description">Експортувати журнал налагодження у файл</string>
+    <string name="logs_export_failed">Не вдалося експортувати вибрані журнали.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Всі системи працюють</string>
     <string name="maintenance_auto_update">Автоматичне оновлення</string>
