@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Zvolte, kde jsou do seznamu skladeb přidány nové skladby. Existující skladby a zobrazení řazení se nezmění.</string>
     <string name="playlist_insertion_end">Ukončit</string>
     <string name="playlist_insertion_position">Pozice nových skladeb</string>
-    <string name="playlist_left_swipe">Playlist přejetím vlevo</string>
+    <string name="playlist_left_swipe">Přejeďte vlevo online playlist</string>
     <string name="playlist_like_all_dialog_title">Líbí se vám všechny skladby</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(odhadovaný čas) je vyžadován pro všechny skladby. Pro zrušení tohoto procesu musíte aplikaci zavřít. Chcete pokračovat?</string>
     <string name="playlist_name_input_hint">Zadejte název playlistu</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Přejmenovat seznam skladeb</string>
     <string name="playlist_reorder_ascending_sort_required_message">Změna pořadí je možná pouze při vzestupném řazení</string>
     <string name="playlist_reorder_lock_toggle_label">Zamknout/odemknout přeřazené skladby</string>
-    <string name="playlist_right_swipe">Playlist přejetím vpravo</string>
+    <string name="playlist_right_swipe">Přejeďte vpravo do online playlistu</string>
     <string name="playlist_selection_action_deselect">Odznačit</string>
     <string name="playlist_shuffle_positions_confirmation">Opravdu chcete přečíslovat pozice v tomto playlistu?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Alespoň dvě skladby jsou potřeba pro zamíchání pozic.</string>
