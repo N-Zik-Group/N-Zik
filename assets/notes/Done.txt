@@ -149,6 +149,20 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playlists): keep swipe queue edits and Smart Shuffle aligned
+  - Apply the queue filters to local Play next swipes while preserving single-track startup and resolving the current player at publication.
+  - Use the recommendations visible under the current search for playlist playback and restore the normal mix when the search is cleared.
+- fix(menu): apply parental controls to album actions
+  - Filter album downloads and manual playlist additions without changing the full album snapshot.
+  - Wait for stored explicit metadata before opening an online album download confirmation.
+- fix(menu): keep shuffle overflow open until the queue is ready
+  - Close the originating artist or podcast menu only when the queue is applied and block repeated shuffle taps while it is pending.
+  - Expose the batch download explanation on long press in the toolbar and both menu layouts.
+- fix(dialogs): align keyboard submission with button validation
+  - Reuse the numeric validator for keyboard Done and Apply, and keep blank YouTube links inactive on both paths.
+- fix(settings): hide the device summary for secondary profiles
+  - Match Data search results to the on-device library summary available for the active storage profile.
+
 - fix(menu): respect parental controls in album and artist actions
   - Exclude explicit tracks from the menus that start playback, seed radio or add to the queue.
 - fix(menu): keep long information credits scrollable
