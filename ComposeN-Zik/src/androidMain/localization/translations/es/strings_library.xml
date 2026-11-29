@@ -20,6 +20,11 @@
     <string name="artist_action_open">Ir al artista</string>
     <string name="artist_action_play_local_songs">Reproducir todas las canciones locales</string>
     <string name="artist_action_play_library_songs">Reproducir todas las canciones en la biblioteca</string>
+    <string name="artist_play_local_songs_help">Reemplaza la cola con las canciones elegibles de este artista desde este dispositivo y reproduce la cola en orden.</string>
+    <string name="artist_play_library_songs_help">Reemplaza la cola con las canciones elegibles de este artista de tu biblioteca y reproduce las canciones en orden.</string>
+    <string name="artist_play_songs_failed">No se pudo iniciar la reproducción de las canciones de este artista.</string>
+    <string name="library_sorted_ascending">Ordenado en orden ascendente.</string>
+    <string name="library_sorted_descending">Ordenado en orden descendente.</string>
     <string name="artist_deduplication_result">Fusionado %d artista(s) duplicado(s) con el artista correcto</string>
     <string name="artist_following_status">Siguiendo</string>
     <string name="artist_link_cleanup_result">Eliminado %d enlaces incorrectos del artista</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Álbum</string>
     <string name="library_sort_album_year">Año del álbum</string>
     <string name="library_sort_artist">Artista</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Pedido personalizado</string>
     <string name="library_sort_date_added">Fecha añadida</string>
     <string name="library_sort_date_liked">Fecha del me gusta</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Título</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Cambiar autores</string>
+    <string name="metadata_title_reserved_prefix">Este prefijo está reservado. Inicie el título de forma diferente.</string>
+    <string name="metadata_rename_failed">No se pudo guardar los cambios. Inténtelo de nuevo.</string>
     <string name="metadata_validation_single_artist_name">Introduzca un nombre de artista sin comas.</string>
     <string name="metadata_action_change_cover">Modificar portada</string>
     <string name="metadata_action_change_title">Modificar título</string>
