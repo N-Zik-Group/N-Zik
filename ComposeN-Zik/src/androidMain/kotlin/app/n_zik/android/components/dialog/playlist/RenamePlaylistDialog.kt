@@ -70,7 +70,7 @@ class RenamePlaylistDialog private constructor(
             MODIFIED_PREFIX
         } else ""
 
-        saveRename(showSuccess = false) {
+        saveRename {
             check(playlistTable.rename(playlist.id, storedPrefixes + modified + newValue) == 1)
         }
     }

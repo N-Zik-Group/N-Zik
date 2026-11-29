@@ -58,6 +58,6 @@ internal class RenamePlaylistAuthorDialog private constructor(
         if (errorMessage.isNotEmpty()) return
         val playlist = getPlaylist() ?: return
         val name = newValue.trim().takeIf { it.isNotEmpty() && it != playlist.authorName }
-        saveRename(showSuccess = false) { check(playlistTable.updateAuthorNameOverride(playlist.id, name) == 1) }
+        saveRename { check(playlistTable.updateAuthorNameOverride(playlist.id, name) == 1) }
     }
 }
