@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Brukergrensesnitt</string>
     <string name="settings_languages_title">Språk</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble din musikk til Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Dine valg ble lagret, men launcheren kunne ikke oppdatere sine snarveier. Trykk Bruke for å prøve igjen.</string>
     <string name="settings_launcher_shortcuts_description">Velg og start programstarter snarveier på nytt</string>
     <string name="settings_launcher_shortcuts_limit_message">Maksimalt antall %1$d aktive snarveier nådd</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Redning kan ikke deaktiveres</string>
