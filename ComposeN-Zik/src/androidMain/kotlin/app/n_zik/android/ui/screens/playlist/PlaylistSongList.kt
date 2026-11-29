@@ -118,6 +118,7 @@ import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.CollectionRecommendationSong
+import app.n_zik.android.components.ui.CollectionTrackRow
 import app.n_zik.android.components.ui.trackRows
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
@@ -352,12 +353,6 @@ internal fun PlaylistSongList(
 
 
 
-    var totalPlayTimes = 0L
-    filteredPageSongs?.forEach {
-        totalPlayTimes += it.durationText?.let { it1 ->
-            durationTextToMillis(it1) }?.toLong() ?: 0
-    }
-
     val dislikedSongs by remember {
         Database.songTable
                 .allDisliked()
@@ -369,11 +364,6 @@ internal fun PlaylistSongList(
 
     val isInitialLoading = playlistPage == null && playlistSongs.isEmpty() && !initialLoadFailed
     val showSongPlaceholders = forceSongPlaceholders || isInitialLoading
-    SearchEmptyFeedback(
-        query = filter.orEmpty(),
-        empty = filteredPageSongs.isNullOrEmpty(),
-        loading = playlistPage == null || continuationLoading || forceSongPlaceholders,
-    )
     val headerPlaylist = (playlistPage ?: initialPlaylistDetails)?.playlist
     val sourceOwner = headerPlaylist?.channel
     val storedPlaylist = localPlaylist
@@ -413,6 +403,12 @@ internal fun PlaylistSongList(
     val trackRows = remember(filteredPageSongs, smartShuffle.recommendations, search.filterQuery) {
         smartShuffle.trackRows(filteredPageSongs.orEmpty(), search.filterQuery)
     }
+    val visibleDuration = remember(trackRows) { trackRows.visiblePlaylistDuration() }
+    SearchEmptyFeedback(
+        query = filter.orEmpty(),
+        empty = trackRows.isEmpty(),
+        loading = playlistPage == null || continuationLoading || forceSongPlaceholders || smartShuffle.loading,
+    )
     val collectionMediaItems = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::asMediaItem) }
     fun selectedSongs() = itemSelector.actionTargets(filteredPageSongs.orEmpty(), Song::id,
         { collectionFavoriteSongId(it.key) })
@@ -774,12 +770,12 @@ internal fun PlaylistSongList(
                                     pluralStringResource(R.plurals.album_loading_song_count, loadedSongsCount, loadedSongsCount)
                                 } else stringResource(R.string.common_loading_message)
                             } else {
-                                val songCount = (filteredPageSongs?.size ?: 0) + smartShuffle.extraCount
+                                val songCount = trackRows.size
                                 pluralStringResource(
                                     R.plurals.library_song_count_with_duration,
                                     songCount,
                                     songCount,
-                                    formatAsTime(totalPlayTimes + smartShuffle.extraDuration),
+                                    formatAsTime(visibleDuration),
                                 )
                             }
                             if (!isInitialLoading && showSongPlaceholders) {
@@ -1181,6 +1177,10 @@ private fun DisabledPlaylistAction(icon: Int) {
         modifier = Modifier.padding(horizontal = 5.dp),
         onClick = {},
     )
+}
+
+internal fun List<CollectionTrackRow<Innertube.SongItem>>.visiblePlaylistDuration(): Long = sumOf { row ->
+    durationTextToMillis((row.original?.value?.durationText ?: row.recommendation?.durationText).orEmpty())
 }
 
 /** Filters the full playlist so successive search queries do not narrow prior results. */

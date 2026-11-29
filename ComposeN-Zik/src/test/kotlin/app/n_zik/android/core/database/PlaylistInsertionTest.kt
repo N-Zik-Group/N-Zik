@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.preferences
@@ -363,6 +364,25 @@ class PlaylistInsertionTest {
         val songs = db.songPlaylistMapTable.songsByPositionDirect(imported.id)
         assertEquals(listOf("z-track", "a-track"), songs.map { it.id })
         assertEquals(listOf(8000L, 9000L), songs.map { it.totalPlayTimeMs })
+    }
+
+    @Test
+    // JUnit waits for the Room writes and both sorted reads.
+    fun `artist and album sort prioritizes artist and breaks ties by album`() = runBlocking<Unit> {
+        val lateAlbum = Song.makePlaceholder("late-album").copy(artistsText = "Artist A")
+        val earlyAlbum = Song.makePlaceholder("early-album").copy(artistsText = "Artist A")
+        val lateArtist = Song.makePlaceholder("late-artist").copy(artistsText = "Artist Z")
+        Database.mapIgnore(playlist, lateAlbum, lateArtist, earlyAlbum)
+        val alpha = Album(id = "alpha", title = "Album A")
+        Database.mapIgnore(alpha, earlyAlbum)
+        Database.mapIgnore(alpha, lateArtist)
+        Database.mapIgnore(Album(id = "zulu", title = "Album Z"), lateAlbum)
+
+        val expected = listOf(earlyAlbum.id, lateAlbum.id, lateArtist.id)
+        for (order in SortOrder.entries) {
+            val sorted = db.songPlaylistMapTable.sortSongs(playlist.id, PlaylistSongSortBy.ArtistAndAlbum, order).first()
+            assertEquals(order.applyTo(expected), sorted.map(Song::id))
+        }
     }
 
     @Test fun `playlist listening sorts use the same recorded events as the badges`() = runBlocking<Unit> {

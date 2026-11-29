@@ -310,19 +310,19 @@ interface SongPlaylistMapTable {
         LEFT JOIN Album A ON A.id = sam.albumId
         WHERE spm.playlistId = :playlistId
         ORDER BY 
-            A.title IS NULL, 
             S.artistsText IS NULL,
-            CASE
-                WHEN A.title LIKE "$MODIFIED_PREFIX%" THEN SUBSTR(A.title, LENGTH('$MODIFIED_PREFIX') + 1)
-                ELSE A.title
-            END,
             CASE
                 WHEN S.artistsText LIKE "$MODIFIED_PREFIX%" THEN SUBSTR(S.artistsText, LENGTH('$MODIFIED_PREFIX') + 1)
                 ELSE S.artistsText
+            END,
+            A.title IS NULL,
+            CASE
+                WHEN A.title LIKE "$MODIFIED_PREFIX%" THEN SUBSTR(A.title, LENGTH('$MODIFIED_PREFIX') + 1)
+                ELSE A.title
             END
         LIMIT :limit
     """)
-    fun sortSongsByAlbumAndArtist( playlistId: Long, limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
+    fun sortSongsByArtistAndAlbum( playlistId: Long, limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     @Query("""
         SELECT S.*
@@ -399,7 +399,7 @@ interface SongPlaylistMapTable {
         PlaylistSongSortBy.Album            -> sortSongsByAlbum( playlistId )
         PlaylistSongSortBy.AlbumYear        -> sortSongsByAlbumYear( playlistId )
         PlaylistSongSortBy.Artist           -> sortSongsByArtist( playlistId )
-        PlaylistSongSortBy.ArtistAndAlbum   -> sortSongsByAlbumAndArtist( playlistId )
+        PlaylistSongSortBy.ArtistAndAlbum   -> sortSongsByArtistAndAlbum( playlistId )
         PlaylistSongSortBy.DatePlayed       -> sortSongsByDatePlayed( playlistId )
         PlaylistSongSortBy.PlayTime         -> sortSongsByPlayTime( playlistId )
         PlaylistSongSortBy.RelativePlayTime -> sortSongsByRelativePlayTime( playlistId )

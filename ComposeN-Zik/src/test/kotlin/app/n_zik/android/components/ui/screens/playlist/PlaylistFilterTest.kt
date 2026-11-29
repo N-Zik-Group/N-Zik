@@ -1,11 +1,15 @@
 package app.n_zik.android.components.ui.screens.playlist
 
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.trackRows
 import app.n_zik.android.ui.screens.playlist.applyFilter
 import app.n_zik.android.ui.screens.playlist.playlistSongPlayback
+import app.n_zik.android.ui.screens.playlist.visiblePlaylistDuration
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -57,6 +61,21 @@ class PlaylistFilterTest {
         songItem("id_b1", "Beta Two", artist = "Cara", album = "Album Y"),
         songItem("id_ab2", "Alpha Beta", artist = "Dan", album = "Album Z")
     )
+
+    @Test
+    fun `filtered rows count and time include only matching Smart Shuffle recommendations`() {
+        val suggestion = songItem("extra", "Suggestion").asSong.copy(durationText = "1:15")
+        val other = songItem("other", "Unrelated").asSong
+        val shuffle = CollectionSmartShuffle(true, true, false, listOf(suggestion, other), mockk(), {}, 100)
+        fun rows(query: String) = shuffle.trackRows(fullList.applyFilter(query).orEmpty(), query)
+
+        assertEquals(5, rows("").size)
+        assertEquals(795_000L, rows("").visiblePlaylistDuration())
+        assertEquals(suggestion, rows("suggestion").single().recommendation)
+        assertEquals(75_000L, rows("suggestion").visiblePlaylistDuration())
+        assertTrue(rows("missing").isEmpty())
+        assertEquals(0L, rows("missing").visiblePlaylistDuration())
+    }
 
     @Test
     fun `null list returns null`() {
