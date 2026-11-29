@@ -317,6 +317,7 @@
     <string name="settings_interface_title">ユーザーインターフェイス</string>
     <string name="settings_languages_title">言語</string>
     <string name="settings_lastfm_scrobbling_description">Last.fmに音楽をScrobble</string>
+    <string name="settings_launcher_shortcuts_apply_failed">選択肢は保存されましたが、ランチャーはショートカットを更新できませんでした。適用をタップして再度お試し下さい。</string>
     <string name="settings_launcher_shortcuts_description">ランチャーショートカットを選択して並べ替えます</string>
     <string name="settings_launcher_shortcuts_limit_message">%1$d アクティブなショートカットの最大値に達しました</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">救助を無効にすることはできません</string>
