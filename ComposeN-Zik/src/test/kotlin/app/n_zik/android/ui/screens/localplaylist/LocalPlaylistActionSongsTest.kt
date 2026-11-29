@@ -2,10 +2,24 @@ package app.n_zik.android.ui.screens.localplaylist
 
 import app.n_zik.android.models.Song
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalPlaylistActionSongsTest {
+    @Test
+    fun shuffleRequiresAMatchedOrLocalSongInTheCurrentView() {
+        val unmatched = Song.makePlaceholder("imported")
+        val matched = Song.makePlaceholder("abcdefghijk").copy(durationText = "3:20")
+        val local = Song.makePlaceholder("local:1")
+
+        assertFalse(localPlaylistHasShuffleTargets(emptyList()))
+        assertFalse(localPlaylistHasShuffleTargets(listOf(unmatched)))
+        assertTrue(localPlaylistHasShuffleTargets(listOf(unmatched, matched)))
+        assertTrue(localPlaylistHasShuffleTargets(listOf(local)))
+    }
+
     @Test
     fun listenOnYouTubeResolvesOnlySupportedExternalTargets() {
         assertEquals("https://music.youtube.com/playlist?list=PL123", localPlaylistListenUrl("MPSPPL123"))

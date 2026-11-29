@@ -8,6 +8,31 @@ import app.n_zik.android.models.SongPlaylistMap
 
 class LocalPlaylistSongProjectionTest {
     @Test
+    fun `an empty list shows placeholders until its required projection is ready`() {
+        val empty = emptyList<Song>()
+        val visible = listOf(song("local:1", "On device"))
+
+        assertEquals(true, empty.needsLoadingPlaceholders(projectionReady = false))
+        assertEquals(false, empty.needsLoadingPlaceholders(projectionReady = true))
+        assertEquals(false, visible.needsLoadingPlaceholders(projectionReady = false))
+    }
+
+    @Test
+    fun `totals include each visible track and distinguish visible recommendations`() {
+        val original = song("song", "Match").copy(durationText = "1:30")
+        val hidden = song("hidden", "e:Match").copy(durationText = "4:00")
+        val other = song("other", "Another").copy(durationText = "2:00")
+        val suggestion = song("suggestion", "Match again").copy(durationText = "0:20")
+        val hiddenSuggestion = song("unused", "Another idea").copy(durationText = "1:00")
+        val suggestions = mapOf(suggestion to 0, hiddenSuggestion to 1)
+        val visible = projectLocalPlaylistSongs(listOf(original, hidden, other), suggestions, "match",
+            onDeviceOnly = false, parentalControlEnabled = true)
+
+        assertEquals(LocalPlaylistSummary(2, 110_000L, 1),
+            visible.visiblePlaylistSummary(setOf(suggestion.id, hiddenSuggestion.id)))
+    }
+
+    @Test
     fun `recommendations retain clamped positions and playlist rows win by id`() {
         val original = song("original", "Playlist title")
         val tail = song("tail", "Tail")

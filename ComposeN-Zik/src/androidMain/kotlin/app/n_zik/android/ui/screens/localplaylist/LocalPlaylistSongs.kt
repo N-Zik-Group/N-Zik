@@ -236,7 +236,6 @@ import app.n_zik.android.utils.compactPlayTimeLabel
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.getActiveProfile
@@ -453,8 +452,7 @@ fun LocalPlaylistSongs(
 
     val shuffle = itemSelector.guard(
         SongShuffler.fromMediaItems { getSongs().filterNot(Song::isUnmatched).map(::playbackItem) },
-        hasEligibleSelection,
-    )
+    ) { localPlaylistHasShuffleTargets(getSongs()) }
     val queueMenuState = LocalMenuState.current
     val insertionDialog = PlaylistInsertionDialog { playlist }
     insertionDialog.RenderAboveMenu(queueMenuState)
@@ -961,29 +959,19 @@ fun LocalPlaylistSongs(
                             .weight(1f)
                     ) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        val totalSongs = if (!onDeviceOnly && isRecommendationEnabled && !isRecommendationsLoading && relatedSongs.isNotEmpty()) {
-                            items.size + relatedSongs.size
-                        } else {
-                            items.size
+                        val summary = remember(itemsOnDisplay, recommendationsOnDisplay) {
+                            itemsOnDisplay.visiblePlaylistSummary(recommendationsOnDisplay)
                         }
-                        val metadataReady = loadedItems != null && (!onDeviceOnly || scan != null)
                         IconInfo(
-                            title = if (!metadataReady) null
-                                else if (preview == null) totalSongs.toString()
-                                else pluralStringResource(R.plurals.library_song_count, totalSongs, totalSongs),
+                            title = if (!songProjectionReady) null
+                                else if (preview == null) summary.songCount.toString()
+                                else pluralStringResource(R.plurals.library_song_count, summary.songCount, summary.songCount),
                             icon = painterResource(R.drawable.musical_notes)
                         )
                         Spacer(modifier = Modifier.height(5.dp))
 
-                        val recommendedSongsDuration = if (!onDeviceOnly && isRecommendationEnabled && !isRecommendationsLoading) {
-                            relatedSongs.keys.sumOf { durationTextToMillis(it.durationText ?: "0:0") }
-                        } else {
-                            0L
-                        }
                         IconInfo(
-                            title = if (metadataReady) {
-                                formatAsTime(items.sumOf { durationTextToMillis(it.durationText ?: "0:0") } + recommendedSongsDuration)
-                            } else null,
+                            title = if (songProjectionReady) formatAsTime(summary.durationMs) else null,
                             icon = painterResource(R.drawable.time)
                         )
                         if (isRecommendationEnabled) {
@@ -1007,7 +995,7 @@ fun LocalPlaylistSongs(
                                 }
                             } else {
                                 IconInfo(
-                                    title = relatedSongs.size.toString(),
+                                    title = if (songProjectionReady) summary.recommendationCount.toString() else null,
                                     icon = painterResource(R.drawable.smart_shuffle)
                                 )
                             }
@@ -1187,7 +1175,7 @@ fun LocalPlaylistSongs(
                     SearchNoResults(fillRemainingViewport = true, text = stringResource(R.string.playlist_empty_no_songs))
                 }
             }
-            if (loadedItems == null && displayedSongs.isEmpty()) {
+            if (displayedSongs.needsLoadingPlaceholders(songProjectionReady)) {
                 item(key = "loading_songs") { SongItemPlaceholders(count = FullSongListPlaceholderCount) }
             }
             itemsIndexed(
@@ -1414,6 +1402,8 @@ internal fun defaultPlaylistSongSort(
         songs.any { it.totalPlayTimeMs == 1L } -> PlaylistSongSortBy.Custom
     else -> PlaylistSongSortBy.Title
 }
+
+internal fun localPlaylistHasShuffleTargets(songs: List<Song>): Boolean = songs.any { !it.isUnmatched }
 
 internal fun localPlaylistActionSongs(
     visibleSongs: List<Song>,

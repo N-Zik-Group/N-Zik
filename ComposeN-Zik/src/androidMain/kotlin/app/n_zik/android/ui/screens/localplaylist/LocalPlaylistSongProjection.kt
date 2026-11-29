@@ -9,6 +9,18 @@ import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.durationTextToMillis
+
+internal data class LocalPlaylistSummary(val songCount: Int, val durationMs: Long, val recommendationCount: Int)
+
+internal fun List<Song>.needsLoadingPlaceholders(projectionReady: Boolean): Boolean =
+    isEmpty() && !projectionReady
+
+internal fun List<Song>.visiblePlaylistSummary(recommendations: Set<String>) = LocalPlaylistSummary(
+    songCount = size,
+    durationMs = sumOf { durationTextToMillis(it.durationText.orEmpty()) },
+    recommendationCount = count { it.id in recommendations },
+)
 
 /** Publishes fresh rows in the same composition as their actions and keeps drag order until the source changes. */
 @Composable
