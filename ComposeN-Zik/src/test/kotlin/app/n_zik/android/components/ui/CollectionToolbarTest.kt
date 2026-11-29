@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui
 
 import android.app.Application
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row\nimport androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -63,6 +63,30 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CollectionToolbarTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `recommendation counter closes its leading space with the counter`() {
+        val visible = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AppearanceProvider {
+                Row {
+                    CollectionSmartShuffleCount(visible.value, false, 3, startPadding = 12.dp)
+                    Box(Modifier.width(4.dp).height(4.dp).testTag("afterCount"))
+                }
+            }
+        }
+        fun position() = compose.onNodeWithTag("afterCount").fetchSemanticsNode().boundsInRoot.left
+        val initial = position()
+        compose.runOnIdle { visible.value = false }
+        val positions = (1..50).map {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            position()
+        }
+        assertTrue(positions.any { it > 0f && it < initial })
+        assertTrue(positions.last { it > 0f } <= 1f)
+        assertEquals(0f, positions.last(), 0f)
+    }
 
     @Test fun `device detail toolbars keep local actions available while the player is disconnected`() {
         val playbackActions = setOf(ToolbarAction.SHUFFLE, ToolbarAction.PLAY_NEXT, ToolbarAction.ENQUEUE)

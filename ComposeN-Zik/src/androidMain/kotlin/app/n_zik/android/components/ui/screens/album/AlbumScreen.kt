@@ -799,7 +799,7 @@ fun AlbumDetails(
                                 else BasicText(summary, style = style, maxLines = 1)
                                 CollectionSmartShuffleCount(
                                     smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
-                                    Modifier.padding(start = 12.dp),
+                                    startPadding = 12.dp,
                                 )
                             }
                         }

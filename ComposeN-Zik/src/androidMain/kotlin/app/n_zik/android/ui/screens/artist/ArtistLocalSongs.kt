@@ -402,11 +402,10 @@ fun ArtistLocalSongs(
                 if (forceShimmer) MeasuredMetadataPlaceholder(text, style, modifier, maxLines = 1)
                 else Row(
                     modifier = modifier,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(text, style = style, color = colorPalette().text)
-                    CollectionSmartShuffleCount(smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount)
+                    CollectionSmartShuffleCount(smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount, startPadding = 10.dp)
                 }
             }
         }

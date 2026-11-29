@@ -2,6 +2,8 @@ package app.n_zik.android.components.ui.screens.listentogether
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -468,7 +470,6 @@ internal fun JoinCreateRoomSection(
                     .fillMaxWidth()
                     .settingsCardAlignedInset()
                     .padding(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 TextField(
@@ -496,6 +497,7 @@ internal fun JoinCreateRoomSection(
                             .onFocusChanged { if (it.isFocused) onFieldFocused() },
                 )
 
+                Spacer(Modifier.height(16.dp))
                 TextField(
                     value = roomCodeInput,
                     onValueChange = { if (it.length <= 8) onRoomCodeChange(it.uppercase()) },
@@ -525,11 +527,11 @@ internal fun JoinCreateRoomSection(
                 // waiting text and a cancel action (create/join had no way to be cancelled)
                 AnimatedVisibility(
                     visible = isJoiningRoom || isCreatingRoom,
-                    enter = fadeIn() + slideInVertically(),
-                    exit = fadeOut() + slideOutVertically(),
+                    enter = fadeIn() + slideInVertically() + expandVertically(),
+                    exit = fadeOut() + slideOutVertically() + shrinkVertically(),
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         InlineLoader()
@@ -560,13 +562,14 @@ internal fun JoinCreateRoomSection(
 
                 AnimatedVisibility(
                     visible = joinErrorMessage != null,
-                    enter = fadeIn() + slideInVertically(),
-                    exit = fadeOut() + slideOutVertically(),
+                    enter = fadeIn() + slideInVertically() + expandVertically(),
+                    exit = fadeOut() + slideOutVertically() + shrinkVertically(),
                 ) {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
+                                .padding(top = 16.dp)
                                 .background(palette.red.copy(alpha = 0.12f), uiRoundnessShape()),
                     ) {
                         Row(
@@ -633,7 +636,7 @@ private fun RoomActionButton(
                 contentColor = palette.textSecondary,
             ),
         shape = uiRoundnessShape(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
     ) {
         Text(
             text = text,

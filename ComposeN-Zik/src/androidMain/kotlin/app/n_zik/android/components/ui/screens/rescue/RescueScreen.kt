@@ -737,8 +737,7 @@ fun RescueScreen() {
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(16.dp)
         ) {
             Text(
                 stringResource(R.string.recovery_center_description),
@@ -752,7 +751,7 @@ fun RescueScreen() {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(top = 12.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -774,7 +773,7 @@ fun RescueScreen() {
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             RescueCategorySelector(
                 selectedCategory = rescueCategory,
@@ -788,7 +787,7 @@ fun RescueScreen() {
                 label = "Per profile category"
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     RescueTargetProfileSelector(
@@ -979,7 +978,7 @@ fun RescueScreen() {
                 label = "All category"
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     RescueGlobalProfilesSection(
@@ -1096,7 +1095,7 @@ fun RescueScreen() {
 
             // Fake bottom padding: the nav-buttons room (the 16dp bottom margin comes from the
             // column padding), so the last card settles above the transparent buttons.
-            Spacer(modifier = Modifier.height(navBarBottom))
+            Spacer(modifier = Modifier.height(navBarBottom + 8.dp))
         }
     }
 }

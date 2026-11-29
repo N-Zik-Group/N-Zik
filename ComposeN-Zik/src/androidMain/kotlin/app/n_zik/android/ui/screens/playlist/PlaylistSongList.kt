@@ -796,7 +796,6 @@ internal fun PlaylistSongList(
                                 )
                             } else Row(
                                 modifier = Modifier.align(Alignment.BottomCenter),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 BasicText(
@@ -805,7 +804,7 @@ internal fun PlaylistSongList(
                                         else typography().xs.medium,
                                     maxLines = 1,
                                 )
-                                CollectionSmartShuffleCount(smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount)
+                                CollectionSmartShuffleCount(smartShuffle.active, smartShuffle.loading, visibleRecommendationCount, startPadding = 10.dp)
                             }
 
 

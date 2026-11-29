@@ -510,11 +510,10 @@ internal fun ArtistOverview(
                             }
                             Row(
                                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 BasicText(total, style = typography().s)
-                                CollectionSmartShuffleCount(true, smartShuffle.loading, smartShuffle.extraCount)
+                                CollectionSmartShuffleCount(true, smartShuffle.loading, smartShuffle.extraCount, startPadding = 10.dp)
                             }
                         }
                     }

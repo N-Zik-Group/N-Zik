@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
@@ -161,7 +163,7 @@ internal fun rememberCollectionSmartShuffle(
 }
 
 @Composable
-internal fun CollectionSmartShuffleCount(active: Boolean, loading: Boolean, count: Int, modifier: Modifier = Modifier) {
+internal fun CollectionSmartShuffleCount(active: Boolean, loading: Boolean, count: Int, modifier: Modifier = Modifier, startPadding: Dp = 0.dp) {
     AnimatedVisibility(active, modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
