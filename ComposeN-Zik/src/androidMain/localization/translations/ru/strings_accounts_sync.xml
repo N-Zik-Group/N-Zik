@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Детали статуса синхронизации</string>
     <string name="sync_status_detail_description">Просмотр состояния каждой операции синхронизации</string>
     <string name="sync_status_last">Последняя синхронизация: %1$dмин. назад</string>
+    <string name="sync_status_idle">Простой</string>
     <string name="sync_status_never">Не синхронизировано</string>
     <string name="sync_status_running">Синхронизация: %1$s</string>
     <!-- Sync Youtube -->
