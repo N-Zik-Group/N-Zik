@@ -20,6 +20,11 @@
     <string name="artist_action_open">Go to artist</string>
     <string name="artist_action_play_local_songs">Play all local songs</string>
     <string name="artist_action_play_library_songs">Play all songs in library</string>
+    <string name="artist_play_local_songs_help">Replace the queue with this artist’s eligible songs from this device and play them in order.</string>
+    <string name="artist_play_library_songs_help">Replace the queue with this artist’s eligible songs from your library and play them in order.</string>
+    <string name="artist_play_songs_failed">Couldn’t start playback of this artist’s songs.</string>
+    <string name="library_sorted_ascending">Sorted in ascending order.</string>
+    <string name="library_sorted_descending">Sorted in descending order.</string>
     <string name="artist_deduplication_result">Merged %d duplicate artist(s) with the right artist</string>
     <string name="artist_following_status">Seguint</string>
     <string name="artist_link_cleanup_result">Removed %d incorrect artist link(s)</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Àlbum</string>
     <string name="library_sort_album_year">Any de l\'àlbum</string>
     <string name="library_sort_artist">Artista</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Custom order</string>
     <string name="library_sort_date_added">Data en què va ser afegit</string>
     <string name="library_sort_date_liked">Data de quan et va agradar</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Títol</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Change Authors</string>
+    <string name="metadata_title_reserved_prefix">This prefix is reserved. Start the title differently.</string>
+    <string name="metadata_rename_failed">Could not save your changes. Try again.</string>
     <string name="metadata_validation_single_artist_name">Enter one artist name without commas.</string>
     <string name="metadata_action_change_cover">Actualitza coberta</string>
     <string name="metadata_action_change_title">Actualitza el Títol</string>
