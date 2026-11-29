@@ -158,7 +158,6 @@
     <string name="common_action_stop">Pysäytä</string>
     <string name="player_action_bar_buttons">Painikkeen näkyvyys</string>
     <string name="player_action_bar_buttons_description">Määritä mitkä painikkeet näkyvät soittimen toimintapalkissa</string>
-    <string name="player_action_bar_even_button_spacing_description">Jaa pelaajan toimintopainikkeet tasaisesti käytettävissä olevan leveyden yli.</string>
     <string name="player_action_bar_queue_preview_tap_description">Avaa soittojono, kun napautetaan sen pelaajan esikatselua.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Avaa soittojono ylöspäin pyyhkäisemällä sitä soittimeen.</string>
     <string name="player_action_bar_transparent_background_description">Poista kiinteä tausta soittimen toiminta-painikkeiden takana.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Näytä animoitu visualisointi, joka vastaa ääntä.</string>
     <string name="visualizer_line_thickness">Visualisoijan Viivan Paksuus</string>
     <string name="visualizer_line_thickness_description">Säädä rivien leveyttä äänen visualisoinnissa. @ action: button</string>
+    <string name="visualizer_line_thickness_requires_style">Valitse tyyli, joka tukee säädettävän viivan paksuus visualisoijavalikossa.</string>
     <string name="visualizer_microphone_permission_message">Visualisointiefekti vaatii mikrofonin käyttöoikeuden, myönnä lupa.</string>
     <string name="visualizer_title">Visualisointi</string>
     <!-- Widget -->
