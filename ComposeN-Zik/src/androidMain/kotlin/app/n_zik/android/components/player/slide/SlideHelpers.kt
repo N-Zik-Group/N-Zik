@@ -221,7 +221,7 @@ fun Modifier.playerThumbnailCover(
     thumbnailType: ThumbnailType,
     showCoverThumbnailAnimation: Boolean,
     onTap: (Int) -> Unit,
-    onLongClick: (Int) -> Unit,
+    onLongClick: ((Int) -> Unit)?,
     shadowOverflow: PlayerArtworkShadowOverflow? = null,
     replayArtworkOverflow: Boolean = carousel,
 ): Modifier = this
@@ -268,5 +268,5 @@ fun Modifier.playerThumbnailCover(
         interactionSource = remember { MutableInteractionSource() },
         indication = glassGlobalIndication(null),
         onClick = { onTap(page) },
-        onLongClick = { onLongClick(page) },
+        onLongClick = onLongClick?.let { action -> { action(page) } },
     )

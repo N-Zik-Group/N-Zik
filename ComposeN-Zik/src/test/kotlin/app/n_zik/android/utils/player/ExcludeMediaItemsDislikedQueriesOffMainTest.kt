@@ -1,6 +1,13 @@
 package app.n_zik.android.utils.player
 
 import android.content.Context
+import android.os.Bundle
+import androidx.media3.common.MediaMetadata
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.utils.excludeMediaItem
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
@@ -61,6 +68,25 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
             putString(excludeDislikedArtistsKey, mode.name)
             putString(excludeDislikedAlbumsKey, mode.name)
             apply()
+        }
+    }
+
+    @Test
+    fun `adding one track and adding a group agree on the duration limit`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setDislikeModes(context, DislikeMode.Disabled)
+        mockkObject(Toaster)
+        every { Toaster.n(R.string.player_excluded_song_count_format, formatArgs = anyVararg()) } returns Unit
+        val player = mockk<Player>()
+        val tracks = listOf("03:00", "10:00", "15:00", null).mapIndexed { index, duration ->
+            mediaItem(index.toString()).buildUpon().setMediaMetadata(MediaMetadata.Builder()
+                .setExtras(Bundle().apply { putString("durationText", duration) }).build()).build()
+        }
+        for (limit in listOf(DurationInMinutes.`10`, DurationInMinutes.Disabled)) {
+            context.preferences.edit().putString(excludeSongsWithDurationLimitKey, limit.name).apply()
+            val expected = if (limit == DurationInMinutes.Disabled) tracks else listOf(tracks.first(), tracks.last())
+            assertEquals(expected, player.excludeMediaItems(tracks, context))
+            assertEquals(expected, tracks.filterNot { player.excludeMediaItem(it, context) })
         }
     }
 

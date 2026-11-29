@@ -7,16 +7,16 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Covers WaveformExtractor.updateWaveform's own delete-then-extract wiring (as opposed to retryUntilReady in isolation, covered by UpdateWaveformRetryTest): a stale JSON must not leak a stale Success into the result of a manual "Update waveform" request. */
+/** Manual refresh reports the extraction outcome and preserves the last complete waveform on failure. */
 class UpdateWaveformTest {
 
     @Test
-    fun `deletes the stale JSON before extracting, so a stale cache hit cannot leak through`(@TempDir tempDir: File) = runTest {
+    fun `a failed refresh skips the stored samples and preserves them for playback`(@TempDir tempDir: File) = runTest {
         val waveformDir = File(tempDir, "waveforms").apply { mkdirs() }
         val savedFile = File(waveformDir, "media-update-test.json")
         savedFile.writeText(Gson().toJson(List(150) { it }))
@@ -31,11 +31,10 @@ class UpdateWaveformTest {
         every { profilePrefs.getBoolean(any(), any()) } returns false
         every { context.getSharedPreferences(any(), any()) } returns profilePrefs
 
-        // No caches -> if the stale JSON were NOT deleted first, this would short-circuit to
-        // Success from the stale file; deletion forces the real (empty-cache) outcome instead.
         val result = WaveformExtractor.updateWaveform(context, "media-update-test", emptyList())
 
         assertEquals(WaveformResult.NoCache, result)
-        assertFalse(savedFile.exists())
+        assertTrue(savedFile.exists())
+        assertEquals(Gson().toJson(List(150) { it }), savedFile.readText())
     }
 }

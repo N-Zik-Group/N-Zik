@@ -126,7 +126,8 @@ object Shuffler {
                 withContext(NzikDispatchers.UI) {
                     try {
                         val ready = CompletableDeferred<Unit>()
-                        val selection = binder.player.launchForcePlayAtIndex(
+                        val player = binder.player
+                        val selection = player.launchForcePlayAtIndex(
                             toPlay,
                             0,
                             canApplyQueue = {
@@ -136,7 +137,7 @@ object Shuffler {
                                 } else false
                             },
                             onQueueApplied = {
-                                ToastRelay.s(R.string.player_shuffled_song_count_format, toPlay.size)
+                                ToastRelay.s(R.string.player_shuffled_song_count_format, player.mediaItemCount)
                                 onQueueApplied()
                                 ready.complete(Unit)
                             },

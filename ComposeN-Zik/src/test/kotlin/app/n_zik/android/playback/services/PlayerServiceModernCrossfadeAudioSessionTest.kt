@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.crossfadeDurationKey
@@ -96,6 +97,42 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         scope.cancel()
         unmockkAll()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `end of song timer arms the player boundary and suppresses crossfade until canceled`() {
+        val current = Target("A", 41)
+        val next = Target("B", 42)
+        configureScheduledCrossfade(current, next)
+        every { service["createCrossfadeExoPlayer"]() } returns next.player
+        val timeline = SinglePeriodTimeline(100_000_000L, true, false, false, null,
+            requireNotNull(current.player.currentMediaItem))
+        every { current.player.currentTimeline } returns timeline
+        every { current.player.currentPosition } returns 96_000L
+        val timer = PlaybackSleepTimer(scope)
+        field("sleepTimer").set(service, timer)
+        val binder = service.Binder()
+        binder.startSleepTimerAtTrackEnd()
+        verify { current.player.pauseAtEndOfMediaItems = true }
+        assertEquals(4_000L, binder.sleepTimerMillisLeft.value)
+        scheduler.advanceTimeBy(6_000L)
+        scheduler.runCurrent()
+        verify(exactly = 0) { next.player.prepare() }
+        assertTrue(timer.isArmedForTrackEnd)
+
+        // Exercise the service's Media3 callback without invoking the production process shutdown.
+        var expired = false
+        val window = timeline.getWindow(0, Timeline.Window()).uid
+        timer.startAtTrackEnd(window, 4_000L, { 4_000L }, { expired = true }, { error("Canceled shutdown") })
+        service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        scheduler.runCurrent()
+        assertFalse(expired)
+        service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
+        scheduler.runCurrent()
+        assertTrue(expired)
+        binder.cancelSleepTimer()
+        verify { current.player.pauseAtEndOfMediaItems = false }
+        assertFalse(timer.isArmedForTrackEnd)
     }
 
     @Test

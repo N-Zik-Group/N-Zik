@@ -14,6 +14,7 @@ import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.preferences
@@ -201,6 +202,25 @@ class ShufflerTest {
             assertTrue(completed)
         }
 
+        @Test
+        fun shuffleToastCountsPublishedTracksWhenSourceRepeatsATrack() {
+            every { sharedPreferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
+            every { sharedPreferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
+            every { sharedPreferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
+            mockkObject(ToastRelay)
+            every { ToastRelay.s(R.string.player_shuffled_song_count_format, any()) } just Runs
+            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            every { player.mediaItemCount } returns 1
+            every { player.launchForcePlayAtIndex(any(), 0, any(), any()) } answers {
+                lastArg<() -> Unit>()()
+                CompletableDeferred(Unit)
+            }
+
+            Shuffler.play(binder, listOf(mediaItem("same"), mediaItem("same")))
+
+            verify(exactly = 1) { ToastRelay.s(R.string.player_shuffled_song_count_format, 1) }
+        }
+
         @Test
         fun guestLockAcquiredBeforePublicationSuppressesShuffleSuccess() {
             every { sharedPreferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name

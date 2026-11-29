@@ -90,7 +90,7 @@ fun getDownloadStateMedia(
         MyDownloadHelper.getDownload(songId)
             .map { download -> download?.state == Download.STATE_COMPLETED }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-    val isCached by remember {
+    val isCached by remember(binder, songId) {
         Database.formatTable
             .findBySongId( songId )
             .map {

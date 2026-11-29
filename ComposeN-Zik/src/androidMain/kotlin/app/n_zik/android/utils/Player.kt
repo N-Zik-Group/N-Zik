@@ -318,6 +318,11 @@ fun Player.findMediaItemIndexById(mediaId: String): Int {
     return -1
 }
 
+private fun MediaItem.isExcludedByDuration(limit: DurationInMinutes): Boolean {
+    val duration = mediaMetadata.extras?.getString("durationText")?.let(::durationTextToMillis) ?: return false
+    return duration >= limit.asMillis
+}
+
 fun Player.excludeMediaItems(
     mediaItems: List<MediaItem>,
     context: Context,
@@ -331,10 +336,7 @@ fun Player.excludeMediaItems(
             preferences.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
 
         if (excludeSongWithDurationLimit != DurationInMinutes.Disabled) {
-            filteredMediaItems = filteredMediaItems.filter {
-                val duration = it.mediaMetadata.extras?.getString("durationText")?.let(::durationTextToMillis)
-                duration == null || duration < excludeSongWithDurationLimit.asMillis
-            }
+            filteredMediaItems = filteredMediaItems.filterNot { it.isExcludedByDuration(excludeSongWithDurationLimit) }
 
             excludedByDuration = mediaItems.size - filteredMediaItems.size
         }
@@ -397,7 +399,7 @@ fun Player.excludeMediaItems(
     }
 
     val excludedCount = if (reportAllExcluded && filteredMediaItems.isEmpty()) mediaItems.size else excludedByDuration
-    if (excludedCount > 0) Toaster.n(R.string.player_excluded_song_count_format, arrayOf(excludedCount))
+    if (excludedCount > 0) Toaster.n(R.string.player_excluded_song_count_format, formatArgs = arrayOf(excludedCount))
     return filteredMediaItems
 }
 fun Player.excludeMediaItem(mediaItem: MediaItem, context: Context): Boolean {
@@ -406,12 +408,10 @@ fun Player.excludeMediaItem(mediaItem: MediaItem, context: Context): Boolean {
         val excludeSongWithDurationLimit =
             preferences.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
         if (excludeSongWithDurationLimit != DurationInMinutes.Disabled) {
-            val duration = mediaItem.mediaMetadata.extras?.getString("durationText")
-                ?.let(::durationTextToMillis) ?: return false
-            val excludedSong = duration <= excludeSongWithDurationLimit.asMillis
+            val excludedSong = mediaItem.isExcludedByDuration(excludeSongWithDurationLimit)
 
             if (excludedSong)
-                Toaster.n( R.string.player_excluded_song_count_format, arrayOf( 1 ) )
+                Toaster.n(R.string.player_excluded_song_count_format, formatArgs = arrayOf(1))
 
             return excludedSong
         }

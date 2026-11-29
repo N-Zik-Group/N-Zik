@@ -22,6 +22,7 @@ import app.n_zik.android.privacy.PermissionEventKind
 
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.listentogether.ListenTogetherClient
@@ -290,6 +291,9 @@ const val LOCAL_KEY_PREFIX = "local:"
 
 val MediaItem.isLocal get() = mediaId.contains(LOCAL_KEY_PREFIX)
 val Song.isLocal get() = id.contains(LOCAL_KEY_PREFIX)
+
+internal val Song.isUnmatchedImport: Boolean
+    get() = totalPlayTimeMs == 1L && isUnmatched
 
 val Song.isUnmatched: Boolean
     get() = (id.length != 11 || (durationText == "00:00" && totalPlayTimeMs == 1L))
@@ -959,6 +963,7 @@ class PlayerServiceModern : MediaLibraryService(),
             FLAG_ACTIVITY_NEW_TASK or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return MediaLibrarySession.Builder(this, sessionPlayer, mediaLibrarySessionCallback)
+            .setCommandButtonsForMediaItems(listOf(AutoSessionConstants.removeContainerDislikeButton(this)))
             .setBitmapLoader(
                 SessionBitmapLoader(this, coroutineScope, 250 * resources.displayMetrics.density.toInt())
             )
@@ -1077,7 +1082,9 @@ class PlayerServiceModern : MediaLibraryService(),
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-            scheduleTrackBoundaryResume()
+            if (!sleepTimer.isArmedForTrackEnd || !sleepTimer.reachedTrackEnd(currentSleepTimerWindow())) {
+                scheduleTrackBoundaryResume()
+            }
         } else {
             trackBoundaryPause.cancel()
         }
@@ -1537,6 +1544,10 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (sleepTimer.isArmedForTrackEnd && sleepTimer.trackChanged(currentSleepTimerWindow(),
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
+            player.pause()
+        }
         trackBoundaryPause.cancel()
         refreshTrackBoundaryPause()
         // P16 (2026-10-23): refresh the main-thread locality snapshot read by the load gate.
@@ -2101,6 +2112,10 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
+        if (sleepTimer.isArmedForTrackEnd && events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) &&
+            player.playbackState == Player.STATE_ENDED) {
+            sleepTimer.reachedTrackEnd(currentSleepTimerWindow())
+        }
         if (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) && !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
             refreshCurrentTrackIdentity(player.currentMediaItem)
         }
@@ -2961,33 +2976,50 @@ class PlayerServiceModern : MediaLibraryService(),
             get() = sleepTimer.millisLeft
 
         fun startSleepTimer(delayMillis: Long) {
-            sleepTimer.start(
-                delayMillis,
-                onExpiration = {
-                    val notification = NotificationCompat
-                        .Builder(this@PlayerServiceModern, channelId(SleepTimerNotificationChannelId, getActiveProfile(this@PlayerServiceModern)))
-                        .setContentTitle(appTextResources().getString(R.string.player_sleep_timer_finished_message))
-                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                        .setAutoCancel(true)
-                        .setOnlyAlertOnce(true)
-                        .setShowWhen(true)
-                        .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                        .build()
+            val replacingTrackEnd = sleepTimer.isArmedForTrackEnd
+            sleepTimer.start(delayMillis, ::notifySleepTimerExpired, ::shutDownForSleepTimer)
+            if (replacingTrackEnd) refreshSleepTimerBoundary()
+        }
 
-                    notificationManager?.let { manager ->
-                        manager.notify(SleepTimerNotificationId, notification)
-                        PermissionUsageJournal.record(this@PlayerServiceModern, PermissionFeature.PLAYBACK, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
-                    }
-                },
-                onShutdown = {
-                    stopSelf()
-                    exitProcess(0)
-                },
-            )
+        fun startSleepTimerAtTrackEnd() {
+            val owner = this@PlayerServiceModern.player
+            val window = currentSleepTimerWindow() ?: return
+            fun remaining() = endOfSongRemainingMs(owner.duration, owner.currentPosition, owner.playbackParameters.speed)
+            val initialMillis = remaining()
+            if (initialMillis <= 0L || owner.playbackState == Player.STATE_ENDED) return
+            sleepTimer.startAtTrackEnd(window, initialMillis, readRemaining = {
+                withContext(NzikDispatchers.UI) { remaining() }
+            }, onExpiration = ::notifySleepTimerExpired, onShutdown = ::shutDownForSleepTimer)
+            trackBoundaryPause.cancel()
+            refreshSleepTimerBoundary()
+        }
+
+        private fun notifySleepTimerExpired() {
+            val notification = NotificationCompat
+                .Builder(this@PlayerServiceModern, channelId(SleepTimerNotificationChannelId, getActiveProfile(this@PlayerServiceModern)))
+                .setContentTitle(appTextResources().getString(R.string.player_sleep_timer_finished_message))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .build()
+
+            notificationManager?.let { manager ->
+                manager.notify(SleepTimerNotificationId, notification)
+                PermissionUsageJournal.record(this@PlayerServiceModern, PermissionFeature.PLAYBACK, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
+            }
+        }
+
+        private fun shutDownForSleepTimer() {
+            stopSelf()
+            exitProcess(0)
         }
 
         fun cancelSleepTimer() {
+            val restoringPlayback = sleepTimer.isArmedForTrackEnd
             sleepTimer.cancel()
+            if (restoringPlayback) refreshSleepTimerBoundary()
         }
 
         val isLoadingRadio: Boolean
@@ -3024,8 +3056,8 @@ class PlayerServiceModern : MediaLibraryService(),
             isExplicit: Boolean = false
         ) = startRadio( song.asMediaItem, append, endpoint, isExplicit )
 
-        fun stopRadio() {
-            nzikRadio.stopRadio(showToast = false)
+        fun stopRadio(showToast: Boolean = false) {
+            nzikRadio.stopRadio(showToast = showToast)
         }
 
         @MainThread
@@ -3264,7 +3296,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private fun refreshMedley() {
         medleyJob?.cancel()
-        if (isDestroying || !::player.isInitialized || listenTogetherGuestLock.value) return
+        if (isDestroying || !::player.isInitialized || listenTogetherGuestLock.value || sleepTimer.isArmedForTrackEnd) return
         val duration = preferences.getFloat(playbackDurationKey, 0f)
         if (!duration.isFinite() || duration < 1f) return
         val owner = player
@@ -3282,10 +3314,23 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
+    private fun currentSleepTimerWindow(): Any? {
+        val timeline = player.currentTimeline
+        val index = player.currentMediaItemIndex
+        return if (index in 0 until timeline.windowCount) timeline.getWindow(index, Timeline.Window()).uid else null
+    }
+
+    private fun refreshSleepTimerBoundary() {
+        refreshTrackBoundaryPause()
+        scheduleCrossfade()
+        refreshMedley()
+    }
+
     private fun refreshTrackBoundaryPause() {
         if (isDestroying || !::player.isInitialized) return
         val next = nextTrackIndex(player)
-        player.pauseAtEndOfMediaItems = configuredTrackPauseMs() > 0 && next in 0 until player.mediaItemCount
+        player.pauseAtEndOfMediaItems = sleepTimer.isArmedForTrackEnd ||
+            (configuredTrackPauseMs() > 0 && next in 0 until player.mediaItemCount)
     }
 
     private fun trackBoundary(owner: Player): Pair<Any, Any>? {
@@ -3338,7 +3383,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val ownsPreviousSchedule = reusePendingPreparation && crossfadePositionScheduler.stillOwnsSchedule()
         val duration = crossfadeDuration
         val owner = player
-        if (isDestroying || !crossfadeEnabled || duration <= 0 || !owner.isPlaying || listenTogetherGuestLock.value) {
+        if (isDestroying || sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || duration <= 0 || !owner.isPlaying || listenTogetherGuestLock.value) {
             return discardCrossfadePreparation()
         }
         val mediaDuration = owner.duration
@@ -3497,7 +3542,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private fun startCrossfade(armedDuration: Int) {
         if (isCrossfading) return
-        if (!crossfadeEnabled || crossfadeDuration != armedDuration || (crossfadeGapless && isNextItemGapless())) {
+        if (sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || crossfadeDuration != armedDuration || (crossfadeGapless && isNextItemGapless())) {
             return discardCrossfadePreparation()
         }
 
