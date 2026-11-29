@@ -235,8 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importez des morceaux que vous avez mis en ligne sur YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Synchronisation automatique des playlists importées</string>
     <string name="sync_likes">Synchronisation automatique des morceaux aimés</string>
-    <string name="sync_likes_import_disabled">Activer l\'importation depuis YouTube dans la direction de synchronisation pour synchroniser les chansons aimées.</string>
-    <string name="sync_likes_remove_local_confirmation">Supprimer toutes les chansons aimées sur YouTube Music des favoris locaux de ce profil ?</string>
+    <string name="sync_likes_import_disabled">Activez l\'importation depuis YouTube dans « Sens de synchronisation » pour synchroniser les morceaux que vous avez aimés.</string>
+    <string name="sync_likes_remove_local_confirmation">Supprimer tous les titres ajoutés aux favoris sur YouTube Music de la liste des favoris locaux de ce profil ?</string>
     <string name="sync_likes_description">Importez automatiquement les morceaux que vous avez aimés depuis YouTube Music</string>
     <string name="sync_now">Synchroniser maintenant</string>
     <string name="sync_now_description">Forcer une synchronisation complète avec YouTube Music</string>
@@ -253,7 +253,7 @@
     <string name="sync_push_artist_follow_description">Synchroniser les abonnements aux artistes sur YouTube lorsque l\'option est activée dans l\'application</string>
     <string name="sync_push_episode">Envoyer les épisodes vers YouTube</string>
     <string name="sync_push_episode_description">Ajouter des épisodes enregistrés localement à YouTube Music</string>
-    <string name="sync_saved_episodes_playlist_missing">Aucune playlist d\'épisodes enregistrée n\'a été trouvée dans ce profil</string>
+    <string name="sync_saved_episodes_playlist_missing">Aucune playlist d\'épisodes enregistrés n\'a été trouvée dans ce profil</string>
     <string name="sync_push_history">Importer l\'historique de lecture sur YouTube</string>
     <string name="sync_push_history_description">Envoyer l\'historique d\'écoute à YouTube Music lors de la lecture de morceaux</string>
     <string name="sync_push_playlist">Envoyer les modifications apportées à la playlist vers YouTube</string>
