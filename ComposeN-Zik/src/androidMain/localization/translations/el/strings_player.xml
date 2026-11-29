@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Εισαγωγή αποθηκεύτηκε ως %1$s. Επιλέξτε αυτή την επιλογή στις ρυθμίσεις λειτουργίας στίχων για να το δείτε.</string>
     <string name="lyrics_editor_export_file">Εξαγωγή Lyricsfile</string>
     <string name="lyrics_editor_import_error">Αδυναμία ανάγνωσης αυτού του Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Δεν ήταν δυνατή η αποθήκευση αυτών των στίχων. Οι επεξεργασίες σας είναι ακόμα εδώ. Δοκιμάστε ξανά.</string>
     <string name="lyrics_editor_export_error">Αδυναμία εξαγωγής του Lyricsfile.</string>
     <string name="lyrics_empty">Δεν υπάρχουν στίχοι</string>
     <string name="lyrics_fetch_error_message">Παρουσιάστηκε σφάλμα κατά την λήψη των στίχων</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Ορισμός χρονομέτρου ύπνου</string>
     <string name="player_sleep_timer_end_of_song">end of song</string>
+    <string name="player_sleep_timer_use_buttons">Χρήση συν και μείον κουμπιά</string>
     <string name="player_sleep_timer_remaining">%1$s Ακόμη</string>
     <string name="player_sleep_timer_set_to">Ορισμός σε</string>
     <string name="player_sleep_timer_stop_confirmation">Θέλετε να σταματήσετε το χρονόμετρο ύπνου;</string>
