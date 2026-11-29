@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Інтерфейс користувача</string>
     <string name="settings_languages_title">Мови</string>
     <string name="settings_lastfm_scrobbling_description">Персоналізуйте свою музику до Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Ваші варіанти було збережено, але лаунчер не зміг оновити ярлики. Натисніть Застосувати, щоб спробувати знову.</string>
     <string name="settings_launcher_shortcuts_description">Вибрати та змінити порядок запуску</string>
     <string name="settings_launcher_shortcuts_limit_message">Досягнуто максимальної кількості ярликів %1$d</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Залишок не може бути відключено</string>
