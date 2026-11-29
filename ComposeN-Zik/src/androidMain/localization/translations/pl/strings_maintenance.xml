@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Eksportuj logi debugowania i awarii do pliku</string>
     <string name="logs_export_crash_description">Eksportuj dziennik awarii do pliku</string>
     <string name="logs_export_debug_description">Eksportuj dziennik debugowania do pliku</string>
+    <string name="logs_export_failed">Nie można wyeksportować zaznaczonych wpisów.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Działanie wszystkich systemów</string>
     <string name="maintenance_auto_update">Automatyczna aktualizacja</string>
