@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
 import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.R
@@ -165,7 +166,7 @@ internal fun rememberCollectionSmartShuffle(
 @Composable
 internal fun CollectionSmartShuffleCount(active: Boolean, loading: Boolean, count: Int, modifier: Modifier = Modifier, startPadding: Dp = 0.dp) {
     AnimatedVisibility(active, modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(start = startPadding), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 painterResource(R.drawable.smart_shuffle),
                 contentDescription = stringResource(R.string.recommendations_action_smart_shuffle),
@@ -214,12 +215,18 @@ internal fun CollectionRecommendationSong(
     navController: NavController,
     selectionActive: Boolean,
     modifier: Modifier = Modifier,
+    displaySong: Song? = null,
     playbackTracks: () -> List<MediaItem>,
 ) {
     val binder = LocalPlayerServiceBinder.current
     val recommendation = remember(song) { song.asMediaItem.asSmartShuffleRecommendation(true) }
+    val artistCredits = if (displaySong != null) {
+        rememberSongRowArtistCredits(remember(song.id) { listOf(song.id) }).value[song.id].orEmpty()
+    } else null
     SongItem(
-        song = song,
+        song = displaySong ?: song,
+        observeStoredMetadata = displaySong == null,
+        artistCredits = artistCredits,
         navController = navController,
         isRecommended = true,
         modifier = modifier,

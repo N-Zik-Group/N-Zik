@@ -1,15 +1,15 @@
 package app.n_zik.android.components.ui.screens.playlist
 
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.trackRows
 import app.n_zik.android.ui.screens.playlist.applyFilter
+import app.n_zik.android.ui.screens.playlist.playlistDisplayRows
 import app.n_zik.android.ui.screens.playlist.playlistSongPlayback
+import app.n_zik.android.ui.screens.playlist.removablePlaylistDownloads
 import app.n_zik.android.ui.screens.playlist.visiblePlaylistDuration
+import app.n_zik.android.ui.screens.playlist.visibleRecommendationCount
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -63,18 +63,49 @@ class PlaylistFilterTest {
     )
 
     @Test
+    fun `removal only offers current targets with download requests and counts each once`() {
+        val (first, second, third) = fullList
+        val selected = listOf(third, first, third)
+        assertTrue(selected.removablePlaylistDownloads(emptySet()).none())
+        assertTrue(selected.removablePlaylistDownloads(setOf(second.key)).none())
+        assertEquals(listOf(third, first), selected.removablePlaylistDownloads(fullList.map { it.key }.toSet()).toList())
+    }
+
+    @Test
     fun `filtered rows count and time include only matching Smart Shuffle recommendations`() {
         val suggestion = songItem("extra", "Suggestion").asSong.copy(durationText = "1:15")
         val other = songItem("other", "Unrelated").asSong
-        val shuffle = CollectionSmartShuffle(true, true, false, listOf(suggestion, other), mockk(), {}, 100)
-        fun rows(query: String) = shuffle.trackRows(fullList.applyFilter(query).orEmpty(), query)
+        fun rows(query: String) = playlistDisplayRows(
+            fullList.applyFilter(query).orEmpty(), listOf(suggestion, other), query, emptyMap(),
+        )
 
         assertEquals(5, rows("").size)
+        assertEquals(2, rows("").visibleRecommendationCount())
         assertEquals(795_000L, rows("").visiblePlaylistDuration())
-        assertEquals(suggestion, rows("suggestion").single().recommendation)
+        assertEquals(suggestion, rows("suggestion").single().song)
+        assertEquals(1, rows("suggestion").visibleRecommendationCount())
         assertEquals(75_000L, rows("suggestion").visiblePlaylistDuration())
+        assertEquals(0, rows("alpha").visibleRecommendationCount())
         assertTrue(rows("missing").isEmpty())
+        assertEquals(0, rows("missing").visibleRecommendationCount())
         assertEquals(0L, rows("missing").visiblePlaylistDuration())
+    }
+
+    @Test
+    fun `total uses the displayed duration from storage or the online fallback for each row`() {
+        val withoutDuration = fullList[0].copy(durationText = null)
+        val withDuration = fullList[1]
+        val recommendation = songItem("extra", "Suggestion").asSong.copy(durationText = "0:30")
+        val stored = listOf(
+            withoutDuration.asSong.copy(durationText = "2:00"),
+            withDuration.asSong.copy(durationText = null),
+            recommendation.copy(durationText = "1:15"),
+        ).associateBy { it.id }
+        val rows = playlistDisplayRows(listOf(withoutDuration, withDuration), listOf(recommendation), "", stored)
+
+        assertEquals(mapOf("id_a1" to "2:00", "id_b1" to "3:00", "extra" to "1:15"),
+            rows.associate { it.song.id to it.song.durationText })
+        assertEquals(375_000L, rows.visiblePlaylistDuration())
     }
 
     @Test
@@ -119,6 +150,23 @@ class PlaylistFilterTest {
         assertEquals(listOf(original), fullList.applyFilter("renamed", storedSongs))
         assertEquals(listOf(original), fullList.applyFilter("edited artist", storedSongs))
         assertTrue(fullList.applyFilter("alpha one", storedSongs).orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `recommendation search follows the displayed edits and preserves its playback source`() {
+        val source = songItem("extra", "Provider title", artist = "Provider artist").asSong
+        val edited = source.copy(title = "Edited title", artistsText = "Edited artist")
+        val stored = mapOf(edited.id to edited)
+        fun rows(query: String) = playlistDisplayRows(
+            fullList.applyFilter(query, stored).orEmpty(), listOf(source), query, stored,
+        )
+
+        for (query in listOf("edited title", "EDITED ARTIST")) {
+            val row = rows(query).single()
+            assertEquals(edited, row.song)
+            assertSame(source, row.source.recommendation)
+        }
+        assertTrue(rows("provider").isEmpty())
     }
 
     @Test

@@ -18,6 +18,18 @@ import org.junit.jupiter.api.Test
 
 class PlaylistContinuationTest {
     @Test
+    fun `empty state waits for a complete visible projection`() {
+        val complete = firstPage().copy(songs = emptyList(), songsContinuation = null, explicitlyEmpty = true)
+        val pending: PlaylistPage? = null
+        assertEquals(false, pending.shouldShowEmptyTracks(0, loading = false))
+        assertEquals(false, complete.shouldShowEmptyTracks(0, loading = true))
+        assertEquals(false, complete.copy(songsContinuation = "next").shouldShowEmptyTracks(0, loading = false))
+        assertEquals(false, complete.copy(continuation = "next").shouldShowEmptyTracks(0, loading = false))
+        assertEquals(false, firstPage().copy(songsContinuation = null).shouldShowEmptyTracks(1, loading = false))
+        assertEquals(true, complete.shouldShowEmptyTracks(0, loading = false))
+    }
+
+    @Test
     fun `failed continuation keeps existing songs and resumes the same token`() = runTest {
         val initial = firstPage()
         var stop: PlaylistContinuationStop? = null

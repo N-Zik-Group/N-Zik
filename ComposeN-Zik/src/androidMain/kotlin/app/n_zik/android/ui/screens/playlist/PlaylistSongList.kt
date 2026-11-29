@@ -86,6 +86,8 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.components.dialog.tab.requestBatchDownloadRemoval
 import app.n_zik.android.download.utils.canStartManualDownload
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPlaylistBookmarked
@@ -120,7 +122,7 @@ import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.CollectionTrackRow
-import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.components.ui.collectionTrackRows
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.ui.components.themed.PlayNext
@@ -207,6 +209,7 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.rememberSongRowMetadata
 
 import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.utils.contentTranslationChoices
@@ -348,10 +351,6 @@ internal fun PlaylistSongList(
     // Derived from playlistSongs (parental-control filtered + deduplicated), not the raw page songs
     val playlistSongIds = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::key) }
     val (downloadsMapState, downloadStatesMap) = rememberPlaylistDownloadStates(playlistSongIds)
-    val storedSongs by rememberSongRowMetadata(playlistSongIds)
-    val filteredPageSongs = remember(filter, playlistSongs, storedSongs) {
-        playlistSongs.applyFilter(filter, storedSongs)
-    }
 
 
 
@@ -402,10 +401,22 @@ internal fun PlaylistSongList(
         enabled = preview == null && !showSongPlaceholders && !ltGuestLocked,
         actionEnabled = !itemSelector.isActive,
     )
-    val trackRows = remember(filteredPageSongs, smartShuffle.recommendations, search.filterQuery) {
-        smartShuffle.trackRows(filteredPageSongs.orEmpty(), search.filterQuery)
+    val rowIds = remember(playlistSongIds, smartShuffle.recommendations) {
+        (playlistSongIds + smartShuffle.recommendations.map(Song::id)).distinct()
+    }
+    val storedSongs by rememberSongRowMetadata(rowIds)
+    val filteredPageSongs = remember(filter, playlistSongs, storedSongs) {
+        playlistSongs.applyFilter(filter, storedSongs)
+    }
+    val trackRows = remember(filteredPageSongs, smartShuffle.recommendations, filter, storedSongs) {
+        playlistDisplayRows(filteredPageSongs.orEmpty(), smartShuffle.recommendations, filter, storedSongs)
     }
     val visibleDuration = remember(trackRows) { trackRows.visiblePlaylistDuration() }
+    val visibleRecommendationCount = remember(trackRows) { trackRows.visibleRecommendationCount() }
+    val showEmptyTracks = playlistPage.shouldShowEmptyTracks(
+        visibleRows = trackRows.size,
+        loading = showSongPlaceholders || continuationLoading || smartShuffle.loading,
+    )
     SearchEmptyFeedback(
         query = filter.orEmpty(),
         empty = trackRows.isEmpty(),
@@ -429,7 +440,6 @@ internal fun PlaylistSongList(
     }
     val actionSongs = selectedSongs()
     val hasNonDislikedSongs = actionSongs.any { it.key !in dislikedSongs }
-    val canTargetSongs = !itemSelector.isActive || actionSongs.isNotEmpty()
     val radioActive = binder?.isRadioActive == true
     val canUseRadio = binder != null && !ltGuestLocked && (hasNonDislikedSongs || radioActive)
     val favoriteMediaItems = if (itemSelector.isActive) {
@@ -525,7 +535,7 @@ internal fun PlaylistSongList(
     val overflowActions = mapOf(
         ToolbarControl.PLAY_NEXT to playNext,
         ToolbarControl.FAVORITES to favorites,
-        ToolbarControl.SELECT to itemSelector,
+        ToolbarControl.SELECT to itemSelector.selectionButton { filteredPageSongs.orEmpty().isNotEmpty() },
         ToolbarControl.CHANGE_TITLE to renamePlaylist.takeIf { localPlaylist != null },
         ToolbarControl.CHANGE_ARTISTS to renameAuthor.takeIf { localPlaylist != null },
         ToolbarControl.CHANGE_PLAYLIST_BROWSE_ID to changePlaylistId.takeIf { localPlaylist != null },
@@ -549,13 +559,11 @@ internal fun PlaylistSongList(
         },
         ToolbarControl.DELETE_DOWNLOADS to collectionToolbarAction(
             ToolbarControl.DELETE_DOWNLOADS,
-            enabled = !toolbarLoading && canTargetSongs,
+            enabled = !toolbarLoading && actionSongs.removablePlaylistDownloads(downloadsMapState.keys).any(),
             dismissMenu = false,
         ) {
             val downloadRequests = MyDownloadHelper.downloads.value
-            val targets = selectedSongs()
-                .filter { it.key in downloadRequests }
-                .distinctBy { it.key }
+            val targets = selectedSongs().removablePlaylistDownloads(downloadRequests.keys).toList()
             if (targets.isEmpty()) Toaster.i(R.string.downloads_nothing_to_delete)
             else pendingDeleteDownloads = targets
         },
@@ -1058,6 +1066,14 @@ internal fun PlaylistSongList(
                 }
                 }
 
+                if (showEmptyTracks && filter.isBlank()) {
+                    item(key = "empty_playlist") {
+                        SearchNoResults(
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            text = stringResource(R.string.playlist_empty_no_songs),
+                        )
+                    }
+                }
                 if (showSongPlaceholders) {
                     val knownSongs = if (isInitialLoading) {
                         initialPlaylistDetails?.songs
@@ -1076,18 +1092,18 @@ internal fun PlaylistSongList(
                     }
                 } else items(
                     items = trackRows,
-                    key = { it.key(Innertube.SongItem::key) },
+                    key = { it.source.key(Innertube.SongItem::key) },
                     contentType = { "song" },
                 ) { row ->
-                    row.recommendation?.let { recommendation ->
+                    row.source.recommendation?.let { recommendation ->
                         CollectionRecommendationSong(
                             recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
+                            displaySong = row.song,
                         ) { filteredPageSongs.orEmpty().filterNot { it.key in dislikedSongs }.map(Innertube.SongItem::asMediaItem) }
                         return@items
                     }
-                    val ytSong = requireNotNull(row.original).value
-                    val storedSong = storedSongs[ytSong.key]
-                    val song = remember(ytSong, storedSong) { resolveSongDisplayMetadata(ytSong.asSong, storedSong) }
+                    val ytSong = requireNotNull(row.source.original).value
+                    val song = row.song
 
                     SwipeablePlaylistItem(
                         mediaItem = ytSong.asMediaItem,
@@ -1187,9 +1203,35 @@ private fun DisabledPlaylistAction(icon: Int) {
     )
 }
 
-internal fun List<CollectionTrackRow<Innertube.SongItem>>.visiblePlaylistDuration(): Long = sumOf { row ->
-    durationTextToMillis((row.original?.value?.durationText ?: row.recommendation?.durationText).orEmpty())
+internal fun PlaylistPage?.shouldShowEmptyTracks(visibleRows: Int, loading: Boolean): Boolean =
+    this != null && !loading && songsContinuation == null && continuation == null && visibleRows == 0
+
+internal fun List<Innertube.SongItem>.removablePlaylistDownloads(requestIds: Set<String>): Sequence<Innertube.SongItem> =
+    asSequence().filter { it.key in requestIds }.distinctBy { it.key }
+
+internal data class PlaylistDisplayRow(val source: CollectionTrackRow<Innertube.SongItem>, val song: Song)
+
+internal fun playlistDisplayRows(
+    filteredSongs: List<Innertube.SongItem>,
+    recommendations: List<Song>,
+    query: String,
+    storedSongs: Map<String, Song>,
+): List<PlaylistDisplayRow> {
+    fun displaySong(song: Song) = resolveSongDisplayMetadata(song, storedSongs[song.id])
+    val matchingRecommendations = if (query.isBlank()) recommendations else recommendations.filter {
+        displaySong(it).matchesCollectionSearch(query)
+    }
+    return collectionTrackRows(filteredSongs, matchingRecommendations).map { row ->
+        val incoming = row.recommendation ?: requireNotNull(row.original).value.asSong
+        PlaylistDisplayRow(row, displaySong(incoming))
+    }
 }
+
+internal fun List<PlaylistDisplayRow>.visiblePlaylistDuration(): Long =
+    sumOf { durationTextToMillis(it.song.durationText.orEmpty()) }
+
+internal fun List<PlaylistDisplayRow>.visibleRecommendationCount(): Int =
+    count { it.source.recommendation != null }
 
 /** Filters the full playlist so successive search queries do not narrow prior results. */
 internal fun List<Innertube.SongItem>?.applyFilter(
@@ -1227,18 +1269,23 @@ internal suspend fun processPlaylistBatch(
 ) {
     if (songs.isNullOrEmpty()) return
 
+    if (downloadState) {
+        if (!requestAllowed()) return
+        val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(R.string.downloads_removal_request_failed)
+        requestBatchDownloadRemoval(context, songs.map(Innertube.SongItem::asMediaItem), owner, requestAllowed = requestAllowed)
+        return
+    }
     Database.awaitWriteBatch(retries = 1) {
         for (songItem in songs) {
             if (!requestAllowed()) break
             val mediaItem = songItem.asMediaItem
             val existingDownload = MyDownloadHelper.downloads.value[mediaItem.mediaId]
-            if (downloadState && existingDownload == null) continue
-            if (!downloadState && !canStartManualDownload(existingDownload?.state)) continue
-            if (!downloadState && !isNetworkConnected(context)) {
+            if (!canStartManualDownload(existingDownload?.state)) continue
+            if (!isNetworkConnected(context)) {
                 Toaster.noInternet()
                 break
             }
-            manageDownload(context, mediaItem, downloadState) {
+            manageDownload(context, mediaItem, downloadState = false) {
                 binder?.cache?.removeResource(mediaItem.mediaId)
             }
         }
