@@ -133,8 +133,8 @@ fun ArtistScreen(
     }
 
     var fetchedPage by retained.artistPage
-    val previewPage = remember(preview) {
-        preview?.let { themePreviewArtistPage() }
+    val previewPage = remember(preview, browseId) {
+        preview?.let { themePreviewArtistPage(browseId) }
     }
     val artistPage = fetchedPage ?: previewPage
 

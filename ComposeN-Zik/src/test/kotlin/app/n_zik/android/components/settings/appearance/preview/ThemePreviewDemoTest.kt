@@ -9,6 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.utils.saveLyricsStateKey
 import app.n_zik.android.utils.showLyricsStateKey
 
@@ -61,8 +62,21 @@ class ThemePreviewDemoTest {
     @Test
     fun demoLibraryUsesItsOwnArtistsPlaylistsAndCovers() {
         val albums = ThemePreviewDemo.albums
-        assertEquals(albums.map { "${it.id}-artist" }, ThemePreviewDemo.artists.map { it.id })
+        assertEquals(albums.map { ThemePreviewDemo.artistId(it.id) }, ThemePreviewDemo.artists.map { it.id })
         assertEquals(albums.map { it.authorsText }, ThemePreviewDemo.artists.map { it.name })
+        for (artist in ThemePreviewDemo.artists) {
+            assertTrue(isArtistIdForSong(artist.id, local = false))
+            val page = requireNotNull(themePreviewArtistPage(artist.id))
+            assertEquals(artist.id, page.artist.info?.endpoint?.browseId)
+            assertEquals(artist.name, page.artist.title)
+        }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        ThemePreviewDemo.useAssets(app)
+        for (item in ThemePreviewDemo.mediaItems) {
+            val extras = requireNotNull(item.mediaMetadata.extras)
+            val albumId = requireNotNull(extras.getString("albumId"))
+            assertEquals(listOf(ThemePreviewDemo.artistId(albumId)), extras.getStringArrayList("artistIds"))
+        }
         assertEquals(albums.map { ThemePreviewDemo.songsForAlbum(it.id).size },
             ThemePreviewDemo.playlists.map { it.songCount })
         assertTrue(ThemePreviewDemo.playlists.all { it.playlist.id < 0 })

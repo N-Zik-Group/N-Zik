@@ -56,8 +56,10 @@ internal object ThemePreviewDemo {
         }
     } }
 
+    fun artistId(albumId: String): String = "UC-$albumId-artist"
+
     val artists by lazy { albums.map { album ->
-        Artist("${album.id}-artist", album.authorsText, album.thumbnailUrl)
+        Artist(artistId(album.id), album.authorsText, album.thumbnailUrl)
     } }
     val playlists by lazy { albums.mapIndexed { index, album ->
         PlaylistPreview(Playlist(id = -1L - index, name = "${album.title} Mix"), songsForAlbum(album.id).size)
@@ -74,7 +76,7 @@ internal object ThemePreviewDemo {
         val album = albums.first { song in songsForAlbum(it.id) }
         val extras = Bundle(song.asMediaItem.mediaMetadata.extras ?: Bundle.EMPTY).apply {
             putString("albumId", album.id)
-            putStringArrayList("artistIds", arrayListOf("${album.id}-artist"))
+            putStringArrayList("artistIds", arrayListOf(artistId(album.id)))
             putStringArrayList("artistNames", arrayListOf(album.authorsText.orEmpty()))
         }
         val metadata = song.asMediaItem.mediaMetadata.buildUpon()

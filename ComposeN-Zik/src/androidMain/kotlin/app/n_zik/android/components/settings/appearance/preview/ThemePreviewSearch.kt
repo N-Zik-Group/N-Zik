@@ -18,12 +18,15 @@ private fun demoOnlineSong(song: Song) = Innertube.SongItem(
     thumbnail = song.thumbnailUrl?.let { Thumbnail(it, 600, 600) },
 )
 
-internal fun themePreviewArtistPage(): ArtistPage {
-    val artist = themePreviewSearchPage(2, null).items.orEmpty().filterIsInstance<Innertube.ArtistItem>().first()
-    val albums = themePreviewSearchPage(1, null).items.orEmpty().take(1)
-    val songs = ThemePreviewDemo.songsForAlbum(ThemePreviewDemo.firstAlbumId).map(::demoOnlineSong)
+internal fun themePreviewArtistPage(artistId: String): ArtistPage? {
+    val album = ThemePreviewDemo.albums.firstOrNull { ThemePreviewDemo.artistId(it.id) == artistId } ?: return null
+    val artist = themePreviewSearchPage(2, null).items.orEmpty()
+        .filterIsInstance<Innertube.ArtistItem>().first { it.info?.endpoint?.browseId == artistId }
+    val albums = themePreviewSearchPage(1, null).items.orEmpty()
+        .filterIsInstance<Innertube.AlbumItem>().filter { it.info?.endpoint?.browseId == album.id }
+    val songs = ThemePreviewDemo.songsForAlbum(album.id).map(::demoOnlineSong)
     return ArtistPage(artist, listOf(ArtistSection("Songs", songs, null), ArtistSection("Albums", albums, null)),
-        "Mira Vale makes dreamy indie pop and late-night instrumentals.", null, null, null, null)
+        "${artist.title} makes dreamy indie pop and late-night instrumentals.", null, null, null, null)
 }
 
 internal fun themePreviewOnlinePlaylist(): PlaylistPage {
@@ -74,7 +77,7 @@ internal fun themePreviewSearchPage(tab: Int, continuation: String?): Innertube.
         }
         2 -> albums.map { album ->
             Innertube.ArtistItem(
-                info = Innertube.Info(album.authorsText, Browse(browseId = "${album.id}-artist")),
+                info = Innertube.Info(album.authorsText, Browse(browseId = ThemePreviewDemo.artistId(album.id))),
                 subscribersCountText = null,
                 thumbnail = album.thumbnailUrl?.let { Thumbnail(it, 600, 600) },
             )
