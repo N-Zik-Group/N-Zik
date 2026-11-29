@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Passord (valgfritt)</string>
     <string name="network_proxy_region_placeholder">f.eks. USA, FR, DE (tom = automatisk)</string>
     <string name="listen_together_server_request_failed">Lytten sammen server kunne ikke fullføre forespørselen.</string>
+    <string name="listen_together_command_send_failed">Kunne ikke sende kommandoen. Prøv på nytt.</string>
+    <string name="listen_together_blocked_kick_send_failed">Brukeren er blokkert lokalt. Sendes ikke sletteforespørselen.</string>
     <string name="network_stream_retrying_playback">Prøver å gjenoppta avspillingen…</string>
     <string name="listen_together_invite_link">Lytt lenke for invitasjon</string>
     <string name="listen_together_server_location_poland">Polen</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Bruker gjenopprettet</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Bruker midlertidig frakoblet</string>
     <string name="listen_together_log_event_user_unblocked">Bruker ublokkert</string>
+    <string name="listen_together_user_unblocked_message">Ublokkert %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Tømte Lytt Treningsloggene.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Venter på buffere</string>
     <string name="listen_together_log_event_wake_lock_acquired">Våke-lås oppnådd</string>
     <string name="listen_together_log_event_wake_lock_released">Veksle lås utgitt</string>
