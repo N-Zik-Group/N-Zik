@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(geschätzte Zeit) ist erforderlich um alle Titel mit \"Gefällt mir\" zu markieren. Um diesen Vorgang abzubrechen, muss die App geschlossen werden. Möchtest du fortfahren?</string>
     <string name="playlist_name_input_hint">Name der Playlist eingeben</string>
     <string name="playlist_name_reserved">Dieser Name ist für Wiedergabelisten reserviert.</string>
+    <string name="playlist_name_reserved_prefix">Dieses Präfix ist reserviert. Starten Sie den Playlist-Namen anders.</string>
     <string name="playlist_operation_wait_message">Warte, es kann einige Minuten dauern...</string>
     <string name="playlist_pinned_title">Angeheftete Playlisten</string>
     <string name="playlist_positions_shuffled">%d Positionen gemischt</string>
