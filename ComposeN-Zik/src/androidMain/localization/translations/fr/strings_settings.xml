@@ -8,8 +8,8 @@
     <!-- Gestures -->
     <string name="gestures_album_track_swipe_left_description">Choisissez l\'action à effectuer en faisant glisser vers la gauche un morceau de l\'album.</string>
     <string name="gestures_album_track_swipe_right_description">Choisissez l\'action à effectuer en faisant glisser vers la droite un morceau de l\'album.</string>
-    <string name="gestures_playlist_track_swipe_left_description">Choisissez l\'action à effectuer en faisant glisser vers la gauche un titre de la playlist.</string>
-    <string name="gestures_playlist_track_swipe_right_description">Choisissez l\'action à effectuer en faisant glisser vers la droite un titre de la playlist.</string>
+    <string name="gestures_playlist_track_swipe_left_description">Choisissez l\'action à effectuer en balayant vers la gauche un titre d\'une playlist en ligne.</string>
+    <string name="gestures_playlist_track_swipe_right_description">Choisissez l\'action à effectuer en balayant vers la droite un titre d\'une playlist en ligne.</string>
     <string name="gestures_queue_item_swipe_left_description">Choisissez l\'action à effectuer en faisant glisser un élément de la file d\'attente vers la gauche.</string>
     <string name="gestures_queue_item_swipe_right_description">Choisissez l\'action à effectuer en faisant glisser vers la droite un élément de la file d\'attente.</string>
     <!-- Language -->
@@ -450,7 +450,6 @@ Volume BAS : titre précédent</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Bouton « Visualiseur »</string>
     <string name="settings_player_action_restart_service">Redémarrer le service</string>
     <string name="settings_app_action_restart">Redémarrer l\'application</string>
-    <string name="settings_player_actions_spaced_evenly_label">Espacement sévère</string>
     <string name="settings_player_album_cover_visible_label">Afficher la pochette de l\'album</string>
     <string name="settings_player_appearance_page_description">La section « Apparence » contient les paramètres relatifs à l\'apparence visuelle du lecteur.</string>
     <string name="settings_player_artwork_animation_enabled_label">Afficher l\'animation de la miniature de la pochette</string>
