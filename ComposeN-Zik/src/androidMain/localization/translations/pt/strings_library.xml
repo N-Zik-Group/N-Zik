@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Escolha onde novas músicas são adicionadas na ordem personalizada de playlist. Músicas existentes e exibem ordenação permanecem inalteradas.</string>
     <string name="playlist_insertion_end">Término</string>
     <string name="playlist_insertion_position">Nova posição de músicas</string>
-    <string name="playlist_left_swipe">Lista de reprodução, Deslize para Esquerda</string>
+    <string name="playlist_left_swipe">Online Playlist Deslizar para Esquerda</string>
     <string name="playlist_like_all_dialog_title">Como todas as músicas</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(tempo estimado) é necessário para curtir todas as músicas. É necessário fechar o aplicativo para cancelar este processo. Deseja continuar?</string>
     <string name="playlist_name_input_hint">Digite o nome da lista de reprodução</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Renomear playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorganizar é possível somente em ordem crescente</string>
     <string name="playlist_reorder_lock_toggle_label">Bloquear/Desbloquear reorganização das músicas</string>
-    <string name="playlist_right_swipe">Lista de reprodução, Deslize para Direita</string>
+    <string name="playlist_right_swipe">Deslizar para a direita da lista online</string>
     <string name="playlist_selection_action_deselect">Desmarcar</string>
     <string name="playlist_shuffle_positions_confirmation">Você realmente quer renumerar as posições nessa playlist?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Pelo menos duas músicas são necessárias para misturar posições.</string>
