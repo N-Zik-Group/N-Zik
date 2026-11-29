@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Om lagring</string>
     <string name="storage_breakdown_nzik_total">Totalt använt av N-Zik</string>
     <string name="storage_breakdown_subtitle">Förvaring av lagring</string>
+    <string name="storage_breakdown_inspect_category">Inspektera lagringskategori</string>
+    <string name="storage_breakdown_stop_inspection">Sluta inspektera lagringskategori</string>
     <string name="storage_breakdown_waiting">Mäter lagring…</string>
     <string name="storage_breakdown_cached_images">Cachade bilder</string>
     <string name="storage_breakdown_streamed_audio">Strömmat ljud</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Ladda ner alla låtar</string>
     <string name="downloads_action_refresh_quality">Uppdatera nedladdningar</string>
+    <string name="downloads_action_remove">Ta bort nedladdning</string>
     <string name="downloads_action_remove_all">Ta bort alla nedladdade låtar</string>
     <string name="downloads_action_resume">Fortsätt</string>
     <string name="downloads_audio_quality_description">Välj önskat ljudformat och kvalitet för nya nedladdningar.</string>
