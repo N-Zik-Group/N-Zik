@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Thumbnail zurücksetzen</string>
     <string name="thumbnail_empty">Kein Thumbnail vorhanden</string>
     <string name="thumbnail_layout_dialog_title">Vorschaubild Layout</string>
+    <string name="thumbnail_layout_spacing">Miniaturabstand</string>
     <string name="thumbnail_not_selected">Kein Thumbnail ausgewählt</string>
     <string name="thumbnail_remove_failed">Fehler beim Entfernen des Thumbnails</string>
     <string name="thumbnail_remove_success">Thumbnail entfernt</string>
