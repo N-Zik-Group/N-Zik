@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Виберіть, де нові пісні додані в спеціальному списку відтворення. Існуючі пісні і відображення сортування не зміниться.</string>
     <string name="playlist_insertion_end">Кінець</string>
     <string name="playlist_insertion_position">Позиція нових пісень</string>
-    <string name="playlist_left_swipe">Плейлист Свайп вліво</string>
+    <string name="playlist_left_swipe">Свайп зліва до списку відтворення</string>
     <string name="playlist_like_all_dialog_title">Вподобати всі пісні</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(розрахунковий час) необхідно, щоб поставити позначку \"Подобається\" всім пісням. Щоб скасувати цей процес, необхідно закрити програму. Бажаєте продовжити?</string>
     <string name="playlist_name_input_hint">Введіть назву плейлиста</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Перейменувати список відтворення</string>
     <string name="playlist_reorder_ascending_sort_required_message">Впорядкувати можливо лише при упорядкуванні</string>
     <string name="playlist_reorder_lock_toggle_label">Заблокувати/розблокувати Зміну порядку пісень</string>
-    <string name="playlist_right_swipe">Плейлист Свайп праворуч</string>
+    <string name="playlist_right_swipe">Свайп справа списку відтворення</string>
     <string name="playlist_selection_action_deselect">Скасовувати виділення</string>
     <string name="playlist_shuffle_positions_confirmation">Ви дійсно хочете перетасувати позиції пісень в цьому списку відтворення?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Для перетасовування позицій потрібна щонайменше дві пісні.</string>
