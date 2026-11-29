@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Exporter les journaux de débogage et d\'erreurs vers un fichier</string>
     <string name="logs_export_crash_description">Exporter le journal des erreurs vers un fichier</string>
     <string name="logs_export_debug_description">Exporter le journal de débogage vers un fichier</string>
+    <string name="logs_export_failed">Impossible d\'exporter les journaux sélectionnés.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Tous les systèmes sont opérationnels</string>
     <string name="maintenance_auto_update">Mise à jour automatique</string>
