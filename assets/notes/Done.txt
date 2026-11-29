@@ -2548,6 +2548,17 @@ Fixed:
   - Check the result of the skip command before rotating the controls in Modern and the mini-player.
 - fix(auto): revalidate queued tracks and refresh YouTube library origins
   - Recheck local availability and saved playlist membership before appending a track. Update origin folders when YouTube browse or sync access changes.
+- fix(menu): close shuffle menus after the queue is applied
+  - Keep the menu open when no tracks pass playback filters and preserve any menu opened in the meantime. Use the same long-press help in the toolbar and overflow.
+- fix(playlists): keep link edits bound to their original playlist and honor Auto-Sync
+  - Capture the playlist and profile when the link editor opens and verify both before saving.
+  - Respect the Auto-Sync switch on existing YouTube Music mirrors during automatic sync, including when it changes while tracks load. Keep discovery, manual sync and refresh on opening available.
+- fix(library): open newly created device playlists and hide unavailable pagination
+  - Open an empty playlist created from On device so it can be filled. Hide load-more and retry actions for online playlists in full offline mode.
+- fix(profiles): keep the current profile when saving its replacement fails
+  - Restore the previous selection after a failed write and keep its services and notifications active.
+- fix(auto): recheck local tracks when Android Auto resumes playback
+  - Skip missing files when restoring the queue and retain the saved occurrence and position if its file is still available.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
