@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Odstranit tento profil?</string>
     <string name="profile_remove_named_confirmation">Odstranit profil „%1$s“?</string>
     <string name="profile_rename">Přejmenovat</string>
-    <string name="profile_restart_required">To vyžadovalo restart aplikace</string>
+    <string name="profile_restart_required">N-Zik se zavře. Znovu otevřete pro použití vybraného profilu.</string>
     <string name="profile_share_downloads">Sdílet stahování</string>
     <string name="profile_share_downloads_description">Použít složku pro stahování a indexování základního profilu namísto tohoto profilu. Použije se při příštím restartu aplikace; data již zobrazená ve složce tohoto profilu zůstanou</string>
     <string name="profile_share_images">Sdílet obrázky</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importovat skladby, které jste nahráli do YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Automatická synchronizace importovaných playlistů</string>
     <string name="sync_likes">Automatická synchronizace oblíbených skladeb</string>
+    <string name="sync_likes_import_disabled">Povolte import z YouTube v synchronizaci pro synchronizaci oblíbených skladeb.</string>
+    <string name="sync_likes_remove_local_confirmation">Odstranit všechny oblíbené skladby na YouTube Music z lokálních oblíbených?</string>
     <string name="sync_likes_description">Automaticky importovat oblíbené skladby z YouTube Music</string>
     <string name="sync_now">Synchronizovat nyní</string>
     <string name="sync_now_description">Vynutit úplnou synchronizaci s hudbou YouTube</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Stiskněte interpreta následují na YouTube</string>
     <string name="sync_push_artist_follow_description">Synchronizovat interpreta po přepnutí v aplikaci do YouTube</string>
     <string name="sync_push_episode">Poslat epizody na YouTube</string>
-    <string name="sync_push_episode_description">Synchronizovat uložení/odstranění epizody do YouTube Music</string>
+    <string name="sync_push_episode_description">Přidat lokálně uložené epizody do YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">V tomto profilu nebyl nalezen žádný seznam epizod</string>
     <string name="sync_push_history">Stiskněte historii přehrávání na YouTube</string>
     <string name="sync_push_history_description">Odeslat historii přehrávání do YouTube Music při přehrávání skladeb</string>
     <string name="sync_push_playlist">Push playlist změny na YouTube</string>
