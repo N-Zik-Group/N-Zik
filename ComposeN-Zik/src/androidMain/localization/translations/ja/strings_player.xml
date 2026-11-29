@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">%1$sとして保存されました。歌詞モードの設定でそのオプションを選択して表示します。</string>
     <string name="lyrics_editor_export_file">Lyricsfile のエクスポート</string>
     <string name="lyrics_editor_import_error">このLyricsfileを読み込めませんでした。</string>
+    <string name="lyrics_editor_save_error">これらの歌詞を保存できませんでした。編集内容はまだここにあります。もう一度お試しください。</string>
     <string name="lyrics_editor_export_error">Lyricsfileをエクスポートできませんでした。</string>
     <string name="lyrics_empty">歌詞がありません</string>
     <string name="lyrics_fetch_error_message">歌詞の取得中にエラーが発生しました</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">スリープタイマーの設定</string>
     <string name="player_sleep_timer_end_of_song">(歌の終わり)</string>
+    <string name="player_sleep_timer_use_buttons">プラスボタンとマイナスボタンを使用する</string>
     <string name="player_sleep_timer_remaining">残り%1$s</string>
     <string name="player_sleep_timer_set_to">設定</string>
     <string name="player_sleep_timer_stop_confirmation">スリープタイマーを停止しますか？</string>
