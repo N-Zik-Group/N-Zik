@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importer gemt som %1$s. Vælg denne indstilling i sangtekst-tilstandsindstillingerne for at se den.</string>
     <string name="lyrics_editor_export_file">Eksporter Lyricsfile</string>
     <string name="lyrics_editor_import_error">Kunne ikke læse denne sangtekstfil.</string>
+    <string name="lyrics_editor_save_error">Kunne ikke gemme disse sangtekster. Dine redigeringer er stadig her. Prøv igen.</string>
     <string name="lyrics_editor_export_error">Kunne ikke eksportere Lyricsfile.</string>
     <string name="lyrics_empty">Ingen sangtekster</string>
     <string name="lyrics_fetch_error_message">En fejl opstod under hentning af sangteksterne</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Indstil søvntimer</string>
     <string name="player_sleep_timer_end_of_song">slutning af sang</string>
+    <string name="player_sleep_timer_use_buttons">Brug plus og minus knapper</string>
     <string name="player_sleep_timer_remaining">%1$s tilbage</string>
     <string name="player_sleep_timer_set_to">Indstil til</string>
     <string name="player_sleep_timer_stop_confirmation">Ønsker du at stoppe søvntimeren?</string>
