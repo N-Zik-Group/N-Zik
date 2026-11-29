@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Eksporter bufrede eller nedlastede sanger</string>
     <string name="export_cached_songs_action">Eksport mellomlagret</string>
+    <string name="export_cached_songs_result">%1$d eksportert, %2$d mislyktes</string>
+    <string name="export_cached_songs_player_unavailable">Kunne ikke eksportere sporene fordi spillerens tjeneste er utilgjengelig.</string>
+    <string name="export_cached_songs_prepare_failed">Kunne ikke forberede FFmpeg for å eksportere spor.</string>
     <string name="export_cached_songs_error">Eksportfeil: %s</string>
     <string name="export_cached_songs_failed">Eksporten mislyktes: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Eksporter tekster?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Vil du fjerne disse %d sangene fra cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vil du slette disse %d nedlastninger?</string>
     <string name="library_cleanup_download_removal_requested">Nedlastingen er forespurt.</string>
+    <string name="downloads_removal_request_failed">Kunne ikke be om fjerning av nedlastinger.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vil du fjerne disse %d sangene fra favorittene?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vil du tilbakestille lytteloggen for disse %d sangene?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ADVARSEL: Dette vil PERMANENT SLETTE disse %d sanger OG fjern dem fra ALLE spillelister. Denne handlingen kan ikke angres!</string>
