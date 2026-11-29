@@ -449,7 +449,6 @@
     <string name="settings_player_action_bar_visualizer_visible_label">زر المرئيات</string>
     <string name="settings_player_action_restart_service">Restart service</string>
     <string name="settings_app_action_restart">إعادة تشغيل التطبيق</string>
-    <string name="settings_player_actions_spaced_evenly_label">Spaced Evenly</string>
     <string name="settings_player_album_cover_visible_label">Show Album Cover</string>
     <string name="settings_player_appearance_page_description">قسم المظهر يحتوي على إعدادات لمظهر اللاعب البصري</string>
     <string name="settings_player_artwork_animation_enabled_label">إظهار صورة الصورة المصغرة للغلاف</string>
