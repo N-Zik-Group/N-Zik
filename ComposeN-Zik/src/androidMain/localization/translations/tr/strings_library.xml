@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">Tüm şarkıları beğenmek için (tahmini süre) gereklidir. Bu işlemi iptal etmek için uygulamayı kapatmanız gerekir. Devam etmek istiyor musunuz?</string>
     <string name="playlist_name_input_hint">Çalma listesi adını girin</string>
     <string name="playlist_name_reserved">Bu ad Geri Sarma çalma listeleri için ayrılmıştır.</string>
+    <string name="playlist_name_reserved_prefix">This prefix is reserved. Start the playlist name differently.</string>
     <string name="playlist_operation_wait_message">Lütfen bekleyin, bu işlem birkaç dakika sürebilir...</string>
     <string name="playlist_pinned_title">Sabitlenmiş</string>
     <string name="playlist_positions_shuffled">%d sıra karıştırıldı</string>
