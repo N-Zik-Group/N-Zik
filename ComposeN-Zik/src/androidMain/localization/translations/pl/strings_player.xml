@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importuj zapisane jako %1$s. Wybierz tę opcję w ustawieniach trybu tekstowego, aby ją wyświetlić.</string>
     <string name="lyrics_editor_export_file">Eksportuj plik Lyricsfile</string>
     <string name="lyrics_editor_import_error">Nie można odczytać pliku Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Nie można zapisać tych tekstów. Twoje zmiany są jeszcze tutaj. Spróbuj ponownie.</string>
     <string name="lyrics_editor_export_error">Nie można wyeksportować pliku Lyricsfile.</string>
     <string name="lyrics_empty">Brak tekstów</string>
     <string name="lyrics_fetch_error_message">Wystąpił błąd podczas ładowania tekstu</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Ustaw wyłącznik czasowy</string>
     <string name="player_sleep_timer_end_of_song">(koniec utworu)</string>
+    <string name="player_sleep_timer_use_buttons">Użyj przycisków plus i minus</string>
     <string name="player_sleep_timer_remaining">pozostało %1$s</string>
     <string name="player_sleep_timer_set_to">Wyłącz za</string>
     <string name="player_sleep_timer_stop_confirmation">Zatrzymać wyłącznik czasowy?</string>
