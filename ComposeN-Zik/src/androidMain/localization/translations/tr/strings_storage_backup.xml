@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Depolama hakkında</string>
     <string name="storage_breakdown_nzik_total">N-Zik tarafından kullanılan toplam miktar</string>
     <string name="storage_breakdown_subtitle">Depolama dağılımı</string>
+    <string name="storage_breakdown_inspect_category">Inspect storage category</string>
+    <string name="storage_breakdown_stop_inspection">Stop inspecting storage category</string>
     <string name="storage_breakdown_waiting">Depolama alanını ölçme…</string>
     <string name="storage_breakdown_cached_images">Önbelleğe alınmış resimler</string>
     <string name="storage_breakdown_streamed_audio">Akışlı ses</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Tüm şarkıları indir</string>
     <string name="downloads_action_refresh_quality">İndirilenleri güncelle</string>
+    <string name="downloads_action_remove">Remove download</string>
     <string name="downloads_action_remove_all">Tüm indirilen şarkıları kaldır</string>
     <string name="downloads_action_resume">Devam</string>
     <string name="downloads_audio_quality_description">Yeni indirmeler için tercih ettiğiniz ses formatını ve kalitesini seçin.</string>
