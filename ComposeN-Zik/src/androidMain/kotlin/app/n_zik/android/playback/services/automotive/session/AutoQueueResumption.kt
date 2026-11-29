@@ -38,6 +38,7 @@ internal fun loadAutoQueueResumption(
     playbackReady: Deferred<Unit>?,
     accessEpoch: AtomicLong,
     accessPolicy: () -> AutoAccessPolicy,
+    maxSongs: Int,
 ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
     val defaultResult = MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
     return scope.future(NzikDispatchers.DATA) {
@@ -89,7 +90,7 @@ internal fun loadAutoQueueResumption(
                 throw CancellationException("Automotive resumption publication invalidated")
             } else {
                 val retainedIndex = available.indexOfFirst { it.index == idx }
-                AutoParentalControl(context).permittedQueue(credited, retainedIndex, startPos)
+                AutoParentalControl(context).permittedQueue(credited, retainedIndex, startPos).limitQueue(maxSongs)
             }
         } catch (exception: CancellationException) {
             throw exception
@@ -98,6 +99,19 @@ internal fun loadAutoQueueResumption(
             defaultResult
         }
     }
+}
+
+@UnstableApi
+internal fun MediaSession.MediaItemsWithStartPosition.limitQueue(maxSongs: Int): MediaSession.MediaItemsWithStartPosition {
+    if (mediaItems.size <= maxSongs) return this
+    val start = maxOf(0, startIndex - maxSongs / 2)
+    val end = minOf(mediaItems.size, start + maxSongs)
+    val adjustedStart = maxOf(0, end - maxSongs)
+    return MediaSession.MediaItemsWithStartPosition(
+        mediaItems.subList(adjustedStart, end),
+        startIndex - adjustedStart,
+        startPositionMs,
+    )
 }
 
 /** Keeps the selected occurrence and its offset when an identity edit excludes another row. */

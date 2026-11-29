@@ -1,5 +1,8 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -81,6 +84,8 @@ class QuickPicksBrowseHandlerConnectivityTest {
         mockkObject(Database, CancellableAutoMediaItemMapper)
         every { Database.eventTable } returns eventTable
         every { eventTable.findSongsMostPlayedBetween(any(), any(), any()) } returns flowOf(listOf(local))
+        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf(local.id))
         originalDownloads = downloads.downloads
         downloads.downloads = MutableStateFlow(emptyMap())
         mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
@@ -136,6 +141,16 @@ class QuickPicksBrowseHandlerConnectivityTest {
         assertTrue(localItem.isLocal)
         assertEquals(listOf(localItem), AutoAccessPolicy(context, Database, downloads, null)
             .eligible(listOf(localItem)).map { it.value })
+    }
+
+    @Test(timeout = 15_000)
+    fun `online discovery omits missing local files from old history`() = runBlocking {
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = emptySet())
+
+        assertEquals(listOf(AutoSessionConstants.ID_LUCKY_SHUFFLE), fetch().map { it.mediaId })
+        coVerify(exactly = 0) {
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(any(), any<String>(), any())
+        }
     }
 
     // JUnit is synchronous; bridge the suspend handler with a bounded coroutine scope.

@@ -3,8 +3,12 @@ package app.n_zik.android.playback.services.automotive.browse
 import java.io.File
 
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
+import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -246,6 +250,7 @@ class AutoSuggestedQueueLoaderTest {
         try {
             every { songs.all(any(), any()) } returns flowOf(listOf(
                 song("local:42").copy(title = "${MODIFIED_PREFIX}Local recording", thumbnailUrl = null),
+                song("local:43").copy(title = "Missing recording", thumbnailUrl = null),
             ))
             every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Private cover"), 1)))
             every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(
@@ -256,8 +261,16 @@ class AutoSuggestedQueueLoaderTest {
             ))
             every { artistSongs.allSongsBy("artist") } returns flowOf(listOf(song("artist-song")))
 
-            val result = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+            val resolver = mockk<ContentResolver>(relaxed = true)
+            every { resolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, any(), any(), any(), null) } answers {
+                MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply { addRow(arrayOf(42L)) }
+            }
+            val deviceContext = object : ContextWrapper(context) {
+                override fun getContentResolver(): ContentResolver = resolver
+            }
+            val result = AutoSuggestedQueueLoader.load(deviceContext, Database, MyDownloadHelper, null)
             val localTrack = result.single { entry -> entry.items.any { it.mediaId == "local:42" } }
+            assertTrue(result.none { entry -> entry.items.any { it.mediaId == "local:43" } })
             assertEquals("Local recording", localTrack.title)
             assertEquals(ArtworkContentProvider.scopedUriFor(context, "default", "local:42"), localTrack.artworkUri)
             assertEquals(ArtworkContentProvider.uriForSource(context, "playlist-song", playlistCover),

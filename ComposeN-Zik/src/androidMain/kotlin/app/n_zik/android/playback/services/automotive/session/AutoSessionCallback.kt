@@ -922,16 +922,7 @@ class AutoSessionCallback(
                 MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
             } else MediaSession.MediaItemsWithStartPosition(eligible.map { it.value }, retainedIndex, resolved.startPositionMs)
             val maxSongs = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
-            val limited = if (result.mediaItems.size <= maxSongs) result else {
-                val start = maxOf(0, result.startIndex - maxSongs / 2)
-                val end = minOf(result.mediaItems.size, start + maxSongs)
-                val adjustedStart = maxOf(0, end - maxSongs)
-                MediaSession.MediaItemsWithStartPosition(
-                    result.mediaItems.subList(adjustedStart, end),
-                    result.startIndex - adjustedStart,
-                    result.startPositionMs,
-                )
-            }
+            val limited = result.limitQueue(maxSongs)
             val enriched = enrichAutoQueueDurations(limited.mediaItems) { ids ->
                 database.songTable.findByIdsDirect(ids)
             }
@@ -983,21 +974,23 @@ class AutoSessionCallback(
             val allowed = accessPolicy().eligible(selection.items, selection.parentId).let { eligible ->
                 if (usesScannedAutoTracks(selection.parentId)) return@let retainScannedAutoTracks(context, eligible)
                 val parentParts = selection.parentId.split('/')
-                val playlistId = savedPlaylistDetailId(selection.parentId)
+                val playlistId = savedPlaylistPlaybackId(selection.parentId)
                 val devicePlaylist = AutoMediaIdContract.isDevicePlaylistSection(parentParts.getOrNull(2))
-                val currentSongs = when {
+                val currentIds = when {
                     deviceFolder -> {
                         val folder = loadAutoDeviceFolder(
                             context, database, selection.parentId, DislikedExclusion.excludedSongIds(context, database),
                         )
-                        folder?.let { (path, songs) -> songs.filterValues { it == path }.keys.toList() }.orEmpty()
+                        folder?.let { (path, songs) ->
+                            songs.asSequence().filter { it.value == path }.mapTo(HashSet()) { it.key.id }
+                        }.orEmpty()
                     }
                     deviceGroupDetail ->
                         autoBrowseTree.deviceGroupsHandler.songs(selection.parentId, context, database)
-                    playlistId != null -> loadCurrentSavedPlaylistSongs(selection.parentId, playlistId)
+                            .mapTo(HashSet(), Song::id)
+                    playlistId != null -> loadCurrentSavedPlaylistSongIds(selection.parentId, playlistId)
                     else -> null
                 }
-                val currentIds = currentSongs?.mapTo(HashSet()) { it.id }
                 val retained = if (currentIds == null) eligible else eligible.filter { (_, item) ->
                     AutoAccessPolicy.canonicalId(item) in currentIds
                 }
@@ -1045,7 +1038,10 @@ class AutoSessionCallback(
         if (actionParent != null && collectionCategory == null) {
             val displayed = autoBrowseTree.selectionStore.itemsForParent(actionParent)
             if (!displayed.isNullOrEmpty()) {
-                val allowed = accessPolicy().eligible(displayed, actionParent).map { it.value }.let { eligible ->
+                val eligibleItems = accessPolicy().eligible(displayed, actionParent)
+                val allowedItems = if (actionParent == ID_QUICK_PICKS) retainScannedAutoTracks(context, eligibleItems)
+                    else eligibleItems
+                val allowed = allowedItems.map { it.value }.let { eligible ->
                     if (playlistShuffle == null) eligible else {
                         val excluded = DislikedExclusion.excludedSongIds(context, database)
                         eligible.filter { AutoAccessPolicy.canonicalId(it) !in excluded }
@@ -1065,11 +1061,12 @@ class AutoSessionCallback(
             val parentalControl = AutoParentalControl(context)
             val quickPicks = QuickPicksRepository.trendingList.value +
                 QuickPicksRepository.relatedPage.value?.songs.orEmpty().map { it.asSong }
-            val allowed = quickPicks.distinctBy { it.id }.filter {
+            val allowed = retainScannedAutoSongs(context, quickPicks).distinctBy { it.id }.filter {
                 !it.isUnmatchedPlaylistImport() && parentalControl.allowsTitle(it.title)
             }
             val songs = allowed.ifEmpty {
-                database.songTable.sortAll(SongSortBy.DateAdded, SortOrder.Descending, excludeHidden = true).first()
+                retainScannedAutoSongs(context,
+                    database.songTable.sortAll(SongSortBy.DateAdded, SortOrder.Descending, excludeHidden = true).first())
                     .filter { !it.isUnmatchedPlaylistImport() && it.id !in excludedIds && parentalControl.allowsTitle(it.title) }
             }
             val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) songs.shuffled() else songs
@@ -1144,7 +1141,7 @@ class AutoSessionCallback(
                         YtMusic.getQuickPicks(setLogin = true).getOrNull()?.map { it.asSong } ?: emptyList()
                     } else emptyList()
                     Timber.tag("AutoSessionCallback").d("Quick picks play list loaded -> trending: ${trending.size}, related: ${relatedSongs.size}, ytb: ${ytmQuickPicks.size}")
-                    queryList = (ytmQuickPicks + trending + relatedSongs).distinctBy { it.id }
+                    queryList = retainScannedAutoSongs(context, (ytmQuickPicks + trending + relatedSongs).distinctBy { it.id })
                 }
                 // Triple dislike exclusion (parity): search results accumulated from
                 // detail pages can include songs by disliked artists/albums.
@@ -1269,11 +1266,22 @@ class AutoSessionCallback(
         }
     }
 
-    private suspend fun loadCurrentSavedPlaylistSongs(parentId: String, playlistId: Long): List<Song> =
-        loadAutoPlaylistSongs(
+    private fun savedPlaylistPlaybackId(parentId: String): Long? =
+        savedPlaylistDetailId(parentId) ?: parentId
+            .takeIf { it.substringBefore('/') == AutoSessionConstants.ID_PLAYLISTS_LOCAL }
+            ?.substringAfter('/', missingDelimiterValue = "")
+            ?.toLongOrNull()
+
+    private suspend fun loadCurrentSavedPlaylistSongIds(parentId: String, playlistId: Long): Set<String> {
+        if (parentId.substringBefore('/') == AutoSessionConstants.ID_PLAYLISTS_LOCAL) {
+            // The dashboard's capture owns the order, independently of the detail view's sort.
+            return database.songPlaylistMapTable.songIdsInPlaylist(playlistId).toHashSet()
+        }
+        return loadAutoPlaylistSongs(
             context, database, downloadHelper, playlistId,
             onDeviceOnly = AutoMediaIdContract.isDevicePlaylistSection(parentId.substringAfterLast('/')),
-        )
+        ).mapTo(HashSet(), Song::id)
+    }
 
     override fun onAddMediaItems(
         mediaSession: MediaSession,
@@ -1313,10 +1321,10 @@ class AutoSessionCallback(
         val eligibleItems = mappedItems.withIndex().mapNotNull { (index, entry) ->
             if (!accepted[index]) return@mapNotNull null
             val (item, parentId) = entry
-            val playlistId = parentId?.let(::savedPlaylistDetailId)
+            val playlistId = parentId?.let(::savedPlaylistPlaybackId)
             if (playlistId != null && parentId != null) {
                 val currentIds = playlistMembership.getOrPut(parentId) {
-                    loadCurrentSavedPlaylistSongs(parentId, playlistId).mapTo(HashSet(), Song::id)
+                    loadCurrentSavedPlaylistSongIds(parentId, playlistId)
                 }
                 if (AutoAccessPolicy.canonicalId(item) !in currentIds) return@mapNotNull null
             }
@@ -1354,17 +1362,21 @@ class AutoSessionCallback(
         // Metadata-only recent-item requests must not supersede a pending explicit selection.
         // Play may arrive while an explicit selection still resolves and the player is empty.
         // Reuse that replacement even when saved-queue resumption is disabled.
-        if (!isForPlayback) return@synchronized loadPlaybackResumption()
+        val configuredLimit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited)
+        val resumeLimit = if (configuredLimit != MaxSongs.Unlimited && mediaSession.isAutoCompanionController(controller)) {
+            configuredLimit.toInt()
+        } else Int.MAX_VALUE
+        if (!isForPlayback) return@synchronized loadPlaybackResumption(resumeLimit)
         if (pendingSelection?.isCancelled == false && pendingRequest?.let(queueApplicationOwner::pending) == true) {
             pendingRequest?.let(queueApplicationOwner::requestPlayback)
             pendingSelection?.let { return@synchronized it }
         }
         val request = queueApplicationOwner.begin()
         pendingRequest = request
-        queueApplicationOwner.future(loadPlaybackResumption(), request, queueApplicationOwner.applicationLooper)
+        queueApplicationOwner.future(loadPlaybackResumption(resumeLimit), request, queueApplicationOwner.applicationLooper)
             .also { pendingSelection = it }
     }
 
-    private fun loadPlaybackResumption(): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-        loadAutoQueueResumption(context, database, scope, playbackReady, accessEpoch, ::accessPolicy)
+    private fun loadPlaybackResumption(maxSongs: Int): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
+        loadAutoQueueResumption(context, database, scope, playbackReady, accessEpoch, ::accessPolicy, maxSongs)
 }

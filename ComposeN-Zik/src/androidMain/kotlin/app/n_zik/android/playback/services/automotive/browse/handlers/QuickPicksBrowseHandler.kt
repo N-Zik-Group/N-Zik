@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
+import app.n_zik.android.playback.services.automotive.session.retainScannedAutoSongs
+
 import kotlin.time.Duration.Companion.days
 
 import android.content.Context
@@ -99,7 +101,7 @@ class QuickPicksBrowseHandler : BrowseHandler {
             PlayEventsType.CasualPlayed ->
                 database.eventTable.findSongsMostPlayedBetween( from = 0, limit = 100 ).first()
         }.let { songs ->
-            val distinct = songs.distinctBy { it.id }
+            val distinct = retainScannedAutoSongs(context, songs).distinctBy { it.id }
                 .filter { parentalControl.allowsTitle(it.title) }
             if (playEventType == PlayEventsType.CasualPlayed) distinct.shuffled().take(localCount)
             else distinct.take(localCount)

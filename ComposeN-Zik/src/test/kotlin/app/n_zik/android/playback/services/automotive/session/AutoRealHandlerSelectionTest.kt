@@ -197,6 +197,30 @@ class AutoRealHandlerSelectionTest {
     }
 
     @Test
+    fun `the Android Auto resume limit keeps the selected song and its position`() {
+        context.preferences.edit().putBoolean(persistentQueueKey, true)
+            .putString(maxSongsInQueueAndroidAutoKey, "50").commit()
+        val saved = (0 until 60).map { Song.makePlaceholder("track-$it").asMediaItem }
+        Database.saveQueueSnapshot {
+            saved.mapIndexed { position, item ->
+                QueuedMediaItem(mediaItem = item, position = 1357L.takeIf { position == 57 })
+            }
+        }
+        val session = mockk<MediaSession>()
+        val controller = mockk<MediaSession.ControllerInfo>()
+        every { session.isAutoCompanionController(controller) } returns true
+        val car = callback.onPlaybackResumption(session, controller, false).get(15, TimeUnit.SECONDS)
+        assertEquals(saved.drop(10).map(MediaItem::mediaId), car.mediaItems.map(MediaItem::mediaId))
+        assertEquals(47, car.startIndex)
+        assertEquals(1357L, car.startPositionMs)
+
+        every { session.isAutoCompanionController(controller) } returns false
+        val phone = callback.onPlaybackResumption(session, controller, false).get(15, TimeUnit.SECONDS)
+        assertEquals(60, phone.mediaItems.size)
+        assertEquals(57, phone.startIndex)
+    }
+
+    @Test
     fun `resumption rejects a missing local file and preserves the selected duplicate and offset`() {
         context.preferences.edit().putBoolean(persistentQueueKey, true).commit()
         val mediaResolver = mockk<ContentResolver>(relaxed = true)

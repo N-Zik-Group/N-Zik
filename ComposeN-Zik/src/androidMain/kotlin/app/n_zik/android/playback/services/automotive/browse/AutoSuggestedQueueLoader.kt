@@ -25,6 +25,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.retainAvailableLocalTracks
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.widget.PlaylistQuickPickSource
@@ -84,7 +85,8 @@ object AutoSuggestedQueueLoader {
                 !it.isUnmatchedPlaylistImport() && it.id !in excluded && (!parental || !it.title.hasExplicitPrefix())
             }
             val identities = songs.map { MediaItem.Builder().setMediaId(it.id).build() }
-            val eligible = access.eligible(identities).take(limit).map { songs[it.index] }
+            val eligible = retainAvailableLocalTracks(context, access.eligible(identities))
+                .take(limit).map { songs[it.index] }
             if (eligible.isEmpty() && browseId == null) return@mapNotNull null
             val firstSong = eligible.firstOrNull()
             val artwork = entry.artworkSource

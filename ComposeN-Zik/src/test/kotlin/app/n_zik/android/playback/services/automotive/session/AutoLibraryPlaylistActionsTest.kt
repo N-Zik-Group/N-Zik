@@ -9,6 +9,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -45,10 +46,12 @@ import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueLoader
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.widget.PlaylistQuickPickSource
 import io.mockk.every
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -536,6 +539,52 @@ class AutoLibraryPlaylistActionsTest {
             assertEquals(1, queue.startIndex)
             val playAll = rows.single { AutoMediaIdContract.parseScopedAction(it.mediaId)?.shuffle == false }
             assertEquals(listOf(remote.id, present.id), action(playAll.mediaId))
+        }
+    }
+
+    @Test fun `suggested playlist only plays captured tracks that still belong and are available`() {
+        val playlist = Playlist(1, "Road trip")
+        seed(playlist, "removed", "local:101", "z-kept", "a-kept", "local:102", "local:103")
+        val mediaResolver = mockk<ContentResolver>(relaxed = true)
+        var deviceIds = setOf("101", "102")
+        every {
+            mediaResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, any(), any(), any(), null)
+        } answers {
+            val requestedIds = arg<Array<String>>(3)
+            MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
+                requestedIds.filter { it in deviceIds }.forEach { addRow(arrayOf(it.toLong())) }
+            }
+        }
+        callback.release()
+        callback = AutoSessionCallback(object : ContextWrapper(context) {
+            override fun getContentResolver(): ContentResolver = mediaResolver
+        }, Database, MyDownloadHelper)
+        val source = PlaylistQuickPickSource()
+        mockkObject(PlaylistQuickPickSource.Companion)
+        every { PlaylistQuickPickSource.shared } returns source
+        try {
+            val rows = callback.onGetChildren(
+                mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+                AutoSuggestedQueueLoader.ROOT_ID, 0, 20, null,
+            ).get(15, TimeUnit.SECONDS).value.orEmpty()
+            val suggestion = rows.single {
+                it.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_PLAYLIST && it.mediaMetadata.title == playlist.name
+            }
+            assertEquals(false, AutoMediaIdContract.parseScopedAction(suggestion.mediaId)?.shuffle)
+            assertEquals(listOf("removed", "local:101", "z-kept", "a-kept", "local:102"), action(suggestion.mediaId))
+
+            onDatabase {
+                Database.songPlaylistMapTable.deleteBySongId("removed", playlist.id)
+                Database.songTable.upsert(song("added"))
+                Database.songPlaylistMapTable.map("added", playlist.id)
+            }
+            deviceIds = setOf("102")
+
+            val resolved = resolveAction(suggestion.mediaId)
+            assertEquals(listOf("z-kept", "a-kept", "local:102"), resolved.mediaItems.map(MediaItem::mediaId))
+            assertEquals(0, resolved.startIndex)
+        } finally {
+            unmockkObject(PlaylistQuickPickSource.Companion)
         }
     }
 
