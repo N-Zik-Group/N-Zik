@@ -20,6 +20,11 @@
     <string name="artist_action_open">Перейти к исполнителю</string>
     <string name="artist_action_play_local_songs">Воспроизвести все локальные песни</string>
     <string name="artist_action_play_library_songs">Воспроизвести все песни в библиотеке</string>
+    <string name="artist_play_local_songs_help">Замените эту очередь подходящими исполнителями песнями с этого устройства и воспроизведите их по порядку.</string>
+    <string name="artist_play_library_songs_help">Замените очереди подходящими исполнителями песнями из вашей библиотеки и воспроизведите их в порядке.</string>
+    <string name="artist_play_songs_failed">Не удалось начать воспроизведение песен этого исполнителя.</string>
+    <string name="library_sorted_ascending">Сортировка по возрастанию.</string>
+    <string name="library_sorted_descending">Сортировка по убыванию.</string>
     <string name="artist_deduplication_result">Объединенный %d дубликат(ов) с нужным исполнителем</string>
     <string name="artist_following_status">Подписан</string>
     <string name="artist_link_cleanup_result">Удалено %d неверная ссылка(и) исполнителя</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Альбом</string>
     <string name="library_sort_album_year">По году</string>
     <string name="library_sort_artist">По исполнителю</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Свой заказ</string>
     <string name="library_sort_date_added">По дате добавления</string>
     <string name="library_sort_date_liked">Дата избранного</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">По названию</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Сменить авторов</string>
+    <string name="metadata_title_reserved_prefix">Этот префикс зарезервирован. Начните название по-другому.</string>
+    <string name="metadata_rename_failed">Не удалось сохранить изменения. Попробуйте еще раз.</string>
     <string name="metadata_validation_single_artist_name">Введите одно имя исполнителя без запятой.</string>
     <string name="metadata_action_change_cover">Изменить обложку</string>
     <string name="metadata_action_change_title">Изменить название</string>
