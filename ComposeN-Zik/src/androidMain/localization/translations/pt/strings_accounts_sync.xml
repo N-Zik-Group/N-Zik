@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Remover este perfil?</string>
     <string name="profile_remove_named_confirmation">Remover o perfil “%1$s”?</string>
     <string name="profile_rename">Renomear</string>
-    <string name="profile_restart_required">Isto requer uma reinicialização do aplicativo</string>
+    <string name="profile_restart_required">N-Zik irá fechar. Reabra para usar o perfil selecionado.</string>
     <string name="profile_share_downloads">Compartilhar downloads</string>
     <string name="profile_share_downloads_description">Use a pasta de downloads e índice do perfil base em vez do próprio. Aplica-se no próximo reinício; dados já escritos na pasta deste perfil permanecem lá</string>
     <string name="profile_share_images">Compartilhar imagens</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importe músicas enviadas para o YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Sincronizar Automaticamente Playlists Importadas</string>
     <string name="sync_likes">Auto Sincronizar As Músicas Curtidas</string>
+    <string name="sync_likes_import_disabled">Permitir a importação do YouTube no Sync Direction para sincronizar músicas curtidas.</string>
+    <string name="sync_likes_remove_local_confirmation">Remover todas as músicas curtidas no YouTube Music dos favoritos locais deste perfil?</string>
     <string name="sync_likes_description">Importar automaticamente músicas curtidas do YouTube</string>
     <string name="sync_now">Sincronizar agora</string>
     <string name="sync_now_description">Forçar uma sincronização completa com as músicas do YouTube</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Empurre o Artista Seguidos para o YouTube</string>
     <string name="sync_push_artist_follow_description">Sincronizar artista segue para o YouTube quando ligado no aplicativo</string>
     <string name="sync_push_episode">Empurre Episódios para o YouTube</string>
-    <string name="sync_push_episode_description">Sincronizar episódios saves/removs no YouTube Music</string>
+    <string name="sync_push_episode_description">Adicionar episódios salvos localmente para o YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Nenhuma playlist de episódios salva foi encontrada neste perfil</string>
     <string name="sync_push_history">Enviar Histórico de Atividade para o YouTube</string>
     <string name="sync_push_history_description">Enviar histórico de reprodução para o YouTube Music ao reproduzir músicas</string>
     <string name="sync_push_playlist">Enviar Alterações de Playlist para o YouTube</string>
