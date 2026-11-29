@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Käyttöliittymä</string>
     <string name="settings_languages_title">Kielet</string>
     <string name="settings_lastfm_scrobbling_description">Scrobblaa musiikkisi Last.fm-palveluun</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Valinnat tallennettiin, mutta käynnistin ei voinut päivittää pikanäppäimiä. Yritä uudelleen napauttamalla uudelleen.</string>
     <string name="settings_launcher_shortcuts_description">Valitse ja järjestä käynnistin pikakuvakkeet</string>
     <string name="settings_launcher_shortcuts_limit_message">Enintään %1$d aktiivista pikakuvaketta saavutettu</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Pelastusta ei voi poistaa käytöstä</string>
