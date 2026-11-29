@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">O úložišti</string>
     <string name="storage_breakdown_nzik_total">Celkem používáno N-Zik</string>
     <string name="storage_breakdown_subtitle">Členění podle skladovacích prostor</string>
+    <string name="storage_breakdown_inspect_category">Kontrola kategorie úložiště</string>
+    <string name="storage_breakdown_stop_inspection">Zastavit kontrolu kategorie úložiště</string>
     <string name="storage_breakdown_waiting">Měření úložiště…</string>
     <string name="storage_breakdown_cached_images">Obrázky v mezipaměti</string>
     <string name="storage_breakdown_streamed_audio">Streamované zvuky</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Stáhnout všechny skladby</string>
     <string name="downloads_action_refresh_quality">Aktualizovat stahování</string>
+    <string name="downloads_action_remove">Odstranit stahování</string>
     <string name="downloads_action_remove_all">Odstranit všechny stažené skladby</string>
     <string name="downloads_action_resume">Pokračovat</string>
     <string name="downloads_audio_quality_description">Vyberte preferovaný formát a kvalitu zvuku pro nová stahování.</string>
