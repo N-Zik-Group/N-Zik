@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">すべての曲を気に入るには（推定時間）が必要です。このプロセスをキャンセルするにはアプリを閉じる必要があります。続行しますか？</string>
     <string name="playlist_name_input_hint">プレイリスト名を入力</string>
     <string name="playlist_name_reserved">この名前はRewindプレイリストのために予約されています。</string>
+    <string name="playlist_name_reserved_prefix">このプレフィックスは予約されています。プレイリスト名を別々に開始します。</string>
     <string name="playlist_operation_wait_message">しばらくお待ちください。数分かかる場合があります。</string>
     <string name="playlist_pinned_title">ピン留めしました</string>
     <string name="playlist_positions_shuffled">%d ポジションがシャッフルされました</string>
