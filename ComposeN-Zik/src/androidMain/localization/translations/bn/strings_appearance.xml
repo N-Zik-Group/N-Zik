@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Reset Thumbnail</string>
     <string name="thumbnail_empty">No Thumbnail Present</string>
     <string name="thumbnail_layout_dialog_title">Thumbnail layout</string>
+    <string name="thumbnail_layout_spacing">Thumbnail spacing</string>
     <string name="thumbnail_not_selected">Thumbnail Not Selected</string>
     <string name="thumbnail_remove_failed">Failed to Remove Thumbnail</string>
     <string name="thumbnail_remove_success">Removed Thumbnail</string>
