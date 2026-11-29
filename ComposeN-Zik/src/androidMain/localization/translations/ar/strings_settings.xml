@@ -317,6 +317,7 @@
     <string name="settings_interface_title">واجهة المستخدم</string>
     <string name="settings_languages_title">اللغات</string>
     <string name="settings_lastfm_scrobbling_description">مرر موسيقاك إلى Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">تم حفظ الخيارات الخاصة بك، ولكن لم يتمكن المشغل من تحديث الاختصارات الخاصة به. انقر على تقديم الطلب للمحاولة مرة أخرى.</string>
     <string name="settings_launcher_shortcuts_description">اختر و أعد ترتيب اختصارات المشغل</string>
     <string name="settings_launcher_shortcuts_limit_message">تم بلوغ الحد الأقصى للاختصارات النشطة %1$d</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">لا يمكن تعطيل الإنقاذ</string>
