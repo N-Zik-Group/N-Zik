@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">导出缓存或下载的歌曲</string>
     <string name="export_cached_songs_action">导出缓存</string>
+    <string name="export_cached_songs_result">%1$d 导出, %2$d 失败</string>
+    <string name="export_cached_songs_player_unavailable">无法导出曲目，因为玩家服务不可用。</string>
+    <string name="export_cached_songs_prepare_failed">无法准备 FFmpeg 导出曲目。</string>
     <string name="export_cached_songs_error">导出错误： %s</string>
     <string name="export_cached_songs_failed">导出失败: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">导出歌词？</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">您想要从缓存中删除这些 %d 歌曲吗？</string>
     <string name="library_cleanup_selected_downloads_confirmation">您想要删除这些 %d 下载吗？</string>
     <string name="library_cleanup_download_removal_requested">请求下载移除。</string>
+    <string name="downloads_removal_request_failed">无法请求下载移除。</string>
+    <string name="downloads_removal_requests_partial">Android 接受 %1$d 的 %2$d 下载移除请求。</string>
     <string name="library_cleanup_selected_favorites_confirmation">您想要从收藏夹中删除这些 %d 歌曲吗？</string>
     <string name="library_cleanup_selected_listening_history_confirmation">您想要重置 %d 歌曲的侦听历史吗？</string>
     <string name="library_cleanup_selected_songs_confirmation">:警告：这将永久删除这些 %d 歌曲并从所有播放列表中删除它们。此操作不能撤消！</string>
