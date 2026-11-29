@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(ora estimată) este necesară pentru a aprecia toate melodiile. Trebuie să închideți aplicația pentru a anula acest proces. Doriți să continuați?</string>
     <string name="playlist_name_input_hint">Introdu numele playlistului</string>
     <string name="playlist_name_reserved">Acest nume este rezervat pentru listele de redare Rewind</string>
+    <string name="playlist_name_reserved_prefix">Acest prefix este rezervat. Începeți numele listei de redare diferit.</string>
     <string name="playlist_operation_wait_message">Te rugăm să aștepți, aceasta poate dura câteva minute...</string>
     <string name="playlist_pinned_title">Fixate</string>
     <string name="playlist_positions_shuffled">%d positions shuffled</string>
