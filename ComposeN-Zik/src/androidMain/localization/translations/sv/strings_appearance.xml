@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Reset Thumbnail</string>
     <string name="thumbnail_empty">Ingen miniatyrbild</string>
     <string name="thumbnail_layout_dialog_title">Miniatyrbild</string>
+    <string name="thumbnail_layout_spacing">Miniatyravstånd</string>
     <string name="thumbnail_not_selected">Miniatyrbild ej vald</string>
     <string name="thumbnail_remove_failed">Kunde inte ta bort miniatyrbild</string>
     <string name="thumbnail_remove_success">Tog bort miniatyrbild</string>
