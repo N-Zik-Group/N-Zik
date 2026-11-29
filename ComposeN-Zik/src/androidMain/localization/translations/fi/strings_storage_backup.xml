@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Tietoja tallennustilasta</string>
     <string name="storage_breakdown_nzik_total">Yhteensä käytetty N-Zik</string>
     <string name="storage_breakdown_subtitle">Varastoinnin erittely</string>
+    <string name="storage_breakdown_inspect_category">Tarkasta tallennustilan luokka</string>
+    <string name="storage_breakdown_stop_inspection">Lopeta tallennusluokan tarkastaminen</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Välimuistissa olevat kuvat</string>
     <string name="storage_breakdown_streamed_audio">Suoratoistettu ääni</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Lataa kaikki kappaleet</string>
     <string name="downloads_action_refresh_quality">Päivitä lataukset</string>
+    <string name="downloads_action_remove">Poista lataus</string>
     <string name="downloads_action_remove_all">Poista kaikki ladatut kappaleet</string>
     <string name="downloads_action_resume">Jatka</string>
     <string name="downloads_audio_quality_description">Valitse haluamasi äänen muoto ja laatu uusille latauksille.</string>
