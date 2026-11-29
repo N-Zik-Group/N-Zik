@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Szczegóły statusu synchronizacji</string>
     <string name="sync_status_detail_description">Zobacz status każdej operacji synchronizacji</string>
     <string name="sync_status_last">Ostatnia synchronizacja: %1$dmin temu</string>
+    <string name="sync_status_idle">Bezczynny</string>
     <string name="sync_status_never">Nigdy nie synchronizowano</string>
     <string name="sync_status_running">Synchronizacja: %1$s</string>
     <!-- Sync Youtube -->
