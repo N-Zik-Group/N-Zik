@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Informazioni sulla memoria</string>
     <string name="storage_breakdown_nzik_total">Totale utilizzato da N-Zik</string>
     <string name="storage_breakdown_subtitle">Ripartizione dello stoccaggio</string>
+    <string name="storage_breakdown_inspect_category">Ispeziona la categoria di archiviazione</string>
+    <string name="storage_breakdown_stop_inspection">Ferma l\'ispezione della categoria di archiviazione</string>
     <string name="storage_breakdown_waiting">Misurazione dello stoccaggio…</string>
     <string name="storage_breakdown_cached_images">Immagini in cache</string>
     <string name="storage_breakdown_streamed_audio">Audio in streaming</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Scarica tutti i brani</string>
     <string name="downloads_action_refresh_quality">Aggiorna download</string>
+    <string name="downloads_action_remove">Rimuovi download</string>
     <string name="downloads_action_remove_all">Rimuovi tutti i brani scaricati</string>
     <string name="downloads_action_resume">Riprendi</string>
     <string name="downloads_audio_quality_description">Scegli il formato audio preferito e la qualità per i nuovi download.</string>
