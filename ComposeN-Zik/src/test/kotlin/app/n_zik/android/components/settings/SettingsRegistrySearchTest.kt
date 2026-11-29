@@ -36,6 +36,7 @@ import app.n_zik.android.components.settings.common.destinationRoute
 import app.n_zik.android.components.settings.common.SettingsEntryTarget
 import app.n_zik.android.components.settings.common.searchSettingsEntries
 import app.n_zik.android.components.settings.common.parentCard
+import app.n_zik.android.components.settings.common.profileShortcutSettingsTargets
 import app.n_zik.android.components.settings.common.searchSettingsPageItems
 import app.n_zik.android.components.settings.common.visibleCardTitleRes
 import app.n_zik.android.components.settings.appearance.PlayerSongSwipeSetting
@@ -45,6 +46,7 @@ import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.listentogether.ListenTogetherServers
 import app.n_zik.android.utils.playerTypeKey
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.putEnum
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -60,6 +62,24 @@ import org.robolectric.annotation.Config
 class SettingsRegistrySearchTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    @Config(sdk = [24])
+    fun launcherShortcutsAreAbsentFromPagesAndSearchOnAndroidSeven() {
+        val title = R.string.settings_launcher_shortcuts_title
+        val query = context.getString(title)
+        val profiles = context.filesDir.resolve(PROFILE_NAMES_FILE_NAME)
+        profiles.writeText("work\tWork\n")
+        try {
+            assertTrue(cardsForCategory("system").none { it.titleRes == title })
+            assertTrue(title !in visibleCardTitleRes(context, 0, ""))
+            assertTrue(searchSettingsCards(context, query).none { it.titleRes == title })
+            assertTrue(searchSettingsEntries(context, query).none { it.cardTitleRes == title })
+            assertTrue(profileShortcutSettingsTargets(context).isEmpty())
+        } finally {
+            profiles.delete()
+        }
+    }
 
     @Test
     fun youtubeAccountAndSyncDescriptionsFindTheirEntriesAndPage() {

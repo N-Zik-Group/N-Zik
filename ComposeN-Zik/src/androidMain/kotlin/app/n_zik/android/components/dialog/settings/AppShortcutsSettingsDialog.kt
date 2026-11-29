@@ -33,6 +33,7 @@ import app.n_zik.android.shortcuts.parseShortcutConfig
 import app.n_zik.android.shortcuts.profileShortcutDisplayName
 import app.n_zik.android.shortcuts.profileShortcutId
 import app.n_zik.android.shortcuts.registerAppShortcuts
+import app.n_zik.android.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.shortcuts.resolveActiveShortcutIds
 import app.n_zik.android.core.utils.Toaster
 
@@ -268,14 +269,18 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
                 }
                 savePrefs(prefs, workingOrder, toggleMap)
                 // Re-register shortcuts with the updated preferences
-                registerAppShortcuts(context)
-                Toaster.s(R.string.settings_preference_saved_message)
-                hideDialog()
+                if (registerAppShortcuts(context)) {
+                    Toaster.s(R.string.settings_preference_saved_message)
+                    hideDialog()
+                } else {
+                    Toaster.w(R.string.settings_launcher_shortcuts_apply_failed)
+                }
             }
         )
     }
 
     fun reset(context: Context) {
+        if (!supportsLauncherShortcuts) return
         val prefs = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
         val defaultToggles = buildShortcutDefs().mapValues { it.value.defaultEnabled }
         savePrefs(prefs, defaultShortcutsOrder, defaultToggles)

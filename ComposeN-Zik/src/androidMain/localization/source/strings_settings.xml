@@ -328,6 +328,7 @@
     <string name="settings_languages_title">Languages</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble your music to Last.fm</string>
     <string name="settings_lastfm_title" translatable="false">Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Your choices were saved, but the launcher could not update its shortcuts. Tap Apply to try again.</string>
     <string name="settings_launcher_shortcuts_description">Choose and reorder launcher shortcuts</string>
     <string name="settings_launcher_shortcuts_limit_message">Maximum of %1$d active shortcuts reached</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Rescue cannot be disabled</string>

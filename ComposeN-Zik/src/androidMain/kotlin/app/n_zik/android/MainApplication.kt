@@ -87,6 +87,9 @@ import app.n_zik.android.utils.mbCircuitOpenUntilKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.regionOverrideKey
+import app.n_zik.android.shortcuts.launcherShortcutsNeedRetry
+import app.n_zik.android.shortcuts.registerAppShortcuts
+import app.n_zik.android.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
@@ -447,7 +450,9 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         val localeTags = context.resources.configuration.locales.toLanguageTags()
         val widgetsNeedRefresh = refreshWidgets && launcherLocaleTags != localeTags
         if (widgetsNeedRefresh) launcherLocaleTags = localeTags
-        if (shortcutLocaleTags != localeTags && app.n_zik.android.shortcuts.registerAppShortcuts(context)) {
+        if (supportsLauncherShortcuts && (shortcutLocaleTags != localeTags || launcherShortcutsNeedRetry) &&
+            registerAppShortcuts(context)
+        ) {
             shortcutLocaleTags = localeTags
         }
         return widgetsNeedRefresh

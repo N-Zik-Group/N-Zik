@@ -35,6 +35,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ShortcutManager
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,9 +61,14 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.general.GeneralSettings
+import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
+import app.n_zik.android.shortcuts.SHORTCUT_ALBUMS_ID
+import app.n_zik.android.shortcuts.appShortcutsEnabledKey
+import app.n_zik.android.shortcuts.launcherShortcutsNeedRetry
 import app.n_zik.android.utils.enablePictureInPictureAutoKey
 import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.secondsLabel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -241,6 +248,45 @@ class GeneralSettingsWiringTest {
             .performClick()
     }
 
+    @Test
+    fun launcherRefusalKeepsSavedChoicesAvailableForRetry() {
+        val manager = mockk<ShortcutManager>()
+        every { manager.setDynamicShortcuts(any()) } returnsMany listOf(false, true)
+        try {
+            composeRule.setContent {
+                val activity = LocalContext.current
+                val launcherContext = androidx.compose.runtime.remember(activity) {
+                    object : ContextWrapper(activity) {
+                        override fun getSystemService(name: String): Any? =
+                            if (name == Context.SHORTCUT_SERVICE) manager else super.getSystemService(name)
+                    }
+                }
+                CompositionLocalProvider(LocalAppearance provides appearance, LocalContext provides launcherContext) {
+                    AppShortcutsSettingsDialog.Render()
+                }
+            }
+            composeRule.runOnIdle { AppShortcutsSettingsDialog.showDialog() }
+            composeRule.onNodeWithText(context.getString(R.string.library_albums_title)).performClick()
+            val apply = composeRule.onNodeWithText(context.getString(R.string.common_action_apply))
+            apply.performClick()
+            composeRule.runOnIdle {
+                assertTrue(AppShortcutsSettingsDialog.isActive)
+                assertTrue(launcherShortcutsNeedRetry)
+                val saved = requireNotNull(context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+                    .getString(appShortcutsEnabledKey, null))
+                assertFalse(SHORTCUT_ALBUMS_ID in saved.split(','))
+            }
+            apply.performClick()
+            composeRule.runOnIdle {
+                assertFalse(AppShortcutsSettingsDialog.isActive)
+                assertFalse(launcherShortcutsNeedRetry)
+            }
+            verify(exactly = 2) { manager.setDynamicShortcuts(any()) }
+        } finally {
+            composeRule.runOnIdle { AppShortcutsSettingsDialog.hideDialog() }
+        }
+    }
+
     @Test fun selectedContentDoesNotNestThePageShell() {
         composeRule.setContent {
             CompositionLocalProvider(LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0), LocalAppearance provides appearance) {
@@ -255,6 +301,11 @@ class GeneralSettingsWiringTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("general.selected").assertExists()
+        val defaultThreshold = secondsLabel(3, context.resources.configuration.locales[0])
+        composeRule.onNode(
+            hasText(context.getString(R.string.settings_playback_previous_restart_threshold_label)) and
+                hasText(context.getString(R.string.settings_current_value, defaultThreshold))
+        ).assertExists()
         composeRule.onAllNodes(isEditable()).assertCountEquals(0)
         assertTrue(cardTitleIsShown(R.string.common_playback_section_title))
         assertTrue(!cardTitleIsShown(R.string.settings_languages_title))

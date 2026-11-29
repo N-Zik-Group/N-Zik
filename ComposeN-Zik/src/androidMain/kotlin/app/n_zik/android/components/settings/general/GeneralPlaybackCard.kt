@@ -201,7 +201,7 @@ fun GeneralPlaybackCard(
                 modifier = Modifier.settingsSearchTarget("general.playback.jump_previous"),
                 title = stringResource(R.string.settings_playback_previous_restart_threshold_label),
                 text = stringResource(R.string.player_previous_track_threshold_description),
-                selectedValueText = (parsePreviousTrackThreshold(jumpPrevious) ?: 0).toString(),
+                selectedValueText = secondsLabel(parsePreviousTrackThreshold(jumpPrevious) ?: 0),
                 onClick = { showJumpPreviousDialog = true },
                 icon = R.drawable.play_skip_back
             )

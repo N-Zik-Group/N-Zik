@@ -1,6 +1,7 @@
 package app.n_zik.android.components.settings.common
 
 import android.content.Context
+import app.n_zik.android.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.components.dialog.common.Dialog
 import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
@@ -104,8 +105,10 @@ val SettingsNestedEntryTargets: List<SettingsEntryTarget> by lazy {
     nestedDialogRegistrations.flatMap { it.targets(it.options()) }
 }
 
-internal fun profileShortcutSettingsTargets(context: Context): List<SettingsEntryTarget> =
-    appShortcutsRegistration.targets(AppShortcutsSettingsDialog.profileSearchOptions(context))
+internal fun profileShortcutSettingsTargets(context: Context): List<SettingsEntryTarget> {
+    if (!supportsLauncherShortcuts) return emptyList()
+    return appShortcutsRegistration.targets(AppShortcutsSettingsDialog.profileSearchOptions(context))
+}
 
 internal fun isProfileShortcutSettingsTarget(id: String): Boolean =
     id.startsWith("nested.${appShortcutsRegistration.openerId}.")
