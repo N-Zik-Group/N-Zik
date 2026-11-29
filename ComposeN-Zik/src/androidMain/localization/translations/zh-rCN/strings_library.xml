@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">选择在播放列表自定义顺序中添加新歌曲的位置。现有歌曲和显示排序保持不变。</string>
     <string name="playlist_insertion_end">结束</string>
     <string name="playlist_insertion_position">新歌曲位置</string>
-    <string name="playlist_left_swipe">播放列表 左滑动</string>
+    <string name="playlist_left_swipe">在线播放列表左滑动</string>
     <string name="playlist_like_all_dialog_title">喜欢所有歌曲</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(估计时间)需要像所有歌曲一样。您需要关闭应用程序以取消此进程。您想要继续吗？</string>
     <string name="playlist_name_input_hint">输入播放列表名称</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">重命名播放列表</string>
     <string name="playlist_reorder_ascending_sort_required_message">只能按升序重新排序</string>
     <string name="playlist_reorder_lock_toggle_label">锁定/解锁重新排序音乐</string>
-    <string name="playlist_right_swipe">播放列表 右滑动</string>
+    <string name="playlist_right_swipe">右滑动在线播放列表</string>
     <string name="playlist_selection_action_deselect">取消选择</string>
     <string name="playlist_shuffle_positions_confirmation">你真的要重新排列播放列表中的位置吗?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">至少需要两首歌曲来打乱阵地。</string>
