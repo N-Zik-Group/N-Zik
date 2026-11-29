@@ -122,6 +122,34 @@ class DatabaseBackupSafTest {
     }
 
     @Test
+    fun `manual database export does not open or delete a selected document when its source disappears`() {
+        val provider = registerProvider()
+        provider.file.writeText("previous backup")
+        createLibraryWithPlaylist()
+        DatabaseBackup.prepareExport(context, "default").use { export ->
+            assertTrue(export.file.delete())
+            val result = runCatching { export.writeTo(context, provider.documentUri) }
+            assertTrue(result.isFailure)
+        }
+        assertEquals(0, provider.openCount)
+        assertFalse(provider.deletedBackup)
+        assertEquals("previous backup", provider.file.readText())
+    }
+
+    @Test
+    fun `manual export leaves a provider document in place if it rejects writing`() {
+        val provider = registerProvider().apply { rejectBackupWrite = true }
+        provider.file.writeText("previous backup")
+        createLibraryWithPlaylist()
+        DatabaseBackup.prepareExport(context, "default").use { export ->
+            assertTrue(runCatching { export.writeTo(context, provider.documentUri) }.isFailure)
+        }
+        assertEquals(1, provider.openCount)
+        assertFalse(provider.deletedBackup)
+        assertEquals("previous backup", provider.file.readText())
+    }
+
+    @Test
     fun `automatic backup creates and writes a ZIP document using the same prepared export`() {
         val provider = registerProvider()
         val image = backupJpeg(Color.BLUE)
@@ -310,6 +338,9 @@ class DatabaseBackupSafTest {
         val documentUri: Uri = Uri.parse("content://$AUTHORITY/tree/root/document/backup")
         private val failedSettingsUri = Uri.parse("content://$AUTHORITY/tree/root/document/failed-settings")
         var rejectSettingsWrite = false
+        var rejectBackupWrite = false
+        var deletedBackup = false
+            private set
         var deletedIncompleteSettings = false
             private set
         var mime: String? = null
@@ -324,6 +355,7 @@ class DatabaseBackupSafTest {
                 @Suppress("DEPRECATION")
                 val uri = extras?.getParcelable<Uri>("uri")
                 if (uri == failedSettingsUri) deletedIncompleteSettings = true
+                if (uri == documentUri) deletedBackup = true
                 return Bundle()
             }
             if (method != "android:createDocument") return super.call(method, arg, extras)
@@ -335,6 +367,7 @@ class DatabaseBackupSafTest {
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             openCount++
+            if (uri == documentUri && rejectBackupWrite) throw FileNotFoundException("Provider rejected the write")
             if (uri == failedSettingsUri) throw FileNotFoundException("Settings provider rejected the write")
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
         }

@@ -55,7 +55,8 @@ fun SleepTimerDialog(
     timeRemaining: Long,
     onDismiss: () -> Unit,
     onCancelSleepTimer: () -> Unit,
-    onStartSleepTimer: (Long) -> Unit
+    onStartSleepTimer: (Long) -> Unit,
+    onStartAtTrackEnd: () -> Unit,
 ) {
     val timerRunning = sleepTimerMillisLeft != null
     var displayedTimerRunning by remember { mutableStateOf(timerRunning) }
@@ -197,7 +198,7 @@ fun SleepTimerDialog(
                                         + formatAsDuration(timeRemaining)
                                         + " " + stringResource(R.string.player_sleep_timer_end_of_song),
                                 onClick = {
-                                    onStartSleepTimer(timeRemaining)
+                                    onStartAtTrackEnd()
                                     onDismiss()
                                 }
                             )

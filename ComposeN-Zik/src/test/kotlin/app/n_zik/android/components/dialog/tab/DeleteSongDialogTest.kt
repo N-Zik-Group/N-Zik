@@ -1,6 +1,5 @@
 package app.n_zik.android.components.dialog.tab
 
-import java.util.Optional
 import androidx.compose.runtime.mutableStateOf
 import androidx.media3.common.util.UnstableApi
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -12,16 +11,19 @@ import app.n_zik.android.ui.components.MenuState
 @UnstableApi
 class DeleteSongDialogTest {
     @Test
-    fun `dismissing song deletion returns to the owning menu`() {
+    fun `dismissing song deletion allows reopening it from the same menu`() {
         val menuState = MenuState().apply { display {} }
-        val dialog = DeleteSongDialog(mutableStateOf(false), menuState, binder = null)
-        dialog.song = Optional.of(Song(id = "track", title = "Track", durationText = null, thumbnailUrl = null))
+        val song = Song(id = "track", title = "Track", durationText = null, thumbnailUrl = null)
+        val dialog = DeleteSongDialog(mutableStateOf(false), menuState, binder = null, getSong = { song })
         dialog.onShortClick()
+        assertTrue(dialog.isActive)
 
         dialog.onDismiss()
 
         assertFalse(dialog.isActive)
-        assertFalse(dialog.song.isPresent)
         assertTrue(menuState.isDisplayed)
+
+        dialog.onShortClick()
+        assertTrue(dialog.isActive)
     }
 }

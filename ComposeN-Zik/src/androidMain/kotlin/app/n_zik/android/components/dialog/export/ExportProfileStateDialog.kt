@@ -2,7 +2,6 @@ package app.n_zik.android.components.dialog.export
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,9 +45,6 @@ class ExportProfileStateDialog private constructor(
                     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                         val app = context.applicationContext
                         val result = RescueFiles.exportProfileState(app, uri)
-                        if (result.isFailure) {
-                            runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
-                        }
                         withContext(NzikDispatchers.UI) {
                             if (result.isSuccess) {
                                 Timber.tag("ExportProfileStateDialog").d("Profile state exported")

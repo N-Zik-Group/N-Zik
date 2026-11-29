@@ -1,35 +1,41 @@
 package app.n_zik.android.components.dialog.album
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.dialog.song.StoredRenameDialog
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.rememberDeviceGroupOriginalName
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.models.Album
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.RenameDialog
-import app.n_zik.android.core.database.Database
+import kotlinx.coroutines.CoroutineScope
 
 class ChangeAlbumTitleDialog private constructor(
     activeState: MutableState<Boolean>,
     valueState: MutableState<TextFieldValue>,
+    scope: CoroutineScope,
+    context: Context,
     private val getAlbum: () -> Album?
-) : RenameDialog(activeState, valueState) {
+) : StoredRenameDialog(activeState, valueState, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getAlbum: () -> Album?): ChangeAlbumTitleDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getAlbum)
             return remember(getAlbum()?.id) {
-                ChangeAlbumTitleDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) { current.value() }
+                ChangeAlbumTitleDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) { current.value() }
             }
         }
     }
@@ -44,10 +50,8 @@ class ChangeAlbumTitleDialog private constructor(
         @Composable
         get() = menuIconTitle
 
-    override fun showDialog() {
+    override fun loadDraft() {
         value = TextFieldValue(cleanPrefix(getAlbum()?.title ?: ""))
-        errorMessage = ""
-        super.showDialog()
     }
 
     override fun onSet( newValue: String ) {
@@ -55,13 +59,10 @@ class ChangeAlbumTitleDialog private constructor(
         if( errorMessage.isNotEmpty() ) return
 
         val album = getAlbum() ?: return
-        Database.asyncTransaction {
+        saveRename {
             if (isDeviceAlbumId(album.id)) rememberDeviceGroupOriginalName(album.id, album.title)
             albumTable.insertIgnore( album )
-            albumTable.updateTitle( album.id, "$MODIFIED_PREFIX$newValue" )
-            Toaster.done()
+            check(albumTable.updateTitle(album.id, "$MODIFIED_PREFIX$newValue") == 1)
         }
-
-        hideDialog()
     }
 }

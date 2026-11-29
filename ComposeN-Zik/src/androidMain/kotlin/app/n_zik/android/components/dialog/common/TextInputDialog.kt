@@ -49,6 +49,8 @@ abstract class TextInputDialog(
      */
     open val visualTransformation: VisualTransformation = VisualTransformation.None
 
+    protected open val inputEnabled: Boolean get() = true
+
     var errorMessage: String by mutableStateOf("")
 
     override fun onValueChanged(newValue: String): Boolean {
@@ -80,7 +82,7 @@ abstract class TextInputDialog(
 
         Column {
             TextField(
-                enabled = dialogInputEnabled,
+                enabled = dialogInputEnabled && inputEnabled,
                 value = value,
                 onValueChange = {
                     if( onValueChanged( it.text ) )

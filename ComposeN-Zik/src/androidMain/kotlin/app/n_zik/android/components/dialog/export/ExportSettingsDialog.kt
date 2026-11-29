@@ -2,7 +2,6 @@ package app.n_zik.android.components.dialog.export
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,7 +63,6 @@ class ExportSettingsDialog private constructor(
                     return@rememberLauncherForActivityResult
                 }
                 if (profile == null || generation == null) {
-                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
                     Toaster.e(R.string.export_cached_songs_generic_error)
                     finish(false)
                     return@rememberLauncherForActivityResult
@@ -85,7 +83,6 @@ class ExportSettingsDialog private constructor(
                     )
                     result.onFailure { error ->
                         Timber.tag("ExportSettingsDialog").e("Settings export failed: %s", error.javaClass.simpleName)
-                        runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
                     }
                     withContext(NzikDispatchers.UI) {
                         result.onSuccess { outcome ->

@@ -69,7 +69,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -166,19 +165,25 @@ class ConfirmationDialogTitleTest {
                 LocalMenuState provides menuState,
                 LocalPlayerServiceBinder provides binder.value,
             ) {
-                dialog = DeleteSongDialog().apply { song = Optional.of(if (binder.value == null) local else replacement) }
+                dialog = DeleteSongDialog { if (binder.value == null) local else replacement }
                 dialog.Render()
             }
         }
         composeRule.runOnIdle { dialog.onShortClick() }
         composeRule.runOnIdle { binder.value = mockk() }
 
-        composeRule.runOnIdle {
-            assertEquals(replacement, dialog.song.get())
-        }
-
         composeRule.onNodeWithText(
             context.getString(R.string.song_delete_local_target_confirmation, "Local recording"),
+        ).assertIsDisplayed()
+
+        composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).performClick()
+        composeRule.runOnIdle { dialog.onShortClick() }
+        composeRule.onNodeWithText(
+            context.getString(
+                R.string.song_delete_target_confirmation,
+                replacement.title,
+                context.getString(R.string.song_delete_confirmation),
+            ),
         ).assertIsDisplayed()
     }
 
@@ -337,6 +342,7 @@ class ConfirmationDialogTitleTest {
         mockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
         try {
             every { appContext() } returns context
+            every { MyDownloadHelper.downloads } returns kotlinx.coroutines.flow.MutableStateFlow(emptyMap())
             every { ProfileDownloadCommands.capture(context) } answers { currentOwner }
             every { NetworkQualityHelper.isNetworkConnected(context) } answers { network }
             every { Toaster.noInternet() } just Runs

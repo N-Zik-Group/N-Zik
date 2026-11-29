@@ -1,30 +1,37 @@
 package app.n_zik.android.components.dialog.playlist
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.RenameDialog
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.dialog.song.StoredRenameDialog
 import app.n_zik.android.models.Playlist
+import kotlinx.coroutines.CoroutineScope
 
 internal class RenamePlaylistAuthorDialog private constructor(
     active: MutableState<Boolean>,
     input: MutableState<TextFieldValue>,
+    scope: CoroutineScope,
+    context: Context,
     private val getPlaylist: () -> Playlist?,
-) : RenameDialog(active, input) {
+) : StoredRenameDialog(active, input, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getPlaylist: () -> Playlist?): RenamePlaylistAuthorDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getPlaylist)
             return remember(getPlaylist()?.id) {
-                RenamePlaylistAuthorDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) {
+                RenamePlaylistAuthorDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) {
                     current.value()
                 }
             }
@@ -42,10 +49,8 @@ internal class RenamePlaylistAuthorDialog private constructor(
     override val dialogTitle: String
         @Composable get() = menuIconTitle
 
-    override fun showDialog() {
+    override fun loadDraft() {
         value = TextFieldValue(getPlaylist()?.displayAuthorName().orEmpty())
-        errorMessage = ""
-        super.showDialog()
     }
 
     override fun onSet(newValue: String) {
@@ -53,7 +58,6 @@ internal class RenamePlaylistAuthorDialog private constructor(
         if (errorMessage.isNotEmpty()) return
         val playlist = getPlaylist() ?: return
         val name = newValue.trim().takeIf { it.isNotEmpty() && it != playlist.authorName }
-        Database.asyncTransaction { playlistTable.updateAuthorNameOverride(playlist.id, name) }
-        hideDialog()
+        saveRename(showSuccess = false) { check(playlistTable.updateAuthorNameOverride(playlist.id, name) == 1) }
     }
 }

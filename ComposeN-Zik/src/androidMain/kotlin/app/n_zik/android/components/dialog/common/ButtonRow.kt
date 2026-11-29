@@ -1,5 +1,6 @@
 package app.n_zik.android.components.dialog.common
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -24,6 +25,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.ColorPalette
@@ -51,6 +56,17 @@ enum class DialogButtonPlacement { Auto, Start, Center, End }
 private val pillHorizontalPadding = 16.dp
 private val pillIconSize = 16.dp
 private val pillIconGap = 6.dp
+
+@Composable
+internal fun Modifier.dialogResetAction(@StringRes setting: Int): Modifier {
+    val settingName = stringResource(setting)
+    val reset = stringResource(R.string.accessibility_reset)
+    return semantics {
+        role = Role.Button
+        contentDescription = settingName
+        onClick(label = reset, action = null)
+    }
+}
 
 /** Pill appearance and callback, with placement independent of its colors and localized label. */
 data class DialogButton(

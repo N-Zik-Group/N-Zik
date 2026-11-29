@@ -2,7 +2,6 @@ package app.n_zik.android.components.dialog.export
 
 import android.content.Context
 import android.content.Intent
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -44,16 +43,10 @@ internal fun rememberDatabaseExport(
         pendingPath = null
         val uri = result.data?.data?.takeIf { result.resultCode == android.app.Activity.RESULT_OK }
         writing = true
-        // The selected document and staged file belong to this write even if the UI leaves.
+        // Finish copying the staged file even if the UI leaves.
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             val written = runCatching {
-                val export = try {
-                    DatabaseBackup.resumeExport(context, path)
-                } catch (error: Exception) {
-                    if (uri != null) runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
-                    throw error
-                }
-                export.use {
+                DatabaseBackup.resumeExport(context, path).use {
                     if (uri != null) it.writeTo(context, uri)
                     Unit
                 }

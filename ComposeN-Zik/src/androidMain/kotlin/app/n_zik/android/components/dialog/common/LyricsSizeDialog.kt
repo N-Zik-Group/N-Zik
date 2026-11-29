@@ -68,6 +68,7 @@ fun LyricsSizeDialog(
                     icon = R.drawable.text,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier
+                        .dialogResetAction(R.string.lyrics_size)
                         .size(24.dp)
                         .glassDialogButtonBackground(
                             backgroundColor = Color.Transparent,
@@ -103,6 +104,7 @@ fun LyricsSizeDialog(
                     icon = R.drawable.text,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier
+                        .dialogResetAction(R.string.lyrics_size)
                         .size(24.dp)
                         .glassDialogButtonBackground(
                             backgroundColor = Color.Transparent,

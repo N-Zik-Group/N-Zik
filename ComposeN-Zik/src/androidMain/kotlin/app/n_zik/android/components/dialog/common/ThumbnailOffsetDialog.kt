@@ -21,22 +21,31 @@ import androidx.compose.ui.graphics.Color
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.ui.sliders.SliderControl
 import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.VinylSizeKey
-import app.n_zik.android.utils.expandedplayerKey
-import app.n_zik.android.utils.fadingedgeKey
-import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showCoverThumbnailAnimationKey
 import app.n_zik.android.utils.thumbnailFadeExKey
 import app.n_zik.android.utils.thumbnailFadeKey
 import app.n_zik.android.utils.thumbnailSpacingKey
 import app.n_zik.android.utils.thumbnailSpacingLKey
 
+internal data class ThumbnailLayoutControls(
+    val expanded: Boolean,
+    val fadingEdge: Boolean,
+    val landscape: Boolean,
+    val animatedCover: Boolean,
+    val coverType: ThumbnailCoverType,
+) {
+    val vinylSize: Boolean get() = animatedCover && coverType == ThumbnailCoverType.Vinyl
+    val available: Boolean get() = vinylSize || expanded || fadingEdge
+}
+
 /** Thumbnail layout tuning dialog on the shared [DefaultDialog]: image cover size, edge fade and spacing sliders. */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun ThumbnailOffsetDialog(
+internal fun ThumbnailOffsetDialog(
+    controls: ThumbnailLayoutControls,
     onDismiss: () -> Unit,
     spacingValue: (Float) -> Unit,
     spacingValueL: (Float) -> Unit,
@@ -51,10 +60,7 @@ fun ThumbnailOffsetDialog(
     var thumbnailSpacingL by rememberPreference(thumbnailSpacingLKey, defaultSpacing)
     var thumbnailFade by rememberPreference(thumbnailFadeKey, defaultFade)
     var thumbnailFadeEx by rememberPreference(thumbnailFadeExKey, defaultFade)
-    var fadingedge by rememberPreference(fadingedgeKey, false)
     var imageCoverSize by rememberPreference(VinylSizeKey, defaultImageCoverSize)
-    val showCoverThumbnailAnimation by rememberPreference(showCoverThumbnailAnimationKey, false)
-    val expandedplayer by rememberPreference(expandedplayerKey, false)
     DefaultDialog(
         title = stringResource(R.string.thumbnail_layout_dialog_title),
         onDismiss = {
@@ -76,7 +82,7 @@ fun ThumbnailOffsetDialog(
             }, danger = true)))
         }
     ) {
-        if (showCoverThumbnailAnimation) {
+        if (controls.vinylSize) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -91,6 +97,7 @@ fun ThumbnailOffsetDialog(
                     icon = R.drawable.album,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier
+                        .dialogResetAction(R.string.player_thumbnail_size)
                         .size(24.dp)
                         .glassDialogButtonBackground(
                             backgroundColor = Color.Transparent,
@@ -113,8 +120,8 @@ fun ThumbnailOffsetDialog(
             }
         }
 
-        if (fadingedge && !isLandscape) {
-            if (expandedplayer) {
+        if (controls.fadingEdge) {
+            if (controls.expanded) {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -129,6 +136,7 @@ fun ThumbnailOffsetDialog(
                         icon = R.drawable.droplet,
                         color = colorPalette().favoritesIcon,
                         modifier = Modifier
+                            .dialogResetAction(R.string.settings_player_artwork_fading_edge_label)
                             .size(24.dp)
                             .glassDialogButtonBackground(
                                 backgroundColor = Color.Transparent,
@@ -164,6 +172,7 @@ fun ThumbnailOffsetDialog(
                         icon = R.drawable.droplet,
                         color = colorPalette().favoritesIcon,
                         modifier = Modifier
+                            .dialogResetAction(R.string.settings_player_artwork_fading_edge_label)
                             .size(24.dp)
                             .glassDialogButtonBackground(
                                 backgroundColor = Color.Transparent,
@@ -185,7 +194,7 @@ fun ThumbnailOffsetDialog(
                 }
             }
         }
-        if (expandedplayer && !isLandscape) {
+        if (controls.expanded && !controls.landscape) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -200,6 +209,7 @@ fun ThumbnailOffsetDialog(
                     icon = R.drawable.burger,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier
+                        .dialogResetAction(R.string.thumbnail_layout_spacing)
                         .size(24.dp)
                         .glassDialogButtonBackground(
                             backgroundColor = Color.Transparent,
@@ -220,7 +230,7 @@ fun ThumbnailOffsetDialog(
                 )
             }
         }
-        if (isLandscape) {
+        if (controls.expanded && controls.landscape) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -235,6 +245,7 @@ fun ThumbnailOffsetDialog(
                     icon = R.drawable.burger,
                     color = colorPalette().favoritesIcon,
                     modifier = Modifier
+                        .dialogResetAction(R.string.thumbnail_layout_spacing)
                         .size(24.dp)
                         .glassDialogButtonBackground(
                             backgroundColor = Color.Transparent,

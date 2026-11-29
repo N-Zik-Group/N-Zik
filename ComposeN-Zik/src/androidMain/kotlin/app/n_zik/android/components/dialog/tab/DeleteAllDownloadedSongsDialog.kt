@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.appContext
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -61,7 +62,7 @@ class DeleteAllDownloadedSongsDialog(
         @Composable get() = stringResource(R.string.common_action_delete)
 
     override val messageId: Int = R.string.downloads_action_remove_all
-    override val iconId: Int = R.drawable.download
+    override val iconId: Int = ToolbarAction.DELETE_DOWNLOADS.icon
     override val isEnabled: Boolean get() {
         val requests = removableSongIds()
         return requests.isNotEmpty() && getSongs().any { it.id in requests }

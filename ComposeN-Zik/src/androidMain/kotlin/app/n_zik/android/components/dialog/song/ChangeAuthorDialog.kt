@@ -1,34 +1,40 @@
 package app.n_zik.android.components.dialog.song
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.appTextResources
-import app.n_zik.android.models.Song
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.appTextResources
 import app.n_zik.android.core.migration.NameConvergence
+import app.n_zik.android.models.Song
+import kotlinx.coroutines.CoroutineScope
+import timber.log.Timber
 
 class ChangeAuthorDialog private constructor(
     activeState: MutableState<Boolean>,
     valueState: MutableState<TextFieldValue>,
+    scope: CoroutineScope,
+    context: Context,
     private val getSong: () -> Song?
-) : RenameDialog(activeState, valueState) {
+) : StoredRenameDialog(activeState, valueState, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getSong: () -> Song?): ChangeAuthorDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getSong)
             return remember(getSong()?.id) {
-                ChangeAuthorDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) { current.value() }
+                ChangeAuthorDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) { current.value() }
             }
         }
     }
@@ -43,10 +49,8 @@ class ChangeAuthorDialog private constructor(
         @Composable
         get() = menuIconTitle
 
-    override fun showDialog() {
+    override fun loadDraft() {
         value = TextFieldValue(getSong()?.cleanArtistsText() ?: "")
-        errorMessage = ""
-        super.showDialog()
     }
 
     override fun onSet( newValue: String ) {
@@ -64,23 +68,17 @@ class ChangeAuthorDialog private constructor(
             Timber.tag("NameConvergence").d("author edit skipped: blank input for song %s", song.id)
             return
         }
-        Database.asyncTransaction {
-            // Row rename + propagation + local write land in ONE transaction.
-            transaction {
-                rename?.let { ( oldToken, newToken ) ->
-                    NameConvergence.uniqueCandidate( songArtistMapTable.findArtistsOfDirect( song.id ), oldToken )
-                        ?.let { row ->
-                            artistTable.update( row.copy(name = "$MODIFIED_PREFIX$newToken") )
-                            NameConvergence.propagateRename( this, row.id, oldToken, newToken )
-                        }
-                }
-                songTable.insertIgnore( song )
-                songTable.updateArtists( song.id, "$MODIFIED_PREFIX$cleanNew" )
+        saveRename {
+            rename?.let { ( oldToken, newToken ) ->
+                NameConvergence.uniqueCandidate( songArtistMapTable.findArtistsOfDirect( song.id ), oldToken )
+                    ?.let { row ->
+                        artistTable.update( row.copy(name = "$MODIFIED_PREFIX$newToken") )
+                        NameConvergence.propagateRename( this, row.id, oldToken, newToken )
+                    }
             }
-            Toaster.done()
+            songTable.insertIgnore( song )
+            check(songTable.updateArtists(song.id, "$MODIFIED_PREFIX$cleanNew") == 1)
         }
-
-        hideDialog()
     }
 
 }

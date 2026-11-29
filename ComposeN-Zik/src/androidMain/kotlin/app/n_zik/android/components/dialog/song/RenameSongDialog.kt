@@ -1,9 +1,10 @@
 package app.n_zik.android.components.dialog.song
 
-import androidx.compose.foundation.selection.toggleable
+import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -12,36 +13,43 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.appTextResources
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.colorPalette
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.core.database.Database
+import kotlinx.coroutines.CoroutineScope
 
 class RenameSongDialog private constructor(
     activeState: MutableState<Boolean>,
     valueState: MutableState<TextFieldValue>,
+    scope: CoroutineScope,
+    context: Context,
     private val getSong: () -> Song?
-) : RenameDialog(activeState, valueState) {
+) : StoredRenameDialog(activeState, valueState, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getSong: () -> Song?): RenameSongDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getSong)
             return remember(getSong()?.id) {
-                RenameSongDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) { current.value() }
+                RenameSongDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) { current.value() }
             }
         }
     }
@@ -58,12 +66,10 @@ class RenameSongDialog private constructor(
 
     var isExplicit by mutableStateOf(false)
 
-    override fun showDialog() {
+    override fun loadDraft() {
         val song = getSong()
         value = TextFieldValue(song?.cleanTitle().orEmpty())
         isExplicit = song?.title?.hasExplicitPrefix() == true
-        errorMessage = ""
-        super.showDialog()
     }
 
     @Composable
@@ -74,7 +80,7 @@ class RenameSongDialog private constructor(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .padding(top = 8.dp)
-                    .toggleable(value = isExplicit, role = Role.Checkbox) { isExplicit = it }
+                    .toggleable(value = isExplicit, enabled = inputEnabled, role = Role.Checkbox) { isExplicit = it }
             ) {
                 Icon(
                     painter = painterResource(if (isExplicit) R.drawable.checked_filled else R.drawable.unchecked_outline),
@@ -95,16 +101,16 @@ class RenameSongDialog private constructor(
         super.onSet( newValue )
         if( errorMessage.isNotEmpty() ) return
 
+        if (newValue != cleanPrefix(newValue)) {
+            errorMessage = appTextResources().getString(R.string.metadata_title_reserved_prefix)
+            return
+        }
         val song = getSong() ?: return
         val explicit = isExplicit
-        Database.asyncTransaction {
+        saveRename {
             songTable.insertIgnore( song )
             val prefix = if (explicit) "$MODIFIED_PREFIX$EXPLICIT_PREFIX" else MODIFIED_PREFIX
-            songTable.updateTitle( song.id, "$prefix$newValue" )
-            Toaster.done()
+            check(songTable.updateTitle(song.id, "$prefix$newValue") == 1)
         }
-
-        super.hideDialog()
-        value = TextFieldValue(newValue)
     }
 }

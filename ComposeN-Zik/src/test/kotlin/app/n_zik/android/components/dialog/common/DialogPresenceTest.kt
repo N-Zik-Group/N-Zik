@@ -47,6 +47,7 @@ import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.playlist.PlaylistLinkImportResult
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
+import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.settings.common.SettingsResetCard
 import app.n_zik.android.R
 import org.junit.After
@@ -95,6 +96,28 @@ class DialogPresenceTest {
         compose.runOnIdle { Snapshot.sendApplyNotifications() }
         compose.mainClock.advanceTimeBy(millis)
         compose.waitForIdle()
+    }
+
+    @Test fun `update prompt reopens after cancel on the next activation`() {
+        CheckForUpdateDialog.isActive = false
+        try {
+            content { CheckForUpdateDialog.Render() }
+            val prompt = compose.onNodeWithText(context.getString(R.string.updates_check_permission_message))
+
+            compose.runOnIdle { CheckForUpdateDialog.isActive = true }
+            advance()
+            prompt.assertExists()
+
+            compose.onNodeWithText(context.getString(R.string.common_action_cancel)).performClick()
+            advance()
+            prompt.assertDoesNotExist()
+
+            compose.runOnIdle { CheckForUpdateDialog.isActive = true }
+            advance()
+            prompt.assertExists()
+        } finally {
+            CheckForUpdateDialog.onDismiss()
+        }
     }
 
     @Test fun `whole surface animates and closing retains it until the fade ends`() {
@@ -165,6 +188,7 @@ class DialogPresenceTest {
                     },
                     onCancelSleepTimer = { millisLeft.value = null },
                     onStartSleepTimer = { millisLeft.value = it },
+                    onStartAtTrackEnd = {},
                 )
             }
         }
@@ -189,11 +213,26 @@ class DialogPresenceTest {
         viewport.assertDoesNotExist()
     }
 
+    @Test fun `end of song selects a media boundary independently of the fixed timer`() {
+        var armed = 0
+        var dismissed = 0
+        content {
+            DialogPresence(visible = true) {
+                SleepTimerDialog(null, 90_000L, { dismissed++ }, {}, { error("Fixed duration selected") }, { armed++ })
+            }
+        }
+        advance()
+        compose.onNode(hasText(context.getString(R.string.player_sleep_timer_end_of_song), substring = true) and hasClickAction())
+            .performClick()
+        assertEquals(1, armed)
+        assertEquals(1, dismissed)
+    }
+
     @Test fun `tapping the dial duration restores the stepper and keeps its time`() {
         var duration = 0L
         content {
             DialogPresence(visible = true) {
-                SleepTimerDialog(null, 0L, {}, {}, { duration = it })
+                SleepTimerDialog(null, 0L, {}, {}, { duration = it }, {})
             }
         }
         advance()
@@ -219,6 +258,7 @@ class DialogPresenceTest {
                     onDismiss = {},
                     onCancelSleepTimer = {},
                     onStartSleepTimer = {},
+                    onStartAtTrackEnd = {},
                 )
             }
         }

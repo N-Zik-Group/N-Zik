@@ -15,7 +15,8 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import kotlinx.coroutines.runBlocking
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,7 +43,8 @@ class RenamePlaylistDisplayNameTest {
         val table = mockk<PlaylistTable>()
         mockkObject(Database)
         every { Database.playlistTable } returns table
-        every { Database.asyncTransaction(any(), any()) } answers { runBlocking { secondArg<suspend Database.() -> Unit>().invoke(Database) } }
+        coEvery { Database.awaitWriteBatch<Unit>(any(), any()) } coAnswers { secondArg<suspend Database.() -> Unit>().invoke(Database) }
+        coEvery { Database.transaction(any()) } coAnswers { firstArg<suspend Database.() -> Unit>().invoke(Database) }
         coEvery { table.rename(42L, any()) } coAnswers {
             playlist.value = playlist.value.copy(name = secondArg())
             1
@@ -68,9 +70,13 @@ class RenamePlaylistDisplayNameTest {
             assertEquals(rawName, playlist.value.name)
             dialog.onSet(dialog.value.text)
             assertEquals(rawName, playlist.value.name)
+        }
+        compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); !dialog.isActive }
+        compose.runOnIdle {
             dialog.showDialog()
             dialog.onSet("New: playlist")
         }
+        compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); !dialog.isActive }
         compose.runOnIdle {
             assertEquals("pinned:monthly:account:modified:New: playlist", playlist.value.name)
             assertEquals(42L, playlist.value.id)

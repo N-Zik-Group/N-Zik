@@ -1,36 +1,42 @@
 package app.n_zik.android.components.dialog.album
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.models.Album
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.RenameDialog
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.dialog.song.StoredRenameDialog
 import app.n_zik.android.core.migration.NameConvergence
+import app.n_zik.android.models.Album
+import kotlinx.coroutines.CoroutineScope
+import timber.log.Timber
 
 class ChangeAlbumAuthorsDialog private constructor(
     activeState: MutableState<Boolean>,
     valueState: MutableState<TextFieldValue>,
+    scope: CoroutineScope,
+    context: Context,
     private val getAlbum: () -> Album?
-) : RenameDialog(activeState, valueState) {
+) : StoredRenameDialog(activeState, valueState, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getAlbum: () -> Album?): ChangeAlbumAuthorsDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getAlbum)
             return remember(getAlbum()?.id) {
-                ChangeAlbumAuthorsDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) { current.value() }
+                ChangeAlbumAuthorsDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) { current.value() }
             }
         }
     }
@@ -45,10 +51,8 @@ class ChangeAlbumAuthorsDialog private constructor(
         @Composable
         get() = menuIconTitle
 
-    override fun showDialog() {
+    override fun loadDraft() {
         value = TextFieldValue(cleanPrefix(getAlbum()?.authorsText ?: ""))
-        errorMessage = ""
-        super.showDialog()
     }
 
     override fun onSet( newValue: String ) {
@@ -66,25 +70,19 @@ class ChangeAlbumAuthorsDialog private constructor(
             Timber.tag("NameConvergence").d("album author edit skipped: blank input for %s", album.id)
             return
         }
-        Database.asyncTransaction {
-            // Row rename + propagation + local write land in ONE transaction.
-            transaction {
-                rename?.let { ( oldToken, newToken ) ->
-                    val linkedArtists = songAlbumMapTable.allSongsOfDirect( album.id )
-                        .flatMap { songArtistMapTable.findArtistsOfDirect( it.id ) }
-                        .distinctBy { it.id }
-                    NameConvergence.uniqueCandidate( linkedArtists, oldToken )
-                        ?.let { row ->
-                            artistTable.update( row.copy(name = "$MODIFIED_PREFIX$newToken") )
-                            NameConvergence.propagateRename( this, row.id, oldToken, newToken )
-                        }
-                }
-                albumTable.insertIgnore( album )
-                albumTable.updateAuthors( album.id, "$MODIFIED_PREFIX$cleanNew" )
+        saveRename {
+            rename?.let { ( oldToken, newToken ) ->
+                val linkedArtists = songAlbumMapTable.allSongsOfDirect( album.id )
+                    .flatMap { songArtistMapTable.findArtistsOfDirect( it.id ) }
+                    .distinctBy { it.id }
+                NameConvergence.uniqueCandidate( linkedArtists, oldToken )
+                    ?.let { row ->
+                        artistTable.update( row.copy(name = "$MODIFIED_PREFIX$newToken") )
+                        NameConvergence.propagateRename( this, row.id, oldToken, newToken )
+                    }
             }
-            Toaster.done()
+            albumTable.insertIgnore( album )
+            check(albumTable.updateAuthors(album.id, "$MODIFIED_PREFIX$cleanNew") == 1)
         }
-
-        hideDialog()
     }
 }

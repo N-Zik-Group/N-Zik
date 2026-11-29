@@ -1,38 +1,44 @@
 package app.n_zik.android.components.dialog.artist
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
 import app.n_zik.android.appTextResources
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.dialog.song.StoredRenameDialog
+import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.rememberDeviceGroupOriginalName
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.models.Artist
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.RenameDialog
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.migration.NameConvergence
+import kotlinx.coroutines.CoroutineScope
+import timber.log.Timber
 
 class ChangeArtistTitleDialog private constructor(
     activeState: MutableState<Boolean>,
     valueState: MutableState<TextFieldValue>,
+    scope: CoroutineScope,
+    context: Context,
     private val getArtist: () -> Artist?
-) : RenameDialog(activeState, valueState) {
+) : StoredRenameDialog(activeState, valueState, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getArtist: () -> Artist?): ChangeArtistTitleDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getArtist)
             return remember(getArtist()?.id) {
-                ChangeArtistTitleDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) { current.value() }
+                ChangeArtistTitleDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) { current.value() }
             }
         }
     }
@@ -47,10 +53,8 @@ class ChangeArtistTitleDialog private constructor(
         @Composable
         get() = menuIconTitle
 
-    override fun showDialog() {
+    override fun loadDraft() {
         value = TextFieldValue(cleanPrefix(getArtist()?.name ?: ""))
-        errorMessage = ""
-        super.showDialog()
     }
 
     override fun onSet( newValue: String ) {
@@ -81,17 +85,13 @@ class ChangeArtistTitleDialog private constructor(
             hideDialog()
             return
         }
-        Database.asyncTransaction {
-            transaction {
-                if (isDeviceArtistId(artist.id)) rememberDeviceGroupOriginalName(artist.id, artist.name)
-                artistTable.insertIgnore( artist )
-                artistTable.update( artist.copy(name = "$MODIFIED_PREFIX$cleanNew") )
-                // Converge every copy linked to this row (songs + albums of its
-                // songs) in the same transaction as the row rename.
-                NameConvergence.propagateRename( this, artist.id, oldName, cleanNew )
-            }
-            Toaster.done()
+        saveRename {
+            if (isDeviceArtistId(artist.id)) rememberDeviceGroupOriginalName(artist.id, artist.name)
+            artistTable.insertIgnore( artist )
+            artistTable.update( artist.copy(name = "$MODIFIED_PREFIX$cleanNew") )
+            // Converge every copy linked to this row (songs + albums of its
+            // songs) in the same transaction as the row rename.
+            NameConvergence.propagateRename( this, artist.id, oldName, cleanNew )
         }
-        hideDialog()
     }
 }

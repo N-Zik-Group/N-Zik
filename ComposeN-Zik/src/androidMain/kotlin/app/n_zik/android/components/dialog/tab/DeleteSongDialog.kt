@@ -11,6 +11,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
@@ -30,7 +31,6 @@ import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
-import java.util.Optional
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.appContext
 import app.n_zik.android.utils.asMediaItem
@@ -44,27 +44,30 @@ open class DeleteSongDialog(
     activeState: MutableState<Boolean>,
     menuState: MenuState,
     private val binder: PlayerServiceModern.Binder?,
+    private val getSong: () -> Song?,
     confirmedSongState: MutableState<Song?> = mutableStateOf(null),
 ) : DeleteDialog(activeState, menuState) {
 
     companion object {
         @Composable
-        operator fun invoke(): DeleteSongDialog {
+        operator fun invoke(getSong: () -> Song?): DeleteSongDialog {
             val menuState = LocalMenuState.current
             val binder = LocalPlayerServiceBinder.current
             val activeState = remember { mutableStateOf(false) }
             val confirmedSong = remember { mutableStateOf<Song?>(null) }
-            return remember(menuState, binder) { DeleteSongDialog(activeState, menuState, binder, confirmedSong) }
+            val currentSong = rememberUpdatedState(getSong)
+            return remember(menuState, binder) {
+                DeleteSongDialog(activeState, menuState, binder, { currentSong.value() }, confirmedSong)
+            }
         }
     }
 
     override var isActive: Boolean by activeState
-    var song = Optional.empty<Song>()
     private var confirmedSong by confirmedSongState
 
     override fun onShortClick() {
         if (isActive) return
-        confirmedSong = song.orElse(null) ?: return
+        confirmedSong = getSong() ?: return
         super.onShortClick()
     }
 
@@ -84,11 +87,6 @@ open class DeleteSongDialog(
                 else -> stringResource(R.string.song_delete_target_confirmation, target, question)
             }
         }
-
-    override fun onDismiss() {
-        song = Optional.empty()
-        super.onDismiss()
-    }
 
     override fun onConfirm() {
         confirmedSong?.takeIf { isActive }?.let { s ->

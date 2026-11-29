@@ -1,36 +1,42 @@
 package app.n_zik.android.components.dialog.playlist
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.core.database.PlaylistLinkKind
-import app.n_zik.android.core.database.playlistLinkKind
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
-import app.n_zik.android.components.dialog.song.RenameDialog
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.dialog.song.StoredRenameDialog
+import app.n_zik.android.core.database.PlaylistLinkKind
+import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.models.Playlist
+import kotlinx.coroutines.CoroutineScope
 
 class RenamePlaylistDialog private constructor(
     activeState: MutableState<Boolean>,
     valueState: MutableState<TextFieldValue>,
-
+    scope: CoroutineScope,
+    context: Context,
     private val getPlaylist: () -> Playlist?,
-): RenameDialog(activeState, valueState) {
+): StoredRenameDialog(activeState, valueState, scope, context) {
 
     companion object {
         @Composable
         operator fun invoke(getPlaylist: () -> Playlist?): RenamePlaylistDialog {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current.applicationContext
             val current = rememberUpdatedState(getPlaylist)
             return remember(getPlaylist()?.id) {
-                RenamePlaylistDialog(mutableStateOf(false), mutableStateOf(TextFieldValue())) { current.value() }
+                RenamePlaylistDialog(mutableStateOf(false), mutableStateOf(TextFieldValue()), scope, context) { current.value() }
             }
         }
     }
@@ -45,10 +51,8 @@ class RenamePlaylistDialog private constructor(
         @Composable
         get() = stringResource( messageId )
 
-    override fun showDialog() {
+    override fun loadDraft() {
         value = TextFieldValue(getPlaylist()?.cleanName().orEmpty())
-        errorMessage = ""
-        super.showDialog()
     }
 
     override fun onSet( newValue: String ) {
@@ -66,10 +70,8 @@ class RenamePlaylistDialog private constructor(
             MODIFIED_PREFIX
         } else ""
 
-        Database.asyncTransaction {
-            playlistTable.rename(playlist.id, storedPrefixes + modified + newValue)
+        saveRename(showSuccess = false) {
+            check(playlistTable.rename(playlist.id, storedPrefixes + modified + newValue) == 1)
         }
-
-        hideDialog()
     }
 }

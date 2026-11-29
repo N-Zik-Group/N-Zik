@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.appContext
 import app.n_zik.android.core.utils.Toaster
@@ -58,7 +59,7 @@ class DownloadAllSongsDialog internal constructor(
     override val dismissOnConfirm = false
 
     override val messageId: Int = R.string.downloads_action_download_all
-    override val iconId: Int = R.drawable.downloaded
+    override val iconId: Int = ToolbarAction.DOWNLOAD.icon
     override val isEnabled: Boolean get() {
         val excluded = unavailableIds()
         return getSongs().any { it.id !in excluded }

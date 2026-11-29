@@ -209,7 +209,8 @@ class DialogOverflowTest {
                 timeRemaining = 0L,
                 onDismiss = {},
                 onCancelSleepTimer = {},
-                onStartSleepTimer = { startedTimer = it }
+                onStartSleepTimer = { startedTimer = it },
+                onStartAtTrackEnd = {},
             )
         }
         composeRule.waitForIdle()

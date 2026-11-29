@@ -7,7 +7,6 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabaseLockedException
 import android.net.Uri
-import android.provider.DocumentsContract
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.requireLibraryAccess
@@ -75,15 +74,11 @@ internal object DatabaseBackup {
         }
 
         fun writeTo(context: Context, uri: Uri) {
-            val resolver = context.contentResolver
-            try {
-                val output = checkNotNull(resolver.openOutputStream(uri, "w")) {
+            file.inputStream().use { input ->
+                val output = checkNotNull(context.contentResolver.openOutputStream(uri, "wt")) {
                     "Could not open the backup destination"
                 }
-                output.use { sink -> file.inputStream().use { it.copyTo(sink) } }
-            } catch (error: Exception) {
-                runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-                throw error
+                output.use { input.copyTo(it) }
             }
         }
 
