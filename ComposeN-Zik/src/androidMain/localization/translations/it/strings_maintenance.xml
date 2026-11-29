@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Esporta i log di debug e crash in un file</string>
     <string name="logs_export_crash_description">Esporta il crash log in un file</string>
     <string name="logs_export_debug_description">Esporta log di debug in un file</string>
+    <string name="logs_export_failed">Impossibile esportare i registri selezionati.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Tutti i sistemi operativi</string>
     <string name="maintenance_auto_update">Aggiornamento automatico</string>
