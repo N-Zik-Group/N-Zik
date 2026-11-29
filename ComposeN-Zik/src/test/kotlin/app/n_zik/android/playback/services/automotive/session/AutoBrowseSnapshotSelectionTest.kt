@@ -12,6 +12,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -79,7 +81,7 @@ class AutoBrowseSnapshotSelectionTest {
     @After
     fun tearDown() {
         unmockkAll()
-        context.preferences.edit().remove(maxSongsInQueueAndroidAutoKey).commit()
+        context.preferences.edit().remove(maxSongsInQueueAndroidAutoKey).remove(excludeSongsWithDurationLimitKey).commit()
         tree.clearCache()
         clearDatabase()
     }
@@ -477,23 +479,30 @@ class AutoBrowseSnapshotSelectionTest {
 
     // The synchronous JUnit test seeds disliked songs through Room's suspend DAO.
     @Test
-    fun `on device detail shuffle respects dislikes and current device membership`() = runBlocking<Unit> {
+    fun `on device playback respects duration dislikes and current device membership`() = runBlocking<Unit> {
         val retained = "local:101"
         val disliked = "local:102"
         val removed = "local:103"
-        val ids = listOf(retained, disliked, removed)
+        val tooLong = "local:104"
+        val ids = listOf(retained, disliked, removed, tooLong)
+        context.preferences.edit().putString(excludeSongsWithDurationLimitKey, DurationInMinutes.`10`.name).commit()
         val parents = listOf(
             "${AutoSessionConstants.ID_ALBUMS_ONDEVICE}/LOCAL_ALBUM_DEVICE_test",
             "${AutoSessionConstants.ID_ARTISTS_ONDEVICE}/LOCAL_ARTIST_DEVICE_test",
         )
         mockkObject(tree.deviceGroupsHandler)
-        val currentSongs = listOf(retained, disliked).map { Song.makePlaceholder(it) }
+        val currentSongs = listOf(retained, disliked, tooLong).map {
+            Song.makePlaceholder(it).copy(durationText = if (it == tooLong) "10:00" else "2:00")
+        }
         val captures = parents.associateWith { parent ->
             coEvery { tree.deviceGroupsHandler.songs(parent, context, Database) } returns currentSongs
             tree.selectionStore.capture(parent, listOf(
                 AutoSessionConstants.shuffleItem(context,
                     AutoMediaIdContract.playlistShuffle(AutoMediaIdContract.deviceGroupAction(parent))),
-            ) + mapped(parent, ids))
+            ) + ids.map { id ->
+                val song = currentSongs.firstOrNull { it.id == id } ?: Song.makePlaceholder(id)
+                SessionMediaItemMapper.mapSongToMediaItem(song, parent)
+            })
         }
         withContext(NzikDispatchers.DATA) {
             Database.songTable.upsert(Song.makePlaceholder(disliked).copy(likedAt = -1L))
@@ -503,10 +512,12 @@ class AutoBrowseSnapshotSelectionTest {
             val shuffle = rows.first().mediaId
             assertEquals(parent, listOf(retained), select(shuffle).mediaItems.map { it.mediaId })
             val playAll = select(AutoMediaIdContract.playAllFor(shuffle))
-            assertEquals(parent, listOf(retained, disliked), playAll.mediaItems.map { it.mediaId })
-            val direct = select(rows[2].mediaId)
-            assertEquals(parent, listOf(retained, disliked), direct.mediaItems.map { it.mediaId })
-            assertEquals(parent, 1, direct.startIndex)
+            assertEquals(parent, listOf(retained), playAll.mediaItems.map { it.mediaId })
+            val direct = select(rows[1].mediaId)
+            assertEquals(parent, listOf(retained), direct.mediaItems.map { it.mediaId })
+            assertEquals(parent, 0, direct.startIndex)
+            assertTrue(select(rows[2].mediaId).mediaItems.isEmpty())
+            assertTrue(select(rows[4].mediaId).mediaItems.isEmpty())
         }
     }
 

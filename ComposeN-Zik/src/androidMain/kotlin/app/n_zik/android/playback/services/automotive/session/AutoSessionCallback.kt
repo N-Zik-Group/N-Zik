@@ -61,6 +61,9 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.getEnum
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.utils.isExcludedByDuration
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
@@ -1010,9 +1013,12 @@ class AutoSessionCallback(
                 PlayerServiceModern.PLAYLIST, PlayerServiceModern.ALBUM, PlayerServiceModern.ARTIST -> true
                 else -> false
             }
-            val playable = if (shuffle && detailCollection) {
+            val playable = if (deviceGroupDetail || (shuffle && detailCollection)) {
                 val excluded = DislikedExclusion.excludedSongIds(context, database)
-                allowed.filter { AutoAccessPolicy.canonicalId(it.value) !in excluded }
+                allowed.filter { (_, item) ->
+                    AutoAccessPolicy.canonicalId(item) !in excluded &&
+                        (!deviceGroupDetail || isWithinDeviceGroupDurationLimit(item))
+                }
             } else allowed
             val selectedIndex = if (scopedAction && playable.isNotEmpty()) 0
                 else playable.indexOfFirst { it.index == selection.startIndex }
@@ -1035,7 +1041,7 @@ class AutoSessionCallback(
             selectedId.endsWith("_PLAY_ALL") -> selectedId.removeSuffix("_PLAY_ALL")
             else -> null
         }
-        if (actionParent != null && collectionCategory == null) {
+        if (actionParent != null && collectionCategory == null && !AutoMediaIdContract.isDeviceGroupCategoryAction(selectedId)) {
             val displayed = autoBrowseTree.selectionStore.itemsForParent(actionParent)
             if (!displayed.isNullOrEmpty()) {
                 val eligibleItems = accessPolicy().eligible(displayed, actionParent)
@@ -1050,6 +1056,15 @@ class AutoSessionCallback(
                 val queue = if (AutoMediaIdContract.isShuffle(selectedId)) allowed.shuffled() else allowed
                 return MediaSession.MediaItemsWithStartPosition(queue, 0, 0)
             }
+        }
+        if (AutoMediaIdContract.isDeviceGroupCategoryAction(selectedId)) {
+            val token = playlistPlayAll ?: playlistShuffle ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
+            val group = AutoMediaIdContract.deviceGroupFromAction(token)
+                ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
+            val songs = autoBrowseTree.deviceGroupsHandler.playableSongs(group, context, database)
+            val playable = playlistQueueItems(token, songs)
+            val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) playable.shuffled() else playable
+            return MediaSession.MediaItemsWithStartPosition(ordered, 0, 0)
         }
         if (playlistPlayAll != null) {
             val parentalControl = AutoParentalControl(context)
@@ -1164,7 +1179,7 @@ class AutoSessionCallback(
                     val selection = AutoMediaIdContract.parseSongSelection(mediaId, paths.first())
                     if (selection != null && selection.section == null) {
                         songId = selection.songId
-                        queryList = autoBrowseTree.deviceGroupsHandler.songs(
+                        queryList = autoBrowseTree.deviceGroupsHandler.playableSongs(
                             "${paths.first()}/${selection.containerId}", context, database,
                         )
                     }
@@ -1226,6 +1241,11 @@ class AutoSessionCallback(
             if (albumId != null) item.withPlaybackAlbum(albumId, albumTitle) else item.withPodcastSourceFallback(playlistSource)
         }
         return MediaSession.MediaItemsWithStartPosition(queue, startIdx, startPositionMs)
+    }
+
+    private fun isWithinDeviceGroupDurationLimit(item: MediaItem): Boolean {
+        val limit = context.preferences.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
+        return limit == DurationInMinutes.Disabled || !item.isExcludedByDuration(limit)
     }
 
     private suspend fun playlistEpisodeFallback(playlistId: String): String? =

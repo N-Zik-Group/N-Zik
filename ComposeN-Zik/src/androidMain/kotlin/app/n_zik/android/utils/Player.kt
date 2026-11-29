@@ -318,7 +318,7 @@ fun Player.findMediaItemIndexById(mediaId: String): Int {
     return -1
 }
 
-private fun MediaItem.isExcludedByDuration(limit: DurationInMinutes): Boolean {
+internal fun MediaItem.isExcludedByDuration(limit: DurationInMinutes): Boolean {
     val duration = mediaMetadata.extras?.getString("durationText")?.let(::durationTextToMillis) ?: return false
     return duration >= limit.asMillis
 }

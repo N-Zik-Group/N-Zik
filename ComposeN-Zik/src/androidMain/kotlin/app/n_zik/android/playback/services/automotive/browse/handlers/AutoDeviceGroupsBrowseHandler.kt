@@ -19,6 +19,11 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.playback.services.automotive.DislikedExclusion
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.utils.isExcludedByDuration
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_ALBUMS_ONDEVICE
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_ARTISTS_ONDEVICE
 import app.n_zik.android.utils.Preference
@@ -97,6 +102,14 @@ internal class AutoDeviceGroupsBrowseHandler(
         return songs.filter { it.id in currentSongIds && parentalControl.allowsTitle(it.title) }
     }
 
+    suspend fun playableSongs(parentId: String, context: Context, database: Database): List<Song> {
+        val candidates = songs(parentId, context, database)
+        if (candidates.isEmpty()) return candidates
+        val excluded = DislikedExclusion.excludedSongIds(context, database)
+        val limit = context.preferences.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
+        return candidates.filter { it.id !in excluded && (limit == DurationInMinutes.Disabled || !it.asMediaItem.isExcludedByDuration(limit)) }
+    }
+
     override suspend fun getChildren(
         parentId: String,
         context: Context,
@@ -121,7 +134,7 @@ internal class AutoDeviceGroupsBrowseHandler(
         }
         if (entries.isEmpty()) return emptyList()
         val isCategory = parentId == ID_ALBUMS_ONDEVICE || parentId == ID_ARTISTS_ONDEVICE
-        if (isCategory && songs(parentId, context, database).isEmpty()) return entries
+        if (isCategory && playableSongs(parentId, context, database).isEmpty()) return entries
         val action = AutoMediaIdContract.playlistShuffle(AutoMediaIdContract.deviceGroupAction(parentId))
         return listOf(AutoSessionConstants.shuffleItem(context, action)) + entries
     }
