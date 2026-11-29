@@ -28,7 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.GlassActionCellHeight
 import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.player.PlayerBottomActionCellHeight
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
@@ -53,6 +55,7 @@ class PlayerVideoToggleTest {
     @Test
     fun `loading video keeps compact progress semantics and selection bounds in native and glass modes`() {
         val glass = mutableStateOf(false)
+        val height = mutableStateOf(GlassActionCellHeight)
         val session = PlayerMusicVideo().apply { selectVideo(true) }
         composeRule.setContent {
             CompositionLocalProvider(
@@ -61,19 +64,23 @@ class PlayerVideoToggleTest {
                 ),
                 LocalGlassPreviewSettings provides GlassSettings(enabled = glass.value, rippleEnabled = false),
             ) {
-                PlayerAudioVideoToggle(session, onSearchManually = {})
+                PlayerAudioVideoToggle(session, onSearchManually = {}, height = height.value)
             }
         }
         val loading = SemanticsMatcher.expectValue(
             SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate,
         ) and hasAnyAncestor(hasContentDescription("Video"))
-        for (enabled in listOf(false, true)) {
+        for ((enabled, slotHeight) in listOf(false, true).flatMap { useGlass ->
+            listOf(GlassActionCellHeight, PlayerBottomActionCellHeight).map { useGlass to it }
+        }) {
             composeRule.runOnIdle {
                 glass.value = enabled
+                height.value = slotHeight
                 session.ready = false
             }
             val video = composeRule.onNodeWithContentDescription("Video")
             video.assertIsSelected()
+            if (!enabled) video.assertWidthIsEqualTo(46.dp).assertHeightIsEqualTo(slotHeight - 4.dp)
             val loadingBounds = video.fetchSemanticsNode().boundsInRoot
             composeRule.onNode(loading, useUnmergedTree = true)
                 .assertWidthIsEqualTo(16.dp)

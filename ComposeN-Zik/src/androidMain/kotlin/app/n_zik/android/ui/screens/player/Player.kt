@@ -9,11 +9,14 @@ import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
 import app.n_zik.android.components.player.PlayerActionSlot
+import app.n_zik.android.components.player.PlayerBottomActionCellHeight
+import app.n_zik.android.components.glass.GlassActionCellHeight
 import app.n_zik.android.components.player.LocalPlayerTitleArtworkTransitionRunning
 import app.n_zik.android.components.player.rememberPlayerActionSlots
 import app.n_zik.android.ui.screens.player.components.InlineMusicVideo
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.playback.services.canResolvePlayerVideo
+import app.n_zik.android.playback.services.endOfSongRemainingMs
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.utils.actionExpandedKey
 
@@ -146,6 +149,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
@@ -216,6 +220,7 @@ import androidx.compose.ui.unit.times
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.compose.animation.core.Transition
@@ -252,6 +257,7 @@ import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
 import app.n_zik.android.components.menu.player.PlayerMenu
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
 import app.n_zik.android.components.dialog.common.ThumbnailOffsetDialog
+import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
 import app.n_zik.android.components.player.rememberCoverSpin
 import app.n_zik.android.components.player.rememberPlayerDecorationsActive
 import app.n_zik.android.ui.styling.favoritesOverlay
@@ -345,7 +351,6 @@ import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.LocalIsShowingVisualizer
 import androidx.compose.ui.platform.LocalView
 import app.n_zik.android.LocalIsShowingLyrics
-import androidx.media3.common.C
 import android.app.Activity
 import android.view.Window
 import android.content.ContextWrapper
@@ -602,9 +607,20 @@ fun Player(
         mutableStateOf(false)
     }
 
-    DialogPresence(visible = showThumbnailOffsetDialog) {
+    val thumbnailControls = ThumbnailLayoutControls(
+        expanded = expandedplayer,
+        fadingEdge = fadingedge,
+        landscape = playerInLandscape,
+        animatedCover = showCoverThumbnailAnimation,
+        coverType = coverThumbnailAnimation,
+    )
+    LaunchedEffect(thumbnailControls.available) {
+        if (!thumbnailControls.available) showThumbnailOffsetDialog = false
+    }
+    DialogPresence(visible = showThumbnailOffsetDialog && thumbnailControls.available) {
 
         ThumbnailOffsetDialog(
+            controls = thumbnailControls,
             onDismiss = { showThumbnailOffsetDialog = false},
             spacingValue = { thumbnailSpacing = it },
             spacingValueL = { thumbnailSpacingL = it },
@@ -700,14 +716,6 @@ fun Player(
         derivedStateOf { positionAndDurationState.value.second }
     }
 
-    val timeRemainingState = remember(durationState, positionAndDurationState) {
-        derivedStateOf { 
-            if (durationState.value == C.TIME_UNSET) 0
-            else durationState.value.toInt() - positionAndDurationState.value.first.toInt() 
-        }
-    }
-    val timeRemaining by timeRemainingState
-
     val windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     val linkCache = remember(getActiveProfile(context)) { LruCache<String, PlayerTrackLinks>(48) }
@@ -720,12 +728,21 @@ fun Player(
     val screenHeight = configuration.screenHeightDp.dp
 
     AboveMenuDialogPresence(menuState = menuState, visible = isShowingSleepTimerDialog) {
+        var speed by remember(player, playerUpdateTrigger) { mutableFloatStateOf(player.playbackParameters.speed) }
+        player.DisposableListener(playerUpdateTrigger) {
+            object : Player.Listener {
+                override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                    speed = playbackParameters.speed
+                }
+            }
+        }
         SleepTimerDialog(
             sleepTimerMillisLeft = sleepTimerMillisLeft,
-            timeRemaining = timeRemaining.toLong(),
+            timeRemaining = endOfSongRemainingMs(player.duration, positionAndDurationState.value.first, speed),
             onDismiss = { isShowingSleepTimerDialog = false },
             onCancelSleepTimer = { binder?.cancelSleepTimer() },
-            onStartSleepTimer = { time -> binder?.startSleepTimer(time) }
+            onStartSleepTimer = { time -> binder?.startSleepTimer(time) },
+            onStartAtTrackEnd = { binder?.startSleepTimerAtTrackEnd() },
         )
     }
 
@@ -1511,7 +1528,6 @@ fun Player(
     fun CarouselPage(
         pageIndex: Int,
         carouselGeometry: PlayerCarouselGeometry,
-        spacingDialogAllowed: () -> Boolean,
         showDragIndicator: () -> Boolean,
     ) {
         val pageItem = mediaItems.getOrNull(pageIndex)
@@ -1564,10 +1580,8 @@ fun Player(
                     player.playAtIndex(page)
                 }
             },
-            onLongClick = { page ->
-                if (page == pagerState.settledPage && spacingDialogAllowed())
-                    showThumbnailOffsetDialog = true
-            }
+            onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
+                ({ showThumbnailOffsetDialog = true }) else null,
         )
 
         val zIndex = itemZIndexFor(pageIndex, pagerState.currentPage)
@@ -1642,7 +1656,10 @@ fun Player(
                 fullyCovering = playerSheetState.isExpanded)
     ) {
         val audioVideoAction = if (showVideoMode && toggleSession != null) PlayerActionSlot(ToolbarAction.AUDIO_VIDEO.id) {
-            PlayerAudioVideoToggle(toggleSession, onSearchManually = openManualVideoSearch, interactive = preview == null)
+            PlayerAudioVideoToggle(
+                toggleSession, onSearchManually = openManualVideoSearch, interactive = preview == null,
+                height = if (showBottomAudioVideo) PlayerBottomActionCellHeight else GlassActionCellHeight,
+            )
         } else null
         val playerActions = playerActionBarActions(
             navController = navController,
@@ -1944,7 +1961,6 @@ fun Player(
 
                                      CarouselPage(
                                          it, carouselGeometry,
-                                         spacingDialogAllowed = { true },
                                          showDragIndicator = { isDragged },
                                      )
                                  }
@@ -2400,7 +2416,6 @@ fun Player(
 
                                      CarouselPage(
                                          it, carouselGeometry,
-                                         spacingDialogAllowed = { expandedplayer || fadingedge },
                                          showDragIndicator = { isDragged && expandedplayer },
                                      )
                                  }

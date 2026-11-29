@@ -4,7 +4,7 @@ import app.n_zik.android.utils.effectRotationDefault
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.components.tab.stopActiveRadio
+import app.n_zik.android.components.tab.toggleExplicitRadio
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
@@ -105,7 +105,7 @@ import app.n_zik.android.components.player.PlayerWhatsNextGlassSurface
 import app.n_zik.android.components.player.playerWhatsNextGlassExtraHeight
 import app.n_zik.android.components.player.PlayerWhatsNextNavigation
 import app.n_zik.android.components.player.PlayerWhatsNextAction
-import app.n_zik.android.components.glass.GlassActionCellHeight
+import app.n_zik.android.components.player.PlayerBottomActionCellHeight
 import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
@@ -613,6 +613,7 @@ internal fun playerActionBarActions(
                                 onClick = {
                                     if ( !ltGuestLocked ) {
                                         queueLoopType = queueLoopType.next()
+                                        Toaster.s(queueLoopType.labelRes)
                                         if (effectRotationEnabled)
                                             rotateState.value = !rotateState.value
                                     }
@@ -795,7 +796,7 @@ internal fun playerActionBarActions(
                     if (!placedAtTop && bottomAudioVideo != null) {
                         playerActions.add(PlayerActionSlot(
                             buttonId,
-                            nativeHeight = GlassActionCellHeight,
+                            nativeHeight = PlayerBottomActionCellHeight,
                             spansTwoCells = true,
                             content = bottomAudioVideo,
                         ))
@@ -831,11 +832,9 @@ internal fun playerActionBarActions(
                                 color = if (isRadioActive) colorPalette().accent else Color.Gray,
                                 // Guest lock: Radio is a stateful ON/OFF control owned by the
                                 // host — blocked in NZikRadio.startRadio + grayed here
-                                enabled = !ltGuestLocked,
+                                enabled = !ltGuestLocked && binder != null,
                                 onClick = {
-                                    if (binder?.stopActiveRadio() != true && canStartRadio) {
-                                        binder?.startRadio(mediaItem, isExplicit = true)
-                                    }
+                                    binder?.toggleExplicitRadio { mediaItem.takeIf { canStartRadio } }
                                 },
                                 modifier = Modifier
                                     .size( 24.dp )

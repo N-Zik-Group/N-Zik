@@ -132,7 +132,10 @@ class PlayerActionSlot(
     val spansTwoCells: Boolean = false,
     internal val changingWidth: Boolean = false,
     val content: @Composable () -> Unit,
-)
+) {
+    internal val edgeInset: Dp get() =
+        ((PlayerBottomActionCellHeight - if (spansTwoCells) GlassActionCellHeight else nativeHeight) / 2).coerceAtLeast(0.dp)
+}
 
 internal val LocalPlayerActionAvailable = staticCompositionLocalOf { true }
 
@@ -201,6 +204,7 @@ fun Modifier.playerActionToolbarWidth(landscape: Boolean): Modifier =
     else fillMaxWidth(PlayerControlsWidthFraction)
 
 /** Lower actions retain generous vertical padding independently of the upper bubbles. */
+internal val PlayerBottomActionCellHeight = 48.dp
 val PlayerActionToolbarHeight = 56.dp
 
 /** Adds only the toolbar's new footprint, retaining the native container's breathing room. */
@@ -281,7 +285,7 @@ private fun playerChangingActionSpacing(actions: List<PlayerActionSlot>, evenly:
                 var remaining = 1f
                 var padding = 0f
                 for (index in indices) {
-                    val edge = ((48.dp - actions[index].nativeHeight) / 2).coerceAtLeast(0.dp)
+                    val edge = actions[index].edgeInset
                     padding += remaining * shares[index] * edge.toPx()
                     remaining *= 1f - shares[index]
                     if (remaining == 0f) break
@@ -438,8 +442,8 @@ fun PlayerActionToolbar(
     }
     val rowModifier = Modifier.playerActionToolbarWidth(landscape)
         .then(if (contrastScrim.alpha > 0f && actions.size > 1) Modifier.background(contrastScrim, shape) else Modifier)
-    val edgeStart = if (actions.size > 1) ((48.dp - actions.first().nativeHeight) / 2).coerceAtLeast(0.dp) else 0.dp
-    val edgeEnd = if (actions.size > 1) ((48.dp - actions.last().nativeHeight) / 2).coerceAtLeast(0.dp) else 0.dp
+    val edgeStart = if (actions.size > 1) actions.first().edgeInset else 0.dp
+    val edgeEnd = if (actions.size > 1) actions.last().edgeInset else 0.dp
     val requiredWidth = with(LocalDensity.current) {
         actions.sumOf { (if (it.spansTwoCells) 96.dp else it.nativeHeight).roundToPx() } +
             edgeStart.roundToPx() + edgeEnd.roundToPx()
@@ -595,7 +599,7 @@ private fun PlayerActionCell(
     val requested = when {
         style.isTopAction -> GlassActionCellHeight
         style.surfaceEnabled && style.single -> PlayerActionToolbarHeight
-        else -> 48.dp
+        else -> PlayerBottomActionCellHeight
     }
     val cell: @Composable () -> Unit = {
         // The row still measures its original glyph slots. Only the interaction

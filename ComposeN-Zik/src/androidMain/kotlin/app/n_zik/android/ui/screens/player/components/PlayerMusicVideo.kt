@@ -348,6 +348,7 @@ internal fun PlayerAudioVideoToggle(
     modifier: Modifier = Modifier,
     onSearchManually: () -> Unit,
     interactive: Boolean = true,
+    height: Dp = GlassActionCellHeight,
 ) {
     val inputEnabled = interactive && LocalPlayerActionAvailable.current
     val palette = colorPalette()
@@ -414,7 +415,7 @@ internal fun PlayerAudioVideoToggle(
     }
     SurfaceForegroundContent(toggleSurface) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            val toggleModifier = Modifier.height(GlassActionCellHeight).width(96.dp).selectableGroup()
+            val toggleModifier = Modifier.height(height).width(96.dp).selectableGroup()
                 .onGloballyPositioned { toggleBounds = it.boundsInWindow() }
             if (useGlass) {
                 GlassRippleProvider(navbarGlass) {
