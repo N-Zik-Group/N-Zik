@@ -177,9 +177,13 @@ class LocalPlaylistItemMenu private constructor(
         get() = externalPlaylistUrl != null
     override var menuStyle: MenuStyle by styleState
 
-    private fun openPlaylistAction(): OpenCollectionMenuAction? {
-        val browseId = playlistPreview.playlist.browseId?.takeIf { hasYouTubeLink } ?: return null
-        return OpenCollectionMenuAction(navController, menuState, browseId, R.drawable.open, useExactSource = true)
+    private fun openPlaylistAction(): MenuIcon? {
+        val browseId = playlistPreview.playlist.browseId?.takeIf { hasYouTubeLink && !offlineMode } ?: return null
+        val action = OpenCollectionMenuAction(navController, menuState, browseId, R.drawable.open, useExactSource = true)
+        return action.withMenuClick(
+            enabledWhen = { !OfflineMode.enabled(appContext()) },
+            onClick = action::onShortClick,
+        )
     }
 
     @Composable
