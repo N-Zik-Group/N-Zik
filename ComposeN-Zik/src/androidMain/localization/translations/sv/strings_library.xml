@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Välj var nya låtar läggs till i spellistan anpassad ordning. Befintliga låtar och visa sortering förblir oförändrad.</string>
     <string name="playlist_insertion_end">Slut</string>
     <string name="playlist_insertion_position">Nya låtar position</string>
-    <string name="playlist_left_swipe">Spellista Vänster svep</string>
+    <string name="playlist_left_swipe">Online Spellista Vänster Svep</string>
     <string name="playlist_like_all_dialog_title">Gilla alla låtar</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(beräknad tid) krävs för att gilla alla låtar. Du måste stänga appen för att avbryta processen. Vill du fortsätta?</string>
     <string name="playlist_name_input_hint">Ange namnet på spellistan</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Döp om spellista</string>
     <string name="playlist_reorder_ascending_sort_required_message">Omordning är möjlig endast vid stigande sortering</string>
     <string name="playlist_reorder_lock_toggle_label">Lås/Lås upp om ordning på låtar</string>
-    <string name="playlist_right_swipe">Spellista höger svep</string>
+    <string name="playlist_right_swipe">Online Spellista Höger Svep</string>
     <string name="playlist_selection_action_deselect">Avmarkera</string>
     <string name="playlist_shuffle_positions_confirmation">Vill du verkligen blanda låtpositioner i den här spellistan?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Minst två låtar behövs för att blanda positioner.</string>
