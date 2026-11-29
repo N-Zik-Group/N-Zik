@@ -131,6 +131,7 @@
     <string name="library_sort_title">Název</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Změnit autory</string>
+    <string name="metadata_validation_single_artist_name">Zadejte jedno jméno umělce bez čárky.</string>
     <string name="metadata_action_change_cover">Aktualizovat Obal</string>
     <string name="metadata_action_change_title">Aktualizovat Název</string>
     <string name="metadata_action_edit">Upravit metadata</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">„%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Odstranit „%1$s“ z knihovny a odstranit jeho zvukový soubor z tohoto zařízení? Tato akce je nevratná.</string>
     <string name="song_delete_dialog_title">Odstranit skladby</string>
+    <string name="song_delete_local_file_failed">Nepodařilo se ověřit odstranění zvukového souboru. Skladba je stále ve vaší knihovně.</string>
+    <string name="song_delete_local_permission_required">Android nepovolil smazání zvukového souboru. Skladba je stále ve vaší knihovně.</string>
     <string name="song_metadata_update_action_open">Otevřít dialog aktualizace</string>
     <string name="song_metadata_updated_count">Aktualizováno %1$d skladeb</string>
     <string name="song_play_time_action_reset">Resetovat celkový čas přehrávání</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Nelze dokončit resetování obalu.</string>
     <string name="song_update_error_playback_refresh">Změny uloženy, ale hráč se nepodařilo aktualizovat.</string>
     <string name="song_update_batch_result">Aktualizováno: %1$d · Částečně aktualizováno: %2$d · Neaktualizováno: %3$d</string>
+    <string name="song_update_batch_stopping">Zastavuji po aktuální skladbě…</string>
+    <string name="song_update_batch_stopped">Zastaveno. Aktualizováno: %1$d · Částečně aktualizováno: %2$d · Chyba: %3$d · Nespuštěno: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Odpovídat verzi alba/zvuku</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Hledat online</string>
     <string name="search_home_library_action">Hledat knihovnu</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Žádné skladby</string>
 </resources>
