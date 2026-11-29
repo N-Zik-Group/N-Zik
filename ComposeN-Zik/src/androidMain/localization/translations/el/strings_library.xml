@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(εκτιμώμενος χρόνος) απαιτείται να αρέσει όλα τα τραγούδια. Θα πρέπει να κλείσετε την εφαρμογή για να ακυρώσετε αυτή τη διαδικασία. Θέλετε να συνεχίσετε?</string>
     <string name="playlist_name_input_hint">Εισάγετε το όνομα του playlist</string>
     <string name="playlist_name_reserved">Αυτό το όνομα είναι δεσμευμένο για Rewind playlists.</string>
+    <string name="playlist_name_reserved_prefix">Αυτό το πρόθεμα είναι δεσμευμένο. Ξεκινήστε το όνομα της λίστας αναπαραγωγής διαφορετικά.</string>
     <string name="playlist_operation_wait_message">Wait, it may take a few minutes...</string>
     <string name="playlist_pinned_title">Pinned Playlists</string>
     <string name="playlist_positions_shuffled">%d θέσεις ανακατεύονται</string>
