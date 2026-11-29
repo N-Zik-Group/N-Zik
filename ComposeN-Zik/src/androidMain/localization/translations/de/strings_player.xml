@@ -158,7 +158,6 @@
     <string name="common_action_stop">Stopp</string>
     <string name="player_action_bar_buttons">Sichtbarkeit der Schaltflächen</string>
     <string name="player_action_bar_buttons_description">Konfiguriere die Schaltflächen in der Player-Aktionsleiste</string>
-    <string name="player_action_bar_even_button_spacing_description">Verteilen Sie die Action-Buttons gleichmäßig auf die verfügbare Breite.</string>
     <string name="player_action_bar_queue_preview_tap_description">Öffne die Player-Warteschlange, wenn du auf die Player-Vorschau tippst.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Öffne die Warteschlange mit einem Aufwärtswischen in den Spieler.</string>
     <string name="player_action_bar_transparent_background_description">Entfernen Sie den soliden Hintergrund hinter den Action-Buttons des Spielers.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Zeigt eine animierte Visualisierung an, die auf das Audio reagiert.</string>
     <string name="visualizer_line_thickness">Liniendicke Visualizer</string>
     <string name="visualizer_line_thickness_description">Passen Sie die Breite der Linien in der Audiovisualisierung an.</string>
+    <string name="visualizer_line_thickness_requires_style">Wählen Sie einen Stil, der eine einstellbare Liniendicke im Visualisierermenü unterstützt.</string>
     <string name="visualizer_microphone_permission_message">Visualizer benötigt Mikrofonberechtigung, gewähre bitte die Berechtigung.</string>
     <string name="visualizer_title">Visualisierer</string>
     <!-- Widget -->
