@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Poistetaanko profiili?</string>
     <string name="profile_remove_named_confirmation">Poistetaanko profiili “%1$s”?</string>
     <string name="profile_rename">Nimeä uudelleen</string>
-    <string name="profile_restart_required">Tämä vaatii sovelluksen uudelleenkäynnistyksen</string>
+    <string name="profile_restart_required">N-Zik sulkeutuu. Avaa se uudelleen käyttääksesi valittua profiilia.</string>
     <string name="profile_share_downloads">Jaa lataukset</string>
     <string name="profile_share_downloads_description">Käytä perusprofiilin lataushakemistoa ja indeksointia tämän profiilin oman sijaan. Sovelletaan seuraavan sovelluksen uudelleenkäynnistyksessä; profiilin omassa kansiossa jo kirjoitetut tiedot pysyvät siellä.</string>
     <string name="profile_share_images">Jaa kuvia</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Tuo YouTube-musiikkiin ladatut kappaleet</string>
     <string name="sync_imported_playlists_automatic_title">Synkronoi tuodut soittolistat automaattisesti</string>
     <string name="sync_likes">Automaattinen Synkronointi Tykkätyt Kappaleet</string>
+    <string name="sync_likes_import_disabled">Ota käyttöön tuonti YouTubesta synkronoinnin suunnassa tykkäiden kappaleiden synkronoimiseksi.</string>
+    <string name="sync_likes_remove_local_confirmation">Poistetaanko kaikki YouTube-musiikissa pidetyt kappaleet tämän profiilin paikallisista suosikeista?</string>
     <string name="sync_likes_description">Tykkien kappaleiden tuonti YouTube-musiikista automaattisesti</string>
     <string name="sync_now">Synkronoi Nyt</string>
     <string name="sync_now_description">Pakota täysi synkronointi YouTube Musicin kanssa</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Push Artist Folles to YouTubeen</string>
     <string name="sync_push_artist_follow_description">Synkronoi artisti seuraa YouTubessa, kun sovellus otetaan käyttöön</string>
     <string name="sync_push_episode">Paina jaksot YouTubeen</string>
-    <string name="sync_push_episode_description">Synkronoi jaksojen tallennukset/poistumat YouTube-musiikkiin</string>
+    <string name="sync_push_episode_description">Lisää paikallisesti tallennetut jaksot YouTube-musiikkiin</string>
+    <string name="sync_saved_episodes_playlist_missing">Tässä profiilissa ei löytynyt tallennettuja soittolistoja</string>
     <string name="sync_push_history">Työnnä toistohistoriaa YouTubessa</string>
     <string name="sync_push_history_description">Lähetä soittohistoria YouTube Music soitettaessa kappaleita</string>
     <string name="sync_push_playlist">Push-soittolistan muutokset YouTubessa</string>
