@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Activat</string>
     <string name="common_state_off">Dezactivat</string>
     <string name="common_state_on">Activat</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" folosit"</string>
     <string name="common_validation_empty_value">Valoarea nu poate fi goală</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
