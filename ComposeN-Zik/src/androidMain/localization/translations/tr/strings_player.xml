@@ -158,7 +158,6 @@
     <string name="common_action_stop">Durdur</string>
     <string name="player_action_bar_buttons">Düğmenin görünürlüğü</string>
     <string name="player_action_bar_buttons_description">Oynatıcı eylem çubuğunda hangi düğmelerin görüneceğini ayarlayın</string>
-    <string name="player_action_bar_even_button_spacing_description">Oyuncu eylem düğmelerini mevcut genişlik boyunca eşit bir şekilde dağıtın.</string>
     <string name="player_action_bar_queue_preview_tap_description">Oynatıcı önizlemesine dokunduğunuzda oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Oynatıcıda parmağınızı yukarı doğru kaydırarak oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_transparent_background_description">Oyuncu eylem düğmelerinin arkasındaki düz arka planı kaldırın.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Sese tepki veren hareketli bir görselleştirme gösterin.</string>
     <string name="visualizer_line_thickness">Görselleştirici Çizgi Kalınlığı</string>
     <string name="visualizer_line_thickness_description">Ses görselleştirmesindeki çizgilerin genişliğini ayarlayın.</string>
+    <string name="visualizer_line_thickness_requires_style">Choose a style that supports adjustable line thickness in the visualizer menu.</string>
     <string name="visualizer_microphone_permission_message">Görselleştirici efekti mikrofon izni gerektirir, lütfen izin ver.</string>
     <string name="visualizer_title">Görselleştirme</string>
     <!-- Widget -->
