@@ -54,7 +54,6 @@ object ImportBackupDialog : ContentFramedDialog {
                                 ),
                                 primary = true,
                                 enabled = flow.canSubmit,
-                                textColor = colorPalette().textSecondary,
                                 onClick = flow.submit,
                             )
                         )
@@ -66,7 +65,7 @@ object ImportBackupDialog : ContentFramedDialog {
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()).padding(24.dp)
                 ) {
-                    if (flow.inProgress) {
+                    if (flow.applying) {
                         BasicText(
                             text = stringResource(R.string.backup_import_already_running),
                             modifier = Modifier.padding(bottom = 12.dp),

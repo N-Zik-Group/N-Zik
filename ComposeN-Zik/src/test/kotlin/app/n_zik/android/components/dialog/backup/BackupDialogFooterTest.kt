@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
@@ -170,7 +171,10 @@ class BackupDialogFooterTest {
 
             release.countDown()
             val recreated = Shadows.shadowOf(composeRule.activity)
-            composeRule.waitUntil(10_000) { recreated.peekNextStartedActivityForResult() != null }
+            composeRule.waitUntil(10_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                recreated.peekNextStartedActivityForResult() != null
+            }
             composeRule.runOnIdle {
                 val intent = checkNotNull(recreated.nextStartedActivityForResult?.intent)
                 assertEquals("text/plain", intent.type)

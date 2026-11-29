@@ -42,6 +42,7 @@ internal class ImportBackupControls(
     val selectOptions: (Int) -> Unit,
     val themeBackup: ThemeCollectionBackupState,
     val inProgress: Boolean,
+    val applying: Boolean,
     val submit: () -> Unit,
     val clear: () -> Unit,
     val dialogs: @Composable () -> Unit,
@@ -254,23 +255,26 @@ internal fun ImportBackupFlow(
             }
         } else null,
     )
-    val inProgress = operationId != null || operation?.let { it.succeeded == null } == true || themeBackup.inProgress
+    fun isApplyingImport(): Boolean = operationId != null ||
+        operation?.let { it.succeeded == null } == true || themeBackup.inProgress
+    fun isImportInProgress(): Boolean = choosingTarget || isApplyingImport()
 
     content(
         ImportBackupControls(
             selectedOptions = selectedOptions,
-            selectOptions = { if (!inProgress) selectedOptions = it },
+            selectOptions = { if (!isImportInProgress()) selectedOptions = it },
             themeBackup = themeBackup,
-            inProgress = inProgress,
+            inProgress = isImportInProgress(),
+            applying = isApplyingImport(),
             submit = {
-                if (!inProgress && operationId == null) {
+                if (!isImportInProgress()) {
                     abortChain()
                     regularOptions = selectedOptions and BackupContent.Themes.flag.inv()
                     if (includeThemes) themeBackup.submit() else startRegularImport()
                 }
             },
             clear = {
-                if (!inProgress) {
+                if (!isImportInProgress()) {
                     abortChain()
                     selectedOptions = 0
                 }

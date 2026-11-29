@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -55,6 +56,7 @@ import java.io.ByteArrayInputStream
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -131,6 +133,34 @@ class ImportBackupFlowTest {
         restoreTargetChoice(fromOnboarding = true)
     }
 
+    @Test fun `settings locks the import form while preparing the target and unlocks on cancellation`() {
+        val dispatcher = StandardTestDispatcher()
+        mockkObject(NzikDispatchers)
+        every { NzikDispatchers.DATA } returns dispatcher
+        try {
+            openEntry(fromOnboarding = false)
+            submit(fromOnboarding = false)
+            returnPickerResult("application/zip", Uri.parse("content://backup/database"))
+
+            val importAction = composeRule.onNodeWithText(context.getString(R.string.common_action_import))
+            importAction.assertIsNotEnabled()
+            composeRule.onNodeWithText(targetTitle).assertDoesNotExist()
+            composeRule.onNodeWithText(context.getString(R.string.backup_import_already_running)).assertDoesNotExist()
+            assertNull(shadowOf(composeRule.activity).peekNextStartedActivityForResult())
+
+            dispatcher.scheduler.runCurrent()
+            waitForTarget()
+            composeRule.runOnIdle { ImportTargetProfileDialog.requestDismiss() }
+
+            importAction.assertIsEnabled()
+            importAction.performClick()
+            returnPickerResult("application/zip", null)
+            verify(exactly = 0) { ImportChainRunner.start(any(), any(), any(), any(), any(), any(), any()) }
+        } finally {
+            unmockkObject(NzikDispatchers)
+        }
+    }
+
     @Test fun `recreated import host remains locked until its own restore finishes`() {
         val archive = Uri.parse("content://backup/large-database")
         val operation = MutableStateFlow<ImportChainRunner.Operation?>(null)
@@ -149,6 +179,7 @@ class ImportBackupFlowTest {
         composeRule.activityRule.scenario.recreate()
         composeRule.activityRule.scenario.onActivity { installHost(it, fromOnboarding = false) }
         composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).assertIsNotEnabled()
+        composeRule.onNodeWithText(context.getString(R.string.backup_import_already_running)).assertIsDisplayed()
         composeRule.runOnIdle { operation.value = checkNotNull(operation.value).copy(succeeded = true) }
         composeRule.waitUntil { !ImportBackupDialog.isActive }
     }

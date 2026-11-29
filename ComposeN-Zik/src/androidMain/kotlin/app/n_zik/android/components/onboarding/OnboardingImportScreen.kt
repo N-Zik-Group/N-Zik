@@ -100,7 +100,7 @@ fun OnboardingImportScreen(
                         flow.themeBackup.Content(enabled = !flow.inProgress)
                     }
 
-                    if (flow.inProgress) {
+                    if (flow.applying) {
                         Text(
                             stringResource(R.string.backup_import_already_running),
                             style = typography().s,
