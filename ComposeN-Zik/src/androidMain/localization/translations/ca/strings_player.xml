@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Import saved as %1$s. Select that option in the lyrics mode settings to view it.</string>
     <string name="lyrics_editor_export_file">Export Lyricsfile</string>
     <string name="lyrics_editor_import_error">Could not read this Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Could not save these lyrics. Your edits are still here. Try again.</string>
     <string name="lyrics_editor_export_error">Could not export the Lyricsfile.</string>
     <string name="lyrics_empty">No lyrics</string>
     <string name="lyrics_fetch_error_message">S\'ha produït un error en recuperar la lletra</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Establir temporitzador per a dormir</string>
     <string name="player_sleep_timer_end_of_song">final de la cançó</string>
+    <string name="player_sleep_timer_use_buttons">Use plus and minus buttons</string>
     <string name="player_sleep_timer_remaining">Resten %1$s</string>
     <string name="player_sleep_timer_set_to">Ajustat a</string>
     <string name="player_sleep_timer_stop_confirmation">Vols aturar el temporitzador per a dormir?</string>
