@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">导出调试和崩溃日志到文件</string>
     <string name="logs_export_crash_description">导出崩溃日志到文件</string>
     <string name="logs_export_debug_description">导出调试日志到文件</string>
+    <string name="logs_export_failed">无法导出选中的日志。</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">所有系统运行</string>
     <string name="maintenance_auto_update">自动更新</string>
