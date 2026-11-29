@@ -235,8 +235,8 @@ class LyricsSettingsMenu private constructor(
                 onCheckedChange = { preferLyricsOnCover = it }
             )
 
-            dimmingToggle()
-            AnimatedMenuContent(visible = coverDimmingEnabled) { dimmingSlider() }
+            AnimatedMenuContent(visible = preferLyricsOnCover) { dimmingToggle() }
+            AnimatedMenuContent(visible = preferLyricsOnCover && coverDimmingEnabled) { dimmingSlider() }
 
             // Show Button Player Lyrics
             ToggleSettingEntry(
@@ -592,8 +592,10 @@ class LyricsSettingsMenu private constructor(
                 )
             }
 
-            animatedMenuItem(R.string.lyrics_cover_dimming_title) { dimmingToggle() }
-            if (coverDimmingEnabled) {
+            if (preferLyricsOnCover) {
+                animatedMenuItem(R.string.lyrics_cover_dimming_title) { dimmingToggle() }
+            }
+            if (preferLyricsOnCover && coverDimmingEnabled) {
                 animatedMenuItem(R.string.lyrics_cover_dimming_opacity, fullWidth = true) { dimmingSlider() }
             }
 

@@ -167,7 +167,7 @@ class LyricsSettingsMenuTest {
     }
 
     private fun verifyCoverDimming(style: MenuStyle) {
-        context.preferences.edit().putBoolean(showlyricsthumbnailKey, false).commit()
+        context.preferences.edit().putBoolean(showlyricsthumbnailKey, true).commit()
         showMenu(style)
 
         val toggle = compose.onNode(hasText(context.getString(R.string.lyrics_cover_dimming_title)) and hasClickAction())
@@ -187,6 +187,13 @@ class LyricsSettingsMenuTest {
         compose.runOnIdle {
             assertEquals(0f, context.preferences.getFloat(lyricsCoverDimmingOpacityKey, -1f), 0f)
         }
+        val artwork = compose.onNode(hasText(context.getString(R.string.settings_lyrics_artwork_visible_label)) and hasClickAction())
+        artwork.performClick().assertIsOff()
+        toggle.assertDoesNotExist()
+        slider.assertDoesNotExist()
+        artwork.performClick().assertIsOn()
+        toggle.assertIsOn()
+        slider.assertExists()
     }
 
     private fun showMenu(

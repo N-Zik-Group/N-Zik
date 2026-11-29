@@ -223,12 +223,12 @@ internal fun AppearanceBehaviorCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(
+            if (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(
                     search.inputValue,
                     true
                 )
             ) {
-                if (search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(search.inputValue, true)) {
+                if (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(search.inputValue, true)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer"),
                         icon = R.drawable.sound_effect,
@@ -321,7 +321,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
                 }
             }
 
-            if (showDimmingToggle || showDimmingSlider && !blackBackgroundForVisThumbnail) {
+            SettingsEntryVisibility(visible = visualizerEnabled && (showDimmingToggle || showDimmingSlider && !blackBackgroundForVisThumbnail)) {
                 OtherSwitchSettingEntry(
                     icon = R.drawable.images_sharp,
                     title = stringResource(R.string.visualizer_dark_background_title),
@@ -333,7 +333,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
                 )
             }
 
-            SettingsEntryVisibility(visible = showDimmingSlider && blackBackgroundForVisThumbnail) {
+            SettingsEntryVisibility(visible = visualizerEnabled && showDimmingSlider && blackBackgroundForVisThumbnail) {
                 CoverDimmingSlider(
                     title = stringResource(R.string.visualizer_cover_dimming_opacity),
                     opacity = coverDimmingOpacity,
@@ -344,7 +344,9 @@ internal fun AppearanceBehaviorCard(search: Search) {
                 )
             }
 
-            ImportantSettingsDescription(text = stringResource(R.string.visualizer_microphone_permission_message))
+            SettingsEntryVisibility(visible = visualizerEnabled) {
+                ImportantSettingsDescription(text = stringResource(R.string.visualizer_microphone_permission_message))
+            }
 
                     }
                 )

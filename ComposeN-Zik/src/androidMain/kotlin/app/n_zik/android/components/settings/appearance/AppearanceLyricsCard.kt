@@ -154,7 +154,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                     true
                 )
             )
-                if (showthumbnail && (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_artwork_visible_label).contains(search.inputValue, true))) {
+                if (showthumbnail && (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_artwork_visible_label).contains(search.inputValue, true))) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.show_lyrics_thumbnail"),
                         icon = R.drawable.image,
@@ -165,7 +165,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                     )
                 }
 
-            if (showDimmingToggle || showDimmingSlider && !coverDimmingEnabled) {
+            SettingsEntryVisibility(visible = showthumbnail && showlyricsthumbnail && (showDimmingToggle || showDimmingSlider && !coverDimmingEnabled)) {
                 OtherSwitchSettingEntry(
                     icon = R.drawable.images_sharp,
                     title = stringResource(R.string.lyrics_cover_dimming_title),
@@ -176,7 +176,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                 )
             }
 
-            SettingsEntryVisibility(visible = showDimmingSlider && coverDimmingEnabled) {
+            SettingsEntryVisibility(visible = showthumbnail && showlyricsthumbnail && showDimmingSlider && coverDimmingEnabled) {
                 CoverDimmingSlider(
                     title = stringResource(R.string.lyrics_cover_dimming_opacity),
                     opacity = coverDimmingOpacity,
