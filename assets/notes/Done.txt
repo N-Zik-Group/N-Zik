@@ -149,6 +149,21 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(dialogs): submit text from the keyboard and retain profile drafts
+  - Route the keyboard Done action through normal input validation and keep profile names editable after a rejected save.
+- fix(menu): honor playback filters and keep video favorites syncing
+  - Apply playback exclusions to artist actions, remove inapplicable provider links and sync the selected video favorite action.
+- fix(settings): clarify playback controls and preserve dimming precision
+  - Identify online playlist swipe settings, explain visualizer line thickness availability and show fractional dimming percentages.
+- fix(playlists): align track eligibility and batch download feedback
+  - Apply the playback filters to local playlist tracks, respect the online playlist dislike setting and report partial podcast imports.
+  - Count only eligible online playlist downloads and account for submissions skipped by the download helper.
+- fix(auto): apply playback exclusions to on-device groups
+  - Use the dislike and duration filters when constructing on-device Play All and Shuffle actions.
+- fix(rewind): keep exported titles static and readable
+  - Keep the recap text fixed, animate eligible Deep Cuts and Top Song titles during playback and ellipsize long titles during export.
+- fix(player): join the queue preview and bottom action surface
+  - Share one Normal or Glass background across the two rows while preserving their spacing and touch targets.
 - fix(playlists): keep swipe queue edits and Smart Shuffle aligned
   - Apply the queue filters to local Play next swipes while preserving single-track startup and resolving the current player at publication.
   - Use the recommendations visible under the current search for playlist playback and restore the normal mix when the search is cleared.
