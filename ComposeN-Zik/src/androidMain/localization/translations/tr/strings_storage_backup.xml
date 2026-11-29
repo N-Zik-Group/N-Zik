@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Önbelleğe alınmış veya indirilmiş şarkıyı dışa aktar</string>
     <string name="export_cached_songs_action">Önbelleğe alınanı dışa aktar</string>
+    <string name="export_cached_songs_result">%1$d exported, %2$d failed</string>
+    <string name="export_cached_songs_player_unavailable">Couldn’t export the tracks because the player service is unavailable.</string>
+    <string name="export_cached_songs_prepare_failed">Couldn’t prepare FFmpeg to export the tracks.</string>
     <string name="export_cached_songs_error">Dışa aktarma hatası: %s</string>
     <string name="export_cached_songs_failed">Dışa aktarma başarısız: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Şarkı sözlerini dışa aktar?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Seçimi önbellekten silmek istiyor musunuz? (Şarkılar: %d)</string>
     <string name="library_cleanup_selected_downloads_confirmation">Seçilen indirmeleri silmek istiyor musunuz? (Şarkılar: %d)</string>
     <string name="library_cleanup_download_removal_requested">Download removal requested.</string>
+    <string name="downloads_removal_request_failed">Could not request download removal.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Seçimi favorilerden kaldırmak istiyor musunuz? (Şarkılar: %d)</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Seçilen öğelerin dinleme geçmişini sıfırlamak istiyor musunuz? (Şarkılar: %d)</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ UYARI: Bu işlem seçilen öğeleri KALICI OLARAK SİLECEK VE TÜM çalma listelerinden kaldıracaktır. (Şarkılar: %d) Bu işlem geri alınamaz!</string>
