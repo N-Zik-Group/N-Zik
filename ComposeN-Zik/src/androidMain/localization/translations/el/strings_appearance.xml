@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Reset Thumbnail</string>
     <string name="thumbnail_empty">Δεν Υπάρχει Μικρογραφία</string>
     <string name="thumbnail_layout_dialog_title">Διάταξη μικρογραφίας</string>
+    <string name="thumbnail_layout_spacing">Διάστημα μικρογραφιών</string>
     <string name="thumbnail_not_selected">Δεν Επιλέχθηκε Μικρογραφία</string>
     <string name="thumbnail_remove_failed">Αποτυχία κατάργησης της μικρογραφίας</string>
     <string name="thumbnail_remove_success">Μικρογραφία Που Αφαιρέθηκε</string>
