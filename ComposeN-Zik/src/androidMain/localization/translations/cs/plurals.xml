@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Přehrávání začalo s %1$d skladbou ve frontě.</item>
+        <item quantity="few">Přehrávání začalo s %1$d skladeb ve frontě.</item>
+        <item quantity="many">Přehrávání začalo s %1$d skladeb ve frontě.</item>
+        <item quantity="other">Přehrávání začalo s %1$d skladeb ve frontě.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">Systém %d potřebuje pozornost</item>
