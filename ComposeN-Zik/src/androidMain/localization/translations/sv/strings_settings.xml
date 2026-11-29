@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Användargränssnitt</string>
     <string name="settings_languages_title">Språk</string>
     <string name="settings_lastfm_scrobbling_description">Scrobbla din musik till Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Dina val sparades, men launchern kunde inte uppdatera sina genvägar. Tryck på Verkställ för att försöka igen.</string>
     <string name="settings_launcher_shortcuts_description">Välj och beställ genvägar för launcher</string>
     <string name="settings_launcher_shortcuts_limit_message">Maximalt antal aktiva genvägar för %1$d har uppnåtts</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Räddningen kan inte inaktiveras</string>
