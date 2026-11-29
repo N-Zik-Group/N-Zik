@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">デバッグログとクラッシュログをファイルにエクスポートする</string>
     <string name="logs_export_crash_description">クラッシュログをファイルにエクスポート</string>
     <string name="logs_export_debug_description">デバッグログをファイルにエクスポート</string>
+    <string name="logs_export_failed">選択したログをエクスポートできませんでした。</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">すべてのシステムが稼働しています</string>
     <string name="maintenance_auto_update">自動アップデート</string>
