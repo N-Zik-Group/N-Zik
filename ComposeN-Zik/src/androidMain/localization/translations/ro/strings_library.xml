@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Alegeți unde sunt adăugate melodii noi în ordinea personalizată a listei de redare. Melodiile existente și cele afișate rămân neschimbate.</string>
     <string name="playlist_insertion_end">Sfârșit</string>
     <string name="playlist_insertion_position">Poziție melodii noi</string>
-    <string name="playlist_left_swipe">Glisare la stânga în playlist</string>
+    <string name="playlist_left_swipe">Glisare online la stânga</string>
     <string name="playlist_like_all_dialog_title">Precum toate melodiile</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(ora estimată) este necesară pentru a aprecia toate melodiile. Trebuie să închideți aplicația pentru a anula acest proces. Doriți să continuați?</string>
     <string name="playlist_name_input_hint">Introdu numele playlistului</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Redenumește playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reordonarea este posibilă doar în ordine crescătoare</string>
     <string name="playlist_reorder_lock_toggle_label">Blochează/Deblochează reordonarea melodiilor</string>
-    <string name="playlist_right_swipe">Glisare la dreapta în playlist</string>
+    <string name="playlist_right_swipe">Glisare în dreapta online</string>
     <string name="playlist_selection_action_deselect">Deselectează</string>
     <string name="playlist_shuffle_positions_confirmation">Vrei cu adevărat să amesteci pozițiile melodiilor în acest playlist?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Cel puțin două melodii sunt necesare pentru a amesteca pozițiile.</string>
