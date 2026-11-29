@@ -8,6 +8,8 @@ import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.defaultFolderKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
@@ -35,10 +37,14 @@ import app.n_zik.android.utils.showOnDevicePlaylistKey
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
 import app.n_zik.android.utils.showPinnedPlaylistsKey
 import app.n_zik.android.utils.showYtPlaylistsKey
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.android.utils.ytCookieKey
 
 private val homeBrowsePreferenceKeys = setOf(
     homeTabsOrderKey, enableQuickPicksPageKey, homeSongsOrderKey, homeArtistsOrderKey,
     homeAlbumsOrderKey, homePlaylistsOrderKey, filterByKey, YOUTUBE_LIBRARY_FILTER_KEY,
+    useLoginForBrowseKey, ytCookieExpiredKey,
     RewindPlaylists.REWIND_PLAYLISTS_FILTER_KEY, DEVICE_LIBRARY_ENABLED_KEY, parentalControlEnabledKey,
     showFavoritesPlaylistKey, showCachedPlaylistKey, showDownloadedPlaylistKey, showMyTopPlaylistKey,
     showOnDevicePlaylistKey, showFavoritesArtistKey, showOnDeviceArtistsKey, showFavoritesAlbumKey,
@@ -54,6 +60,11 @@ private val homeSortKey = Regex("Home[A-Za-z]+Sort(?:By|Order)|PlaylistSongsSort
 
 internal fun isAutoHomeBrowsePreference(key: String?): Boolean =
     key == null || key in homeBrowsePreferenceKeys || homeSortKey.matches(key)
+
+internal fun isAutoEncryptedHomeBrowsePreference(key: String?): Boolean = when (key) {
+    null, enableYouTubeLoginKey, enableYouTubeSyncKey, ytCookieKey -> true
+    else -> false
+}
 
 internal fun isAutoRewindPreference(key: String?): Boolean = when (key) {
     null, DataStoreUtils.KEY_REWIND_ENABLED, DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED,

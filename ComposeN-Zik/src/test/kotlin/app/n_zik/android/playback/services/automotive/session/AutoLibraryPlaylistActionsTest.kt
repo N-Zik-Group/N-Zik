@@ -662,6 +662,22 @@ class AutoLibraryPlaylistActionsTest {
         assertEquals(ids.take(50), action("PLAYLISTS_YT_PODCASTS_PLAY_ALL"))
     }
 
+    @Test fun `append skips tracks removed from a saved playlist after browsing`() {
+        seed(Playlist(1, "Saved"), "kept", "removed")
+        val session = mockk<MediaLibrarySession>()
+        val controller = mockk<MediaSession.ControllerInfo>()
+        val selections = callback.onGetChildren(session, controller, "${PlayerServiceModern.PLAYLIST}/1", 0, 20, null)
+            .get(15, TimeUnit.SECONDS).value.orEmpty()
+            .mapNotNull { item -> AutoMediaIdContract.parseSelection(item.mediaId)?.songId?.let { it to item } }.toMap()
+        val request = mutableListOf(selections.getValue("removed"), selections.getValue("kept"))
+        fun append() = callback.onAddMediaItems(session, controller, request)
+            .get(15, TimeUnit.SECONDS).map(MediaItem::mediaId)
+
+        assertEquals(listOf("removed", "kept"), append())
+        onDatabase { Database.songPlaylistMapTable.deleteBySongId("removed", 1) }
+        assertEquals(listOf("kept"), append())
+    }
+
     private fun seed(playlist: Playlist, vararg ids: String) = onDatabase {
         Database.playlistTable.insertIgnore(playlist)
         ids.forEach { id ->

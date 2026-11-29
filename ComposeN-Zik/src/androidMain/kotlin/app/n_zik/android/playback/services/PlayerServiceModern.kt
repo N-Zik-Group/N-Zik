@@ -20,6 +20,7 @@ import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
@@ -418,6 +419,7 @@ class PlayerServiceModern : MediaLibraryService(),
     private var volumeNormalizationJob: Job? = null
 
     private val encryptedPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (isAutoEncryptedHomeBrowsePreference(key)) refreshAutomotiveBrowse()
         if (key == isDiscordPresenceEnabledKey || key == discordPersonalAccessTokenKey) {
             updateDiscordPresenceManager()
         }

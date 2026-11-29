@@ -516,7 +516,7 @@ class AutoBrowseSnapshotSelectionTest {
             AutoSessionConstants.ID_SONGS_DOWNLOADED, AutoSessionConstants.ID_SONGS_CACHED,
             AutoSessionConstants.ID_SONGS_TOP, AutoSessionConstants.ID_SONGS_ONDEVICE,
             "${AutoSessionConstants.ID_SEARCH_SONGS}/AC/DC")
-        val unfiltered = listOf("album/A", "playlist/42", "artist/A/videos",
+        val unfiltered = listOf("album/A", "playlist/VL42", "artist/A/videos",
             AutoSessionConstants.ID_QUICK_PICKS, AutoSessionConstants.ID_SONGS_DISLIKED,
             AutoSessionConstants.ID_SEARCH_VIDEOS)
         val captures = (filtered + unfiltered).associateWith { parent ->

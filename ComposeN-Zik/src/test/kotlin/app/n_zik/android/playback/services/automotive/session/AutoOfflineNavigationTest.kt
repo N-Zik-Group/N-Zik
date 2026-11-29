@@ -33,17 +33,23 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowseHandler
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.playEventsTypeKey
 import app.n_zik.android.utils.showFavoritesArtistKey
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.android.utils.ytCookieKey
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.Called
@@ -183,6 +189,16 @@ class AutoOfflineNavigationTest {
         assertTrue(isAutoHomeBrowsePreference("LocalRecommandationsNumber"))
         assertFalse(isAutoHomeBrowsePreference("homeSongsToolbarOrder"))
         assertFalse(isAutoHomeBrowsePreference("coverDimmingOpacity"))
+    }
+
+    @Test fun `YouTube source availability changes invalidate automotive browse from both preference stores`() {
+        assertTrue(isAutoHomeBrowsePreference(useLoginForBrowseKey))
+        assertTrue(isAutoHomeBrowsePreference(ytCookieExpiredKey))
+        assertTrue(isAutoEncryptedHomeBrowsePreference(enableYouTubeLoginKey))
+        assertTrue(isAutoEncryptedHomeBrowsePreference(enableYouTubeSyncKey))
+        assertTrue(isAutoEncryptedHomeBrowsePreference(ytCookieKey))
+        assertTrue(isAutoEncryptedHomeBrowsePreference(null))
+        assertFalse(isAutoEncryptedHomeBrowsePreference(useLoginForBrowseKey))
     }
 
     @Test fun `Android Auto All uses the saved device priority and reevaluates available files`() {

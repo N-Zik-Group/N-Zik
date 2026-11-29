@@ -983,8 +983,7 @@ class AutoSessionCallback(
             val allowed = accessPolicy().eligible(selection.items, selection.parentId).let { eligible ->
                 if (usesScannedAutoTracks(selection.parentId)) return@let retainScannedAutoTracks(context, eligible)
                 val parentParts = selection.parentId.split('/')
-                val playlistId = parentParts.getOrNull(1)?.toLongOrNull()
-                    ?.takeIf { parentParts.first() == PlayerServiceModern.PLAYLIST }
+                val playlistId = savedPlaylistDetailId(selection.parentId)
                 val devicePlaylist = AutoMediaIdContract.isDevicePlaylistSection(parentParts.getOrNull(2))
                 val currentSongs = when {
                     deviceFolder -> {
@@ -995,10 +994,7 @@ class AutoSessionCallback(
                     }
                     deviceGroupDetail ->
                         autoBrowseTree.deviceGroupsHandler.songs(selection.parentId, context, database)
-                    playlistId != null -> loadAutoPlaylistSongs(
-                        context, database, downloadHelper, playlistId,
-                        onDeviceOnly = devicePlaylist,
-                    )
+                    playlistId != null -> loadCurrentSavedPlaylistSongs(selection.parentId, playlistId)
                     else -> null
                 }
                 val currentIds = currentSongs?.mapTo(HashSet()) { it.id }
@@ -1273,7 +1269,11 @@ class AutoSessionCallback(
         }
     }
 
-    /** Uses the same disliked-song list as the browse category. */
+    private suspend fun loadCurrentSavedPlaylistSongs(parentId: String, playlistId: Long): List<Song> =
+        loadAutoPlaylistSongs(
+            context, database, downloadHelper, playlistId,
+            onDeviceOnly = AutoMediaIdContract.isDevicePlaylistSection(parentId.substringAfterLast('/')),
+        )
 
     override fun onAddMediaItems(
         mediaSession: MediaSession,
@@ -1309,8 +1309,27 @@ class AutoSessionCallback(
                 accepted[group[it.index].index] = true
             }
         }
-        val acceptedItems = mappedItems.filterIndexed { index, _ -> accepted[index] }.map { it.first }
-        val credited = refreshAutoArtistCredits(context, database, requestProfile, acceptedItems)
+        val playlistMembership = mutableMapOf<String, Set<String>>()
+        val eligibleItems = mappedItems.withIndex().mapNotNull { (index, entry) ->
+            if (!accepted[index]) return@mapNotNull null
+            val (item, parentId) = entry
+            val playlistId = parentId?.let(::savedPlaylistDetailId)
+            if (playlistId != null && parentId != null) {
+                val currentIds = playlistMembership.getOrPut(parentId) {
+                    loadCurrentSavedPlaylistSongs(parentId, playlistId).mapTo(HashSet(), Song::id)
+                }
+                if (AutoAccessPolicy.canonicalId(item) !in currentIds) return@mapNotNull null
+            }
+            IndexedValue(index, item)
+        }
+        val (scannedTracks, otherTracks) = eligibleItems.partition { (index, _) ->
+            mappedItems[index].second?.let(::usesScannedAutoTracks) == true
+        }
+        val availableTracks = retainScannedAutoTracks(context, scannedTracks) +
+            retainAvailableLocalTracks(context, otherTracks)
+        val credited = refreshAutoArtistCredits(
+            context, database, requestProfile, availableTracks.sortedBy { it.index }.map { it.value },
+        )
         if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get() || retained.any { (id, items) ->
                 autoBrowseTree.selectionStore.resolve(id)?.items !== items
             }) {
