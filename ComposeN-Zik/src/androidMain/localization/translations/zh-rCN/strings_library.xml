@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(估计时间)需要像所有歌曲一样。您需要关闭应用程序以取消此进程。您想要继续吗？</string>
     <string name="playlist_name_input_hint">输入播放列表名称</string>
     <string name="playlist_name_reserved">此名称保留给回风播放列表。</string>
+    <string name="playlist_name_reserved_prefix">此前缀是保留的。以不同的方式开始播放列表名称。</string>
     <string name="playlist_operation_wait_message">请稍后，可能需要几分钟...</string>
     <string name="playlist_pinned_title">固定播放列表</string>
     <string name="playlist_positions_shuffled">%d 位置已排序</string>
