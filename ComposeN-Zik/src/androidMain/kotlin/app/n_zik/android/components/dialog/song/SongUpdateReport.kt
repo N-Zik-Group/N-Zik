@@ -129,3 +129,15 @@ internal fun showSongUpdateBatchReport(reports: List<SongUpdateReport>) {
         else Toaster.e(message, Toast.LENGTH_LONG)
     }
 }
+
+/** Counts each finished song once, including partial writes, when a batch is stopped. */
+internal fun showStoppedSongUpdateBatchReport(reports: List<SongUpdateReport>, total: Int) {
+    val message = appContext().getString(
+        R.string.song_update_batch_stopped,
+        reports.count { it.completed },
+        reports.count { it.partial },
+        reports.count { !it.completed && !it.partial },
+        total - reports.size,
+    )
+    Toaster.w(message, Toast.LENGTH_LONG)
+}

@@ -456,6 +456,8 @@
     <string name="song_update_error_cover_reset">Could not finish resetting the cover.</string>
     <string name="song_update_error_playback_refresh">Changes saved, but the player could not refresh.</string>
     <string name="song_update_batch_result">Updated: %1$d · Partly updated: %2$d · Not updated: %3$d</string>
+    <string name="song_update_batch_stopping">Stopping after the current song…</string>
+    <string name="song_update_batch_stopped">Stopped. Updated: %1$d · Partly updated: %2$d · Failed: %3$d · Not started: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
 
     <!-- Song Matching -->

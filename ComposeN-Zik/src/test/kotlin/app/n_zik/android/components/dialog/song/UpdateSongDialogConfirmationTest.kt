@@ -31,6 +31,7 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.After
@@ -153,7 +154,8 @@ class UpdateSongDialogConfirmationTest {
         val replacement = Song("zyxwvutsrqp", "Later track", null, "3:00", null)
         val finishing = CompletableDeferred<Unit>()
         val confirmed = slot<List<Song>>()
-        coEvery { runSongUpdateBatch(any(), capture(confirmed), any(), "active", any(), any()) } coAnswers {
+        val stop = slot<Deferred<Unit>>()
+        coEvery { runSongUpdateBatch(any(), capture(confirmed), any(), "active", any(), capture(stop), any()) } coAnswers {
             finishing.await()
             1
         }
@@ -174,6 +176,16 @@ class UpdateSongDialogConfirmationTest {
             compose.onNodeWithText("0 / 1").assertIsDisplayed()
             assertEquals(initial, confirmed.captured)
             assertEquals(titleId, compose.onNodeWithTag("dialogFrameTitle").fetchSemanticsNode().id)
+            compose.runOnIdle {
+                dialog.requestDismiss()
+                assertTrue(dialog.isActive)
+                assertTrue(!stop.captured.isCompleted)
+            }
+            click(R.string.common_action_cancel)
+            compose.runOnIdle {
+                assertTrue(stop.captured.isCompleted)
+                assertTrue(dialog.isActive)
+            }
         } finally {
             finishing.complete(Unit)
         }

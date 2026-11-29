@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -40,6 +41,59 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], application = Application::class)
 class TextInputDialogValidationTest {
     @get:Rule val composeRule = createComposeRule()
+
+    @Test fun `duplicate folder stays editable and removal names the selected path`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val application = mockk<MainApplication>()
+        every { application.applicationContext } returns context
+        Dependencies.init(application)
+        val appearance = Appearance(DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik),
+            CircleShape, CircleShape, CircleShape)
+        val blocked = mutableStateOf(listOf("/Music/old"))
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                StringListDialog("Blocked folders", "Add folder", "Path", "Remove this folder?", "Already blocked",
+                    blocked.value, add = { blocked.value += it }, remove = { blocked.value -= it }, onDismiss = {})
+            }
+        }
+        composeRule.onNodeWithContentDescription(context.getString(R.string.common_action_delete)).performClick()
+        composeRule.onNodeWithText("Remove this folder?\n\n/Music/old").assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).performClick()
+        composeRule.onNodeWithText("Add folder").performClick()
+        val input = composeRule.onNode(hasSetTextAction())
+        val save = composeRule.onNodeWithText(context.getString(R.string.common_action_save))
+        input.performTextReplacement("/Music/old")
+        save.performClick()
+        composeRule.onNodeWithText("Already blocked").assertExists()
+        input.performTextReplacement("/Music/new")
+        save.performClick()
+        composeRule.runOnIdle { assertEquals(listOf("/Music/old", "/Music/new"), blocked.value) }
+    }
+
+    @Test fun `cache size places Apply after Cancel and only shows an actual validation error`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val appearance = Appearance(DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik),
+            CircleShape, CircleShape, CircleShape)
+        var saved: Int? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                InputNumericDialog({}, "Cache size", "20", 1..100, "Size", { saved = it })
+            }
+        }
+        val apply = composeRule.onNodeWithText(context.getString(R.string.common_action_apply))
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.common_action_cancel))
+        assertTrue(cancel.getBoundsInRoot().right <= apply.getBoundsInRoot().left)
+        composeRule.onNodeWithText("---").assertDoesNotExist()
+        val input = composeRule.onNode(hasSetTextAction())
+        input.performTextReplacement("101")
+        apply.performClick()
+        val error = composeRule.onNodeWithText(context.getString(R.string.common_validation_maximum_value_format, 100))
+        error.assertExists()
+        input.performTextReplacement("75")
+        error.assertDoesNotExist()
+        apply.performClick()
+        composeRule.runOnIdle { assertEquals(75, saved) }
+    }
 
     @Test fun `invalid custom item limit stays open and can be corrected`() {
         val context = ApplicationProvider.getApplicationContext<Application>()

@@ -43,10 +43,13 @@ import app.n_zik.android.components.dialog.common.InProgressDialogContent
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import app.n_zik.android.components.dialog.common.CheckboxDialog
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.download.services.ProfileDownloadCommands
@@ -197,13 +200,13 @@ class UpdateSongDialog private constructor(
      */
     private var batchProgress by mutableStateOf<Pair<Int, Int>?>(null)
 
-    /** The in-flight batch coroutine, cancelled by the progress cancel button. */
-    private var batchJob: Job? = null
+    private var batchStop by mutableStateOf<CompletableDeferred<Unit>?>(null)
     private var confirmedBatch: Pair<String, List<Song>>? = null
 
     override fun showDialog() {
         if (isActive) return
         confirmedBatch = batchTargets?.let { getActiveProfile(appContext()) to remoteTargets(it()).toList() }
+        batchStop = null
         batchProgress = null
         super.showDialog()
     }
@@ -233,26 +236,19 @@ class UpdateSongDialog private constructor(
             // The dialog stays open in progress mode until the batch is done
             // (or the cancel button stops it between songs).
             batchProgress = 0 to remote.size
-            batchJob = NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+            val stop = CompletableDeferred<Unit>()
+            batchStop = stop
+            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                 try {
-                    runSongUpdateBatch( binder, remote, selection, requestProfile = requestProfile ) { done, total ->
+                    runSongUpdateBatch(binder, remote, selection, requestProfile, stop = stop) { done, total ->
                         withContext( NzikDispatchers.UI ) { batchProgress = done to total }
                     }
-                } catch( _: CancellationException ) {
-                    // A cancel landing mid-song propagates here; the processed
-                    // songs are already written, the rest is left for the next run.
-                    Timber.tag("Database").d( "update batch cancelled" )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch( e: Exception ) {
-                    // Without this catch the job would die before the close
-                    // below and the progress dialog would stay open forever.
                     Timber.tag("Database").e( e, "update batch failed" )
-                }
-                // Close on the UI thread: the Compose state write must not
-                // happen from the DATA dispatcher
-                //
-                // (the cancel path already closed it - the processed songs stay written, no toast).
-                if( coroutineContext[ Job ]?.isActive != false ) {
-                    withContext( NzikDispatchers.UI ) {
+                } finally {
+                    withContext(NonCancellable + NzikDispatchers.UI) {
                         hideDialog()
                     }
                 }
@@ -305,18 +301,21 @@ class UpdateSongDialog private constructor(
     @Composable
     override fun Buttons() {
         if (batchProgress == null) super.Buttons()
-        else ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_cancel), ::onCancelBatch, danger = true)))
+        else ButtonRow(listOf(DialogButton(
+            text = stringResource(if (batchStop == null) R.string.song_update_batch_stopping else R.string.common_action_cancel),
+            onClick = ::onCancelBatch,
+            danger = true,
+            enabled = batchStop != null,
+        )))
     }
 
     override fun requestDismiss() {
-        if (batchProgress == null) super.requestDismiss() else onCancelBatch()
+        if (batchProgress == null) super.requestDismiss()
     }
 
-    /** Cancels the in-flight batch between songs and leaves the progress UI. */
     private fun onCancelBatch() {
-        Timber.tag("Database").d( "update batch cancel requested" )
-        batchJob?.cancel()
-        hideDialog()
+        batchStop?.complete(Unit)
+        batchStop = null
     }
 }
 
@@ -632,8 +631,7 @@ internal fun remoteTargets( targets: List<Song> ): List<Song> = targets.filterNo
  *
  * [onProgress] is invoked on the DATA dispatcher after every processed song with the
  * (done, total) counter; the caller publishes it in a Compose state by hopping to the UI
- * thread. Cancellation is cooperative: between songs the batch returns the processed count
- * (no toast), a cancel landing mid-song propagates [CancellationException] to the caller.
+ * thread. An explicit [stop] lets the current song finish before reporting its committed work.
  *
  * @param fetchGapMs Gap between two YTM fetches in ms — random 1-5 s by default, injectable
  *        to 0 in unit tests.
@@ -646,6 +644,7 @@ internal suspend fun runSongUpdateBatch(
     selection: SongUpdateSelection,
     requestProfile: String = getActiveProfile(appContext()),
     fetchGapMs: ( ) -> Long = { (1000L..5000L).random() },
+    stop: Deferred<Unit> = CompletableDeferred(),
     onProgress: suspend ( done: Int, total: Int ) -> Unit
 ): Int {
     val songsToUpdate = remoteTargets( targets )
@@ -659,20 +658,25 @@ internal suspend fun runSongUpdateBatch(
     }
     val reports = mutableListOf<SongUpdateReport>()
     songsToUpdate.forEachIndexed { index, entry ->
-        // Cooperative cancel: the progress dialog's cancel button stops the
-        // batch between songs (a cancel landing mid-song propagates
-        //
-        // CancellationException to the caller instead).
         if( coroutineContext[ Job ]?.isActive == false ) {
             Timber.tag("Database").d( "update batch cancelled processed=%d of %d", index, songsToUpdate.size )
             return index
         }
         // Random 1-5 s gap between YTM fetches.
-        if( index > 0 && selection.needsFetch ) delay( fetchGapMs() )
+        if (index > 0 && selection.needsFetch && !stop.isCompleted) {
+            withTimeoutOrNull(fetchGapMs()) { stop.await() }
+        }
+        if (stop.isCompleted) {
+            showStoppedSongUpdateBatchReport(reports, songsToUpdate.size)
+            return index
+        }
         reports += runSongUpdateReport(binder, entry, selection, requestProfile)
         onProgress( index + 1, songsToUpdate.size )
     }
     Timber.tag("Database").d( "update batch done processed=%d", songsToUpdate.size )
-    if (coroutineContext[Job]?.isActive != false) showSongUpdateBatchReport(reports)
+    if (coroutineContext[Job]?.isActive != false) {
+        if (stop.isCompleted) showStoppedSongUpdateBatchReport(reports, songsToUpdate.size)
+        else showSongUpdateBatchReport(reports)
+    }
     return songsToUpdate.size
 }

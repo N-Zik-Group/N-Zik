@@ -54,7 +54,6 @@ inline fun StringListDialog(
         mutableStateOf(false)
     }
     var removingItem by remember { mutableStateOf("") }
-    var errorDialog by remember { mutableStateOf(false) }
 
     DialogFrame(
         title = title,
@@ -142,14 +141,10 @@ inline fun StringListDialog(
             title = addTitle,
             initialValue = "",
             placeholder = addPlaceholder,
+            isValid = { it !in list },
+            invalidMessage = conflictTitle,
             onDismiss = { showStringAddDialog = false },
-            onSetValue = {
-                if (it !in list) {
-                    add(it)
-                } else {
-                    errorDialog = true
-                }
-            }
+            onSetValue = { add(it) }
         ).apply {
             showDialog()
             Render()
@@ -160,7 +155,7 @@ inline fun StringListDialog(
         ConfirmationDialog(
             title = stringResource(R.string.common_remove_item_dialog_title),
             confirmText = stringResource(R.string.common_action_remove),
-            text = removeTitle,
+            text = "$removeTitle\n\n$removingItem",
             onDismiss = { showStringRemoveDialog = false },
             onConfirm = {
                 remove(removingItem)
@@ -168,15 +163,4 @@ inline fun StringListDialog(
         )
     }
 
-    DialogPresence(visible = errorDialog) {
-        DefaultDialog(
-            title = stringResource(R.string.common_validation_name_in_use),
-            onDismiss = { errorDialog = false },
-            footer = {
-                ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), onClick = { errorDialog = false }, danger = true)))
-            }
-        ) {
-            BasicText(text = conflictTitle, style = typography().s.copy(color = colorPalette().text))
-        }
-    }
 }

@@ -36,6 +36,7 @@ import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.Thumbnail
 import app.n_zik.innertube.requests.song
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -439,6 +440,22 @@ class RunSongUpdateBatchTest {
         // a cancelled batch shows no summary toast
         verify( exactly = 0 ) { Toaster.s( any(), any<Long>() ) }
         assertEquals( listOf( 1 to 2 ), progressCalls )
+    }
+
+    @Test
+    fun explicitStopReportsPartialWorkAndLeavesTheNextSongUntouched() {
+        val stop = CompletableDeferred<Unit>()
+        val context = appContext()
+        every { context.getString(R.string.song_update_batch_stopped, 0, 1, 0, 1) } returns "Stopped with one partially updated song"
+        // Await the batch and the confirmed playtime reset in the JVM test.
+        val processed = runBlocking {
+            runSongUpdateBatch(binder, listOf(stored1, stored2), SongUpdateSelection(title = true, playtime = true), stop = stop) { _, _ ->
+                stop.complete(Unit)
+            }
+        }
+        assertEquals(1, processed)
+        assertEquals(listOf(stored1.id), updatedRows.map { it.id })
+        verify(exactly = 1) { Toaster.w("Stopped with one partially updated song", android.widget.Toast.LENGTH_LONG) }
     }
 
     @Test

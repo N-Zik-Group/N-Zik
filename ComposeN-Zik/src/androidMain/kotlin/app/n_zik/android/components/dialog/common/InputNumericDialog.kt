@@ -50,7 +50,13 @@ internal fun InputNumericDialog(
             ButtonRow(
                 buttons = listOf(
                     DialogButton(
+                        text = stringResource(R.string.common_action_cancel),
+                        onClick = onDismiss,
+                        danger = true
+                    ),
+                    DialogButton(
                         text = stringResource(R.string.common_action_apply),
+                        primary = true,
                         onClick = {
                             val input = txtField.value.trim()
                             val number = input.toIntOrNull()
@@ -62,11 +68,6 @@ internal fun InputNumericDialog(
                                 else -> setValue(number)
                             }
                         }
-                    ),
-                    DialogButton(
-                        text = stringResource(R.string.common_action_cancel),
-                        onClick = onDismiss,
-                        danger = true
                     )
                 )
             )
@@ -100,13 +101,9 @@ internal fun InputNumericDialog(
                 })
         }
 
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
+        if (txtFieldError.value.isNotEmpty()) {
             BasicText(
-                text = if (txtFieldError.value.isNotEmpty()) txtFieldError.value else "---",
+                text = txtFieldError.value,
                 style = typography().xs.medium,
                 modifier = Modifier
                     .padding(vertical = 8.dp)
