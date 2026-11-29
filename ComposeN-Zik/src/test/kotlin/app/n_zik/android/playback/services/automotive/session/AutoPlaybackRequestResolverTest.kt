@@ -15,6 +15,8 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
@@ -57,7 +59,8 @@ class AutoPlaybackRequestResolverTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.innertube.requests.QueueKt", "app.n_zik.innertube.requests.SearchPageKt")
+        mockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.innertube.requests.QueueKt", "app.n_zik.innertube.requests.SearchPageKt",
+            "app.n_zik.android.core.ondevice.DeviceLibraryKt")
         every { appContext() } returns context
         context.preferences.edit().clear().commit()
         mockkObject(Database, NetworkQualityHelper)
@@ -139,6 +142,7 @@ class AutoPlaybackRequestResolverTest {
         coEvery { songs.getAllDislikedIds() } returns listOf("local:1")
         val candidates = (1..52).map { song("local:$it") } +
             song("local:53").copy(title = "$EXPLICIT_PREFIX explicit")
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = candidates.map { it.id }.toSet())
         every { songs.findAllTitleArtistContains("match") } returns flowOf(candidates)
         coEvery { songs.findByIdsDirect(any()) } answers {
             val ids = firstArg<List<String>>()
@@ -155,6 +159,28 @@ class AutoPlaybackRequestResolverTest {
         }
     }
 
+    // JUnit is synchronous; exercise the voice entry point with a mixed Room result.
+    @Test fun `voice uses the profile scan once and keeps online library matches`() = runBlocking {
+        every { songs.findAllTitleArtistContains("mix") } returns flowOf(listOf(
+            song("local:1"), song("streamed"), song("local:2"), song("local:3"),
+        ))
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:2"))
+        assertEquals(listOf("streamed", "local:2"), resolver.resolve(query("mix")).map { it.mediaId })
+        coVerify(exactly = 1) { context.scanDeviceLibrary(false) }
+        coVerify(exactly = 0) { Innertube.searchPage<Innertube.Item>(any(), any(), any()) }
+    }
+
+    // JUnit is synchronous; verify offline requests do not use a remote fallback.
+    @Test fun `offline voice ignores stale local matches and plays only present files`() = runBlocking {
+        every { NetworkQualityHelper.isNetworkConnected(any()) } returns false
+        every { songs.findAllTitleArtistContains("files") } returns flowOf(listOf(song("local:1"), song("local:2")))
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:2"))
+        assertEquals(listOf("local:2"), resolver.resolve(query("files")).map { it.mediaId })
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot()
+        assertTrue(resolver.resolve(query("files")).isEmpty())
+        coVerify(exactly = 0) { Innertube.searchPage<Innertube.Item>(any(), any(), any()) }
+    }
+
     // JUnit is synchronous; a failed future must not become an empty replacement queue.
     @Test fun `provider failures propagate instead of resolving an empty queue`() {
         coEvery { Innertube.searchPage<Innertube.Item>("failure", any(), any()) } throws IOException("offline provider")
@@ -167,7 +193,9 @@ class AutoPlaybackRequestResolverTest {
     @Test fun `online voice fallback maps provider songs and empty blank requests remain empty`() = runBlocking {
         every { songs.findAllTitleArtistContains("remote") } returns flowOf(listOf(
             song("spotify:track:unmatched").copy(title = "remote", totalPlayTimeMs = 1L),
+            song("local:1"),
         ))
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot()
         val result = Innertube.ItemsPage<Innertube.Item>(listOf(remoteSong("abcdefghijk")), null)
         @Suppress("UNCHECKED_CAST")
         val boxed = Result.success(Result.success(result)) as Result<Innertube.ItemsPage<Innertube.Item>?>?

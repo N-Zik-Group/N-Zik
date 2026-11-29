@@ -3,6 +3,8 @@ package app.n_zik.android.playback.services.automotive.session
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
@@ -50,7 +52,10 @@ internal class AutoPlaybackRequestResolver(
                             song.cleanArtistsText().contains(query, ignoreCase = true)
                     }
                     .sortedBy { if (it.cleanTitle().equals(query, ignoreCase = true)) 0 else 1 }
-                val local = eligible(matches)
+                val visible = if (matches.any(Song::isLocal)) {
+                    projectHomeLibrarySongs(matches, context.scanDeviceLibrary().songIds)
+                } else matches
+                val local = eligible(visible)
                 if (local.isNotEmpty() || !access.online) local else {
                     val songs = Innertube.searchPage<Innertube.SongItem>(query, Innertube.SearchFilter.Song.value) {
                         Innertube.SongItem.from(it)
