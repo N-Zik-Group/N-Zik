@@ -1,5 +1,13 @@
 package app.n_zik.android.components.menu
 
+import app.n_zik.android.core.utils.Toaster
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
+
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.background
@@ -100,6 +108,7 @@ class MenuSheetSurfaceTest {
 
     @After
     fun restoreProfile() {
+        unmockkObject(Toaster)
         context.preferences.edit().clear().commit()
         GlassStore(context).reset()
         context.profilePreferences.edit().putString(activeProfileKey, previousProfile).commit()
@@ -279,6 +288,8 @@ class MenuSheetSurfaceTest {
     // Exercise real blur and menu geometry without Robolectric's API 33 RuntimeShader compiler.
     @Config(sdk = [32])
     fun `audio discovery failure keeps local volume quality choices and retry in both menu layouts`() {
+        mockkObject(Toaster)
+        every { Toaster.s(any<String>(), any()) } just Runs
         val error = mutableStateOf<String?>(null)
         val style = mutableStateOf(MenuStyle.List)
         val volume = mutableFloatStateOf(5f)
@@ -348,6 +359,10 @@ class MenuSheetSurfaceTest {
         val low = context.getString(R.string.audio_quality_format_low)
         grid.performScrollToNode(hasText(low))
         composeRule.onNodeWithText(low).performClick().assertIsSelected()
+        verify(exactly = 1) { Toaster.s(context.getString(R.string.common_setting_value_applied,
+            context.getString(R.string.audio_quality_format), high), any()) }
+        verify(exactly = 1) { Toaster.s(context.getString(R.string.common_setting_value_applied,
+            context.getString(R.string.audio_quality_format), low), any()) }
 
         val retry = context.getString(R.string.common_action_retry)
         grid.performScrollToNode(hasText(retry))

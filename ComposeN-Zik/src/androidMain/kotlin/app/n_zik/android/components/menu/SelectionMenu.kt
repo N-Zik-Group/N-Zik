@@ -16,6 +16,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.enums.MenuStyle
@@ -64,7 +67,7 @@ internal fun <T> SelectionMenu(
                     icon = { entryIcon(choice, active) },
                     trailingContent = { indicator(active) },
                     modifier = selectionModifier(active),
-                    onClick = { onSelected(choice) },
+                    onClick = menuChoiceClick(title, label(choice), active) { onSelected(choice) },
                 )
             }
         }
@@ -78,7 +81,7 @@ internal fun <T> SelectionMenu(
                     iconHasOwnBackground = true,
                     trailingContent = { indicator(active) },
                     modifier = selectionModifier(active),
-                    onClick = { onSelected(choice) },
+                    onClick = menuChoiceClick(title, label(choice), active) { onSelected(choice) },
                 )
             }
         }
@@ -88,4 +91,13 @@ internal fun <T> SelectionMenu(
 internal fun menuSelectionSemantics(active: Boolean): Modifier = Modifier.semantics {
     role = Role.RadioButton
     selected = active
+}
+
+@Composable
+internal fun menuChoiceClick(title: String, label: String, selected: Boolean, apply: () -> Unit): () -> Unit {
+    val message = stringResource(R.string.common_setting_value_applied, title, label)
+    return {
+        apply()
+        if (!selected) Toaster.s(message)
+    }
 }

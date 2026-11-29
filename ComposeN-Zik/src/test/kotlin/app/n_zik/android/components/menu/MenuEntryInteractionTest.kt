@@ -33,6 +33,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -53,6 +54,13 @@ import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.tab.SmartShuffle
 import app.n_zik.android.components.tab.StatefulMenuIcon
 import app.n_zik.android.components.ui.app.MenuStackContent
+import app.n_zik.android.core.utils.Toaster
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import app.n_zik.android.components.ui.screens.player.Repeat
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.MenuStyle
@@ -85,6 +93,51 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class MenuEntryInteractionTest {
     @get:Rule val composeRule = createComposeRule()
+
+    @Test fun directMenuActionsOfferInformationWithoutActivatingTheShortAction() {
+        val grid = mutableStateOf(false)
+        val shape = RoundedCornerShape(8.dp)
+        var clicks = 0
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides Appearance(ColorPalette.fallback, Typography.fallback, shape, shape, shape)) {
+                if (grid.value) GridMenu.Entry("Option", icon = {}, subtitle = "What it does", onClick = { clicks++ })
+                else ListMenu.Entry("Option", icon = {}, subtitle = "What it does", onClick = { clicks++ })
+            }
+        }
+        mockkObject(Toaster)
+        try {
+            every { Toaster.i("What it does", any()) } just Runs
+            for (useGrid in listOf(false, true)) {
+                composeRule.runOnIdle { grid.value = useGrid }
+                val entry = composeRule.onNodeWithText("Option")
+                assertEquals("What it does", entry.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label)
+                entry.performSemanticsAction(SemanticsActions.OnLongClick)
+            }
+            verify(exactly = 2) { Toaster.i("What it does", any()) }
+            assertEquals(0, clicks)
+        } finally {
+            unmockkObject(Toaster)
+        }
+    }
+
+    @Test fun holdingNativeDropdownExplainsWithoutRunningTheCommand() {
+        val shape = RoundedCornerShape(8.dp)
+        var clicks = 0
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides Appearance(ColorPalette.fallback, Typography.fallback, shape, shape, shape)) {
+                DropdownMenu.Item(iconId = R.drawable.search, customText = "Find music") { clicks++ }.Draw()
+            }
+        }
+        mockkObject(Toaster) {
+            every { Toaster.i("Find music", any()) } just Runs
+            val item = composeRule.onNodeWithText("Find music")
+            item.performTouchInput { longClick() }
+            composeRule.runOnIdle { assertEquals(0, clicks) }
+            verify(exactly = 1) { Toaster.i("Find music", any()) }
+            item.performTouchInput { click() }
+            composeRule.runOnIdle { assertEquals(1, clicks) }
+        }
+    }
 
     @Test
     fun `top period retains the hidden active selection in both layouts`() {
@@ -574,12 +627,18 @@ class MenuEntryInteractionTest {
             context.getString(resId),
         )
         val row = composeRule.onNodeWithText(context.getString(R.string.player_action_repeat))
-        for (grid in listOf(false, true)) {
-            composeRule.runOnIdle { useGrid.value = grid }
-            row.assert(state(R.string.player_repeat_mode_off)).performClick()
-            row.assert(state(R.string.player_repeat_mode_one)).performClick()
-            row.assert(state(R.string.player_repeat_mode_all)).performClick()
-            row.assert(state(R.string.player_repeat_mode_off))
+        mockkObject(Toaster) {
+            every { Toaster.s(any<Int>()) } just Runs
+            for (grid in listOf(false, true)) {
+                composeRule.runOnIdle { useGrid.value = grid }
+                row.assert(state(R.string.player_repeat_mode_off)).performClick()
+                row.assert(state(R.string.player_repeat_mode_one)).performClick()
+                row.assert(state(R.string.player_repeat_mode_all)).performClick()
+                row.assert(state(R.string.player_repeat_mode_off))
+            }
+            verify(exactly = 2) { Toaster.s(R.string.player_repeat_mode_one) }
+            verify(exactly = 2) { Toaster.s(R.string.player_repeat_mode_all) }
+            verify(exactly = 2) { Toaster.s(R.string.player_repeat_mode_off) }
         }
     }
 

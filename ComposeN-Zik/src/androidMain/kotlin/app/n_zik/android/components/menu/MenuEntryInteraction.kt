@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -34,8 +35,23 @@ import app.n_zik.android.components.glass.blockGlassCoveredInput
 import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
 import app.n_zik.android.components.ui.insetPressIndication
+import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 
 internal val LocalListMenuRowOutset = staticCompositionLocalOf { 0.dp }
+
+/** Confirms an immediately applied menu preference with its new value. */
+@Composable
+internal fun menuToggleClick(title: String, checked: Boolean, update: (Boolean) -> Unit): () -> Unit {
+    val next = !checked
+    val value = stringResource(if (next) R.string.common_state_on else R.string.common_state_off)
+    val message = stringResource(R.string.common_setting_value_applied, title, value)
+    return {
+        update(next)
+        Toaster.s(message)
+    }
+}
 
 /** Keeps outgoing pages visible during animation without exposing their actions. */
 internal fun Modifier.menuPageInteraction(active: Boolean): Modifier =
@@ -89,6 +105,7 @@ internal fun Modifier.menuEntryClick(
     enabled: Boolean,
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
+    information: String,
     insetFeedback: Boolean = true,
     onLongClickLabel: String? = null,
 ): Modifier {
@@ -98,8 +115,8 @@ internal fun Modifier.menuEntryClick(
         indication = if (insetFeedback) insetPressIndication(shape) else LocalIndication.current,
         enabled = enabled,
         onClick = onClick ?: {},
-        onLongClick = onLongClick,
-        onLongClickLabel = onLongClickLabel,
+        onLongClick = onLongClick ?: toolbarInformation(information),
+        onLongClickLabel = onLongClickLabel ?: information,
     )
 }
 

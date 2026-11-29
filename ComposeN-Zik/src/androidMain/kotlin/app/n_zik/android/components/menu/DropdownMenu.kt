@@ -2,6 +2,9 @@ package app.n_zik.android.components.menu
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MenuItemColors
@@ -10,11 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.components.ui.LeadingIconBadge
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassMenuTriggerState
 import app.n_zik.android.components.glass.LocalGlassMenuTrigger
@@ -81,6 +89,8 @@ class DropdownMenu(
 
         @Composable
         fun Draw() {
+            val label = customText ?: if (textId != 0) stringResource(textId) else ""
+            val explain = toolbarInformation(label)
             val icon: @Composable () -> Unit = {
                 LeadingIconBadge(
                     iconRes = iconId,
@@ -94,10 +104,23 @@ class DropdownMenu(
                 DropdownMenuItem(
                     enabled = enabled,
                     colors = colors ?: colors(),
-                    text = { Text( customText ?: if (textId != 0) stringResource(textId) else "" ) },
+                    text = { Text(label) },
                     leadingIcon = icon,
                     onClick = onClick,
-                    modifier = feedback,
+                    modifier = if (!enabled || explain == null) feedback else feedback
+                        .semantics { onLongClick(label) { explain(); true } }
+                        .pointerInput(label) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                                explain()
+                                // Material owns short clicks. Consume the end of a recognized hold before it gets there.
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        },
                     interactionSource = source,
                 )
             }

@@ -1,18 +1,20 @@
 package app.n_zik.android.enums
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.media3.common.Player
 import app.n_zik.android.R
 import org.intellij.lang.annotations.MagicConstant
 
 enum class QueueLoopType(
     @MagicConstant(valuesFromClass = Player::class) val type: Int,
-    @field:DrawableRes override val iconId: Int
+    @field:DrawableRes override val iconId: Int,
+    @field:StringRes val labelRes: Int,
 ): Drawable {
 
-    Default( Player.REPEAT_MODE_OFF, R.drawable.repeat ),
-    RepeatOne( Player.REPEAT_MODE_ONE, R.drawable.repeatone ),
-    RepeatAll( Player.REPEAT_MODE_ALL, R.drawable.infinite );
+    Default(Player.REPEAT_MODE_OFF, R.drawable.repeat, R.string.player_repeat_mode_off),
+    RepeatOne(Player.REPEAT_MODE_ONE, R.drawable.repeatone, R.string.player_repeat_mode_one),
+    RepeatAll(Player.REPEAT_MODE_ALL, R.drawable.infinite, R.string.player_repeat_mode_all);
 
     /**
      * Go through all values of [QueueLoopType] from top to bottom.

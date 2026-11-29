@@ -564,6 +564,10 @@ const val hideStatusBarKey = "hideStatusBarKey"
 const val rightToLeftInterfaceKey = "rightToLeftInterface"
 
 const val visualizerLineThicknessKey = "visualizerLineThickness"
+internal val visualizerLineThicknessRange = 1f..20f
+
+internal fun visualizerSupportsLineThickness(preset: Int): Boolean =
+    preset == 0 || preset == 1 || preset == 21
 
 inline fun <reified T : Enum<T>> SharedPreferences.getEnum(
     key: String,

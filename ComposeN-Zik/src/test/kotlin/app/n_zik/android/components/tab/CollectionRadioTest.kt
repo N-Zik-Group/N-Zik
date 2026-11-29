@@ -24,13 +24,13 @@ class CollectionRadioTest {
     @Test fun `connected radio stops the active station and closes the menu`() {
         val menu = MenuState().apply { display { } }
         val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-        every { binder.isRadioActive } returns true
+        every { binder.isRadioActive } returnsMany listOf(true, false)
         every { binder.player.currentMediaItem } returns null
         val radio = Radio(binder, menu) { error("Stopping radio must not need a seed") }
 
         assertTrue(radio.isEnabled)
         radio.onShortClick()
-        verify(exactly = 1) { binder.stopRadio() }
+        verify(exactly = 1) { binder.stopRadio(showToast = true) }
         assertFalse(menu.isDisplayed)
     }
 
@@ -40,12 +40,27 @@ class CollectionRadioTest {
         assertFalse(binder.toggleCollectionRadio { error("Targets require a connected radio service") })
     }
 
+    @Test fun `refused radio commands keep the menu open`() {
+        val menu = MenuState().apply { display { } }
+        val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+        val seed = mockk<androidx.media3.common.MediaItem>()
+        every { binder.isRadioActive } returns false
+
+        Radio(binder, menu) { seed }.onShortClick()
+        verify(exactly = 1) { binder.startRadio(seed, isExplicit = true) }
+        assertTrue(menu.isDisplayed)
+
+        every { binder.isRadioActive } returns true
+        assertFalse(binder.toggleCollectionRadio { error("Stopping radio must not need a seed") })
+        verify(exactly = 1) { binder.stopRadio(showToast = true) }
+    }
+
     @Test fun `an active radio stops without resolving any targets`() {
         val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-        every { binder.isRadioActive } returns true
+        every { binder.isRadioActive } returnsMany listOf(true, false)
         every { binder.player.currentMediaItem } returns null
 
         assertTrue(binder.toggleCollectionRadio { error("Stopping radio must not need a seed") })
-        verify(exactly = 1) { binder.stopRadio() }
+        verify(exactly = 1) { binder.stopRadio(showToast = true) }
     }
 }

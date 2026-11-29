@@ -39,6 +39,8 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuSelectionSemantics
+import app.n_zik.android.components.menu.menuChoiceClick
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.enums.TextView
 import org.json.JSONArray
 import androidx.compose.animation.fadeOut
@@ -114,7 +116,10 @@ open class Sort<T> (
     open var sortOrder: SortOrder by sortOrderState
     override var menuStyle: MenuStyle by styleState
 
-    override fun onShortClick() { sortOrder = !sortOrder }
+    override fun onShortClick() {
+        sortOrder = !sortOrder
+        Toaster.s(if (sortOrder == SortOrder.Ascending) R.string.library_sorted_ascending else R.string.library_sorted_descending)
+    }
     override fun onLongClick() = openMenu()
     override val menuLongClick: (() -> Unit) get() = ::onLongClick
     override val menuLongClickLabel: String
@@ -205,7 +210,7 @@ open class Sort<T> (
                             )
                         }
                     },
-                    onClick = {
+                    onClick = menuChoiceClick(menuIconTitle, it.text, isSelected) {
                         menuState.hide()
                         sortBy = it
                     }
@@ -267,7 +272,7 @@ open class Sort<T> (
                             )
                         }
                     },
-                    onClick = {
+                    onClick = menuChoiceClick(menuIconTitle, it.text, isSelected) {
                         menuState.hide()
                         sortBy = it
                     }

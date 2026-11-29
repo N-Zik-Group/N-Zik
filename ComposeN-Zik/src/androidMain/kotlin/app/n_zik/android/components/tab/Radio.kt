@@ -28,11 +28,8 @@ class Radio internal constructor(
     readIcon = { radioButtonIconRes(binder) },
     readTitle = { binder?.radioActionTextRes ?: R.string.radio_action_start },
     performAction = {
-        if (binder?.stopActiveRadio() != true) {
-            pickSeed()?.let { binder?.startRadio(it, isExplicit = true) }
-        }
+        if (binder?.toggleExplicitRadio(pickSeed) == true) menuState.hide()
     },
-    closeMenuAfterAction = true,
 ) {
     override val isEnabled = binder != null
 
@@ -59,25 +56,24 @@ class Radio internal constructor(
         get() = Modifier.alpha(guestLockedAlpha(listenTogetherGuestLock.value))
 }
 
-/** Handles a stop without asking a toolbar for a playable seed. */
+/** The service changes explicit radio state synchronously and owns its feedback. */
 @UnstableApi
-internal fun PlayerServiceModern.Binder.stopActiveRadio(): Boolean {
-    if (!isRadioActive) return false
-    val current = player.currentMediaItem
-    if (current == null) stopRadio()
-    else startRadio(current, isExplicit = true)
-    return true
+internal fun PlayerServiceModern.Binder.toggleExplicitRadio(seed: () -> MediaItem?): Boolean {
+    if (isRadioActive) {
+        stopRadio(showToast = true)
+        return !isRadioActive
+    }
+    startRadio(seed() ?: return false, isExplicit = true)
+    return isRadioActive
 }
 
 @UnstableApi
 internal fun PlayerServiceModern.Binder?.toggleCollectionRadio(targets: () -> List<MediaItem>): Boolean {
     val binder = this ?: return false
-    if (binder.stopActiveRadio()) return true
-    val eligible = targets()
-    val first = eligible.firstOrNull() ?: return false
-    val currentId = binder.player.currentMediaItem?.mediaId
-    val seed = eligible.firstOrNull { it.mediaId == currentId } ?: first
-    binder.startRadio(seed, isExplicit = true)
-    return true
+    return binder.toggleExplicitRadio {
+        val eligible = targets()
+        val currentId = binder.player.currentMediaItem?.mediaId
+        eligible.firstOrNull { it.mediaId == currentId } ?: eligible.firstOrNull()
+    }
 }
 

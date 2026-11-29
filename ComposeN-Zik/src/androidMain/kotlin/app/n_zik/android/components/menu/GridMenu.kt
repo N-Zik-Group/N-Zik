@@ -107,7 +107,10 @@ object GridMenu {
             modifier = modifier
                 .clip(shape)
                 .background(if (selected) colorPalette().accent.copy(alpha = 0.08f) else Color.Transparent)
-                .menuEntryClick(shape, enabled, onClick, onLongClick, onLongClickLabel = onLongClickLabel)
+                .menuEntryClick(
+                    shape, enabled, onClick, onLongClick, subtitle?.takeIf(String::isNotBlank) ?: text,
+                    onLongClickLabel = onLongClickLabel,
+                )
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

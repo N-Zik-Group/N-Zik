@@ -105,7 +105,7 @@ object ListMenu {
                 .fillMaxWidth()
                 .clip(shape)
                 .menuEntryClick(
-                    shape, enabled && !loading, onClick, onLongClick,
+                    shape, enabled && !loading, onClick, onLongClick, subtitle?.takeIf(String::isNotBlank) ?: text,
                     insetFeedback = false, onLongClickLabel = onLongClickLabel,
                 )
                 .padding(vertical = 10.dp, horizontal = outset)

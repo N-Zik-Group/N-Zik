@@ -52,6 +52,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
+import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.components.glass.GlassQuality
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.GlassToolbarIcon
@@ -139,6 +140,13 @@ class CollectionToolbarTest {
             compose.runOnIdle { binder.value = connectedBinder }
             shuffle.assertIsEnabled()
             next.assertIsEnabled()
+            try {
+                compose.runOnIdle { listenTogetherGuestLock.value = true }
+                next.assertIsNotEnabled()
+                enqueue.assertIsNotEnabled().performTouchInput { click() }
+            } finally {
+                compose.runOnIdle { listenTogetherGuestLock.value = false }
+            }
             enqueue.assertIsEnabled().performTouchInput { click() }
         }
         compose.runOnIdle { assertEquals(2, enqueueCount) }
