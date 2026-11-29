@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="artist_play_songs_queued">
-        <item quantity="one">Started playback with %1$d song in the queue.</item>
-        <item quantity="other">Started playback with %1$d songs in the queue.</item>
+        <item quantity="one">Kuyrukta bulunan %1$d şarkıyla çalma işlemi başlatıldı.</item>
+        <item quantity="other">Kuyrukta bulunan %1$d şarkılarla çalma işlemi başlatıldı.</item>
     </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
