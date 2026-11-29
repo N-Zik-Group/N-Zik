@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Exportera cachad eller hämtad låt</string>
     <string name="export_cached_songs_action">Exportera cachade</string>
+    <string name="export_cached_songs_result">%1$d exporterad, %2$d misslyckades</string>
+    <string name="export_cached_songs_player_unavailable">Det gick inte att exportera spåren eftersom spelartjänsten inte är tillgänglig.</string>
+    <string name="export_cached_songs_prepare_failed">Det gick inte att förbereda FFmpeg för att exportera spåren.</string>
     <string name="export_cached_songs_error">Exportera fel: %s</string>
     <string name="export_cached_songs_failed">Export misslyckades: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Exportera texter?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Vill du ta bort dessa %d låtar från cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vill du ta bort dessa %d nedladdningar?</string>
     <string name="library_cleanup_download_removal_requested">Hämtning begärd.</string>
+    <string name="downloads_removal_request_failed">Kunde inte begära hämtning borttagning.</string>
+    <string name="downloads_removal_requests_partial">Android accepterade %1$d av %2$d hämta borttagning förfrågningar.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vill du ta bort dessa %d låtar från favoriter?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vill du återställa lyssningshistoriken för dessa %d låtar?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VARNING: Detta kommer PERMANENTLY RADERA dessa %d låtar och ta bort dem från ALLA spellistor. Denna åtgärd kan inte ångras!</string>
