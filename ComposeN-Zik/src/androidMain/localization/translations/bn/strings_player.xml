@@ -158,7 +158,6 @@
     <string name="common_action_stop">থামুন</string>
     <string name="player_action_bar_buttons">Button visibility</string>
     <string name="player_action_bar_buttons_description">Configure which buttons appear in the player action bar</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribute player action buttons evenly across the available width.</string>
     <string name="player_action_bar_queue_preview_tap_description">Open the play queue when tapping its player preview.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Open the play queue with an upward swipe in the player.</string>
     <string name="player_action_bar_transparent_background_description">Remove the solid background behind the player action buttons.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Display an animated visualization that responds to the audio.</string>
     <string name="visualizer_line_thickness">Visualizer Line Thickness</string>
     <string name="visualizer_line_thickness_description">Adjust the width of the lines in the audio visualization.</string>
+    <string name="visualizer_line_thickness_requires_style">Choose a style that supports adjustable line thickness in the visualizer menu.</string>
     <string name="visualizer_microphone_permission_message">ভিজুয়ালাইজার ইফেক্টের জন্য মাইকের পার্মিশন দরকার, দয়াকরে দিন।</string>
     <string name="visualizer_title">ভিজ্যুয়ালাইজার</string>
     <!-- Widget -->
