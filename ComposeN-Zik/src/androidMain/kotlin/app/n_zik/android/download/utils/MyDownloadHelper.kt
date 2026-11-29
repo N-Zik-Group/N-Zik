@@ -600,13 +600,13 @@ object MyDownloadHelper {
         mediaItem: MediaItem,
         owner: ProfileDownloadCommands,
         beforeEnqueue: suspend () -> Unit,
-    ) {
-        if (!canStartManualDownload(downloads.value[mediaItem.mediaId]?.state)) return
-        if (!canEnqueueDownload(context, mediaItem, owner)) return
+    ): Boolean {
+        if (!canStartManualDownload(downloads.value[mediaItem.mediaId]?.state)) return false
+        if (!canEnqueueDownload(context, mediaItem, owner)) return false
         beforeEnqueue()
-        if (owner == ProfileDownloadCommands.capture(context)) {
-            submitDownload(context, mediaItem, owner, skipExisting = false)
-        }
+        if (owner != ProfileDownloadCommands.capture(context)) return false
+        submitDownload(context, mediaItem, owner, skipExisting = false)
+        return true
     }
 
     private fun canEnqueueDownload(context: Context, mediaItem: MediaItem, owner: ProfileDownloadCommands): Boolean {

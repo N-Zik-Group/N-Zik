@@ -321,6 +321,7 @@ fun Podcast(
         },
         onFailure = { error, _ -> Timber.tag("Podcast").e(error, "Could not add items to playlist") },
         itemSelector = itemSelector,
+        partialSource = hasPartialEpisodeTargets,
     )
     val offlineMode by OfflineMode.rememberEnabled()
     val canImportCollection = browseId.isNotBlank() && !forceShimmer

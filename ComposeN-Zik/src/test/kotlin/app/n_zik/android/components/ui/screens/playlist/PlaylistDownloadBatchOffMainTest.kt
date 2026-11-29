@@ -150,7 +150,10 @@ class PlaylistDownloadBatchOffMainTest {
             threads += Thread.currentThread()
             val id = secondArg<MediaItem>().mediaId
             requested += id
-            if (id != "id_2") arg<suspend () -> Unit>(3).invoke()
+            if (id == "id_2") false else {
+                arg<suspend () -> Unit>(3).invoke()
+                true
+            }
         }
         stubWriteBatch()
         val formats = mockk<FormatTable>(relaxed = true)
@@ -164,7 +167,8 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         assertEquals(listOf("id_1", "id_2", "id_4"), requested)
-        verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
+        verify(exactly = 1) { MyDownloadHelper.startBatchDownload(3) }
+        verify(exactly = 1) { MyDownloadHelper.skipBatchCompleted(1) }
         assertEquals(3, threads.size)
         threads.forEach { assertNotEquals(callerThread, it) }
         verify(exactly = 1) { cache.removeResource("id_1") }
@@ -210,7 +214,10 @@ class PlaylistDownloadBatchOffMainTest {
         val profile = ProfileStorageIdentity("profile", "generation")
         val owner = ProfileDownloadCommands(profile, profile)
         coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner, any()) } coAnswers {
-            if (secondArg<MediaItem>().mediaId == "id_1") arg<suspend () -> Unit>(3).invoke()
+            if (secondArg<MediaItem>().mediaId != "id_1") false else {
+                arg<suspend () -> Unit>(3).invoke()
+                true
+            }
         }
         val tracks = (1..2).map {
             Song(

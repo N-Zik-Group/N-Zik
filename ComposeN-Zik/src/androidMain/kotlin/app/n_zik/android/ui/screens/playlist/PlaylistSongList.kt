@@ -145,6 +145,8 @@ import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
@@ -357,7 +359,8 @@ internal fun PlaylistSongList(
 
 
 
-    val dislikedSongs by remember {
+    val excludedDislikedMode by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
+    val storedDislikedSongs by remember {
         Database.songTable
                 .allDisliked()
                 .map { list ->
@@ -366,6 +369,7 @@ internal fun PlaylistSongList(
                 .distinctUntilChanged()
     }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
 
+    val dislikedSongs = if (excludedDislikedMode.isEnabled) storedDislikedSongs else emptyList()
     val isInitialLoading = playlistPage == null && playlistSongs.isEmpty() && !initialLoadFailed
     val showSongPlaceholders = forceSongPlaceholders || isInitialLoading
     val headerPlaylist = (playlistPage ?: initialPlaylistDetails)?.playlist
@@ -1322,8 +1326,10 @@ internal suspend fun processPlaylistBatch(
         return
     }
     val downloads = MyDownloadHelper.downloads.value
-    val eligible = songs.filter { canStartManualDownload(downloads[it.key]?.state) }
+    val eligible = songs.filter { canStartManualDownload(downloads[it.key]?.state) }.distinctBy(Innertube.SongItem::key)
     if (eligible.isEmpty()) return
+    val submitted = mutableSetOf<String>()
+    MyDownloadHelper.startBatchDownload(eligible.size)
     try {
         Database.awaitWriteBatch(retries = 1) {
             for (songItem in eligible) {
@@ -1333,9 +1339,10 @@ internal suspend fun processPlaylistBatch(
                     break
                 }
                 val mediaItem = songItem.asMediaItem
-                MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner) {
+                val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner) {
                     prepareSongDownload(mediaItem.mediaId, binder?.cache)
                 }
+                if (scheduled) submitted += songItem.key
             }
         }
     } catch (cancelled: CancellationException) {
@@ -1343,6 +1350,9 @@ internal suspend fun processPlaylistBatch(
     } catch (error: Exception) {
         Timber.tag("PlaylistSongList").e(error, "Unable to submit playlist downloads")
         Toaster.e(R.string.downloads_failed)
+    } finally {
+        if (submitted.isEmpty()) MyDownloadHelper.resetBatch()
+        else MyDownloadHelper.skipBatchCompleted(eligible.size - submitted.size)
     }
 }
 

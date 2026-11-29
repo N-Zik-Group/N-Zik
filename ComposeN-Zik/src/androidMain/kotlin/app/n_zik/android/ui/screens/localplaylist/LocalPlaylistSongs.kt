@@ -166,6 +166,8 @@ import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.utils.excludeMediaItems
+import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
@@ -1329,14 +1331,21 @@ fun LocalPlaylistSongs(
                                 if (song.isUnmatched) {
                                     Toaster.w(R.string.player_matching_required_message)
                                 } else {
-                                    val playable = displayedSongs.filterNot(Song::isUnmatched)
-                                    val startIndex = playable.indexOfFirst { it.id == song.id }
-                                    if (startIndex < 0) return@SongItem
-                                    binder?.stopRadio()
-                                    binder?.player?.forcePlayAtIndex(
-                                        playable.map(::playbackItem),
-                                        startIndex
-                                    )
+                                    val activeBinder = binder ?: return@SongItem
+                                    val candidates = displayedSongs.filterNot(Song::isUnmatched).map(::playbackItem)
+                                    val selectedId = playbackItem(song).mediaId
+                                    val player = activeBinder.player
+                                    coroutineScope.launch(NzikDispatchers.UI) {
+                                        val playable = withContext(NzikDispatchers.DATA) {
+                                            player.excludeMediaItems(candidates, context, reportAllExcluded = true)
+                                        }
+                                        val startIndex = playable.indexOfFirst { it.mediaId == selectedId }
+                                        if (startIndex < 0 || activeBinder.player !== player || listenTogetherGuestLock.value ||
+                                            profileOwner == null || !ProfileWorkOwner.isBound(context, profileOwner)
+                                        ) return@launch
+                                        activeBinder.stopRadio()
+                                        player.forcePlayAtIndex(playable, startIndex)
+                                    }
 
                                     search.hideIfEmpty()
                                 }
