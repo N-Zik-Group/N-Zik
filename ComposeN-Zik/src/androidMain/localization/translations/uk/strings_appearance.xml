@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Скидання мініатюри</string>
     <string name="thumbnail_empty">Мініатюра відсутня</string>
     <string name="thumbnail_layout_dialog_title">Макет мініатюри</string>
+    <string name="thumbnail_layout_spacing">Пробіл мініатюр</string>
     <string name="thumbnail_not_selected">Мініатюра не обрана</string>
     <string name="thumbnail_remove_failed">Не вдалося видалити мініатюру</string>
     <string name="thumbnail_remove_success">Мініатюру видалено</string>
