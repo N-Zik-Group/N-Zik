@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Soitto aloitettiin jonossa olevan %1$d kappaleen avulla.</item>
+        <item quantity="other">Soitto aloitettiin jonossa olevan %1$d kappaleen avulla.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d järjestelmä tarvitsee huomiota</item>
