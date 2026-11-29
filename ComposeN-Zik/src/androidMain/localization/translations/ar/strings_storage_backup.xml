@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">تصدير الأغنية المخزنة مؤقتاً أو المحملة</string>
     <string name="export_cached_songs_action">تصدير مؤقت</string>
+    <string name="export_cached_songs_result">تم تصدير %1$d ، %2$d فشل</string>
+    <string name="export_cached_songs_player_unavailable">تعذر تصدير المسارات لأن خدمة اللاعب غير متوفرة.</string>
+    <string name="export_cached_songs_prepare_failed">لا يمكن إعداد FFmpeg لتصدير المسارات.</string>
     <string name="export_cached_songs_error">خطأ في التصدير: %s</string>
     <string name="export_cached_songs_failed">فشل التصدير: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">تصدير الكلمات؟</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">هل تريد إزالة هذه الأغاني %d من ذاكرة التخزين المؤقت؟</string>
     <string name="library_cleanup_selected_downloads_confirmation">هل تريد حذف هذه التحميلات %d؟</string>
     <string name="library_cleanup_download_removal_requested">طلب إزالة التحميل.</string>
+    <string name="downloads_removal_request_failed">تعذر طلب إزالة التحميل.</string>
+    <string name="downloads_removal_requests_partial">قبل أندرويد %1$d من %2$d طلبات إزالة التحميل.</string>
     <string name="library_cleanup_selected_favorites_confirmation">هل تريد إزالة هذه الأغاني %d من المفضلة؟</string>
     <string name="library_cleanup_selected_listening_history_confirmation">هل تريد إعادة تعيين سجل الاستماع لهذه الأغاني %d؟</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ تحذير: سيؤدي هذا إلى حذف هذه الأغنية %d وإزالتها من جميع قوائم التشغيل. لا يمكن التراجع عن هذا الإجراء!</string>
