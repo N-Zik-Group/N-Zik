@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importa salvato come %1$s. Selezionare questa opzione nelle impostazioni della modalità testi per visualizzarla.</string>
     <string name="lyrics_editor_export_file">Esporta Lyricsfile</string>
     <string name="lyrics_editor_import_error">Impossibile leggere questo Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Impossibile salvare questi testi. Le modifiche sono ancora qui. Riprova.</string>
     <string name="lyrics_editor_export_error">Impossibile esportare il file Lyricsfile.</string>
     <string name="lyrics_empty">Nessun testo</string>
     <string name="lyrics_fetch_error_message">C\'è stato un errore nel recupero delle lyrics</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Timer spegnimento</string>
     <string name="player_sleep_timer_end_of_song">(fine canzone)</string>
+    <string name="player_sleep_timer_use_buttons">Usa pulsanti più e meno</string>
     <string name="player_sleep_timer_remaining">%1$s rimanenti</string>
     <string name="player_sleep_timer_set_to">Imposta a</string>
     <string name="player_sleep_timer_stop_confirmation">Disattiva timer di spegnimento?</string>
