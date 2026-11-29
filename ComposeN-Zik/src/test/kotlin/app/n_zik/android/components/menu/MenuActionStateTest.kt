@@ -2,6 +2,7 @@ package app.n_zik.android.components.menu
 
 import androidx.compose.runtime.Composable
 import app.n_zik.android.R
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -55,6 +56,36 @@ class MenuActionStateTest {
 
         assertFalse(state.isCurrentMenu(previous))
         assertTrue(state.isCurrentMenu(state.transitionKey))
+    }
+
+    @Test
+    fun shuffleKeepsMenuOpenUntilTheQueueIsApplied() {
+        val state = MenuState().apply { display {} }
+        var flashes = 0
+        val queueApplied = state.shuffleMenuQueueApplied { flashes++ }
+
+        assertTrue(state.isDisplayed)
+        assertEquals(0, flashes)
+
+        queueApplied()
+
+        assertFalse(state.isDisplayed)
+        assertEquals(1, flashes)
+    }
+
+    @Test
+    fun shuffleKeepsReplacementMenuOpenWhenTheOriginalQueueIsApplied() {
+        val state = MenuState().apply { display {} }
+        var flashes = 0
+        val queueApplied = state.shuffleMenuQueueApplied { flashes++ }
+        state.hide()
+        state.display {}
+        val replacement = state.transitionKey
+
+        queueApplied()
+
+        assertTrue(state.isCurrentMenu(replacement))
+        assertEquals(1, flashes)
     }
 
     @Test

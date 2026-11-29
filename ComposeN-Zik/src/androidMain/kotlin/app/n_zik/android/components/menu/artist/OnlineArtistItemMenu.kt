@@ -94,6 +94,7 @@ import app.n_zik.android.components.menu.menuLikeActionDescription
 import app.n_zik.android.components.navigation.LibraryBrowseKind
 import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
 import app.n_zik.android.components.shuffleButtonIconRes
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceArtistId
@@ -407,8 +408,11 @@ class OnlineArtistItemMenu private constructor(
                     }
                     if (allMediaItems.isNotEmpty()) {
                         val activeBinder = binder ?: return
-                        Shuffler.play(activeBinder, allMediaItems, onQueueApplied = activeBinder::triggerShuffleOkFlash)
-                        menuState.hide()
+                        Shuffler.play(
+                            activeBinder,
+                            allMediaItems,
+                            onQueueApplied = menuState.shuffleMenuQueueApplied(activeBinder::triggerShuffleOkFlash),
+                        )
                     } else {
                         Toaster.e(R.string.player_no_song_found)
                     }

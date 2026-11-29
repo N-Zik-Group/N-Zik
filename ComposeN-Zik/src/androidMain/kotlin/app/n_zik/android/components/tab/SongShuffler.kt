@@ -10,6 +10,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.shuffleButtonIconRes
+import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -26,21 +27,21 @@ import app.n_zik.android.ui.components.MenuState
 @UnstableApi
 class SongShuffler private constructor(
     private val binder: PlayerServiceModern.Binder?,
-    private val menuState: MenuState?,
-    private val onShuffle: (PlayerServiceModern.Binder) -> Unit
+    private val menuState: MenuState,
+    private val onShuffle: (PlayerServiceModern.Binder, () -> Unit) -> Unit
 ): MenuIcon, Descriptive {
 
     companion object {
         @Composable
         operator fun invoke( songs: () -> List<Song> ) =
-            SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder ->
-                playShuffled(binder, songs())
+            SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder, onQueueApplied ->
+                playShuffled(binder, songs(), onQueueApplied)
             }
 
         @Composable
         internal fun fromMediaItems(items: () -> List<MediaItem>) =
-            SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder ->
-                Shuffler.play(binder, items(), onQueueApplied = binder::triggerShuffleOkFlash)
+            SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder, onQueueApplied ->
+                Shuffler.play(binder, items(), onQueueApplied = onQueueApplied)
             }
 
         @Composable
@@ -58,11 +59,11 @@ class SongShuffler private constructor(
         @Composable
         internal fun deferred(capture: () -> (suspend () -> List<Song>?)?): SongShuffler {
             val scope = rememberCoroutineScope()
-            return SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder ->
+            return SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder, onQueueApplied ->
                 val load = capture()
                 if (load != null) scope.launch {
                     val songs = load() ?: return@launch
-                    playShuffled(binder, songs)
+                    playShuffled(binder, songs, onQueueApplied)
                 }
             }
         }
@@ -70,25 +71,26 @@ class SongShuffler private constructor(
         @Composable
         internal fun deferredMediaItems(capture: () -> (suspend () -> List<MediaItem>?)?): SongShuffler {
             val scope = rememberCoroutineScope()
-            return SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder ->
+            return SongShuffler(LocalPlayerServiceBinder.current, LocalMenuState.current) { binder, onQueueApplied ->
                 val load = capture()
                 if (load != null) scope.launch {
                     val items = load() ?: return@launch
                     if (items.isEmpty()) Toaster.i(R.string.player_shuffle_empty_message)
-                    else Shuffler.play(binder, items, onQueueApplied = binder::triggerShuffleOkFlash)
+                    else Shuffler.play(binder, items, onQueueApplied = onQueueApplied)
                 }
             }
         }
 
         fun playShuffled(
             binder: PlayerServiceModern.Binder,
-            songs: List<Song>
+            songs: List<Song>,
+            onQueueApplied: () -> Unit = binder::triggerShuffleOkFlash,
         ) {
             if( songs.isEmpty() ) {
                 Toaster.i( R.string.player_shuffle_empty_message )
                 return
             }
-            Shuffler.play(binder, songs, onQueueApplied = binder::triggerShuffleOkFlash)
+            Shuffler.play(binder, songs, onQueueApplied = onQueueApplied)
         }
     }
 
@@ -97,6 +99,7 @@ class SongShuffler private constructor(
     override val iconId: Int get() = shuffleButtonIconRes( binder )
     override val isEnabled: Boolean get() = binder != null
     override val messageId: Int = R.string.player_action_shuffle_hint
+    override val menuLongClick: () -> Unit get() = ::onLongClick
     override val menuIconTitle: String
         @Composable
         get() = stringResource( R.string.player_action_shuffle )
@@ -104,7 +107,14 @@ class SongShuffler private constructor(
     override fun onShortClick() {
         val playerBinder = binder ?: return
         if (!Shuffler.canStart()) return
-        onShuffle(playerBinder)
-        menuState?.hide()
+        onShuffle(playerBinder, menuState.shuffleMenuQueueApplied(playerBinder::triggerShuffleOkFlash))
+    }
+}
+
+internal fun MenuState.shuffleMenuQueueApplied(flash: () -> Unit): () -> Unit {
+    val menuKey = transitionKey
+    return {
+        flash()
+        if (isCurrentMenu(menuKey)) hide()
     }
 }

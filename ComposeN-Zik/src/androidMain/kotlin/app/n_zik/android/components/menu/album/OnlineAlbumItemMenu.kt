@@ -108,6 +108,7 @@ import app.n_zik.android.components.menu.PendingLibraryItemMenu
 import app.n_zik.android.components.menu.OpenEntityMenuAction
 import app.n_zik.android.components.menu.menuLikeActionDescription
 import app.n_zik.android.components.shuffleButtonIconRes
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.OfflineMode
@@ -536,9 +537,8 @@ class OnlineAlbumItemMenu private constructor(
                     Shuffler.play(
                         activeBinder,
                         currentSongs.map(::playbackItem),
-                        onQueueApplied = activeBinder::triggerShuffleOkFlash,
+                        onQueueApplied = menuState.shuffleMenuQueueApplied(activeBinder::triggerShuffleOkFlash),
                     )
-                    menuState.hide()
                 } else {
                     Toaster.e(R.string.player_no_song_found)
                 }

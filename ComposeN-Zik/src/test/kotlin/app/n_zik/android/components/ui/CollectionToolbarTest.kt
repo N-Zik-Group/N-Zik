@@ -107,11 +107,13 @@ class CollectionToolbarTest {
         val binder = mutableStateOf<PlayerServiceModern.Binder?>(null)
         val glass = mutableStateOf(false)
         var enqueueCount = 0
+        lateinit var shuffler: SongShuffler
         compose.setContent {
             AppearanceProvider {
                 CompositionLocalProvider(LocalMenuState provides menu, LocalPlayerServiceBinder provides binder.value) {
+                    shuffler = SongShuffler.fromMediaItems { emptyList() }
                     val buttons = listOf(
-                        SongShuffler.fromMediaItems { emptyList() },
+                        shuffler,
                         PlayNext { },
                         Enqueue { enqueueCount++ },
                         collectionToolbarAction(ToolbarAction.SEARCH),
@@ -149,7 +151,10 @@ class CollectionToolbarTest {
             }
             enqueue.assertIsEnabled().performTouchInput { click() }
         }
-        compose.runOnIdle { assertEquals(2, enqueueCount) }
+        compose.runOnIdle {
+            assertEquals(2, enqueueCount)
+            assertEquals(shuffler::onLongClick, shuffler.menuLongClick)
+        }
     }
 
     @Test fun `device detail toolbars keep local actions available while the player is disconnected`() {
