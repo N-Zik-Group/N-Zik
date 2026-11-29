@@ -449,7 +449,6 @@
     <string name="settings_player_action_bar_visualizer_visible_label">Visualisoijan painike</string>
     <string name="settings_player_action_restart_service">Käynnistä uudelleen</string>
     <string name="settings_app_action_restart">Käynnistä sovellus uudelleen</string>
-    <string name="settings_player_actions_spaced_evenly_label">Tasainen väli</string>
     <string name="settings_player_album_cover_visible_label">Näytä albumin kansi</string>
     <string name="settings_player_appearance_page_description">Ulkonäkö osio sisältää asetukset pelaajan visuaaliselle ulkonäölle</string>
     <string name="settings_player_artwork_animation_enabled_label">Näytä kannen pienoiskuvan animaatio</string>
