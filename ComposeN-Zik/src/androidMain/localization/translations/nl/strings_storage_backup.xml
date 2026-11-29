@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Exporteer gecached of gedownloade nummer</string>
     <string name="export_cached_songs_action">Export gecached</string>
+    <string name="export_cached_songs_result">%1$d geëxporteerd, %2$d is mislukt</string>
+    <string name="export_cached_songs_player_unavailable">Nummers konden niet exporteren omdat de spelerservice niet beschikbaar is.</string>
+    <string name="export_cached_songs_prepare_failed">Kan FFmpeg niet voorbereiden om de tracks te exporteren.</string>
     <string name="export_cached_songs_error">Exportfout: %s</string>
     <string name="export_cached_songs_failed">Exporteren mislukt: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Songtekst exporteren?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Wil je deze %d nummers uit de cache verwijderen?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Wilt u deze %d downloads verwijderen?</string>
     <string name="library_cleanup_download_removal_requested">Download verwijdering aangevraagd.</string>
+    <string name="downloads_removal_request_failed">Kan geen download verwijdering aanvragen.</string>
+    <string name="downloads_removal_requests_partial">Android accepteerde %1$d van %2$d download verzoeken.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Wil je deze %d nummers uit je favorieten verwijderen?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Wil je de luistergeschiedenis van deze %d nummers resetten?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ WAARSCHUWING: Dit zal PERMANENTLIJK deze %d nummers VERWIJDEREN EN ze verwijderen uit ALLE afspeellijsten. Deze actie kan niet ongedaan worden gemaakt!</string>
