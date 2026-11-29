@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Σχετικά με τον αποθηκευτικό χώρο</string>
     <string name="storage_breakdown_nzik_total">Σύνολο που χρησιμοποιείται από N-Zik</string>
     <string name="storage_breakdown_subtitle">Ανάλυση αποθηκευτικού χώρου</string>
+    <string name="storage_breakdown_inspect_category">Επιθεώρηση κατηγορίας αποθήκευσης</string>
+    <string name="storage_breakdown_stop_inspection">Διακοπή επιθεώρησης κατηγορίας αποθήκευσης</string>
     <string name="storage_breakdown_waiting">Αποθήκευση μέτρησης…</string>
     <string name="storage_breakdown_cached_images">Προσωρινές εικόνες</string>
     <string name="storage_breakdown_streamed_audio">Ροή ήχου</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Λήψη όλων των τραγουδιών</string>
     <string name="downloads_action_refresh_quality">Ενημέρωση λήψεων</string>
+    <string name="downloads_action_remove">Κατάργηση λήψης</string>
     <string name="downloads_action_remove_all">Αφαίρεση όλων των ληφθέντων τραγουδιών</string>
     <string name="downloads_action_resume">Συνέχιση</string>
     <string name="downloads_audio_quality_description">Επιλέξτε την προτιμώμενη μορφή και ποιότητα ήχου για νέες λήψεις.</string>
