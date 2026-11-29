@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Obnovit miniaturu</string>
     <string name="thumbnail_empty">Žádná miniatura není k dispozici</string>
     <string name="thumbnail_layout_dialog_title">Rozložení náhledu</string>
+    <string name="thumbnail_layout_spacing">Rozestup miniatur</string>
     <string name="thumbnail_not_selected">Miniatura není vybrána</string>
     <string name="thumbnail_remove_failed">Nepodařilo se odstranit miniaturu</string>
     <string name="thumbnail_remove_success">Odstraněná miniatura</string>
