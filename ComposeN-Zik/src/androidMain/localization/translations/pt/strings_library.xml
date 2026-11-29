@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(tempo estimado) é necessário para curtir todas as músicas. É necessário fechar o aplicativo para cancelar este processo. Deseja continuar?</string>
     <string name="playlist_name_input_hint">Digite o nome da lista de reprodução</string>
     <string name="playlist_name_reserved">Este nome é reservado para as listas de reprodução.</string>
+    <string name="playlist_name_reserved_prefix">Este prefixo está reservado. Inicie o nome da playlist de forma diferente.</string>
     <string name="playlist_operation_wait_message">Aguarde, pode levar alguns minutos...</string>
     <string name="playlist_pinned_title">Playlists Fixadas</string>
     <string name="playlist_positions_shuffled">%d posições misturadas</string>
