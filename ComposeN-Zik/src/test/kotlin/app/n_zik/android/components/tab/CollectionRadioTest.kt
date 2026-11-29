@@ -2,6 +2,7 @@ package app.n_zik.android.components.tab
 
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.ui.components.MenuState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -11,6 +12,28 @@ import org.junit.jupiter.api.Test
 
 @UnstableApi
 class CollectionRadioTest {
+    @Test fun `disconnected radio is disabled and keeps its menu open`() {
+        val menu = MenuState().apply { display { } }
+        val radio = Radio(null, menu) { error("Disconnected radio must not resolve a seed") }
+
+        assertFalse(radio.isEnabled)
+        radio.onShortClick()
+        assertTrue(menu.isDisplayed)
+    }
+
+    @Test fun `connected radio stops the active station and closes the menu`() {
+        val menu = MenuState().apply { display { } }
+        val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+        every { binder.isRadioActive } returns true
+        every { binder.player.currentMediaItem } returns null
+        val radio = Radio(binder, menu) { error("Stopping radio must not need a seed") }
+
+        assertTrue(radio.isEnabled)
+        radio.onShortClick()
+        verify(exactly = 1) { binder.stopRadio() }
+        assertFalse(menu.isDisplayed)
+    }
+
     @Test fun `a lost binder skips target resolution and declines the action`() {
         val binder: PlayerServiceModern.Binder? = null
 

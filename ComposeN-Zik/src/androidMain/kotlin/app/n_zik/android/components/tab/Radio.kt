@@ -17,7 +17,7 @@ import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.asMediaItem
 
 @UnstableApi
-class Radio private constructor(
+class Radio internal constructor(
     binder: PlayerServiceModern.Binder?,
     menuState: MenuState,
     pickSeed: () -> MediaItem?
@@ -34,6 +34,11 @@ class Radio private constructor(
     },
     closeMenuAfterAction = true,
 ) {
+    override val isEnabled = binder != null
+
+    override fun onShortClick() {
+        if (isEnabled) super.onShortClick()
+    }
 
     companion object {
         @Composable

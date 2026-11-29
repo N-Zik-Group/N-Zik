@@ -1,7 +1,6 @@
 package app.n_zik.android.components.menu.artist
 
 import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.core.sync.showFavoriteChange
 import android.content.Intent
 import app.n_zik.android.MODIFIED_PREFIX
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +35,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 import app.n_zik.android.components.menu.menuMetadataValue
 import app.n_zik.android.enums.DislikeMode
@@ -176,7 +173,6 @@ class LocalArtistItemMenu private constructor(
         modifier: Modifier = Modifier
     ) {
         val context = LocalContext.current
-        val coroutineScope = rememberCoroutineScope()
         val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
         val showDisliked by rememberPreference(excludeDislikedArtistsKey, DislikeMode.Enabled)
 
@@ -275,29 +271,10 @@ class LocalArtistItemMenu private constructor(
                             false -> colorPalette().red
                             null -> colorPalette().text
                         },
-                        onClick = {
-                            coroutineScope.launch(NzikDispatchers.DATA) {
-                                if (showDisliked.isEnabled) {
-                                    Database.artistTable.rotateLikeState(artist.id)
-                                } else {
-                                    Database.artistTable.toggleBookmark(artist.id)
-                                }
-                            }
-                            val newState = if (showDisliked.isEnabled) {
-                                when(likeState) {
-                                    true -> false // bookmarked → disliked
-                                    false -> null // disliked → neutral
-                                    null -> true  // neutral → bookmarked
-                                }
-                            } else {
-                                when(likeState) {
-                                    true -> null  // bookmarked → neutral
-                                    false -> true // disliked → bookmarked
-                                    null -> true  // neutral → bookmarked
-                                }
-                            }
-                            showFavoriteChange(likeState, newState, artist.name)
-                        },
+                        onClick = artistMenuFavoriteClick(
+                            artist = artist, profile = snapshot.profile, allowDislike = showDisliked.isEnabled,
+                            insertIfMissing = false,
+                        ),
                         modifier = Modifier
                             .padding(all = 4.dp)
                             .size(20.dp)
