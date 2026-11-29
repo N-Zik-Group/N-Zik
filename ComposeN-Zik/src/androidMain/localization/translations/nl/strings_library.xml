@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(geschatte tijd) is vereist voor alle liedjes. U moet de app sluiten om dit proces te annuleren. Wilt u doorgaan?</string>
     <string name="playlist_name_input_hint">Afspeellijstnaam invoeren</string>
     <string name="playlist_name_reserved">Deze naam is gereserveerd voor de Rewind playlists.</string>
+    <string name="playlist_name_reserved_prefix">Dit voorvoegsel is gereserveerd. Start de afspeellijst anders.</string>
     <string name="playlist_operation_wait_message">Even geduld, dit kan enkele minuten duren...</string>
     <string name="playlist_pinned_title">Vastgezet</string>
     <string name="playlist_positions_shuffled">%d posities verschoven</string>
