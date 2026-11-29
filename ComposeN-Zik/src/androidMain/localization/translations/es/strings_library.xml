@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Elija dónde se añaden nuevas canciones en el orden personalizado de la lista de reproducción. Las canciones existentes y la clasificación de pantallas permanecen sin cambios.</string>
     <string name="playlist_insertion_end">Fin</string>
     <string name="playlist_insertion_position">Posición de canciones nuevas</string>
-    <string name="playlist_left_swipe">Lista de reproducción deslizar a la izquierda</string>
+    <string name="playlist_left_swipe">Lista de reproducción en línea Desliza a la izquierda</string>
     <string name="playlist_like_all_dialog_title">Me gustan todas las canciones</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(tiempo estimado) es necesario para dar me gusta a todas las canciones. Debes cerrar la aplicación para cancelar este proceso. ¿Quieres continuar?</string>
     <string name="playlist_name_input_hint">Ingresar el nombre de la lista de reproducción</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Renombrar lista de reproducción</string>
     <string name="playlist_reorder_ascending_sort_required_message">Solo es posible reordenar en orden ascendente</string>
     <string name="playlist_reorder_lock_toggle_label">Bloquear/desbloquear reordenar canciones</string>
-    <string name="playlist_right_swipe">Lista de reproducción deslizar a la derecha</string>
+    <string name="playlist_right_swipe">Deslizar a la derecha de la lista de reproducción online</string>
     <string name="playlist_selection_action_deselect">Deseleccionar</string>
     <string name="playlist_shuffle_positions_confirmation">¿Seguro que quieres re-enumerar las posiciones en esta lista de reproducción?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Se necesitan al menos dos canciones para cambiar las posiciones.</string>
