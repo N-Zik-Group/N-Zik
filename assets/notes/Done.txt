@@ -2534,6 +2534,20 @@ Fixed:
   - Refresh Quick Picks when its preferences change and match tab visibility to the mobile app. Respect the history sort direction and use Date when the on-device sort no longer applies.
   - Apply the Top track limit at the same stage as the mobile list when the device library is disabled.
   - Bind album and artist dislike commands to the requesting browser and active profile.
+- fix(search): expose video actions and reaction badges in search results
+  - Open the video menu by holding a manual search result in the player. Show saved likes and dislikes in manual results and the online search grid.
+- fix(menu): report unavailable album tracks after a failed load
+  - Keep the error feedback for playback and queue actions when the online album has no local fallback.
+- fix(dialogs): keep pending link edits open and reset cancelled CSV names
+  - Keep the YouTube link editor open while a change is saved. Restore the suggested name each time a new CSV export opens.
+- fix(playlists): protect Rewind track order in custom sorting
+  - Hide the reorder handle and verify playlist protection again before writing new positions.
+- fix(settings): finish storage cleanup search when measurement is unavailable
+  - Show a message if storage measurement stays unavailable and clear the pending request.
+- fix(player): animate Next only when the track changes
+  - Check the result of the skip command before rotating the controls in Modern and the mini-player.
+- fix(auto): revalidate queued tracks and refresh YouTube library origins
+  - Recheck local availability and saved playlist membership before appending a track. Update origin folders when YouTube browse or sync access changes.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
