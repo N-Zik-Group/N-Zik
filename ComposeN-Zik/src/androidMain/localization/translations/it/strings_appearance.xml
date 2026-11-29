@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Reimposta la copertina</string>
     <string name="thumbnail_empty">Nessuna Copertina Presente</string>
     <string name="thumbnail_layout_dialog_title">Layout miniature</string>
+    <string name="thumbnail_layout_spacing">Spaziatura miniature</string>
     <string name="thumbnail_not_selected">Copertina Non Selezionata</string>
     <string name="thumbnail_remove_failed">Impossibile rimuovere la copertina</string>
     <string name="thumbnail_remove_success">Copertina Rimossa</string>
