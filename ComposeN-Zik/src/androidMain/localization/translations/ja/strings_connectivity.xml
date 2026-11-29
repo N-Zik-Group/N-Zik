@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">パスワード (オプション)</string>
     <string name="network_proxy_region_placeholder">例: US, FR, DE (empty = auto)</string>
     <string name="listen_together_server_request_failed">Listen Togetherサーバーはリクエストを完了できませんでした。</string>
+    <string name="listen_together_command_send_failed">ルームコマンドを送信できませんでした。もう一度やり直してください。</string>
+    <string name="listen_together_blocked_kick_send_failed">ユーザーがローカルでブロックされました。削除リクエストを送信できませんでした。</string>
     <string name="network_stream_retrying_playback">再生を再試行しています…</string>
     <string name="listen_together_invite_link">一緒に招待リンクを聴く</string>
     <string name="listen_together_server_location_poland">ポーランド</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">ユーザーが再接続されました</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">ユーザーが一時的に切断されました</string>
     <string name="listen_together_log_event_user_unblocked">ユーザーのブロックを解除しました</string>
+    <string name="listen_together_user_unblocked_message">%1$s のブロックを解除しました。</string>
+    <string name="listen_together_logs_cleared_message">Listen 一緒にログを消去しました。</string>
     <string name="listen_together_log_event_waiting_for_buffering">バッファリングを待っています</string>
     <string name="listen_together_log_event_wake_lock_acquired">ウェイクロックを取得しました</string>
     <string name="listen_together_log_event_wake_lock_released">ウェイクロックを解除しました</string>
