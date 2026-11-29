@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Exportă melodia cache sau descărcată</string>
     <string name="export_cached_songs_action">Export cache</string>
+    <string name="export_cached_songs_result">%1$d exportat, %2$d a eșuat</string>
+    <string name="export_cached_songs_player_unavailable">Nu s-a putut exporta piesele deoarece serviciul jucătorului nu este disponibil.</string>
+    <string name="export_cached_songs_prepare_failed">Nu s-a putut pregăti FFmpeg pentru a exporta piesele.</string>
     <string name="export_cached_songs_error">Eroare de export: %s</string>
     <string name="export_cached_songs_failed">Exportare eșuată: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Exportă versurile?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Vrei să elimini aceste melodii %d din cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Doriți să ștergeți aceste descărcări %d?</string>
     <string name="library_cleanup_download_removal_requested">Descărcare cerută eliminare.</string>
+    <string name="downloads_removal_request_failed">Nu s-a putut solicita scoaterea din descărcare.</string>
+    <string name="downloads_removal_requests_partial">Android a acceptat %1$d din cererile de descărcare %2$d.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Doriți să eliminați aceste melodii %d din favorite?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vrei să resetezi istoricul de ascultare pentru aceste melodii %d?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ATENŢIE: Aceasta va şterge definitiv aceste melodii %d şi le va şterge din toate listele de redare. Această acţiune nu poate fi anulată!</string>
