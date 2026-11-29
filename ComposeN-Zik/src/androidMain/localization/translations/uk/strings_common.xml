@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Увімкнено</string>
     <string name="common_state_off">Вимкнено</string>
     <string name="common_state_on">Увімк</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" зайнято"</string>
     <string name="common_validation_empty_value">Значення не може бути порожнім</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
