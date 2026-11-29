@@ -14,8 +14,10 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
+import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
@@ -23,6 +25,8 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.Event
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
@@ -385,6 +389,47 @@ class AutoLibraryPlaylistActionsTest {
         assertEquals(listOf("latest", "older"), action(first.mediaId))
     }
 
+    @Test fun `history respects both directions and falls back to date with device library disabled`() {
+        onDatabase {
+            Database.songTable.upsert(song("first").copy(title = "Alpha", artistsText = "Zulu"))
+            Database.songTable.upsert(song("second").copy(title = "Zulu", artistsText = "Alpha"))
+            Database.eventTable.insertIgnore(Event(songId = "first", timestamp = 10L, playTime = 100L))
+            Database.eventTable.insertIgnore(Event(songId = "second", timestamp = 20L, playTime = 100L))
+        }
+        fun ids(by: HistorySortOrder, order: SortOrder): List<String> {
+            context.preferences.edit().putString(Preference.HISTORY_SORT_BY.key, by.name)
+                .putString(Preference.HISTORY_SORT_ORDER.key, order.name).commit()
+            return callback.onGetChildren(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+                AutoSessionConstants.ID_SONGS_HISTORY, 0, 200, null).get(15, TimeUnit.SECONDS).value.orEmpty()
+                .mapNotNull { AutoMediaIdContract.parseSelection(it.mediaId)?.songId }
+        }
+        val first = listOf("first", "second")
+        for ((by, ascending) in listOf(
+            HistorySortOrder.OnDevice to first,
+            HistorySortOrder.ALPHABETICAL to first,
+            HistorySortOrder.ARTIST to first.reversed(),
+        )) {
+            assertEquals(ascending, ids(by, SortOrder.Ascending))
+            assertEquals(ascending.reversed(), ids(by, SortOrder.Descending))
+        }
+    }
+
+    @Test fun `offline Songs All exposes remote metadata and excludes an unavailable selection from playback`() {
+        online = false
+        MyDownloadHelper.downloads.value = mapOf("saved" to download("saved"))
+        onDatabase {
+            listOf("remote", "saved").forEach { Database.songTable.upsert(song(it).copy(totalPlayTimeMs = 100)) }
+        }
+        val rows = callback.onGetChildren(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+            AutoSessionConstants.ID_SONGS_ALL, 0, 200, null).get(15, TimeUnit.SECONDS).value.orEmpty()
+        val remote = rows.single { AutoMediaIdContract.parseSelection(it.mediaId)?.songId == "remote" }
+        assertEquals(remote.mediaId, callback.onGetItem(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+            remote.mediaId).get(15, TimeUnit.SECONDS).value?.mediaId)
+        assertTrue(action(remote.mediaId).isEmpty())
+        val playAll = rows.single { AutoMediaIdContract.parseScopedAction(it.mediaId)?.shuffle == false }
+        assertEquals(listOf("saved"), action(playAll.mediaId))
+    }
+
     @Test fun `Rewind actions reread generation toggles and All retains pinned rows`() {
         seed(Playlist(1, "rewind-monthly:202601"), "month")
         seed(Playlist(2, "rewind-yearly:2026"), "year")
@@ -533,6 +578,50 @@ class AutoLibraryPlaylistActionsTest {
             assertTrue(action(capturedTrack.mediaId).isEmpty())
             assertTrue(action("${category}_PLAY_ALL").isEmpty())
             assertTrue(children(category).isEmpty())
+        } finally {
+            unmockkStatic(deviceLibrary)
+        }
+    }
+
+    @Test fun `offline All retains permitted playlist members while device browse and playback stay filtered`() {
+        seed(Playlist(1, "Mixed"), "local:101", "unavailable", "downloaded", "explicit")
+        seed(Playlist(2, "Remote"), "unavailable", "downloaded", "explicit")
+        onDatabase { Database.songTable.upsert(song("explicit").copy(title = "${EXPLICIT_PREFIX}Explicit")) }
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        online = false
+        MyDownloadHelper.downloads.value = mapOf("downloaded" to download("downloaded"))
+        val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+        mockkStatic(deviceLibrary)
+        every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+        coEvery { any<Context>().scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:101"))
+        try {
+            fun children(id: String) = callback.onGetChildren(mockk<MediaLibrarySession>(),
+                mockk<MediaSession.ControllerInfo>(), id, 0, 200, null).get(15, TimeUnit.SECONDS).value.orEmpty()
+            val parent = "${PlayerServiceModern.PLAYLIST}/1"
+            val all = children(parent).single { it.mediaId == "$parent/${AutoMediaIdContract.PLAYLIST_SECTION_ALL}" }
+            val songs = children(all.mediaId).mapNotNull { AutoMediaIdContract.parseSelection(it.mediaId)?.songId }
+            assertEquals(setOf("local:101", "unavailable", "downloaded"), songs.toSet())
+            assertEquals(songs.size.toString(), all.mediaMetadata.subtitle)
+            val device = children("$parent/${AutoMediaIdContract.PLAYLIST_SECTION_DEVICE}")
+            assertEquals(listOf("local:101"), device.mapNotNull { AutoMediaIdContract.parseSelection(it.mediaId)?.songId })
+
+            val direct = children("${PlayerServiceModern.PLAYLIST}/2")
+            val selections = direct.mapNotNull { row -> AutoMediaIdContract.parseSelection(row.mediaId)?.let { it.songId to row.mediaId } }.toMap()
+            assertEquals(setOf("unavailable", "downloaded"), selections.keys)
+            val unavailable = selections.getValue("unavailable")
+            assertEquals(unavailable, callback.onGetItem(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+                unavailable).get(15, TimeUnit.SECONDS).value?.mediaId)
+            assertTrue(action(unavailable).isEmpty())
+            assertTrue(callback.onAddMediaItems(mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(),
+                mutableListOf(MediaItem.Builder().setMediaId(unavailable).build())).get(15, TimeUnit.SECONDS).isEmpty())
+            assertEquals(listOf("downloaded"), action(selections.getValue("downloaded")))
+            val actions = direct.filter { AutoMediaIdContract.isQueueAction(it.mediaId) }
+            assertEquals(2, actions.size)
+            actions.forEach { assertEquals(listOf("downloaded"), action(it.mediaId)) }
+            MyDownloadHelper.downloads.value = emptyMap()
+            val unavailableRows = children("${PlayerServiceModern.PLAYLIST}/2")
+            assertEquals(2, unavailableRows.count { AutoMediaIdContract.isScopedSelection(it.mediaId) })
+            assertFalse(unavailableRows.any { AutoMediaIdContract.isQueueAction(it.mediaId) })
         } finally {
             unmockkStatic(deviceLibrary)
         }

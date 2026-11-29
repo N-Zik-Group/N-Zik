@@ -236,8 +236,8 @@ class AutoBrowseDetailHandlersMediaIdTest {
             val tracks = tree.getChildren(all.mediaId, -1, null).filter {
                 it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId)
             }
-            assertEquals("1", all.mediaMetadata.subtitle.toString())
-            assertEquals(listOf("saved"), tracks.map { it.localConfiguration?.customCacheKey })
+            assertEquals("3", all.mediaMetadata.subtitle.toString())
+            assertEquals(listOf("remote-a", "remote-b", "saved"), tracks.map { it.localConfiguration?.customCacheKey })
         }
     }
 

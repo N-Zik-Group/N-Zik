@@ -20,12 +20,12 @@ import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.ui.screens.localplaylist.defaultPlaylistSongSort
 import kotlinx.coroutines.flow.first
 
 /** Importers tag unresolved provider rows before they have any listening history. */
-internal fun Song.isUnmatchedPlaylistImport(): Boolean = totalPlayTimeMs == 1L && isUnmatched
+internal fun Song.isUnmatchedPlaylistImport(): Boolean = isUnmatchedImport
 
 /** Orders legacy Favorites without changing which entries the legacy route exposes. */
 internal suspend fun loadAutoFavorites(context: Context, database: Database, downloads: MyDownloadHelper): List<Song> {

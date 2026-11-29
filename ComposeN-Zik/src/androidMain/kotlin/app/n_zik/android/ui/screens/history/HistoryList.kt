@@ -257,14 +257,14 @@ fun HistoryList(
                             }
                         }
                         HistorySortOrder.ALPHABETICAL -> {
-                            historyTitleGroups(sorted)
+                            historyTitleGroups(sorted, sort.sortOrder)
                         }
                         HistorySortOrder.OnDevice -> {
                             val ordered = filtered.groupByDeviceAvailability(sort.sortOrder) { it.song.id in availableIds }
                             ordered.groupBy { "" }
                         }
                         HistorySortOrder.ARTIST -> {
-                            historyArtistGroups(sorted)
+                            historyArtistGroups(sorted, sort.sortOrder)
                         }
                     }
                 }

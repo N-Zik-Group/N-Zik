@@ -485,6 +485,9 @@ interface ArtistTable {
     """)
     suspend fun toggleDislike( artistId: String ): Int
 
+    @Query("UPDATE Artist SET dislikedAt = NULL WHERE id = :id AND dislikedAt IS NOT NULL")
+    suspend fun removeDislike(id: String): Int
+
     @Query("UPDATE Artist SET dislikedAt = NULL WHERE dislikedAt IS NOT NULL")
     suspend fun clearAllDisliked(): Int
 

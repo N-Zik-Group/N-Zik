@@ -10,6 +10,7 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
 import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
+import app.n_zik.android.components.history.sortHistoryByText
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
@@ -81,7 +82,7 @@ class SongsBrowseHandler : BrowseHandler {
                 val folder = categories[key]?.takeIf { it.visible } ?: return@mapNotNull null
                 val count = countAutoFolder(folder.id) {
                     val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, folder.id, excludedIds)
-                    access.availableSongs(songs).size
+                    if (folder.id == AutoSessionConstants.ID_SONGS_ALL) songs.size else access.availableSongs(songs).size
                 }
                 browsableMediaItem(folder.id, context.getString(folder.label), count,
                     drawableUri(context, folder.icon), MediaMetadata.MEDIA_TYPE_PLAYLIST)
@@ -260,12 +261,13 @@ internal suspend fun loadAutoHomeSongs(
             (!parentalControl || !it.title.hasExplicitPrefix())
     }
     if (category == AutoSessionConstants.ID_SONGS_HISTORY) {
-        val historyBy = prefs.getEnum(Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_BY.default)
+        val savedBy = prefs.getEnum(Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_BY.default)
+        val historyBy = if (savedBy == HistorySortOrder.OnDevice && !useDeviceTracks) HistorySortOrder.DATE else savedBy
         val historyOrder = prefs.getEnum(Preference.HISTORY_SORT_ORDER.key, Preference.HISTORY_SORT_ORDER.default)
         return when (historyBy) {
             HistorySortOrder.DATE -> if (historyOrder == SortOrder.Descending) filtered else filtered.asReversed()
-            HistorySortOrder.ALPHABETICAL -> filtered.sortedBy(Song::cleanTitle)
-            HistorySortOrder.ARTIST -> filtered.sortedBy(Song::cleanArtistsText)
+            HistorySortOrder.ALPHABETICAL -> filtered.sortHistoryByText(historyOrder, Song::cleanTitle)
+            HistorySortOrder.ARTIST -> filtered.sortHistoryByText(historyOrder, Song::cleanArtistsText)
             HistorySortOrder.OnDevice -> filtered.groupByDeviceAvailability(historyOrder) { it.id in localIds }
         }
     }
@@ -293,7 +295,8 @@ private suspend fun loadAutoTopSongs(context: Context, database: Database, local
     val count = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
         .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
     val durationLimit = prefs.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
-    return database.eventTable.findSongsMostPlayedBetween(from = from).first()
+    val queryLimit = if (context.isDeviceLibraryEnabled()) Int.MAX_VALUE else count
+    return database.eventTable.findSongsMostPlayedBetween(from = from, limit = queryLimit).first()
         .asSequence()
         .filter { !it.isLocal || it.id in localIds }
         .take(count)

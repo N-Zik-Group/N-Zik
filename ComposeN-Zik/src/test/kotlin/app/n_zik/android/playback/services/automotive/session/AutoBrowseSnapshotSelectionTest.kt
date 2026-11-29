@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session
 
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
@@ -15,6 +17,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongArtistMap
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.Dependencies
@@ -113,6 +116,81 @@ class AutoBrowseSnapshotSelectionTest {
             AutoSessionConstants.ID_SONGS_CACHED
         ).forEachIndexed { index, parent ->
             assertQueue(parent, listOf("last-$index", "selected-$index", "first-$index"))
+        }
+    }
+
+    @Test
+    fun `search hides disliked tracks before capture and restores them after exclusion is disabled`() {
+        val parent = "${AutoSessionConstants.ID_SEARCH_SONGS}/query"
+        val handler = mockk<BrowseHandler>()
+        every { handler.handles(parent) } returns true
+        coEvery { handler.getChildren(parent, any(), Database, any(), null) } returns mapped(parent, listOf("keep", "blocked"))
+        AutoBrowseTree::class.java.getDeclaredField("handlers").apply { isAccessible = true }.set(tree, listOf(handler))
+        val key = app.n_zik.android.utils.excludeDislikedSongsKey
+        val previous = context.preferences.getString(key, null)
+        // Real Room write and suspend browse from a synchronous Robolectric test.
+        try {
+            runBlocking { withContext(NzikDispatchers.DATA) {
+                Database.songTable.insertIgnore(Song.makePlaceholder("blocked").copy(likedAt = -1L))
+            } }
+            fun browse() = runBlocking { tree.getChildren(parent, -1, null) }.map {
+                checkNotNull(tree.selectionStore.resolve(it.mediaId)).let { selection -> selection.items[selection.startIndex].mediaId }
+            }
+            context.preferences.edit().putString(key, "Enabled").commit()
+            assertEquals(listOf("keep"), browse())
+            context.preferences.edit().putString(key, "Disabled").commit()
+            assertEquals(listOf("keep", "blocked"), browse())
+        } finally { context.preferences.edit().putString(key, previous).commit() }
+    }
+
+    @Test
+    fun `favorite local tap and getItem recheck current scan including origin and keep available queue positions`() {
+        val parent = "${AutoSessionConstants.ID_SONGS_FAVORITES}_ORIGIN_All"
+        val ids = listOf("local:3", "remote", "local:4")
+        io.mockk.mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:4"))
+        val shown = tree.selectionStore.capture(parent, mapped(parent, ids))
+        assertTrue(select(shown.first().mediaId).mediaItems.isEmpty())
+        val rejected = callback.onGetItem(mockk(), mockk(), shown.first().mediaId).get(15, TimeUnit.SECONDS)
+        assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, rejected.resultCode)
+        val allowed = select(shown.last().mediaId)
+        assertEquals(listOf("remote", "local:4"), allowed.mediaItems.map { it.mediaId })
+        assertEquals(1, allowed.startIndex)
+    }
+
+    @Test
+    fun `remove dislike commands affect only published album and artist rows and cannot toggle them back`() {
+        io.mockk.mockkStatic(::isYouTubeSyncEnabled)
+        every { isYouTubeSyncEnabled() } returns true
+        val session = mockk<MediaLibrarySession>(relaxed = true)
+        val browser = mockk<MediaSession.ControllerInfo>(relaxed = true)
+        val otherBrowser = mockk<MediaSession.ControllerInfo>()
+        val command = AutoSessionConstants.CommandRemoveContainerDislike
+        // Exercise real Room mutations with the synchronous public controller callbacks.
+        runBlocking { withContext(NzikDispatchers.DATA) {
+            Database.albumTable.upsert(Album(id = "album-one", title = "Album", dislikedAt = 123L))
+            Database.artistTable.upsert(Artist(id = "artist-one", name = "Artist", dislikedAt = 123L))
+        } }
+        fun browse(parent: String) = callback.onGetChildren(session, browser, parent, 0, 200, null)
+            .get(15, TimeUnit.SECONDS).value.orEmpty()
+        fun remove(browser: MediaSession.ControllerInfo, item: MediaItem): Int {
+            val args = android.os.Bundle().apply { putString(androidx.media3.session.MediaConstants.EXTRA_KEY_MEDIA_ID, item.mediaId) }
+            return callback.onCustomCommand(session, browser, command, args).get(15, TimeUnit.SECONDS).resultCode
+        }
+        for ((parent, id) in listOf(
+            AutoSessionConstants.ID_ALBUMS_DISLIKED to "album/album-one",
+            AutoSessionConstants.ID_ARTISTS_DISLIKED to "artist/artist-one",
+        )) {
+            val rows = browse(parent)
+            val actualParent = if (rows.any { it.mediaId == id }) parent else rows.first {
+                it.mediaId.startsWith("${parent}_ORIGIN_") && it.mediaId.endsWith("_All")
+            }.mediaId
+            val target = browse(actualParent).single { it.mediaId == id }
+            assertTrue(command.customAction in target.mediaMetadata.supportedCommands)
+            assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, remove(otherBrowser, target))
+            assertEquals(androidx.media3.session.SessionResult.RESULT_SUCCESS, remove(browser, target))
+            assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, remove(browser, target))
+            assertTrue(browse(actualParent).none { it.mediaId == id })
         }
     }
 

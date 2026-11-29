@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionCommand
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
@@ -124,6 +125,17 @@ object AutoSessionConstants {
     const val ACTION_TOGGLE_DISCOVER = "TOGGLE_DISCOVER"
     // Unlike (dislike) the container AA is currently displaying: toggles the phone's
     // album/artist dislike flag — the source of the triple-filter exclusion.
+    const val ACTION_REMOVE_CONTAINER_DISLIKE = "REMOVE_CONTAINER_DISLIKE"
+    val CommandRemoveContainerDislike = SessionCommand(ACTION_REMOVE_CONTAINER_DISLIKE, Bundle.EMPTY)
+
+    @OptIn(UnstableApi::class)
+    fun removeContainerDislikeButton(context: Context): CommandButton =
+        CommandButton.Builder(CommandButton.ICON_THUMB_DOWN_UNFILLED)
+            .setIconUri(AutoMediaItemMapper.drawableUri(context, R.drawable.heart_dislike))
+            .setDisplayName(context.getString(R.string.library_dislikes_action_remove))
+            .setSessionCommand(CommandRemoveContainerDislike)
+            .build()
+
     const val ACTION_DISLIKE_ALBUM = "DISLIKE_ALBUM"
     const val ACTION_DISLIKE_ARTIST = "DISLIKE_ARTIST"
     val CommandToggleDownload = SessionCommand(ACTION_TOGGLE_DOWNLOAD, Bundle.EMPTY)

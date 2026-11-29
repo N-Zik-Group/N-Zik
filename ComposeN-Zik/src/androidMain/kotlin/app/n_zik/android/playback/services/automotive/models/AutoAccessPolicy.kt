@@ -54,8 +54,8 @@ class AutoAccessPolicy(
         return songs.filter { it.isLocal || it.id in available }
     }
 
-    /** Retains original indices so duplicate occurrences and unavailable taps remain unambiguous. */
-    suspend fun eligible(items: List<MediaItem>, parentId: String? = null): List<IndexedValue<MediaItem>> {
+    /** Filters content policy while preserving the original occurrence of each track. */
+    internal suspend fun permitted(items: List<MediaItem>, parentId: String? = null): List<IndexedValue<MediaItem>> {
         val excluded = if (parentId != null && reappliesExclusions(parentId)) {
             DislikedExclusion.excludedSongIds(context, database)
         } else emptySet()
@@ -63,7 +63,7 @@ class AutoAccessPolicy(
         val sourceCandidates = items.withIndex().filter { (_, item) ->
             canonicalId(item) !in excluded && parentalControl.allowsItem(item)
         }
-        val candidates = if (parentalControl.enabled && sourceCandidates.isNotEmpty()) {
+        return if (parentalControl.enabled && sourceCandidates.isNotEmpty()) {
             val profile = getActiveProfile(context)
             if (Database.FILE_NAME != Database.fileNameForProfile(profile)) return emptyList()
             val blockedIds = mutableSetOf<String>()
@@ -74,11 +74,18 @@ class AutoAccessPolicy(
             if (getActiveProfile(context) != profile) return emptyList()
             sourceCandidates.filterNot { canonicalId(it.value) in blockedIds }
         } else sourceCandidates
+    }
+
+    internal suspend fun availableForPlayback(candidates: List<IndexedValue<MediaItem>>): List<IndexedValue<MediaItem>> {
         if (candidates.isEmpty() || online) return candidates
         val available = offlineIds(candidates.asSequence()
             .map { it.value }.filterNot { it.isLocal }.map(::canonicalId).toList())
         return candidates.filter { (_, item) -> item.isLocal || canonicalId(item) in available }
     }
+
+    /** Keeps unavailable taps and duplicate occurrences unambiguous during playback. */
+    suspend fun eligible(items: List<MediaItem>, parentId: String? = null): List<IndexedValue<MediaItem>> =
+        availableForPlayback(permitted(items, parentId))
 
     companion object {
         fun canonicalId(item: MediaItem): String = item.localConfiguration?.customCacheKey

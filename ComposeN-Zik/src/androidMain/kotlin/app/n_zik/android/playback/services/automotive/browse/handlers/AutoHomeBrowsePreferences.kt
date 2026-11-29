@@ -20,6 +20,7 @@ import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.playEventsTypeKey
 import app.n_zik.android.utils.showCachedPlaylistKey
 import app.n_zik.android.utils.showDownloadedPlaylistKey
 import app.n_zik.android.utils.showFavoritesAlbumKey
@@ -44,7 +45,7 @@ private val homeBrowsePreferenceKeys = setOf(
     showOnDeviceAlbumsKey, showPinnedPlaylistsKey, showMonthlyPlaylistsKey, showYtPlaylistsKey,
     showOnDevicePlaylistsKey, excludeDislikedSongsKey, excludeDislikedArtistsKey, excludeDislikedAlbumsKey,
     Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key, MaxTopPlaylistItemsKey, MaxTopPlaylistItemsCustomValueKey,
-    Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_ORDER.key,
+    Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_ORDER.key, playEventsTypeKey, "LocalRecommandationsNumber",
     excludeSongsWithDurationLimitKey, showFoldersOnDeviceKey, defaultFolderKey,
     "hometab_songs_enabled", "hometab_artists_enabled", "hometab_albums_enabled", "hometab_playlists_enabled",
 )

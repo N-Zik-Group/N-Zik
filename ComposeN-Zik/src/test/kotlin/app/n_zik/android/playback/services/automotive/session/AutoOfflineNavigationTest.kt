@@ -16,6 +16,7 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.ArtistTable
+import app.n_zik.android.core.database.EventTable
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.fullOfflineModeKey
@@ -41,6 +42,7 @@ import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.homeTabsOrderKey
+import app.n_zik.android.utils.playEventsTypeKey
 import app.n_zik.android.utils.showFavoritesArtistKey
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -126,7 +128,7 @@ class AutoOfflineNavigationTest {
             PlayerServiceModern.ALBUM, PlayerServiceModern.PLAYLIST), rootIds())
     }
 
-    @Test fun `physical offline removes discovery and reconnect restores root and library search commands`() =
+    @Test fun `physical offline preserves discovery tab while reconnect restores library search commands`() =
         assertPolicyRoundTrip(forced = false)
 
     @Test fun `forced offline with validated wifi removes discovery and disabling restores capabilities`() =
@@ -177,6 +179,8 @@ class AutoOfflineNavigationTest {
         assertTrue(isAutoHomeBrowsePreference(Preference.HOME_ON_DEVICE_ALBUMS_SORT_ORDER.key))
         assertTrue(isAutoHomeBrowsePreference("PlaylistSongsSortBy_42"))
         assertTrue(isAutoHomeBrowsePreference(excludeDislikedSongsKey))
+        assertTrue(isAutoHomeBrowsePreference(playEventsTypeKey))
+        assertTrue(isAutoHomeBrowsePreference("LocalRecommandationsNumber"))
         assertFalse(isAutoHomeBrowsePreference("homeSongsToolbarOrder"))
         assertFalse(isAutoHomeBrowsePreference("coverDimmingOpacity"))
     }
@@ -184,11 +188,11 @@ class AutoOfflineNavigationTest {
     @Test fun `Android Auto All uses the saved device priority and reevaluates available files`() {
         val songs = mockk<SongTable>()
         every { database.songTable } returns songs
-        val candidates = listOf("a-online", "local:b", "c-online", "local:d").map { id ->
-            Song(id, id, null, null, null, totalPlayTimeMs = 1L)
+        val candidates = listOf("abcdefghij1", "local:2", "cdefghijkl2", "local:4").map { id ->
+            Song(id, id, null, null, null, totalPlayTimeMs = 120_000L)
         }
         every { songs.sortAll(SongSortBy.Title, SortOrder.Ascending, any(), false, false) } returns flowOf(candidates)
-        var snapshot = DeviceLibrarySnapshot(songIds = setOf("local:b", "local:d"))
+        var snapshot = DeviceLibrarySnapshot(songIds = setOf("local:2", "local:4"))
         mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
         coEvery { app.scanDeviceLibrary(false) } answers { snapshot }
 
@@ -205,12 +209,31 @@ class AutoOfflineNavigationTest {
                         .map(Song::id)
                 }
             }
-            assertEquals(listOf("local:b", "local:d", "a-online", "c-online"), load(SortOrder.Ascending))
-            assertEquals(listOf("a-online", "c-online", "local:b", "local:d"), load(SortOrder.Descending))
-            snapshot = DeviceLibrarySnapshot(songIds = setOf("local:d"))
-            assertEquals(listOf("local:d", "a-online", "c-online"), load(SortOrder.Ascending))
+            assertEquals(listOf("local:2", "local:4", "abcdefghij1", "cdefghijkl2"), load(SortOrder.Ascending))
+            assertEquals(listOf("abcdefghij1", "cdefghijkl2", "local:2", "local:4"), load(SortOrder.Descending))
+            snapshot = DeviceLibrarySnapshot(songIds = setOf("local:4"))
+            assertEquals(listOf("local:4", "abcdefghij1", "cdefghijkl2"), load(SortOrder.Ascending))
         } finally {
             prefs.edit().remove(DEVICE_LIBRARY_ENABLED_KEY).remove(by).remove(order).commit()
+        }
+    }
+
+    @Test fun `Android Auto Top applies the mobile limit before dropping local history when device library is off`() {
+        val events = mockk<EventTable>()
+        every { database.eventTable } returns events
+        val local = Song("local:1", "Local track", null, null, null)
+        val remote = (1..10).map { Song("online-$it", "Track $it", null, null, null) }
+        every { events.findSongsMostPlayedBetween(any(), any(), any()) } answers {
+            flowOf((listOf(local) + remote).take(thirdArg()))
+        }
+        app.preferences.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, false).commit()
+        try {
+            val songs = runBlocking {
+                loadAutoHomeSongs(app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet())
+            }
+            assertEquals(remote.take(9).map(Song::id).toSet(), songs.map(Song::id).toSet())
+        } finally {
+            app.preferences.edit().remove(DEVICE_LIBRARY_ENABLED_KEY).commit()
         }
     }
 
@@ -222,14 +245,14 @@ class AutoOfflineNavigationTest {
         else setPhysicalOnline(false)
         assertEquals(forced, OfflineMode.enabled(app))
         assertFalse(NetworkQualityHelper.isNetworkConnected(app))
-        assertLocalRoots()
+        if (forced) assertLocalRoots() else assertTrue(rootIds().contains(AutoSessionConstants.ID_QUICK_PICKS))
         callback.invalidateAccess(session)
         verify { session.setAvailableCommands(controller, match { commands ->
             !commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH) &&
                 !commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT) &&
                 !commands.contains(AutoSessionConstants.CommandSearch)
         }, any()) }
-        verify { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 4, null) }
+        verify { session.notifyChildrenChanged(PlayerServiceModern.ROOT, if (forced) 4 else 5, null) }
         assertSearch(callback.onConnectAsync(session, controller).get().availableSessionCommands, false)
         assertEquals(SessionError.ERROR_NOT_SUPPORTED, callback.onSearch(session, controller, "queen", null).get().resultCode)
         assertTrue(callback.onGetSearchResult(session, controller, "queen", 0, 20, null).get().value.orEmpty().isEmpty())
@@ -259,9 +282,9 @@ class AutoOfflineNavigationTest {
         callback.invalidateAccess(session)
         clearMocks(session, answers = false)
         callback.refreshArtwork(session)
-        verify(exactly = 1) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 4, null) }
+        verify(exactly = 1) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 5, null) }
         verify(exactly = 1) { session.notifyChildrenChanged(AutoSessionConstants.ID_QUICK_PICKS, 0, null) }
-        verify(exactly = 0) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 5, null) }
+        verify(exactly = 0) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 4, null) }
         setPhysicalOnline(true)
         clearMocks(session, answers = false)
         callback.refreshArtwork(session)
@@ -470,15 +493,16 @@ class AutoOfflineNavigationTest {
         val treeField = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").apply { isAccessible = true }
         val tree = treeField.get(callback) as AutoBrowseTree
         val gatedTree = mockk<AutoBrowseTree>()
+        every { gatedTree.savedPlaylistRevision(PlayerServiceModern.ARTIST) } returns null
         every { gatedTree.invalidateAccess() } answers { tree.invalidateAccess() }
         every { gatedTree.refreshArtwork() } answers { tree.refreshArtwork() }
         every { gatedTree.selectionStore } returns tree.selectionStore
         val entered = CountDownLatch(1)
         val release = CompletableDeferred<Unit>()
-        coEvery { gatedTree.getChildren(PlayerServiceModern.ARTIST, -1, null, controller) } coAnswers {
+        coEvery { gatedTree.getChildren(PlayerServiceModern.ARTIST, -1, null, controller, retainVisible = false) } coAnswers {
             // Complete the actual handler, snapshot capture and pagination first,
             // then hold the already published nonempty result at the callback boundary.
-            val loaded = tree.getChildren(PlayerServiceModern.ARTIST, -1, null, controller)
+            val loaded = tree.getChildren(PlayerServiceModern.ARTIST, -1, null, controller, retainVisible = false)
             assertTrue(loaded.isNotEmpty())
             entered.countDown()
             release.await()

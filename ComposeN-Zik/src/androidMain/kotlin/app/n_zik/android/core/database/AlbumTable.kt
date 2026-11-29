@@ -434,6 +434,9 @@ interface AlbumTable {
     """)
     suspend fun toggleDislike( albumId: String ): Int
 
+    @Query("UPDATE Album SET dislikedAt = NULL WHERE id = :id AND dislikedAt IS NOT NULL")
+    suspend fun removeDislike(id: String): Int
+
     @Query("UPDATE Album SET dislikedAt = NULL WHERE dislikedAt IS NOT NULL")
     suspend fun clearAllDisliked(): Int
 

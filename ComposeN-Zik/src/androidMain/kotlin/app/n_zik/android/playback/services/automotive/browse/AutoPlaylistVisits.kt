@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services.automotive.browse
 import app.n_zik.android.core.database.SavedPlaylistSongMetadata
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -19,6 +20,11 @@ internal fun savedPlaylistDetailId(parentId: String): Long? {
     ) return null
     return parts[1].toLongOrNull()
 }
+
+/** The phone's All views keep their library membership regardless of network access. */
+internal fun showsUnavailableLibraryTracks(parentId: String): Boolean =
+    parentId == AutoSessionConstants.ID_SONGS_ALL ||
+        (savedPlaylistDetailId(parentId) != null && !AutoMediaIdContract.isDevicePlaylistSection(parentId.substringAfterLast('/')))
 
 /** Membership changes are published by Room's playlist observer. */
 internal fun Flow<List<SavedPlaylistSongMetadata>>.savedPlaylistMetadataChanges(): Flow<Unit> = flow {

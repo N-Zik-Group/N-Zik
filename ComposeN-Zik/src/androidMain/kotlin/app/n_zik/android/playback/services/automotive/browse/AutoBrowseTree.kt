@@ -11,6 +11,7 @@ import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
@@ -116,7 +117,14 @@ class AutoBrowseTree(
         } else {
             val handler = handlers.firstOrNull { it.handles(actualParentId) }
             val browseRows = handler?.getChildren(actualParentId, labelContext, database, downloadHelper, binder).orEmpty().map { item ->
-                withRemoteArtwork(item, requestProfile)
+                val canRemoveDislike = when (autoOriginParent(actualParentId)) {
+                    AutoSessionConstants.ID_ALBUMS_DISLIKED -> item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_ALBUM
+                    AutoSessionConstants.ID_ARTISTS_DISLIKED -> item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_ARTIST
+                    else -> false
+                }
+                val row = if (canRemoveDislike) item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
+                    .setSupportedCommands(listOf(AutoSessionConstants.ACTION_REMOVE_CONTAINER_DISLIKE)).build()).build() else item
+                withRemoteArtwork(row, requestProfile)
             }
             val loadedRows = if (
                 (handler is AlbumDetailHandler || handler is ArtistDetailHandler) &&
@@ -126,10 +134,14 @@ class AutoBrowseTree(
                 listOf(AutoSessionConstants.shuffleItem(labelContext, action)) + browseRows
             } else browseRows
             val access = AutoAccessPolicy(context, database, downloadHelper, binder)
-            val publishedRows = if (access.online && !AutoParentalControl(context).enabled) loadedRows else {
+            val captureParent = searchHandler.canonicalParent(actualParentId, context) ?: return emptyList()
+            val searchParent = captureParent.takeIf { it.substringBefore('/') == AutoSessionConstants.ID_SEARCH_SONGS }
+            val publishedRows = if (access.online && !AutoParentalControl(context).enabled && searchParent == null) loadedRows else {
                 val songs = loadedRows.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
-                val available = access.eligible(songs).map { it.value }.toSet()
-                loadedRows.filter { it.mediaMetadata.isPlayable != true || it in available ||
+                val allTracks = if (showsUnavailableLibraryTracks(captureParent)) access.permitted(songs, captureParent) else null
+                val available = if (allTracks == null) access.eligible(songs, searchParent) else access.availableForPlayback(allTracks)
+                val visible = (allTracks ?: available).map { it.value }.toSet()
+                loadedRows.filter { it.mediaMetadata.isPlayable != true || it in visible ||
                     autoCollectionActionParent(it.mediaId) != null ||
                     AutoMediaIdContract.isDeviceGroupCategoryAction(it.mediaId) ||
                     (AutoMediaIdContract.isQueueAction(it.mediaId) && available.isNotEmpty()) }
@@ -146,7 +158,6 @@ class AutoBrowseTree(
                 // Rejected generations must not mutate retention or legacy parent lookups.
                 if (!ownsPublication(requestProfile, generation)) return emptyList()
                 if (revision != null && revision != playlistRevision) return emptyList()
-                val captureParent = if (handler is SearchBrowseHandler) handler.canonicalParent(actualParentId, context) ?: actualParentId else actualParentId
                 val captured = selectionStore.capture(captureParent, loaded, expectedProfile = requestProfile)
                 if (!publishCached(requestProfile, generation, actualParentId, captured, revision)) return emptyList()
                 captured
@@ -192,6 +203,14 @@ class AutoBrowseTree(
     /** Releases page captures when their controller disconnects. */
     fun releaseBrowser(browser: Any) = synchronized(publicationLock) {
         visibleLists.keys.removeAll { it.browser == browser }
+    }
+
+    /** Item commands may target only a row offered to this controller in the active profile. */
+    internal fun dislikedContainerType(browser: Any, mediaId: String): Int? = synchronized(publicationLock) {
+        if (cacheProfile != getActiveProfile(context)) return@synchronized null
+        visibleLists.asSequence().filter { it.key.browser == browser }.flatMap { it.value.asSequence() }
+            .firstOrNull { it.mediaId == mediaId && AutoSessionConstants.ACTION_REMOVE_CONTAINER_DISLIKE in it.mediaMetadata.supportedCommands }
+            ?.mediaMetadata?.mediaType
     }
 
     /** Keeps a displayed queue's own title and artwork when the host asks for its item. */

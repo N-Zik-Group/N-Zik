@@ -3,6 +3,7 @@ package app.n_zik.android.components.history
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.ext.EventWithSong
+import app.n_zik.android.enums.SortOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -17,8 +18,9 @@ class HistoryDisplayGroupsTest {
         val edited = entry("a", "modified:e:Alpha", "Artist")
         val beta = entry("b", "Beta", "Artist")
         val blank = entry("c", "modified:", null)
-        val groups = historyTitleGroups(listOf(beta, edited, blank))
+        val groups = historyTitleGroups(listOf(beta, edited, blank), SortOrder.Ascending)
         assertEquals(listOf("#", "A", "B"), groups.keys.toList())
+        assertEquals(listOf("B", "A", "#"), historyTitleGroups(listOf(beta, edited, blank), SortOrder.Descending).keys.toList())
         assertSame(edited, groups.getValue("A").single())
         assertEquals("modified:e:Alpha", edited.song.title)
     }
@@ -27,7 +29,7 @@ class HistoryDisplayGroupsTest {
         val missing = entry("a", "Alpha", null)
         val blank = entry("b", "Beta", " ")
         val named = entry("c", "Gamma", "Inconnu")
-        val groups = historyArtistGroups(listOf(missing, blank, named))
+        val groups = historyArtistGroups(listOf(missing, blank, named), SortOrder.Ascending)
         assertEquals(listOf(missing, blank), groups.getValue(null))
         assertEquals(listOf(named), groups.getValue("Inconnu"))
     }
@@ -36,8 +38,9 @@ class HistoryDisplayGroupsTest {
         val edited = entry("a", "Alpha", "modified:Tangerl, Guest")
         val original = entry("b", "Beta", "Tangerl")
         val colon = entry("c", "Gamma", "Artist: Live")
-        val groups = historyArtistGroups(listOf(edited, original, colon))
+        val groups = historyArtistGroups(listOf(edited, original, colon), SortOrder.Ascending)
         assertEquals(listOf("Artist: Live", "Tangerl"), groups.keys.toList())
+        assertEquals(listOf("Tangerl", "Artist: Live"), historyArtistGroups(listOf(edited, original, colon), SortOrder.Descending).keys.toList())
         assertEquals(listOf(original, edited), groups.getValue("Tangerl"))
         assertSame(edited, groups.getValue("Tangerl").last())
         assertEquals("modified:Tangerl, Guest", edited.song.artistsText)

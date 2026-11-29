@@ -48,8 +48,27 @@ class AutoSearchWindowStoreTest {
         assertEquals(result, b.await())
         assertEquals(2, result.pageNumber)
         assertNotEquals(token, result.nextToken)
+        val third = store.load(first.parentId, "A", { "A" }, result.nextToken) { batch("third") }
+        assertEquals(3, third?.pageNumber)
+        assertEquals(first, store.load(first.parentId, "A", { "A" }) { error("unexpected reload") })
         assertEquals(result, advance())
         assertEquals(1, calls)
+    }
+
+    @Test
+    fun `returning to first page restores an expired next route with its own cursor`() = runTest {
+        val store = AutoSearchWindowStore(maxTokens = 1)
+        val first = requireNotNull(store.load("SEARCH_SONGS/q", "A", { "A" }) { batch("one", "cursor-one") })
+        var page = first
+        repeat(3) { page = requireNotNull(store.load(first.parentId, "A", { "A" }, page.nextToken) { batch("later", "later-cursor") }) }
+        assertNull(store.parentFor(requireNotNull(first.nextToken), "A"))
+        assertEquals(first, store.load(first.parentId, "A", { "A" }) { error("cached first page") })
+        val second = store.load(first.parentId, "A", { "A" }, first.nextToken) {
+            assertEquals("cursor-one", it)
+            batch("two")
+        }
+        assertEquals(2, second?.pageNumber)
+        assertEquals("two", second?.items?.single()?.mediaId)
     }
 
     @Test

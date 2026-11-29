@@ -3,7 +3,7 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.buildHomeTabDefs
 import app.n_zik.android.components.ui.screens.home.activeHomeTabIds
@@ -17,7 +17,7 @@ import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.preferences
 
-internal fun autoHomeTabIds(context: Context, online: Boolean): List<String> {
+internal fun autoHomeTabIds(context: Context): List<String> {
     val prefs = context.preferences
     return activeHomeTabIds(
         HomeTabsSettingsDialog.parseOrder(prefs.getString(homeTabsOrderKey, "").orEmpty()).distinct(),
@@ -26,7 +26,7 @@ internal fun autoHomeTabIds(context: Context, online: Boolean): List<String> {
         artists = prefs.getBoolean("hometab_artists_enabled", true),
         albums = prefs.getBoolean("hometab_albums_enabled", true),
         playlists = prefs.getBoolean("hometab_playlists_enabled", true),
-        offlineMode = !online,
+        offlineMode = OfflineMode.enabled(context),
     )
 }
 
@@ -41,7 +41,7 @@ class RootBrowseHandler : BrowseHandler {
         binder: PlayerServiceModern.Binder?
     ): List<MediaItem> {
         val categories = buildHomeTabDefs()
-        val active = autoHomeTabIds(context, AutoAccessPolicy(context, database, downloadHelper, binder).online)
+        val active = autoHomeTabIds(context)
         return active.map { tab ->
             val (id, type) = when (tab) {
                 "quickpicks" -> AutoSessionConstants.ID_QUICK_PICKS to MediaMetadata.MEDIA_TYPE_FOLDER_MIXED

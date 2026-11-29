@@ -35,8 +35,10 @@ class SearchBrowseHandler(
     override fun handles(parentId: String): Boolean = parentId.startsWith("SEARCH_") ||
         parentId.startsWith("ID_SEARCH_") || AutoMediaIdContract.parseSearchContinuation(parentId) != null
 
-    fun canonicalParent(parentId: String, context: Context): String? =
-        AutoMediaIdContract.parseSearchContinuation(parentId)?.let { windows.parentFor(it, profile(context)) } ?: parentId
+    fun canonicalParent(parentId: String, context: Context): String? {
+        val token = AutoMediaIdContract.parseSearchContinuation(parentId) ?: return parentId
+        return windows.parentFor(token, profile(context))
+    }
 
     override suspend fun getChildren(
         parentId: String,
