@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(الوقت التقديري) مطلوب لإعجاب جميع الأغنية. تحتاج إلى إغلاق التطبيق لإلغاء هذه العملية. هل تريد المتابعة؟</string>
     <string name="playlist_name_input_hint">أدخل اسم قائمة التشغيل</string>
     <string name="playlist_name_reserved">هذا الاسم محجوز لقوائم التشغيل Rewind.</string>
+    <string name="playlist_name_reserved_prefix">هذه البادئة محجوزة. ابدأ اسم قائمة التشغيل بطريقة مختلفة.</string>
     <string name="playlist_operation_wait_message">Wait, it may take a few minutes...</string>
     <string name="playlist_pinned_title">Pinned Playlists</string>
     <string name="playlist_positions_shuffled">تملأ المواقع %d</string>
