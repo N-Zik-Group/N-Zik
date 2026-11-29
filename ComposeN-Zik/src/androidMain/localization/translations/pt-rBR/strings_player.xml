@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importe salvo como %1$s. Selecione essa opção nas configurações de letras para visualizá-lo.</string>
     <string name="lyrics_editor_export_file">Exportar arquivo de letras</string>
     <string name="lyrics_editor_import_error">Não foi possível ler este Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Não foi possível salvar esta letra. As suas edições ainda estão aqui. Tente novamente.</string>
     <string name="lyrics_editor_export_error">Não foi possível exportar o Lyricsfile.</string>
     <string name="lyrics_empty">Nenhuma letra</string>
     <string name="lyrics_fetch_error_message">Ocorreu um erro ao buscar a letra</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Definir temporizador de suspensão</string>
     <string name="player_sleep_timer_end_of_song">fim da música</string>
+    <string name="player_sleep_timer_use_buttons">Botões de uso mais e menos</string>
     <string name="player_sleep_timer_remaining">%1$s restando</string>
     <string name="player_sleep_timer_set_to">Definir para</string>
     <string name="player_sleep_timer_stop_confirmation">Você quer parar o temporizador de suspensão?</string>
