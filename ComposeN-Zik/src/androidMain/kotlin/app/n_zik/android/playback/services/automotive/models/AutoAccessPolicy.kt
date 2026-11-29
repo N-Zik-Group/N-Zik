@@ -8,6 +8,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
@@ -15,6 +16,7 @@ import app.n_zik.android.playback.services.automotive.session.AutoSessionConstan
 import app.n_zik.android.playback.services.cachedStreamingIds
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 
@@ -45,15 +47,33 @@ class AutoAccessPolicy(
         return completed + cached
     }
 
+    /** Keeps folder counts and origin filters consistent with the playable rows when offline. */
+    internal suspend fun availableSongs(songs: List<Song>): List<Song> {
+        if (online || songs.isEmpty()) return songs
+        val available = offlineIds(songs.filterNot { it.isLocal }.map { it.id }.distinct())
+        return songs.filter { it.isLocal || it.id in available }
+    }
+
     /** Retains original indices so duplicate occurrences and unavailable taps remain unambiguous. */
     suspend fun eligible(items: List<MediaItem>, parentId: String? = null): List<IndexedValue<MediaItem>> {
         val excluded = if (parentId != null && reappliesExclusions(parentId)) {
             DislikedExclusion.excludedSongIds(context, database)
         } else emptySet()
         val parentalControl = AutoParentalControl(context)
-        val candidates = items.withIndex().filter { (_, item) ->
+        val sourceCandidates = items.withIndex().filter { (_, item) ->
             canonicalId(item) !in excluded && parentalControl.allowsItem(item)
         }
+        val candidates = if (parentalControl.enabled && sourceCandidates.isNotEmpty()) {
+            val profile = getActiveProfile(context)
+            if (Database.FILE_NAME != Database.fileNameForProfile(profile)) return emptyList()
+            val blockedIds = mutableSetOf<String>()
+            sourceCandidates.map { canonicalId(it.value) }.distinct().chunked(500).forEach { ids ->
+                database.songTable.findByIdsDirect(ids).filterNot { parentalControl.allowsTitle(it.title) }
+                    .mapTo(blockedIds, Song::id)
+            }
+            if (getActiveProfile(context) != profile) return emptyList()
+            sourceCandidates.filterNot { canonicalId(it.value) in blockedIds }
+        } else sourceCandidates
         if (candidates.isEmpty() || online) return candidates
         val available = offlineIds(candidates.asSequence()
             .map { it.value }.filterNot { it.isLocal }.map(::canonicalId).toList())
@@ -105,7 +125,7 @@ class AutoAccessPolicy(
 
 /** Reads the active profile's parental policy for a browse or playback operation. */
 internal class AutoParentalControl(context: Context) {
-    private val enabled = context.preferences.getBoolean(parentalControlEnabledKey, false)
+    val enabled = context.preferences.getBoolean(parentalControlEnabledKey, false)
 
     fun allowsTitle(title: String): Boolean =
         !enabled || (!title.hasExplicitPrefix() && !title.startsWith(EXPLICIT_PREFIX, ignoreCase = true))

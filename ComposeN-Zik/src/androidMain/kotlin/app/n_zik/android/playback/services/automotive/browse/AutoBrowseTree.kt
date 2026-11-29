@@ -24,6 +24,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowse
 import app.n_zik.android.playback.services.automotive.browse.handlers.SearchBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
@@ -125,7 +126,7 @@ class AutoBrowseTree(
                 listOf(AutoSessionConstants.shuffleItem(labelContext, action)) + browseRows
             } else browseRows
             val access = AutoAccessPolicy(context, database, downloadHelper, binder)
-            val publishedRows = if (access.online) loadedRows else {
+            val publishedRows = if (access.online && !AutoParentalControl(context).enabled) loadedRows else {
                 val songs = loadedRows.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
                 val available = access.eligible(songs).map { it.value }.toSet()
                 loadedRows.filter { it.mediaMetadata.isPlayable != true || it in available ||

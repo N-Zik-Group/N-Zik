@@ -81,6 +81,8 @@ class AutoAccessPolicyTest {
             val policy = AutoAccessPolicy(RuntimeEnvironment.getApplication(), Database, downloads, null)
             val rows = listOf(item("album/x/done", "done"), item("pending"), item("album/x/local:9", "local:9"), item("done"))
             assertEquals(listOf(0, 2, 3), policy.eligible(rows).map { it.index })
+            val songs = listOf("done", "pending", "local:9", "done").map { app.n_zik.android.models.Song.makePlaceholder(it) }
+            assertEquals(listOf("done", "local:9", "done"), policy.availableSongs(songs).map { it.id })
             assertFalse(policy.allowsCommand(AutoSessionConstants.ACTION_START_RADIO))
             assertFalse(policy.allowsCommand(AutoSessionConstants.ACTION_TOGGLE_DOWNLOAD))
             assertTrue(policy.allowsCommand(AutoSessionConstants.ACTION_TOGGLE_LIKE))

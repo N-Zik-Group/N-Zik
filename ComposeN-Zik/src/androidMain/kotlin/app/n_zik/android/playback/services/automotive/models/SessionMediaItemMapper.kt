@@ -161,6 +161,21 @@ object SessionMediaItemMapper {
         if (needsArtist) metadataBuilder.setArtist(labels.getString(R.string.metadata_unknown_artist))
     }
 
+    /** Applies a profile's edited cover to a remote listing while preserving the published media ID. */
+    internal fun withStoredCustomArtwork(item: MediaItem, song: Song, profile: String): MediaItem {
+        val source = song.thumbnailUrl?.takeIf { it.startsWith(MODIFIED_PREFIX, ignoreCase = true) } ?: return item
+        val existing = item.mediaMetadata
+        if (existing.extras?.getString(ORIGINAL_ARTWORK_SOURCE_EXTRA) == source &&
+            existing.extras?.getBoolean("isCoverModified") == true && existing.artworkUri != null) return item
+        val extras = Bundle(existing.extras ?: Bundle()).apply {
+            putString(ORIGINAL_ARTWORK_SOURCE_EXTRA, source)
+            putBoolean("isCoverModified", true)
+        }
+        val updated = existing.buildUpon().setArtworkData(null, null).setExtras(extras)
+        setArtworkUri(updated, song, bestArtworkSource(source), profile)
+        return item.buildUpon().setMediaMetadata(updated.build()).build()
+    }
+
     fun mapArtistToMediaItem(
         parentId: String,
         id: String,

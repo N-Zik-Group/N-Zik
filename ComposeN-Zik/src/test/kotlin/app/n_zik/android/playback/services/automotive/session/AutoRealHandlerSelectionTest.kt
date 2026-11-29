@@ -13,6 +13,10 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
+import app.n_zik.android.models.QueuedMediaItem
+import app.n_zik.android.core.database.trackBrowseIdOriginKey
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.preferences
@@ -43,6 +47,7 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.requests.AlbumPage
 import app.n_zik.innertube.requests.ArtistSection
 import app.n_zik.innertube.requests.relatedPage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,6 +119,77 @@ class AutoRealHandlerSelectionTest {
         assertEquals(expected, result.mediaItems.map { it.mediaId })
         assertEquals(index, result.startIndex)
         assertEquals(expected[index], result.mediaItems[result.startIndex].mediaId)
+    }
+
+    @Test
+    fun `remote album excludes manually moved and locally marked tracks from browsing and clean selections`() {
+        val album = Album("source-album")
+        val parent = "album/${album.id}"
+        val ids = listOf("clean-a", "marked", "moved", "clean-b", "source-explicit")
+        val source = Innertube.Info("Source", NavigationEndpoint.Endpoint.Browse(browseId = album.id))
+        val tracks = ids.map { id ->
+            Innertube.SongItem(
+                info = Innertube.Info(id, NavigationEndpoint.Endpoint.Watch(videoId = id)), authors = emptyList(),
+                album = source, durationText = null, thumbnail = null, explicit = id == "source-explicit",
+            )
+        }
+        val page = AlbumPage(Innertube.AlbumItem(source, emptyList(), null, thumbnail = null),
+            tracks, emptyList(), null, null, songsComplete = true)
+        mockkObject(YtMusic)
+        coEvery { YtMusic.getAlbum(album.id, true) } returns Result.success(page)
+        val replacement = Album("modified:other-edition")
+        context.preferences.edit().putString(trackBrowseIdOriginKey("moved", replacement.id), album.id).commit()
+        // The synchronous JUnit entry uses the real Room store off the main thread.
+        runBlocking { withContext(NzikDispatchers.DATA) {
+            Database.mapIgnore(replacement, Song.makePlaceholder("moved"), 0)
+        } }
+        val rows = browse(AlbumDetailHandler(), parent).filter { AutoMediaIdContract.isScopedSelection(it.mediaId) }
+        assertEquals(listOf("clean-a", "marked", "clean-b", "source-explicit"), rows.map { it.localConfiguration?.customCacheKey })
+        // The edit lands after Auto captured the original titles.
+        runBlocking { Database.awaitWriteBatch {
+            songTable.updateTitle("marked", "modified:e:Marked on phone")
+            songTable.updateTitle("source-explicit", "modified:Clean local title")
+        } }
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        fun select(row: MediaItem) = callback.onSetMediaItems(
+            mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(), mutableListOf(row), 0, 789L,
+        ).get(15, TimeUnit.SECONDS)
+        assertTrue(select(rows[1]).mediaItems.isEmpty())
+        assertTrue(select(rows[3]).mediaItems.isEmpty())
+        val clean = select(rows[2])
+        assertEquals(listOf("clean-a", "clean-b"), clean.mediaItems.map { it.mediaId })
+        assertEquals(1, clean.startIndex)
+        assertEquals(789L, clean.startPositionMs)
+        val fresh = browse(AlbumDetailHandler(), parent)
+        assertSelection(fresh, listOf("clean-a", "clean-b"))
+        // Drain the handler's write before the fixture clears its database.
+        runBlocking { Database.awaitWriteBatch { } }
+    }
+
+    @Test
+    fun `resumption keeps selected duplicate and offset after stored explicit edits`() {
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true)
+            .putBoolean(persistentQueueKey, true).commit()
+        val clean = Song.makePlaceholder("clean").copy(title = "Clean")
+        val marked = Song.makePlaceholder("marked").copy(title = "Saved as clean")
+        val saved = listOf(clean, marked, clean).map { it.asMediaItem }
+        // Synchronous JUnit uses Room off the main thread for the queue and current identity.
+        runBlocking { withContext(NzikDispatchers.DATA) {
+            Database.songTable.upsert(marked.copy(title = "modified:e:Marked later"))
+        } }
+        fun resume(index: Int): MediaSession.MediaItemsWithStartPosition {
+            Database.saveQueueSnapshot {
+                saved.mapIndexed { position, item ->
+                    QueuedMediaItem(mediaItem = item, position = 1357L.takeIf { position == index })
+                }
+            }
+            return callback.onPlaybackResumption(mockk<MediaSession>(), mockk(), false).get(15, TimeUnit.SECONDS)
+        }
+        val resumed = resume(2)
+        assertEquals(listOf("clean", "clean"), resumed.mediaItems.map { it.mediaId })
+        assertEquals(1, resumed.startIndex)
+        assertEquals(1357L, resumed.startPositionMs)
+        assertTrue(resume(1).mediaItems.isEmpty())
     }
 
     private fun video(id: String) = Innertube.VideoItem(

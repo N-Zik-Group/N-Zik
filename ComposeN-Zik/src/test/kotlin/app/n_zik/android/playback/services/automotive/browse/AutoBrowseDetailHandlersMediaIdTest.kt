@@ -1,10 +1,15 @@
 package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.MediaMetadata
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.components.menu.album.onlineAlbumMenuMediaItem
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
+import app.n_zik.android.components.menu.album.storeOnlineAlbumMenuSongs
 import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
 import app.n_zik.android.components.menu.playlist.toOnlinePlaylistMenuContent
 import app.n_zik.android.models.Album
@@ -16,19 +21,33 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.database.trackBrowseIdOriginKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.ui.screens.playlist.loadPlaylistContinuations
 import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.storeStatisticsAlbumPage
+import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.requests.AlbumPage
+import app.n_zik.innertube.requests.ArtistItemsContinuationPage
+import app.n_zik.innertube.requests.ArtistItemsPage
+import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.requests.ArtistSection
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -37,10 +56,13 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +130,193 @@ class AutoBrowseDetailHandlersMediaIdTest {
             onDatabase { AlbumDetailHandler().getChildren("album/LOCAL_ALBUM_1", context, Database, downloadHelper, null) }
         }
         assertEquals(listOf("album/LOCAL_ALBUM_1/alb-a", "album/LOCAL_ALBUM_1/alb-b"), items.map { it.mediaId })
+    }
+
+    @Test
+    // The synchronous JUnit entry waits for the handler and its queued Room writes.
+    fun `online album detail refreshes source fields and preserves profile metadata`() = runBlocking<Unit> {
+        val existing = Album(
+            id = "existing-album", title = MODIFIED_PREFIX + "Personal title", authorsText = "Stored artist",
+            thumbnailUrl = MODIFIED_PREFIX + "file:///cover.png", year = "2020", timestamp = 7,
+            position = 3, bookmarkedAt = 11, lastFetch = 25, genres = listOf("Jazz"), originalYear = 1998,
+            albumType = "album", rating = 4.5f, description = "Profile notes", mbId = "release-id", mbLastFetch = 40,
+        )
+        val onlineAlbum = Innertube.AlbumItem(
+            info = Innertube.Info("Source title", NavigationEndpoint.Endpoint.Browse(browseId = "release")),
+            authors = emptyList(), year = "2026", thumbnail = null,
+        )
+        val page = AlbumPage(onlineAlbum, listOf(onlineSong("track")), emptyList(), "https://example.com/release", null)
+        mockkObject(YtMusic)
+        try {
+            coEvery { YtMusic.getAlbum(any(), true) } returns Result.success(page)
+            onDatabase {
+                Database.albumTable.insertIgnore(existing)
+                val handler = AlbumDetailHandler()
+                for (id in listOf(existing.id, "new-album")) {
+                    val items = handler.getChildren("album/$id", context, Database, downloadHelper, null)
+                    assertEquals(listOf("album/$id/track"), items.map { it.mediaId })
+                }
+                Database.awaitWriteBatch {
+                    assertEquals(existing.copy(year = "2026", shareUrl = page.url), albumTable.findByIdDirect(existing.id))
+                    val created = requireNotNull(albumTable.findByIdDirect("new-album"))
+                    assertNotNull(created.timestamp)
+                    assertEquals(
+                        Album("new-album", title = "Source title", year = "2026", shareUrl = page.url,
+                            timestamp = created.timestamp),
+                        created,
+                    )
+                    assertEquals(listOf("track"), songAlbumMapTable.allSongsOfDirect(created.id).map(Song::id))
+                }
+            }
+        } finally {
+            unmockkObject(YtMusic)
+        }
+    }
+
+    @Test
+    // JUnit waits for the same Room transaction used by both album details.
+    fun `only complete remote albums replace track associations and order`() = runBlocking<Unit> {
+        onDatabase {
+            val remote = Album("remote-album", year = "2026")
+            val edited = Album(MODIFIED_PREFIX + remote.id, year = "2026")
+            val local = Album("LOCAL_ALBUM_fixture")
+            val first = Song.makePlaceholder("first")
+            val second = Song.makePlaceholder("second")
+            val stale = Song.makePlaceholder("stale")
+            val manual = Song.makePlaceholder("manual")
+            Database.mapIgnore(remote, first, 0)
+            Database.mapIgnore(remote, second, 1)
+            Database.mapIgnore(remote, stale, 2)
+            Database.mapIgnore(edited, manual, 0)
+            Database.mapIgnore(edited, stale, 1)
+            Database.mapIgnore(local, second, 0)
+
+            val info = Innertube.Info("Remote album", NavigationEndpoint.Endpoint.Browse(browseId = remote.id))
+            val source = Innertube.AlbumItem(info, emptyList(), "2026", thumbnail = null)
+            val tracks = listOf("second", "first", "manual", "new").map { onlineSong(it).copy(album = info) }
+            val partial = AlbumPage(source, tracks, emptyList(), null, null)
+            suspend fun store(album: Album, snapshot: AlbumPage) = Database.transaction {
+                storeAlbumSourceTracks(album.id, snapshot)
+            }
+            suspend fun ids(album: Album) = Database.songAlbumMapTable.allSongsOfDirect(album.id).map(Song::id)
+
+            store(remote, partial)
+            assertEquals(listOf("first", "second", "stale", "new"), ids(remote))
+            assertEquals(listOf("manual", "stale"), ids(edited))
+            val complete = partial.copy(songsComplete = true)
+            store(remote, complete)
+            assertEquals(listOf("second", "first", "new"), ids(remote))
+            assertEquals(listOf("manual", "stale"), ids(edited))
+            store(edited, complete)
+            assertEquals(listOf("manual", "stale", "second", "first", "new"), ids(edited))
+            store(local, complete)
+            assertEquals(listOf("second"), ids(local))
+            store(remote, complete.copy(songs = emptyList()))
+            assertEquals(emptyList<String>(), ids(remote))
+            assertEquals(listOf("manual", "stale", "second", "first", "new"), ids(edited))
+        }
+    }
+
+    @Test
+    // Wait for the actual browse tree to publish folder counts and playable rows.
+    fun `offline songs folder advertises only the tracks its children expose`() = runBlocking<Unit> {
+        every { NetworkQualityHelper.isNetworkConnected(any()) } returns false
+        val downloaded = Download(
+            DownloadRequest.Builder("saved", Uri.parse("https://example.com/saved")).build(),
+            Download.STATE_COMPLETED, 0, 0, 0, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
+        )
+        every { downloadHelper.downloads } returns MutableStateFlow(mapOf("saved" to downloaded))
+        onDatabase {
+            listOf("saved", "remote-a", "remote-b").forEach { id ->
+                Database.songTable.upsert(Song.makePlaceholder(id).copy(title = id, totalPlayTimeMs = 100))
+            }
+            val tree = AutoBrowseTree(context, Database, downloadHelper)
+            val root = tree.getChildren(PlayerServiceModern.SONG, -1, null)
+            val all = root.single { it.mediaId == AutoSessionConstants.ID_SONGS_ALL }
+            val tracks = tree.getChildren(all.mediaId, -1, null).filter {
+                it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId)
+            }
+            assertEquals("1", all.mediaMetadata.subtitle.toString())
+            assertEquals(listOf("saved"), tracks.map { it.localConfiguration?.customCacheKey })
+        }
+    }
+
+    @Test
+    // The JUnit callback waits for the actual browse handler and its continuation retry.
+    fun `artist video section retains earlier rows and types both video and responsive continuations`() = runBlocking<Unit> {
+        val endpoint = NavigationEndpoint.Endpoint.Browse(browseId = "video-release")
+        val video = Innertube.VideoItem(
+            info = Innertube.Info("First video", NavigationEndpoint.Endpoint.Watch(videoId = "video-one")),
+            authors = emptyList(), viewsText = null, durationText = "2:10", thumbnail = null,
+        )
+        val page = ArtistPage(
+            artist = mockk(), sections = listOf(ArtistSection("Clips", listOf(video), endpoint)),
+            description = null, subscribers = null, listeners = null, shuffleEndpoint = null, radioEndpoint = null,
+        )
+        mockkObject(YtMusic)
+        try {
+            coEvery { YtMusic.getArtistPage("artist-id") } returns Result.success(page)
+            coEvery { YtMusic.getArtistItemsPage(any()) } returns Result.success(ArtistItemsPage("Clips", listOf(video), "next"))
+            coEvery { YtMusic.getArtistItemsContinuation("next") } returnsMany listOf(
+                Result.failure(IOException("temporarily unavailable")),
+                Result.success(ArtistItemsContinuationPage(listOf(onlineSong("video-two")), null)),
+            )
+            val rows = onDatabase {
+                ArtistDetailHandler().getChildren("artist/artist-id/Clips", context, Database, downloadHelper, null)
+            }
+            assertEquals(listOf("artist/artist-id/Clips/video-one", "artist/artist-id/Clips/video-two"), rows.map { it.mediaId })
+            rows.forEach {
+                assertEquals(MediaMetadata.MEDIA_TYPE_VIDEO, it.mediaMetadata.mediaType)
+                assertEquals(true, it.mediaMetadata.extras?.getBoolean("isVideo"))
+            }
+        } finally {
+            unmockkObject(YtMusic)
+        }
+    }
+
+    @Test
+    // JUnit waits for both legacy response writers to finish their Room transactions.
+    fun `legacy album menu and statistics keep relinked tracks and enriched album data`() = runBlocking<Unit> {
+        onDatabase {
+            val stored = Album("source", title = MODIFIED_PREFIX + "Personal title", mbId = "release", genres = listOf("Jazz"))
+            val edited = Album(MODIFIED_PREFIX + "replacement")
+            val previous = Song.makePlaceholder("previous")
+            val moved = Song.makePlaceholder("moved")
+            Database.mapIgnore(stored, previous, 4)
+            Database.mapIgnore(edited, moved, 2)
+            val info = Innertube.Info("Source album", NavigationEndpoint.Endpoint.Browse(browseId = stored.id))
+            val artistId = "UC0000000000000000000001"
+            val artistName = "Shared name"
+            Database.artistTable.insertIgnore(Artist("UC0000000000000000000002", artistName))
+            val credit = Innertube.Info(artistName, NavigationEndpoint.Endpoint.Browse(browseId = artistId))
+            val tracks = listOf("moved", "new").map { onlineSong(it).copy(album = info, authors = listOf(credit)) }
+            val sparse = Innertube.PlaylistOrAlbumPage(
+                "Source title", null, "2026", null, null, Innertube.ItemsPage(tracks, null), null, null, null,
+            )
+
+            val originKey = trackBrowseIdOriginKey(moved.id, edited.id)
+            context.preferences.edit().putString(originKey, stored.id).commit()
+            try {
+                assertNull(Database.songTable.findByIdDirect("new"))
+                val queued = onlineAlbumMenuMediaItem(tracks.last().asSong, tracks.last(), stored.id, stored.cleanTitle())
+                assertEquals(listOf(artistId), queued.mediaMetadata.extras?.getStringArrayList("artistIds"))
+                assertEquals(stored.id, queued.mediaMetadata.extras?.getString("albumId"))
+                Database.transaction { storeOnlineAlbumMenuSongs(stored.copy(title = "Menu title"), tracks) }
+                assertEquals(listOf(artistId), Database.artistTable.findBySongIdDirect("new").map(Artist::id))
+                assertEquals(listOf("previous", "new"), Database.songAlbumMapTable.allSongsOfDirect(stored.id).map(Song::id))
+                Database.transaction { storeStatisticsAlbumPage(stored.id, sparse) }
+                val updated = requireNotNull(Database.albumTable.findByIdDirect(stored.id))
+                assertEquals(stored.title, updated.title)
+                assertEquals(stored.mbId, updated.mbId)
+                assertEquals(stored.genres, updated.genres)
+                assertEquals("2026", updated.year)
+                assertEquals(listOf("previous", "new"), Database.songAlbumMapTable.allSongsOfDirect(stored.id).map(Song::id))
+                assertEquals(4, Database.songAlbumMapTable.findPairPosition(previous.id, stored.id))
+                assertEquals(2, Database.songAlbumMapTable.findPairPosition(moved.id, edited.id))
+            } finally {
+                context.preferences.edit().remove(originKey).commit()
+            }
+        }
     }
 
     @Test

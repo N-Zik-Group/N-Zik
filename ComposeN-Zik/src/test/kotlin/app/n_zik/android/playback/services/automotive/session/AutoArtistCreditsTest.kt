@@ -54,7 +54,7 @@ class AutoArtistCreditsTest {
         val duplicate = queuedItem(AutoMediaIdContract.selection(token, "track-a", 3), "Old Artist")
         val items = listOf(folder, playAll, first, second, third, duplicate)
 
-        val corrected = overlayAutoArtistCredits(songs, items, "Unknown Artist") { null }
+        val corrected = overlayAutoArtistCredits(songs, items, "Unknown Artist", "default") { null }
 
         assertEquals(items.map { it.mediaId }, corrected.map { it.mediaId })
         assertSame(folder, corrected[0])

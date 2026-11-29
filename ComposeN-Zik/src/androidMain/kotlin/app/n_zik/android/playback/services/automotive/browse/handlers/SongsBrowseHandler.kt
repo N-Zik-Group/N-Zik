@@ -26,6 +26,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
@@ -64,6 +65,7 @@ class SongsBrowseHandler : BrowseHandler {
         binder: PlayerServiceModern.Binder?,
     ): List<MediaItem> {
         val excludedIds = DislikedExclusion.excludedSongIds(context, database)
+        val access = AutoAccessPolicy(context, database, downloadHelper, binder)
         if (parentId == PlayerServiceModern.SONG) {
             fun shown(id: String) = autoSongCategoryVisible(context, id)
             val categories = linkedMapOf(
@@ -78,7 +80,8 @@ class SongsBrowseHandler : BrowseHandler {
             val folders = homeCategoryOrder(context, homeSongsOrderKey, categories.keys.toList()).mapNotNull { key ->
                 val folder = categories[key]?.takeIf { it.visible } ?: return@mapNotNull null
                 val count = countAutoFolder(folder.id) {
-                    loadAutoHomeSongs(context, database, downloadHelper, binder, folder.id, excludedIds).size
+                    val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, folder.id, excludedIds)
+                    access.availableSongs(songs).size
                 }
                 browsableMediaItem(folder.id, context.getString(folder.label), count,
                     drawableUri(context, folder.icon), MediaMetadata.MEDIA_TYPE_PLAYLIST)
@@ -92,7 +95,7 @@ class SongsBrowseHandler : BrowseHandler {
         if (!autoSongCategoryVisible(context, autoOriginParent(parentId))) return emptyList()
         val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, parentId, excludedIds)
         if (autoOriginParent(parentId) == parentId && autoOriginAvailable(parentId)) {
-            return autoOriginFolders(context, parentId, songs, Song::isYoutubeSong)
+            return autoOriginFolders(context, parentId, access.availableSongs(songs), Song::isYoutubeSong)
         }
         if (songs.isEmpty()) return emptyList()
         val folders = if (parentId == AutoSessionConstants.ID_SONGS_ONDEVICE &&

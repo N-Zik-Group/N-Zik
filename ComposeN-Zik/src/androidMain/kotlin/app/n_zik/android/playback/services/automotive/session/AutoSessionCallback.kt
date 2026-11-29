@@ -689,6 +689,11 @@ class AutoSessionCallback(
                 )
                 val visible = PaginationHelper.slice(list, page, pageSize)
                 val credited = refreshAutoArtistCredits(context, database, requestProfile, visible)
+                val parentalControl = AutoParentalControl(context)
+                val permitted = credited.filterIndexed { index, item ->
+                    item.mediaMetadata.isPlayable != true || AutoMediaIdContract.isQueueAction(item.mediaId) ||
+                        (parentalControl.allowsItem(visible[index]) && parentalControl.allowsItem(item))
+                }
                 val retryEpoch = synchronized(selectionRequestLock) {
                     // Publish counts, subscriptions and sliced rows in the same access epoch.
                     val currentEpoch = accessEpoch.get()
@@ -702,7 +707,7 @@ class AutoSessionCallback(
                                 browsedParents[parentId] = list.size
                                 while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
                             }
-                            LibraryResult.ofItemList(ImmutableList.copyOf(credited), params)
+                            LibraryResult.ofItemList(ImmutableList.copyOf(permitted), params)
                         }
                         if (published != null) {
                             if (page == 0 && pageId == null) {
@@ -873,12 +878,11 @@ class AutoSessionCallback(
             }
             val parentalControl = AutoParentalControl(context)
             if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get() ||
-                credited.any { !parentalControl.allowsItem(it) } ||
                 (capture != null && currentCapture?.items !== capture.items)) {
                 Timber.tag("AutoSessionCallback").w("Access or capture changed before automotive queue publication")
                 throw CancellationException("Automotive queue publication invalidated")
             }
-            MediaSession.MediaItemsWithStartPosition(
+            parentalControl.permittedQueue(
                 credited,
                 limited.startIndex,
                 limited.startPositionMs,

@@ -14,10 +14,16 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.database.PlaybackTrackRow
+import app.n_zik.android.utils.getActiveProfile
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.flowOf
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
@@ -98,8 +104,13 @@ class AutoArtworkResumptionSourceTest {
     fun `serialized source extra rehydrates original pixels and retains queue metadata`() {
         val red = song("local:93871", "First saved song", Color.RED)
         val blue = song("local:93872", "Second saved song", Color.BLUE)
-        val saved = listOf(red, blue).map { source ->
-            roundTrip(SessionMediaItemMapper.mapSongToMediaItem(source, loadArtwork = true)).also {
+        val saved = listOf(red, blue).mapIndexed { index, source ->
+            val mapped = SessionMediaItemMapper.mapSongToMediaItem(source, loadArtwork = true)
+            val numbered = mapped.buildUpon().setMediaMetadata(
+                mapped.mediaMetadata.buildUpon().setTrackNumber(index + 4)
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_VIDEO).build()
+            ).build()
+            roundTrip(numbered).also {
                 assertNull("Queue converter strips artwork bytes", it.mediaMetadata.artworkData)
                 assertEquals(source.thumbnailUrl, it.mediaMetadata.extras
                     ?.getString(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA))
@@ -120,11 +131,32 @@ class AutoArtworkResumptionSourceTest {
         assertEquals(listOf(red.id, blue.id), resumed.mediaItems.map { it.mediaId })
         assertEquals(listOf(red.title, blue.title), resumed.mediaItems.map { it.mediaMetadata.title.toString() })
         resumed.mediaItems.forEachIndexed { index, item ->
+            assertEquals(index + 4, item.mediaMetadata.trackNumber)
+            assertEquals(MediaMetadata.MEDIA_TYPE_VIDEO, item.mediaMetadata.mediaType)
             assertTrue(requireNotNull(item.mediaMetadata.extras).getBoolean(persistentQueueKey))
             assertFreshPixels(item, expired[index], if (index == 0) Color.RED else Color.BLUE)
         }
         coVerify(exactly = 0) { songs.findByIdDirect(any()) }
         assertTrue(context.preferences.getBoolean(persistentQueueKey, false))
+    }
+
+    @Test
+    fun `album row with remote artwork uses the stored custom pixels in the outgoing session`() = runTest {
+        val source = song("edited-track", "First track", Color.RED)
+        val custom = source.copy(thumbnailUrl = MODIFIED_PREFIX + source.thumbnailUrl)
+        every { songs.observePlaybackTracks(listOf(source.id)) } returns flowOf(
+            listOf(PlaybackTrackRow(custom, emptyList(), emptyList())),
+        )
+        val original = Uri.parse("https://example.com/original-cover.jpg")
+        val row = MediaItem.Builder().setMediaId("album/test/${source.id}").setMediaMetadata(
+            MediaMetadata.Builder().setArtworkUri(original)
+                .setArtworkData(byteArrayOf(0), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
+        ).build()
+        val result = overlayAutoArtistCredits(songs, listOf(row), "Unknown", getActiveProfile(context)) { null }.single()
+        assertEquals(row.mediaId, result.mediaId)
+        assertNull(result.mediaMetadata.artworkData)
+        assertTrue(result.mediaMetadata.extras?.getBoolean("isCoverModified") == true)
+        assertFreshPixels(result, original, Color.RED)
     }
 
     @Test

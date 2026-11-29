@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services.automotive.session
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import androidx.media3.common.MediaItem
 import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.withPodcastSource
 import androidx.media3.common.util.UnstableApi
@@ -12,6 +13,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PersistentQueueArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
@@ -74,6 +76,8 @@ internal fun loadAutoQueueResumption(
                 }
                 val metadata = mapped.mediaMetadata.buildUpon()
                     .setAlbumTitle(restored.mediaMetadata.albumTitle)
+                    .setTrackNumber(restored.mediaMetadata.trackNumber)
+                    .setMediaType(restored.mediaMetadata.mediaType ?: mapped.mediaMetadata.mediaType)
                     .setExtras(extras)
                     .build()
                 mapped.buildUpon().setMediaMetadata(metadata).build().withPodcastSource(restored.podcastBrowseId)
@@ -85,8 +89,7 @@ internal fun loadAutoQueueResumption(
                 throw CancellationException("Automotive resumption publication invalidated")
             } else {
                 val retainedIndex = available.indexOfFirst { it.index == idx }
-                if (retainedIndex < 0) defaultResult
-                else MediaSession.MediaItemsWithStartPosition(credited, retainedIndex, startPos)
+                AutoParentalControl(context).permittedQueue(credited, retainedIndex, startPos)
             }
         } catch (exception: CancellationException) {
             throw exception
@@ -95,4 +98,21 @@ internal fun loadAutoQueueResumption(
             defaultResult
         }
     }
+}
+
+/** Keeps the selected occurrence and its offset when an identity edit excludes another row. */
+@UnstableApi
+internal fun AutoParentalControl.permittedQueue(
+    items: List<MediaItem>,
+    selectedIndex: Int,
+    positionMs: Long,
+): MediaSession.MediaItemsWithStartPosition {
+    if (selectedIndex !in items.indices || !allowsItem(items[selectedIndex])) {
+        return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+    }
+    if (!enabled) return MediaSession.MediaItemsWithStartPosition(items, selectedIndex, positionMs)
+    val permitted = items.withIndex().filter { allowsItem(it.value) }
+    return MediaSession.MediaItemsWithStartPosition(
+        permitted.map { it.value }, permitted.indexOfFirst { it.index == selectedIndex }, positionMs,
+    )
 }

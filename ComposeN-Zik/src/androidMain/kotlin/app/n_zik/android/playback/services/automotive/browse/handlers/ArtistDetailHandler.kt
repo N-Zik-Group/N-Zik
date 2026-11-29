@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -9,15 +10,20 @@ import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.GridRenderer
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.utils.from
+import app.n_zik.innertube.utils.completed
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
@@ -51,7 +57,9 @@ class ArtistDetailHandler : BrowseHandler {
         val artistId = parts[1]
         if (artistId.isBlank()) return emptyList()
 
-        val online = AutoAccessPolicy(context, database, downloadHelper, binder).online
+        val access = AutoAccessPolicy(context, database, downloadHelper, binder)
+        val online = access.online
+        val profile = getActiveProfile(context)
         val localArtist = artistId.startsWith(LOCAL_KEY_PREFIX) || artistId.startsWith("LOCAL_ARTIST_")
         suspend fun localItems(): List<MediaItem> {
             val songs = database.songArtistMapTable.allSongsBy(artistId).first()
@@ -105,7 +113,17 @@ class ArtistDetailHandler : BrowseHandler {
                     val moreBrowseId = section.moreEndpoint?.browseId
                     val moreParams = section.moreEndpoint?.params
                     val fetched = mutableListOf<Innertube.Item>()
-                    if (moreBrowseId != null) {
+                    val videoSection = section.items.isNotEmpty() && section.items.all { it is Innertube.VideoItem }
+                    if (videoSection && moreBrowseId != null) {
+                        val page = YtMusic.getArtistItemsPage(BrowseEndpoint(moreBrowseId, moreParams)).completed {
+                            getActiveProfile(context) == profile && access.online
+                        }
+                        currentCoroutineContext().ensureActive()
+                        page.onFailure { if (it is CancellationException) throw it }
+                        fetched += page.getOrNull()?.items.orEmpty()
+                    }
+                    if (getActiveProfile(context) != profile || !access.online) return emptyList()
+                    if (moreBrowseId != null && fetched.isEmpty()) {
                         try {
                             val response = Innertube.browse(browseId = moreBrowseId, params = moreParams).body<BrowseResponse>()
                             val tabs = response.contents?.singleColumnBrowseResultsRenderer?.tabs.orEmpty()
@@ -137,18 +155,21 @@ class ArtistDetailHandler : BrowseHandler {
                     val items = if (fetched.isEmpty()) section.items else fetched.distinctBy { it.key }
                     val parentalControl = AutoParentalControl(context)
                     items.forEach { item ->
+                        currentCoroutineContext().ensureActive()
+                        if (getActiveProfile(context) != profile || !access.online) return emptyList()
                         when (item) {
                             is Innertube.SongItem -> {
                                 val song = item.asSong
                                 if (!parentalControl.allowsTitle(song.title)) return@forEach
                                 AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + song).distinctBy { it.id }
-                                sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal))
+                                val row = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
+                                sectionItems.add(if (videoSection) videoRow(row) else row)
                             }
                             is Innertube.VideoItem -> {
                                 val song = item.asSong
                                 if (!parentalControl.allowsTitle(song.title)) return@forEach
                                 AutoSearchState.searchedVideos = (AutoSearchState.searchedVideos + item).distinctBy { it.key }
-                                sectionItems.add(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal))
+                                sectionItems.add(videoRow(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)))
                             }
                             is Innertube.AlbumItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, item.key, item.info?.name ?: "", item.authors.artistEntryNames().joinToString(", "), item.thumbnail?.url))
                             is Innertube.PlaylistItem -> sectionItems.add(browsableMediaItem("${PlayerServiceModern.PLAYLIST}/${item.key}", item.info?.name ?: "", null, item.thumbnail?.url?.toUri(), MediaMetadata.MEDIA_TYPE_PLAYLIST, parentId))
@@ -161,5 +182,11 @@ class ArtistDetailHandler : BrowseHandler {
             }
             return sectionItems.distinctBy { it.mediaId }
         }
+    }
+
+    private fun videoRow(item: MediaItem): MediaItem {
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply { putBoolean("isVideo", true) }
+        return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
+            .setMediaType(MediaMetadata.MEDIA_TYPE_VIDEO).setExtras(extras).build()).build()
     }
 }

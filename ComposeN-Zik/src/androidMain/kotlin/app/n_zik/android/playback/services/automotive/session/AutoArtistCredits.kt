@@ -8,6 +8,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.playback.services.observePlaybackIdentity
+import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.sessionArtistTrackId
 import app.n_zik.android.playback.services.withCurrentTrackIdentity
 import app.n_zik.android.utils.getActiveProfile
@@ -28,7 +29,7 @@ internal suspend fun refreshAutoArtistCredits(
     return try {
         val unknown = ContextCompat.getContextForLanguage(context).getString(R.string.metadata_unknown_artist)
         val preferences = context.preferences
-        overlayAutoArtistCredits(database.songTable, items, unknown) { preferences.getString("old_browse_id_$it", null) }
+        overlayAutoArtistCredits(database.songTable, items, unknown, profile) { preferences.getString("old_browse_id_$it", null) }
             .takeIf { getActiveProfile(context) == profile } ?: items
     } catch (error: CancellationException) {
         throw error
@@ -44,6 +45,7 @@ internal suspend fun overlayAutoArtistCredits(
     songs: SongTable,
     items: List<MediaItem>,
     unknownArtist: String,
+    profile: String,
     originalId: (String) -> String?,
 ): List<MediaItem> {
     val keys = items.map { item ->
@@ -53,6 +55,7 @@ internal suspend fun overlayAutoArtistCredits(
     val rows = songs.observePlaybackIdentity(keys.filterNotNull()).first()
     return items.mapIndexed { index, item ->
         val row = rows[keys[index]] ?: return@mapIndexed item
-        item.withCurrentTrackIdentity(row, unknownArtist, originalId)
+        val credited = item.withCurrentTrackIdentity(row, unknownArtist, originalId)
+        SessionMediaItemMapper.withStoredCustomArtwork(credited, row.song, profile)
     }
 }
