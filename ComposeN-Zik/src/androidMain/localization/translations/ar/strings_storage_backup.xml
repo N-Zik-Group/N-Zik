@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">حول التخزين</string>
     <string name="storage_breakdown_nzik_total">المجموع المستخدم من قبل N-Zik</string>
     <string name="storage_breakdown_subtitle">تفكيك التخزين</string>
+    <string name="storage_breakdown_inspect_category">فحص فئة التخزين</string>
+    <string name="storage_breakdown_stop_inspection">إيقاف فحص فئة التخزين</string>
     <string name="storage_breakdown_waiting">قياس التخزين…</string>
     <string name="storage_breakdown_cached_images">الصور المخزنة مؤقتاً</string>
     <string name="storage_breakdown_streamed_audio">صوت مذيّل</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">تحميل جميع الأغاني</string>
     <string name="downloads_action_refresh_quality">تحديث التنزيلات</string>
+    <string name="downloads_action_remove">إزالة التحميل</string>
     <string name="downloads_action_remove_all">إزالة كل الأغاني التي تم تنزيلها</string>
     <string name="downloads_action_resume">استئناف</string>
     <string name="downloads_audio_quality_description">اختر تنسيق الصوت المفضل ونوعيته للتنزيلات الجديدة.</string>
