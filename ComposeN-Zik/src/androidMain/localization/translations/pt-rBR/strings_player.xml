@@ -158,7 +158,6 @@
     <string name="common_action_stop">Pausa</string>
     <string name="player_action_bar_buttons">Visibilidade dos botões</string>
     <string name="player_action_bar_buttons_description">Configurar quais botões aparecem na barra de ação do jogador</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuir botões de ação do player igualmente entre a largura disponível.</string>
     <string name="player_action_bar_queue_preview_tap_description">Abra a fila de reprodução ao tocar em sua prévia do jogador.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Abra a fila de reprodução com um deslize para cima no jogador.</string>
     <string name="player_action_bar_transparent_background_description">Remove o fundo sólido por trás dos botões de ação do jogador.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Exibir uma visualização animada que responda ao áudio.</string>
     <string name="visualizer_line_thickness">Espessura da Linha Visualizador</string>
     <string name="visualizer_line_thickness_description">Ajustar a largura das linhas na visualização de áudio.</string>
+    <string name="visualizer_line_thickness_requires_style">Escolha um estilo que suporte a espessura de linha ajustável no menu do visualizador.</string>
     <string name="visualizer_microphone_permission_message">O efeito de visualizador requer permissão do microfone, por favor.</string>
     <string name="visualizer_title">Visualizador</string>
     <!-- Widget -->
