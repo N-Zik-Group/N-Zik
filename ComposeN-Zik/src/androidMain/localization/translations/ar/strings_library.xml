@@ -131,6 +131,7 @@
     <string name="library_sort_title">العنوان</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">تغيير المؤلفين</string>
+    <string name="metadata_validation_single_artist_name">أدخل اسم فنان واحد بدون فواصل.</string>
     <string name="metadata_action_change_cover">Update Cover</string>
     <string name="metadata_action_change_title">Update Title</string>
     <string name="metadata_action_edit">تحرير بيانات التعريف</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">حذف \"%1$s\" من المكتبة وإزالة الملف الصوتي من هذا الجهاز؟ هذا الإجراء لا رجعة فيه.</string>
     <string name="song_delete_dialog_title">حذف الأغاني</string>
+    <string name="song_delete_local_file_failed">تعذر التحقق من حذف ملف الصوت. لا تزال الأغنية في مكتبتك.</string>
+    <string name="song_delete_local_permission_required">لم يسمح الأندرويد بحذف ملف الصوت. لا تزال الأغنية في مكتبتك.</string>
     <string name="song_metadata_update_action_open">فتح مربع حوار التحديث</string>
     <string name="song_metadata_updated_count">تم تحديث %1$d أغنية</string>
     <string name="song_play_time_action_reset">إعادة تعيين وقت التشغيل الإجمالي</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">تعذر إنهاء إعادة تعيين الغلاف.</string>
     <string name="song_update_error_playback_refresh">تم حفظ التغييرات، ولكن لم يتمكن اللاعب من التحديث.</string>
     <string name="song_update_batch_result">تحديث: %1$d · تم تحديثه جزئيا: %2$d · لم يتم تحديثه: %3$d</string>
+    <string name="song_update_batch_stopping">إيقاف بعد الأغنية الحالية…</string>
+    <string name="song_update_batch_stopped">توقفت. تم تحديثه: %1$d · تم تحديثه جزئيا: %2$d · فشل: %3$d · لم يبدأ: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">تطابق إصدار الألبوم/الصوت</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">البحث عبر الإنترنت</string>
     <string name="search_home_library_action">البحث في المكتبة</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">لا توجد أغاني</string>
 </resources>
