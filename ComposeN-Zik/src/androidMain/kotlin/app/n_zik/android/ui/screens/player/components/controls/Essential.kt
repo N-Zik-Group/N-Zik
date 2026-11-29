@@ -98,9 +98,7 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.getUnlikedIcon
 import app.n_zik.android.utils.jumpPreviousKey
-import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
-import app.n_zik.android.playback.utils.shouldRestartTrackOnPrevious
-import app.n_zik.android.utils.playPrevious
+import app.n_zik.android.playback.utils.handleTransportPrevious
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.playerControlsTypeKey
 import app.n_zik.android.utils.queueLoopTypeKey
@@ -541,12 +539,7 @@ fun ControlsEssential(
                 interactionSource = previousInteraction,
                 enabled = previousEnabled,
                 onClick = {
-                    if (previousEnabled) {
-                        val threshold = parsePreviousTrackThreshold(jumpPrevious) ?: 0
-                        if (shouldRestartTrackOnPrevious(player.hasPreviousMediaItem(), player.currentPosition, threshold)) {
-                            player.seekTo(0)
-                        }
-                        else if (carouselNavigation?.invoke(false) != true) player.playPrevious()
+                    if (previousEnabled && player.handleTransportPrevious(jumpPrevious, carouselNavigation)) {
                         if (effectRotationEnabled) isRotated = !isRotated
                     }
                 },
