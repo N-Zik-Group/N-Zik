@@ -317,6 +317,7 @@
     <string name="settings_interface_title">‘Interface’ do usuário</string>
     <string name="settings_languages_title">Idiomas</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble sua música para o Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Suas escolhas foram salvas, mas o launcher não pôde atualizar seus atalhos. Toque em Aplicar para tentar novamente.</string>
     <string name="settings_launcher_shortcuts_description">Escolher e reordenar atalhos de launcher</string>
     <string name="settings_launcher_shortcuts_limit_message">Máximo de atalhos ativos de %1$d alcançado</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">O resgate não pode ser desativado</string>
