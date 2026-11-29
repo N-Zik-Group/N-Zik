@@ -2479,6 +2479,44 @@ Fixed:
   - Keep playlist actions available while disabling playback commands without a connected player.
 - fix(auto): skip unmatched imports when resolving playable suggestions
   - Exclude unmatched imports from playable suggestions and voice queues. Let a valid online result resolve through YouTube and preserve display labels.
+- fix(ui): animate spacing with collection counters and room controls
+  - Include the counter inset in collection transitions and the vertical spacing in Listen Together and Rescue transitions.
+- fix(player): hide unavailable smart shuffle for on-device playback
+  - Hide unsupported Smart Shuffle on local-only playback in the player and mini-player, retaining the action for eligible mixed queues.
+- fix(menu): keep active periods visible and honor reduced motion
+  - Show the active Top period across list and grid. Respect touch exploration for menu rows, metadata and lyrics settings.
+- fix(menu): disable playback for artists with no eligible tracks
+  - Keep stop radio available when no playable tracks remain. Carry the explicit badge on artist carousel videos into parental filtering.
+- fix(dialogs): report log export failures in both log viewers
+  - Use the profile-bound export flow for crash and debug logs and report incomplete writes.
+- fix(lyrics): use consistent bounds for offset controls
+  - Use the same limits for manual input, increment buttons and the lyrics offset slider.
+- fix(accessibility): announce synchronization status
+  - Expose operation status to accessibility services, including rows with no extra detail.
+- fix(playlists): reject reserved metadata prefixes in manual names
+  - Keep internal playlist flags out of names entered during creation or renaming.
+- fix(library): handle network failures during playlist sync
+  - Report transport failures during automatic and manual library sync without changing background retries.
+- fix(playlists): count and time visible local tracks
+  - Match the header count, duration and Smart Shuffle subtotal to the filtered tracks and disable shuffle when every track is unmatched.
+- fix(audio): display the actual requested bass boost strength
+  - Display percentages at the resolution of the Android BassBoost command across the settings and player menus.
+- fix(storage): report configured stream and download cache limits
+  - Use the custom streaming capacity and show the effective download quota when profiles share storage.
+- fix(exports): report partial cache exports and disconnected playback
+  - Show the number of successful and failed exports and report a missing player when the folder picker returns.
+- fix(toolbar): respect selection and playback availability on collections
+  - Keep empty selection inactive, retain queue menus on failure and preserve cached artist songs when a download cannot start.
+- fix(playlists): match online totals and empty states to the song rows
+  - Use the displayed song duration, including library overrides and recommendations, and match search to displayed titles. Show an empty state only after loading finishes.
+- fix(auto): keep album identity and device track order in collections
+  - Keep the first selected edition and device album track order in playback. Recheck local files when using a captured song list.
+- fix(auto): honor excluded device files in voice search
+  - Check on-device voice matches against the current profile scan while preserving eligible streaming results.
+- feat(lyrics): offer saved drafts after Android restores the editor
+  - Offer to resume or discard a draft for its original song and profile. Clear it after saving or cancelling.
+- fix(player): coordinate title badges and toolbar motion with artwork
+  - Keep the accent on both title badges and retire their spacing smoothly. Open lower action slots before fading in and finish fading out before closing them.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
