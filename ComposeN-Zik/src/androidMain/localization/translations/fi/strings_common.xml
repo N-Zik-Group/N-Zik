@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Käytössä</string>
     <string name="common_state_off">Pois</string>
     <string name="common_state_on">Päällä</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" käytetty"</string>
     <string name="common_validation_empty_value">Arvo ei voi olla tyhjä</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
