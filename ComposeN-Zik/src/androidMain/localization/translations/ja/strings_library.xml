@@ -131,6 +131,7 @@
     <string name="library_sort_title">題名</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">投稿者を変更</string>
+    <string name="metadata_validation_single_artist_name">コンマを含まないアーティスト名を一つ入力してください。</string>
     <string name="metadata_action_change_cover">カバーを変更</string>
     <string name="metadata_action_change_title">タイトルを変更</string>
     <string name="metadata_action_edit">メタデータを編集</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">ライブラリから「%1$s」を削除し、このデバイスからオーディオファイルを削除しますか？この操作は元に戻せません。</string>
     <string name="song_delete_dialog_title">曲を削除</string>
+    <string name="song_delete_local_file_failed">オーディオファイルの削除を検証できませんでした。曲はまだライブラリ内にあります。</string>
+    <string name="song_delete_local_permission_required">Androidはオーディオファイルの削除を許可しませんでした。曲はまだライブラリにあります。</string>
     <string name="song_metadata_update_action_open">更新ダイアログを開く</string>
     <string name="song_metadata_updated_count">%1$d 曲を更新しました</string>
     <string name="song_play_time_action_reset">合計再生時間をリセット</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">カバーのリセットを完了できませんでした。</string>
     <string name="song_update_error_playback_refresh">変更は保存されましたが、プレイヤーは更新できませんでした。</string>
     <string name="song_update_batch_result">更新されました: %1$d · 一部更新: %2$d · 更新されません: %3$d</string>
+    <string name="song_update_batch_stopping">Stopping after the current song…</string>
+    <string name="song_update_batch_stopped">停止しました。更新: %1$d · 一部更新: %2$d · 失敗: %3$d · 開始されません: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">アルバム/オーディオバージョンに一致</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">オンラインで検索</string>
     <string name="search_home_library_action">ライブラリを検索</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">曲がありません</string>
 </resources>
