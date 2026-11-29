@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Wählen Sie, wo neue Lieder in der benutzerdefinierten Reihenfolge hinzugefügt werden. Vorhandene Lieder und Anzeige-Sortierung bleiben unverändert.</string>
     <string name="playlist_insertion_end">Ende</string>
     <string name="playlist_insertion_position">Neue Lieder Position</string>
-    <string name="playlist_left_swipe">Wiedergabeliste links wischen</string>
+    <string name="playlist_left_swipe">Online Playlist Links Wischen</string>
     <string name="playlist_like_all_dialog_title">Wie alle Lieder</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(geschätzte Zeit) ist erforderlich um alle Titel mit \"Gefällt mir\" zu markieren. Um diesen Vorgang abzubrechen, muss die App geschlossen werden. Möchtest du fortfahren?</string>
     <string name="playlist_name_input_hint">Name der Playlist eingeben</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Wiedergabeliste umbenennen</string>
     <string name="playlist_reorder_ascending_sort_required_message">Neuordnung ist nur in aufsteigender Sortierung möglich</string>
     <string name="playlist_reorder_lock_toggle_label">Umsortieren der Titel sperren/entsperren</string>
-    <string name="playlist_right_swipe">Wiedergabeliste rechts wischen</string>
+    <string name="playlist_right_swipe">Online Playlist rechts Wischen</string>
     <string name="playlist_selection_action_deselect">Auswahl aufheben</string>
     <string name="playlist_shuffle_positions_confirmation">Möchtest du wirklich die Positionen in dieser Wiedergabeliste neu nummerieren?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Mindestens zwei Lieder werden benötigt, um Positionen zu mischen.</string>
