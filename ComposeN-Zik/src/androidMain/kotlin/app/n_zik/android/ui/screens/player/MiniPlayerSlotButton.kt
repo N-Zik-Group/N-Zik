@@ -141,8 +141,7 @@ internal fun MiniPlayerSlotButton(
                 contentDescription = stringResource(button.labelRes),
                 enabled = !listenTogetherGuestLock && skipAvailability.next,
                 onClick = {
-                    if (!listenTogetherGuestLock) {
-                        player.playNextIfAvailable()
+                    if (!listenTogetherGuestLock && player.playNextIfAvailable()) {
                         if (effectRotationEnabled) onRotatedChange(!isRotated)
                     }
                 },

@@ -721,8 +721,7 @@ if (isBuffering && shouldBePlaying) {
         onLongClick = toolbarInformation(nextLabel),
         backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
         onClick = {
-            if (nextEnabled) {
-                if (carouselNavigation?.invoke(true) != true) player.playNextIfAvailable()
+            if (nextEnabled && (carouselNavigation?.invoke(true) == true || player.playNextIfAvailable())) {
                 if (effectRotationEnabled) isRotated = !isRotated
             }
         },
@@ -868,8 +867,7 @@ if (isBuffering && shouldBePlaying) {
                           indication = null,
                           enabled = nextEnabled,
                           onClick = {
-                              if (nextEnabled) {
-                                  if (carouselNavigation?.invoke(true) != true) player.playNextIfAvailable()
+                              if (nextEnabled && (carouselNavigation?.invoke(true) == true || player.playNextIfAvailable())) {
                                   if (effectRotationEnabled) isRotated = !isRotated
                               }
                           },
