@@ -155,135 +155,150 @@ object CopyLogsDialog : ContentFramedDialog {
     }
 
     @Composable
-    override fun DialogBody() {
-        val context = LocalContext.current
-        val coroutineScope = rememberCoroutineScope()
-        val debugLogEnabled by rememberPreference(logDebugEnabledKey, false)
-        val currentOption = selectedOption.takeUnless {
-            isLogExportOptionDisabled(it, debugLogEnabled)
-        } ?: 1
-        val currentProfile = getActiveProfile(context)
-        val noLogAvailable = stringResource(R.string.common_log_unavailable)
-        val appContext = context.applicationContext
-        var pendingExport by rememberSaveable { mutableStateOf<LogExportRequest?>(null) }
-        var checkingExport by remember { mutableStateOf(false) }
-        var error by remember(currentOption, currentProfile) { mutableStateOf<Int?>(null) }
-        var content by remember(currentOption, currentProfile) { mutableStateOf<String?>(null) }
+    override fun DialogBody() = LogExportDialogBody(dialogTitle, selectedOption, ::hideDialog) { selectedOption = it }
+}
 
-        LaunchedEffect(currentOption, currentProfile) {
+/** The file provider may return no stream or fail while writing or closing it. */
+internal fun writeLogExport(text: String, open: () -> java.io.OutputStream?) {
+    val output = open() ?: throw IOException("No log export stream")
+    output.use { it.write(text.toByteArray()) }
+}
+
+/** A fixed log and the combined export picker share the same profile-bound document request. */
+@Composable
+internal fun LogExportDialogBody(
+    title: String,
+    selectedOption: Int,
+    onDismiss: () -> Unit,
+    onSelectOption: ((Int) -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val debugLogEnabled by rememberPreference(logDebugEnabledKey, false)
+    val currentOption = selectedOption.takeUnless {
+        onSelectOption != null && isLogExportOptionDisabled(it, debugLogEnabled)
+    } ?: 1
+    val currentProfile = getActiveProfile(context)
+    val noLogAvailable = stringResource(R.string.common_log_unavailable)
+    val appContext = context.applicationContext
+    var pendingExport by rememberSaveable { mutableStateOf<LogExportRequest?>(null) }
+    var checkingExport by remember { mutableStateOf(false) }
+    var error by remember(currentOption, currentProfile) { mutableStateOf<Int?>(null) }
+    var content by remember(currentOption, currentProfile) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(currentOption, currentProfile) {
+        try {
+            content = loadLogContent(profileDiagnosticsDir(context, currentProfile), currentOption)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Timber.tag("CopyLogsDialog").w("Failed to read log preview (%s)", failure.javaClass.simpleName)
+            error = R.string.common_load_failed
+        }
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri: Uri? ->
+        val request = pendingExport
+        pendingExport = null
+        if (uri == null || request == null) return@rememberLauncherForActivityResult
+        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
-                content = loadLogContent(profileDiagnosticsDir(context, currentProfile), currentOption)
+                withContext(NzikDispatchers.DATA) {
+                    val text = readExportLog(appContext, request)?.takeUnless(String::isBlank)
+                        ?: throw IOException("Log unavailable")
+                    check(ProfileWorkOwner.isBound(appContext, request.owner)) { "Log export profile changed" }
+                    writeLogExport(text) { appContext.contentResolver.openOutputStream(uri) }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                Timber.tag("CopyLogsDialog").w("Failed to read log preview (%s)", failure.javaClass.simpleName)
-                error = R.string.common_load_failed
+                Timber.tag("CopyLogsDialog").w("Failed to write log export (%s)", failure.javaClass.simpleName)
+                Toaster.e(R.string.logs_export_failed)
             }
         }
+    }
 
-        val launcher = rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("text/plain")
-        ) { uri: Uri? ->
-            val request = pendingExport
-            pendingExport = null
-            if (uri == null || request == null) return@rememberLauncherForActivityResult
-            NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                try {
-                    withContext(NzikDispatchers.DATA) {
-                        val text = readExportLog(appContext, request)?.takeUnless(String::isBlank)
-                            ?: throw IOException("Log unavailable")
-                        check(ProfileWorkOwner.isBound(appContext, request.owner)) { "Log export profile changed" }
-                        val output = appContext.contentResolver.openOutputStream(uri)
-                            ?: throw IOException("No log export stream")
-                        output.use { it.write(text.toByteArray()) }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    Timber.tag("CopyLogsDialog").w("Failed to write log export (%s)", failure.javaClass.simpleName)
-                    Toaster.e(R.string.logs_export_failed)
-                }
-            }
-        }
+    val options = listOf(
+        R.string.logs_action_export_debug to R.string.logs_export_debug_description,
+        R.string.logs_action_export_crash to R.string.logs_export_crash_description,
+        R.string.logs_action_export_both to R.string.logs_export_both_description,
+    )
 
-        val options = listOf(
-            R.string.logs_action_export_debug to R.string.logs_export_debug_description,
-            R.string.logs_action_export_crash to R.string.logs_export_crash_description,
-            R.string.logs_action_export_both to R.string.logs_export_both_description,
-        )
-
-        DialogFrame(
-            onDismiss = { if (pendingExport == null) hideDialog() },
-            title = dialogTitle,
-            bodyPadding = PaddingValues(0.dp),
-            footer = {
-                ButtonRow(
-                    buttons = listOf(
-                        DialogButton(
-                            text = stringResource(R.string.maintenance_copy),
-                            primary = true,
-                            textColor = colorPalette().textSecondary,
-                            onClick = {
-                                error = null
-                                coroutineScope.launch {
-                                    try {
-                                        val request = captureLogRequest(context, currentProfile, currentOption)
-                                        val text = readExportLog(context, request)
-                                        if (text.isNullOrBlank()) {
-                                            Toaster.w(noLogAvailable)
+    DialogFrame(
+        onDismiss = { if (pendingExport == null) onDismiss() },
+        title = title,
+        bodyPadding = PaddingValues(0.dp),
+        footer = {
+            ButtonRow(
+                buttons = listOf(
+                    DialogButton(
+                        text = stringResource(R.string.maintenance_copy),
+                        primary = true,
+                        textColor = colorPalette().textSecondary,
+                        onClick = {
+                            error = null
+                            coroutineScope.launch {
+                                try {
+                                    val request = captureLogRequest(context, currentProfile, currentOption)
+                                    val text = readExportLog(context, request)
+                                    if (text.isNullOrBlank()) {
+                                        Toaster.w(noLogAvailable)
+                                    } else {
+                                        val current = withContext(NzikDispatchers.DATA) {
+                                            ProfileWorkOwner.isBound(context, request.owner)
+                                        }
+                                        if (current && getActiveProfile(context) == request.profileId) {
+                                            textCopyToClipboard(text, context)
                                         } else {
-                                            val current = withContext(NzikDispatchers.DATA) {
-                                                ProfileWorkOwner.isBound(context, request.owner)
-                                            }
-                                            if (current && getActiveProfile(context) == request.profileId) {
-                                                textCopyToClipboard(text, context)
-                                            } else {
-                                                error = R.string.common_clipboard_copy_failed
-                                            }
+                                            error = R.string.common_clipboard_copy_failed
                                         }
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (failure: Exception) {
-                                        Timber.tag("CopyLogsDialog").w("Failed to read logs for clipboard (%s)", failure.javaClass.simpleName)
-                                        error = R.string.common_clipboard_copy_failed
                                     }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    Timber.tag("CopyLogsDialog").w("Failed to read logs for clipboard (%s)", failure.javaClass.simpleName)
+                                    error = R.string.common_clipboard_copy_failed
                                 }
-                            },
-                        ),
-                        DialogButton(
-                            text = stringResource(R.string.common_action_export),
-                            primary = true,
-                            enabled = !checkingExport && pendingExport == null,
-                            textColor = colorPalette().textSecondary,
-                            onClick = export@{
-                                if (checkingExport || pendingExport != null) return@export
-                                error = null
-                                checkingExport = true
-                                coroutineScope.launch {
-                                    try {
-                                        val request = captureLogRequest(context, currentProfile, currentOption)
-                                        if (readExportLog(context, request).isNullOrBlank()) {
-                                            Toaster.w(noLogAvailable)
-                                            return@launch
-                                        }
-                                        pendingExport = request
-                                        launcher.launch(logExportFileName(request.option))
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (failure: Exception) {
-                                        pendingExport = null
-                                        Timber.tag("CopyLogsDialog").w("Failed to open log export (%s)", failure.javaClass.simpleName)
-                                        error = R.string.logs_export_failed
-                                    } finally {
-                                        checkingExport = false
+                            }
+                        },
+                    ),
+                    DialogButton(
+                        text = stringResource(R.string.common_action_export),
+                        primary = true,
+                        enabled = !checkingExport && pendingExport == null,
+                        textColor = colorPalette().textSecondary,
+                        onClick = export@{
+                            if (checkingExport || pendingExport != null) return@export
+                            error = null
+                            checkingExport = true
+                            coroutineScope.launch {
+                                try {
+                                    val request = captureLogRequest(context, currentProfile, currentOption)
+                                    if (readExportLog(context, request).isNullOrBlank()) {
+                                        Toaster.w(noLogAvailable)
+                                        return@launch
                                     }
+                                    pendingExport = request
+                                    launcher.launch(logExportFileName(request.option))
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    pendingExport = null
+                                    Timber.tag("CopyLogsDialog").w("Failed to open log export (%s)", failure.javaClass.simpleName)
+                                    error = R.string.logs_export_failed
+                                } finally {
+                                    checkingExport = false
                                 }
-                            },
-                        )
+                            }
+                        },
                     )
                 )
-            }
-        ) {
+            )
+        }
+    ) {
+        if (onSelectOption != null) {
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -303,7 +318,7 @@ object CopyLogsDialog : ContentFramedDialog {
                                 role = Role.RadioButton,
                             ) {
                                 error = null
-                                selectedOption = index
+                                onSelectOption(index)
                             }
                             .padding(vertical = 8.dp, horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -336,31 +351,31 @@ object CopyLogsDialog : ContentFramedDialog {
                     }
                 }
             }
+        }
 
-            // The selected option's log content, scrollable — the "complete" view
-            // (empty file / no file answers the standard "Log unavailable" sentence)
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 24.dp)
-            ) {
-                error?.let { message ->
-                    Text(text = stringResource(message), style = typography().xs, color = colorPalette().red)
-                }
-                val text = content
-                if (text.isNullOrBlank() && error == null) {
-                    Text(
-                        text = noLogAvailable,
-                        style = typography().xs,
-                        color = colorPalette().textSecondary,
-                    )
-                } else if (!text.isNullOrBlank()) {
-                    Text(
-                        text = text,
-                        style = typography().xxs,
-                        color = colorPalette().text,
-                    )
-                }
+        // The selected option's log content, scrollable — the "complete" view
+        // (empty file / no file answers the standard "Log unavailable" sentence)
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = if (onSelectOption == null) 24.dp else 12.dp, bottom = 24.dp)
+        ) {
+            error?.let { message ->
+                Text(text = stringResource(message), style = typography().xs, color = colorPalette().red)
+            }
+            val text = content
+            if (text.isNullOrBlank() && error == null) {
+                Text(
+                    text = noLogAvailable,
+                    style = typography().xs,
+                    color = colorPalette().textSecondary,
+                )
+            } else if (!text.isNullOrBlank()) {
+                Text(
+                    text = text,
+                    style = typography().xxs,
+                    color = colorPalette().text,
+                )
             }
         }
     }

@@ -1,11 +1,15 @@
 package app.n_zik.android.components.dialog.logs
 
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.OutputStream
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -116,6 +120,18 @@ class ReadLogContentTest {
         assertTrue(isLogExportOptionDisabled(0, false))
         assertFalse(isLogExportOptionDisabled(1, false))
         assertTrue(isLogExportOptionDisabled(2, false))
+    }
+
+    @Test
+    fun `export reports unavailable streams and provider write failures`() {
+        assertThrows(IOException::class.java) { writeLogExport("message") { null } }
+        val failing = object : OutputStream() {
+            override fun write(b: Int) { throw IOException("Storage full") }
+        }
+        assertThrows(IOException::class.java) { writeLogExport("message") { failing } }
+        val output = ByteArrayOutputStream()
+        writeLogExport("message") { output }
+        assertEquals("message", output.toString(Charsets.UTF_8.name()))
     }
 
     @Test
