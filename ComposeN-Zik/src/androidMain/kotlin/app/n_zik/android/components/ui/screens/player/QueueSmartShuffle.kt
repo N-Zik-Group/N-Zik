@@ -70,6 +70,9 @@ internal val MediaItem?.isQueuePodcast: Boolean
 internal fun MediaItem.canSeedQueueRecommendations() =
     !isLocal && !isSmartShuffleRecommendation && !isQueuePodcast
 
+internal fun MediaItem.showPlayerSmartShuffle(hasQueueAction: Boolean) =
+    !isQueuePodcast && (!isLocal || hasQueueAction)
+
 internal fun <T> insertQueueRecommendations(upcoming: List<T>, additions: List<T>): List<T> {
     val byGap = smartShuffleInsertionPositions(upcoming.size, additions).entries.groupBy({ it.value }, { it.key })
     return buildList(upcoming.size + additions.size) {

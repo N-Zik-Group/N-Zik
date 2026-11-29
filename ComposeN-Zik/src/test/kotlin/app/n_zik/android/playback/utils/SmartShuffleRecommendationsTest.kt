@@ -2,6 +2,7 @@ package app.n_zik.android.playback.utils
 
 import app.n_zik.android.components.ui.collectionTrackRows
 import app.n_zik.android.components.ui.screens.player.canSeedQueueRecommendations
+import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
 import app.n_zik.android.components.ui.screens.player.insertQueueRecommendations
 import app.n_zik.android.utils.withPodcastSource
 
@@ -54,6 +55,13 @@ class SmartShuffleRecommendationsTest {
         assertEquals(true, original.canSeedQueueRecommendations())
         assertEquals(false, original.withPodcastSource("MPSP-example").canSeedQueueRecommendations())
         assertEquals(false, original.asSmartShuffleRecommendation(true).canSeedQueueRecommendations())
+    }
+
+    @Test fun `unsupported on-device playback hides the smart shuffle action`() {
+        val local = MediaItem.Builder().setMediaId("local:42").build()
+        assertEquals(false, local.showPlayerSmartShuffle(hasQueueAction = false))
+        assertEquals(true, local.showPlayerSmartShuffle(hasQueueAction = true))
+        assertEquals(false, local.withPodcastSource("MPSP-example").showPlayerSmartShuffle(hasQueueAction = true))
     }
 
     @Test

@@ -85,7 +85,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
-import app.n_zik.android.components.ui.screens.player.isQueuePodcast
+import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
 import app.n_zik.android.utils.showButtonPlayerSmartShuffleKey
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
@@ -659,7 +659,7 @@ internal fun playerActionBarActions(
                     val smartShuffle = LocalQueueSmartShuffle.current.takeIf { preview == null }
                     val showSmartShuffle by rememberPreference(showButtonPlayerSmartShuffleKey, false)
                     val label = stringResource(R.string.recommendations_action_smart_shuffle)
-                    if ((placedAtTop || showSmartShuffle) && (preview != null || !mediaItem.isQueuePodcast)) {
+                    if ((placedAtTop || showSmartShuffle) && (preview != null || mediaItem.showPlayerSmartShuffle(smartShuffle != null))) {
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.smart_shuffle,

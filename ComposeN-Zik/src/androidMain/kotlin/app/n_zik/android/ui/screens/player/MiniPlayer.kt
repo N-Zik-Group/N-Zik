@@ -21,7 +21,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.components.ui.screens.player.isQueuePodcast
+import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
+import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
 import app.n_zik.android.components.ui.ToolbarGlyph
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
@@ -283,7 +284,8 @@ fun MiniPlayer(
 
     // Folding changes presentation only; every configured action keeps its node and handler.
     val buttons = rememberMiniPlayerButtons()
-    val activeButtons = if (preview == null && mediaItem.isQueuePodcast) buttons - MiniPlayerButton.SmartShuffle else buttons
+    val showSmartShuffle = preview != null || mediaItem.showPlayerSmartShuffle(LocalQueueSmartShuffle.current != null)
+    val activeButtons = if (showSmartShuffle) buttons else buttons - MiniPlayerButton.SmartShuffle
 
     val color = colorPalette()
     val colorPaletteName by rememberPreference(colorPaletteNameKey, ColorPaletteName.Dynamic)
