@@ -267,6 +267,7 @@
     <string name="sync_status_detail">تفاصيل حالة المزامنة</string>
     <string name="sync_status_detail_description">عرض حالة كل عملية مزامنة</string>
     <string name="sync_status_last">Last sync: %1$dmin ago</string>
+    <string name="sync_status_idle">الخمول</string>
     <string name="sync_status_never">لم تتم مزامنتها أبدا</string>
     <string name="sync_status_running">المزامنة: %1$s</string>
     <!-- Sync Youtube -->
