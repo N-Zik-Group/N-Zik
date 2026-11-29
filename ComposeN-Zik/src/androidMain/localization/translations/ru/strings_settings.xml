@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Пользовательский интерфейс</string>
     <string name="settings_languages_title">Языки</string>
     <string name="settings_lastfm_scrobbling_description">Скробблируйте музыку на Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Ваш выбор был сохранен, но лаунчер не смог обновить ярлыки. Нажмите Применить, чтобы повторить попытку.</string>
     <string name="settings_launcher_shortcuts_description">Выбрать и переупорядочить ярлыки лаунчера</string>
     <string name="settings_launcher_shortcuts_limit_message">Достигнут максимум %1$d активных ярлыков</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Восстановление не может быть отключено</string>
