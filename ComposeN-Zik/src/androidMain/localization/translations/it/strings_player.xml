@@ -158,7 +158,6 @@
     <string name="common_action_stop">Interrompi</string>
     <string name="player_action_bar_buttons">Visibilità pulsante</string>
     <string name="player_action_bar_buttons_description">Configura quali pulsanti appaiono nella barra delle azioni del lettore multimediale</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuire i pulsanti di azione del giocatore uniformemente sulla larghezza disponibile.</string>
     <string name="player_action_bar_queue_preview_tap_description">Apre la coda di riproduzione quando tocca l\'anteprima del giocatore.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Apri la coda di gioco con uno scorrimento verso l\'alto nel giocatore.</string>
     <string name="player_action_bar_transparent_background_description">Rimuovere lo sfondo solido dietro i pulsanti di azione del giocatore.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Mostra una visualizzazione animata che risponde all\'audio.</string>
     <string name="visualizer_line_thickness">Spessore Riga Visualizzatore</string>
     <string name="visualizer_line_thickness_description">Regolare la larghezza delle righe nella visualizzazione audio.</string>
+    <string name="visualizer_line_thickness_requires_style">Scegli uno stile che supporti lo spessore regolabile della linea nel menu visualizer.</string>
     <string name="visualizer_microphone_permission_message">L\'effetto Visualizer richiede i permessi del microfono, concedili per favore.</string>
     <string name="visualizer_title">Visualizzazione</string>
     <!-- Widget -->
