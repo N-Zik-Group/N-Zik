@@ -131,6 +131,7 @@
     <string name="library_sort_title">Titulo</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Change Authors</string>
+    <string name="metadata_validation_single_artist_name">Enter one artist name without commas.</string>
     <string name="metadata_action_change_cover">Change Cover</string>
     <string name="metadata_action_change_title">Change Title</string>
     <string name="metadata_action_edit">Edit Metadata</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Delete “%1$s” from the library and remove its audio file from this device? This action is irreversible.</string>
     <string name="song_delete_dialog_title">Delete songs</string>
+    <string name="song_delete_local_file_failed">Could not verify deletion of the audio file. The song is still in your library.</string>
+    <string name="song_delete_local_permission_required">Android did not allow deletion of the audio file. The song is still in your library.</string>
     <string name="song_metadata_update_action_open">Open update dialog</string>
     <string name="song_metadata_updated_count">Updated %1$d songs</string>
     <string name="song_play_time_action_reset">Reset total play time</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Could not finish resetting the cover.</string>
     <string name="song_update_error_playback_refresh">Changes saved, but the player could not refresh.</string>
     <string name="song_update_batch_result">Updated: %1$d · Partly updated: %2$d · Not updated: %3$d</string>
+    <string name="song_update_batch_stopping">Stopping after the current song…</string>
+    <string name="song_update_batch_stopped">Stopped. Updated: %1$d · Partly updated: %2$d · Failed: %3$d · Not started: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Match Album/Audio version</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Search Online</string>
     <string name="search_home_library_action">Search Library</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">No songs</string>
 </resources>
