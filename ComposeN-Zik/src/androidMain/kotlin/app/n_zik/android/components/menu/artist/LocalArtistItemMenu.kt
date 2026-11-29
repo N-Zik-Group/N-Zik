@@ -65,6 +65,8 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.excludeMediaItems
+import kotlinx.coroutines.withContext
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
@@ -372,7 +374,10 @@ class LocalArtistItemMenu private constructor(
                     playPending = true
                     scope.launch {
                         try {
-                            val count = player.playArtistMenuSongs(songs.map { it.asMediaItem }) {
+                            val playable = withContext(NzikDispatchers.DATA) {
+                                player.excludeMediaItems(songs.map { it.asMediaItem }, appContext())
+                            }
+                            val count = player.playArtistMenuSongs(playable) {
                                 val allowed = menuState.isCurrentMenu(menuKey) && activeBinder.player === player &&
                                     !listenTogetherGuestLock.value
                                 if (allowed) activeBinder.stopRadio()

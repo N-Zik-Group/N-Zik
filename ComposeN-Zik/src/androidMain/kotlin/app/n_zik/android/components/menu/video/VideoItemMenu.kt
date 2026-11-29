@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,7 +33,6 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.DislikeMode
@@ -65,6 +63,7 @@ import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
@@ -263,7 +262,6 @@ class VideoItemMenu private constructor(
         offlineMode = OfflineMode.rememberEnabled().value
         val showDisliked by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
         val binder = LocalPlayerServiceBinder.current
-        val coroutineScope = rememberCoroutineScope()
 
         val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
         val downloadStateMediaState = rememberUpdatedState(
@@ -514,9 +512,8 @@ class VideoItemMenu private constructor(
                                     else -> colorPalette().favoritesIcon
                                 },
                                 onClick = {
-                                    coroutineScope.launch( NzikDispatchers.DATA ) {
-                                        YouTubeSync.rotateSongLikeState( context, song.asMediaItem )
-                                    }
+                                    val action = if (showDisliked.isEnabled) FavoriteAction.Rotate else FavoriteAction.Toggle
+                                    YouTubeSync.launchFavoriteUpdate(context, listOf(song.asMediaItem), action)
                                 },
                                 modifier = Modifier.padding( all = 4.dp ).size( 20.dp )
                             )

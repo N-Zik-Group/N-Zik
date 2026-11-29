@@ -502,7 +502,7 @@ class SongItemMenu private constructor(
         val goToAlbum = rememberGoToAlbum(navController, song, menuState, albumLink, albumId, albumTitle)
         val updateDialog = UpdateSongDialog( song )
         val exportCacheDialog = ExportCacheDialog( binder ) { song }
-        val listenOn = if (!offlineMode && !song.isLocal) rememberListenOnMenuAction(song.id, menuState) else null
+        val listenOn = if (!offlineMode && !song.isLocal && !requiresMatching) rememberListenOnMenuAction(song.id, menuState) else null
 
         val metadataTrack = song.takeUnless { it.isLocal }
         val changeAlbumId = ChangeAlbumBrowseIdDialog(
@@ -681,7 +681,7 @@ class SongItemMenu private constructor(
                                 modifier = Modifier.padding( all = 4.dp ).size( 20.dp )
                             )
 
-                            if( !song.isLocal )
+                            if (!song.isLocal && !requiresMatching)
                                 IconButton(
                                     icon = R.drawable.share_social,
                                     contentDescription = stringResource(R.string.player_mini_button_share),
