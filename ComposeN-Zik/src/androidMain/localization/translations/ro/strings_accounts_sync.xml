@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Detaliu stare sincronizare</string>
     <string name="sync_status_detail_description">Vezi starea fiecărei operațiuni de sincronizare</string>
     <string name="sync_status_last">Ultima sincronizare: %1$dmin în urmă</string>
+    <string name="sync_status_idle">Inactiv</string>
     <string name="sync_status_never">Niciodată sincronizat</string>
     <string name="sync_status_running">Sincronizare: %1$s</string>
     <!-- Sync Youtube -->
