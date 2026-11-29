@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Nullstill miniatyrbilde</string>
     <string name="thumbnail_empty">Ingen miniatyrbilde tilgjengelig</string>
     <string name="thumbnail_layout_dialog_title">Miniatyrbilde oppsett</string>
+    <string name="thumbnail_layout_spacing">Mellomrom for miniatyrbilder</string>
     <string name="thumbnail_not_selected">Miniatyrbilde ikke valgt</string>
     <string name="thumbnail_remove_failed">Kunne ikke fjerne miniatyrbilde</string>
     <string name="thumbnail_remove_success">Fjernet miniatyrbilde</string>
