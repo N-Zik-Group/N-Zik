@@ -36,18 +36,16 @@ import app.n_zik.android.updater.services.Updater
 
 object CheckForUpdateDialog {
 
-    private var isCanceled: Boolean by mutableStateOf(false)
     var isActive: Boolean by mutableStateOf(false)
 
     fun onDismiss() {
-        isCanceled = true
         isActive = false
     }
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     fun Render() {
-        DialogPresence(visible = isActive && !isCanceled, inherit = true) {
+        DialogPresence(visible = isActive, inherit = true) {
 
         var checkUpdateState by rememberPreference(checkUpdateStateKey, CheckUpdateState.Enabled)
         val checkBetaUpdates by rememberPreference(checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME))

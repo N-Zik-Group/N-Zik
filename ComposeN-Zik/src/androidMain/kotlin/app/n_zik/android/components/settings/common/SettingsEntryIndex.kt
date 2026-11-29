@@ -26,6 +26,7 @@ data class SettingsEntryTarget(
     val labelFormatRes: Int? = null,
     val innerCardTitleRes: Int? = null,
     val displayLabel: String? = null,
+    val secondLabelRes: Int? = null,
 )
 
 private fun paletteEntry(id: String, labelRes: Int, paletteTitleRes: Int, keywordRes: List<Int> = emptyList()) =

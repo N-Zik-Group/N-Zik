@@ -27,7 +27,8 @@ object LocalPlaylistSortSettingsDialog : ContentFramedDialog {
         SettingsNestedOption(
             "pl_$id",
             requireNotNull(getSortLabelRes(id)),
-            descriptionRes = if (id == "ArtistAndAlbum") R.string.library_sort_album else null,
+            labelFormatRes = if (id == "ArtistAndAlbum") R.string.library_sort_two_criteria_format else null,
+            secondLabelRes = if (id == "ArtistAndAlbum") R.string.library_sort_album else null,
         )
     }
 
@@ -94,7 +95,7 @@ object LocalPlaylistSortSettingsDialog : ContentFramedDialog {
 
     @Composable
     private fun getSortLabel(id: String): String = if (id == "ArtistAndAlbum") {
-        "${stringResource(R.string.library_sort_artist)}, ${stringResource(R.string.library_sort_album)}"
+        app.n_zik.android.enums.PlaylistSongSortBy.ArtistAndAlbum.text
     } else getSortLabelRes(id)?.let { stringResource(it) } ?: id
 
     @Composable

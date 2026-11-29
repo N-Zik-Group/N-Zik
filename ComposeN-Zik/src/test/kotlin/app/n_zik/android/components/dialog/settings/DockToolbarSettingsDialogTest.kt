@@ -44,6 +44,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")
 class DockToolbarSettingsDialogTest {
+    @Test
+    fun `home order keeps the first occurrence of known tabs and restores missing defaults`() {
+        assertEquals(listOf("albums", "songs", "quickpicks", "artists", "playlists"),
+            HomeTabsSettingsDialog.parseOrder("""["albums","songs","albums","obsolete"]"""))
+    }
+
     @get:Rule val compose = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var customOrder: String

@@ -374,7 +374,8 @@ fun SettingsEntryTarget.searchResultTitle(context: Context): String {
 
 private fun SettingsEntryTarget.searchLabel(resolveString: (Int) -> String): String {
     val label = displayLabel ?: resolveString(labelRes)
-    return labelFormatRes?.let { resolveString(it).format(label) } ?: label
+    val format = labelFormatRes?.let(resolveString) ?: return label
+    return secondLabelRes?.let { format.format(label, resolveString(it)) } ?: format.format(label)
 }
 
 private fun SettingsEntryTarget.searchScopeTitleRes(): Int? =

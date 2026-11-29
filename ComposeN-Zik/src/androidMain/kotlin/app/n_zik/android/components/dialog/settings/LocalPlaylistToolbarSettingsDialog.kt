@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
@@ -151,8 +152,8 @@ object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
                 "position_lock" -> ToggleItem(uid, R.drawable.locked, positionLockLabel, pk, true)
                 "match" -> ToggleItem(uid, R.drawable.alert, matchLabel, pk, true)
                 "renumber" -> ToggleItem(uid, R.drawable.position, renumberLabel, pk, true)
-                "download_all" -> ToggleItem(uid, R.drawable.download, downloadAllLabel, pk, true)
-                "delete_downloads" -> ToggleItem(uid, R.drawable.downloaded, deleteDownloadsLabel, pk, true)
+                "download_all" -> ToggleItem(uid, ToolbarAction.DOWNLOAD.icon, downloadAllLabel, pk, true)
+                "delete_downloads" -> ToggleItem(uid, ToolbarAction.DELETE_DOWNLOADS.icon, deleteDownloadsLabel, pk, true)
                 "item_selector" -> ToggleItem(uid, R.drawable.checked_filled, itemSelectorLabel, pk, true)
                 "play_next" -> ToggleItem(uid, R.drawable.play_skip_forward, playNextLabel, pk, true)
                 "enqueue" -> ToggleItem(uid, R.drawable.enqueue, enqueueLabel, pk, true)

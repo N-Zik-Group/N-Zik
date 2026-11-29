@@ -66,7 +66,7 @@ object HomeTabsSettingsDialog : ContentFramedDialog {
                 list.add(arr.getString(i))
             }
             val validIds = defaultHomeTabsOrder.filter { it in buildHomeTabDefs().keys }
-            val result = list.filter { it in validIds }.toMutableList()
+            val result = list.filter { it in validIds }.distinct().toMutableList()
             for (id in validIds) {
                 if (id !in result) result.add(id)
             }

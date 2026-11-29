@@ -37,6 +37,9 @@ import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.utils.visualizerWhiteColorOptionKey
 import app.n_zik.android.utils.visualizerLineThicknessKey
+import app.n_zik.android.utils.currentVisualizerKey
+import app.n_zik.android.utils.visualizerLineThicknessRange
+import app.n_zik.android.utils.visualizerSupportsLineThickness
 import app.n_zik.android.utils.visualizerCustomColorKey
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.ImportantSettingsDescription
@@ -107,6 +110,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
         visualizerCustomColorKey,
         android.graphics.Color.WHITE
     )
+    val currentVisualizer by rememberPreference(currentVisualizerKey, 0)
     var visualizerLineThickness by rememberPreference(
         visualizerLineThicknessKey,
         6f
@@ -268,10 +272,11 @@ internal fun AppearanceBehaviorCard(search: Search) {
                                 text = stringResource(R.string.visualizer_line_thickness_description),
                                 state = visualizerLineThickness,
                                 onSlide = { visualizerLineThickness = kotlin.math.round(it) },
-                                range = 1f..10f,
+                                range = visualizerLineThicknessRange,
                                 stepSize = 0f,
                                 defaultValue = 6f,
                                 drawValuePoints = true,
+                                isEnabled = visualizerSupportsLineThickness(currentVisualizer),
                                 isIntegerOnly = true,
                                 toDisplay = { it.toInt().toString() },
                                 modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer_line_thickness")

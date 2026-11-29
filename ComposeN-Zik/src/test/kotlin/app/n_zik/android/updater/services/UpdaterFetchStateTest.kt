@@ -158,8 +158,7 @@ class UpdaterFetchStateTest {
         verify(exactly = 0) { NetworkClientFactory.getClient() }
     }
     @Test
-    fun `changing mode invalidates a pending automatic result and preserves a manual result`() {
-        val automaticStarted = CountDownLatch(1)
+    fun `dismissing Ask only suppresses the prompt until the next mode activation`() {        Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)        try {            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = false)            assertTrue(CheckForUpdateDialog.isActive)            CheckForUpdateDialog.onDismiss()            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = false)            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = true)            assertFalse(CheckForUpdateDialog.isActive)            Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = true)            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = true)            assertTrue(CheckForUpdateDialog.isActive)            verify(exactly = 0) { NetworkClientFactory.getClient() }        } finally {            Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)        }    }    @Test    fun `changing mode invalidates a pending automatic result and preserves a manual result`() {        val automaticStarted = CountDownLatch(1)
         val manualStarted = CountDownLatch(1)
         val finishAutomatic = CountDownLatch(1)
         val finishManual = CountDownLatch(1)

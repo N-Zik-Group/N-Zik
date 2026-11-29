@@ -573,14 +573,23 @@ fun SettingsCategoryPage(
         (maxOf(statusTopPx.toFloat(), with(density) { visibleChromeInset().toPx() }) - listTopPx)
             .coerceAtLeast(0f)
     }
+    val searchBottomClearancePx by rememberUpdatedState {
+        with(density) { listPadding.calculateBottomPadding().toPx() }
+    }
     var targetingListRow by remember { mutableStateOf(false) }
+    var targetingLocalLibraryPrerequisite by remember { mutableStateOf(false) }
     val defaultScrollSpec = LocalBringIntoViewSpec.current
     val targetScrollSpec = remember(defaultScrollSpec) {
         object : BringIntoViewSpec by defaultScrollSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                 val clearance = if (targetingListRow) searchClearancePx().coerceAtMost(containerSize) else 0f
-                if (clearance > 0f && size > containerSize - clearance) return offset - clearance
-                return defaultScrollSpec.calculateScrollDistance(offset - clearance, size, containerSize - clearance)
+                val availableSize = containerSize - clearance
+                val bottomClearance = if (targetingLocalLibraryPrerequisite) {
+                    searchBottomClearancePx().coerceAtMost(availableSize)
+                } else 0f
+                val visibleSize = availableSize - bottomClearance
+                if (visibleSize < containerSize && size > visibleSize) return offset - clearance
+                return defaultScrollSpec.calculateScrollDistance(offset - clearance, size, visibleSize)
             }
         }
     }
@@ -941,10 +950,12 @@ fun SettingsCategoryPage(
             // again can move its header behind the overlay to reveal more of its body.
             if (item == null || resolved != cardId) {
                 targetingListRow = unavailable || (nested == null && registry.sheetTarget != requestedTarget)
+                targetingLocalLibraryPrerequisite = unavailable && resolved == LocalMusicEnabledTarget
                 try {
                     requester.bringIntoView()
                 } finally {
                     targetingListRow = false
+                    targetingLocalLibraryPrerequisite = false
                 }
             }
         }

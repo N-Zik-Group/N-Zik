@@ -86,6 +86,7 @@ private fun NestedDialogRegistration.targets(options: List<SettingsNestedOption>
             cardTitleRes = opener.cardTitleRes,
             labelRes = option.labelRes,
             labelFormatRes = option.labelFormatRes,
+            secondLabelRes = option.secondLabelRes,
             displayLabel = option.displayLabel,
             keywordRes = listOfNotNull(option.descriptionRes),
             groupTitleRes = opener.groupTitleRes,

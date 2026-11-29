@@ -33,6 +33,7 @@ import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.common.SettingsNestedOption
 
 object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
@@ -232,8 +233,8 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
                 "match" -> ToggleItem(uid, R.drawable.alert, matchLabel, pk, true)
                 "search" -> ToggleItem(uid, R.drawable.search_circle, searchLabel, pk, true)
                 "locator" -> ToggleItem(uid, R.drawable.locate, locatorLabel, pk, true)
-                "download_all" -> ToggleItem(uid, R.drawable.downloaded, downloadAllLabel, pk, true)
-                "delete_downloads" -> ToggleItem(uid, R.drawable.download, deleteDownloadsLabel, pk, true)
+                "download_all" -> ToggleItem(uid, ToolbarAction.DOWNLOAD.icon, downloadAllLabel, pk, true)
+                "delete_downloads" -> ToggleItem(uid, ToolbarAction.DELETE_DOWNLOADS.icon, deleteDownloadsLabel, pk, true)
                 "update" -> ToggleItem(uid, R.drawable.refresh, updateLabel, pk, true)
                 "shuffle" -> ToggleItem(uid, R.drawable.shuffle, shuffleLabel, pk, true)
                 "smart_shuffle" -> ToggleItem(uid, R.drawable.smart_shuffle, smartShuffleLabel, pk, true)

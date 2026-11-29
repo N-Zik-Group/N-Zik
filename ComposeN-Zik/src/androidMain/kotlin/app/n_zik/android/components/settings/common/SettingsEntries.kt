@@ -504,9 +504,9 @@ fun SliderSettingsEntry(
 
     val inputLocale = LocalConfiguration.current.locales[0]
     val manualEnterDialog = object: IDialog {
-        override val keyboardType = if (isIntegerOnly) KeyboardType.Number else KeyboardType.Decimal
+        override val keyboardType = sliderInputKeyboardType(range, isIntegerOnly)
 
-        override fun isValidInput(value: String): Boolean = parseSliderSettingValue(value, inputLocale, inputScale, range) != null
+        override fun isValidInput(value: String): Boolean = parseSliderSettingValue(value, inputLocale, inputScale, range, isIntegerOnly) != null
 
         var valueFloat: Float by remember( state ) { mutableFloatStateOf( state ) }
 
@@ -531,7 +531,7 @@ fun SliderSettingsEntry(
                 onDismiss()
                 return
             }
-            valueFloat = parseSliderSettingValue(newValue, inputLocale, inputScale, range) ?: return
+            valueFloat = parseSliderSettingValue(newValue, inputLocale, inputScale, range, isIntegerOnly) ?: return
             onSlide( this.valueFloat )
             onSlideComplete()
 
@@ -983,10 +983,21 @@ internal fun parseSliderInput(text: String, locale: Locale): Float? {
     return value?.takeIf(Float::isFinite)
 }
 
+internal fun sliderInputKeyboardType(range: ClosedFloatingPointRange<Float>, integerOnly: Boolean): KeyboardType = when {
+    range.start < 0f -> if (integerOnly) KeyboardType.NumberSigned else KeyboardType.DecimalSigned
+    integerOnly -> KeyboardType.Number
+    else -> KeyboardType.Decimal
+}
+
 internal fun parseSliderSettingValue(
     text: String,
     locale: Locale,
     inputScale: Float,
     range: ClosedFloatingPointRange<Float>,
-): Float? =
-    parseSliderInput(text, locale)?.let { (it / inputScale).coerceIn(range.start, range.endInclusive) }
+    integerOnly: Boolean = false,
+): Float? {
+    val input = parseSliderInput(text, locale) ?: return null
+    val value = input / inputScale
+    if (integerOnly) return value.takeIf { input % 1f == 0f && it in range }
+    return value.coerceIn(range.start, range.endInclusive)
+}

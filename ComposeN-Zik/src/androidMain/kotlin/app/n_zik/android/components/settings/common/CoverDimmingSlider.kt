@@ -17,6 +17,7 @@ internal fun CoverDimmingSlider(
     defaultOpacity: Float,
     onOpacityChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    onSlideComplete: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { NumberFormat.getPercentInstance(locale) }
@@ -27,6 +28,7 @@ internal fun CoverDimmingSlider(
         state = clampCoverDimmingOpacity(opacity, defaultOpacity),
         range = 0f..1f,
         onSlide = { onOpacityChange(round(it * 100f) / 100f) },
+        onSlideComplete = onSlideComplete,
         toDisplay = { formatter.format(it.toDouble()) },
         defaultValue = defaultOpacity,
         stepSize = 0f,

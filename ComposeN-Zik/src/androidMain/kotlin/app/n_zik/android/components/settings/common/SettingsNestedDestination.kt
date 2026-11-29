@@ -18,4 +18,5 @@ data class SettingsNestedOption(
     val descriptionRes: Int? = null,
     val labelFormatRes: Int? = null,
     val displayLabel: String? = null,
+    val secondLabelRes: Int? = null,
 )

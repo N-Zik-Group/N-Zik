@@ -579,6 +579,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                                 highlightRequestedOption = false
                                                 checkBetaUpdates = !checkBetaUpdates
                                                 Updater.reconcileUpdatePreferences(checkUpdateState, checkBetaUpdates)
+                                                Toaster.done()
                                             }
                                         )
                                     }
@@ -603,6 +604,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                                     CheckUpdateState.Disabled -> CheckUpdateState.Enabled
                                                 }
                                                 Updater.reconcileUpdatePreferences(checkUpdateState, checkBetaUpdates)
+                                                Toaster.done()
                                             }
                                         )
                                     }
@@ -673,8 +675,10 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                         title = stringResource(R.string.common_translation_title),
                                         selectedValue = otherLanguageApp,
                                         onValueSelected = {
+                                            val changed = otherLanguageApp != it
                                             otherLanguageApp = it
                                             isTranslationActive = it.translatorLanguage != Language.ENGLISH
+                                            if (changed) Toaster.done()
                                             showLanguageDialog = false
                                         },
                                         valueText = { it.text },

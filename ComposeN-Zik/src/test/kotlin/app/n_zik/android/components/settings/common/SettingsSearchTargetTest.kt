@@ -14,7 +14,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
@@ -25,12 +27,13 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -55,6 +58,7 @@ import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.utils.currentVisualizerKey
 import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.enablePictureInPictureKey
@@ -73,6 +77,7 @@ import app.n_zik.android.utils.showvisthumbnailKey
 import app.n_zik.android.utils.skipSilenceKey
 import app.n_zik.android.utils.thumbnailpauseKey
 import app.n_zik.android.utils.visualizerEnabledKey
+import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
@@ -90,6 +95,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,6 +107,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowStatFs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
@@ -139,10 +146,11 @@ class SettingsSearchTargetTest {
         parent: String,
         chrome: Dp = 0.dp,
         restoration: StateRestorationTester? = null,
+        bottomChrome: Dp = 0.dp,
     ) {
         val content: @Composable () -> Unit = {
             CompositionLocalProvider(
-                LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
+                LocalPlayerAwareWindowInsets provides WindowInsets(bottom = bottomChrome),
                 LocalAppearance provides appearance,
                 LocalSettingsSearchMessage provides { messages += it },
                 LocalAppHeaderContentInset provides { chrome },
@@ -164,10 +172,9 @@ class SettingsSearchTargetTest {
         assertTrue("$label; messages=$messages", condition())
     }
 
-    private fun highlighted(id: String, expected: Boolean): Boolean = runCatching {
-        composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, id), useUnmergedTree = true)
-            .assert(SemanticsMatcher.expectValue(SettingsTargetHighlighted, expected))
-    }.isSuccess
+    private fun highlighted(id: String, expected: Boolean): Boolean =
+        composeRule.onAllNodes(SemanticsMatcher.expectValue(SettingsTargetId, id), useUnmergedTree = true)
+            .fetchSemanticsNodes().singleOrNull()?.config?.getOrNull(SettingsTargetHighlighted) == expected
 
     @Test fun hiddenSilenceDurationHighlightsItsSwitchAndExpiresWithoutWrites() {
         context.preferences.edit().putBoolean(skipSilenceKey, false).commit()
@@ -410,6 +417,31 @@ class SettingsSearchTargetTest {
         )
     }
 
+    @Test fun visualizerThicknessSearchCanEditHighValuesSavedByThePlayerMenu() {
+        context.preferences.edit().putBoolean(visualizerEnabledKey, true)
+            .putFloat(visualizerLineThicknessKey, 15f).commit()
+        val target = "appearance.player_behavior_and_visuals.visualizer_line_thickness"
+        show("player", target, parent = "")
+        pumpUntil("visualizer thickness is highlighted") { highlighted(target, true) }
+        val slider = composeRule.onNode(
+            hasAnyAncestor(hasTestTag("settings.target.$target")) and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress),
+            useUnmergedTree = true,
+        )
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
+        assertEquals(20f, context.preferences.getFloat(visualizerLineThicknessKey, 0f), 0f)
+    }
+
+    @Test fun visualizerThicknessSearchDisablesItForPresetsWithoutLineThickness() {
+        context.preferences.edit()
+            .putBoolean(visualizerEnabledKey, true)
+            .putInt(currentVisualizerKey, 2)
+            .commit()
+        val target = "appearance.player_behavior_and_visuals.visualizer_line_thickness"
+        show("player", target, parent = "")
+        pumpUntil("visualizer thickness is highlighted") { highlighted(target, true) }
+        composeRule.onNodeWithText(context.getString(R.string.visualizer_line_thickness)).assertIsNotEnabled()
+    }
+
     @Test fun `search for custom visualizer color highlights the visible source choice`() {
         context.preferences.edit().putBoolean(visualizerEnabledKey, true).commit()
         assertSearchHighlightsPrerequisite(
@@ -446,11 +478,21 @@ class SettingsSearchTargetTest {
     @Test fun `search opens the exact storage cleanup option without selecting it`() {
         val target = "data.storage.cleanup.themes"
         val before = context.preferences.all.toMap()
-        show("data", target, parent = "")
-        pumpUntil("The theme cache option must be visible and highlighted") { highlighted(target, true) }
-        composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed().assertIsOff()
-        assertTrue(messages.isEmpty())
-        assertEquals(before, context.preferences.all)
+        // Robolectric reports zero capacity without registered volume statistics.
+        val volumes = (listOf(File(context.applicationInfo.dataDir)) +
+            context.externalCacheDirs.orEmpty().filterNotNull() +
+            context.getExternalFilesDirs(null).orEmpty().filterNotNull())
+            .map { it.canonicalFile }.distinct()
+        volumes.forEach { ShadowStatFs.registerStats(it, 10_000, 8_000, 8_000) }
+        try {
+            show("data", target, parent = "")
+            pumpUntil("The theme cache option must be visible and highlighted") { highlighted(target, true) }
+            composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed().assertIsOff()
+            assertTrue(messages.isEmpty())
+            assertEquals(before, context.preferences.all)
+        } finally {
+            volumes.forEach { ShadowStatFs.unregisterStats(it) }
+        }
     }
 
     @Test fun `a stale storage search identity cannot fall back to the active profile cleanup`() {
@@ -472,13 +514,19 @@ class SettingsSearchTargetTest {
         Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.READ_MEDIA_AUDIO)
         assertEquals(false, context.hasDeviceAudioPermission())
         val prerequisite = "other.on_device.enabled"
+        val bottomChrome = 96.dp
         assertSearchHighlightsPrerequisite(
             category = "data",
             target = "other.on_device.folders",
             prerequisite = prerequisite,
             requiredLabel = R.string.settings_local_music_enabled_title,
             requiredChoices = listOf(R.string.common_state_on),
+            bottomChrome = bottomChrome,
         )
+        val rowBounds = composeRule.onNodeWithTag("settings.target.$prerequisite", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val viewport = composeRule.onNodeWithTag("settings.category.list.data").fetchSemanticsNode().boundsInRoot
+        assertTrue(rowBounds.bottom <= viewport.bottom - with(composeRule.density) { bottomChrome.toPx() } + 1f)
         val switch = hasAnyAncestor(hasTestTag("settings.target.$prerequisite")) and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
         composeRule.onNode(switch, useUnmergedTree = true).assertIsOff()
@@ -609,9 +657,10 @@ class SettingsSearchTargetTest {
         prerequisite: String,
         requiredChoices: List<Int> = emptyList(),
         requiredLabel: Int? = null,
+        bottomChrome: Dp = 0.dp,
     ) {
         val before = context.preferences.all.toMap()
-        show(category, target, parent = "")
+        show(category, target, parent = "", bottomChrome = bottomChrome)
         pumpUntil("The setting that reveals the hidden result must be highlighted") {
             highlighted(prerequisite, true)
         }
