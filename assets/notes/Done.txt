@@ -2519,6 +2519,21 @@ Fixed:
   - Show the explicit badge on Android Auto browse rows after refreshing track credits, in the playback queue and in media notifications. Keep the Smart Shuffle marker before the badge.
 - fix(player): coordinate title badges and toolbar motion with artwork
   - Keep the accent on both title badges and retire their spacing smoothly. Open lower action slots before fading in and finish fading out before closing them.
+- fix(player): match the audio and video selector to the player buttons
+  - Match the selector height to the upper or lower action cells while keeping its 96 dp width.
+- fix(menu): report the results of playback and collection actions
+  - Report the number of tracks actually published by Play all and Shuffle. Explain supported actions on long press and report rejected commands.
+- fix(dialogs): reopen update and song deletion prompts when requested
+  - Show the update prompt after switching back to Ask. Resolve the song again when opening its deletion prompt from the same menu.
+- fix(playlists): preserve the current library selection after deletion
+  - Clear the selection captured by the confirmed deletion and retain a newer selection.
+- fix(settings): keep search targets visible and support signed slider input
+  - Scroll the on-device library switch above the mini-player. Match the visualizer thickness control to the current preset and offer a signed keyboard for ranges with negative values.
+- fix(auto): follow mobile library settings and offline mode
+  - Keep the full Songs and saved playlist lists visible offline. Check track availability when playing or adding them to the queue.
+  - Refresh Quick Picks when its preferences change and match tab visibility to the mobile app. Respect the history sort direction and use Date when the on-device sort no longer applies.
+  - Apply the Top track limit at the same stage as the mobile list when the device library is disabled.
+  - Bind album and artist dislike commands to the requesting browser and active profile.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
