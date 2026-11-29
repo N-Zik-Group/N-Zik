@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="zero">بدأ التشغيل باستخدام أغاني %1$d في قائمة الانتظار.</item>
+        <item quantity="one">بدأ التشغيل باستخدام أغنية %1$d في قائمة الانتظار.</item>
+        <item quantity="two">بدأ التشغيل باستخدام أغاني %1$d في قائمة الانتظار.</item>
+        <item quantity="few">بدأ التشغيل باستخدام أغاني %1$d في قائمة الانتظار.</item>
+        <item quantity="many">بدأ التشغيل باستخدام أغاني %1$d في قائمة الانتظار.</item>
+        <item quantity="other">بدأ التشغيل باستخدام أغاني %1$d في قائمة الانتظار.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="zero">تحتاج أنظمة %d إلى الاهتمام</item>
