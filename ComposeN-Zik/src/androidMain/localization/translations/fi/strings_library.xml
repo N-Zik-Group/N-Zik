@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Valitse missä uudet kappaleet on lisätty soittolistaan mukautettuun järjestykseen. Olemassa olevat kappaleet ja näytä järjestys ennallaan.</string>
     <string name="playlist_insertion_end">Loppu</string>
     <string name="playlist_insertion_position">Uusien kappaleiden sijainti</string>
-    <string name="playlist_left_swipe">Soittolista pyyhkäisemällä vasemmalle</string>
+    <string name="playlist_left_swipe">Online Soittolista Vasen Pyyhkäisy</string>
     <string name="playlist_like_all_dialog_title">Tykkää kaikista kappaleista</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(Arvioitu aika) vaaditaan pitämään kaikki kappaleet. Sinun täytyy sulkea sovellus peruuttaaksesi tämän prosessin. Haluatko jatkaa?</string>
     <string name="playlist_name_input_hint">Anna soittolistan nimi</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Nimeä soittolista uudelleen</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sorting</string>
     <string name="playlist_reorder_lock_toggle_label">Lukitse/avaa kappaleiden järjestäminen</string>
-    <string name="playlist_right_swipe">Soittolista pyyhkäisemällä oikealle</string>
+    <string name="playlist_right_swipe">Online Soittolista Oikea Pyyhkäisy</string>
     <string name="playlist_selection_action_deselect">Poista valinnat</string>
     <string name="playlist_shuffle_positions_confirmation">Haluatko varmasti sekoittaa kappaleen kannat tässä soittolistassa?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Asemien sekoittamiseen tarvitaan ainakin kaksi kappaletta.</string>
