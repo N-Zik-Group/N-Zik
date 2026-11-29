@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Сброс миниатюры</string>
     <string name="thumbnail_empty">Миниатюра отсутствует</string>
     <string name="thumbnail_layout_dialog_title">Эскиз макета</string>
+    <string name="thumbnail_layout_spacing">Интервал эскизов</string>
     <string name="thumbnail_not_selected">Миниатюра не выбрана</string>
     <string name="thumbnail_remove_failed">Не удалось удалить миниатюру</string>
     <string name="thumbnail_remove_success">Миниатюра удалена</string>
