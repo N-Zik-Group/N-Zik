@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Parolă (opţional)</string>
     <string name="network_proxy_region_placeholder">ex. SUA, FR, DE (gol = auto)</string>
     <string name="listen_together_server_request_failed">Serverul Ascultare Împreună nu a putut finaliza cererea.</string>
+    <string name="listen_together_command_send_failed">Nu s-a putut trimite comanda camerei. Încearcă din nou.</string>
+    <string name="listen_together_blocked_kick_send_failed">Utilizatorul a fost blocat local. Nu s-a putut trimite solicitarea de eliminare.</string>
     <string name="network_stream_retrying_playback">Se încearcă reluarea redării…</string>
     <string name="listen_together_invite_link">Ascultă link-ul de invitație împreună</string>
     <string name="listen_together_server_location_poland">Polonia</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Utilizator reconectat</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Utilizator deconectat temporar</string>
     <string name="listen_together_log_event_user_unblocked">Utilizator deblocat</string>
+    <string name="listen_together_user_unblocked_message">Deblocat %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Au şters jurnalele de ascultare împreună.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Se așteaptă tamponarea</string>
     <string name="listen_together_log_event_wake_lock_acquired">Blocare de trezire dobândită</string>
     <string name="listen_together_log_event_wake_lock_released">Blocare trezire eliberată</string>
