@@ -1,9 +1,9 @@
 package app.n_zik.android.components.menu.player
 
 import app.n_zik.android.components.menu.MenuSectionTitle
-import java.util.Optional
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import app.n_zik.android.components.menu.openExternalMenuLink
 import android.media.audiofx.AudioEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +36,6 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DownloadedStateMedia
@@ -52,11 +51,11 @@ import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.ui.screens.info.informationPlaybackAction
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getDownloadStateMedia
 import app.n_zik.android.utils.playerTimelineTypeKey
@@ -447,7 +446,7 @@ class PlayerItemMenu private constructor(
         val isDownloadInProgressState = rememberUpdatedState(isDownloadInProgress)
 
         // Refresh Audio Waves
-        val refreshAudioWavesButton = remember {
+        val refreshAudioWavesButton = remember(binder, audioMediaId) {
             object : MenuIcon, Descriptive, Clickable {
                 override val iconId: Int = R.drawable.playing_indicator
                 override val messageId: Int = R.string.audio_waveform_action_refresh
@@ -539,12 +538,7 @@ class PlayerItemMenu private constructor(
                             onNavigateUp = { menuState.pop() },
                             onClose = { menuState.hide() },
                             onEntityNavigation = onClosePlayer,
-                            onPlay = {
-                                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                                    val mediaItem = withContext(NzikDispatchers.DATA) { currentMediaItem }
-                                    binder.player.forcePlay(mediaItem)
-                                }
-                            }
+                            onPlay = informationPlaybackAction { currentMediaItem }
                         )
                     }
                 }
@@ -552,9 +546,7 @@ class PlayerItemMenu private constructor(
             }
         }
 
-        val deleteSongDialog = DeleteSongDialog().apply {
-            this.song = Optional.of(this@PlayerItemMenu.song)
-        }
+        val deleteSongDialog = DeleteSongDialog { song }
         val exportCacheDialog = ExportCacheDialog(binder) { song }
         
         val metadataTrack = song.takeUnless { it.isLocal }
@@ -772,9 +764,7 @@ class PlayerItemMenu private constructor(
                                             putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
                                         }
 
-                                        mContext.startActivity(
-                                            Intent.createChooser(intent, null)
-                                        )
+                                        openExternalMenuLink { mContext.startActivity(Intent.createChooser(intent, null)) }
                                     },
                                     modifier = Modifier.padding(all = 4.dp).size(20.dp)
                                 )

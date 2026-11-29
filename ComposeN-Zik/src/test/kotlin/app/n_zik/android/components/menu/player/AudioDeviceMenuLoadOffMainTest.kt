@@ -1,6 +1,10 @@
 package app.n_zik.android.components.menu.player
 
 import android.content.Context
+import android.media.AudioManager
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import android.media.AudioDeviceInfo
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -34,6 +38,32 @@ import org.robolectric.annotation.Config
 class AudioDeviceMenuLoadOffMainTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun `active automotive bus is listed with its selectable hardware ID`() {
+        val device = mockk<AudioDeviceInfo>()
+        every { device.type } returns AudioDeviceInfo.TYPE_BUS
+        every { device.id } returns 17
+        every { device.productName } returns "Car speakers"
+        val audioManager = mockk<AudioManager>()
+        every { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } returns arrayOf(device)
+        val playback = mockk<android.media.AudioPlaybackConfiguration>()
+        every { playback.audioDeviceInfo } returns device
+        every { audioManager.activePlaybackConfigurations } returns listOf(playback)
+        val audioContext = object : android.content.ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.AUDIO_SERVICE) audioManager else super.getSystemService(name)
+        }
+        var listed = emptyList<AudioDevice>()
+        loadDevices(audioContext, null, true, { listed = it }, { error(it) })
+        val bus = listed.single()
+        assertEquals(17, bus.deviceId)
+        assertEquals(AudioDeviceInfo.TYPE_BUS, bus.hardwareType)
+        assertTrue(bus.isActive && bus.isCar)
+        every { audioManager.activePlaybackConfigurations } returns emptyList()
+        loadDevices(audioContext, null, false, { listed = it }, { error(it) })
+        assertFalse(listed.single().isActive)
+    }
 
     @Test
     fun `BLE and classic Bluetooth output types share the same classification`() {

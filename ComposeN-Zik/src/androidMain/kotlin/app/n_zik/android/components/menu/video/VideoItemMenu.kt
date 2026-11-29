@@ -2,6 +2,7 @@ package app.n_zik.android.components.menu.video
 
 import app.n_zik.android.components.menu.MenuSectionTitle
 import android.content.Intent
+import app.n_zik.android.components.menu.openExternalMenuLink
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,6 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.DislikeMode
@@ -52,11 +52,11 @@ import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.ui.screens.info.informationPlaybackAction
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getDownloadStateMedia
 import app.n_zik.android.utils.menuStyleKey
@@ -280,7 +280,7 @@ class VideoItemMenu private constructor(
         val isDownloadInProgressState = rememberUpdatedState(isDownloadInProgress)
 
         refreshBtn = if (playerTimelineType == PlayerTimelineType.AudioWaves) {
-            remember {
+            remember(binder, song.id) {
                 object : MenuIcon, Descriptive, Clickable {
                     override val iconId: Int = R.drawable.playing_indicator
                     override val messageId: Int = R.string.audio_waveform_action_refresh
@@ -358,12 +358,7 @@ class VideoItemMenu private constructor(
                             source = source,
                             onNavigateUp = { menuState.pop() },
                             onClose = { menuState.hide() },
-                            onPlay = {
-                                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                                    val mediaItem = withContext(NzikDispatchers.DATA) { mediaItemForPlayback() }
-                                    binder?.player?.forcePlay(mediaItem)
-                                }
-                            }
+                            onPlay = informationPlaybackAction { mediaItemForPlayback() }
                         )
                     }
                 }
@@ -536,9 +531,7 @@ class VideoItemMenu private constructor(
                                         putExtra( Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}" )
                                     }
 
-                                    context.startActivity(
-                                        Intent.createChooser( intent, null )
-                                    )
+                                    openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
                                 },
                                 modifier = Modifier.padding( all = 4.dp ).size( 20.dp )
                             )

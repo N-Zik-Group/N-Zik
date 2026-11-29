@@ -333,7 +333,8 @@ class OnlinePlaylistItemMenu private constructor(
                                 warnPlaylistSongsUnavailable(contentLoadFailed)
                                 return@IconButton
                             }
-                            val request = PlaylistBookmarkRequest.capture(context) ?: return@IconButton
+                            val request = PlaylistBookmarkRequest.capture(context)
+                                ?: return@IconButton Toaster.e(R.string.library_collection_favorites_update_failed)
                             if (request.owner.id != ownerProfile || !request.isCurrent()) return@IconButton
                             val draft = Playlist(
                                 name = request.app.portablePlaylistName(title.orEmpty()),
@@ -343,7 +344,11 @@ class OnlinePlaylistItemMenu private constructor(
                             NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                                 try {
                                     val tracks = completeMusicTracks?.map { it.asMediaItem }
-                                    val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, tracks) ?: return@launch
+                                    val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, tracks)
+                                    if (result == null) {
+                                        if (request.isCurrent()) Toaster.e(R.string.library_collection_favorites_update_failed)
+                                        return@launch
+                                    }
                                     val updated = result.playlist
                                     if (!request.isCurrent()) return@launch
                                     if (updated.isYoutubePlaylist) {
@@ -380,7 +385,7 @@ class OnlinePlaylistItemMenu private constructor(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareUrl)
                             }
-                            context.startActivity(Intent.createChooser(intent, null))
+                            openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
                         },
                         modifier = Modifier
                             .padding(all = 4.dp)

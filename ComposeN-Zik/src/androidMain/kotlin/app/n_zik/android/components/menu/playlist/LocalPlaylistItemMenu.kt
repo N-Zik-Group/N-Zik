@@ -41,8 +41,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.innertube.YtMusic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -574,11 +576,20 @@ class LocalPlaylistItemMenu private constructor(
                     override fun onShortClick() {
                         val id = playlistPreview.playlist.id
                         val app = context.applicationContext
-                        val owner = ProfileWorkOwner.capture(app) ?: return
-                        Database.asyncTransaction {
-                            if (!ProfileWorkOwner.isBound(app, owner)) return@asyncTransaction
-                            if (playlistTable.toggleAutoSync(id) > 0) Toaster.done()
-                            else Toaster.e(R.string.common_error_title)
+                        val owner = ProfileWorkOwner.capture(app) ?: return Toaster.e(R.string.common_error_title)
+                        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                            try {
+                                val updated = Database.awaitWriteBatch {
+                                    ProfileWorkOwner.isBound(app, owner) && playlistTable.toggleAutoSync(id) > 0
+                                }
+                                if (!ProfileWorkOwner.isBound(app, owner)) return@launch
+                                if (updated) Toaster.done() else Toaster.e(R.string.common_error_title)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Timber.tag("LocalPlaylistItemMenu").e(error, "Unable to update playlist auto-sync")
+                                if (ProfileWorkOwner.isBound(app, owner)) Toaster.e(R.string.common_error_title)
+                            }
                         }
                         menuState.hide()
                     }
@@ -599,7 +610,15 @@ class LocalPlaylistItemMenu private constructor(
                 })
             }
 
-            if (!onDevice && canRefreshPlaylist(playlistPreview.playlist)) list.add(refreshOnOpen)
+            if (!onDevice && canRefreshPlaylist(playlistPreview.playlist)) {
+                list.add(refreshOnOpen.withMenuClick {
+                    refreshOnOpen.onShortClick()
+                    val state = if (refreshOnOpen.enabled) R.string.common_state_enabled else R.string.common_option_disabled
+                    Toaster.s(R.string.common_setting_value_applied, formatArgs = arrayOf(
+                        context.getString(R.string.playlist_refresh_on_open), context.getString(state),
+                    ))
+                })
+            }
 
             if (hasExternalPlaylistUrl) {
                 list.add(object : MenuIcon, Descriptive, Clickable {

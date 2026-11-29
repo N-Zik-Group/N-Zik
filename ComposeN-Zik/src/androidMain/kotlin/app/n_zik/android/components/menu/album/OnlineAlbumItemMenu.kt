@@ -1,7 +1,7 @@
 package app.n_zik.android.components.menu.album
 
 import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.core.sync.showFavoriteChange
+import app.n_zik.android.components.menu.openExternalMenuLink
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -40,10 +40,7 @@ import androidx.navigation.NavController
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.albumPage
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.MODIFIED_PREFIX
@@ -52,7 +49,6 @@ import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.components.navigation.LibraryBrowseKind
 import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
@@ -81,13 +77,10 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.getSyncDirection
-import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.syncPushAlbumBookmarkKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -114,11 +107,9 @@ import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.PendingLibraryItemMenu
 import app.n_zik.android.components.menu.OpenEntityMenuAction
 import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.shuffleButtonIconRes
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.menu.collectionQueueActions
 import app.n_zik.android.components.menu.withMenuClick
@@ -232,7 +223,6 @@ class OnlineAlbumItemMenu private constructor(
         modifier: Modifier = Modifier
     ) {
         val context = LocalContext.current
-        val coroutineScope = rememberCoroutineScope()
         val showDisliked by rememberPreference(excludeDislikedAlbumsKey, DislikeMode.Enabled)
 
         MenuMediaHeader(modifier.fillMaxWidth()) {
@@ -282,12 +272,6 @@ class OnlineAlbumItemMenu private constructor(
                 )
 
                 // Trailing content (Bookmark & Share)
-                val isBookmarked by remember(browseId) {
-                    Database.albumTable
-                        .isBookmarked(browseId)
-                        .distinctUntilChanged()
-                }.collectAsStateWithLifecycle(false, context = NzikDispatchers.DATA)
-
                 val likeState by remember(browseId) {
                     Database.albumTable
                         .likeState(browseId)
@@ -313,50 +297,11 @@ class OnlineAlbumItemMenu private constructor(
                             null -> colorPalette().text
                         },
                         onClick = {
-                            val previous = likeState
-                            val dislikesEnabled = showDisliked.isEnabled
-                            val newState = when (previous) {
-                                true -> if (dislikesEnabled) false else null
-                                false -> if (dislikesEnabled) null else true
-                                null -> true
-                            }
-                            coroutineScope.launch(NzikDispatchers.DATA) {
-                                try {
-                                    Database.albumTable.insertIgnore(
-                                        app.n_zik.android.models.Album(
-                                            id = browseId,
-                                            title = title,
-                                            thumbnailUrl = thumbnailUrl,
-                                            year = year,
-                                            authorsText = authorsText
-                                        )
-                                    )
-                                    val push = appContext().preferences.getBoolean(syncPushAlbumBookmarkKey, false)
-                                    val remoteBookmark = onlineAlbumBookmarkChange(previous, dislikesEnabled)
-                                    val playlistId = sourcePlaylistId
-                                    if (remoteBookmark != null && playlistId != null && isYouTubeSyncEnabled() &&
-                                        push && getSyncDirection() != SyncDirection.YT_TO_APP && isNetworkConnected(appContext())) {
-                                        if (remoteBookmark) YtMusic.likePlaylistOrAlbum(playlistId).getOrThrow()
-                                        else YtMusic.removelikePlaylistOrAlbum(playlistId).getOrThrow()
-                                    }
-                                    val cachedFetch = Database.albumTable.findByIdDirect(browseId)?.lastFetch
-                                    val updated = if (dislikesEnabled) Database.albumTable.rotateLikeState(browseId)
-                                        else Database.albumTable.bookmarkState(browseId, newState == true)
-                                    if (updated == 0) {
-                                        Toaster.e(R.string.common_error_title)
-                                        return@launch
-                                    }
-                                    showFavoriteChange(previous, newState, title)
-                                    if (Database.albumTable.isBookmarked(browseId).first()) {
-                                        MyDownloadHelper.downloadBookmarkedAlbum(appContext(), browseId, cachedFetch)
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
-                                    timber.log.Timber.tag("OnlineAlbumItemMenu").e(error, "Failed to update album bookmark")
-                                    Toaster.e(R.string.common_error_title)
-                                }
-                            }
+                            toggleAlbumMenuFavorite(
+                                context, ownerProfile,
+                                Album(id = browseId, title = title, thumbnailUrl = thumbnailUrl, year = year, authorsText = authorsText),
+                                showDisliked.isEnabled, onlineEntry = true, sourcePlaylistId = sourcePlaylistId,
+                            )
                         },
                         modifier = Modifier
                             .padding(all = 4.dp)
@@ -372,7 +317,7 @@ class OnlineAlbumItemMenu private constructor(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/browse/${Uri.encode(browseId.removePrefix(MODIFIED_PREFIX))}")
                             }
-                            context.startActivity(Intent.createChooser(intent, null))
+                            openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
                         },
                         modifier = Modifier
                             .padding(all = 4.dp)

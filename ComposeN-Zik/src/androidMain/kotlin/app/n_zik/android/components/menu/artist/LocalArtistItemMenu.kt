@@ -2,6 +2,7 @@ package app.n_zik.android.components.menu.artist
 
 import app.n_zik.android.components.menu.MenuSectionTitle
 import android.content.Intent
+import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.MODIFIED_PREFIX
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -20,7 +21,9 @@ import app.n_zik.android.components.menu.MenuMetadataText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,9 +35,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 
 import app.n_zik.android.components.menu.menuMetadataValue
 import app.n_zik.android.enums.DislikeMode
@@ -56,7 +64,7 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.launchForcePlayAtIndex
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
@@ -71,6 +79,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.appContext
+import app.n_zik.android.appTextResources
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
@@ -87,6 +96,7 @@ import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.OpenEntityMenuAction
 import app.n_zik.android.components.menu.menuLikeActionDescription
+import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.withMenuGuestLock
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -126,7 +136,10 @@ class LocalArtistItemMenu private constructor(
     override var menuStyle: MenuStyle by styleState
 
     @Composable
-    override fun ListMenu() = ListMenu.Menu(title = null, showDragHandle = false) {
+    override fun ListMenu() = ListMenu(buttons)
+
+    @Composable
+    private fun ListMenu(buttons: List<Button>) = ListMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
@@ -143,7 +156,10 @@ class LocalArtistItemMenu private constructor(
     }
 
     @Composable
-    override fun GridMenu() = GridMenu.Menu(title = null, showDragHandle = false) {
+    override fun GridMenu() = GridMenu(buttons)
+
+    @Composable
+    private fun GridMenu(buttons: List<Button>) = GridMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
@@ -291,7 +307,7 @@ class LocalArtistItemMenu private constructor(
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_TEXT, shareUrl)
                                 }
-                                context.startActivity(Intent.createChooser(intent, null))
+                                openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
                             },
                             modifier = Modifier
                                 .padding(all = 4.dp)
@@ -329,15 +345,20 @@ class LocalArtistItemMenu private constructor(
         }
 
         val playbackAvailable = binder != null && (songsLoading || songs.isNotEmpty())
+        val scope = rememberCoroutineScope()
+        var playPending by remember { mutableStateOf(false) }
         val playAll = object : MenuIcon, Descriptive, Clickable {
             override val iconId: Int = R.drawable.play
-            override val isEnabled: Boolean get() = playbackAvailable && !listenTogetherGuestLock.value
+            override val isEnabled: Boolean get() = playbackAvailable && !playPending && !listenTogetherGuestLock.value
             override val messageId: Int = if (deviceGroup) {
                 R.string.artist_action_play_local_songs
             } else {
                 R.string.artist_action_play_library_songs
             }
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
+            private val help = if (deviceGroup) R.string.artist_play_local_songs_help else R.string.artist_play_library_songs_help
+            override val menuLongClick: () -> Unit get() = ::onLongClick
+            @get:Composable override val menuLongClickLabel: String get() = stringResource(help)
             override fun onShortClick() {
                 val activeBinder = binder ?: return
                 if (!isEnabled) return
@@ -346,14 +367,32 @@ class LocalArtistItemMenu private constructor(
                     return
                 }
                 if (songs.isNotEmpty()) {
-                    activeBinder.stopRadio()
-                    activeBinder.player.forcePlayAtIndex(songs.map { it.asMediaItem }, 0)
-                    menuState.hide()
+                    val menuKey = menuState.transitionKey
+                    val player = activeBinder.player
+                    playPending = true
+                    scope.launch {
+                        try {
+                            val count = player.playArtistMenuSongs(songs.map { it.asMediaItem }) {
+                                val allowed = menuState.isCurrentMenu(menuKey) && activeBinder.player === player &&
+                                    !listenTogetherGuestLock.value
+                                if (allowed) activeBinder.stopRadio()
+                                allowed
+                            }
+                            if (menuState.isCurrentMenu(menuKey)) {
+                                if (count > 0) {
+                                    Toaster.s(appTextResources().getQuantityString(R.plurals.artist_play_songs_queued, count, count))
+                                    menuState.hide()
+                                } else Toaster.e(R.string.artist_play_songs_failed)
+                            }
+                        } finally {
+                            playPending = false
+                        }
+                    }
                 } else {
                     Toaster.e(R.string.player_no_song_found)
                 }
             }
-            override fun onLongClick() {}
+            override fun onLongClick() = Toaster.i(help)
         }
 
         val shuffleAction = SongShuffler { songs }
@@ -361,13 +400,14 @@ class LocalArtistItemMenu private constructor(
             if (songsLoading) ToastRelay.loadingWarning() else shuffleAction.onShortClick()
         }
 
-        buttons = mutableListOf<Button>().apply {
+        val updatedButtons = mutableListOf<Button>().apply {
             add(playAll)
             add(shuffle)
             add(changeTitle)
             add(changeCover)
             if (!isDeviceArtistId(artist.id)) add(changeId)
         }
+        buttons = updatedButtons
 
         MenuSheetSurface {
             changeTitle.Render()
@@ -381,9 +421,9 @@ class LocalArtistItemMenu private constructor(
             )
 
             if (menuStyle == MenuStyle.List)
-                ListMenu()
+                ListMenu(updatedButtons)
             else
-                GridMenu()
+                GridMenu(updatedButtons)
         }
     }
 
@@ -393,5 +433,21 @@ internal fun localArtistShareUrl(artistId: String): String? {
     val sourceId = artistId.removePrefix(MODIFIED_PREFIX)
     if (sourceId.isBlank() || sourceId.startsWith("LOCAL_") || isDeviceArtistId(sourceId)) return null
     return "https://music.youtube.com/channel/$sourceId"
+}
+
+/** Returns the actual queue size once Media3 has applied the prepared, deduplicated songs. */
+@UnstableApi
+internal suspend fun Player.playArtistMenuSongs(items: List<MediaItem>, canApply: () -> Boolean): Int {
+    val result = CompletableDeferred<Int>()
+    val request = launchForcePlayAtIndex(items, 0, canApplyQueue = canApply, onQueueApplied = {
+        result.complete(mediaItemCount)
+    }) ?: return 0
+    request.invokeOnCompletion { result.complete(0) }
+    return try {
+        result.await()
+    } catch (cancelled: CancellationException) {
+        request.cancel()
+        throw cancelled
+    }
 }
 

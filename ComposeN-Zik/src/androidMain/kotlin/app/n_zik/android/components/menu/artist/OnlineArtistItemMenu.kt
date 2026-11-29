@@ -2,6 +2,7 @@ package app.n_zik.android.components.menu.artist
 
 import app.n_zik.android.components.menu.MenuSectionTitle
 import android.content.Intent
+import app.n_zik.android.components.menu.openExternalMenuLink
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
@@ -131,7 +132,10 @@ class OnlineArtistItemMenu private constructor(
     override var menuStyle: MenuStyle by styleState
 
     @Composable
-    override fun ListMenu() = ListMenu.Menu(title = null, showDragHandle = false) {
+    override fun ListMenu() = ListMenu(buttons)
+
+    @Composable
+    private fun ListMenu(buttons: List<Button?>) = ListMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
@@ -148,7 +152,10 @@ class OnlineArtistItemMenu private constructor(
     }
 
     @Composable
-    override fun GridMenu() {
+    override fun GridMenu() = GridMenu(buttons)
+
+    @Composable
+    private fun GridMenu(buttons: List<Button?>) {
         GridMenu.Menu(title = null, showDragHandle = false) {
             // Section: Playback
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -291,7 +298,7 @@ class OnlineArtistItemMenu private constructor(
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/channel/$onlineId")
                                 }
-                                context.startActivity(Intent.createChooser(intent, null))
+                                openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
                             },
                             modifier = Modifier
                                 .padding(all = 4.dp)
@@ -410,7 +417,7 @@ class OnlineArtistItemMenu private constructor(
             override fun onLongClick() {}
         }
 
-        buttons = listOf(
+        val updatedButtons = listOf(
             playRadio.takeIf { !useSavedSongs || radioAction.active },
             shuffle,
             changeTitle,
@@ -418,6 +425,7 @@ class OnlineArtistItemMenu private constructor(
             changeId,
             OpenEntityMenuAction(navController, menuState, NavRoutes.artist, entity.id, R.drawable.people, R.string.artist_action_open),
         )
+        buttons = updatedButtons
 
         changeTitle.Render()
         changeCover.Render()
@@ -431,9 +439,9 @@ class OnlineArtistItemMenu private constructor(
             )
 
             if (menuStyle == MenuStyle.List)
-                ListMenu()
+                ListMenu(updatedButtons)
             else
-                GridMenu()
+                GridMenu(updatedButtons)
         }
     }
 

@@ -1,9 +1,9 @@
 package app.n_zik.android.components.menu.song
 
 import app.n_zik.android.components.menu.MenuSectionTitle
-import java.util.Optional
 
 import android.content.Intent
+import app.n_zik.android.components.menu.openExternalMenuLink
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +33,6 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.enums.DislikeMode
@@ -52,11 +51,11 @@ import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.ui.screens.info.informationPlaybackAction
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.getDownloadStateMedia
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.menuStyleKey
@@ -109,6 +108,7 @@ import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
+import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -379,7 +379,7 @@ class SongItemMenu private constructor(
         val isDownloadInProgressState = rememberUpdatedState(isDownloadInProgress)
 
         refreshBtn = if (playerTimelineType == PlayerTimelineType.AudioWaves) {
-            remember {
+            remember(binder, song.id) {
                 object : MenuIcon, Descriptive, Clickable {
                     override val iconId: Int = R.drawable.playing_indicator
                     override val messageId: Int = R.string.audio_waveform_action_refresh
@@ -432,10 +432,16 @@ class SongItemMenu private constructor(
             val explicitAlbum = albumId?.takeUnless { song.isLocal }
             return if (explicitAlbum != null) item.withPlaybackAlbum(explicitAlbum, albumTitle) else item
         }
-        val startRadio = Radio.fromMediaItem { mediaItemForPlayback() }
+        val requiresMatching = song.isUnmatchedImport
+        val startRadio = Radio.fromMediaItem {
+            if (requiresMatching) {
+                Toaster.w(R.string.player_matching_required_message)
+                null
+            } else mediaItemForPlayback()
+        }
         val (playNext, enqueue) = collectionQueueActions(
             appContext(), menuState, { binder?.captureMenuQueueEdit() }, listOf(song),
-            queueAvailable = binder != null,
+            queueAvailable = binder != null && !requiresMatching,
         ) { mediaItemForPlayback() }
 
         // Information
@@ -461,12 +467,7 @@ class SongItemMenu private constructor(
                             source = source,
                             onNavigateUp = { menuState.pop() },
                             onClose = { menuState.hide() },
-                            onPlay = {
-                                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                                    val mediaItem = withContext(NzikDispatchers.DATA) { mediaItemForPlayback() }
-                                    binder?.player?.forcePlay(mediaItem)
-                                }
-                            }
+                            onPlay = if (requiresMatching) null else informationPlaybackAction { mediaItemForPlayback() }
                         )
                     }
                 }
@@ -488,9 +489,7 @@ class SongItemMenu private constructor(
             },
             finalAction = {}
         )
-        val deleteSongDialog = DeleteSongDialog().apply {
-            song = Optional.of( this@SongItemMenu.song )
-        }
+        val deleteSongDialog = DeleteSongDialog { song }
         // Reactively collect artists from DB for per-artist "More of" buttons
         val artistsData by remember(song.id) {
             Database.artistTable.findBySongId(song.id)
@@ -693,9 +692,7 @@ class SongItemMenu private constructor(
                                             putExtra( Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}" )
                                         }
 
-                                        context.startActivity(
-                                            Intent.createChooser( intent, null )
-                                        )
+                                        openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
                                     },
                                     modifier = Modifier.padding( all = 4.dp ).size( 20.dp )
                                 )

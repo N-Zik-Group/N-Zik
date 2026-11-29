@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.colorPalette
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.enums.MenuStyle
@@ -556,6 +557,10 @@ class PlaybackSettingsMenu private constructor(
         defaultValue: Float? = null,
         drawValuePoints: Boolean = false
     ) {
+        val reset = onReset?.let { apply -> {
+            apply()
+            Toaster.done()
+        } }
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -570,12 +575,12 @@ class PlaybackSettingsMenu private constructor(
                 modifier = Modifier
                     .clip(uiRoundnessShape())
                     .then(
-                        if (onReset == null) Modifier else Modifier.combinedClickable(
+                        if (reset == null) Modifier else Modifier.combinedClickable(
                             enabled = isEnabled,
                             onClickLabel = stringResource(R.string.common_action_reset),
                             onLongClickLabel = stringResource(R.string.common_action_reset),
-                            onClick = onReset,
-                            onLongClick = onReset,
+                            onClick = reset,
+                            onLongClick = reset,
                         )
                     ),
             )
@@ -603,7 +608,12 @@ class PlaybackSettingsMenu private constructor(
                 SliderControl(
                     state = value,
                     onSlide = onValueChange,
-                    onSlideComplete = { if (isEnabled) onSlideComplete() },
+                    onSlideComplete = {
+                        if (isEnabled) {
+                            onSlideComplete()
+                            Toaster.done()
+                        }
+                    },
                     isEnabled = isEnabled,
                     toDisplay = displayValue,
                     range = valueRange,
@@ -652,8 +662,18 @@ class PlaybackSettingsMenu private constructor(
                 applyWhileDragging = applyWhileDragging,
                 onValueChange = { if (isEnabled) onValueChange(it) },
                 onPreviewValue = onPreviewValue?.let { preview -> { if (isEnabled) preview(it) } },
-                onSlideComplete = { if (isEnabled) onSlideComplete() },
-                onReset = onReset?.let { reset -> { if (isEnabled) reset() } },
+                onSlideComplete = {
+                    if (isEnabled) {
+                        onSlideComplete()
+                        Toaster.done()
+                    }
+                },
+                onReset = onReset?.let { reset -> {
+                    if (isEnabled) {
+                        reset()
+                        Toaster.done()
+                    }
+                } },
                 toDisplay = toDisplay,
                 onDismiss = { isShowingDialog = false }
             )

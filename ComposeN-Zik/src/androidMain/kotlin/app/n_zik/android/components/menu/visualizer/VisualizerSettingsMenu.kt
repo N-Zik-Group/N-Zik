@@ -44,6 +44,7 @@ import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.menuToggleClick
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +64,8 @@ import app.n_zik.android.utils.showVisualizerButtonsKey
 import app.n_zik.android.utils.showVisualizerStateKey
 import app.n_zik.android.utils.showvisthumbnailKey
 import app.n_zik.android.utils.visualizerLineThicknessKey
+import app.n_zik.android.utils.visualizerLineThicknessRange
+import app.n_zik.android.utils.visualizerSupportsLineThickness
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.colorPalette
@@ -126,6 +129,7 @@ class VisualizerSettingsMenu private constructor(
                 opacity = coverDimmingOpacity,
                 defaultOpacity = defaultVisualizerCoverDimmingOpacity,
                 onOpacityChange = { coverDimmingOpacity = it },
+                onSlideComplete = Toaster::done,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -206,12 +210,13 @@ class VisualizerSettingsMenu private constructor(
                 icon = R.drawable.sound_effect,
                 state = visualizerLineThickness,
                 onSlide = { visualizerLineThickness = kotlin.math.round(it) },
+                onSlideComplete = Toaster::done,
                 toDisplay = { "${it.toInt()}" },
-                range = 1f..20f,
+                range = visualizerLineThicknessRange,
                 stepSize = 0f,
                 defaultValue = 6f,
                 drawValuePoints = true,
-                isEnabled = currentVisualizer == 0 || currentVisualizer == 1 || currentVisualizer == 21,
+                isEnabled = visualizerSupportsLineThickness(currentVisualizer),
                 isIntegerOnly = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -303,12 +308,13 @@ class VisualizerSettingsMenu private constructor(
                     icon = R.drawable.sound_effect,
                     state = visualizerLineThickness,
                     onSlide = { visualizerLineThickness = kotlin.math.round(it) },
+                    onSlideComplete = Toaster::done,
                     toDisplay = { "${it.toInt()}" },
-                    range = 1f..20f,
+                    range = visualizerLineThicknessRange,
                     stepSize = 0f,
                     defaultValue = 6f,
                     drawValuePoints = true,
-                    isEnabled = currentVisualizer == 0 || currentVisualizer == 1 || currentVisualizer == 21,
+                    isEnabled = visualizerSupportsLineThickness(currentVisualizer),
                     isIntegerOnly = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -348,13 +354,14 @@ class VisualizerSettingsMenu private constructor(
         onCheckedChange: (Boolean) -> Unit,
         subtitle: String? = null
     ) {
+        val toggle = menuToggleClick(title, isChecked, onCheckedChange)
         if (menuStyle == MenuStyle.List) {
             ListMenu.Entry(
                 text = title,
                 icon = { SettingIcon(icon) },
                 subtitle = subtitle,
                 modifier = Modifier.menuToggleSemantics(isChecked),
-                onClick = { onCheckedChange(!isChecked) },
+                onClick = toggle,
                 trailingContent = {
                     Switch(
                         checked = isChecked,
@@ -374,7 +381,7 @@ class VisualizerSettingsMenu private constructor(
                 iconHasOwnBackground = true,
                 subtitle = subtitle,
                 modifier = Modifier.menuToggleSemantics(isChecked),
-                onClick = { onCheckedChange(!isChecked) },
+                onClick = toggle,
                 trailingContent = {
                     Switch(
                         checked = isChecked,
@@ -417,6 +424,7 @@ class VisualizerSettingsMenu private constructor(
                 values = values,
                 onValueSelected = {
                     onValueSelected(it)
+                    if (it != selectedValue) Toaster.done()
                     isShowingDialog = false
                 },
                 valueText = valueText

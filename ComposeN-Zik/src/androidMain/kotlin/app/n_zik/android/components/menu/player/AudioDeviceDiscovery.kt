@@ -148,6 +148,14 @@ internal fun loadDevices(
                             hardwareType = deviceInfo.type
                         )
                     }
+                    AudioDeviceInfo.TYPE_BUS -> AudioDevice(
+                        name = deviceInfo.productName?.toString()?.takeIf(String::isNotBlank)
+                            ?: context.getString(R.string.audio_output_external_speaker_label),
+                        type = AudioDeviceType.EXTERNAL_SPEAKER,
+                        isConnected = true,
+                        deviceId = deviceInfo.id,
+                        hardwareType = deviceInfo.type,
+                    )
                     AudioDeviceInfo.TYPE_HDMI -> {
                         AudioDevice(
                             name = "HDMI",

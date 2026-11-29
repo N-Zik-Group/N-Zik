@@ -34,6 +34,8 @@ import app.n_zik.android.components.glass.surfaceGlyphColor
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.menuToggleClick
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.iconBadgeGlyphColor
 import app.n_zik.android.components.ui.toggles.Switch
@@ -73,13 +75,14 @@ internal fun LyricsSettingsMenu.ToggleSettingEntry(
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null
 ) {
+    val toggle = menuToggleClick(title, isChecked, onCheckedChange)
     if (menuStyle == MenuStyle.List) {
         ListMenu.Entry(
             text = title,
             icon = { SettingIcon(icon) },
             subtitle = subtitle,
             modifier = Modifier.menuToggleSemantics(isChecked),
-            onClick = { onCheckedChange(!isChecked) },
+            onClick = toggle,
             trailingContent = {
                 Switch(
                     checked = isChecked,
@@ -99,7 +102,7 @@ internal fun LyricsSettingsMenu.ToggleSettingEntry(
             iconHasOwnBackground = true,
             subtitle = subtitle,
             modifier = Modifier.menuToggleSemantics(isChecked),
-            onClick = { onCheckedChange(!isChecked) },
+            onClick = toggle,
             trailingContent = {
                 Switch(
                     checked = isChecked,
@@ -179,6 +182,7 @@ internal fun <T : Enum<T>> LyricsSettingsMenu.EnumSettingEntry(
             values = values,
             onValueSelected = {
                 onValueSelected(it)
+                if (it != selectedValue) Toaster.done()
                 isShowingDialog = false
             },
             valueText = valueText

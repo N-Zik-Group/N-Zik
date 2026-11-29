@@ -87,6 +87,7 @@ import app.n_zik.android.components.theme.paletteDarkness
 import app.n_zik.android.components.ui.UiButton as Button
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.privacy.JournalPermission
@@ -182,9 +183,13 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
         withBridgePcEntry(audioDevices, bridgePc, bridgeOutput, bridgePcFallbackName)
     }
 
-    fun selectBridgeOutput(output: AudioOutput) {
+    fun confirmOutput(name: String) {
+        Toaster.s(context.getString(R.string.common_setting_value_applied, context.getString(R.string.audio_output_title), name))
+    }
+    fun selectBridgeOutput(output: AudioOutput, name: String) {
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            if (!BridgeServerController.selectAudioOutput(output)) Toaster.w(R.string.bridge_audio_output_pc_unavailable)
+            if (BridgeServerController.selectAudioOutput(output)) confirmOutput(name)
+            else Toaster.w(R.string.bridge_audio_output_pc_unavailable)
         }
     }
 
@@ -224,15 +229,16 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
 
     fun selectDevice(device: AudioDevice) {
         if (device.type == AudioDeviceType.PC) {
-            selectBridgeOutput(AudioOutput.PC)
+            selectBridgeOutput(AudioOutput.PC, device.name)
             return
         }
         if (binder?.setPreferredAudioDevice(device.deviceId) != true) {
             refreshDevices()
-            Toaster.w(R.string.audio_output_device_unavailable)
+            if (binder == null || !listenTogetherGuestLock.value) Toaster.w(R.string.audio_output_device_unavailable)
             return
         }
-        if (BridgeServerController.audioOutput.value == AudioOutput.PC) selectBridgeOutput(AudioOutput.PHONE)
+        if (BridgeServerController.audioOutput.value == AudioOutput.PC) selectBridgeOutput(AudioOutput.PHONE, device.name)
+        else confirmOutput(device.name)
         refreshDevices()
         coroutineScope.launch {
             repeat(12) {
@@ -371,6 +377,7 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
             onVolumeChangeComplete = {
                 isUserDragging = false
                 refreshStreamVolume()
+                Toaster.done()
             },
         )
     }
@@ -400,6 +407,12 @@ internal fun AudioDeviceMenuOptions(
         AudioQualityFormat.High to stringResource(R.string.audio_quality_format_high),
         AudioQualityFormat.Low to stringResource(R.string.audio_quality_format_low)
     )
+    val qualityTitle = stringResource(R.string.audio_quality_format)
+    fun selectQuality(format: AudioQualityFormat, label: String) {
+        if (audioQualityFormat == format) return
+        audioQualityFormat = format
+        Toaster.s(context.getString(R.string.common_setting_value_applied, qualityTitle, label))
+    }
     if (menuStyle == MenuStyle.List) {
         ListMenu.Menu(title = stringResource(R.string.audio_devices), showDragHandle = true) {
             MenuSectionTitle(stringResource(R.string.audio_output_title))
@@ -511,7 +524,7 @@ internal fun AudioDeviceMenuOptions(
                             )
                         }
                     },
-                    onClick = { audioQualityFormat = format }
+                    onClick = { selectQuality(format, label) }
                 )
             }
             Spacer(modifier = Modifier.height(32.dp))
@@ -651,7 +664,7 @@ internal fun AudioDeviceMenuOptions(
                             )
                         }
                     },
-                    onClick = { audioQualityFormat = format }
+                    onClick = { selectQuality(format, label) }
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(32.dp)) }

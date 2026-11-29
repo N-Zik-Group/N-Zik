@@ -42,6 +42,12 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.ui.screens.info.informationPlaybackAction
+import androidx.media3.common.MediaItem
+import io.mockk.mockk
+import io.mockk.every
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoResult
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.screens.info.loadVideoOrSongInfo
@@ -89,6 +95,26 @@ class InformationMenuSurfaceTest {
     @get:Rule val composeRule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var previousProfile: String? = null
+
+    @Test
+    fun `title play becomes available when the service reconnects inside the information sheet`() {
+        val connection = mutableStateOf<PlayerServiceModern.Binder?>(null)
+        var action: (() -> Unit)? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalPlayerServiceBinder provides connection.value) {
+                val play = informationPlaybackAction { MediaItem.EMPTY }
+                SideEffect { action = play }
+            }
+        }
+        composeRule.runOnIdle { assertEquals(null, action) }
+        val connected = mockk<PlayerServiceModern.Binder>()
+        every { connected.player } returns mockk(relaxed = true)
+        composeRule.runOnIdle { connection.value = connected }
+        composeRule.runOnIdle { org.junit.Assert.assertNotNull(action) }
+        composeRule.runOnIdle { connection.value = null }
+        composeRule.runOnIdle { assertEquals(null, action) }
+    }
+
     private val backdrop = Color(0xFF00C853)
 
     @Before

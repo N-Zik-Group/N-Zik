@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.appContext
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
@@ -212,6 +213,7 @@ class LyricsSettingsMenu private constructor(
                 opacity = coverDimmingOpacity,
                 defaultOpacity = defaultLyricsCoverDimmingOpacity,
                 onOpacityChange = { coverDimmingOpacity = it },
+                onSlideComplete = Toaster::done,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
