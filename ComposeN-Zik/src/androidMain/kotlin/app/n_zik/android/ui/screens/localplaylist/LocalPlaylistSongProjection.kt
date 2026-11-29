@@ -1,9 +1,25 @@
 package app.n_zik.android.ui.screens.localplaylist
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
+
+/** Publishes fresh rows in the same composition as their actions and keeps drag order until the source changes. */
+@Composable
+internal fun rememberLocalPlaylistRows(
+    projected: List<Song>?,
+    retained: MutableState<List<Song>>,
+): MutableState<List<Song>> {
+    val rows = remember(projected, retained) { mutableStateOf(projected ?: retained.value) }
+    if (projected != null) SideEffect { retained.value = rows.value }
+    return rows
+}
 
 internal fun projectLocalPlaylistSongs(
     songs: List<Song>,

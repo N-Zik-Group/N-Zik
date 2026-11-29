@@ -83,6 +83,7 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.showSmartShuffleResult
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
@@ -134,6 +135,7 @@ import app.n_zik.android.components.rememberSongRowMetadata
 
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewAssets
 import app.n_zik.android.components.shuffleButtonIcon
@@ -305,11 +307,6 @@ fun LocalPlaylistSongs(
     val playlist = playlistResult?.getOrNull()
     val podcastBrowseId = podcastSourceBrowseId(playlist?.browseId)
     val podcastEpisodeFallback = playlist.podcastEpisodeFallback()
-    var recommendationsOnDisplay by remember(playlistId) { mutableStateOf(emptySet<String>()) }
-    fun playbackItem(song: Song) = song.asMediaItem
-        .withPodcastSourceFallback(podcastEpisodeFallback)
-        .asSmartShuffleRecommendation(song.id in recommendationsOnDisplay)
-
     // Spec 2: generated `rewind-*` playlists are protected (Spotify principle) and get
     // the "Rewind Top" sort option; declared before the sort wiring that consumes it
     val membershipEditableState = rememberUpdatedState(canEditPlaylistMembershipInView(playlist, forceOnDevice))
@@ -368,9 +365,6 @@ fun LocalPlaylistSongs(
         val availableIds = sourceScan?.songIds.orEmpty()
         if (onDeviceOnly) songs.filter { it.isLocal && it.id in availableIds } else songs
     }
-    var filteredQuery by remember { mutableStateOf<String?>(null) }
-    var itemsOnDisplay by persistList<Song>("localPlaylist/$playlistId/${if (forceOnDevice) "on_device/" else ""}songs/on_display")
-
     val sortPreferenceKey = "PlaylistSongsSortBy_$playlistId"
     LaunchedEffect(playlist, playlistTracks, preview) {
         if (preview != null || playlist == null || playlistTracks.isEmpty()) return@LaunchedEffect
@@ -390,10 +384,11 @@ fun LocalPlaylistSongs(
             resolveSongDisplayMetadata(song, storedRecommendations[song.id]) to position
         }
     }
-    var songProjectionReady by remember(items, displayRecommendations, query, parentalControlEnabled, onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
-        mutableStateOf(false)
-    }
-    LaunchedEffect(items, displayRecommendations, query, parentalControlEnabled, onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
+    val tracksLoaded = sourceTracks != null
+    val songProjectionReady = tracksLoaded && (!needsDeviceScan || sourceScan != null)
+    val projectedSongs = remember(tracksLoaded, items, displayRecommendations, query, parentalControlEnabled,
+        onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
+        if (!tracksLoaded) return@remember null
         val visible = projectLocalPlaylistSongs(
             songs = items,
             recommendations = if (isRecommendationEnabled) displayRecommendations else emptyMap(),
@@ -402,18 +397,23 @@ fun LocalPlaylistSongs(
             parentalControlEnabled = parentalControlEnabled,
         )
         val availableIds = sourceScan?.songIds.orEmpty()
-        itemsOnDisplay = if (deviceSortOrder != null) {
-            visible.groupByDeviceAvailability(deviceSortOrder) { it.id in availableIds }
-        } else visible
-        recommendationsOnDisplay = if (isRecommendationEnabled && !onDeviceOnly) {
-            smartShuffleRecommendationIds(items, displayRecommendations)
-        } else emptySet()
-        filteredQuery = query
-        songProjectionReady = true
+        if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in availableIds }
+        else visible
     }
+    val retainedSongs = key(playlistId, forceOnDevice) {
+        persistList<Song>("localPlaylist/$playlistId/${if (forceOnDevice) "on_device/" else ""}songs/on_display")
+    }
+    var itemsOnDisplay by rememberLocalPlaylistRows(projectedSongs, retainedSongs)
+    val recommendationsOnDisplay = remember(items, displayRecommendations, isRecommendationEnabled, onDeviceOnly) {
+        if (isRecommendationEnabled && !onDeviceOnly) smartShuffleRecommendationIds(items, displayRecommendations)
+        else emptySet()
+    }
+    fun playbackItem(song: Song) = song.asMediaItem
+        .withPodcastSourceFallback(podcastEpisodeFallback)
+        .asSmartShuffleRecommendation(song.id in recommendationsOnDisplay)
 
     val capturePlaylistActionSongs by rememberUpdatedState {
-        // Clicks can arrive before a just-changed source or filter publishes its projection.
+        // A click can arrive after its source changed but before the next composition.
         val ready = playlist != null && !forceShimmer && songProjectionReady &&
             sourceTracks != null && loadedItems === sourceTracks &&
             search.filterQuery == query && onDeviceOnly == (forceOnDevice || onDeviceSelected) &&
@@ -646,11 +646,10 @@ fun LocalPlaylistSongs(
         launchPlaylistSourceRefresh(playlist, coroutineScope)
     }
     val syncComponent = Synchronize { sync() }
-    val listenOnYT = ListenOnYouTube {
-        val browseId = playlist?.browseId?.removePrefix(MODIFIED_PREFIX)?.removePrefix( "VL" )
-
-        binder?.player?.pause()
-        uriHandler.openUri( ExternalUris.youtubePlaylist(browseId ?: "") )
+    val listenOnYT = localPlaylistListenUrl(playlist?.browseId)?.let { url ->
+        ListenOnYouTube {
+            if (openExternalMenuLink { uriHandler.openUri(url) }) binder?.player?.pause()
+        }
     }
     val updateSongsDialog = UpdateSongDialog( batchTargets = ::getSongs )
 
@@ -691,9 +690,10 @@ fun LocalPlaylistSongs(
     }
     val canStartRecommendations = podcastBrowseId == null && !onDeviceOnly && !offlineMode && networkAvailable &&
         recommendationSeedIds.isNotEmpty()
-    val showRecommendationButton = isRecommendationEnabled || canStartRecommendations
+    val showRecommendationButton = podcastBrowseId == null && !onDeviceOnly
     val recommendationButton = object : MenuIcon {
         override val iconId = R.drawable.smart_shuffle
+        override val isEnabled get() = isRecommendationEnabled || canStartRecommendations
         override val menuToggleState: Boolean get() = isRecommendationEnabled
         override val menuIconTitle: String
             @Composable get() = stringResource(R.string.recommendations_action_smart_shuffle)
@@ -770,7 +770,7 @@ fun LocalPlaylistSongs(
     SearchEmptyFeedback(
         query = query,
         empty = itemsOnDisplay.isEmpty(),
-        loading = forceShimmer || loadedItems == null || (onDeviceOnly && scan == null) || filteredQuery != query
+        loading = forceShimmer || !songProjectionReady
     )
     val thumbnailProfile = playlistThumbnailProfile(context)
     LaunchedEffect(playlistId, thumbnailProfile, preview) {
@@ -1020,22 +1020,26 @@ fun LocalPlaylistSongs(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(end = 12.dp)
                     ) {
-                        if (glassActions) {
-                            GlassToolbarColumn(actionCount = 1, settings = glassSettings) {
-                                shuffle.ToolBarButton()
-                            }
-                            if (canBookmarkPlaylist(playlist)) {
-                                Spacer(modifier = Modifier.height(10.dp))
+                        if (canBookmarkPlaylist(playlist)) {
+                            if (glassActions) {
                                 GlassToolbarRow(actionCount = 1, settings = glassSettings) {
                                     bookmark.ToolBarButton()
                                 }
+                            } else {
+                                bookmark.ToolBarButton()
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
+                        if (glassActions) {
+                            GlassToolbarColumn(actionCount = if (showRecommendationButton) 2 else 1, settings = glassSettings) {
+                                shuffle.ToolBarButton()
+                                if (showRecommendationButton) recommendationButton.ToolBarButton()
                             }
                         } else {
                             shuffle.ToolBarButton()
-                            // Bookmarking saves to the YouTube Music library: meaningless for a local playlist
-                            if (canBookmarkPlaylist(playlist)) {
+                            if (showRecommendationButton) {
                                 Spacer(modifier = Modifier.height(10.dp))
-                                bookmark.ToolBarButton()
+                                recommendationButton.ToolBarButton()
                             }
                         }
                     }
@@ -1080,7 +1084,6 @@ fun LocalPlaylistSongs(
                             "insertion_position" -> if (!forceOnDevice && playlist?.supportsInsertionPosition() == true) add(insertionDialog)
                             "pin" -> if (!forceOnDevice && playlist != null && playlistNotMonthlyType) add(pin)
                             "search" -> add( search )
-                            "smart_shuffle" -> if (showRecommendationButton) add(recommendationButton)
                             // Spec 2: renumbering/position-lock rewrites position, destroying the top order
                             "position_lock" -> if ( !onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist ) add( positionLock )
                             "match" -> if (!onDeviceOnly &&
@@ -1093,14 +1096,14 @@ fun LocalPlaylistSongs(
                             "delete_downloads" -> if (canManageDownloads) add(
                                 deleteDownloadsDialog.withMenuClick(canDownloadAction, deleteDownloadsDialog::onShortClick),
                             )
-                            "item_selector" -> add( itemSelector )
+                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || hasEligibleSelection() })
                             "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
                             "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
                             "add_to_favorite" -> add(collectionFavorites)
                             playlistAnchor -> add(playlistActions)
                             "sync" -> if (!onDeviceOnly && !offlineMode && canRefreshPlaylist(playlist)) add( syncComponent )
                             "refresh_on_open" -> if (!onDeviceOnly && canRefreshPlaylist(playlist)) add(refreshOnOpen)
-                            "listen_on_yt" -> if (!onDeviceOnly && !offlineMode && playlistLinkKind(playlist?.browseId) != PlaylistLinkKind.Local) add( listenOnYT )
+                            "listen_on_yt" -> if (!onDeviceOnly && !offlineMode && listenOnYT != null) add(listenOnYT)
                             // Spec 2: rewind-* keep their language-neutral name â€” no rename
                             "rename" -> if (canEditPlaylistMetadata) add(renameDialog)
                             "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) add(renameAuthorDialog)
@@ -1173,14 +1176,17 @@ fun LocalPlaylistSongs(
                 Column { search.SearchBar( this ) }
                 }
             }
-                if (query.isNotBlank() && loadedItems != null &&
-                    filteredQuery == query && itemsOnDisplay.isEmpty()
-                ) {
+                if (query.isNotBlank() && songProjectionReady && itemsOnDisplay.isEmpty()) {
                     item(key = "search_no_results") {
                         SearchEmptySpace(fillRemainingViewport = true)
                     }
                 }
             val displayedSongs = if (onDeviceOnly) itemsOnDisplay.filter { it.isLocal } else itemsOnDisplay
+            if (!forceShimmer && songProjectionReady && query.isBlank() && displayedSongs.isEmpty()) {
+                item(key = "empty_playlist") {
+                    SearchNoResults(fillRemainingViewport = true, text = stringResource(R.string.playlist_empty_no_songs))
+                }
+            }
             if (loadedItems == null && displayedSongs.isEmpty()) {
                 item(key = "loading_songs") { SongItemPlaceholders(count = FullSongListPlaceholderCount) }
             }
@@ -1387,6 +1393,15 @@ fun LocalPlaylistSongs(
 
 
 
+
+internal fun localPlaylistListenUrl(browseId: String?): String? {
+    val source = browseId?.removePrefix(MODIFIED_PREFIX) ?: return null
+    return when (playlistLinkKind(source)) {
+        PlaylistLinkKind.YouTubePodcast -> ExternalUris.youtubeMusicPodcast(source)
+        PlaylistLinkKind.YouTubePlaylist -> ExternalUris.youtubePlaylist(source.removePrefix("VL"))
+        PlaylistLinkKind.Local -> null
+    }
+}
 
 internal fun defaultPlaylistSongSort(
     browseId: String?,

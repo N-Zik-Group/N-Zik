@@ -70,6 +70,17 @@ class LocalPlaylistToolbarSettingsDialogTest {
         )
     }
 
+    @Test fun `shuffle controls never enter the configurable local toolbar`() {
+        val dialog = LocalPlaylistToolbarSettingsDialog
+        val restored = dialog.parseOrder("""["export","smart_shuffle","shuffle","search"]""")
+        assertEquals(listOf("insertion_position", "export", "search"), restored.take(3))
+        for (id in listOf("shuffle", "smart_shuffle")) {
+            assertFalse(id in restored)
+            assertFalse(id in dialog.allButtonIds)
+            assertFalse(dialog.searchOptions().any { it.itemId == "pl_$id" })
+        }
+    }
+
     @Test fun `refresh on opening is configurable once and follows existing sync order`() {
         val dialog = LocalPlaylistToolbarSettingsDialog
         assertEquals(1, dialog.allButtonIds.count { it == "refresh_on_open" })

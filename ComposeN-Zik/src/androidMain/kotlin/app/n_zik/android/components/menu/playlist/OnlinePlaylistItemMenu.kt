@@ -440,7 +440,7 @@ class OnlinePlaylistItemMenu private constructor(
         val localPlaylist by rememberOnlinePlaylistBookmark(context, sourceId)
         val savedPlaylistId = localPlaylist?.id?.takeIf { offlineMode || contentLoadFailed }
         val savedSongs by remember(savedPlaylistId) {
-            savedPlaylistId?.let { Database.songPlaylistMapTable.allSongsOf(it) } ?: flowOf(null)
+            savedPlaylistId?.let { Database.songPlaylistMapTable.sortSongsByPosition(it) } ?: flowOf(null)
         }.collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
         val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
         val visibleFetchedSongs = remember(fetchedSongs, parentalControlEnabled) {

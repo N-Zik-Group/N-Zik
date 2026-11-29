@@ -2,9 +2,20 @@ package app.n_zik.android.ui.screens.localplaylist
 
 import app.n_zik.android.models.Song
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LocalPlaylistActionSongsTest {
+    @Test
+    fun listenOnYouTubeResolvesOnlySupportedExternalTargets() {
+        assertEquals("https://music.youtube.com/playlist?list=PL123", localPlaylistListenUrl("MPSPPL123"))
+        assertEquals("https://music.youtube.com/playlist?list=PL123", localPlaylistListenUrl("modified:MPSPPL123"))
+        assertEquals("https://youtube.com/playlist?list=PL123", localPlaylistListenUrl("modified:VLPL123"))
+        assertNull(localPlaylistListenUrl("MPSPopaque"))
+        assertNull(localPlaylistListenUrl("SPOTIFY_IMPORT"))
+        assertNull(localPlaylistListenUrl(null))
+    }
+
     @Test
     fun localFilterScopesBulkActionsAndDoesNotReplaceHiddenSelections() {
         val remote = Song.makePlaceholder("remote")
