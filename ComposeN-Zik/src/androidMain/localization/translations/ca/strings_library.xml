@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(estimated time) is required to like all the songs. You need to close the app to cancel this process. Do you want to continue?</string>
     <string name="playlist_name_input_hint">Posa nom a la llista de reproducció</string>
     <string name="playlist_name_reserved">This name is reserved for Rewind playlists.</string>
+    <string name="playlist_name_reserved_prefix">This prefix is reserved. Start the playlist name differently.</string>
     <string name="playlist_operation_wait_message">Espera, pot trigar uns minuts...</string>
     <string name="playlist_pinned_title">Llistes de reproducció fixades</string>
     <string name="playlist_positions_shuffled">%d positions shuffled</string>
