@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Выберите, где добавляются новые песни в пользовательском порядке списка воспроизведения. Существующие песни и сортировка отображения останутся неизменными.</string>
     <string name="playlist_insertion_end">Конец</string>
     <string name="playlist_insertion_position">Новая позиция треков</string>
-    <string name="playlist_left_swipe">Плейлист Свайп влево</string>
+    <string name="playlist_left_swipe">Слева от плейлиста</string>
     <string name="playlist_like_all_dialog_title">Как и все песни</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(расчетное время) необходимо, чтобы поставить отметку «Нравится» всем песням. Чтобы отменить этот процесс, необходимо закрыть приложение. Хотите продолжить?</string>
     <string name="playlist_name_input_hint">Введите название плейлиста</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Переименовать плейлист</string>
     <string name="playlist_reorder_ascending_sort_required_message">Переупорядочить возможно только при возрастании сортировки</string>
     <string name="playlist_reorder_lock_toggle_label">Блокировать/разблокировать изменение порядка песен</string>
-    <string name="playlist_right_swipe">Плейлист Свайп вправо</string>
+    <string name="playlist_right_swipe">Плейлист вправо свайп</string>
     <string name="playlist_selection_action_deselect">Отменить выделение</string>
     <string name="playlist_shuffle_positions_confirmation">Вы действительно хотите перемешать позиции песни в этом плейлисте?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Для перемешивания позиций необходимо как минимум две песни.</string>
