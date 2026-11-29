@@ -158,7 +158,6 @@
     <string name="common_action_stop">Detener</string>
     <string name="player_action_bar_buttons">Visibilidad del botón</string>
     <string name="player_action_bar_buttons_description">Configurar qué botones aparecen en la barra de acción del jugador</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuir los botones de acción del reproductor de forma uniforme a lo largo de la anchura disponible.</string>
     <string name="player_action_bar_queue_preview_tap_description">Abre la cola de juego al tocar la vista previa de su jugador.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Abre la cola de juego con un deslizado ascendente en el jugador.</string>
     <string name="player_action_bar_transparent_background_description">Remueve el fondo sólido detrás de los botones de acción del jugador.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Mostrar una visualización animada que responda al audio.</string>
     <string name="visualizer_line_thickness">Grosor de línea de Visualizer</string>
     <string name="visualizer_line_thickness_description">Ajuste el ancho de las líneas en la visualización de audio.</string>
+    <string name="visualizer_line_thickness_requires_style">Elija un estilo que soporte el grosor de línea ajustable en el menú visualizador.</string>
     <string name="visualizer_microphone_permission_message">Es necesario el permiso del micrófono para el efecto del visualizador, debes concederlo.</string>
     <string name="visualizer_title">Visualizador</string>
     <!-- Widget -->
