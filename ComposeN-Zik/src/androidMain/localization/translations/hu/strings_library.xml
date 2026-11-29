@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Choose where new songs are added in the playlist custom order. Existing songs and display sorting stay unchanged.</string>
     <string name="playlist_insertion_end">End</string>
     <string name="playlist_insertion_position">New songs position</string>
-    <string name="playlist_left_swipe">Playlist Left Swipe</string>
+    <string name="playlist_left_swipe">Online Playlist Left Swipe</string>
     <string name="playlist_like_all_dialog_title">Like all songs</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(estimated time) is required to like all the songs. You need to close the app to cancel this process. Do you want to continue?</string>
     <string name="playlist_name_input_hint">Add meg a lejátszási lista nevét</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Rename playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sorting</string>
     <string name="playlist_reorder_lock_toggle_label">Zenék újrarendezésének a lezárása/felnyitása</string>
-    <string name="playlist_right_swipe">Playlist Right Swipe</string>
+    <string name="playlist_right_swipe">Online Playlist Right Swipe</string>
     <string name="playlist_selection_action_deselect">Törölje a kijelölést</string>
     <string name="playlist_shuffle_positions_confirmation">Do you really want to shuffle song positions in this playlist?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">At least two songs are needed to shuffle positions.</string>
