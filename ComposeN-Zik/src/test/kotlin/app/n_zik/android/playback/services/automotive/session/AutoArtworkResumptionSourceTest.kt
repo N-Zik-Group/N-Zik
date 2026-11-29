@@ -6,13 +6,17 @@ import io.mockk.coVerify
 import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.coEvery
+import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
+import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
@@ -82,7 +86,19 @@ class AutoArtworkResumptionSourceTest {
         songs = mockk()
         every { Database.queueTable } returns queue
         every { Database.songTable } returns songs
-        callback = AutoSessionCallback(context, Database, mockk<MyDownloadHelper>(relaxed = true))
+        val mediaResolver = mockk<ContentResolver>(relaxed = true)
+        every {
+            mediaResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, any(), any(), any(), null)
+        } answers {
+            val requestedIds = arg<Array<String>>(3)
+            MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
+                requestedIds.forEach { addRow(arrayOf(it.toLong())) }
+            }
+        }
+        val localContext = object : ContextWrapper(context) {
+            override fun getContentResolver(): ContentResolver = mediaResolver
+        }
+        callback = AutoSessionCallback(localContext, Database, mockk<MyDownloadHelper>(relaxed = true))
         provider = spyk(ArtworkContentProvider().also { it.attachInfo(context, null) })
         every { provider.callingPackage } returns context.packageName
         clearSourceRegistry()

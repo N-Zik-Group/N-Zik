@@ -3,7 +3,11 @@ package app.n_zik.android.playback.services.automotive.session
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import io.mockk.mockkObject
 import io.mockk.every
+import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
+import android.database.MatrixCursor
+import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
@@ -190,6 +194,40 @@ class AutoRealHandlerSelectionTest {
         assertEquals(1, resumed.startIndex)
         assertEquals(1357L, resumed.startPositionMs)
         assertTrue(resume(1).mediaItems.isEmpty())
+    }
+
+    @Test
+    fun `resumption rejects a missing local file and preserves the selected duplicate and offset`() {
+        context.preferences.edit().putBoolean(persistentQueueKey, true).commit()
+        val mediaResolver = mockk<ContentResolver>(relaxed = true)
+        every {
+            mediaResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, any(), any(), any(), null)
+        } answers {
+            MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply { addRow(arrayOf(102L)) }
+        }
+        val localContext = object : ContextWrapper(context) {
+            override fun getContentResolver(): ContentResolver = mediaResolver
+        }
+        val localCallback = AutoSessionCallback(localContext, Database, mockk<MyDownloadHelper>(relaxed = true))
+        try {
+            val saved = listOf("local:102", "local:101", "local:102").map { Song.makePlaceholder(it).asMediaItem }
+            fun resume(index: Int): MediaSession.MediaItemsWithStartPosition {
+                Database.saveQueueSnapshot {
+                    saved.mapIndexed { position, item ->
+                        QueuedMediaItem(mediaItem = item, position = 1357L.takeIf { position == index })
+                    }
+                }
+                return localCallback.onPlaybackResumption(mockk<MediaSession>(), mockk(), false).get(15, TimeUnit.SECONDS)
+            }
+
+            val resumed = resume(2)
+            assertEquals(listOf("local:102", "local:102"), resumed.mediaItems.map { it.mediaId })
+            assertEquals(1, resumed.startIndex)
+            assertEquals(1357L, resumed.startPositionMs)
+            assertTrue(resume(1).mediaItems.isEmpty())
+        } finally {
+            localCallback.release()
+        }
     }
 
     private fun video(id: String) = Innertube.VideoItem(

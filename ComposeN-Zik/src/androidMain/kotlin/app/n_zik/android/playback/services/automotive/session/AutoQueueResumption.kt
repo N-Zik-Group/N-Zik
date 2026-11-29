@@ -82,7 +82,7 @@ internal fun loadAutoQueueResumption(
                     .build()
                 mapped.buildUpon().setMediaMetadata(metadata).build().withPodcastSource(restored.podcastBrowseId)
             }
-            val available = accessPolicy().eligible(mediaItems)
+            val available = retainAvailableLocalTracks(context, accessPolicy().eligible(mediaItems))
             val credited = refreshAutoArtistCredits(context, database, requestProfile, available.map { it.value })
             if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get()) {
                 Timber.tag("AutoSessionCallback").w("Access changed before automotive resumption publication")
