@@ -524,9 +524,8 @@ fun LocalPlaylistSongs(
                 val target = playlist ?: return
                 val owner = ProfileWorkOwner.capture(context) ?: return
                 val selectionActive = itemSelector.isActive
-                if (!canOfferPlaylistDeleteAction(target, selectionActive)) return
                 val ids = if (selectionActive) selectedStoredSongs().map(Song::id) else null
-                if (ids?.isEmpty() == true) return
+                if (!canOfferPlaylistDeleteAction(target, selectionActive, !ids.isNullOrEmpty())) return
                 deleteTarget = PlaylistDeletion(target, ids, owner, itemSelector.captureSelectionCompletion())
                 showDeleteConfirmDialog = true
             }
@@ -1097,8 +1096,8 @@ fun LocalPlaylistSongs(
                             "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) add(renameAuthorDialog)
                             "change_browse_id" -> if (canEditPlaylistMetadata && canChangePlaylistBrowseId(playlist)) add(changeBrowseIdDialog)
                             "delete" -> if (!forceOnDevice) add(itemSelector.guard(deleteDialog) {
-                                playlist != null && canOfferPlaylistDeleteAction(playlist, itemSelector.isActive) &&
-                                    (!itemSelector.isActive || hasEligibleSelection())
+                                canOfferPlaylistDeleteAction(playlist, itemSelector.isActive,
+                                    itemSelector.isActive && selectedStoredSongs().isNotEmpty())
                             })
                             "thumbnail_picker" -> if (!forceOnDevice) add(thumbnailPicker)
                             "reset_thumbnail" -> if (!forceOnDevice) add(resetThumbnail)
@@ -1234,7 +1233,8 @@ fun LocalPlaylistSongs(
                             SwipeableQueueItem(
                         mediaItem = sourceMediaItem,
                         onPlayNext = {
-                            binder?.player?.addNext(sourceMediaItem)
+                            if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                            else binder?.player?.addNext(sourceMediaItem)
                         },
                         onRemoveFromQueue = {
                             if (membershipEditable && !isRecommended) {
@@ -1254,10 +1254,8 @@ fun LocalPlaylistSongs(
                             startPlaylistRowDownload(context, song.asMediaItem, binder?.cache)
                         },
                         onEnqueue = {
-                            binder?.player?.enqueue(
-                                sourceMediaItem,
-                                context
-                            )
+                            if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                            else binder?.player?.enqueue(sourceMediaItem, context)
                         },
                         downloadStateParam = downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED,
                         downloadedStateMediaParam = downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

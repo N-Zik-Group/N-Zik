@@ -23,8 +23,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /** Deleting the saved source is distinct from removing its selected songs. */
-fun canOfferPlaylistDeleteAction(playlist: Playlist?, hasSelectedSongs: Boolean): Boolean =
-    !hasSelectedSongs || playlist?.let(::canEditPlaylistMembership) == true
+fun canOfferPlaylistDeleteAction(playlist: Playlist?, selectionActive: Boolean, hasStoredSelection: Boolean): Boolean =
+    playlist != null && (!selectionActive || (hasStoredSelection && canEditPlaylistMembership(playlist)))
 
 /** Returns whether the current playlist view allows membership edits. */
 internal fun canEditPlaylistMembershipInView(playlist: Playlist?, forceOnDevice: Boolean): Boolean =

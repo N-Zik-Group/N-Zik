@@ -57,6 +57,16 @@ import org.robolectric.annotation.Config
 class HomeLibraryActionSourceTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun `playback skips unresolved imports while playlist edits retain the same source rows`() {
+        val playlist = Playlist(id = 3, name = "Imported")
+        val unresolved = Song.makePlaceholder("spotify:track:pending").copy(totalPlayTimeMs = 1L) to playlist
+        val resolved = Song.makePlaceholder("dQw4w9WgXcQ") to playlist
+        val local = Song.makePlaceholder("local:314") to playlist
+        val rows = listOf(unresolved, local, resolved)
+        assertEquals(listOf(local, resolved), homeLibraryActionSongs(rows, forPlayback = true))
+        assertEquals(rows, homeLibraryActionSongs(rows, forPlayback = false))
+    }
+
     @Test fun `playlist count follows the displayed device and search filters down to zero`() {
         val catalog = listOf(
             PlaylistPreview(Playlist(id = 1, name = "Train"), songCount = 2),

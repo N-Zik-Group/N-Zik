@@ -484,13 +484,16 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
         if (!ownsSession()) return@withContext false
         val browseId = "VL${remotePlaylist.key.removePrefix("VL")}"
         try {
-            val refreshed = refreshYouTubePlaylistMirror(context, owner, browseId, accountKey,
-                accountStillCurrent = ::ownsSession,
-            ) { stored, page ->
-                stored.copy(
-                    name = context.syncedYouTubePlaylistName(remotePlaylist.title, stored.takeIf { it.id > 0 }),
-                    isEditable = page.isEditable ?: remotePlaylist.isEditable ?: stored.isEditable,
-                ).withSourcePlaylistOwner(remotePlaylist.channel)
+            val refreshed = withSyncRetry(shouldRetry = { it is java.io.IOException }) {
+                if (!ownsSession()) return@withSyncRetry false
+                refreshYouTubePlaylistMirror(context, owner, browseId, accountKey,
+                    accountStillCurrent = ::ownsSession,
+                ) { stored, page ->
+                    stored.copy(
+                        name = context.syncedYouTubePlaylistName(remotePlaylist.title, stored.takeIf { it.id > 0 }),
+                        isEditable = page.isEditable ?: remotePlaylist.isEditable ?: stored.isEditable,
+                    ).withSourcePlaylistOwner(remotePlaylist.channel)
+                }
             }
             if (!refreshed) failed++
         } catch (cancelled: CancellationException) {

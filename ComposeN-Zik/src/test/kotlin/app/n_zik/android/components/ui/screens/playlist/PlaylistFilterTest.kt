@@ -6,6 +6,8 @@ import app.n_zik.android.ui.screens.playlist.playlistSongPlayback
 import app.n_zik.android.ui.screens.playlist.removablePlaylistDownloads
 import app.n_zik.android.ui.screens.playlist.visiblePlaylistDuration
 import app.n_zik.android.ui.screens.playlist.visibleRecommendationCount
+import app.n_zik.android.ui.screens.playlist.withQueueAvailability
+import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
@@ -201,6 +203,18 @@ class PlaylistFilterTest {
 
         // The source list is never mutated by either call.
         assertEquals(3, fullList.size)
+    }
+
+    @Test
+    fun `a playlist row that cannot enter the queue retains only its non-playback swipes`() {
+        for (action in PlaylistSwipeAction.entries) {
+            assertEquals(action, action.withQueueAvailability(true))
+            val expected = when (action) {
+                PlaylistSwipeAction.PlayNext, PlaylistSwipeAction.Enqueue -> PlaylistSwipeAction.NoAction
+                else -> action
+            }
+            assertEquals(expected, action.withQueueAvailability(false))
+        }
     }
 
     @Test

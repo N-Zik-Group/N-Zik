@@ -15,11 +15,12 @@ class PlaylistMembershipActionsTest {
 
     @Test fun `select all exposes whole playlist unlink only after selection is cleared`() {
         readonly.forEach { playlist ->
-            assertFalse(canOfferPlaylistDeleteAction(playlist, hasSelectedSongs = true))
-            assertTrue(canOfferPlaylistDeleteAction(playlist, hasSelectedSongs = false))
-            assertTrue(canOfferPlaylistDeleteAction(playlist.copy(isEditable = true), hasSelectedSongs = true))
+            assertFalse(canOfferPlaylistDeleteAction(playlist, selectionActive = true, hasStoredSelection = true))
+            assertTrue(canOfferPlaylistDeleteAction(playlist, selectionActive = false, hasStoredSelection = false))
+            assertFalse(canOfferPlaylistDeleteAction(playlist.copy(isEditable = true), selectionActive = true, hasStoredSelection = false))
+            assertTrue(canOfferPlaylistDeleteAction(playlist.copy(isEditable = true), selectionActive = true, hasStoredSelection = true))
         }
-        assertFalse(canOfferPlaylistDeleteAction(null, hasSelectedSongs = true))
+        assertFalse(canOfferPlaylistDeleteAction(null, selectionActive = true, hasStoredSelection = true))
     }
 
     @Test fun `readonly removes destructive swipe in either direction and keeps every other configured action`() {

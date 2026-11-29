@@ -181,6 +181,7 @@ import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.models.Song
@@ -206,6 +207,9 @@ import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 
 internal fun Modifier.playlistSelectionSemantics(isSelected: Boolean?): Modifier =
     if (isSelected == null) this else semantics { selected = isSelected }
+
+internal fun homeLibraryActionSongs(tracks: List<Pair<Song, Playlist?>>, forPlayback: Boolean): List<Pair<Song, Playlist?>> =
+    if (forPlayback) tracks.filterNot { it.first.isUnmatchedImport } else tracks
 
 @Composable
 internal fun HomeLibraryPlaylistCount(displayedGrid: List<PlaylistPreview>?) {
@@ -432,11 +436,13 @@ fun HomeLibrary(
         }
         load
     }
-    val captureMediaItems = {
+    val captureMediaItems = { forPlayback: Boolean ->
         action.snapshot()?.let { load ->
             suspend {
                 withContext(NzikDispatchers.DATA) {
-                    load()?.map { (song, playlist) -> song.asMediaItem.withPodcastSourceFallback(playlist.podcastEpisodeFallback()) }
+                    load()?.let { homeLibraryActionSongs(it, forPlayback) }?.map { (song, playlist) ->
+                        song.asMediaItem.withPodcastSourceFallback(playlist.podcastEpisodeFallback())
+                    }
                 }
             }
         }
@@ -446,16 +452,16 @@ fun HomeLibrary(
         enabled = gridReady && playlistType != PlaylistsType.OnDevice && previewSession == null &&
             filteredItems.any { it.songCount > 0 && podcastSourceBrowseId(it.playlist.browseId) == null },
         actionEnabled = !itemSelector.isActive,
-        loadSource = { action.snapshot()?.invoke().orEmpty().filter { podcastSourceBrowseId(it.second?.browseId) == null }.map { it.first } },
+        loadSource = { action.snapshot()?.invoke().orEmpty().filter { !it.first.isUnmatchedImport && podcastSourceBrowseId(it.second?.browseId) == null }.map { it.first } },
     )
     val shuffle = SongShuffler.deferredMediaItems {
         val includeRecommendations = !itemSelector.isActive
-        val load = captureMediaItems()
+        val load = captureMediaItems(true)
         load?.let { suspend { it()?.let { tracks -> if (includeRecommendations) smartShuffle.mix(tracks) else tracks } } }
     }
     fun queueSelection(playNext: Boolean) {
         val player = binder?.player ?: return
-        val load = captureMediaItems() ?: return
+        val load = captureMediaItems(true) ?: return
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
@@ -474,7 +480,7 @@ fun HomeLibrary(
     val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
-        captureMediaItems = captureMediaItems,
+        captureMediaItems = { captureMediaItems(false) },
         onFailure = { error, preview ->
             Timber.tag("HomeLibrary").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
         },
@@ -716,10 +722,9 @@ fun HomeLibrary(
                                 if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
                                     !ProfileWorkOwner.isBound(context, owner)
                                 ) return@ConfirmationDialog
+                                val finishSelection = itemSelector.captureSelectionCompletion()
                                 pendingDeletion = null
-                                launchLocalPlaylistDeletion(context, itemsToDelete) {
-                                    if (itemSelector.isActive == hasSelection) itemSelector.isActive = false
-                                }
+                                launchLocalPlaylistDeletion(context, itemsToDelete, onDeleted = finishSelection)
                             }
                         )
                     }

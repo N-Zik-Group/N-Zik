@@ -107,9 +107,10 @@ private fun SyncOperation.coalescingKey(): String = when (this) {
     is SyncOperation.PushEpisodes -> "push:episodes"
 }
 
-private suspend fun <T> withRetry(
+internal suspend fun <T> withSyncRetry(
     maxRetries: Int = 3,
     initialDelay: Long = 1000L,
+    shouldRetry: (Exception) -> Boolean = { true },
     block: suspend () -> T
 ): T {
     var currentDelay = initialDelay
@@ -117,7 +118,7 @@ private suspend fun <T> withRetry(
         try {
             return block()
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
+            if (e is CancellationException || !shouldRetry(e)) throw e
             Timber.tag("SyncYTMusicUtils").w("Retry ${attempt + 1}/$maxRetries after ${currentDelay}ms: ${e.message}")
             kotlinx.coroutines.delay(currentDelay)
             currentDelay *= 2
@@ -191,7 +192,7 @@ private suspend fun trackSyncItem(
     _syncStatus.update { it.replace(SyncItemStatus("syncing")) }
     try {
         val succeeded = withContext(capture) {
-            withRetry {
+            withSyncRetry {
                 capture.detail = null
                 operation()
             }

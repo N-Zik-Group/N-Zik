@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -152,7 +153,6 @@ import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.align
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
@@ -165,7 +165,6 @@ import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.enqueue
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.rememberPreference
@@ -234,6 +233,7 @@ internal fun PlaylistSongList(
     val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
     val binder = LocalPlayerServiceBinder.current
     val currentBinder by rememberUpdatedState(binder)
+    val rowActionScope = rememberCoroutineScope()
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     var bookmarkPending by remember(browseId) { mutableStateOf(false) }
@@ -426,6 +426,14 @@ internal fun PlaylistSongList(
     fun selectedSongs() = itemSelector.actionTargets(filteredPageSongs.orEmpty(), Song::id,
         { collectionFavoriteSongId(it.key) })
     fun playableSelection() = selectedSongs().filter { it.key !in dislikedSongs }
+    fun queueRow(song: Innertube.SongItem, playNext: Boolean) {
+        if (!ownsBrowse() || song.key in dislikedSongs) return
+        rowActionScope.launch {
+            queueMediaItemsOffMain(listOf(song.asMediaItem), context, playNext, feedback = false) {
+                currentBinder?.player?.takeIf { ownsBrowse() && song.key !in dislikedSongs }
+            }
+        }
+    }
     fun shuffleSelection() {
         if (!ownsBrowse()) return
         val songs = playableSelection()
@@ -1104,23 +1112,20 @@ internal fun PlaylistSongList(
                     }
                     val ytSong = requireNotNull(row.source.original).value
                     val song = row.song
+                    val canQueueRow = binder != null && !ltGuestLocked && ytSong.key !in dislikedSongs
 
                     SwipeablePlaylistItem(
                         mediaItem = ytSong.asMediaItem,
                         modifier = Modifier.animateItem(),
-                        onPlayNext = {
-                            if (ownsBrowse()) binder?.player?.addNext(ytSong.asMediaItem)
-                        },
+                        onPlayNext = { queueRow(ytSong, playNext = true) },
                         onDownload = {
                             if (ownsBrowse()) startPlaylistRowDownload(context, ytSong.asMediaItem, binder?.cache)
                         },
-                        onEnqueue = {
-                            if (ownsBrowse()) binder?.player?.enqueue(ytSong.asMediaItem)
-                        },
+                        onEnqueue = { queueRow(ytSong, playNext = false) },
                         downloadStateParam = downloadsMapState[ytSong.key]?.state ?: Download.STATE_STOPPED,
                         downloadedStateMediaParam = downloadStatesMap[ytSong.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                        swipeLeftActionParam = playlistSwipeLeftAction,
-                        swipeRightActionParam = playlistSwipeRightAction
+                        swipeLeftActionParam = playlistSwipeLeftAction.withQueueAvailability(canQueueRow),
+                        swipeRightActionParam = playlistSwipeRightAction.withQueueAvailability(canQueueRow)
                     ) {
                         SongItem(
                             song = song,
@@ -1244,6 +1249,11 @@ internal fun List<Innertube.SongItem>?.applyFilter(
             songItem.album?.name.orEmpty().contains(filter, ignoreCase = true)
     }
 }
+
+internal fun PlaylistSwipeAction.withQueueAvailability(available: Boolean): PlaylistSwipeAction =
+    if (!available && (this == PlaylistSwipeAction.PlayNext || this == PlaylistSwipeAction.Enqueue)) {
+        PlaylistSwipeAction.NoAction
+    } else this
 
 internal fun List<Innertube.SongItem>.playlistSongPlayback(
     clickedKey: String,

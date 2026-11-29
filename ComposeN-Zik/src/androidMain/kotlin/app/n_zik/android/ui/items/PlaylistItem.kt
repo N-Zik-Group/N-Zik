@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -131,7 +133,7 @@ private fun BoxWithConstraintsScope.ThumbnailRenderer(
         FOUR_CORNERS.forEachIndexed { index, corner ->
             RenderThumbnail(
                 thumbnailUrl = thumbnailUrls[index],
-                contentDescription = corner.toString(),
+                contentDescription = null,
                 contentScale = contentScale,
                 modifier = Modifier.size( halfWidth, halfHeight )
                                    .align( corner )
@@ -139,7 +141,7 @@ private fun BoxWithConstraintsScope.ThumbnailRenderer(
         }
     }
     else if( thumbnailUrls.isNotEmpty() )
-        RenderThumbnail( thumbnailUrls.first(), "fullSizeRender", contentScale )
+        RenderThumbnail( thumbnailUrls.first(), null, contentScale )
 }
 
 @Composable
@@ -286,7 +288,7 @@ fun PlaylistItem(
 
             RenderThumbnail(
                 thumbnailUrl,
-                "${playlist.title}s_thumbnail",
+                null,
                 ContentScale.FillHeight,
                 Modifier.fillMaxSize()
             )
@@ -331,7 +333,9 @@ fun PlaylistItem(
     ItemContainer(
         alternative = alternative,
         thumbnailSizeDp = thumbnailSizeDp,
-        modifier = modifier
+        modifier = modifier.conditional((!showInfo || !showName) && name != null) {
+            semantics { contentDescription = context.rewindDisplayName(cleanPrefix(name.orEmpty())) }
+        }
     ) {
         Box {
             BoxWithConstraints(
