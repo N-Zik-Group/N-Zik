@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Velg hvor nye sanger skal legges til i spillelisten egendefinerte ordre. Eksisterende sanger og sortering forblir uendret.</string>
     <string name="playlist_insertion_end">Slutt</string>
     <string name="playlist_insertion_position">Ny sanger posisjon</string>
-    <string name="playlist_left_swipe">Spilleliste venstre-sveip</string>
+    <string name="playlist_left_swipe">Online spilleliste venstre-sveip</string>
     <string name="playlist_like_all_dialog_title">Lik alle sanger</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(beregnet tid) er nødvendig å like alle sanger. Du må lukke appen for å avbryte denne prosessen. Vil du fortsette?</string>
     <string name="playlist_name_input_hint">Skriv inn navn på spillelisten</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Endre spilleliste</string>
     <string name="playlist_reorder_ascending_sort_required_message">Omsortering er bare mulig i stigende sortering</string>
     <string name="playlist_reorder_lock_toggle_label">Lås/lås opp omorganisering av sanger</string>
-    <string name="playlist_right_swipe">Spilleliste høyre-sveip</string>
+    <string name="playlist_right_swipe">Spilleliste på nett høyre-sveip</string>
     <string name="playlist_selection_action_deselect">Velg bort</string>
     <string name="playlist_shuffle_positions_confirmation">Vil du virkelig legge til sanger i denne spillelisten?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Minst to sanger trengs for å stokke posisjoner.</string>
