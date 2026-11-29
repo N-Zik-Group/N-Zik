@@ -21,6 +21,8 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ai.CustomItemLimitDialog
+import app.n_zik.android.components.dialog.settings.SettingsInputDialog
+import androidx.compose.ui.test.assertTextEquals
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -132,9 +134,45 @@ class TextInputDialogValidationTest {
         composeRule.runOnIdle { assertNull(saved) }
 
         input.performTextReplacement("42")
-        save.performClick()
+        input.performImeAction()
         input.assertDoesNotExist()
         composeRule.runOnIdle { assertEquals(42, saved) }
+    }
+
+    @Test
+    fun `a deferred name submission keeps its draft after rejection`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val application = mockk<MainApplication>()
+        every { application.applicationContext } returns context
+        Dependencies.init(application)
+        val appearance = Appearance(DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik),
+            CircleShape, CircleShape, CircleShape)
+        val submitting = mutableStateOf(false)
+        var dismissed = false
+        var requestedName = ""
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                SettingsInputDialog(
+                    title = "Profile name",
+                    onDismiss = { dismissed = true },
+                    dismissOnSubmit = false,
+                    submitting = submitting.value,
+                    onSetValue = {
+                        requestedName = it
+                        submitting.value = true
+                    },
+                ).Render()
+            }
+        }
+        val input = composeRule.onNode(hasSetTextAction())
+        input.performTextReplacement("Existing profile")
+        input.performImeAction()
+        composeRule.runOnIdle {
+            assertEquals("Existing profile", requestedName)
+            assertFalse(dismissed)
+            submitting.value = false
+        }
+        input.assertTextEquals("Existing profile")
     }
 
     @Test

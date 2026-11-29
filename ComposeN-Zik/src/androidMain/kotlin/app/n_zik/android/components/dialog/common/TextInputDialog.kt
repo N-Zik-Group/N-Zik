@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardActions
 import app.n_zik.android.components.glass.GlassTextField as TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,7 @@ import app.n_zik.android.typography
 import org.intellij.lang.annotations.MagicConstant
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import app.n_zik.android.utils.conditional
@@ -72,6 +74,7 @@ abstract class TextInputDialog(
 
     @Composable
     override fun DialogBody() {
+        val presentation = LocalDialogInput.current
         val focusModifier = if (focusOnOpen) {
             val requester = remember { FocusRequester() }
             LaunchedEffect(isActive) {
@@ -90,7 +93,12 @@ abstract class TextInputDialog(
                 },
                 placeholder = { TextPlaceholder() },
                 singleLine = true,
-                keyboardOptions = keyboardOption,
+                keyboardOptions = if (keyboardOption.imeAction == ImeAction.Default || keyboardOption.imeAction == ImeAction.Unspecified) {
+                    keyboardOption.copy(imeAction = ImeAction.Done)
+                } else keyboardOption,
+                keyboardActions = KeyboardActions(onDone = {
+                    if (presentation?.interactive != false && inputEnabled && isActive) onSet(value.text)
+                }),
                 visualTransformation = visualTransformation,
                 leadingIcon = { LeadingIcon() },
                 trailingIcon = { TrailingIcon() },

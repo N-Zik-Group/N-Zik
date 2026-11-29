@@ -28,6 +28,8 @@ class SettingsInputDialog private constructor(
     keyboardType: KeyboardType,
     private val validationError: (String) -> String?,
     private val onDismiss: () -> Unit,
+    private val dismissOnSubmit: Boolean,
+    private val submitting: Boolean,
     private val onSetValue: (String) -> Unit
 ): TextInputDialog(constraint) {
 
@@ -47,6 +49,8 @@ class SettingsInputDialog private constructor(
                 if (isValid(it)) null else invalidMessage ?: appTextResources().getString(R.string.common_validation_invalid_input)
             },
             onDismiss: () -> Unit,
+            dismissOnSubmit: Boolean = true,
+            submitting: Boolean = false,
             onSetValue: (String) -> Unit
         ): SettingsInputDialog {
             val instance = SettingsInputDialog(
@@ -60,6 +64,8 @@ class SettingsInputDialog private constructor(
                 keyboardType,
                 validationError,
                 onDismiss,
+                dismissOnSubmit,
+                submitting,
                 onSetValue
             )
             return instance
@@ -87,16 +93,19 @@ class SettingsInputDialog private constructor(
         if (placeholderStr.isNotEmpty()) Text(placeholderStr)
     }
 
+    override val inputEnabled: Boolean get() = !submitting
+
     override var value: TextFieldValue by valueState
     override var isActive: Boolean by activeState
 
     override fun hideDialog() {
-        if (!isActive) return
+        if (!isActive || submitting) return
         isActive = false
         onDismiss()
     }
 
     override fun onSet(newValue: String) {
+        if (!isActive || submitting) return
         super.onSet(newValue)
         if (errorMessage.isNotEmpty()) return
         validationError(newValue)?.let {
@@ -104,7 +113,7 @@ class SettingsInputDialog private constructor(
             return
         }
         onSetValue(newValue)
-        hideDialog()
+        if (dismissOnSubmit) hideDialog()
     }
 }
 

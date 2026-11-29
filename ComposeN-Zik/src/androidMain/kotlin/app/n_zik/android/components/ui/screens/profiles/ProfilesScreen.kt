@@ -204,7 +204,7 @@ fun ProfileScreen(
     }
 
     fun canUseProfileRows() = loadedVersion == refresh && !readFailed && !rowActionInProgress
-    fun changeProfileName(operation: suspend () -> ProfileNameChange, created: Boolean = false) {
+    fun changeProfileName(operation: suspend () -> ProfileNameChange, created: Boolean = false, onSaved: () -> Unit) {
         if (!canUseProfileRows()) return
         rowActionInProgress = true
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
@@ -220,9 +220,10 @@ fun ProfileScreen(
                         }
                         if (!created) profileFaceUpdateTrigger++
                         refresh++
+                        onSaved()
                     }
                     ProfileNameChange.InvalidName -> showErrorPopup = true
-                    ProfileNameChange.Unchanged -> Unit
+                    ProfileNameChange.Unchanged -> onSaved()
                     ProfileNameChange.MissingProfile -> {
                         refresh++
                         Toaster.e(R.string.profile_save_failed)
@@ -370,8 +371,12 @@ fun ProfileScreen(
             initialValue = "",
             placeholder = stringResource(R.string.profile_name_input_hint),
             onDismiss = { showAddPopup = false },
+            dismissOnSubmit = false,
+            submitting = rowActionInProgress,
             onSetValue = { name ->
-                changeProfileName(operation = { ProfileRegistry.add(app, name, defaultName) }, created = true)
+                changeProfileName(operation = { ProfileRegistry.add(app, name, defaultName) }, created = true) {
+                    showAddPopup = false
+                }
             },
         ).apply {
             showDialog()
@@ -385,8 +390,12 @@ fun ProfileScreen(
             initialValue = renameRow.displayName,
             placeholder = stringResource(R.string.profile_name_input_hint),
             onDismiss = { profileToRename = null },
+            dismissOnSubmit = false,
+            submitting = rowActionInProgress,
             onSetValue = { name ->
-                changeProfileName(operation = { ProfileRegistry.rename(app, renameRow.owner, name, defaultName) })
+                changeProfileName(operation = { ProfileRegistry.rename(app, renameRow.owner, name, defaultName) }) {
+                    profileToRename = null
+                }
             },
         ).apply {
             showDialog()
