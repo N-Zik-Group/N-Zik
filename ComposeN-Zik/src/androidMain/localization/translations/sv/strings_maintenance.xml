@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Exportera felsöknings- och kraschloggar till en fil</string>
     <string name="logs_export_crash_description">Exportera kraschlogg till en fil</string>
     <string name="logs_export_debug_description">Exportera felsökningslogg till en fil</string>
+    <string name="logs_export_failed">Kunde inte exportera de valda loggarna.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Alla system är i drift</string>
     <string name="maintenance_auto_update">Automatisk uppdatering</string>
