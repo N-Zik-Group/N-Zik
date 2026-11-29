@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Zwischengespeicherte oder Heruntergeladene Titel exportieren</string>
     <string name="export_cached_songs_action">Zwischenspeicher exportieren</string>
+    <string name="export_cached_songs_result">%1$d exportiert, %2$d fehlgeschlagen</string>
+    <string name="export_cached_songs_player_unavailable">Die Tracks konnten nicht exportiert werden, da der Player-Dienst nicht verfügbar ist.</string>
+    <string name="export_cached_songs_prepare_failed">FFmpeg konnte nicht für den Export der Tracks vorbereitet werden.</string>
     <string name="export_cached_songs_error">Exportfehler: %s</string>
     <string name="export_cached_songs_failed">Export fehlgeschlagen: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Songtext exportieren?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Möchten Sie diese %d Lieder aus dem Cache entfernen?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Möchten Sie diese %d Downloads löschen?</string>
     <string name="library_cleanup_download_removal_requested">Entfernung des Downloads angefordert.</string>
+    <string name="downloads_removal_request_failed">Download-Entfernung konnte nicht angefordert werden.</string>
+    <string name="downloads_removal_requests_partial">Android hat %1$d von %2$d Download-Entfernungsanfragen akzeptiert.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Möchten Sie diese %d Lieder aus den Favoriten entfernen?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Möchten Sie den Hörverlauf für diese %d Lieder zurücksetzen?</string>
     <string name="library_cleanup_selected_songs_confirmation">:Warnung: WARNUNG: Diese Aktion wird diese %d Lieder LÖSCHEN UND sie von allen Wiedergabelisten entfernen. Diese Aktion kann nicht rückgängig gemacht werden!</string>
