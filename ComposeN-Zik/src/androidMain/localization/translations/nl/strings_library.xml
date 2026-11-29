@@ -20,6 +20,11 @@
     <string name="artist_action_open">Ga naar artiest</string>
     <string name="artist_action_play_local_songs">Speel alle lokale nummers af</string>
     <string name="artist_action_play_library_songs">Alle nummers afspelen in de bibliotheek</string>
+    <string name="artist_play_local_songs_help">Vervang de wachtrij met de voor deze artiest geschikte nummers op dit apparaat en speel ze op volgorde af.</string>
+    <string name="artist_play_library_songs_help">Vervang de wachtrij met de geschikte nummers van deze artiest uit je bibliotheek en speel ze in volgorde.</string>
+    <string name="artist_play_songs_failed">Afspelen van deze artiesten kon niet worden gestart.</string>
+    <string name="library_sorted_ascending">Gesorteerd in oplopende volgorde.</string>
+    <string name="library_sorted_descending">Gesorteerd in aflopende volgorde.</string>
     <string name="artist_deduplication_result">Samengevoegd %d dubbele artiesten met de juiste artiest</string>
     <string name="artist_following_status">Gevolgd</string>
     <string name="artist_link_cleanup_result">Verwijderde %d onjuiste artiest link(s)</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Album Jaar</string>
     <string name="library_sort_artist">Artiest</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Aangepaste volgorde</string>
     <string name="library_sort_date_added">Toevoegdatum</string>
     <string name="library_sort_date_liked">Favoriete datum</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Titel</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Wijzig auteurs</string>
+    <string name="metadata_title_reserved_prefix">Dit voorvoegsel is gereserveerd. Start de titel anders.</string>
+    <string name="metadata_rename_failed">Wijzigingen konden niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="metadata_validation_single_artist_name">Voer een naam voor de artiest in zonder komma\'s.</string>
     <string name="metadata_action_change_cover">Verander Cover</string>
     <string name="metadata_action_change_title">Verander titel</string>
