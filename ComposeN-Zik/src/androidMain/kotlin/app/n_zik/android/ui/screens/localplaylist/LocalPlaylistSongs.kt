@@ -66,6 +66,7 @@ import androidx.navigation.NavController
 import com.github.doyaaaaaken.kotlincsv.client.KotlinCsvExperimental
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -781,13 +782,14 @@ fun LocalPlaylistSongs(
     
 
     val hapticFeedback = LocalHapticFeedback.current
+    fun canReorderTracks() = playlist.allowsTrackReorder() && !onDeviceOnly && !positionLock.isLocked() &&
+        sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending
     val reorderingState = rememberReorderableLazyListState(
         lazyListState = lazyListState
     ) { from, to ->
-        if (onDeviceOnly || search.filterQuery.isNotBlank() || !songProjectionReady ||
-            positionLock.isLocked() || sort.sortBy != PlaylistSongSortBy.Custom ||
-            sort.sortOrder != SortOrder.Ascending
-        ) return@rememberReorderableLazyListState
+        if (!canReorderTracks() || search.filterQuery.isNotBlank() || !songProjectionReady) {
+            return@rememberReorderableLazyListState
+        }
         val mutableItems = itemsOnDisplay.toMutableList()
         val fromIndex = mutableItems.indexOfFirst { it.id == from.key }
         val toIndex = mutableItems.indexOfFirst { it.id == to.key }
@@ -800,6 +802,7 @@ fun LocalPlaylistSongs(
             val visibleSongIds = mutableItems.map(Song::id)
             Database.asyncTransaction {
                 transaction {
+                    if (!playlistTable.findById(playlistId).first().allowsTrackReorder()) return@transaction
                     val mappings = songPlaylistMapTable.mappingsByPosition(playlistId)
                     val changes = reorderVisiblePlaylistMappings(mappings, visibleSongIds)
                     if (changes.isNotEmpty()) {
@@ -1202,7 +1205,7 @@ fun LocalPlaylistSongs(
                         ) {
 
                             // Drag anchor
-                            if ( !onDeviceOnly && query.isBlank() && !positionLock.isLocked() && sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending ) {
+                            if (canReorderTracks() && query.isBlank()) {
                                 Box(
                                     modifier = Modifier.padding( end = 16.dp ) // Accommodate horizontal padding of SongItem
                                                        .size( 24.dp )

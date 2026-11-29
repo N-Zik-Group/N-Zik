@@ -5,7 +5,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
@@ -60,6 +62,8 @@ internal fun projectLocalPlaylistSongs(
                 song.cleanArtistsText().contains(query, ignoreCase = true))
     }
 }
+
+internal fun Playlist?.allowsTrackReorder(): Boolean = this != null && !RewindPlaylists.isReservedName(name)
 
 /** Assigns the requested order to its existing slots, leaving hidden entries at their positions. */
 internal fun reorderVisiblePlaylistMappings(

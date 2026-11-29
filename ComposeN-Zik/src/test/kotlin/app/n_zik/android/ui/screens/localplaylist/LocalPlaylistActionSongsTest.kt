@@ -1,5 +1,8 @@
 package app.n_zik.android.ui.screens.localplaylist
 
+import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +11,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalPlaylistActionSongsTest {
+    @Test
+    fun generatedRewindPlaylistsKeepTheirStoredTrackOrder() {
+        val monthly = Playlist(name = RewindPlaylists.monthlyName(2026, 11))
+        val yearly = Playlist(name = RewindPlaylists.yearlyName(2026))
+        val allTime = Playlist(name = PINNED_PREFIX + RewindPlaylists.ALLTIME_NAME)
+
+        assertFalse(monthly.allowsTrackReorder())
+        assertFalse(yearly.allowsTrackReorder())
+        assertFalse(allTime.allowsTrackReorder())
+        assertFalse((null as Playlist?).allowsTrackReorder())
+        assertTrue(Playlist(name = "Road trip").allowsTrackReorder())
+    }
+
     @Test
     fun shuffleRequiresAMatchedOrLocalSongInTheCurrentView() {
         val unmatched = Song.makePlaceholder("imported")
