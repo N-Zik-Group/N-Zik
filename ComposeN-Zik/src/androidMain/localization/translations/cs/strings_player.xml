@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Import byl uložen jako %1$s. Chcete-li jej zobrazit, vyberte tuto možnost v nastavení režimu textu.</string>
     <string name="lyrics_editor_export_file">Exportovat textový soubor</string>
     <string name="lyrics_editor_import_error">Nelze číst tento textový soubor.</string>
+    <string name="lyrics_editor_save_error">Nelze uložit tyto texty. Vaše úpravy jsou stále tady. Zkuste to znovu.</string>
     <string name="lyrics_editor_export_error">Nelze exportovat Lyricsfile.</string>
     <string name="lyrics_empty">Žádné texty</string>
     <string name="lyrics_fetch_error_message">Při načítání písňového textu došlo k chybě</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Nastavení časovače spánku</string>
     <string name="player_sleep_timer_end_of_song">konec skladby</string>
+    <string name="player_sleep_timer_use_buttons">Použít tlačítka plus a minus</string>
     <string name="player_sleep_timer_remaining">%1$s zbývá</string>
     <string name="player_sleep_timer_set_to">Nastavit na</string>
     <string name="player_sleep_timer_stop_confirmation">Chcete zastavit časovač spánku?</string>
