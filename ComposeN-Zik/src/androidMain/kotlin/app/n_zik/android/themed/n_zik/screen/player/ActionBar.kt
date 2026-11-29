@@ -16,8 +16,6 @@ import android.media.audiofx.AudioEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
@@ -56,7 +54,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -118,7 +115,6 @@ import app.n_zik.android.components.player.PlayerActionIcon
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.player.PlayerDownloadAction
 import app.n_zik.android.components.player.playerDownloadActionEnabled
-import app.n_zik.android.components.player.PlayerChangingAction
 import app.n_zik.android.components.player.playerTextOutlineColor
 import app.n_zik.android.components.player.LocalPlayerWhatsNextTextColor
 import app.n_zik.android.components.player.opposingTextOutlineColor
@@ -557,27 +553,21 @@ internal fun playerActionBarActions(
                 "download" -> {
                     val showButtonPlayerDownload by rememberPreference( showButtonPlayerDownloadKey, true )
                     val visible = (placedAtTop || showButtonPlayerDownload) && !offlineMode && !mediaItem.isLocal
-                    val visibility = remember { MutableTransitionState(visible) }.apply { targetState = visible }
-                    var previousItem by remember { mutableStateOf(mediaItem) }
-                    if (visible) SideEffect { previousItem = mediaItem }
-                    if (visible || visibility.currentState || !visibility.isIdle) {
-                        val displayedItem = if (visible) mediaItem else previousItem
+                    if (visible) {
                         playerActions.add(PlayerActionSlot(buttonId) {
-                            PlayerChangingAction(visibility) {
-                                val state = getDownloadState(displayedItem.mediaId)
-                                val isDownloaded = state == Download.STATE_COMPLETED
-                                val online = preview != null || isNetworkAvailableComposable()
-                                PlayerDownloadAction(
-                                    icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
-                                    color = if (isDownloaded) colorPalette().accent else Color.Gray,
-                                    downloadState = state,
-                                    mediaId = displayedItem.mediaId,
-                                    enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = true),
-                                    onClick = { manageDownload(context, displayedItem, isDownloaded) },
-                                    onCancelButtonClicked = { manageDownload(context, displayedItem, true) },
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
+                            val state = getDownloadState(mediaItem.mediaId)
+                            val isDownloaded = state == Download.STATE_COMPLETED
+                            val online = preview != null || isNetworkAvailableComposable()
+                            PlayerDownloadAction(
+                                icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
+                                color = if (isDownloaded) colorPalette().accent else Color.Gray,
+                                downloadState = state,
+                                mediaId = mediaItem.mediaId,
+                                enabled = playerDownloadActionEnabled(state, online, canCancelActive = true),
+                                onClick = { manageDownload(context, mediaItem, isDownloaded) },
+                                onCancelButtonClicked = { manageDownload(context, mediaItem, true) },
+                                modifier = Modifier.size(24.dp),
+                            )
                         })
                     }
                 }

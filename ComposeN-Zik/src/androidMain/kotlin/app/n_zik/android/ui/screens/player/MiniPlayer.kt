@@ -162,7 +162,7 @@ import app.n_zik.android.core.utils.Toaster
 import androidx.compose.runtime.LaunchedEffect
 import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.components.player.MiniPlayerSwipeAction
-import app.n_zik.android.components.ExplicitBadge
+import app.n_zik.android.components.player.PlayerTitleBadges
 import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
 import app.n_zik.android.components.player.miniPlayerPlayPauseGlyphColor
 import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
@@ -270,6 +270,7 @@ fun MiniPlayer(
     val displayArtist = songArtistDisplayLabel(song, storedCredits, mediaItem)
     val artworkUrl = rememberGlassArtwork(player)?.takeIf { it.mediaId == mediaItem.mediaId }?.uri
         ?: mediaItem.mediaMetadata.artworkUri?.toString()
+    var artworkDrawn by remember(artworkUrl) { mutableStateOf(artworkUrl.isNullOrBlank()) }
 
     val likeState by remember( mediaItem.mediaId, preview ) {
         if (preview != null) kotlinx.coroutines.flow.flowOf(null) else Database.songTable
@@ -621,13 +622,15 @@ fun MiniPlayer(
                 Box(
                     modifier = Modifier.miniFoldSize(width = { 48.dp - 12.dp * foldProgress() }, square = true)
                 ) {
-                    ImageCacheFactory.Thumbnail(
-                        shape = thumbnailShape(),
-                        thumbnailUrl = artworkUrl,
-                        contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight,
-                        modifier = Modifier.clip( thumbnailShape() )
-                                           .fillMaxSize()
-                    )
+                    key(artworkUrl) {
+                        ImageCacheFactory.Thumbnail(
+                            shape = thumbnailShape(),
+                            thumbnailUrl = artworkUrl,
+                            onArtworkDrawn = { artworkDrawn = true },
+                            contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight,
+                            modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
+                        )
+                    }
 
                     // Preserve the original animation geometry, then scale its dots and gaps
                     // together with the artwork instead of squeezing a fixed-width row.
@@ -661,27 +664,13 @@ fun MiniPlayer(
                     .weight(1f)
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AnimatedVisibility(
-                        visible = mediaItem.isSmartShuffleRecommendation,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally(),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.smart_shuffle),
-                            contentDescription = stringResource(R.string.recommendations_action_smart_shuffle),
-                            tint = colorPalette.accent,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    if ( mediaItem.isExplicit )
-                        ExplicitBadge(
-                            color = colorPalette.text,
-                            modifier = Modifier.size(14.dp),
-                            passive = true,
-                        )
+                    PlayerTitleBadges(
+                        mediaItem.isSmartShuffleRecommendation, mediaItem.isExplicit,
+                        14.dp, passiveExplicit = true,
+                        artworkTransitionRunning = showArtwork && !artworkDrawn,
+                    )
                     BasicText(
                         text = displayTitle,
                         style = typography().xxs.semiBold,

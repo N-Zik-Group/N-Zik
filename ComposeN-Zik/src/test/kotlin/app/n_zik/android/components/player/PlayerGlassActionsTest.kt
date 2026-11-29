@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshots.Snapshot
@@ -270,6 +271,8 @@ class PlayerGlassActionsTest {
         val expanded = neighborLeft()
         compose.runOnIdle { visibility.targetState = false }
         advanceFrames(6)
+        assertEquals("Reserve the slot throughout the outgoing fade", expanded, neighborLeft(), 0f)
+        advanceFrames(13)
         val closing = neighborLeft()
         advanceFrames(15)
         val collapsed = neighborLeft()
@@ -281,6 +284,143 @@ class PlayerGlassActionsTest {
         advanceFrames(15)
         assertTrue("Opening: $collapsed -> $opening -> $expanded", opening > collapsed && opening < expanded)
         assertEquals(expanded, neighborLeft(), 1f)
+    }
+
+    @Test fun `both player bars wait for artwork and animate only the latest available actions together`() {
+        val artworkRunning = mutableStateOf(false)
+        val target = mutableStateOf(listOf("video", "download"))
+        var clicks = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Column {
+                for (atTop in listOf(true, false)) {
+                    val actions = target.value.map { id ->
+                        PlayerActionSlot(id) {
+                            Box(Modifier.size(32.dp).background(Color.White)
+                                .clickable(enabled = LocalPlayerActionAvailable.current) { clicks++ }
+                                .testTag("$atTop.$id"))
+                        }
+                    }
+                    val slots = rememberPlayerActionSlots(actions, artworkRunning.value, atTop)
+                    Row(Modifier.background(Color.Black).testTag("row.$atTop")) {
+                        slots.forEach { slot -> key(slot.id) { slot.content() } }
+                        Box(Modifier.size(16.dp).testTag("end.$atTop"))
+                    }
+                }
+            }
+        }
+
+        fun frames(count: Int) = repeat(count) {
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
+        fun width(atTop: Boolean) = compose.onNodeWithTag("end.$atTop").fetchSemanticsNode().boundsInRoot.left
+        val initial = width(true)
+        compose.onNodeWithTag("true.video").performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, clicks) }
+        compose.runOnIdle {
+            artworkRunning.value = true
+            target.value = listOf("intermediate")
+        }
+        frames(20)
+        assertEquals(initial, width(true), 0f)
+        assertEquals(initial, width(false), 0f)
+        compose.onNodeWithTag("true.video").assertDoesNotExist()
+        compose.onNodeWithTag("false.intermediate").assertDoesNotExist()
+        compose.onNodeWithTag("row.true").performTouchInput { click(Offset(4f, 4f)) }
+        compose.runOnIdle { assertEquals(1, clicks) }
+        compose.runOnIdle { target.value = emptyList() }
+        frames(1)
+        compose.runOnIdle { artworkRunning.value = false }
+        frames(6)
+        assertEquals(initial, width(true), 0f)
+        assertEquals(initial, width(false), 0f)
+        val top = compose.onNodeWithTag("row.true").captureToImage().toPixelMap()
+        val bottom = compose.onNodeWithTag("row.false").captureToImage().toPixelMap()
+        assertTrue("Both top actions fade in place", top[4, 4].red in 0.01f..0.99f)
+        assertEquals(top[4, 4].red, top[(initial / 2).toInt() + 4, 4].red, 0.01f)
+        assertEquals("Both bars use the same outgoing fade", top[4, 4].red, bottom[4, 4].red, .01f)
+        frames(25)
+        assertEquals(0f, width(true), 0f)
+        assertEquals(0f, width(false), 0f)
+        compose.runOnIdle {
+            artworkRunning.value = true
+            target.value = listOf("intermediate")
+        }
+        frames(20)
+        assertEquals(0f, width(false), 0f)
+        compose.runOnIdle {
+            target.value = listOf("video", "download")
+            artworkRunning.value = false
+        }
+        frames(6)
+        assertEquals(initial, width(true), 0f)
+        assertTrue(width(false) in 1f..<initial)
+        val opening = compose.onNodeWithTag("row.false").captureToImage().toPixelMap()
+        assertEquals("The bottom row makes room before the icon appears", 0f, opening[4, 4].red, .01f)
+        frames(25)
+        assertEquals(initial, width(false), 0f)
+        compose.onNodeWithTag("false.intermediate").assertDoesNotExist()
+    }
+
+    @Test fun `bottom toolbar neighbors travel with the selector width and stop when it settles`() {
+        val showSelector = mutableStateOf(false)
+        var clicks = 0
+        val modes = listOf(false to true, false to false, true to true, true to false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AppearanceProvider {
+                Column(Modifier.width(350.dp)) {
+                    for ((glass, evenly) in modes) {
+                        val actions = listOf("first", "selector", "neighbor", "menu").mapNotNull { id ->
+                            if (id == "selector") {
+                                if (showSelector.value) PlayerActionSlot(id, 40.dp, spansTwoCells = true) {
+                                    Box(Modifier.size(96.dp, 40.dp))
+                                } else null
+                            } else PlayerActionSlot(id) {
+                                PlayerActionIcon(R.drawable.play, Color.White, { clicks++ },
+                                    Modifier.size(24.dp).testTag("neighbor.$glass.$evenly.$id"))
+                            }
+                        }
+                        PlayerActionToolbar(rememberPlayerActionSlots(actions, false, atTop = false), evenly,
+                            settings = settings.copy(enabled = glass), horizontalInsets = WindowInsets(0.dp), landscape = false)
+                    }
+                }
+            }
+        }
+        fun centers() = modes.map { (glass, evenly) ->
+            compose.onNodeWithTag("neighbor.$glass.$evenly.neighbor", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot.center.x
+        }
+        fun frame() {
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
+        val initial = centers()
+        for (visible in listOf(true, false)) {
+            val positions = mutableListOf(centers())
+            compose.runOnIdle { showSelector.value = visible }
+            repeat(30) {
+                frame()
+                positions.add(centers())
+            }
+            for (index in modes.indices) {
+                val travel = positions.map { it[index] }
+                val distance = kotlin.math.abs(travel.last() - travel.first())
+                assertTrue("Neighbor must move in ${modes[index]}: $travel", distance > 5f)
+                assertTrue("A gap must not jump a frame in ${modes[index]}: $travel",
+                    travel.zipWithNext().all { (from, to) -> kotlin.math.abs(to - from) <= distance * .35f + 1f })
+                val settledFrame = if (visible) 16 else 28
+                assertEquals("No trailing spring in ${modes[index]}: $travel", travel.last(), travel[settledFrame], 1f)
+                if (!visible) assertEquals(initial[index], travel.last(), 1f)
+            }
+        }
+        for ((glass, evenly) in modes) {
+            compose.onNodeWithTag("neighbor.$glass.$evenly.neighbor", useUnmergedTree = true).performTouchInput { click() }
+        }
+        compose.runOnIdle { assertEquals(modes.size, clicks) }
     }
 
     @Test fun `only a selector on a rendered toolbar receives the toolbar glass plate`() {

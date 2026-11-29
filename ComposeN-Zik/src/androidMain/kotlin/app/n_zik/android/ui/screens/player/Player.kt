@@ -8,6 +8,9 @@ import androidx.compose.runtime.MutableState
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
+import app.n_zik.android.components.player.PlayerActionSlot
+import app.n_zik.android.components.player.LocalPlayerTitleArtworkTransitionRunning
+import app.n_zik.android.components.player.rememberPlayerActionSlots
 import app.n_zik.android.ui.screens.player.components.InlineMusicVideo
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.playback.services.canResolvePlayerVideo
@@ -215,6 +218,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.compose.animation.core.Transition
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
@@ -932,6 +936,18 @@ fun Player(
         carouselOwnsArtwork -> pagerState
         else -> null
     }
+    val thumbnailTransition = remember(player) { mutableStateOf<Transition<Timeline.Window>?>(null) }
+    val artworkTransitionRunning = visiblePlayerArtwork && when {
+        backgroundArtworkPager != null -> backgroundArtworkPager.isScrollInProgress ||
+            (backgroundArtworkPager.layoutInfo.visiblePagesInfo.isNotEmpty() &&
+                player.currentMediaItemIndex in 0 until backgroundArtworkPager.pageCount &&
+                backgroundArtworkPager.settledPage != player.currentMediaItemIndex)
+        thumbnailOwnsArtwork -> thumbnailTransition.value?.let { transition ->
+            transition.isRunning || transition.currentState.uid != transition.targetState.uid ||
+                transition.targetState.mediaItem.mediaId != mediaItem.mediaId
+        } == true
+        else -> false
+    }
     val settledArtworkMatches = settledBackdrop?.identity?.let { identity ->
         identity.artworkUri == backgroundArtwork.coverUrl.orEmpty() && identity.sourceRevision == backgroundArtwork.coverRevision
     } == true
@@ -1393,6 +1409,7 @@ fun Player(
                 publishArtworkColors = visiblePlayerArtwork && thumbnailOwnsArtwork && !fullscreenPagerOwnsArtwork,
                 prefetchAdjacentArtwork = preview == null && visiblePlayerArtwork && thumbnailOwnsArtwork,
                 prefetchAfterTransition = !holdBackgroundArtwork && !backdropTransitioning,
+                onWindowTransition = remember(thumbnailTransition) { { thumbnailTransition.value = it } },
                 rotationActive = decorationsActive,
                 onArtworkPresented = if (expectsForegroundCover && thumbnailOwnsArtwork) {
                     { identity -> onCoverSettled(coverOccurrence, identity) }
@@ -1614,7 +1631,8 @@ fun Player(
     val commonNeutral = rememberNeutralForegroundForSurface {
         backgroundSampling.foregroundSurface?.let { effectiveSurfaceColor(it, informationFilm) }
     }
-    CompositionLocalProvider(LocalNeutralForegroundTransition provides commonNeutral) {
+    CompositionLocalProvider(LocalNeutralForegroundTransition provides commonNeutral,
+        LocalPlayerTitleArtworkTransitionRunning provides artworkTransitionRunning) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1623,6 +1641,9 @@ fun Player(
             .glassPlayerSceneSource(playerVisibleBackdrop, active = capturePlayerScene,
                 fullyCovering = playerSheetState.isExpanded)
     ) {
+        val audioVideoAction = if (showVideoMode && toggleSession != null) PlayerActionSlot(ToolbarAction.AUDIO_VIDEO.id) {
+            PlayerAudioVideoToggle(toggleSession, onSearchManually = openManualVideoSearch, interactive = preview == null)
+        } else null
         val playerActions = playerActionBarActions(
             navController = navController,
             mediaItem = mediaItem,
@@ -1638,15 +1659,7 @@ fun Player(
             statsMenuControl = statsMenuControl,
             topActionIds = movedActionIds,
             showBottomMenu = !showMenuInTopSlots,
-            bottomAudioVideo = if (showBottomAudioVideo && showVideoMode && toggleSession != null) {
-                {
-                    PlayerAudioVideoToggle(
-                        toggleSession,
-                        onSearchManually = openManualVideoSearch,
-                        interactive = preview == null,
-                    )
-                }
-            } else null,
+            bottomAudioVideo = if (showBottomAudioVideo) audioVideoAction?.content else null,
         )
         val topActionsById = playerActions.associateBy { it.id }
 
@@ -1662,10 +1675,8 @@ fun Player(
                 windowInsets = if (isLandscape) WindowInsets(0, 0, 0, 0) else windowInsets,
                 glassSettings = glassSettings,
                 rotationAngle = rotationAngle,
-                showVideoMode = showVideoMode,
-                toggleSession = toggleSession,
-                videoInteractive = preview == null,
-                openManualVideoSearch = openManualVideoSearch,
+                audioVideoAction = audioVideoAction,
+                artworkTransitionRunning = artworkTransitionRunning,
                 onDismiss = onDismiss,
                 onOpenMenu = {
                     menuState.display {
@@ -1687,11 +1698,22 @@ fun Player(
         }
 
         @Composable
+        fun LegacyVideoControl(enabled: Boolean, modifier: Modifier) {
+            val slots = rememberPlayerActionSlots(
+                listOfNotNull(audioVideoAction.takeIf { enabled }), artworkTransitionRunning, atTop = true,
+            )
+            if (slots.isNotEmpty()) Box(modifier, contentAlignment = Alignment.Center) {
+                slots.forEach { it.content() }
+            }
+        }
+
+        @Composable
         fun ActionsBar() {
             val bottomActions = playerActions.filterNot { it.id in movedActionIds }
-            val visibleActions = if (isShowingStandaloneLyrics && !showActionsInFullscreenLyrics) {
+            val availableActions = if (isShowingStandaloneLyrics && !showActionsInFullscreenLyrics) {
                 bottomActions.filter { it.id == ToolbarAction.MENU.id }
             } else bottomActions
+            val visibleActions = rememberPlayerActionSlots(availableActions, artworkTransitionRunning, atTop = false)
             if (visibleActions.isEmpty()) return
             val bar: @Composable BoxScope.() -> Unit = {
                 ActionBar(
@@ -2053,14 +2075,8 @@ fun Player(
                 }, controls = {
                     if (activeTopSlots) {
                         TopActions(useTopPadding = false)
-                    } else if (showLegacyVideoFallback && showVideoMode && toggleSession != null) {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                            PlayerAudioVideoToggle(
-                                toggleSession,
-                                onSearchManually = openManualVideoSearch,
-                                interactive = preview == null,
-                            )
-                        }
+                    } else {
+                        LegacyVideoControl(showLegacyVideoFallback, Modifier.fillMaxWidth().padding(vertical = 4.dp))
                     }
                     val landscapeLyricsState = rememberOverlayTransition(isShowingLyrics && !showLandscapeArtworkColumn)
                     val landscapeVisualizerState = rememberOverlayTransition(isShowingVisualizer && !showLandscapeArtworkColumn)
@@ -2497,20 +2513,10 @@ fun Player(
               }
                 }
             )
-            if (!showTopActionsBar && showLegacyVideoFallback && showVideoMode && toggleSession != null) {
-                Box(
-                    Modifier.align(Alignment.TopCenter)
-                        .padding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues())
-                        .height(44.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PlayerAudioVideoToggle(
-                        toggleSession,
-                        onSearchManually = openManualVideoSearch,
-                        interactive = preview == null,
-                    )
-                }
-            }
+            LegacyVideoControl(!showTopActionsBar && showLegacyVideoFallback,
+                Modifier.align(Alignment.TopCenter)
+                    .padding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues())
+                    .height(44.dp))
            }
         }
 

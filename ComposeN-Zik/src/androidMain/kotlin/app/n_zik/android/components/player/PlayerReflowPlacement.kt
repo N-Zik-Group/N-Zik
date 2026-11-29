@@ -34,7 +34,13 @@ internal class PlayerReflowPlacement(private val scope: CoroutineScope) {
         // Scroll belongs to direct manipulation, outside the structural reflow spring.
         val structuralTarget = target - scrollTranslation
         val current = animation
-        if (current == null || this.viewport != viewport || !enabled) {
+        if (!enabled) {
+            job?.cancel()
+            job = null
+            animation = null
+            return target
+        }
+        if (current == null || this.viewport != viewport) {
             job?.cancel()
             animation = Animatable(structuralTarget, Offset.VectorConverter)
             this.viewport = viewport
@@ -64,11 +70,15 @@ internal fun GlassSettings.playerReflowDamping(): Float =
 
 /** The outer slot stays measurable while its content and hit target slide together. */
 @Composable
-internal fun Modifier.playerReflowPlacement(motion: PlayerReflowPlacement, settings: GlassSettings): Modifier {
+internal fun Modifier.playerReflowPlacement(
+    motion: PlayerReflowPlacement,
+    settings: GlassSettings,
+    followLayout: Boolean = false,
+): Modifier {
     val geometry = LocalPlayerTransportGeometry.current
     val window = LocalWindowInfo.current.containerSize
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val enabled = isGlassMotionAllowed()
+    val enabled = !followLayout && isGlassMotionAllowed()
     val damping = settings.playerReflowDamping()
     return onPlaced { coordinates[0] = it }.layout { measurable, constraints ->
         val child = measurable.measure(constraints)

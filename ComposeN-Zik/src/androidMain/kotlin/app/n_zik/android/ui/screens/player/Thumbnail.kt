@@ -24,6 +24,8 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -86,6 +88,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.glassImageRim
@@ -178,6 +181,7 @@ internal fun Thumbnail(
     presentationOccurrence: Long = 0L,
     onArtworkFirstPresented: ((Long, PlayerCoverIdentity) -> Unit)? = null,
     rotationActive: Boolean = true,
+    onWindowTransition: ((Transition<Timeline.Window>?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -277,8 +281,12 @@ internal fun Thumbnail(
     val captureVisualizerArtwork = showvisthumbnail && coverOverlayNeedsArtwork(GlassScope.Visualizer)
 
 
-    AnimatedContent(
-        targetState = window,
+    val windowTransition = updateTransition(window, label = "coverWindow")
+    DisposableEffect(windowTransition, onWindowTransition) {
+        onWindowTransition?.invoke(windowTransition)
+        onDispose { onWindowTransition?.invoke(null) }
+    }
+    windowTransition.AnimatedContent(
         contentKey = { it.uid },
         transitionSpec = {
             val duration = THUMBNAIL_TRANSITION_MS
@@ -309,7 +317,7 @@ internal fun Thumbnail(
                 sizeTransform = null
             )
         },
-        contentAlignment = Alignment.Center, label = ""
+        contentAlignment = Alignment.Center
     ) { currentWindow ->
 
         val isCurrentWindow = currentWindow.uid == window.uid

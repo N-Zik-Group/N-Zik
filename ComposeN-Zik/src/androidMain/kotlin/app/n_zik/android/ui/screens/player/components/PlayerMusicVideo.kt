@@ -132,6 +132,7 @@ import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.utils.playbackPositionClock
 import app.n_zik.android.components.player.LocalPlayerActionToolbarBackdrop
+import app.n_zik.android.components.player.LocalPlayerActionAvailable
 import app.n_zik.android.utils.playerSwapControlsWithTimelineKey
 import app.n_zik.android.utils.playerTimelineSizeKey
 import app.n_zik.android.enums.PlayerOpeningMode
@@ -348,6 +349,7 @@ internal fun PlayerAudioVideoToggle(
     onSearchManually: () -> Unit,
     interactive: Boolean = true,
 ) {
+    val inputEnabled = interactive && LocalPlayerActionAvailable.current
     val palette = colorPalette()
     val glass = rememberGlassSettings(GlassScope.PlayerActions)
     val navbarGlass = rememberGlassSettings().forArea(GlassArea.Nav)
@@ -383,7 +385,7 @@ internal fun PlayerAudioVideoToggle(
             Modifier.clip(shape).background(if (selected) palette.accent else Color.Transparent)
         })
         Box(
-            button.then(if (replica || !interactive) Modifier else Modifier
+            button.then(if (replica || !inputEnabled) Modifier else Modifier
                 .combinedClickable(
                     interactionSource = null,
                     indication = indication,
@@ -423,7 +425,7 @@ internal fun PlayerAudioVideoToggle(
                             GlassNavigationTabs(
                                 selectedIndex = if (session.selected) 1 else 0,
                                 indices = listOf(0, 1),
-                                onTabChanged = { session.chooseMode(it == 1) },
+                                onTabChanged = { if (inputEnabled) session.chooseMode(it == 1) },
                                 settings = navbarGlass,
                                 vertical = false,
                                 modifier = toggleModifier,

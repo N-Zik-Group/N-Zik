@@ -92,6 +92,7 @@ internal fun GlassExplicitBadge(
     settings: GlassSettings,
     passive: Boolean,
     contentDescription: String?,
+    tint: Color? = null,
 ) {
     // Rows can expose both a raw scene and their processed surface. The mini-player's
     // original badge samples the processed surface; keep that same source everywhere.
@@ -110,7 +111,7 @@ internal fun GlassExplicitBadge(
             drawHighlight = false, settings = settings,
         )
     }
-    val ink = if (settings.usesGlassMaterial(GlassArea.ActionButtons)) glassPaneForeground(
+    val ink = tint ?: if (settings.usesGlassMaterial(GlassArea.ActionButtons)) glassPaneForeground(
         colorPalette().text, effectiveSurfaceColor(surfaceBackdropColor(),
             glassFilmColor(settings.forArea(GlassArea.ActionButtons), role = null, menu = false)),
         IconContrast, glassSurfaceDarkness(settings), glyph = true,

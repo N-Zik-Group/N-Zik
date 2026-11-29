@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player.components.controls
 
+import app.n_zik.android.components.player.PlayerTitleBadges
+import app.n_zik.android.components.player.rememberPlayerTitleBadgeTransition
 import androidx.media3.common.Player
 import app.n_zik.android.components.player.PlayerInformationFavoriteAction
 import app.n_zik.android.components.player.playerFavoriteIcon
@@ -160,7 +162,8 @@ fun InfoAlbumAndArtistEssential(
     artist: String?,
     isExplicit: Boolean,
     onCollapse: () -> Unit,
-    disableScrollingText: Boolean = false
+    disableScrollingText: Boolean = false,
+    isRecommended: Boolean = false,
 ) {
     val glassTextFeedback = rememberGlassSettings().enabled
     val sampleNativeText = !glassTextFeedback && LocalPlayerArtworkUnderControls.current
@@ -191,7 +194,8 @@ fun InfoAlbumAndArtistEssential(
         ) {
 
 
-            val badgeOverflow = glassTextFeedback && isExplicit
+            val badges = rememberPlayerTitleBadgeTransition(isRecommended, isExplicit)
+            val badgeOverflow = glassTextFeedback && (badges.currentState.hasBadges || badges.targetState.hasBadges)
             var modifierTitle = Modifier
                 .then(if (badgeOverflow) Modifier else Modifier.clip(uiRoundnessShape()))
                 .combinedClickable (
@@ -240,14 +244,7 @@ fun InfoAlbumAndArtistEssential(
                     .conditional(!disableScrollingText) {padding(horizontal = maxWidth * 0.025f)}
                     .conditional(playerControlsType == PlayerControlsType.Modern) { padding(start = GlassStandaloneActionSize) }
                 ) {
-                    if (isExplicit) {
-                        app.n_zik.android.components.ExplicitBadge(
-                            color = colorPalette().text, modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier
-                               .width(5.dp)
-                        )
-                    }
+                    PlayerTitleBadges(badges, 18.dp, gap = 5.dp)
                     // The badge must stay outside the text's clip, marquee and offscreen fade canvas.
                     Box(modifier = (if (badgeOverflow) Modifier
                         .weight(1f, fill = false)

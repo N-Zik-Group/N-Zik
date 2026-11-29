@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player.components.controls
 
+import app.n_zik.android.components.player.PlayerTitleBadges
 import androidx.media3.common.Player
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -173,6 +174,7 @@ fun InfoAlbumAndArtistModern(
     albumTitle: String? = player.currentMediaItem?.takeIf { it.mediaId == mediaId }?.mediaMetadata?.albumTitle?.toString(),
     albumPending: Boolean = false,
     artistsPending: Boolean = false,
+    isRecommended: Boolean = false,
 ) {
     val glassTextFeedback = rememberGlassSettings().enabled
     val sampleNativeText = !glassTextFeedback && LocalPlayerArtworkUnderControls.current
@@ -280,15 +282,11 @@ fun InfoAlbumAndArtistModern(
 
             if (!disableScrollingText) modifierTitle = modifierTitle.basicMarquee()
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                  .weight(1f)
             ) {
-                if ( isExplicit )
-                    app.n_zik.android.components.ExplicitBadge(
-                            color = colorPalette().text, modifier = Modifier.size(18.dp),
-                        )
+                PlayerTitleBadges(isRecommended, isExplicit, 18.dp)
              // Capture text separately so the passive badge can deform beyond the title canvas.
              Box(modifier = titleBackdrop.then(if (glassTextFeedback) modifierTitle else Modifier).then(measureTitle)) {
                 BasicText(

@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.player
 
+import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.player.PlayerInformationGlassBlock
@@ -131,6 +132,7 @@ internal fun Controls(
     val albumTitle = metadata.albumTitle?.toString()
     val media = mediaItem.toUiMedia(duration()).copy(title = title, artist = artist)
     val isExplicit = mediaItem.isExplicit
+    val recommended = mediaItem.isSmartShuffleRecommendation
 
     var disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
@@ -195,6 +197,7 @@ internal fun Controls(
                                 artist = artist,
                                 artistIds = artistIds,
                                 isExplicit = isExplicit,
+                                isRecommended = recommended,
                                 albumTitle = albumTitle,
                                 albumPending = links.albumPending,
                                 artistsPending = links.artistsPending,
@@ -215,7 +218,8 @@ internal fun Controls(
                                 disableScrollingText = disableScrollingText,
                                 artist = artist,
                                 artistIds = artistIds,
-                                isExplicit = isExplicit
+                                isExplicit = isExplicit,
+                                isRecommended = recommended,
                             )
                         }
                     Spacer(
@@ -302,6 +306,7 @@ internal fun Controls(
                             artist = artist,
                             artistIds = artistIds,
                             isExplicit = isExplicit,
+                            isRecommended = recommended,
                             albumTitle = albumTitle,
                             albumPending = links.albumPending,
                             artistsPending = links.artistsPending,
@@ -322,7 +327,8 @@ internal fun Controls(
                             disableScrollingText = disableScrollingText,
                             artist = artist,
                             artistIds = artistIds,
-                            isExplicit = isExplicit
+                            isExplicit = isExplicit,
+                            isRecommended = recommended,
                         )
                     }
 
@@ -422,6 +428,7 @@ internal fun Controls(
                         artist = artist,
                         artistIds = artistIds,
                         isExplicit = isExplicit,
+                        isRecommended = recommended,
                         albumTitle = albumTitle,
                         albumPending = links.albumPending,
                         artistsPending = links.artistsPending,
@@ -442,7 +449,8 @@ internal fun Controls(
                         disableScrollingText = disableScrollingText,
                         artist = artist,
                         artistIds = artistIds,
-                        isExplicit = isExplicit
+                        isExplicit = isExplicit,
+                        isRecommended = recommended,
                     )
                 }
 

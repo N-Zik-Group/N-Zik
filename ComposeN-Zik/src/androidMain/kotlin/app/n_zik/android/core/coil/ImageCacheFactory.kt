@@ -42,6 +42,7 @@ import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import kotlinx.coroutines.launch
 import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImagePainter.State
@@ -495,6 +496,7 @@ object ImageCacheFactory {
         contentScale: ContentScale = ContentScale.Crop,
         modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
         shape: Shape? = thumbnailShape(),
+        onArtworkDrawn: (() -> Unit)? = null,
     ) {
         val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
         val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
@@ -517,6 +519,7 @@ object ImageCacheFactory {
 
         if (currentUrl == null) {
             MissingArtworkThumbnail(imageModifier, resolvedScale, loadingPainter)
+            if (onArtworkDrawn != null) SideEffect(onArtworkDrawn)
             return
         }
 
@@ -531,18 +534,28 @@ object ImageCacheFactory {
             profile = requestProfile,
         )
 
+        val fallbackPainter = rememberArtworkResourcePainter()
+        val reportScope = if (onArtworkDrawn != null) rememberCoroutineScope() else null
+        val requestedUrl = currentUrl
+        fun presented(painter: Painter): Painter =
+            if (reportScope == null || onArtworkDrawn == null) painter else ArtworkPresentedPainter(painter) {
+                reportScope.launch { if (requestedUrl == currentUrl) onArtworkDrawn() }
+            }
         AsyncImage(
             model = request,
             imageLoader = LOADER,
             contentDescription = contentDescription,
             contentScale = resolvedScale,
             modifier = imageModifier.imageLoadingBackground(loadingPainter) { loading.value },
-            placeholder = loadingPainter,
-            error = rememberArtworkResourcePainter(),
-            fallback = rememberArtworkResourcePainter(),
-            onLoading = { loading.value = true },
-            onSuccess = { loading.value = false },
-            onError = { loading.value = false },
+            transform = { state ->
+                when (state) {
+                    is State.Loading -> state.copy(painter = loadingPainter)
+                    is State.Success -> if (onArtworkDrawn == null) state else state.copy(painter = presented(state.painter))
+                    is State.Error -> state.copy(painter = presented(fallbackPainter))
+                    State.Empty -> state
+                }
+            },
+            onState = { state -> loading.value = state is State.Loading || state == State.Empty },
         )
     }
 

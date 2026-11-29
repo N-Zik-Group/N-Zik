@@ -25,9 +25,8 @@ import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.player.PlayerControlsWidthFraction
 import app.n_zik.android.components.player.PlayerPlacedTopAction
 import app.n_zik.android.components.player.PlayerTopAction
+import app.n_zik.android.components.player.rememberPlayerActionSlots
 import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
-import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
 
 @Composable
@@ -41,14 +40,42 @@ internal fun PlayerPortraitHeader(
     windowInsets: WindowInsets,
     glassSettings: GlassSettings,
     rotationAngle: Float,
-    showVideoMode: Boolean,
-    toggleSession: PlayerMusicVideo?,
-    videoInteractive: Boolean,
-    openManualVideoSearch: () -> Unit,
+    audioVideoAction: PlayerActionSlot?,
+    artworkTransitionRunning: Boolean,
     onDismiss: () -> Unit,
     onOpenMenu: () -> Unit,
 ) {
-    if (showTopActionsBar) {
+    val slots = List(3) { index ->
+        val id = actions.getOrNull(index).takeIf { showTopActionsBar }
+        val action = when (id) {
+            null -> null
+            ToolbarAction.COLLAPSE_PLAYER.id -> PlayerActionSlot(id) {
+                PlayerTopAction(
+                    icon = R.drawable.chevron_down,
+                    color = colorPalette().collapsedPlayerProgressBar,
+                    rotation = rotationAngle,
+                    settings = glassSettings,
+                    contentDescription = stringResource(R.string.common_action_close),
+                    onClick = onDismiss,
+                )
+            }
+            ToolbarAction.AUDIO_VIDEO.id -> audioVideoAction
+            ToolbarAction.MENU.id -> if (showMenu) PlayerActionSlot(id) {
+                PlayerTopAction(
+                    icon = R.drawable.ellipsis_vertical,
+                    color = colorPalette().collapsedPlayerProgressBar,
+                    rotation = rotationAngle,
+                    settings = glassSettings,
+                    contentDescription = stringResource(R.string.common_action_show_more),
+                    onClick = onOpenMenu,
+                )
+            } else null
+            else -> placedActions[id]?.let { PlayerActionSlot(it.id) { PlayerPlacedTopAction(it, glassSettings) } }
+        }
+        rememberPlayerActionSlots(listOfNotNull(action), artworkTransitionRunning, atTop = true)
+    }
+    val headerVisible = showTopActionsBar || slots.any { it.isNotEmpty() }
+    if (headerVisible) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -62,49 +89,17 @@ internal fun PlayerPortraitHeader(
                 .height(44.dp)
         ) {
 
-            @Composable
-            fun Control(action: String) {
-                when (action) {
-                    ToolbarAction.COLLAPSE_PLAYER.id -> PlayerTopAction(
-                        icon = R.drawable.chevron_down,
-                        color = colorPalette().collapsedPlayerProgressBar,
-                        rotation = rotationAngle,
-                        settings = glassSettings,
-                        contentDescription = stringResource(R.string.common_action_close),
-                        onClick = onDismiss,
-                    )
-                    ToolbarAction.AUDIO_VIDEO.id -> if (showVideoMode && toggleSession != null) {
-                        PlayerAudioVideoToggle(
-                            toggleSession,
-                            onSearchManually = openManualVideoSearch,
-                            interactive = videoInteractive,
-                        )
+            slots.forEachIndexed { index, controls ->
+                val reserveMenu = actions.getOrNull(index) == ToolbarAction.MENU.id && !showMenu
+                if (fixedSlots || controls.isNotEmpty() || reserveMenu) {
+                    val alignment = when (index) {
+                        0 -> Alignment.CenterStart
+                        1 -> Alignment.Center
+                        else -> Alignment.CenterEnd
                     }
-                    ToolbarAction.MENU.id -> if (showMenu) {
-                        PlayerTopAction(
-                            icon = R.drawable.ellipsis_vertical,
-                            color = colorPalette().collapsedPlayerProgressBar,
-                            rotation = rotationAngle,
-                            settings = glassSettings,
-                            contentDescription = stringResource(R.string.common_action_show_more),
-                            onClick = onOpenMenu,
-                        )
-                    } else Spacer(Modifier.size(44.dp))
-                    else -> placedActions[action]?.let { PlayerPlacedTopAction(it, glassSettings) }
-                }
-            }
-
-            actions.forEachIndexed { index, action ->
-                key(index, action) {
-                    if (fixedSlots) {
-                        val alignment = when (index) {
-                            0 -> Alignment.CenterStart
-                            1 -> Alignment.Center
-                            else -> Alignment.CenterEnd
-                        }
-                        Box(Modifier.weight(1f), contentAlignment = alignment) { Control(action) }
-                    } else {
-                        Control(action)
+                    Box(if (fixedSlots) Modifier.weight(1f) else Modifier, contentAlignment = alignment) {
+                        if (reserveMenu) Spacer(Modifier.size(44.dp))
+                        controls.forEach { control -> key(control.id) { control.content() } }
                     }
                 }
             }
@@ -120,7 +115,7 @@ internal fun PlayerPortraitHeader(
         )
     }
 
-    if (topPadding && !showTopActionsBar) {
+    if (topPadding && !headerVisible) {
         Spacer(
             modifier = Modifier
                 .padding(
