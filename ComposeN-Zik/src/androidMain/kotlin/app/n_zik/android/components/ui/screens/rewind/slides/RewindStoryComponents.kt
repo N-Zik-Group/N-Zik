@@ -621,7 +621,7 @@ internal fun Modifier.rewindHeroLine(): Modifier = this
 internal fun Modifier.rewindMarqueeOnly(): Modifier {
     val isScrollingTextDisabled by rememberPreference(disableScrollingTextKey, false)
     val active = LocalRewindActive.current
-    return this.conditional(!isScrollingTextDisabled && active) {
+    return this.conditional(active && !isScrollingTextDisabled && !rewindShareCaptureActive.value && !rewindCaptureMode.value) {
         basicMarquee(iterations = Int.MAX_VALUE)
     }
 }
@@ -653,24 +653,28 @@ internal fun RewindAdaptiveTitle(
 ) {
     val isScrollingTextDisabled by rememberPreference(disableScrollingTextKey, false)
     val active = LocalRewindActive.current
-    var marqueeLine by remember { mutableStateOf(false) }
+    val canMarquee = active && !isScrollingTextDisabled && !rewindShareCaptureActive.value && !rewindCaptureMode.value
+    var marqueeLine by remember(text) { mutableStateOf(false) }
+    val useMarqueeLine = canMarquee && marqueeLine
     Text(
         // Marquee fallback: flatten the design line breaks so the line scrolls cleanly.
-        text = if (marqueeLine) text.replace('\n', ' ') else text,
+        text = if (useMarqueeLine) text.replace('\n', ' ') else text,
         color = color,
         fontSize = fontSize,
         lineHeight = lineHeight,
         letterSpacing = letterSpacing,
         fontWeight = fontWeight,
         textAlign = textAlign,
-        maxLines = if (marqueeLine) 1 else 2,
+        maxLines = if (useMarqueeLine) 1 else 2,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { result ->
             // Two-line mode: an ellipsis on the last visible line means the text would
             // need a third line — degrade to the single-line marquee (sticky).
-            if (!marqueeLine && result.isLineEllipsized(result.lineCount - 1)) marqueeLine = true
+            if (canMarquee && !marqueeLine && result.lineCount > 0 && result.isLineEllipsized(result.lineCount - 1)) {
+                marqueeLine = true
+            }
         },
-        modifier = modifier.conditional(marqueeLine && !isScrollingTextDisabled && active) {
+        modifier = modifier.conditional(useMarqueeLine) {
             basicMarquee(iterations = Int.MAX_VALUE)
         }
     )

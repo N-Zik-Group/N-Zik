@@ -816,12 +816,14 @@ private fun FinaleFeature(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            RewindAdaptiveTitle(
+            Text(
                 text = title,
                 color = rewindColors.value.flatTextOn(background),
                 fontSize = textScale.size(10.sp),
                 lineHeight = textScale.size(12.sp),
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.Black,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,

@@ -1,6 +1,11 @@
 package app.n_zik.android.components.ui.screens.rewind.slides
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -244,4 +249,26 @@ class RewindSlideTextFitTest {
             adaptiveHeight > controlHeight + 2 && adaptiveHeight <= controlHeight * 2 + 2
         )
     }
+
+    @Test
+    fun captureKeepsAnOverflowingTitleOnTwoStaticLines() {
+        val title = "One\nTwo\nThree"
+        val previousCapture = rewindShareCaptureActive.value
+        try {
+            rewindShareCaptureActive.value = true
+            composeRule.setContent {
+                CompositionLocalProvider(LocalRewindActive provides true) {
+                    RewindAdaptiveTitle(title, Color.White, 20.sp, modifier = Modifier.testTag("exportTitle"))
+                }
+            }
+            val layouts = mutableListOf<TextLayoutResult>()
+            composeRule.onNodeWithTag("exportTitle").performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                it(layouts)
+            }
+            assertEquals(2, layouts.single().lineCount)
+            assertTrue(layouts.single().isLineEllipsized(1))
+        } finally {
+            composeRule.runOnIdle { rewindShareCaptureActive.value = previousCapture }
+        }
+    }
 }

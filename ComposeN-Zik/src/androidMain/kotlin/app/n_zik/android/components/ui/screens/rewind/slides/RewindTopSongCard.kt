@@ -140,15 +140,13 @@ internal fun RewindTopSongShow(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
+                            RewindAdaptiveTitle(
                                 text = if (phase == 0) pluralStringResource(R.plurals.rewind_top_song_teaser_count, contenders.size, contenders.size) else stringResource(R.string.rewind_top_song_teaser_winner),
                                 color = onPink,
                                 fontSize = textScale.size(if (compact) 35.sp else 42.sp),
                                 lineHeight = textScale.size(if (compact) 33.sp else 39.sp),
                                 letterSpacing = textScale.letterSpacing((-2.0).sp),
                                 fontWeight = FontWeight.Black,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(Modifier.height(26.dp))

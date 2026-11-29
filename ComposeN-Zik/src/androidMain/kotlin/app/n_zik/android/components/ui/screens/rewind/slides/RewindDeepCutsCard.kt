@@ -75,7 +75,8 @@ fun RewindDeepCutsCard(
                     letterSpacing = textScale.letterSpacing((-1.8).sp),
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.rewindMarqueeOnly()
                 )
             }
             Spacer(Modifier.height(18.dp))
