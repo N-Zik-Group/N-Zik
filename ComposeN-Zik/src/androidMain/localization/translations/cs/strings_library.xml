@@ -20,6 +20,11 @@
     <string name="artist_action_open">Přejít na umělce</string>
     <string name="artist_action_play_local_songs">Přehrát všechny lokální skladby</string>
     <string name="artist_action_play_library_songs">Přehrát všechny skladby v knihovně</string>
+    <string name="artist_play_local_songs_help">Nahradit frontu způsobilými skladbami tohoto umělce z tohoto zařízení a hrát je v pořadí.</string>
+    <string name="artist_play_library_songs_help">Nahraďte frontu způsobilými skladbami tohoto umělce z vaší knihovny a přehrajte je v pořadí.</string>
+    <string name="artist_play_songs_failed">Nelze začít přehrávat písně tohoto umělce.</string>
+    <string name="library_sorted_ascending">Seřazeno vzestupně.</string>
+    <string name="library_sorted_descending">Seřazeno sestupně.</string>
     <string name="artist_deduplication_result">Sloučený %d duplicitní umělci s pravým umělcem</string>
     <string name="artist_following_status">Sledovaní</string>
     <string name="artist_link_cleanup_result">Removed %d incorrect artist link(s)</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Rok vydání alba</string>
     <string name="library_sort_artist">Interpret</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Vlastní objednávka</string>
     <string name="library_sort_date_added">Datum přidání</string>
     <string name="library_sort_date_liked">Datum oblíbení</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Název</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Změnit autory</string>
+    <string name="metadata_title_reserved_prefix">Tato předpona je vyhrazena. Spustit název jinak.</string>
+    <string name="metadata_rename_failed">Změny se nepodařilo uložit. Zkuste to znovu.</string>
     <string name="metadata_validation_single_artist_name">Zadejte jedno jméno umělce bez čárky.</string>
     <string name="metadata_action_change_cover">Aktualizovat Obal</string>
     <string name="metadata_action_change_title">Aktualizovat Název</string>
