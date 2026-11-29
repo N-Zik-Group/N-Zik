@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(Estimeret tid) er påkrævet for at like alle sangene. Du skal lukke appen for at annullere processen. Vil du fortsætte?</string>
     <string name="playlist_name_input_hint">Indtast playlistens navn</string>
     <string name="playlist_name_reserved">Dette navn er reserveret til Rewind playlister.</string>
+    <string name="playlist_name_reserved_prefix">Dette præfiks er reserveret. Start spillelistens navn anderledes.</string>
     <string name="playlist_operation_wait_message">Vent, det kan tage et par minutter...</string>
     <string name="playlist_pinned_title">Fastgjorte playlister</string>
     <string name="playlist_positions_shuffled">%d positioner blandet</string>
