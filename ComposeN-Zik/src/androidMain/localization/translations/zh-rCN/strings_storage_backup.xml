@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">关于存储</string>
     <string name="storage_breakdown_nzik_total">N-Zik使用总数</string>
     <string name="storage_breakdown_subtitle">存储分解</string>
+    <string name="storage_breakdown_inspect_category">检查存储类别</string>
+    <string name="storage_breakdown_stop_inspection">停止检查存储类别</string>
     <string name="storage_breakdown_waiting">测量存储…</string>
     <string name="storage_breakdown_cached_images">缓存图像</string>
     <string name="storage_breakdown_streamed_audio">串流音频</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">下载所有歌曲</string>
     <string name="downloads_action_refresh_quality">更新下载</string>
+    <string name="downloads_action_remove">删除下载</string>
     <string name="downloads_action_remove_all">删除所有已下载的歌曲</string>
     <string name="downloads_action_resume">恢复</string>
     <string name="downloads_audio_quality_description">选择新下载的首选音频格式和质量。</string>
