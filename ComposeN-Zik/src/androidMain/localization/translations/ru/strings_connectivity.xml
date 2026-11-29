@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Пароль (необязательно)</string>
     <string name="network_proxy_region_placeholder">например, US, FR, DE (empty = auto)</string>
     <string name="listen_together_server_request_failed">Сервер Together не смог выполнить запрос.</string>
+    <string name="listen_together_command_send_failed">Не удалось отправить команду комнаты. Попробуйте еще раз.</string>
+    <string name="listen_together_blocked_kick_send_failed">Пользователь заблокирован локально. Не удалось отправить запрос на удаление.</string>
     <string name="network_stream_retrying_playback">Попытка возобновить воспроизведение…</string>
     <string name="listen_together_invite_link">Слушайте ссылку на приглашения вместе</string>
     <string name="listen_together_server_location_poland">Польша</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Пользователь переподключён</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Пользователь временно отключен</string>
     <string name="listen_together_log_event_user_unblocked">Пользователь разблокирован</string>
+    <string name="listen_together_user_unblocked_message">Разблокировано %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Логи для воспроизведения очищены.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Ожидание буферизации</string>
     <string name="listen_together_log_event_wake_lock_acquired">Блокировка пробуждения получена</string>
     <string name="listen_together_log_event_wake_lock_released">Блокировка пробуждения отпущена</string>
