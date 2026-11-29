@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Kies waar nieuwe nummers worden toegevoegd aan de aangepaste afspeellijst. Bestaande nummers en sortering blijft ongewijzigd.</string>
     <string name="playlist_insertion_end">Beëindigen</string>
     <string name="playlist_insertion_position">Positie nieuwe nummers</string>
-    <string name="playlist_left_swipe">Afspeellijst naar links vegen</string>
+    <string name="playlist_left_swipe">Veeg Online Afspeellijst Links</string>
     <string name="playlist_like_all_dialog_title">Vind alle nummers leuk</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(geschatte tijd) is vereist voor alle liedjes. U moet de app sluiten om dit proces te annuleren. Wilt u doorgaan?</string>
     <string name="playlist_name_input_hint">Afspeellijstnaam invoeren</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Hernoem afspeellijst</string>
     <string name="playlist_reorder_ascending_sort_required_message">Opnieuw bestellen is alleen mogelijk bij oplopende sortering</string>
     <string name="playlist_reorder_lock_toggle_label">Vergrendel/Ontgrendelen van herschikken van nummers</string>
-    <string name="playlist_right_swipe">Afspeellijst rechts vegen</string>
+    <string name="playlist_right_swipe">Swipe Online afspeellijst rechts</string>
     <string name="playlist_selection_action_deselect">Deselecteer</string>
     <string name="playlist_shuffle_positions_confirmation">Weet je zeker dat je de songtekst in deze afspeellijst wilt verschuiven?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Er zijn minstens twee nummers nodig om posities te verschuiven.</string>
