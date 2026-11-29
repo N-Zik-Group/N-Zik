@@ -35,9 +35,11 @@ import app.n_zik.android.appContext
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
+import app.n_zik.android.components.playlist.PlaylistMirrorSyncResult
 import app.n_zik.android.components.playlist.bindCreatedYouTubePlaylistMirror
 import app.n_zik.android.components.playlist.playlistSourceLock
 import app.n_zik.android.components.playlist.refreshYouTubePlaylistMirror
+import app.n_zik.android.components.playlist.syncYouTubePlaylistMirror
 import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.components.playlist.youtubePlaylistMirrorLock
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
@@ -479,15 +481,17 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
             (accountKey != null && Database.playlistSourceStateTable.findMirror(accountKey, remoteId) != null)
     }
 
+    var refreshed = 0
     var failed = 0
     for (remotePlaylist in ytmPlaylists) {
         if (!ownsSession()) return@withContext false
         val browseId = "VL${remotePlaylist.key.removePrefix("VL")}"
         try {
-            val refreshed = withSyncRetry(shouldRetry = { it is java.io.IOException }) {
-                if (!ownsSession()) return@withSyncRetry false
-                refreshYouTubePlaylistMirror(context, owner, browseId, accountKey,
+            val result = withSyncRetry(shouldRetry = { it is java.io.IOException }) {
+                if (!ownsSession()) return@withSyncRetry PlaylistMirrorSyncResult.Failed
+                syncYouTubePlaylistMirror(context, owner, browseId, accountKey,
                     accountStillCurrent = ::ownsSession,
+                    automatic = !force,
                 ) { stored, page ->
                     stored.copy(
                         name = context.syncedYouTubePlaylistName(remotePlaylist.title, stored.takeIf { it.id > 0 }),
@@ -495,7 +499,11 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
                     ).withSourcePlaylistOwner(remotePlaylist.channel)
                 }
             }
-            if (!refreshed) failed++
+            when (result) {
+                PlaylistMirrorSyncResult.Refreshed -> refreshed++
+                PlaylistMirrorSyncResult.Skipped -> Unit
+                PlaylistMirrorSyncResult.Failed -> failed++
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -510,9 +518,9 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
         return@withContext false
     }
 
-    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_playlists_synced, ytmPlaylists.size)
+    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_playlists_synced, refreshed)
 
-    Timber.tag("SyncYTMusicUtils").d("importYTMPlaylists completed: ${ytmPlaylists.size} playlists synced")
+    Timber.tag("SyncYTMusicUtils").d("importYTMPlaylists completed: $refreshed playlists synced")
     if (showDetails) Toaster.done()
     setLastSyncTimeFor("playlists")
     true

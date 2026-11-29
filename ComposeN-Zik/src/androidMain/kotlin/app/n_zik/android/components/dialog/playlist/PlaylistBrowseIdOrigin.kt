@@ -1,5 +1,6 @@
 package app.n_zik.android.components.dialog.playlist
 
+import android.content.SharedPreferences
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.PlaylistLinkKind
@@ -26,8 +27,10 @@ internal fun originalPlaylistBrowseId(
     return PlaylistBrowseIdOrigin(id?.takeIf(String::isNotBlank))
 }
 
-internal fun readPlaylistBrowseIdOrigin(playlist: Playlist): PlaylistBrowseIdOrigin? {
-    val preferences = appContext().preferences
+internal fun readPlaylistBrowseIdOrigin(playlist: Playlist): PlaylistBrowseIdOrigin? =
+    readPlaylistBrowseIdOrigin(playlist, appContext().preferences)
+
+internal fun readPlaylistBrowseIdOrigin(playlist: Playlist, preferences: SharedPreferences): PlaylistBrowseIdOrigin? {
     return recordedPlaylistBrowseIdOrigin(
         playlist.browseId,
         preferences.getString(playlistBrowseIdOriginKey(playlist.id), null),

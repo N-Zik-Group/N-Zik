@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,6 +24,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockkObject
@@ -43,10 +45,11 @@ import org.robolectric.annotation.Config
 class ChangePlaylistBrowseIdDialogTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `unlink keeps the dialog open until the browse ID write finishes`() {
+    @Test fun `unlink rejects a replacement bookmark and waits for the original write`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val owner = ProfileStorageIdentity("profile", "generation")
         val playlist = Playlist(id = 1L, name = "Playlist", browseId = "VLPLexample")
+        val observedPlaylist = mutableStateOf(playlist)
         val finishWrite = CompletableDeferred<Boolean>()
         lateinit var dialog: ChangePlaylistBrowseIdDialog
         val appearance = Appearance(
@@ -61,17 +64,30 @@ class ChangePlaylistBrowseIdDialogTest {
         every { appContext() } returns context
         every { ProfileWorkOwner.capture(context) } returns owner
         every { ProfileWorkOwner.isBound(context, owner) } returns true
-        coEvery { changeStoredPlaylistBrowseId(playlist.id, any(), any()) } coAnswers { finishWrite.await() }
+        coEvery { changeStoredPlaylistBrowseId(playlist.id, any(), owner, playlist, any()) } coAnswers { finishWrite.await() }
         justRun { Toaster.done() }
+        justRun { Toaster.e(R.string.metadata_save_failed) }
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalAppearance provides appearance) {
-                    dialog = ChangePlaylistBrowseIdDialog { playlist }
+                    dialog = ChangePlaylistBrowseIdDialog { observedPlaylist.value }
                     dialog.Render()
                 }
             }
             compose.runOnIdle { dialog.onShortClick() }
-            compose.onNodeWithText(context.getString(R.string.common_action_unlink)).performClick()
+            val unlink = context.getString(R.string.common_action_unlink)
+            val mainLooper = shadowOf(Looper.getMainLooper())
+            compose.runOnIdle { observedPlaylist.value = playlist.copy(id = 2L) }
+            compose.onNodeWithText(unlink).performClick()
+            compose.waitUntil(5_000) {
+                mainLooper.idle()
+                dialog.isEnabled
+            }
+            assertTrue(dialog.isActive)
+            coVerify(exactly = 0) { changeStoredPlaylistBrowseId(any(), any(), any(), any(), any()) }
+
+            compose.runOnIdle { observedPlaylist.value = playlist }
+            compose.onNodeWithText(unlink).performClick()
             compose.onNodeWithText(context.getString(R.string.common_action_cancel)).assertIsNotEnabled()
             compose.runOnIdle {
                 dialog.requestDismiss()
@@ -79,7 +95,6 @@ class ChangePlaylistBrowseIdDialogTest {
             }
 
             finishWrite.complete(true)
-            val mainLooper = shadowOf(Looper.getMainLooper())
             compose.waitUntil(5_000) {
                 mainLooper.idle()
                 !dialog.isActive

@@ -438,6 +438,33 @@ class PlaylistSourceRefreshTest {
         assertNull(db.playlistSourceStateTable.find(legacyBookmark.id))
     }
 
+    @Test fun `automatic library sync discovers new mirrors and respects their switch before and after loading`() = runBlocking {
+        val owner = requireNotNull(ProfileWorkOwner.capture(context))
+        suspend fun sync(automatic: Boolean, load: suspend () -> PlaylistPage) = syncYouTubePlaylistMirror(
+            context, owner, "VLPLsource", "account", load = { load() }, automatic = automatic,
+        ) { row, _ -> row.copy(name = "Mirror", isEditable = true) }
+
+        assertEquals(PlaylistMirrorSyncResult.Refreshed, sync(automatic = true) { remotePage(remoteSong("first")) })
+        val mirror = requireNotNull(db.playlistSourceStateTable.findMirror("account", "PLsource"))
+        assertFalse(mirror.isAutoSync)
+        assertEquals(PlaylistMirrorSyncResult.Skipped, sync(automatic = true) { error("Mirror should not be loaded") })
+        assertEquals(listOf("first"), ids(mirror))
+
+        assertEquals(PlaylistMirrorSyncResult.Refreshed, sync(automatic = false) { remotePage(remoteSong("manual")) })
+        assertEquals(listOf("manual"), ids(mirror))
+
+        db.playlistTable.toggleAutoSync(mirror.id)
+        assertEquals(PlaylistMirrorSyncResult.Refreshed, sync(automatic = true) { remotePage(remoteSong("enabled")) })
+        assertEquals(listOf("enabled"), ids(mirror))
+
+        assertEquals(PlaylistMirrorSyncResult.Skipped, sync(automatic = true) {
+            db.playlistTable.toggleAutoSync(mirror.id)
+            remotePage(remoteSong("disabled-during-load"))
+        })
+        assertEquals(listOf("enabled"), ids(mirror))
+        assertFalse(requireNotNull(db.playlistSourceStateTable.findMirror("account", "PLsource")).isAutoSync)
+    }
+
     @Test fun `verified mirror survives bookmark changes and reserves its original identity during relink`() = runBlocking {
         val owner = requireNotNull(ProfileWorkOwner.capture(context))
         suspend fun sync(accountKey: String, songId: String) = refreshYouTubePlaylistMirror(
@@ -925,6 +952,8 @@ class PlaylistSourceRefreshTest {
         val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
         val active = mutableStateOf(false)
         every { binder.isRadioActive } answers { active.value }
+        every { binder.startRadio(any<MediaItem>(), false, null, true) } answers { active.value = true }
+        every { binder.stopRadio(showToast = true) } answers { active.value = false }
         every { binder.radioActionTextRes } answers {
             if (active.value) R.string.radio_action_stop else R.string.radio_action_start
         }
@@ -956,7 +985,6 @@ class PlaylistSourceRefreshTest {
                 binder.startRadio(match<MediaItem> { it.mediaId == song.id }, false, null, true)
             }
             every { binder.player.currentMediaItem } returns null
-            active.value = true
         }
         compose.runOnIdle {
             assertEquals(R.drawable.radio_stop, requireNotNull(radio).iconId)
@@ -965,7 +993,7 @@ class PlaylistSourceRefreshTest {
             menu.display { }
             requireNotNull(radio).onShortClick()
             assertFalse(menu.isDisplayed)
-            verify(exactly = 1) { binder.stopRadio() }
+            verify(exactly = 1) { binder.stopRadio(showToast = true) }
         }
     }
 
