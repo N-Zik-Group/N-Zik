@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Exporteer debug en crash logs naar een bestand</string>
     <string name="logs_export_crash_description">Crashlogboek naar een bestand exporteren</string>
     <string name="logs_export_debug_description">Exporteer debug log naar een bestand</string>
+    <string name="logs_export_failed">Kan de geselecteerde logs niet exporteren.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Alle systemen operationeel</string>
     <string name="maintenance_auto_update">Automatisch bijwerken</string>
