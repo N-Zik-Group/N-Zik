@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">A început redarea cu piesa %1$d în coadă.</item>
+        <item quantity="few">A început redarea cu piesele %1$d în coadă.</item>
+        <item quantity="other">A început redarea cu piesele %1$d în coadă.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">Sistemul %d are nevoie de atenție</item>
