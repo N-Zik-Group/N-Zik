@@ -3,6 +3,7 @@ package app.n_zik.android.components.menu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,11 +52,27 @@ internal fun collectionMenuPickerSongs(
 
 /** Observes song metadata even when the provider collection has never been saved locally. */
 @Composable
-internal fun rememberMenuSongs(fetched: List<Song>?): State<List<Song>?> {
+internal fun rememberMenuSongs(
+    fetched: List<Song>?,
+    parentalControlEnabled: Boolean = false,
+): State<List<Song>?> {
     val ids = remember(fetched) { fetched.orEmpty().map(Song::id).distinct() }
-    val saved by remember(ids) { menuSongRows(ids, Database.songTable::findByIds) }
-        .collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
-    return rememberUpdatedState(overlayMenuSongs(fetched, saved))
+    val saved by key(ids) {
+        remember(ids) { menuSongRows(ids, Database.songTable::findByIds) }
+            .collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
+    }
+    return rememberUpdatedState(resolveMenuSongs(fetched, saved, parentalControlEnabled))
+}
+
+internal fun resolveMenuSongs(
+    fetched: List<Song>?,
+    saved: List<Song>?,
+    parentalControlEnabled: Boolean,
+): List<Song>? {
+    if (!parentalControlEnabled) return overlayMenuSongs(fetched, saved.orEmpty())
+    if (saved == null && !fetched.isNullOrEmpty()) return null
+    return overlayMenuSongs(fetched, saved.orEmpty())
+        ?.filter { menuAllowsTrack(it.title, parentalControlEnabled = true) }
 }
 
 /** Batches long provider queues below SQLite's bind limit without one subscription per song. */

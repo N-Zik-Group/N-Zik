@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -20,6 +21,18 @@ class MenuSongsTest {
         val titles = listOf("Plain track", "e:Explicit", "E:Explicit", "${MODIFIED_PREFIX}e:Edited explicit")
         assertEquals(listOf("Plain track"), titles.filter { menuAllowsTrack(it, parentalControlEnabled = true) })
         assertEquals(titles, titles.filter { menuAllowsTrack(it, parentalControlEnabled = false) })
+    }
+
+    @Test
+    fun `parental menu waits for saved rows and excludes local explicit edits`() {
+        val clean = Song("clean", "Clean", durationText = null, thumbnailUrl = null)
+        val edited = clean.copy(id = "edited")
+        val fetched = listOf(edited, clean, clean)
+        val saved = listOf(edited.copy(title = "${MODIFIED_PREFIX}e:Explicit"))
+
+        assertNull(resolveMenuSongs(fetched, null, parentalControlEnabled = true))
+        assertEquals(listOf(clean, clean), resolveMenuSongs(fetched, saved, parentalControlEnabled = true))
+        assertEquals(fetched, resolveMenuSongs(fetched, null, parentalControlEnabled = false))
     }
 
     @Test

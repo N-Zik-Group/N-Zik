@@ -73,6 +73,7 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
+import androidx.media3.common.MediaItem
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -85,7 +86,6 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.menu.collectionMenuPickerSongs
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
@@ -101,6 +101,7 @@ import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.rememberMenuSongs
+import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.components.menu.ObserveMenuProfile
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
@@ -197,7 +198,7 @@ class OnlinePlaylistItemMenu private constructor(
         metadataLoading: Boolean,
         thumbnailUrl: String?,
         songs: List<Song>?,
-        completeMusicTracks: List<Song>?,
+        completeSourceTracks: List<Song>?,
         contentLoadFailed: Boolean,
         owner: PlaylistOwner?,
         onExistingPodcastImport: () -> Unit,
@@ -280,7 +281,7 @@ class OnlinePlaylistItemMenu private constructor(
                 val canBookmark = canBookmarkPlaylist(bookmarkSource)
                 val coroutineScope = rememberCoroutineScope()
                 var bookmarkBusy by remember(sourceId) { mutableStateOf(false) }
-                val bookmarkContent by rememberUpdatedState(Triple(songs, contentLoadFailed, owner))
+                val bookmarkContent by rememberUpdatedState(Triple(completeSourceTracks, contentLoadFailed, owner))
                 val openExistingPodcastImport by rememberUpdatedState(onExistingPodcastImport)
                 val isPodcast = isPodcastBrowseId(sourceId)
 
@@ -343,7 +344,7 @@ class OnlinePlaylistItemMenu private constructor(
                             bookmarkBusy = true
                             NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                                 try {
-                                    val tracks = completeMusicTracks?.map { it.asMediaItem }
+                                    val tracks = completeSourceTracks?.map { it.asMediaItem }
                                     val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, tracks)
                                     if (result == null) {
                                         if (request.isCurrent()) Toaster.e(R.string.library_collection_favorites_update_failed)
@@ -449,12 +450,12 @@ class OnlinePlaylistItemMenu private constructor(
         }.collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
         val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
         val visibleFetchedSongs = remember(fetchedSongs, parentalControlEnabled) {
-            fetchedSongs?.filterNot { parentalControlEnabled && it.title.hasExplicitPrefix() }
+            fetchedSongs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
         }
         val menuSongs = remember(visibleFetchedSongs, savedSongs, parentalControlEnabled) {
-            visibleFetchedSongs ?: savedSongs?.filterNot { parentalControlEnabled && it.title.hasExplicitPrefix() }
+            visibleFetchedSongs ?: savedSongs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
         }
-        val songs by rememberMenuSongs(menuSongs)
+        val songs by rememberMenuSongs(menuSongs, parentalControlEnabled)
         val contentUnavailable = contentLoadFailed || offlineMode
         val rename = RenamePlaylistDialog { localPlaylist }
         val renameAuthor = RenamePlaylistAuthorDialog { localPlaylist }
@@ -496,14 +497,14 @@ class OnlinePlaylistItemMenu private constructor(
         val pickerTracks = remember(songs, partialSongs, parentalControlEnabled) {
             collectionMenuPickerSongs(songs, partialSongs, parentalControlEnabled)
         }
-        val pickerSongs by rememberMenuSongs(pickerTracks)
+        val pickerSongs by rememberMenuSongs(pickerTracks, parentalControlEnabled)
         val playlistsMenu = PlaylistsMenu.init(
             navController = navController,
             mediaItems = {
                 if (!ownsSource()) emptyList()
                 else {
-                    val filterExplicit = isPodcastSource && context.preferences.getBoolean(parentalControlEnabledKey, false)
-                    pickerSongs.orEmpty().filterNot { filterExplicit && it.title.hasExplicitPrefix() }
+                    val filterExplicit = context.preferences.getBoolean(parentalControlEnabledKey, false)
+                    pickerSongs.orEmpty().filter { menuAllowsTrack(it.title, filterExplicit) }
                         .map(::mediaItem)
                 }
             },
@@ -582,8 +583,28 @@ class OnlinePlaylistItemMenu private constructor(
             openPicker = playlistsMenu::openPicker,
         )
 
-        val shuffleAction = SongShuffler.fromMediaItems {
-            songs.orEmpty().map(::mediaItem)
+        val shuffleAction = SongShuffler.deferredMediaItems {
+            val candidates = menuSongs
+            val menuKey = menuState.transitionKey
+            if (candidates == null || !ownsSource()) return@deferredMediaItems null
+            val load: suspend () -> List<MediaItem>? = shuffle@{
+                val shuffleSongs = if (context.preferences.getBoolean(parentalControlEnabledKey, false)) {
+                    try {
+                        withContext(NzikDispatchers.DATA) {
+                            loadParentallyAllowedPlaylistShuffleSongs(candidates, Database.songTable::findByIds)
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag("OnlinePlaylistItemMenu").e(error, "Failed to load songs for shuffle")
+                        if (ownsSource() && menuState.isCurrentMenu(menuKey)) warnPlaylistSongsUnavailable(true)
+                        return@shuffle null
+                    }
+                } else songs.orEmpty()
+                if (!ownsSource() || !menuState.isCurrentMenu(menuKey)) return@shuffle null
+                shuffleSongs.map(::mediaItem)
+            }
+            load
         }
         val shuffle = shuffleAction.withMenuGuestLock(enabled = binder != null && songs?.isEmpty() != true) {
             if (songs == null) warnPlaylistSongsUnavailable(contentUnavailable)
@@ -591,7 +612,15 @@ class OnlinePlaylistItemMenu private constructor(
         }
 
         val navigationActions = buildList<MenuIcon> {
-            add(OpenCollectionMenuAction(navController, menuState, sourceId, R.drawable.open, useExactSource = true))
+            if (!offlineMode) {
+                val openSource = OpenCollectionMenuAction(navController, menuState, sourceId, R.drawable.open, useExactSource = true)
+                add(
+                    openSource.withMenuClick(
+                        enabledWhen = { ownsSource() && !OfflineMode.enabled(context) },
+                        onClick = openSource::onShortClick,
+                    ),
+                )
+            }
             val savedOwner = localPlaylist?.sourcePlaylistOwner()
             val sourceOwner = ownerChannel?.takeIf { !it.endpoint?.browseId.isNullOrBlank() }
             val displayOwner = displayAuthor?.takeIf(String::isNotBlank)?.let { PlaylistOwner(it, null) }
@@ -613,7 +642,7 @@ class OnlinePlaylistItemMenu private constructor(
                 override fun onLongClick() {}
             })
         }
-        val menuSections = listOf(
+        val menuSections = listOfNotNull(
             MenuSection(R.string.common_playback_section_title, listOf(shuffle, playNext, enqueue)),
             MenuSection(
                 R.string.library_management_section_title,
@@ -630,7 +659,7 @@ class OnlinePlaylistItemMenu private constructor(
                     }
                 },
             ),
-            MenuSection(R.string.common_navigation_section_title, navigationActions),
+            MenuSection(R.string.common_navigation_section_title, navigationActions).takeIf { it.actions.isNotEmpty() },
         )
         SideEffect { sections = menuSections }
         val metadataLoading = fetchedSongs == null && !contentUnavailable
@@ -656,7 +685,7 @@ class OnlinePlaylistItemMenu private constructor(
                 metadataLoading = metadataLoading,
                 thumbnailUrl = displayThumbnailUrl,
                 songs = songs,
-                completeMusicTracks = fetchedSongs.takeUnless { isPodcastSource },
+                completeSourceTracks = fetchedSongs,
                 contentLoadFailed = contentUnavailable,
                 owner = ownerChannel,
                 onExistingPodcastImport = {

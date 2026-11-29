@@ -3,6 +3,9 @@ package app.n_zik.android.components.menu.playlist
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.components.menu.menuAllowsTrack
+import app.n_zik.android.components.menu.menuSongRows
+import app.n_zik.android.components.menu.overlayMenuSongs
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.models.Song
@@ -26,6 +29,8 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistPage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
 internal data class OnlinePlaylistContent(
@@ -115,6 +120,16 @@ internal fun PlaylistPage.toOnlinePlaylistMenuContent(): OnlinePlaylistContent {
 internal fun onlinePlaylistMenuMediaItem(song: Song, content: OnlinePlaylistContent?, podcastFallback: String?): MediaItem =
     content?.getSourceItem(song.id)?.let { playerMenuMediaItem(it, song) }
         ?: song.asMediaItem.withPodcastSourceFallback(podcastFallback)
+
+internal suspend fun loadParentallyAllowedPlaylistShuffleSongs(
+    candidates: List<Song>,
+    query: (List<String>) -> Flow<List<Song>>,
+): List<Song> {
+    val sourceSongs = candidates.filter { menuAllowsTrack(it.title, parentalControlEnabled = true) }
+    val savedSongs = menuSongRows(sourceSongs.map(Song::id), query).first()
+    return overlayMenuSongs(sourceSongs, savedSongs).orEmpty()
+        .filter { menuAllowsTrack(it.title, parentalControlEnabled = true) }
+}
 
 internal fun canPushPlaylistBookmark(context: Context): Boolean =
     shouldPushPlaylistChanges(

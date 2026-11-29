@@ -2,9 +2,13 @@ package app.n_zik.android.components.menu.playlist
 
 import android.app.Application
 import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistPage
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -16,6 +20,23 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OnlinePlaylistMenuMediaItemTest {
+    @Test
+    fun `shuffle excludes explicit source songs and locally marked titles before creating media items`() = runTest {
+        val clean = Song("clean", "Source title", durationText = null, thumbnailUrl = null)
+        val markedLocally = clean.copy(id = "markedLocally")
+        val markedAtSource = clean.copy(id = "markedAtSource", title = "E:Explicit source track")
+        val unsaved = clean.copy(id = "unsaved")
+        val editedClean = clean.copy(title = "Edited clean title")
+        val candidates = listOf(markedLocally, clean, markedAtSource, unsaved, clean)
+
+        val songs = loadParentallyAllowedPlaylistShuffleSongs(candidates) { ids ->
+            assertEquals(listOf(markedLocally.id, clean.id, unsaved.id), ids)
+            flowOf(listOf(editedClean, markedLocally.copy(title = "${MODIFIED_PREFIX}e:Edited explicit title")))
+        }
+
+        assertEquals(listOf(editedClean, unsaved, editedClean), songs)
+    }
+
     @Test
     fun `partial and complete playlist entries retain provider identity with edited metadata`() {
         val artistId = "UC0000000000000000000000"

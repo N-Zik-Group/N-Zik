@@ -7,7 +7,6 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
@@ -167,7 +166,7 @@ private fun DataSpec.processForDownload(
             val parentalControlEnabled = appContext().preferences.getBoolean(parentalControlEnabledKey, false)
             if (parentalControlEnabled) {
                 val song = Database.songTable.findByIdDirect(videoId)
-                if (song?.title?.startsWith(EXPLICIT_PREFIX, true) == true) {
+                if (song?.title?.isExplicitPlaybackTitle() == true) {
                     throw ExplicitContentException()
                 }
             }

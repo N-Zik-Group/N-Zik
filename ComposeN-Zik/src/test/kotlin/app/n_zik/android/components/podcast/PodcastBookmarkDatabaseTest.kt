@@ -66,7 +66,9 @@ class PodcastBookmarkDatabaseTest {
 
     @Test fun `search and podcast page share create state and removal`() = runBlocking {
         val owner = Innertube.Info("Podcast host", NavigationEndpoint.Endpoint.Browse(browseId = "UCpodcast"))
-        assertEquals(PodcastBookmarkOperation.Create, togglePodcastBookmark(podcastId, "Podcast", emptyList(), owner))
+        val explicit = episode("explicit-episode").asSong.copy(title = "e:Explicit episode").asMediaItem
+        val episodes = listOf(episode("normal-episode"), explicit)
+        assertEquals(PodcastBookmarkOperation.Create, togglePodcastBookmark(podcastId, "Podcast", episodes, owner))
         val saved = Database.playlistTable.findByBrowseId(podcastId).first()
         assertEquals(podcastId, saved?.browseId)
         assertEquals("Podcast", saved?.name)
@@ -74,10 +76,12 @@ class PodcastBookmarkDatabaseTest {
         assertEquals("UCpodcast", saved?.authorBrowseId)
         assertEquals(false, saved?.isYoutubePlaylist)
         assertEquals(false, saved?.isEditable)
+        assertEquals(episodes.map { it.mediaId }.toSet(),
+            Database.songPlaylistMapTable.songIdsInPlaylist(requireNotNull(saved).id).toSet())
         assertEquals(true, BookmarkStateManager.getPlaylistBookmarkStates(listOf(podcastId)).first()[podcastId])
         assertEquals(PodcastBookmarkOperation.Remove, togglePodcastBookmark(podcastId, "Podcast", emptyList()))
         assertNull(Database.playlistTable.findByBrowseId(podcastId).first())
-        assertTrue(BookmarkStateManager.getPlaylistBookmarkStates(listOf(podcastId)).first().isEmpty())
+        assertEquals(false, BookmarkStateManager.getPlaylistBookmarkStates(listOf(podcastId)).first()[podcastId])
     }
 
     @Test fun `old search remote bit is removed locally and editable import is preserved`() = runBlocking {
@@ -96,7 +100,7 @@ class PodcastBookmarkDatabaseTest {
         Database.playlistTable.insert(Playlist(name = "Local import", browseId = "PL123", isYoutubePlaylist = false))
         val states = BookmarkStateManager.getPlaylistBookmarkStates(listOf("PL123", podcastId)).first()
         assertFalse(states.getValue("PL123"))
-        assertFalse(states.containsKey(podcastId))
+        assertFalse(states.getValue(podcastId))
     }
 
     @Test fun `ordinary playlist rehydrates origin for both new and existing episodes`() = runBlocking {

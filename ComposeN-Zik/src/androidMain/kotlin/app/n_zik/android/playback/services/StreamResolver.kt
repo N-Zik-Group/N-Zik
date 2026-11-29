@@ -61,6 +61,7 @@ import java.util.Collections
 import io.ktor.client.call.body
 import timber.log.Timber
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -1141,7 +1142,7 @@ fun DataSpec.process(
             val parentalControlEnabled = appContext().preferences.getBoolean(parentalControlEnabledKey, false)
             if (parentalControlEnabled) {
                 val song = Database.songTable.findByIdDirect(videoId)
-                if (song?.title?.startsWith(EXPLICIT_PREFIX, true) == true) {
+                if (song?.title?.isExplicitPlaybackTitle() == true) {
                     throw ExplicitContentException()
                 }
             }
@@ -1218,7 +1219,10 @@ private fun logResolutionOutcome(videoId: String, outcome: String, elapsedMs: Lo
 internal fun requireAllowedPlayback(videoId: String) {
     // Media3's Resolver returns synchronously on its loading thread. Read before opening audio.
     val isExplicit = runBlocking(NzikDispatchers.DATA) {
-        Database.songTable.findByIdDirect(videoId)?.title?.startsWith(EXPLICIT_PREFIX, true) == true
+        Database.songTable.findByIdDirect(videoId)?.title?.isExplicitPlaybackTitle() == true
     }
     if (isExplicit) throw ExplicitContentException()
 }
+
+internal fun String.isExplicitPlaybackTitle(): Boolean =
+    startsWith(EXPLICIT_PREFIX, ignoreCase = true) || hasExplicitPrefix()
