@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Interfața utilizatorului</string>
     <string name="settings_languages_title">Limbi</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble pe Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Alegerile dvs. au fost salvate, dar lansatorul nu a putut actualiza comenzile sale scurte. Apăsați Aplicați pentru a încerca din nou.</string>
     <string name="settings_launcher_shortcuts_description">Alegeți și reordonați comenzi rapide în lansator</string>
     <string name="settings_launcher_shortcuts_limit_message">S-a atins maximul de %1$d comenzi rapide active</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Salvarea nu poate fi dezactivată</string>
