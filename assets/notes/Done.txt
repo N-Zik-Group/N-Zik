@@ -2461,6 +2461,24 @@ Fixed:
   - Match offline folder counts to playable tracks, include artist video pages, and preserve custom artwork and track numbers across queue resumption. Recheck edited explicit flags and keep the selected occurrence when filtering the queue.
 - fix(toolbar): keep unchanged glyphs steady on refresh
   - Keep the same toolbar icon steady during a refresh and preserve the fade when its displayed state changes.
+- fix(menu): disable collection playback actions with no eligible tracks
+  - Disable shuffle, play next and enqueue for empty collections. Disable library playback for an artist with no eligible tracks. Keep loading feedback until the result is known.
+- fix(dialogs): keep lyric edits attached to the original song and profile
+  - Keep drafts and file transfers with the original song. Preserve the draft for retry when a write fails.
+- fix(dialogs): allow changes to artist name capitalization
+  - Save intentional letter-case changes and propagate them to linked credits.
+- fix(player): return from the sleep timer dial to its buttons
+  - Tap the duration in the center of the dial to use the plus and minus buttons again with the same duration.
+- fix(playlists): preserve existing favorites and import tracks with unknown duration
+  - Mark existing tracks as favorites when importing into Favorites. Keep otherwise valid Exportify tracks whose duration is missing or invalid.
+- fix(library): count only the playlists shown by the current filters
+  - Update the playlist count when changing a category or searching. Show zero when the grid is empty.
+- fix(settings): refresh battery exemption status on returning to the app
+  - Open the system management page for an already exempt app and request an exemption for a restricted app. Refresh the label when returning to N-Zik.
+- fix(toolbar): disable device collection playback when disconnected
+  - Keep playlist actions available while disabling playback commands without a connected player.
+- fix(auto): skip unmatched imports when resolving playable suggestions
+  - Exclude unmatched imports from playable suggestions and voice queues. Let a valid online result resolve through YouTube and preserve display labels.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
