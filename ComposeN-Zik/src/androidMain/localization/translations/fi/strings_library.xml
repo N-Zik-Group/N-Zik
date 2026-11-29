@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(Arvioitu aika) vaaditaan pitämään kaikki kappaleet. Sinun täytyy sulkea sovellus peruuttaaksesi tämän prosessin. Haluatko jatkaa?</string>
     <string name="playlist_name_input_hint">Anna soittolistan nimi</string>
     <string name="playlist_name_reserved">Tämä nimi on varattu Rewind-soittolistoille.</string>
+    <string name="playlist_name_reserved_prefix">Tämä etuliite on varattu. Aloita soittolistan nimi eri tavalla.</string>
     <string name="playlist_operation_wait_message">Odota, tämä voi kestää muutaman minuutin...</string>
     <string name="playlist_pinned_title">Kiinnitetty</string>
     <string name="playlist_positions_shuffled">%d sijaintia sekoitettu</string>
