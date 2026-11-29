@@ -20,6 +20,11 @@
     <string name="artist_action_open">アーティストに移動</string>
     <string name="artist_action_play_local_songs">すべてのローカル曲を再生</string>
     <string name="artist_action_play_library_songs">ライブラリ内のすべての曲を再生</string>
+    <string name="artist_play_local_songs_help">このデバイスの適格な曲にキューを入れ替えて、順番に再生してください。</string>
+    <string name="artist_play_library_songs_help">このアーティストの対象となる曲をライブラリに入れ替えて、順番に再生してください。</string>
+    <string name="artist_play_songs_failed">このアーティストの曲の再生を開始できませんでした。</string>
+    <string name="library_sorted_ascending">昇順で並べ替えました。</string>
+    <string name="library_sorted_descending">降順で並べ替えました。</string>
     <string name="artist_deduplication_result">%d 右のアーティストと重複したアーティストをマージしました</string>
     <string name="artist_following_status">フォロー中</string>
     <string name="artist_link_cleanup_result">%d 不適切なアーティストリンクを削除しました</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">アルバム</string>
     <string name="library_sort_album_year">アルバムの年</string>
     <string name="library_sort_artist">アーティスト</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">カスタム注文</string>
     <string name="library_sort_date_added">追加日</string>
     <string name="library_sort_date_liked">お気に入り日時</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">題名</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">投稿者を変更</string>
+    <string name="metadata_title_reserved_prefix">このプレフィックスは予約されています。タイトルを別々に開始します。</string>
+    <string name="metadata_rename_failed">変更を保存できませんでした。もう一度お試しください。</string>
     <string name="metadata_validation_single_artist_name">コンマを含まないアーティスト名を一つ入力してください。</string>
     <string name="metadata_action_change_cover">カバーを変更</string>
     <string name="metadata_action_change_title">タイトルを変更</string>
