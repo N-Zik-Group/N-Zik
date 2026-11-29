@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Parola (isteğe bağlı)</string>
     <string name="network_proxy_region_placeholder">örn. US, FR, DE (boş = otomatik)</string>
     <string name="listen_together_server_request_failed">Birlikte Dinle sunucusu isteği tamamlayamadı.</string>
+    <string name="listen_together_command_send_failed">Couldn’t send the room command. Try again.</string>
+    <string name="listen_together_blocked_kick_send_failed">User blocked locally. Couldn’t send the removal request.</string>
     <string name="network_stream_retrying_playback">Oynatmayı yeniden deniyorum…</string>
     <string name="listen_together_invite_link">Birlikte Dinle davet bağlantısı</string>
     <string name="listen_together_server_location_poland">Polonya</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Kullanıcı yeniden bağlandı</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Kullanıcının bağlantısı geçici olarak kesildi</string>
     <string name="listen_together_log_event_user_unblocked">Kullanıcının engeli kaldırıldı</string>
+    <string name="listen_together_user_unblocked_message">Unblocked %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Cleared the Listen Together logs.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Oynatma hazırlığı bekleniyor</string>
     <string name="listen_together_log_event_wake_lock_acquired">Uyanma kilidi etkinleştirildi</string>
     <string name="listen_together_log_event_wake_lock_released">Uyanma kilidi kaldırıldı</string>
