@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Exportar música em cache ou baixada</string>
     <string name="export_cached_songs_action">Exportar em cache</string>
+    <string name="export_cached_songs_result">%1$d exportado, %2$d falhou</string>
+    <string name="export_cached_songs_player_unavailable">Não foi possível exportar as faixas porque o serviço do reprodutor não está disponível.</string>
+    <string name="export_cached_songs_prepare_failed">Não foi possível preparar o FFmpeg para exportar as faixas.</string>
     <string name="export_cached_songs_error">Erro de exportação: %s</string>
     <string name="export_cached_songs_failed">Exportação falhou: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Exportar letras?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Você deseja remover estas músicas de %d do cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Você deseja excluir os downloads do %d?</string>
     <string name="library_cleanup_download_removal_requested">Remoção de download solicitada.</string>
+    <string name="downloads_removal_request_failed">Não foi possível solicitar a remoção do download.</string>
+    <string name="downloads_removal_requests_partial">Android aceitou os pedidos de remoção de %1$d do %2$d.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Deseja remover essas músicas do %d dos favoritos?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Deseja redefinir o histórico de escutas destas músicas %d?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ATENÇÃO: Isto irá EXCLUIR estas músicas %d e removê-las de TODAS as listas de reprodução. Esta ação não pode ser desfeita!</string>
