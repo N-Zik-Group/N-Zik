@@ -3,6 +3,9 @@ package app.n_zik.android.components.dialog.playlist
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.R
+import app.n_zik.android.appTextResources
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistTable
@@ -10,10 +13,12 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,12 +35,18 @@ class RenamePlaylistDisplayNameTest {
     @Test
     fun `rename input hides markers while unchanged and renamed saves preserve stored flags and identity`() {
         val rawName = "pinned:monthly:account:modified:Playlist: live"
+        val resources = ApplicationProvider.getApplicationContext<Application>().resources
+        mockkStatic(::appTextResources)
+        every { appTextResources() } returns resources
         val playlist = mutableStateOf(Playlist(42, rawName, browseId = "browse-id", isYoutubePlaylist = true))
         val table = mockk<PlaylistTable>()
         mockkObject(Database)
         every { Database.playlistTable } returns table
         every { Database.asyncTransaction(any(), any()) } answers { runBlocking { secondArg<suspend Database.() -> Unit>().invoke(Database) } }
-        coEvery { table.update(any()) } coAnswers { playlist.value = firstArg(); 1 }
+        coEvery { table.rename(42L, any()) } coAnswers {
+            playlist.value = playlist.value.copy(name = secondArg())
+            1
+        }
         lateinit var dialog: RenamePlaylistDialog
         compose.setContent {
             val current = playlist.value
@@ -45,6 +56,15 @@ class RenamePlaylistDisplayNameTest {
         compose.runOnIdle {
             dialog.showDialog()
             assertEquals("Playlist: live", dialog.value.text)
+            assertEquals(rawName, playlist.value.name)
+            for (name in listOf("pinned:", "modified:Title", "monthly:", "account:", "e:", "local:pinned:Title")) {
+                dialog.onSet(name)
+                assertEquals(resources.getString(R.string.playlist_name_reserved_prefix), dialog.errorMessage)
+                assertTrue(dialog.isActive)
+                assertEquals(rawName, playlist.value.name)
+            }
+            dialog.onSet("rewind-yearly:2026")
+            assertEquals(resources.getString(R.string.playlist_name_reserved), dialog.errorMessage)
             assertEquals(rawName, playlist.value.name)
             dialog.onSet(dialog.value.text)
             assertEquals(rawName, playlist.value.name)

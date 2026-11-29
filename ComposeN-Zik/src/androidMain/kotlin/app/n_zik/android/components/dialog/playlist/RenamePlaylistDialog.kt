@@ -17,7 +17,6 @@ import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.components.dialog.song.RenameDialog
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.rewind.RewindPlaylists
 
 class RenamePlaylistDialog private constructor(
     activeState: MutableState<Boolean>,
@@ -56,8 +55,8 @@ class RenamePlaylistDialog private constructor(
         super.onSet( newValue )
         if( errorMessage.isNotEmpty() ) return
 
-        if (RewindPlaylists.isReservedName(newValue)) {
-            errorMessage = appTextResources().getString(R.string.playlist_name_reserved)
+        manualPlaylistNameError(newValue)?.let { message ->
+            errorMessage = appTextResources().getString(message)
             return
         }
 

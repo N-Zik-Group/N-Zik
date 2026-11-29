@@ -1,7 +1,6 @@
 package app.n_zik.android.components.menu.playlist
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.playlist.importPlaylistNameError
 import app.n_zik.android.ui.components.MenuState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -17,13 +16,6 @@ class CollectionAddActionTest {
         assertEquals("add_to_playlist", playlistActionsAnchor(listOf("sort", "add_to_playlist", "export_dialog")))
         assertEquals("export", playlistActionsAnchor(listOf("sort", "export", "add_to_playlist"), exportId = "export"))
         assertNull(playlistActionsAnchor(listOf("sort", "sync")))
-    }
-
-    @Test
-    fun importNamesCannotImpersonateRewindPlaylists() {
-        assertEquals(R.string.playlist_name_reserved, importPlaylistNameError("rewind-alltime"))
-        assertEquals(R.string.playlist_name_reserved, importPlaylistNameError(" pinned:Rewind-monthly:202611 "))
-        assertNull(importPlaylistNameError("Rewind November 2026"))
     }
 
     @Test

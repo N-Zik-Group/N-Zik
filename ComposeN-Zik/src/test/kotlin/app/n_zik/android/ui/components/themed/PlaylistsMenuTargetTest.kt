@@ -216,13 +216,17 @@ class PlaylistsMenuTargetTest {
             compose.runOnIdle {
                 dialog.onShortClick()
                 assertTrue(dialog.isActive)
-                dialog.onSet("Device playlist")
+                dialog.onSet("  PiNnEd:  ")
+                assertEquals(application.getString(R.string.playlist_name_reserved_prefix), dialog.errorMessage)
+                assertTrue(dialog.isActive)
+                dialog.onSet("Device: playlist")
             }
             compose.waitUntil(5_000) {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
                 created.isCompleted
             }
             val playlist = runBlocking { created.await() }
+            assertEquals("Device: playlist", playlist.name)
             assertTrue(isPlaylistPickerTarget(playlist, localDestinationsOnly = true))
             assertEquals(playlist, runBlocking { database.playlistTable.getAll().single() })
             verify(exactly = 0) { isYouTubeSyncEnabled() }
