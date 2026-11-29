@@ -23,6 +23,8 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -605,6 +607,26 @@ class DialogPresenceTest {
         }
         advance()
         assertTrue(disposed)
+    }
+
+    @Test fun `blank YouTube link stays inactive with the button and keyboard`() {
+        var submissions = 0
+        content {
+            YouTubeLinkImportDialog(
+                onImport = { submissions++; PlaylistLinkImportResult.Incomplete },
+                onDismiss = {},
+            )
+        }
+        advance()
+        val input = compose.onNode(hasSetTextAction())
+        val importButton = compose.onNodeWithText(context.getString(R.string.common_action_import))
+        input.performTextInput("   ")
+        advance(16)
+        importButton.assertIsNotEnabled()
+        input.performImeAction()
+        advance(16)
+        compose.onNodeWithText(context.getString(R.string.common_validation_invalid_input)).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, submissions) }
     }
 
     @Test fun `failed YouTube import retains the submitted link for retry`() {

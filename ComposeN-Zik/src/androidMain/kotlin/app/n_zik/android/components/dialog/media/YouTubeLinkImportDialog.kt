@@ -45,8 +45,10 @@ internal fun YouTubeLinkImportDialog(
         if (!importing) onDismiss()
     }
 
+    fun canSubmit() = !importing && youTubeUrl.isNotBlank()
+
     fun submit() {
-        if (importing) return
+        if (!canSubmit()) return
         val playlistId = extractYouTubePlaylistId(youTubeUrl)
         if (playlistId == null) {
             error = R.string.common_validation_invalid_input
@@ -85,7 +87,7 @@ internal fun YouTubeLinkImportDialog(
                         text = stringResource(if (importing) R.string.common_loading_message else R.string.common_action_import),
                         onClick = ::submit,
                         primary = true,
-                        enabled = !importing && youTubeUrl.isNotBlank()
+                        enabled = canSubmit()
                     )
                 )
             )

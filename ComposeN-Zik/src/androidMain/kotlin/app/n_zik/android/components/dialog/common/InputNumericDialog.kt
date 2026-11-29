@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import app.n_zik.android.components.glass.GlassTextField as TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
@@ -41,6 +43,18 @@ internal fun InputNumericDialog(
     val minimumError = stringResource(R.string.common_validation_minimum_value_format, range.first)
     val maximumError = stringResource(R.string.common_validation_maximum_value_format, range.last)
 
+    fun submit() {
+        val input = txtField.value.trim()
+        val number = input.toIntOrNull()
+        when {
+            input.isEmpty() -> txtFieldError.value = emptyError
+            number == null -> txtFieldError.value = invalidError
+            number < range.first -> txtFieldError.value = minimumError
+            number > range.last -> txtFieldError.value = maximumError
+            else -> setValue(number)
+        }
+    }
+
     DefaultDialog(
         title = title,
         onDismiss = onDismiss,
@@ -57,22 +71,13 @@ internal fun InputNumericDialog(
                     DialogButton(
                         text = stringResource(R.string.common_action_apply),
                         primary = true,
-                        onClick = {
-                            val input = txtField.value.trim()
-                            val number = input.toIntOrNull()
-                            when {
-                                input.isEmpty() -> txtFieldError.value = emptyError
-                                number == null -> txtFieldError.value = invalidError
-                                number < range.first -> txtFieldError.value = minimumError
-                                number > range.last -> txtFieldError.value = maximumError
-                                else -> setValue(number)
-                            }
-                        }
+                        onClick = ::submit
                     )
                 )
             )
         }
     ) {
+        val presentation = LocalDialogInput.current
         Row(
             horizontalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier
@@ -94,7 +99,12 @@ internal fun InputNumericDialog(
                 ),
                 placeholder = { Text(text = placeholder) },
                 value = txtField.value,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                enabled = dialogInputEnabled,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    if (presentation?.interactive != false) submit()
+                }),
                 onValueChange = {
                     txtField.value = it
                     txtFieldError.value = ""

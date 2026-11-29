@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.core.app.ApplicationProvider
@@ -70,7 +71,7 @@ class TextInputDialogValidationTest {
         composeRule.runOnIdle { assertEquals(listOf("/Music/old", "/Music/new"), blocked.value) }
     }
 
-    @Test fun `cache size places Apply after Cancel and only shows an actual validation error`() {
+    @Test fun `cache size uses the same validator for Apply and keyboard Done`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val appearance = Appearance(DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik),
             CircleShape, CircleShape, CircleShape)
@@ -89,10 +90,20 @@ class TextInputDialogValidationTest {
         apply.performClick()
         val error = composeRule.onNodeWithText(context.getString(R.string.common_validation_maximum_value_format, 100))
         error.assertExists()
+        input.performTextReplacement("1000")
+        error.assertDoesNotExist()
+        input.performImeAction()
+        error.assertExists()
+        composeRule.runOnIdle { assertNull(saved) }
+
         input.performTextReplacement("75")
         error.assertDoesNotExist()
-        apply.performClick()
+        input.performImeAction()
         composeRule.runOnIdle { assertEquals(75, saved) }
+
+        input.performTextReplacement("80")
+        apply.performClick()
+        composeRule.runOnIdle { assertEquals(80, saved) }
     }
 
     @Test fun `invalid custom item limit stays open and can be corrected`() {
