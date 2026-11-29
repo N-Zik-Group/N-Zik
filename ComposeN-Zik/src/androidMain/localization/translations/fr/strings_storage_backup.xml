@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Exporter le titre mis en cache ou téléchargé</string>
     <string name="export_cached_songs_action">Exporter en cache</string>
+    <string name="export_cached_songs_result">%1$d exporté, %2$d a échoué</string>
+    <string name="export_cached_songs_player_unavailable">Impossible d\'exporter les pistes car le service du lecteur n\'est pas disponible.</string>
+    <string name="export_cached_songs_prepare_failed">Impossible de préparer FFmpeg pour exporter les pistes.</string>
     <string name="export_cached_songs_error">Erreur d\'exportation : %s</string>
     <string name="export_cached_songs_failed">Échec de l\'exportation : %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Exporter les paroles ?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Souhaitez-vous supprimer la sélection du cache ? (Titres : %d)</string>
     <string name="library_cleanup_selected_downloads_confirmation">Souhaitez-vous supprimer les téléchargements sélectionnés ? (Titres : %d)</string>
     <string name="library_cleanup_download_removal_requested">Suppression du téléchargement demandée.</string>
+    <string name="downloads_removal_request_failed">Impossible de demander la suppression du téléchargement.</string>
+    <string name="downloads_removal_requests_partial">Android a accepté %1$d des demandes de suppression de téléchargement %2$d.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Souhaitez-vous supprimer cette sélection de vos favoris ? (Titres : %d)</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Réinitialiser l\'historique d\'écoute pour la sélection ? (Titres : %d)</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ AVERTISSEMENT : cette action SUPPRIMERA DÉFINITIVEMENT la sélection ET la retirera de TOUTES les playlists. (Titres : %d) Cette action ne peut pas être annulée !</string>
