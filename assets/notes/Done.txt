@@ -162,6 +162,9 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(themes): show linked artists in theme previews
+  - Provide the same demo artist ID in ThemePreviewDemo and the preview search and artist routes so both metadata icons render correctly.
+  - Sync the bundled Stock preview checksums with all 64 regenerated WebP assets in Theme Store.
 - fix(glass): apply each now playing highlight mode
   - Draw the actual rounded material within the inset and apply the contour only when selected.
   - Keep the row foreground sharp, preserve queue layering and reveal the background during a swipe.
