@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Αφαίρεση αυτού του προφίλ?</string>
     <string name="profile_remove_named_confirmation">Αφαιρέστε το προφίλ “%1$s”?</string>
     <string name="profile_rename">Μετονομασία</string>
-    <string name="profile_restart_required">Αυτό απαιτούσε μια επανεκκίνηση της εφαρμογής</string>
+    <string name="profile_restart_required">Το N-Zik θα κλείσει. Ανοίξτε το ξανά για να χρησιμοποιήσετε το επιλεγμένο προφίλ.</string>
     <string name="profile_share_downloads">Κοινοποίηση λήψεων</string>
     <string name="profile_share_downloads_description">Χρησιμοποιήστε το φάκελο λήψεων και το ευρετήριο του βασικού προφίλ αντί για το δικό του. Ισχύει στην επόμενη επανεκκίνηση της εφαρμογής; τα δεδομένα που έχουν ήδη γραφτεί στο φάκελο αυτού του προφίλ παραμένουν εκεί</string>
     <string name="profile_share_images">Κοινοποίηση εικόνων</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Εισαγωγή τραγουδιών που μεταφορτώσατε στο YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Αυτόματος Συγχρονισμός Εισαγόμενων Λιστών Αναπαραγωγής</string>
     <string name="sync_likes">Αυτόματος Συγχρονισμός Χρεωμένων Τραγουδιών</string>
+    <string name="sync_likes_import_disabled">Ενεργοποιήστε την εισαγωγή από το YouTube στη Κατεύθυνση συγχρονισμού για τον συγχρονισμό τραγουδιών που αρέσουν.</string>
+    <string name="sync_likes_remove_local_confirmation">Κατάργηση όλων των τραγουδιών που αρέσουν στο YouTube Music από τα τοπικά αγαπημένα αυτού του προφίλ?</string>
     <string name="sync_likes_description">Αυτόματη εισαγωγή αγαπημένων τραγουδιών από το YouTube Music</string>
     <string name="sync_now">Συγχρονισμός Τώρα</string>
     <string name="sync_now_description">Εξαναγκασμός πλήρους συγχρονισμού με τη Μουσική YouTube</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Πιέστε καλλιτέχνη συνέχεια στο YouTube</string>
     <string name="sync_push_artist_follow_description">Ο καλλιτέχνης συγχρονισμού ακολουθεί το YouTube όταν γίνεται εναλλαγή στην εφαρμογή</string>
     <string name="sync_push_episode">Προώθηση επεισοδίων στο YouTube</string>
-    <string name="sync_push_episode_description">Συγχρονισμός αποθήκευσης/αφαίρεσης επεισοδίων για τη Μουσική του YouTube</string>
+    <string name="sync_push_episode_description">Προσθέστε τοπικά αποθηκευμένα επεισόδια στο YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Δεν βρέθηκε αποθηκευμένη λίστα αναπαραγωγής επεισοδίων σε αυτό το προφίλ</string>
     <string name="sync_push_history">Προώθηση ιστορικού παιχνιδιού στο YouTube</string>
     <string name="sync_push_history_description">Αποστολή ιστορικού αναπαραγωγής στο YouTube Music κατά την αναπαραγωγή τραγουδιών</string>
     <string name="sync_push_playlist">Αλλαγή λίστας αναπαραγωγής στο YouTube</string>
