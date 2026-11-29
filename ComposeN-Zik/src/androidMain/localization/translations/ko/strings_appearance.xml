@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">썸네일 초기화</string>
     <string name="thumbnail_empty">썸네일이 없음</string>
     <string name="thumbnail_layout_dialog_title">Thumbnail layout</string>
+    <string name="thumbnail_layout_spacing">Thumbnail spacing</string>
     <string name="thumbnail_not_selected">썸네일이 선택되지 않음</string>
     <string name="thumbnail_remove_failed">썸네일을 제거하지 못했습니다.</string>
     <string name="thumbnail_remove_success">썸네일이 삭제됨</string>
