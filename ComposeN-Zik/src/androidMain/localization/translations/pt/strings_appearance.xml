@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Resetar Miniatura</string>
     <string name="thumbnail_empty">Nenhuma Miniatura Presente</string>
     <string name="thumbnail_layout_dialog_title">Layout das miniaturas</string>
+    <string name="thumbnail_layout_spacing">Espaçamento das miniaturas</string>
     <string name="thumbnail_not_selected">Miniatura não selecionada</string>
     <string name="thumbnail_remove_failed">Falha ao Remover a Miniatura</string>
     <string name="thumbnail_remove_success">Miniatura Removida</string>
