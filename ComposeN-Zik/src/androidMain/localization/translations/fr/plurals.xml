@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">La lecture a commencé avec %1$d titre dans la file d\'attente.</item>
+        <item quantity="other">La lecture a commencé avec %1$d titres dans la file d\'attente.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d système nécessite une intervention</item>
