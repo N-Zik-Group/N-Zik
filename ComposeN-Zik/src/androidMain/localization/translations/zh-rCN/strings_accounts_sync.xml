@@ -267,6 +267,7 @@
     <string name="sync_status_detail">同步状态详情</string>
     <string name="sync_status_detail_description">查看每个同步操作的状态</string>
     <string name="sync_status_last">最后同步: %1$d分钟前</string>
+    <string name="sync_status_idle">空闲的</string>
     <string name="sync_status_never">从未同步</string>
     <string name="sync_status_running">同步： %1$s</string>
     <!-- Sync Youtube -->
