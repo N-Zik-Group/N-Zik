@@ -3,15 +3,46 @@ package app.n_zik.android.components.ui.screens.player
 import android.app.Application
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import app.n_zik.android.R
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.player.PlayerTransportIconButton
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.AlbumSortBy
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
+import io.mockk.verify
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +53,56 @@ import org.robolectric.annotation.Config
 @Config(sdk = [32], application = Application::class)
 class QueueToolbarActionsTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `inline preference actions report the committed value once per click`() {
+        val sort = Sort(MenuState(), mutableStateOf(AlbumSortBy.Title), mutableStateOf(SortOrder.Ascending),
+            mutableStateOf(MenuStyle.List))
+        lateinit var repeat: Repeat
+        compose.setContent {
+            repeat = Repeat.init()
+        }
+        mockkObject(Toaster)
+        try {
+            every { Toaster.s(any<Int>(), duration = any()) } just Runs
+            compose.runOnIdle {
+                val next = repeat.type.next()
+                sort.onShortClick()
+                repeat.onShortClick()
+                assertEquals(SortOrder.Descending, sort.sortOrder)
+                assertEquals(next, repeat.type)
+                verify(exactly = 1) { Toaster.s(R.string.library_sorted_descending, duration = any()) }
+                verify(exactly = 1) { Toaster.s(next.labelRes, duration = any()) }
+            }
+        } finally {
+            unmockkObject(Toaster)
+        }
+    }
+
+    @Test fun `holding a transport icon describes it without performing its action`() {
+        var clicks = 0
+        compose.setContent {
+            val shape = RoundedCornerShape(16.dp)
+            CompositionLocalProvider(LocalAppearance provides Appearance(
+                colorPalette = DefaultDarkColorPalette,
+                typography = typographyOf(Color.White, true, false, FontType.Rubik),
+                thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
+            )) {
+                PlayerTransportIconButton(
+                    { clicks++ }, R.drawable.repeat, Color.White, remember { MutableInteractionSource() },
+                    Modifier.size(48.dp), label = "Repeat",
+                )
+            }
+        }
+        mockkObject(Toaster)
+        try {
+            every { Toaster.i("Repeat", duration = any()) } just Runs
+            compose.onNodeWithContentDescription("Repeat").performSemanticsAction(SemanticsActions.OnLongClick)
+            verify(exactly = 1) { Toaster.i("Repeat", duration = any()) }
+            assertEquals(0, clicks)
+        } finally {
+            unmockkObject(Toaster)
+        }
+    }
 
     @Test fun `shuffle reacts to queue length and checked entry count`() {
         val listener = slot<Player.Listener>()

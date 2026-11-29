@@ -49,7 +49,7 @@ import app.n_zik.android.components.player.playerDownloadLabelRes
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.shuffleButtonIcon
-import app.n_zik.android.components.tab.stopActiveRadio
+import app.n_zik.android.components.tab.toggleExplicitRadio
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
 import app.n_zik.android.components.glass.LocalEmbeddedQueueMini
 import app.n_zik.android.core.network.OfflineMode
@@ -206,8 +206,11 @@ internal fun MiniPlayerSlotButton(
                     if (!listenTogetherGuestLock) {
                         val next = queueLoopType.next()
                         player.repeatMode = next.type
-                        currentRepeatMode = next.type
-                        if (effectRotationEnabled) onRotatedChange(!isRotated)
+                        currentRepeatMode = player.repeatMode
+                        if (currentRepeatMode == next.type) {
+                            Toaster.s(next.labelRes)
+                            if (effectRotationEnabled) onRotatedChange(!isRotated)
+                        } else Toaster.e(R.string.common_error_title)
                     }
                 },
                 rotationAngle = rotationAngle,
@@ -303,7 +306,7 @@ internal fun MiniPlayerSlotButton(
             val radioSeed = mediaItem?.takeUnless { offlineMode || it.isLocal }
             val radioAvailable = binder != null && (isRadioActive || radioSeed != null)
             GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
+                contentDescription = stringResource(if (isRadioActive) R.string.radio_action_stop else R.string.radio_action_start),
                 preserveNativeGeometry = true,
                 // Issue #866 (gh-866): state icon — radio_stop while the radio is active
                 // (the state change is the press feedback).
@@ -313,10 +316,9 @@ internal fun MiniPlayerSlotButton(
                 // (blocked centrally in NZikRadio.startRadio + grayed here).
                 enabled = !listenTogetherGuestLock && radioAvailable,
                 onClick = {
-                    if (binder?.stopActiveRadio() != true) {
-                        radioSeed?.let { binder?.startRadio(it, isExplicit = true) }
+                    if (binder?.toggleExplicitRadio { radioSeed } == true && effectRotationEnabled) {
+                        onRotatedChange(!isRotated)
                     }
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
                 },
                 rotationAngle = rotationAngle,
                 alpha = guestLockAlpha

@@ -45,6 +45,7 @@ import app.n_zik.android.components.glass.backdrop.shadow.ShadowElement
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.components.glass.glassButtonFeedback
 import app.n_zik.android.components.glass.usesGlassContour
 import app.n_zik.android.components.glass.GlassArea
@@ -157,7 +158,10 @@ fun PlayerTransportIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     dislikedColor: Color? = null,
+    label: String? = null,
 ) {
+    val hold = toolbarInformation(label)
+    val actionSemantics = if (label != null) Modifier.playerTransportAction(label) else Modifier
     val foreground = if (enabled && dislikedColor == null)
         playerTransportGlyph(color, rememberGlassSettings(GlassScope.PlayerTransport)) else color
     val glyph: @Composable (Modifier) -> Unit = { glyphModifier ->
@@ -183,22 +187,24 @@ fun PlayerTransportIconButton(
                     canvas.place((constraints.maxWidth - canvasPixels) / 2,
                         (constraints.maxHeight - canvasPixels) / 2)
                 }
-            }.playerTransportFeedback(interactionSource, enabled = enabled)
+            }.then(actionSemantics).playerTransportFeedback(interactionSource, enabled = enabled)
                 .clip(uiRoundnessShape()).combinedClickable(
                     interactionSource = interactionSource,
                     indication = playerTransportIndication(nativeControlIndication()),
-                    enabled = enabled, onClick = onClick), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    enabled = enabled, onClick = onClick,
+                    onLongClick = hold, onLongClickLabel = label), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 glyph(Modifier.requiredSize(glyphWidth, glyphHeight).testTag("player.transport.smallGlyph"))
             }
         }
         return
     }
-    glyph(modifier.playerTransportFeedback(interactionSource, enabled = enabled)
+    glyph(modifier.then(actionSemantics).playerTransportFeedback(interactionSource, enabled = enabled)
             .clip(uiRoundnessShape()).combinedClickable(
             interactionSource = interactionSource,
             indication = playerTransportIndication(nativeControlIndication()),
             enabled = enabled,
             onClick = onClick,
+            onLongClick = hold, onLongClickLabel = label,
         ))
 }
 

@@ -50,6 +50,7 @@ import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.themed.HeaderIconButton
@@ -188,6 +189,7 @@ fun ArtistLocalSongs(
     val browseId = localArtist.id
     val context = LocalContext.current
     val forceShimmer = forceLoadingShimmerPreview()
+    val guestLocked = rememberListenTogetherGuestLock()
     val binder = LocalPlayerServiceBinder.current
     val currentBinder by rememberUpdatedState(binder)
     var songs by songsState
@@ -301,7 +303,7 @@ fun ArtistLocalSongs(
         item("action_buttons") {
             val targets = actionSongs()
             val hasTargets = targets.isNotEmpty()
-            val hasPlaybackTargets = hasTargets && binder != null
+            val hasPlaybackTargets = hasTargets && binder != null && !guestLocked
             val actions = mapOf(
                 ToolbarControl.SEARCH to search,
                 ToolbarControl.LOCATE to locator,
@@ -458,6 +460,7 @@ fun ArtistLocalSongs(
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
+    val guestLocked = rememberListenTogetherGuestLock()
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
     var songs by persist<List<Song>?>("artist/$browseId/localSongs")
@@ -486,6 +489,7 @@ fun ArtistLocalSongs(
 
     val download = key(browseId) { DownloadAllSongsDialog(requirePlayer = false) { songs.orEmpty() } }
     val removeDownload = key(browseId) { DeleteAllDownloadedSongsDialog { songs.orEmpty().filterNot { it.isLocal } } }
+    val canEnqueue = binder != null && !guestLocked && !songs.isNullOrEmpty()
     download.RenderAboveMenu(menuState)
     removeDownload.RenderAboveMenu(menuState)
 
@@ -568,8 +572,8 @@ fun ArtistLocalSongs(
 
                             HeaderIconButton(
                                 icon = R.drawable.enqueue,
-                                enabled = !songs.isNullOrEmpty(),
-                                color = if (!songs.isNullOrEmpty()) colorPalette().text else colorPalette().textDisabled,
+                                enabled = canEnqueue,
+                                color = if (canEnqueue) colorPalette().text else colorPalette().textDisabled,
                                 iconSize = 24.dp,
                                 modifier = Modifier.clip(uiRoundnessShape()),
                                         onClick = {

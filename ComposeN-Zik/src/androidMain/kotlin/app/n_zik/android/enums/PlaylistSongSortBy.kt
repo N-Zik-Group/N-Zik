@@ -48,7 +48,7 @@ enum class PlaylistSongSortBy(
     override val text: String
         @Composable
         get() = when( this ) {
-            ArtistAndAlbum -> "${Artist.text}, ${Album.text}"
+            ArtistAndAlbum -> androidx.compose.ui.res.stringResource(R.string.library_sort_two_criteria_format, Artist.text, Album.text)
             else -> super.text
         }
 }

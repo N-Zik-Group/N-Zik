@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -121,6 +122,8 @@ class PlaylistItemRemoteCardContractTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Remote Playlist").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Remote Playlists_thumbnail", useUnmergedTree = true)
+            .assertDoesNotExist()
         // Absence check: onAllNodesWithText never throws (unlike onNodeWithText).
         assertTrue(
             "remote cards must not show the song-count badge by default",

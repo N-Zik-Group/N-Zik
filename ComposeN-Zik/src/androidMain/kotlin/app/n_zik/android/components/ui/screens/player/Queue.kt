@@ -105,13 +105,7 @@ class Repeat private constructor(
         @Composable
         get() = stringResource( messageId )
     override val menuStateDescription: String
-        @Composable get() = stringResource(
-            when (type) {
-                QueueLoopType.Default -> R.string.player_repeat_mode_off
-                QueueLoopType.RepeatOne -> R.string.player_repeat_mode_one
-                QueueLoopType.RepeatAll -> R.string.player_repeat_mode_all
-            },
-        )
+        @Composable get() = stringResource(type.labelRes)
     override val icon: Painter
         @Composable
         get() = painterResource( type.iconId )
@@ -133,7 +127,11 @@ class Repeat private constructor(
         )
     }
 
-    override fun onShortClick() { if (!guestLocked) type = type.next() }
+    override fun onShortClick() {
+        if (!isEnabled) return
+        type = type.next()
+        Toaster.s(type.labelRes)
+    }
 }
 
 @SuppressLint("ComposableNaming")

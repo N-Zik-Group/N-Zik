@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -498,6 +500,7 @@ fun ControlsEssential(
         val favoritePalette = surfaceSourcePalette()
         PlayerTransportIconButton(
             interactionSource = likeInteraction,
+            label = stringResource(R.string.player_action_like),
             color = favoritePalette.favoritesIcon,
             dislikedColor = favoritePalette.red,
             icon = playerFavoriteIcon(likedAt),
@@ -547,7 +550,8 @@ fun ControlsEssential(
                         if (effectRotationEnabled) isRotated = !isRotated
                     }
                 },
-                onLongClick = {}
+                onLongClick = toolbarInformation(previousLabel),
+                onLongClickLabel = previousLabel,
             )
             .rotate(rotationAngle)
             .playerTransportSurface()
@@ -678,7 +682,8 @@ fun ControlsEssential(
                         }
                     }
                 },
-                onLongClick = {}
+                onLongClick = toolbarInformation(nextLabel),
+                onLongClickLabel = nextLabel,
             )
             .rotate(rotationAngle)
             .playerTransportSurface()
@@ -691,10 +696,16 @@ fun ControlsEssential(
         enabled = !listenTogetherGuestLock) {
         PlayerTransportIconButton(
             interactionSource = repeatInteraction,
+            label = stringResource(R.string.player_action_repeat),
             icon = queueLoopType.iconId,
             color = colorPalette().text,
             enabled = !listenTogetherGuestLock,
-            onClick = { if (!listenTogetherGuestLock) queueLoopType = queueLoopType.next() },
+            onClick = {
+                if (!listenTogetherGuestLock) {
+                    queueLoopType = queueLoopType.next()
+                    Toaster.s(queueLoopType.labelRes)
+                }
+            },
             modifier = Modifier.size(26.dp).alpha(guestLockAlpha)
         )
     }

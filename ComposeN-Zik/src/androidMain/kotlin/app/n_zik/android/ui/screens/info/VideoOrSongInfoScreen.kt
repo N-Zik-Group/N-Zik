@@ -26,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.utils.forcePlay
+import kotlinx.coroutines.launch
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
@@ -131,6 +136,19 @@ internal suspend fun loadVideoOrSongInfo(
         }
         .map { "" to it }
     return VideoOrSongInfoResult(info, linked + unlinked)
+}
+
+@Composable
+internal fun informationPlaybackAction(mediaItem: () -> MediaItem): (() -> Unit)? {
+    val player by rememberUpdatedState(LocalPlayerServiceBinder.current?.player)
+    val scope = rememberCoroutineScope()
+    if (player == null) return null
+    return {
+        scope.launch {
+            val item = withContext(NzikDispatchers.DATA) { mediaItem() }
+            player?.forcePlay(item)
+        }
+    }
 }
 
 @Composable

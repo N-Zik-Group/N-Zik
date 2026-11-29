@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -513,6 +514,7 @@ fun ControlsModern(
       CustomElevatedButton(
           glassTransport = true,
           enabled = previousEnabled,
+          onLongClick = toolbarInformation(previousLabel),
           backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
           onClick = {
               if (previousEnabled) {
@@ -716,6 +718,7 @@ if (isBuffering && shouldBePlaying) {
     CustomElevatedButton(
           glassTransport = true,
         enabled = nextEnabled,
+        onLongClick = toolbarInformation(nextLabel),
         backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
         onClick = {
             if (nextEnabled) {
@@ -788,7 +791,8 @@ if (isBuffering && shouldBePlaying) {
                                   if (effectRotationEnabled) isRotated = !isRotated
                               }
                           },
-                          onLongClick = {}
+                          onLongClick = toolbarInformation(previousLabel),
+                          onLongClickLabel = previousLabel,
                       )
               )
           }
@@ -869,7 +873,8 @@ if (isBuffering && shouldBePlaying) {
                                   if (effectRotationEnabled) isRotated = !isRotated
                               }
                           },
-                          onLongClick = {}
+                          onLongClick = toolbarInformation(nextLabel),
+                          onLongClickLabel = nextLabel,
                       )
               )
           }

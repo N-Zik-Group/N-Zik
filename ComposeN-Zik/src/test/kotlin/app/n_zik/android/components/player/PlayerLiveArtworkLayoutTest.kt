@@ -23,9 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -42,11 +46,16 @@ import app.n_zik.android.utils.thumbnailFadeExKey
 import app.n_zik.android.utils.thumbnailSpacingKey
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.LyricsSizeDialog
 import app.n_zik.android.components.dialog.common.ThumbnailOffsetDialog
+import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
+import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.LocalGlassPreviewSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +69,74 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PlayerLiveArtworkLayoutTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `artwork and lyrics reset buttons expose the setting and the action in both renderers`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        var useGlass by mutableStateOf(false)
+        var showLyrics by mutableStateOf(false)
+        val controls = ThumbnailLayoutControls(expanded = true, fadingEdge = true, landscape = false,
+            animatedCover = true, coverType = ThumbnailCoverType.Vinyl)
+        val shape = RoundedCornerShape(16.dp)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, shape, shape, shape),
+                LocalGlassPreviewSettings provides GlassSettings(enabled = useGlass),
+            ) {
+                DialogPresence(true) {
+                    if (showLyrics) LyricsSizeDialog(onDismiss = {}, sizeValue = {}, sizeValueL = {})
+                    else ThumbnailOffsetDialog(controls, onDismiss = {}, spacingValue = {}, spacingValueL = {},
+                        fadeValue = {}, fadeValueEx = {}, imageCoverSizeValue = {})
+                }
+            }
+        }
+        fun verifyReset(setting: Int) {
+            val node = compose.onNodeWithContentDescription(context.getString(setting))
+            val action = node.fetchSemanticsNode().config[SemanticsActions.OnClick]
+            assertEquals(context.getString(R.string.accessibility_reset), action.label)
+            node.performClick()
+        }
+        for (glass in listOf(false, true)) {
+            compose.runOnIdle { useGlass = glass; showLyrics = false }
+            verifyReset(R.string.player_thumbnail_size)
+            verifyReset(R.string.settings_player_artwork_fading_edge_label)
+            verifyReset(R.string.thumbnail_layout_spacing)
+            compose.runOnIdle { showLyrics = true }
+            verifyReset(R.string.lyrics_size)
+        }
+    }
+
+    @Test fun `thumbnail controls follow the active cover and player layout`() {
+        val compactVinyl = ThumbnailLayoutControls(expanded = false, fadingEdge = false,
+            landscape = false, animatedCover = true, coverType = ThumbnailCoverType.Vinyl)
+        var controls by mutableStateOf(compactVinyl)
+        val shape = RoundedCornerShape(16.dp)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, shape, shape, shape),
+                LocalGlassPreviewSettings provides GlassSettings(enabled = false),
+            ) {
+                DialogPresence(controls.available) {
+                    ThumbnailOffsetDialog(controls, onDismiss = {}, spacingValue = {}, spacingValueL = {},
+                        fadeValue = {}, fadeValueEx = {}, imageCoverSizeValue = {})
+                }
+            }
+        }
+        fun sliderRanges() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.ProgressBarRangeInfo].range }
+
+        assertTrue(compactVinyl.available)
+        assertEquals(listOf(50f..100f), sliderRanges())
+        assertFalse(compactVinyl.copy(animatedCover = false).available)
+        assertFalse(compactVinyl.copy(coverType = ThumbnailCoverType.CD).available)
+        assertFalse(compactVinyl.copy(coverType = ThumbnailCoverType.CDwithCover).available)
+
+        compose.runOnIdle { controls = compactVinyl.copy(landscape = true, expanded = true,
+            coverType = ThumbnailCoverType.CDwithCover) }
+        assertEquals(listOf(-50f..50f), sliderRanges())
+
+        compose.runOnIdle { controls = controls.copy(expanded = false, fadingEdge = true, coverType = ThumbnailCoverType.CD) }
+        assertEquals(listOf(0f..10f), sliderRanges())
+    }
 
     @Test fun `thumbnail dialog changes keep portrait foreground centered without reopening player`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
@@ -112,7 +189,10 @@ class PlayerLiveArtworkLayoutTest {
                     },
                 )
                 DialogPresence(dialogVisible) {
-                    ThumbnailOffsetDialog(onDismiss = { dialogVisible = false },
+                    ThumbnailOffsetDialog(
+                        controls = ThumbnailLayoutControls(expanded = true, fadingEdge = true, landscape = false,
+                            animatedCover = false, coverType = ThumbnailCoverType.Vinyl),
+                        onDismiss = { dialogVisible = false },
                         spacingValue = { spacing = it }, spacingValueL = {},
                         fadeValue = {}, fadeValueEx = { fade = it }, imageCoverSizeValue = {})
                 }

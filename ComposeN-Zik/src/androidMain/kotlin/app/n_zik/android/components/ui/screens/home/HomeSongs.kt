@@ -641,7 +641,10 @@ fun HomeSongs(
                         ) {
                             SwipeablePlaylistItem(
                                 mediaItem = mediaItem,
-                                onPlayNext = { binder?.player?.addNext( mediaItem ) },
+                                onPlayNext = {
+                                    if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                                    else binder?.player?.addNext(mediaItem)
+                                },
                                 onDownload = {
                                     if (!isLocal) {
                                         binder?.cache?.removeResource(mediaItem.mediaId)
@@ -655,7 +658,10 @@ fun HomeSongs(
                                         )
                                     }
                                 },
-                                onEnqueue = { binder?.player?.enqueue(mediaItem) },
+                                onEnqueue = {
+                                    if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                                    else binder?.player?.enqueue(mediaItem)
+                                },
                                 downloadStateParam = downloads.rawState(mediaItem.mediaId),
                                 downloadedStateMediaParam = downloads.mediaState(mediaItem.mediaId, song.id in cachedSongIds),
                                 swipeLeftActionParam = playlistSwipeLeftAction,
