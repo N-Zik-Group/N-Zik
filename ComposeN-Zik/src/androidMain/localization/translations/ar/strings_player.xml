@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">استيراد محفوظ ك %1$s. حدد هذا الخيار في إعدادات وضع الكلمات لعرضه.</string>
     <string name="lyrics_editor_export_file">تصدير الكلمات</string>
     <string name="lyrics_editor_import_error">تعذر قراءة هذه الكلمات.</string>
+    <string name="lyrics_editor_save_error">تعذر حفظ هذه الكلمات. تحريراتك لا تزال هنا. حاول مرة أخرى.</string>
     <string name="lyrics_editor_export_error">تعذر تصدير كلمات الأغنية.</string>
     <string name="lyrics_empty">لا توجد كلمات</string>
     <string name="lyrics_fetch_error_message">حدث خطأ أثناء جلب الكلمات</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">ضبط مؤقت النوم</string>
     <string name="player_sleep_timer_end_of_song">end of song</string>
+    <string name="player_sleep_timer_use_buttons">استخدام الأزرار زائد وناقص</string>
     <string name="player_sleep_timer_remaining">متبقي %1$s</string>
     <string name="player_sleep_timer_set_to">تعيين إلى</string>
     <string name="player_sleep_timer_stop_confirmation">هل تريد إيقاف مؤقت النوم؟</string>
