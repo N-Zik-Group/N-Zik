@@ -92,7 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">L\'importation a été enregistrée sous le nom %1$s. Sélectionnez cette option dans les paramètres du mode « paroles » pour l\'afficher.</string>
     <string name="lyrics_editor_export_file">Exporter le fichier de paroles</string>
     <string name="lyrics_editor_import_error">Impossible de lire ce fichier de paroles.</string>
-    <string name="lyrics_editor_save_error">Impossible d\'enregistrer ces paroles. Vos modifications sont toujours ici. Réessayez.</string>
+    <string name="lyrics_editor_save_error">Impossible d\'enregistrer ces paroles. Vos modifications sont toujours présentes. Réessayez.</string>
     <string name="lyrics_editor_export_error">Impossible d\'exporter le fichier de paroles.</string>
     <string name="lyrics_empty">Pas de paroles</string>
     <string name="lyrics_fetch_error_message">Une erreur est apparue lors de la récupération des paroles</string>
@@ -371,7 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Régler le minuteur de mise en veille</string>
     <string name="player_sleep_timer_end_of_song">fin du titre</string>
-    <string name="player_sleep_timer_use_buttons">Utiliser les boutons plus et moins</string>
+    <string name="player_sleep_timer_use_buttons">Utilisez les boutons « plus » et « moins »</string>
     <string name="player_sleep_timer_remaining">%1$s restantes</string>
     <string name="player_sleep_timer_set_to">Régler sur</string>
     <string name="player_sleep_timer_stop_confirmation">Voulez-vous désactiver la minuterie de mise en veille ?</string>
