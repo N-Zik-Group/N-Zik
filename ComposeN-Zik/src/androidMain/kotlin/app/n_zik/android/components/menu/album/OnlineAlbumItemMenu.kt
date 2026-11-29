@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,7 +97,8 @@ import app.n_zik.android.components.glass.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.artistMoreFromTitle
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.components.menu.artistSearchMenuAction
-import app.n_zik.android.components.menu.rememberMenuSongs
+import app.n_zik.android.components.menu.rememberMenuSongMetadata
+import app.n_zik.android.components.menu.resolveMenuSongs
 import app.n_zik.android.components.menu.ObserveMenuProfile
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
@@ -369,7 +371,9 @@ class OnlineAlbumItemMenu private constructor(
                 .collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA).value
         } else null
         val songsUnavailable = (songsLoadFailed || (offlineMode && !isLocalAlbum)) && storedSongs.isNullOrEmpty()
-        val songs by rememberMenuSongs(fetchedSongs ?: storedSongs?.takeUnless { songsUnavailable })
+        val menuSongs = fetchedSongs ?: storedSongs?.takeUnless { songsUnavailable }
+        val savedMenuSongs by rememberMenuSongMetadata(menuSongs)
+        val songs by rememberUpdatedState(resolveMenuSongs(menuSongs, savedMenuSongs, parentalControlEnabled = false))
         val listedCredits = remember(sourceAlbum) { sourceAlbum?.authors.toAlbumCreditArtists() }
         var headerArtists by remember(browseId, listedCredits) {
             mutableStateOf(if (isLocalAlbum) emptyList() else listedCredits)
@@ -496,10 +500,13 @@ class OnlineAlbumItemMenu private constructor(
             openPicker = playlistsMenu::openPicker,
         )
 
-        val downloadAllDialog = DownloadAllSongsDialog { songs ?: emptyList() }
-        val downloadAll = downloadAllDialog.withMenuClick {
+        val downloadableSongs by rememberUpdatedState(
+            resolveMenuSongs(menuSongs, savedMenuSongs, parentalControlEnabled),
+        )
+        val downloadAllDialog = DownloadAllSongsDialog { downloadableSongs.orEmpty() }
+        val downloadAll = downloadAllDialog.withMenuClick(enabledWhen = { downloadableSongs?.isEmpty() != true }) {
             if (OfflineMode.enabled(context)) return@withMenuClick
-            val currentSongs = songs
+            val currentSongs = downloadableSongs
             when {
                 currentSongs == null -> warnAlbumSongsUnavailable()
                 currentSongs.isEmpty() -> Toaster.e(R.string.player_no_song_found)

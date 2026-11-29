@@ -56,12 +56,17 @@ internal fun rememberMenuSongs(
     fetched: List<Song>?,
     parentalControlEnabled: Boolean = false,
 ): State<List<Song>?> {
+    val saved by rememberMenuSongMetadata(fetched)
+    return rememberUpdatedState(resolveMenuSongs(fetched, saved, parentalControlEnabled))
+}
+
+@Composable
+internal fun rememberMenuSongMetadata(fetched: List<Song>?): State<List<Song>?> {
     val ids = remember(fetched) { fetched.orEmpty().map(Song::id).distinct() }
-    val saved by key(ids) {
+    return key(ids) {
         remember(ids) { menuSongRows(ids, Database.songTable::findByIds) }
             .collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
     }
-    return rememberUpdatedState(resolveMenuSongs(fetched, saved, parentalControlEnabled))
 }
 
 internal fun resolveMenuSongs(

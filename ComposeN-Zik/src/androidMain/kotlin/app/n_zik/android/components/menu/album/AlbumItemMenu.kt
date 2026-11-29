@@ -407,14 +407,14 @@ class AlbumItemMenu private constructor(
             if (availableSongs == null) ToastRelay.loadingWarning() else action.onShortClick()
         }
 
-        val downloadAll = DownloadAllSongsDialog { songs }
+        val downloadAll = DownloadAllSongsDialog { playbackSongs.orEmpty() }
         val deleteAll = DeleteAllDownloadedSongsDialog { songs }
         val (playNext, enqueue) = collectionQueueActions(appContext(), menuState, { binder?.captureMenuQueueEdit() }, playbackSongs, queueAvailable = binder != null) {
             albumMediaItem(it)
         }
         val addToPlaylist = PlaylistsMenu.init(
             navController = navController,
-            mediaItems = { songs.map { it.asMediaItem } },
+            mediaItems = { playbackSongs.orEmpty().map { it.asMediaItem } },
             localDestinationsOnly = deviceGroup,
             onFailure = { _, _ -> },
             finalAction = { menuState.hide() }
@@ -428,7 +428,7 @@ class AlbumItemMenu private constructor(
             add(whenSongsLoaded(shuffle))
             add(playNext)
             add(enqueue)
-            add(addToPlaylist.withMenuClick(enabledWhen = { !availableSongs.isNullOrEmpty() }, onClick = addToPlaylist::onShortClick))
+            add(addToPlaylist.withMenuClick(enabledWhen = { !playbackSongs.isNullOrEmpty() }, onClick = addToPlaylist::onShortClick))
             if (onDevice) {
                 add(changeTitle)
                 add(changeCover)
