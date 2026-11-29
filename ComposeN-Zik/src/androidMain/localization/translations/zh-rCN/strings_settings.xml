@@ -317,6 +317,7 @@
     <string name="settings_interface_title">用户界面</string>
     <string name="settings_languages_title">语言</string>
     <string name="settings_lastfm_scrobbling_description">将您的音乐滚动到 Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">您的选择已保存，但启动器无法更新其快捷方式。点击应用重试。</string>
     <string name="settings_launcher_shortcuts_description">选择并重新排序启动器快捷方式</string>
     <string name="settings_launcher_shortcuts_limit_message">达到 %1$d 活动快捷方式的最大值</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">无法禁用救援功能</string>
