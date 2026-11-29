@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(szacowany czas) jest wymagany aby poznać wszystkie piosenki. Musisz zamknąć aplikację, aby anulować ten proces. Czy chcesz kontynuować?</string>
     <string name="playlist_name_input_hint">Wpisz nazwę playlisty</string>
     <string name="playlist_name_reserved">Ta nazwa jest zarezerwowana dla list odtwarzania Rewind</string>
+    <string name="playlist_name_reserved_prefix">Ten prefiks jest zarezerwowany. Rozpocznij nazwę listy odtwarzania inaczej.</string>
     <string name="playlist_operation_wait_message">Proszę czekać, może to potrwać kilka minut...</string>
     <string name="playlist_pinned_title">Przypięte</string>
     <string name="playlist_positions_shuffled">%d pozycji losowanych</string>
