@@ -584,8 +584,7 @@ fun PlayerDownloadAction(
             onLongClick = hold, onLongClickLabel = label)
         return
     }
-    val active = downloadState == Download.STATE_DOWNLOADING || downloadState == Download.STATE_QUEUED ||
-        downloadState == Download.STATE_RESTARTING
+    val active = isActivePlayerDownload(downloadState)
     val progress = if (mediaId != null) getDownloadProgress(mediaId) else 0f
     PlayerActionCell(enabled, if (active) onCancelButtonClicked else onClick, hold, label) {
         if (!active) ToolbarGlyph(
@@ -609,11 +608,24 @@ fun PlayerDownloadAction(
 }
 
 @UnstableApi
+internal fun isActivePlayerDownload(state: Int): Boolean =
+    state == Download.STATE_DOWNLOADING || state == Download.STATE_QUEUED || state == Download.STATE_RESTARTING
+
+/** A lost connection still permits local removal and cancellation on controls that offer it. */
+@UnstableApi
+internal fun playerDownloadActionEnabled(state: Int, online: Boolean, canCancelActive: Boolean): Boolean = when {
+    isActivePlayerDownload(state) -> canCancelActive
+    state == Download.STATE_COMPLETED -> true
+    state == Download.STATE_REMOVING -> false
+    else -> online
+}
+
+@UnstableApi
 @androidx.annotation.StringRes
 internal fun playerDownloadLabelRes(state: Int): Int = when (state) {
     Download.STATE_QUEUED, Download.STATE_RESTARTING -> R.string.downloads_state_queued
     Download.STATE_DOWNLOADING -> R.string.downloads_state_downloading
-    Download.STATE_COMPLETED -> R.string.downloads_state_downloaded
+    Download.STATE_COMPLETED -> R.string.downloads_action_remove
     Download.STATE_STOPPED -> R.string.downloads_state_paused
     Download.STATE_REMOVING -> R.string.downloads_state_removing
     Download.STATE_FAILED -> R.string.downloads_failed

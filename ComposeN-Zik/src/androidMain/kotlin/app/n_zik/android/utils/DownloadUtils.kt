@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
@@ -33,6 +34,7 @@ import android.content.Context
 const val DOWNLOAD_INDICATOR_SIZE_NORMAL = 18
 const val DOWNLOAD_INDICATOR_SIZE_SWIPE = 20
 const val DOWNLOAD_INDICATOR_STROKE_WIDTH = 2
+internal const val DOWNLOAD_STATE_ABSENT = -1
 
 @UnstableApi
 @Composable
@@ -151,14 +153,16 @@ internal fun startPlaylistRowDownload(context: Context, mediaItem: MediaItem, ca
 @UnstableApi
 @Composable
 fun getDownloadState(mediaId: String): Int {
-    if (LocalThemePreview.current != null) return Download.STATE_COMPLETED
-    val context = LocalContext.current
+    if (LocalThemePreview.current != null) return DOWNLOAD_STATE_ABSENT
     val downloader = LocalDownloadHelper.current
-    if (!isNetworkAvailableComposable()) return 3
-
-    val downloadFlow = remember(mediaId) { downloader.getDownload(mediaId) }
-    return downloadFlow.collectAsStateWithLifecycle(initialValue = null as Download?, context = NzikDispatchers.DATA).value?.state
-        ?: 3
+    return key(downloader, mediaId) {
+        val downloadFlow = remember { downloader.getDownload(mediaId) }
+        val download by downloadFlow.collectAsStateWithLifecycle(
+            initialValue = downloader.downloads.value[mediaId],
+            context = NzikDispatchers.DATA,
+        )
+        download?.state ?: DOWNLOAD_STATE_ABSENT
+    }
 }
 
 @UnstableApi

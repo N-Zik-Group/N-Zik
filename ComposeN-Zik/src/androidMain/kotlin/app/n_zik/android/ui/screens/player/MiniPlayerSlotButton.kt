@@ -32,6 +32,7 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
@@ -42,6 +43,9 @@ import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
 import app.n_zik.android.components.discoverButtonIconRes
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.player.GlassMiniPlayerIconButton
+import app.n_zik.android.components.player.isActivePlayerDownload
+import app.n_zik.android.components.player.playerDownloadActionEnabled
+import app.n_zik.android.components.player.playerDownloadLabelRes
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.shuffleButtonIcon
@@ -68,13 +72,16 @@ import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getUnlikedIcon
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.isDownloadedSong
+import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.utils.getDownloadState
+import app.n_zik.android.utils.isNetworkAvailableComposable
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.saveLyricsStateKey
 import app.n_zik.android.utils.saveVisualizerStateKey
 import app.n_zik.android.utils.showLyricsStateKey
 import app.n_zik.android.utils.showVisualizerStateKey
+import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.utils.shuffleQueue
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -247,13 +254,18 @@ internal fun MiniPlayerSlotButton(
             if (downloadable != null) SideEffect { previousItem = downloadable }
             PlayerChangingAction(visibility) {
                 val displayedItem = downloadable ?: previousItem
-                val isDownloaded = displayedItem?.let { isDownloadedSong(it.mediaId) } == true
+                val state = displayedItem?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
+                val isDownloaded = state == Download.STATE_COMPLETED
+                val online = LocalThemePreview.current != null || isNetworkAvailableComposable()
+                val enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = false)
                 GlassMiniPlayerIconButton(
-                    contentDescription = stringResource(button.labelRes),
+                    contentDescription = stringResource(playerDownloadLabelRes(state)),
                     preserveNativeGeometry = true,
                     icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
                     color = if (isDownloaded) colorPalette().accent else controlsColorText,
-                    enabled = visible,
+                    enabled = enabled,
+                    alpha = if (enabled) 1f else 0.38f,
+                    loading = isActivePlayerDownload(state),
                     keepGlyphContrast = true,
                     onClick = {
                         downloadable?.let { manageDownload(context, it, isDownloaded) }
@@ -393,6 +405,7 @@ internal fun MiniPlayerSlotButton(
         }
         MiniPlayerButton.Visualizer -> {
             var isVisualizerActive by LocalIsShowingVisualizer.current
+            val visualizerEnabled by rememberPreference(visualizerEnabledKey, false)
             var savedVisualizerState by rememberPreference(saveVisualizerStateKey, false)
             val shouldRememberVisualizerState by rememberPreference(showVisualizerStateKey, false)
 
@@ -400,7 +413,8 @@ internal fun MiniPlayerSlotButton(
                 contentDescription = stringResource(button.labelRes),
                 preserveNativeGeometry = true,
                 icon = R.drawable.sound_effect,
-                color = if (isVisualizerActive) controlsColorText else colorPalette().textDisabled,
+                enabled = visualizerEnabled,
+                color = if (visualizerEnabled && isVisualizerActive) controlsColorText else colorPalette().textDisabled,
                 onClick = {
                     if (isVisualizerActive) {
                         isVisualizerActive = false

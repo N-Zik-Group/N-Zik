@@ -1,6 +1,7 @@
 package app.n_zik.android.components.player
 
 import android.app.Application
+import android.net.Uri
 import android.os.Looper
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -54,15 +55,24 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.MiniPlayerButton
+import app.n_zik.android.ui.screens.player.MiniPlayerSlotButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
+import app.n_zik.android.LocalDownloadHelper
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassContextArea
@@ -80,6 +90,7 @@ import app.n_zik.android.components.glass.contrastAgainst
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -91,6 +102,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.TimeUnit
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -100,6 +115,88 @@ class PlayerGlassActionsTest {
     @get:Rule val compose = createComposeRule()
     private val settings = GlassSettings(film = 0f, rim = 0f, blur = 0f,
         vibrancy = 0f, depth = 0f, amount = 0f)
+
+    @Test fun `missing download shows Download and a completed record only applies to its own song`() {
+        val request = DownloadRequest.Builder("saved", Uri.parse("https://example.com/saved")).build()
+        val completed = Download(request, Download.STATE_COMPLETED, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+        val records = MutableStateFlow(mapOf("saved" to completed))
+        val helper = mockk<MyDownloadHelper>()
+        every { helper.downloads } returns records
+        every { helper.getDownload(any()) } answers {
+            val id = firstArg<String>()
+            records.map { it[id] }
+        }
+        val track = mutableStateOf("saved")
+        var observed = DOWNLOAD_STATE_ABSENT
+        compose.setContent {
+            CompositionLocalProvider(LocalDownloadHelper provides helper) {
+                AppearanceProvider {
+                    val state = getDownloadState(track.value)
+                    SideEffect { observed = state }
+                    PlayerDownloadAction({}, {}, R.drawable.download, Color.White, downloadState = state)
+                }
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        compose.onNodeWithContentDescription(context.getString(R.string.downloads_action_remove)).assertExists()
+        compose.runOnIdle { track.value = "missing" }
+        val label = context.getString(R.string.downloads_title)
+        compose.onNodeWithContentDescription(label).assert(SemanticsMatcher("hold describes the download action") {
+            it.config.getOrNull(SemanticsActions.OnLongClick)?.label == label
+        })
+        compose.runOnIdle { assertEquals(DOWNLOAD_STATE_ABSENT, observed) }
+    }
+
+    @Test fun `player controls only start resumable downloads and keep local actions available offline`() {
+        for (canCancel in listOf(false, true)) for (online in listOf(false, true)) {
+            for (state in listOf(DOWNLOAD_STATE_ABSENT, Download.STATE_STOPPED, Download.STATE_FAILED)) {
+                assertEquals(online, playerDownloadActionEnabled(state, online, canCancelActive = canCancel))
+            }
+            assertTrue(playerDownloadActionEnabled(Download.STATE_COMPLETED, online, canCancelActive = canCancel))
+            assertFalse(playerDownloadActionEnabled(Download.STATE_REMOVING, online, canCancelActive = canCancel))
+            for (state in listOf(Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING)) {
+                assertEquals(canCancel, playerDownloadActionEnabled(state, online, canCancelActive = canCancel))
+            }
+        }
+    }
+
+    @Test fun `mini player describes removal and disables a queued download`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val records = MutableStateFlow(listOf("saved" to Download.STATE_COMPLETED, "queued" to Download.STATE_QUEUED)
+            .associate { (id, state) ->
+                val request = DownloadRequest.Builder(id, Uri.parse("https://example.com/$id")).build()
+                id to Download(request, state, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+            })
+        val helper = mockk<MyDownloadHelper>()
+        every { helper.downloads } returns records
+        every { helper.getDownload(any()) } answers {
+            val id = firstArg<String>()
+            records.map { it[id] }
+        }
+        val player = mockk<Player>(relaxed = true)
+        val track = mutableStateOf("saved")
+        compose.setContent {
+            CompositionLocalProvider(LocalDownloadHelper provides helper) {
+                AppearanceProvider {
+                    MiniPlayerSlotButton(
+                        button = MiniPlayerButton.Download, likeState = null,
+                        controlsColorTextState = rememberUpdatedState(Color.White), rotationAngle = 0f,
+                        onLikeClick = {}, onAudioOutputClick = {}, onShowPlayer = {},
+                        mediaItem = MediaItem.Builder().setMediaId(track.value).build(),
+                        context = context, player = player, binder = null, effectRotationEnabled = false,
+                        isRotated = false, onRotatedChange = {}, pendingAction = null, navController = null,
+                        onClosePlayer = {},
+                    )
+                }
+            }
+        }
+        val removeLabel = context.getString(R.string.downloads_action_remove)
+        compose.onNodeWithContentDescription(removeLabel).assert(SemanticsMatcher("hold describes removal") {
+            it.config.getOrNull(SemanticsActions.OnLongClick)?.label == removeLabel
+        })
+        compose.runOnIdle { track.value = "queued" }
+        compose.onNodeWithContentDescription(context.getString(R.string.downloads_state_queued)).assertIsNotEnabled()
+    }
 
     @Test fun `download and cancel keep their press targets and expose state information in each player layout`() {
         val layout = mutableStateOf(0)

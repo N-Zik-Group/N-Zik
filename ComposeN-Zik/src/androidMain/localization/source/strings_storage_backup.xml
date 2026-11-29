@@ -208,6 +208,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Download all songs</string>
     <string name="downloads_action_refresh_quality">Update downloads</string>
+    <string name="downloads_action_remove">Remove download</string>
     <string name="downloads_action_remove_all">Remove all downloaded songs</string>
     <string name="downloads_action_resume">Resume</string>
     <string name="downloads_audio_quality_description">Choose the preferred audio format and quality for new downloads.</string>

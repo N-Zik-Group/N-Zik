@@ -77,6 +77,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
@@ -116,6 +117,7 @@ import app.n_zik.android.components.player.PlayerActionPanel
 import app.n_zik.android.components.player.PlayerActionIcon
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.player.PlayerDownloadAction
+import app.n_zik.android.components.player.playerDownloadActionEnabled
 import app.n_zik.android.components.player.PlayerChangingAction
 import app.n_zik.android.components.player.playerTextOutlineColor
 import app.n_zik.android.components.player.LocalPlayerWhatsNextTextColor
@@ -131,7 +133,7 @@ import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.expandedplayertoggleKey
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.getDownloadState
-import app.n_zik.android.utils.isDownloadedSong
+import app.n_zik.android.utils.isNetworkAvailableComposable
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.miniQueueExpandedKey
@@ -562,13 +564,15 @@ internal fun playerActionBarActions(
                         val displayedItem = if (visible) mediaItem else previousItem
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerChangingAction(visibility) {
-                                val isDownloaded = isDownloadedSong(displayedItem.mediaId)
+                                val state = getDownloadState(displayedItem.mediaId)
+                                val isDownloaded = state == Download.STATE_COMPLETED
+                                val online = preview != null || isNetworkAvailableComposable()
                                 PlayerDownloadAction(
                                     icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
                                     color = if (isDownloaded) colorPalette().accent else Color.Gray,
-                                    downloadState = getDownloadState(displayedItem.mediaId),
+                                    downloadState = state,
                                     mediaId = displayedItem.mediaId,
-                                    enabled = visible,
+                                    enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = true),
                                     onClick = { manageDownload(context, displayedItem, isDownloaded) },
                                     onCancelButtonClicked = { manageDownload(context, displayedItem, true) },
                                     modifier = Modifier.size(24.dp),
@@ -743,12 +747,14 @@ internal fun playerActionBarActions(
                 }
                 "visualizer" -> {
                     val visualizerEnabled by rememberPreference( visualizerEnabledKey, false )
-                    if (visualizerEnabled)
+                    if (placedAtTop || visualizerEnabled)
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.sound_effect,
                                 contentDescription = stringResource(R.string.player_mini_button_visualizer),
-                                color = if ( isShowingVisualizer ) colorPalette().accent else Color.Gray,
+                                enabled = visualizerEnabled,
+                                selected = visualizerEnabled && isShowingVisualizer,
+                                color = if (visualizerEnabled && isShowingVisualizer) colorPalette().accent else Color.Gray,
                                 onClick = {
                                     if (isShowingLyrics)
                                         isShowingLyrics = !isShowingLyrics
