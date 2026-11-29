@@ -158,7 +158,6 @@
     <string name="common_action_stop">Διακοπή</string>
     <string name="player_action_bar_buttons">Ορατότητα κουμπιού</string>
     <string name="player_action_bar_buttons_description">Ρυθμίστε ποια κουμπιά θα εμφανίζονται στη γραμμή ενεργειών του παίκτη</string>
-    <string name="player_action_bar_even_button_spacing_description">Κατανομή κουμπιών δράσης παίκτη ομοιόμορφα σε όλο το διαθέσιμο πλάτος.</string>
     <string name="player_action_bar_queue_preview_tap_description">Ανοίξτε την ουρά αναπαραγωγής όταν πατάτε την προεπισκόπηση του παίκτη.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Ανοίξτε την ουρά παιχνιδιού με ένα σύρσιμο προς τα πάνω στον παίκτη.</string>
     <string name="player_action_bar_transparent_background_description">Αφαιρέστε το στερεό φόντο πίσω από τα κουμπιά δράσης του παίκτη.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Εμφάνιση μιας κινούμενης οπτικοποίησης που ανταποκρίνεται στον ήχο.</string>
     <string name="visualizer_line_thickness">Πάχος Γραμμής Οπτικοποίησης</string>
     <string name="visualizer_line_thickness_description">Προσαρμόστε το πλάτος των γραμμών στην οπτικοποίηση του ήχου.</string>
+    <string name="visualizer_line_thickness_requires_style">Επιλέξτε ένα στυλ που υποστηρίζει ρυθμιζόμενο πάχος γραμμής στο μενού οπτικοποίησης.</string>
     <string name="visualizer_microphone_permission_message">Οι απεικονίσεις απαιτούν πρόσβασή στο μικρόφωνο.</string>
     <string name="visualizer_title">Απεικονίσεις</string>
     <!-- Widget -->
