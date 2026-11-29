@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Despre stocare</string>
     <string name="storage_breakdown_nzik_total">Total folosit de N-Zik</string>
     <string name="storage_breakdown_subtitle">Depozitare defalcată</string>
+    <string name="storage_breakdown_inspect_category">Inspectează categoria de stocare</string>
+    <string name="storage_breakdown_stop_inspection">Opriți inspectarea categoriei de stocare</string>
     <string name="storage_breakdown_waiting">Măsurarea stocării…</string>
     <string name="storage_breakdown_cached_images">Imagini cache</string>
     <string name="storage_breakdown_streamed_audio">Audio streaming</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Descarcă toate melodiile</string>
     <string name="downloads_action_refresh_quality">Actualizare descărcări</string>
+    <string name="downloads_action_remove">Elimină descărcarea</string>
     <string name="downloads_action_remove_all">Șterge toate melodiile descărcate</string>
     <string name="downloads_action_resume">Reluare</string>
     <string name="downloads_audio_quality_description">Alegeți formatul și calitatea audio preferate pentru descărcări noi.</string>
