@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">اختر حيث يتم إضافة أغاني جديدة في ترتيب قائمة التشغيل المخصصة. الأغاني الموجودة و عرض الفرز تبقى دون تغيير.</string>
     <string name="playlist_insertion_end">نهاية</string>
     <string name="playlist_insertion_position">موضع الأغاني الجديدة</string>
-    <string name="playlist_left_swipe">قائمة التشغيل مرر لليسار</string>
+    <string name="playlist_left_swipe">مرر إلى اليسار لقائمة التشغيل عبر الإنترنت</string>
     <string name="playlist_like_all_dialog_title">مثل جميع الأغاني</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(الوقت التقديري) مطلوب لإعجاب جميع الأغنية. تحتاج إلى إغلاق التطبيق لإلغاء هذه العملية. هل تريد المتابعة؟</string>
     <string name="playlist_name_input_hint">أدخل اسم قائمة التشغيل</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">إعادة تسمية قائمة التشغيل</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sort</string>
     <string name="playlist_reorder_lock_toggle_label">قفل/فتح إعادة ترتيب الأغاني</string>
-    <string name="playlist_right_swipe">قائمة التشغيل التمرير الأيمن</string>
+    <string name="playlist_right_swipe">مرر يمين لقائمة التشغيل على الانترنت</string>
     <string name="playlist_selection_action_deselect">إلغاء التحديد</string>
     <string name="playlist_shuffle_positions_confirmation">Do you really want to renumbering positions in this playlist?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">وهناك حاجة إلى أغنيتين على الأقل لتبديل المواقع.</string>
