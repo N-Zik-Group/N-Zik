@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(beregnet tid) er nødvendig å like alle sanger. Du må lukke appen for å avbryte denne prosessen. Vil du fortsette?</string>
     <string name="playlist_name_input_hint">Skriv inn navn på spillelisten</string>
     <string name="playlist_name_reserved">Dette navnet er reservert for spolende spillelister.</string>
+    <string name="playlist_name_reserved_prefix">Dette prefikset er reservert. Start navnet på spillelisten på en annen måte.</string>
     <string name="playlist_operation_wait_message">Vennligst vent, dette kan ta noen minutter...</string>
     <string name="playlist_pinned_title">Festet</string>
     <string name="playlist_positions_shuffled">%d posisjoner tilfeldig</string>
