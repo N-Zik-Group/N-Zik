@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">تصدير سجلات التصحيح و الأعطال إلى ملف</string>
     <string name="logs_export_crash_description">تصدير سجل الأعطال إلى ملف</string>
     <string name="logs_export_debug_description">تصدير سجل التصحيح إلى ملف</string>
+    <string name="logs_export_failed">تعذر تصدير السجلات المحددة.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">جميع النظم التشغيلية</string>
     <string name="maintenance_auto_update">التحديث التلقائي</string>
