@@ -22,6 +22,12 @@ enum class ExoPlayerDiskCacheMaxSize(
 
     val bytes: Long = megabytes.times( 1000L ).times( 1000 )
 
+    internal fun configuredMaxBytes(customMegabytes: Int): Long? = when (this) {
+        Unlimited -> null
+        Custom -> customMegabytes * 1_000_000L
+        else -> bytes
+    }
+
     override val text: String
         @Composable
         get() = when ( this ) {

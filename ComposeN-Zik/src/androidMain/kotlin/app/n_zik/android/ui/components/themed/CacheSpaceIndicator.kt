@@ -1,8 +1,10 @@
 package app.n_zik.android.ui.components.themed
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -25,6 +27,9 @@ import app.n_zik.android.typography
 import android.text.format.Formatter
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.settingsProfileFor
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.enums.CacheType
@@ -32,10 +37,39 @@ import app.n_zik.android.enums.CoilDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
+import app.n_zik.android.utils.exoPlayerCustomCacheKey
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.rememberPreference
 
+@Composable
+private fun <T> SharedPreferences.observeCachePreference(key: String? = null, read: () -> T): T {
+    val state = remember(this, key) { mutableStateOf(read()) }
+    DisposableEffect(this, key) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == null || key == null || changed == key) state.value = read()
+        }
+        registerOnSharedPreferenceChangeListener(listener)
+        state.value = read()
+        onDispose { unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return state.value
+}
+
+@Composable
+internal fun rememberDownloadCacheLimit(): ExoPlayerDiskDownloadCacheMaxSize {
+    val context = LocalContext.current.applicationContext
+    val owner = context.profilePreferences.observeCachePreference {
+        settingsProfileFor(context, getActiveProfile(context), ProfileDataItem.DOWNLOADS)
+    }
+    val preferences = profileDataPrefs(context, owner)
+    return preferences.observeCachePreference(exoPlayerDiskDownloadCacheMaxSizeKey) {
+        preferences.getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`)
+    }
+}
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -45,6 +79,7 @@ fun CacheSpaceIndicator(
     circularIndicator: Boolean = false,
     horizontalPadding: Dp = 12.dp,
     showCacheInfo: Boolean = true,
+    downloadCacheLimit: ExoPlayerDiskDownloadCacheMaxSize = rememberDownloadCacheLimit(),
 ) {
 
     val coilDiskCacheMaxSize by rememberPreference(
@@ -56,20 +91,14 @@ fun CacheSpaceIndicator(
         ExoPlayerDiskCacheMaxSize.`2GB`
     )
 
-    val exoPlayerDiskDownloadCacheMaxSize by rememberPreference(
-        exoPlayerDiskDownloadCacheMaxSizeKey,
-        ExoPlayerDiskDownloadCacheMaxSize.`2GB`
-    )
-
-    when (cacheType) {
-        CacheType.Images -> {}
+    val maxCacheSize = when (cacheType) {
+        CacheType.Images -> coilDiskCacheMaxSize.bytes
         CacheType.CachedSongs -> {
-            if (exoPlayerDiskCacheMaxSize == ExoPlayerDiskCacheMaxSize.Unlimited) return
+            val customMegabytes by rememberPreference(exoPlayerCustomCacheKey, 32)
+            exoPlayerDiskCacheMaxSize.configuredMaxBytes(customMegabytes)
         }
-        CacheType.DownloadedSongs -> {
-            if (exoPlayerDiskDownloadCacheMaxSize == ExoPlayerDiskDownloadCacheMaxSize.Unlimited) return
-        }
-    }
+        CacheType.DownloadedSongs -> downloadCacheLimit.persistentMaxBytes
+    } ?: return
 
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -91,19 +120,15 @@ fun CacheSpaceIndicator(
         CacheType.DownloadedSongs -> downloadedSongsDiskCacheSize
     }
 
-    val maxCacheSize = when (cacheType) {
-        CacheType.Images -> coilDiskCacheMaxSize.bytes
-        CacheType.CachedSongs -> exoPlayerDiskCacheMaxSize.bytes
-        CacheType.DownloadedSongs -> exoPlayerDiskDownloadCacheMaxSize.bytes
-    }
-
     val maxCacheSizeText = when (cacheType) {
         CacheType.Images -> coilDiskCacheMaxSize.text
-        CacheType.CachedSongs -> exoPlayerDiskCacheMaxSize.text
-        CacheType.DownloadedSongs -> exoPlayerDiskDownloadCacheMaxSize.text
+        CacheType.CachedSongs -> if (exoPlayerDiskCacheMaxSize == ExoPlayerDiskCacheMaxSize.Custom) {
+            Formatter.formatShortFileSize(context, maxCacheSize)
+        } else exoPlayerDiskCacheMaxSize.text
+        CacheType.DownloadedSongs -> downloadCacheLimit.text
     }
 
-    val targetProgress = (currentCacheSize.toFloat() / maxCacheSize.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val targetProgress = if (maxCacheSize > 0) (currentCacheSize.toFloat() / maxCacheSize).coerceIn(0f, 1f) else 0f
     val progressValue by animateFloatAsState(targetValue = targetProgress)
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 12.dp)) {

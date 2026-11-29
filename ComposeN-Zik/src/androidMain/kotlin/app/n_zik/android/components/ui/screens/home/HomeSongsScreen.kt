@@ -78,6 +78,7 @@ import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.CacheSpaceIndicator
+import app.n_zik.android.ui.components.themed.rememberDownloadCacheLimit
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
@@ -814,11 +815,11 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                             }
 
                             val exoPlayerDiskCacheMaxSize by rememberPreference(app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey, app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize.`2GB`)
-                            val exoPlayerDiskDownloadCacheMaxSize by rememberPreference(app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey, app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize.`2GB`)
+                            val downloadCacheLimit = rememberDownloadCacheLimit()
 
                             val showCacheIndicator = when (builtInPlaylist) {
                                 BuiltInPlaylist.Offline -> exoPlayerDiskCacheMaxSize != app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize.Unlimited
-                                BuiltInPlaylist.Downloaded -> exoPlayerDiskDownloadCacheMaxSize != app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize.Unlimited
+                                BuiltInPlaylist.Downloaded -> downloadCacheLimit.persistentMaxBytes != null
                                 else -> false
                             }
 
@@ -831,7 +832,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                                         BuiltInPlaylist.Downloaded -> CacheType.DownloadedSongs
                                         BuiltInPlaylist.Offline -> CacheType.CachedSongs
                                         else -> CacheType.CachedSongs
-                                    }
+                                    },
+                                    downloadCacheLimit = downloadCacheLimit,
                                 )
                             }
                         }

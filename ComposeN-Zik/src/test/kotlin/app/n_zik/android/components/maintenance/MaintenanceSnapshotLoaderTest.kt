@@ -16,6 +16,12 @@ import app.n_zik.android.R
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.setProfileShares
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.core.profiles.profileShareKey
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.listentogether.ListenTogetherClient
@@ -232,4 +238,31 @@ class MaintenanceSnapshotLoaderTest {
         assertNotNull("the downloads row must be present without any failure injection", snapshot.downloadsCache)
         assertEquals(200L, snapshot.downloadsCache!!.first)
     }
+
+    @Test
+    fun downloadStatusReadsTheQuotaFromTheProfileThatOwnsDownloads() {
+        val profile = "maintenance-shared-downloads"
+        setActiveProfile(profile, context)
+        profileDataPrefs(context, profile).edit {
+            putString(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.Disabled.name)
+        }
+        val baseLimit = ExoPlayerDiskDownloadCacheMaxSize.`32MB`
+        profileDataPrefs(context, DEFAULT_PROFILE_ID).edit {
+            putString(exoPlayerDiskDownloadCacheMaxSizeKey, baseLimit.name)
+        }
+        mockkObject(MyDownloadHelper)
+        every { MyDownloadHelper.getDownloadCache(any()) } returns mockk<Cache> {
+            every { cacheSpace } returns 0L
+        }
+
+        context.setProfileShares(ProfileDataItem.DOWNLOADS, profile, true)
+        val shared = loadSnapshot()
+        assertEquals(false, shared.downloadsCacheDisabled)
+        assertEquals(baseLimit.bytes, shared.downloadsCache?.second)
+
+        context.setProfileShares(ProfileDataItem.DOWNLOADS, profile, false)
+        val separate = loadSnapshot()
+        assertTrue(separate.downloadsCacheDisabled)
+        assertEquals(0L, separate.downloadsCache?.second)
+    }
 }

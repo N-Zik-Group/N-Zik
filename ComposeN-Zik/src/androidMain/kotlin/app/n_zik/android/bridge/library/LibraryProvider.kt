@@ -29,6 +29,8 @@ import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.utils.getActiveProfile
@@ -42,6 +44,7 @@ import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.StatisticsType
@@ -619,13 +622,11 @@ internal class DatabaseLibraryProvider(
     }
 
     /** The configured download-cache cap (`null` when unlimited — the phone hides its bar then); read exactly the way the download cache is built (`MyDownloadHelper.initDownloadCache`). */
-    private fun downloadCacheMaxBytes(): Long? {
-        val size = appContext.preferences.getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)
-        return when (size) {
-            ExoPlayerDiskCacheMaxSize.Unlimited -> null
-            ExoPlayerDiskCacheMaxSize.Custom -> appContext.preferences.getInt(exoPlayerCustomCacheKey, 32) * 1_000_000L
-            else -> size.bytes
-        }
+    internal fun downloadCacheMaxBytes(): Long? {
+        val owner = settingsProfileFor(appContext, getActiveProfile(appContext), ProfileDataItem.DOWNLOADS)
+        return profileDataPrefs(appContext, owner)
+            .getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`)
+            .persistentMaxBytes
     }
 
     /** The phone's sort behind a wire value, so the bridge sorts exactly like the phone's own screens. */

@@ -18,9 +18,12 @@ import app.n_zik.android.core.maintenance.MaintenanceDedupState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.allDataDirs
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.core.profiles.downloadsDir
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.profiles.totalDirectorySize
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -195,14 +198,17 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
                 .sumOf { totalDirectorySize(it) }
             (activeCoil + otherCoil) to max
         }.getOrNull()
-        val downloadsCache = runCatching {
-            val size = preferences.getEnum(
+        val downloadLimit = runCatching {
+            val owner = settingsProfileFor(app, activeProfileId, ProfileDataItem.DOWNLOADS)
+            profileDataPrefs(app, owner).getEnum(
                 exoPlayerDiskDownloadCacheMaxSizeKey,
                 ExoPlayerDiskDownloadCacheMaxSize.`2GB`,
             )
+        }.getOrNull()
+        val downloadsCache = runCatching {
+            val limit = downloadLimit ?: return@runCatching null
             // The ACTIVE profile's download cache (tracked) + the other distinct
             // download dirs (base + every profile, deduped — spec-profile-data-separation)
-//
             // walked. Null active dir (a Disabled cache lives in a temp dir) is
             // excluded from the dedup, so it is never double-counted.
             val activeDownloadsDir = downloadsDir(app, activeProfileId)
@@ -210,14 +216,8 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
             val otherDownloads = allDataDirs(app) { downloadsDir(app, it) }
                 .filterNot { activeDownloadsDir != null && it.absolutePath == activeDownloadsDir.absolutePath }
                 .sumOf { totalDirectorySize(it) }
-            (activeDownloads + otherDownloads) to size.bytes
+            (activeDownloads + otherDownloads) to (limit.persistentMaxBytes ?: 0L)
         }.getOrNull()
-        val downloadsCacheDisabled = runCatching {
-            preferences.getEnum(
-                exoPlayerDiskDownloadCacheMaxSizeKey,
-                ExoPlayerDiskDownloadCacheMaxSize.`2GB`,
-            ) == ExoPlayerDiskDownloadCacheMaxSize.Disabled
-        }.getOrDefault(false)
         val downloadsPaused = runCatching {
             ProfileDownloadCommands.capture(app)?.isPaused(app) == true
         }.getOrDefault(false)
@@ -315,7 +315,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
             settingsSizeBytes = settingsSizeBytes,
             imagesCache = imagesCache,
             downloadsCache = downloadsCache,
-            downloadsCacheDisabled = downloadsCacheDisabled,
+            downloadsCacheDisabled = downloadLimit == ExoPlayerDiskDownloadCacheMaxSize.Disabled,
             downloadsPaused = downloadsPaused,
             jobs = jobs?.first,
             backupInterval = backupInterval,
