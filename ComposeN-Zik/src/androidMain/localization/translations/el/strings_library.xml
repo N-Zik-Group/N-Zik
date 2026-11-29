@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Επιλέξτε που θα προστεθούν νέα τραγούδια στην προσαρμοσμένη σειρά λίστας αναπαραγωγής. Τα υπάρχοντα τραγούδια και η διαλογή παραμένουν αμετάβλητα.</string>
     <string name="playlist_insertion_end">Τέλος</string>
     <string name="playlist_insertion_position">Νέα θέση τραγουδιών</string>
-    <string name="playlist_left_swipe">Σύρσιμο Αριστερής Λίστας</string>
+    <string name="playlist_left_swipe">Online Λίστα Αναπαραγωγής Αριστερά Σύρσιμο</string>
     <string name="playlist_like_all_dialog_title">Όπως όλα τα τραγούδια</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(εκτιμώμενος χρόνος) απαιτείται να αρέσει όλα τα τραγούδια. Θα πρέπει να κλείσετε την εφαρμογή για να ακυρώσετε αυτή τη διαδικασία. Θέλετε να συνεχίσετε?</string>
     <string name="playlist_name_input_hint">Εισάγετε το όνομα του playlist</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Μετονομασία λίστας αναπαραγωγής</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sort</string>
     <string name="playlist_reorder_lock_toggle_label">Κλείδωμα/Ξεκλείδωμα αναδιαμόρφωσης τραγουδιών</string>
-    <string name="playlist_right_swipe">Λίστα Αναπαραγωγής Δεξιά Σύρσιμο</string>
+    <string name="playlist_right_swipe">Online Λίστα Αναπαραγωγής Δεξιά Σύρσιμο</string>
     <string name="playlist_selection_action_deselect">Αποεπιλογή</string>
     <string name="playlist_shuffle_positions_confirmation">Do you really want to renumbering positions in this playlist?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Τουλάχιστον δύο τραγούδια χρειάζονται για να ανακατέψετε θέσεις.</string>
