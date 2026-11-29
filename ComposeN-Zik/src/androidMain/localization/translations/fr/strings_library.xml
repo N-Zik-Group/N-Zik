@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(temps estimé) est nécessaire pour aimer tous les titres. Vous devez fermer l\'application pour annuler ce processus. Voulez-vous continuer ?</string>
     <string name="playlist_name_input_hint">Entrez le nom de la playlist</string>
     <string name="playlist_name_reserved">Ce nom est réservé aux playlists « Rétrospective ».</string>
+    <string name="playlist_name_reserved_prefix">Ce préfixe est réservé. Démarrez la liste de lecture différemment.</string>
     <string name="playlist_operation_wait_message">Attendez, cela peut prendre quelques minutes...</string>
     <string name="playlist_pinned_title">Playlists Épinglées</string>
     <string name="playlist_positions_shuffled">%d positions ont été mélangées</string>
