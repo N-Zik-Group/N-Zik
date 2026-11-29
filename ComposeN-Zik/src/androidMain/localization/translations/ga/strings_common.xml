@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Enabled</string>
     <string name="common_state_off">Off</string>
     <string name="common_state_on">On</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" used"</string>
     <string name="common_validation_empty_value">Value cannot be empty</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
