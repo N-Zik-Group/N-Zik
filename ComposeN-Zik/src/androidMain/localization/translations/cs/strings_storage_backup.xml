@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Exportovat mezipaměť nebo staženou skladbu</string>
     <string name="export_cached_songs_action">Exportovat do mezipaměti</string>
+    <string name="export_cached_songs_result">%1$d exportován, %2$d selhal</string>
+    <string name="export_cached_songs_player_unavailable">Nelze exportovat skladby, protože služba hráče je nedostupná.</string>
+    <string name="export_cached_songs_prepare_failed">Nemohu připravit FFmpeg pro export skladeb.</string>
     <string name="export_cached_songs_error">Chyba exportu: %s</string>
     <string name="export_cached_songs_failed">Export se nezdařil: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Exportovat texty?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Chcete odstranit tyto %d skladby z mezipaměti?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Do you want to delete these %d downloads?</string>
     <string name="library_cleanup_download_removal_requested">Stahování požadováno.</string>
+    <string name="downloads_removal_request_failed">Nelze požádat o odstranění stahování.</string>
+    <string name="downloads_removal_requests_partial">Android přijal %1$d z %2$d žádosti o odstranění stahování.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Chcete odstranit tyto %d skladby z oblíbených?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Chcete obnovit historii poslechu těchto %d skladeb?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VAROVÁNÍ: Toto bude POVOLIT tyto %d skladeb A odebrat je ze VŠECH playlistů. Tuto akci nelze vrátit zpět!</string>
