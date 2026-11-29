@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importera sparad som %1$s. Välj det alternativet i låttext-inställningarna för att visa det.</string>
     <string name="lyrics_editor_export_file">Exportera låttexter</string>
     <string name="lyrics_editor_import_error">Kunde inte läsa denna låttext.</string>
+    <string name="lyrics_editor_save_error">Kunde inte spara dessa texter. Dina ändringar är fortfarande här. Försök igen.</string>
     <string name="lyrics_editor_export_error">Kunde inte exportera textfilen.</string>
     <string name="lyrics_empty">Ingen låttext</string>
     <string name="lyrics_fetch_error_message">Ett fel uppstod när låttexten hämtades</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Ställ in viloläge</string>
     <string name="player_sleep_timer_end_of_song">(slutet av låten)</string>
+    <string name="player_sleep_timer_use_buttons">Använd plus och minus knappar</string>
     <string name="player_sleep_timer_remaining">%1$s kvar</string>
     <string name="player_sleep_timer_set_to">Sätt till</string>
     <string name="player_sleep_timer_stop_confirmation">Vill du stoppa sömntimern?</string>
