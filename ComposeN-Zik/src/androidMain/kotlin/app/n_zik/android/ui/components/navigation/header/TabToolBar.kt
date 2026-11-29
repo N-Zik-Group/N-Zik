@@ -164,7 +164,7 @@ object TabToolBar {
         modifier: Modifier = Modifier,
         onClick: () -> Unit
     ) {
-        if (GlassToolbarIcon(painterResource(iconId), tint, size, enabled, modifier, onClick)) return
+        if (GlassToolbarIcon(painterResource(iconId), tint, size, enabled, modifier, onClick, glyphKey = iconId)) return
         val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier.minimumInteractiveComponentSize().reservedIconActionCanvas(
@@ -175,6 +175,7 @@ object TabToolBar {
         ) {
             ToolbarGlyph(
                 painter = painterResource( iconId ),
+                glyphKey = iconId,
                 tint = if (enabled) tint else tint.copy(alpha = 0.5f),
                 contentDescription = null,
                 modifier = modifier
@@ -195,7 +196,7 @@ object TabToolBar {
         onShortClick: () -> Unit,
         onLongClick: () -> Unit
     ) {
-        if (GlassToolbarIcon(painterResource(iconId), tint, size, enabled, modifier, onShortClick, onLongClick, modifierOnContainer = true)) return
+        if (GlassToolbarIcon(painterResource(iconId), tint, size, enabled, modifier, onShortClick, onLongClick, modifierOnContainer = true, glyphKey = iconId)) return
         val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = modifier
@@ -269,6 +270,7 @@ object TabToolBar {
         ) {
             ToolbarGlyph(
                 painter = painterResource(if (toggleCondition) onIconId else offIconId),
+                glyphKey = if (toggleCondition) onIconId else offIconId,
                 contentDescription = null,
                 modifier = Modifier
                     .then(Modifier.testTag("toolbar.native.glyph"))

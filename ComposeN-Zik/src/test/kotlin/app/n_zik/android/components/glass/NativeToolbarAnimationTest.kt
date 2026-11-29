@@ -64,6 +64,19 @@ class NativeToolbarAnimationTest {
         assertEquals(Color.Blue, center())
     }
 
+    @Test fun `refreshing the painter for the same action keeps the glyph opaque`() {
+        val generation = mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val painter = ColorPainter(if (generation.value) Color.Green else Color.Red)
+            ToolbarGlyph(painter, "Select", Modifier.size(24.dp).testTag("glyph"), Color.White)
+        }
+        compose.runOnIdle { generation.value = true }
+        compose.mainClock.advanceTimeBy(64)
+        val pixels = compose.onNodeWithTag("glyph").captureToImage().toPixelMap()
+        assertEquals(Color.White, pixels[pixels.width / 2, pixels.height / 2])
+    }
+
     @Test fun `removing an action keeps the remaining button composition`() {
         val showFirst = mutableStateOf(true)
         var trailingCompositions = 0

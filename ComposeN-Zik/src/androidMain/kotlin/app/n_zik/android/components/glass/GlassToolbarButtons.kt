@@ -198,6 +198,7 @@ fun GlassToolbarIcon(
     modifierOnContainer: Boolean = false,
     stateSemantics: Modifier = Modifier,
     onLongClickLabel: String? = null,
+    glyphKey: Any? = contentDescription,
 ): Boolean {
     val style = LocalToolbarStyle.current ?: return false
     val holdAction = onLongClick ?: toolbarInformation(contentDescription)
@@ -208,7 +209,7 @@ fun GlassToolbarIcon(
     val glyph: @Composable () -> Unit = {
         val iconSize = if (style.wide && !style.compact) (size - 8.dp).coerceIn(GlassActionIconSize, 24.dp) else GlassActionIconSize
         ToolbarGlyph(icon, contentDescription, Modifier.size(iconSize).then(if (modifierOnContainer || style.compact) Modifier else modifier),
-            tint = if (enabled) foreground else foreground.copy(alpha = .5f))
+            tint = if (enabled) foreground else foreground.copy(alpha = .5f), glyphKey = glyphKey)
     }
     // Collection rows own the complete cell. Legacy per-icon padding must not
     // enlarge a cell after the row has divided its available width.
