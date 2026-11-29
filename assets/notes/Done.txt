@@ -2441,6 +2441,26 @@ Fixed:
   - Finish the current song when a batch is stopped and report its results. Identify the excluded path on removal, retain duplicate input for correction and use the primary action for cache-size changes.
 - fix(playlists): match visible track totals and artist album order
   - Count and time the currently displayed tracks, including matching recommendations. Sort the Artist and album criterion by artist first.
+- fix(settings): handle shortcut publication failures and label playback duration
+  - Hide unsupported launcher shortcuts on Android 7.0. Keep the selected actions available to retry a refused launcher update. Use localized seconds for the previous-track threshold.
+- fix(downloads): check eligible tracks for collection actions
+  - Check eligible downloads for episodes and collections, keep the confirmed selection available to retry in its originating profile and avoid resubmitting active transfers.
+- fix(toolbar): confirm removal of synchronized favorites
+  - Confirm the affected YouTube favorites and account on long press. Report when a requested import cannot start.
+- fix(player): reflect download and visualizer availability
+  - Keep unavailable player and mini-player actions disabled. Use the current media download status for the label and retain the configured top visualizer slot.
+- fix(dialogs): explain invalid artist and author names
+  - Show validation below the field and close the dialog when the normalized name is unchanged.
+- fix(playlists): restore fixed shuffle controls and local playlist actions
+  - Place Bookmark above the fixed Shuffle and Smart Shuffle controls in the local playlist header. Show an empty message and disable Select when no songs are visible. Keep toolbar actions available across metadata updates and respect the saved order and podcast links.
+- fix(innertube): distinguish complete album pages and read video continuations
+  - Keep available tracks on partial responses and expose whether all pages arrived. Read artist video entries in continuation grids.
+- fix(albums): preserve profile metadata and manual track links on refresh
+  - Protect edited album links and metadata when browsing or refreshing. Keep provider artist credits for queued tracks. Replace remote track associations only after a complete response. Keep newly browsed albums separate from YouTube library imports.
+- fix(auto): match available tracks and preserve playback metadata
+  - Match offline folder counts to playable tracks, include artist video pages, and preserve custom artwork and track numbers across queue resumption. Recheck edited explicit flags and keep the selected occurrence when filtering the queue.
+- fix(toolbar): keep unchanged glyphs steady on refresh
+  - Keep the same toolbar icon steady during a refresh and preserve the fade when its displayed state changes.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
