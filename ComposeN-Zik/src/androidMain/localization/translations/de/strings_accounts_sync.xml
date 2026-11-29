@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Dieses Profil entfernen?</string>
     <string name="profile_remove_named_confirmation">Profil \"%1$s \" entfernen?</string>
     <string name="profile_rename">Umbenennen</string>
-    <string name="profile_restart_required">Dies erforderte einen Neustart der App</string>
+    <string name="profile_restart_required">N-Zik wird geschlossen. Öffne es erneut, um das ausgewählte Profil zu verwenden.</string>
     <string name="profile_share_downloads">Downloads teilen</string>
     <string name="profile_share_downloads_description">Verwenden Sie den Download-Ordner und den Download-Ordner des Basisprofils anstelle des eigenen Profils. Gilt beim nächsten Neustart der App; die Daten, die bereits im eigenen Ordner dieses Profils geschrieben wurden, bleiben dort erhalten</string>
     <string name="profile_share_images">Bilder teilen</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importiere Songs, die du auf YouTube Musik hochgeladen hast</string>
     <string name="sync_imported_playlists_automatic_title">Importierte Wiedergabelisten automatisch synchronisieren</string>
     <string name="sync_likes">Favoriten-Songs automatisch synchronisieren</string>
+    <string name="sync_likes_import_disabled">Aktivieren Sie den Import von YouTube in Sync-Richtung, um gefundene Lieder zu synchronisieren.</string>
+    <string name="sync_likes_remove_local_confirmation">Alle Lieder von YouTube Musik von den lokalen Favoriten dieses Profils entfernen?</string>
     <string name="sync_likes_description">Songs: \"Favoriten\" von YouTube Musik automatisch importieren</string>
     <string name="sync_now">Jetzt synchronisieren</string>
     <string name="sync_now_description">Eine vollständige Synchronisation mit YouTube Musik erzwingen</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">„gefolgte Künstler“ zu YouTube übertragen </string>
     <string name="sync_push_artist_follow_description">Künstler: Künstler Folgen wird mit YouTube synchronisiert, wenn die Option in der App aktiviert wird</string>
     <string name="sync_push_episode">Episoden ammit YouTube synchronisieren</string>
-    <string name="sync_push_episode_description">Speichern und Löschen von Episoden mit YouTube Music synchronisieren</string>
+    <string name="sync_push_episode_description">Lokal gespeicherte Episoden zu YouTube Musik hinzufügen</string>
+    <string name="sync_saved_episodes_playlist_missing">Keine gespeicherte Wiedergabeliste für Episoden in diesem Profil gefunden</string>
     <string name="sync_push_history">Hörverlauf mit YouTube synchronisieren </string>
     <string name="sync_push_history_description">Hörverlauf bei der Wiedergabe von Songs an YouTube Music senden</string>
     <string name="sync_push_playlist">Änderungen an den Playlisten mit YouTube synchronisieren</string>
