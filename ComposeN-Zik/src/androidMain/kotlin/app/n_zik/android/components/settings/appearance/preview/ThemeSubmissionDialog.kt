@@ -1181,7 +1181,7 @@ private fun ThemeCategory.submissionIcon(): Int = when (this) {
 }
 
 @Composable
-internal fun ThemeStoreDraftDialog(onDismiss: () -> Unit, onDiscard: () -> Unit, onContinue: () -> Unit) {
+internal fun ThemeStoreDraftDialog(onDismiss: () -> Unit, onDiscard: () -> Unit, onContinue: () -> Unit, subject: String? = null) {
     DefaultDialog(
         title = stringResource(R.string.theme_store_draft_found),
         onDismiss = onDismiss,
@@ -1194,6 +1194,7 @@ internal fun ThemeStoreDraftDialog(onDismiss: () -> Unit, onDiscard: () -> Unit,
             ))
         },
     ) {
+        subject?.let { SettingsDescription(it) }
         SettingsDescription(stringResource(R.string.theme_store_draft_choice))
     }
 }

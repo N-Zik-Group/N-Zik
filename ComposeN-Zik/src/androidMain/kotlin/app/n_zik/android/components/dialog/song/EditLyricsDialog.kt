@@ -62,6 +62,7 @@ import app.n_zik.android.components.glass.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreDraftDialog
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -72,8 +73,10 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
+internal data class LyricsDraftTarget(val song: String, val owner: ProfileStorageIdentity)
+
 /** The player owns the open editor even when the artwork page that opened it leaves composition. */
-private class LyricsDialogHost(val scope: CoroutineScope) {
+private class LyricsDialogHost(val scope: CoroutineScope, var restoreTarget: LyricsDraftTarget? = null) {
     var displayed by mutableStateOf<EditLyricsDialog?>(null)
 }
 
@@ -82,7 +85,21 @@ private val LocalLyricsDialogHost = staticCompositionLocalOf<LyricsDialogHost?> 
 @Composable
 internal fun PlayerLyricsDialogHost(content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
-    val host = remember(scope) { LyricsDialogHost(scope) }
+    val saver = remember(scope) {
+        listSaver<LyricsDialogHost, String>(
+            save = { host ->
+                val target = host.displayed?.saveForRecreation() ?: host.restoreTarget
+                target?.let { listOf(it.song, it.owner.id, it.owner.generation) }.orEmpty()
+            },
+            restore = { saved ->
+                val target = if (saved.size == 3) {
+                    LyricsDraftTarget(saved[0], ProfileStorageIdentity(saved[1], saved[2]))
+                } else null
+                LyricsDialogHost(scope, target)
+            },
+        )
+    }
+    val host = rememberSaveable(scope, saver = saver) { LyricsDialogHost(scope) }
     CompositionLocalProvider(LocalLyricsDialogHost provides host, content = content)
     host.displayed?.let { dialog ->
         val glass = rememberGlassSettings()
@@ -201,6 +218,16 @@ class EditLyricsDialog private constructor(
             if (pendingAction.value != null && host != null && host.displayed == null) {
                 SideEffect { host.displayed = dialog }
             }
+            val target = host?.restoreTarget
+            if (host != null && target != null && target.song == mediaId && host.displayed == null) {
+                SideEffect {
+                    if (host.restoreTarget == target && host.displayed == null) {
+                        host.restoreTarget = null
+                        dialog.owner = target.owner
+                        dialog.offerDraft()
+                    }
+                }
+            }
             dialog
         }
 
@@ -252,11 +279,13 @@ class EditLyricsDialog private constructor(
         }
     }
 
-    private enum class Stage { Actions, Editor }
+    private enum class Stage { Actions, Editor, RestoreDraft }
 
     private var showActions by mutableStateOf(false)
     private var editorLyricsType by mutableStateOf(getLyricsType())
     private var isImportPreview by mutableStateOf(false)
+    private var offeredDraft by mutableStateOf<LyricsEditorDrafts.Draft?>(null)
+    private var initialText: String? = null
     private var stagingExport = false
     private var saving by mutableStateOf(false)
     private var owner by ownerState
@@ -265,7 +294,7 @@ class EditLyricsDialog private constructor(
 
     private fun releaseInactiveHost() {
         val owner = host ?: return
-        if (!isActive && !showActions && !fileActionInProgress && owner.displayed === this) {
+        if (!isActive && !showActions && offeredDraft == null && !fileActionInProgress && owner.displayed === this) {
             owner.displayed = null
         }
     }
@@ -300,7 +329,33 @@ class EditLyricsDialog private constructor(
     override fun showDialog() {
         if (fileActionInProgress || isActive) return
         if (!showActions) captureOwner()
+        if (offerDraft()) return
         openEditor(getLyricsType(), currentLyrics()?.data.orEmpty())
+    }
+
+    private fun draftStore() = owner?.let { LyricsEditorDrafts(context, it, mediaId) }
+
+    private fun offerDraft(): Boolean {
+        if (owner?.let { ProfileWorkOwner.isBound(context, it) } != true) return false
+        val draft = draftStore()?.load() ?: return false
+        offeredDraft = draft
+        showActions = false
+        host?.displayed = this
+        return true
+    }
+
+    internal fun saveForRecreation(): LyricsDraftTarget? {
+        val originalOwner = owner ?: return null
+        if (!ProfileWorkOwner.isBound(context, originalOwner)) return null
+        if (offeredDraft == null) {
+            if (!isActive) return null
+            if (!isImportPreview && value.text == initialText) {
+                draftStore()?.clear()
+                return null
+            }
+            draftStore()?.save(value.text, editorLyricsType, isImportPreview)
+        }
+        return LyricsDraftTarget(mediaId, originalOwner)
     }
 
     private fun captureOwner() {
@@ -318,6 +373,7 @@ class EditLyricsDialog private constructor(
         showActions = false
         editorLyricsType = type
         isImportPreview = importPreview
+        initialText = text
         value = TextFieldValue(text)
         errorMessage = ""
         super.showDialog()
@@ -403,6 +459,7 @@ class EditLyricsDialog private constructor(
         }
 
         val stage = when {
+            offeredDraft != null -> Stage.RestoreDraft
             isActive -> Stage.Editor
             showActions -> Stage.Actions
             else -> null
@@ -410,6 +467,23 @@ class EditLyricsDialog private constructor(
         DialogPresence(target = stage) { visibleStage ->
             DisposableEffect(this@EditLyricsDialog) { onDispose(::releaseInactiveHost) }
             when (visibleStage) {
+                Stage.RestoreDraft -> ThemeStoreDraftDialog(
+                    subject = getTitle()?.takeIf(String::isNotBlank) ?: mediaId,
+                    onDismiss = { offeredDraft = null },
+                    onDiscard = {
+                        draftStore()?.clear()
+                        offeredDraft = null
+                    },
+                    onContinue = {
+                        offeredDraft?.let { draft ->
+                            offeredDraft = null
+                            if (owner?.let { ProfileWorkOwner.isBound(context, it) } == true) {
+                                openEditor(draft.type, draft.text, draft.importPreview)
+                                initialText = null
+                            }
+                        }
+                    },
+                )
                 Stage.Editor -> super.Render()
                 Stage.Actions -> ActionDialog(
                     onImport = openPicker@{
@@ -526,7 +600,10 @@ class EditLyricsDialog private constructor(
     }
 
     override fun hideDialog() {
-        if (!saving) super.hideDialog()
+        if (!saving && isActive) {
+            draftStore()?.clear()
+            super.hideDialog()
+        }
     }
 
     @Composable

@@ -83,6 +83,7 @@ import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
+import app.n_zik.android.components.dialog.song.LyricsEditorDrafts
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -940,7 +941,8 @@ object RescueFiles {
             val suffix = if (profileId == DEFAULT_PROFILE_ID) "" else "_$profileId"
             // The same names the app itself uses: plain settings + encrypted settings
             // (secure_preferences — the account credentials) for the selected profile.
-            listOf("preferences$suffix", "secure_preferences$suffix", "github_account_profile_$profileId").forEach { name ->
+            listOf("preferences$suffix", "secure_preferences$suffix", "github_account_profile_$profileId",
+                LyricsEditorDrafts.preferencesName(profileId)).forEach { name ->
                 // deleteSharedPreferences (API 24+) removes the shared_prefs XML from disk.
                 if (!context.deleteSharedPreferences(name)) {
                     Timber.tag(TAG).w("Could not delete %s.xml (it may be missing)", name)
