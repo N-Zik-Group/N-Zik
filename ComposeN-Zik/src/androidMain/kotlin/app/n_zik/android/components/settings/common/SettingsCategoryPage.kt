@@ -53,6 +53,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.components.glass.GlassFloatingActions
@@ -132,6 +135,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Proxy
 import kotlin.math.roundToInt
+
+private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 
 private val rewindNotificationPrerequisites = mapOf(
     "embedded.rewind.rw_settings_monthly_notification" to "embedded.rewind.rw_settings_monthly",
@@ -517,6 +522,7 @@ fun SettingsCategoryPage(
 ) {
     val category = OrganizedSettingsCategories.firstOrNull { it.id == categoryId } ?: return
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val searchInput = rememberSaveable(categoryId, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(""))
@@ -657,7 +663,7 @@ fun SettingsCategoryPage(
         else -> emptyList()
     }
     SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && interfacePageMatches.isEmpty())
-    LaunchedEffect(target, parentTarget) {
+    LaunchedEffect(target, parentTarget, lifecycle) {
         if (target.isBlank() || searchTargetHandled || isSearching) return@LaunchedEffect
         if (categoryId == "privacy" && target in setOf(RewindMasterSettingsTarget, "card.9.rw_settings_master")) {
             val rewindMaster = AllSettingsEntryTargets.first { it.id == RewindMasterSettingsTarget }
@@ -743,7 +749,8 @@ fun SettingsCategoryPage(
                 return@LaunchedEffect
             }
         }
-        if (storageEntry && (profileStorageTarget || isStorageCleanupSearchTarget(requestedTarget))) {
+        val storageCleanupTarget = storageEntry && isStorageCleanupSearchTarget(requestedTarget)
+        if (storageEntry && profileStorageTarget && !storageCleanupTarget) {
             registry.storageEntryTarget = requestedTarget
         }
         val quickPicksCardId = settingsCardTargetId(context, 3, R.string.recommendations_title)
@@ -818,13 +825,27 @@ fun SettingsCategoryPage(
             searchTargetHandled = true
             return@LaunchedEffect
         }
-        if (storageEntry && isStorageCleanupSearchTarget(requestedTarget)) {
-            // The cleanup card opens its chooser after the first verified storage sample.
-            val requester = snapshotFlow { registry.targets[requestedTarget] }.first { it != null }
-            searchTargetHandled = true
-            withFrameNanos { }
-            requester?.bringIntoView()
-            registry.blink(requestedTarget)
+        if (storageCleanupTarget) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (searchTargetHandled) return@repeatOnLifecycle
+                registry.storageEntryTarget = requestedTarget
+                try {
+                    // Storage sampling also pauses outside RESUMED.
+                    val requester = withTimeoutOrNull(STORAGE_CLEANUP_SEARCH_TIMEOUT_MS) {
+                        snapshotFlow { registry.targets[requestedTarget] }.first { it != null }
+                    }
+                    searchTargetHandled = true
+                    if (requester == null) {
+                        showMessage(unavailableMessage)
+                    } else {
+                        withFrameNanos { }
+                        requester.bringIntoView()
+                        registry.blink(requestedTarget)
+                    }
+                } finally {
+                    registry.storageEntryTarget = null
+                }
+            }
             return@LaunchedEffect
         }
         val nested = entry?.nestedDestination.takeUnless { hiddenQuickPicksTarget }

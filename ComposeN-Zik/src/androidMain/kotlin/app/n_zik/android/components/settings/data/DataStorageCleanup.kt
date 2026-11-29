@@ -781,6 +781,7 @@ internal fun DataStorageCleanup(
     LaunchedEffect(searchAction, searchProfile, selected?.identity, inProgress, incompleteResult) {
         if (searchRegistry != null && !searchRegistry.storageCleanupOpened &&
             (searchAction == CleanupAction.ALL || searchAction in eligibleActions) &&
+            searchRegistry.storageEntryTarget == searchAction?.searchTargetId &&
             (searchProfile == null || searchProfile == selected?.identity) && !planning &&
             !cleanupInProgress.value && incompleteCleanupResult.value == null
         ) {

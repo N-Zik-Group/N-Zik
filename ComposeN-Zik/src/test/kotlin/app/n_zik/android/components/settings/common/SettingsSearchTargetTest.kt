@@ -36,6 +36,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.AnimatedGradient
@@ -89,8 +93,11 @@ import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialo
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
 import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
+import app.n_zik.android.components.settings.data.measureStorage
+import app.n_zik.android.components.settings.data.partitionStorage
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.DataStoreUtils
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -147,6 +154,7 @@ class SettingsSearchTargetTest {
         chrome: Dp = 0.dp,
         restoration: StateRestorationTester? = null,
         bottomChrome: Dp = 0.dp,
+        lifecycleOwner: LifecycleOwner? = null,
     ) {
         val content: @Composable () -> Unit = {
             CompositionLocalProvider(
@@ -155,6 +163,7 @@ class SettingsSearchTargetTest {
                 LocalSettingsSearchMessage provides { messages += it },
                 LocalAppHeaderContentInset provides { chrome },
                 LocalAppHeaderOverlayInset provides { chrome },
+                LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current),
             ) {
                 SettingsCategoryPage(category, mockk(relaxed = true), target, parent)
             }
@@ -478,17 +487,55 @@ class SettingsSearchTargetTest {
     @Test fun `search opens the exact storage cleanup option without selecting it`() {
         val target = "data.storage.cleanup.themes"
         val before = context.preferences.all.toMap()
-        // Robolectric reports zero capacity without registered volume statistics.
-        val volumes = (listOf(File(context.applicationInfo.dataDir)) +
-            context.externalCacheDirs.orEmpty().filterNotNull() +
-            context.getExternalFilesDirs(null).orEmpty().filterNotNull())
-            .map { it.canonicalFile }.distinct()
-        volumes.forEach { ShadowStatFs.registerStats(it, 10_000, 8_000, 8_000) }
+        mockkStatic(::measureStorage)
         try {
+            // Keep the UI clock and the first sample independent of real I/O scheduling.
+            val sample = requireNotNull(partitionStorage(totalBytes = 1_000L, freeBytes = 800L, appBytes = emptyMap()))
+            coEvery { measureStorage(any()) } returns sample
             show("data", target, parent = "")
             pumpUntil("The theme cache option must be visible and highlighted") { highlighted(target, true) }
             composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed().assertIsOff()
             assertTrue(messages.isEmpty())
+            assertEquals(before, context.preferences.all)
+        } finally {
+            unmockkStatic(::measureStorage)
+        }
+    }
+
+    @Test fun `storage cleanup search expires when measurement is unavailable and stays closed on recovery`() {
+        val target = "data.storage.cleanup.themes"
+        val before = context.preferences.all.toMap()
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this).apply {
+                currentState = Lifecycle.State.STARTED
+            }
+        }
+        val volumes = (listOf(File(context.applicationInfo.dataDir)) +
+            context.externalCacheDirs.orEmpty().filterNotNull() +
+            context.getExternalFilesDirs(null).orEmpty().filterNotNull())
+            .map { it.canonicalFile }.distinct()
+        volumes.forEach { ShadowStatFs.registerStats(it, 0, 0, 0) }
+        try {
+            show("data", target, parent = "", lifecycleOwner = owner)
+
+            composeRule.mainClock.advanceTimeBy(6_000)
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6))
+            assertTrue("paused destinations must not report a cleanup timeout", messages.isEmpty())
+            composeRule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+
+            val unavailable = context.getString(R.string.settings_target_unavailable)
+            pumpUntil("unavailable cleanup search reports failure") { messages.contains(unavailable) }
+            composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertDoesNotExist()
+
+            volumes.forEach { ShadowStatFs.registerStats(it, 10_000, 8_000, 8_000) }
+            pumpUntil("manual cleanup becomes available after storage measurement recovers") {
+                composeRule.onAllNodesWithTag("data.storage.cleanup.all", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.mainClock.advanceTimeBy(500)
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+            composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertDoesNotExist()
+            assertEquals(listOf(unavailable), messages)
             assertEquals(before, context.preferences.all)
         } finally {
             volumes.forEach { ShadowStatFs.unregisterStats(it) }
