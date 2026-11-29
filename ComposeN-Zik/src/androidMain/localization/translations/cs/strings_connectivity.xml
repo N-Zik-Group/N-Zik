@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Heslo (volitelné)</string>
     <string name="network_proxy_region_placeholder">např. USA, FR, DE (prázdné = auto)</string>
     <string name="listen_together_server_request_failed">Server poslouchat společně nemohl dokončit požadavek.</string>
+    <string name="listen_together_command_send_failed">Nelze odeslat příkaz v místnosti. Zkuste to znovu.</string>
+    <string name="listen_together_blocked_kick_send_failed">Uživatel je blokován lokálně. Požadavek na odstranění nelze odeslat.</string>
     <string name="network_stream_retrying_playback">Probíhá pokus o obnovení přehrávání…</string>
     <string name="listen_together_invite_link">Poslouchat společně odkaz pozvánky</string>
     <string name="listen_together_server_location_poland">Polsko</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Uživatel znovu připojen</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Uživatel dočasně odpojen</string>
     <string name="listen_together_log_event_user_unblocked">Uživatel odblokován</string>
+    <string name="listen_together_user_unblocked_message">Odblokován %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Vymazal záznamy společně.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Čekání na vyrovnávací paměť</string>
     <string name="listen_together_log_event_wake_lock_acquired">Probudit zamykání bylo získáno</string>
     <string name="listen_together_log_event_wake_lock_released">Probudit zámek uvolněn</string>
