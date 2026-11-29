@@ -91,6 +91,7 @@ class LastFmActionsTest {
         LastFmActions.performLoveStatus("Kraftwerk", "", love = true, isConfigured = { true })
 
         coVerify(exactly = 0) { LastFm.setLoveStatus(any(), any(), any()) }
+        verify(exactly = 1) { Toaster.e(R.string.lastfm_action_failed) }
     }
 
     @Test
@@ -100,6 +101,7 @@ class LastFmActionsTest {
         LastFmActions.performLoveStatus("Kraftwerk", "Computer Love", love = true, isConfigured = { false })
 
         coVerify(exactly = 0) { LastFm.setLoveStatus(any(), any(), any()) }
+        verify(exactly = 1) { Toaster.e(R.string.lastfm_action_failed) }
     }
 
     @Test
@@ -109,5 +111,6 @@ class LastFmActionsTest {
         LastFmActions.performLoveStatus("Kraftwerk", "Computer Love", love = true, isConfigured = { true })
 
         coVerify(exactly = 0) { LastFm.setLoveStatus(any(), any(), any()) }
+        verify(exactly = 1) { Toaster.e(R.string.lastfm_action_failed) }
     }
 }

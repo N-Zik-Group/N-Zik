@@ -311,7 +311,6 @@ fun ListenTogetherScreen(
                                                 username = username,
                                                 onKick = {
                                                     listenTogetherManager.kickUser(clickedUserId)
-                                                    menuState.hide()
                                                 },
                                                 onPermanentKick = {
                                                     listenTogetherManager.blockUser(username)
@@ -319,12 +318,11 @@ fun ListenTogetherScreen(
                                                         clickedUserId,
                                                         LISTEN_TOGETHER_BLOCKED_REASON,
                                                     )
-                                                    menuState.hide()
                                                 },
                                                 onTransferOwnership = {
                                                     listenTogetherManager.transferHost(clickedUserId)
-                                                    menuState.hide()
                                                 },
+                                                onCommandSent = menuState::hide,
                                             )
                                         }
                                     }

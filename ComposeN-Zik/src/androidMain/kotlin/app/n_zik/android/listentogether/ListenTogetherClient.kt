@@ -1260,14 +1260,15 @@ class ListenTogetherClient internal constructor(
         /**
          * Approve a join request (host only)
          */
-        fun approveJoin(userId: String) {
+        fun approveJoin(userId: String): Boolean {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_approve_join, logDetail(R.string.listen_together_log_detail_not_host))
-                return
+                return false
             }
-            sendMessage(MessageTypes.APPROVE_JOIN, ApproveJoinPayload(userId))
+            if (!sendMessage(MessageTypes.APPROVE_JOIN, ApproveJoinPayload(userId))) return false
 
             roomNotifications.cancelJoinRequest(userId)
+            return true
         }
 
         /**
@@ -1276,15 +1277,16 @@ class ListenTogetherClient internal constructor(
         fun rejectJoin(
             userId: String,
             reason: String? = null,
-        ) {
+        ): Boolean {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_reject_join, logDetail(R.string.listen_together_log_detail_not_host))
-                return
+                return false
             }
-            sendMessage(MessageTypes.REJECT_JOIN, RejectJoinPayload(userId, reason))
+            if (!sendMessage(MessageTypes.REJECT_JOIN, RejectJoinPayload(userId, reason))) return false
             _pendingJoinRequests.value = _pendingJoinRequests.value.filter { it.userId != userId }
 
             roomNotifications.cancelJoinRequest(userId)
+            return true
         }
 
         /**
@@ -1293,23 +1295,23 @@ class ListenTogetherClient internal constructor(
         fun kickUser(
             userId: String,
             reason: String? = null,
-        ) {
+        ): Boolean {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_kick_user, logDetail(R.string.listen_together_log_detail_not_host))
-                return
+                return false
             }
-            sendMessage(MessageTypes.KICK_USER, KickUserPayload(userId, reason))
+            return sendMessage(MessageTypes.KICK_USER, KickUserPayload(userId, reason))
         }
 
         /**
          * Transfer host role to another user (host only)
          */
-        fun transferHost(newHostId: String) {
+        fun transferHost(newHostId: String): Boolean {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_transfer_host, logDetail(R.string.listen_together_log_detail_not_host))
-                return
+                return false
             }
-            sendMessage(MessageTypes.TRANSFER_HOST, TransferHostPayload(newHostId))
+            return sendMessage(MessageTypes.TRANSFER_HOST, TransferHostPayload(newHostId))
         }
 
         /**
@@ -1382,16 +1384,17 @@ class ListenTogetherClient internal constructor(
         /**
          * Approve a suggestion (host only)
          */
-        fun approveSuggestion(suggestionId: String) {
+        fun approveSuggestion(suggestionId: String): Boolean {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_approve_suggestion, logDetail(R.string.listen_together_log_detail_not_host))
-                return
+                return false
             }
-            sendMessage(MessageTypes.APPROVE_SUGGESTION, ApproveSuggestionPayload(suggestionId))
+            if (!sendMessage(MessageTypes.APPROVE_SUGGESTION, ApproveSuggestionPayload(suggestionId))) return false
             // Remove locally from pending list
             _pendingSuggestions.value = _pendingSuggestions.value.filter { it.suggestionId != suggestionId }
 
             roomNotifications.cancelSuggestion(suggestionId)
+            return true
         }
 
         /**
@@ -1400,15 +1403,16 @@ class ListenTogetherClient internal constructor(
         fun rejectSuggestion(
             suggestionId: String,
             reason: String? = null,
-        ) {
+        ): Boolean {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_reject_suggestion, logDetail(R.string.listen_together_log_detail_not_host))
-                return
+                return false
             }
-            sendMessage(MessageTypes.REJECT_SUGGESTION, RejectSuggestionPayload(suggestionId, reason))
+            if (!sendMessage(MessageTypes.REJECT_SUGGESTION, RejectSuggestionPayload(suggestionId, reason))) return false
             _pendingSuggestions.value = _pendingSuggestions.value.filter { it.suggestionId != suggestionId }
 
             roomNotifications.cancelSuggestion(suggestionId)
+            return true
         }
 
         /**

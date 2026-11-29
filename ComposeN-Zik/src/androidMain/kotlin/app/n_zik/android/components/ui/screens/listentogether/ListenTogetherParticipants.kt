@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.menu.menuHeaderBackLeading
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassArea
@@ -284,14 +285,21 @@ internal fun SettingIcon(@DrawableRes icon: Int, color: Color) {
     }
 }
 
+internal fun reportRoomCommandSend(sent: Boolean, failureMessage: Int = R.string.listen_together_command_send_failed): Boolean {
+    if (!sent) Toaster.e(failureMessage)
+    return sent
+}
+
 @Composable
 internal fun UserActionMenu(
     username: String,
-    onKick: () -> Unit,
-    onPermanentKick: () -> Unit,
-    onTransferOwnership: () -> Unit,
+    onKick: () -> Boolean,
+    onPermanentKick: () -> Boolean,
+    onTransferOwnership: () -> Boolean,
+    onCommandSent: (() -> Unit)? = null,
 ) {
     val menuState = LocalMenuState.current
+    val dismiss = onCommandSent ?: menuState::pop
     val palette = colorPalette()
     val style = rememberPreference(menuStyleKey, MenuStyle.List).value
     val title = stringResource(R.string.listen_together_manage_user)
@@ -310,8 +318,7 @@ internal fun UserActionMenu(
                 style, stringResource(R.string.listen_together_kick_user),
                 stringResource(R.string.listen_together_kick_user_description), R.drawable.trash, palette.red,
             ) {
-                onKick()
-                menuState.pop()
+                if (reportRoomCommandSend(onKick())) dismiss()
             }
         },
         {
@@ -319,8 +326,7 @@ internal fun UserActionMenu(
                 style, stringResource(R.string.listen_together_permanently_kick_user),
                 stringResource(R.string.listen_together_permanently_kick_user_description), R.drawable.close, palette.red,
             ) {
-                onPermanentKick()
-                menuState.pop()
+                if (reportRoomCommandSend(onPermanentKick(), R.string.listen_together_blocked_kick_send_failed)) dismiss()
             }
         },
         {
@@ -328,8 +334,7 @@ internal fun UserActionMenu(
                 style, stringResource(R.string.listen_together_transfer_ownership),
                 stringResource(R.string.listen_together_transfer_ownership_description), R.drawable.star_brilliant, palette.accent,
             ) {
-                onTransferOwnership()
-                menuState.pop()
+                if (reportRoomCommandSend(onTransferOwnership())) dismiss()
             }
         },
     )

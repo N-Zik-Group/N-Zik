@@ -3,6 +3,7 @@ package app.n_zik.android.listentogether
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.google.protobuf.MessageLite
 import app.n_zik.android.appTextResources
 import app.n_zik.android.components.settings.common.resetListenTogetherSettingsDefaults
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -141,6 +142,41 @@ class ListenTogetherConnectionSettingsTest {
         client = ListenTogetherClient(context, factory)
         // The client loads preferences on its application scope outside the test coroutine scheduler.
         runBlocking { withTimeout(5_000) { client.persistedSessionLoaded.first { it } } }
+    }
+
+    @Test
+    fun `host can retry pending requests after the socket refuses room commands`() {
+        saveSession()
+        startClient()
+        assertFalse(client.transferHost("next-host"))
+        client.connect()
+        openHandshake(roomServer)
+        val codec = MessageCodec()
+        fun receive(type: String, payload: MessageLite) {
+            listener.captured.onMessage(socket, ByteString.of(*codec.encode(type, payload)))
+        }
+        receive(MessageTypes.RECONNECTED, ReconnectedPayload.newBuilder()
+            .setRoomCode("ROOM").setUserId("user").setIsHost(true).build())
+        val join = JoinRequestPayload.newBuilder().setUserId("guest").setUsername("Bob").build()
+        val suggestion = SuggestionReceivedPayload.newBuilder().setSuggestionId("track").setFromUsername("Bob").build()
+        receive(MessageTypes.JOIN_REQUEST, join)
+        receive(MessageTypes.SUGGESTION_RECEIVED, suggestion)
+        every { socket.send(any<ByteString>()) } returns false
+
+        assertFalse(client.approveJoin("guest"))
+        assertFalse(client.rejectJoin("guest"))
+        assertFalse(client.approveSuggestion("track"))
+        assertFalse(client.rejectSuggestion("track"))
+        assertFalse(client.kickUser("guest"))
+        assertFalse(client.transferHost("guest"))
+        assertEquals(listOf(join), client.pendingJoinRequests.value)
+        assertEquals(listOf(suggestion), client.pendingSuggestions.value)
+
+        every { socket.send(any<ByteString>()) } returns true
+        assertTrue(client.rejectJoin("guest"))
+        assertTrue(client.approveSuggestion("track"))
+        assertTrue(client.pendingJoinRequests.value.isEmpty())
+        assertTrue(client.pendingSuggestions.value.isEmpty())
     }
 
     private fun saveSession() {

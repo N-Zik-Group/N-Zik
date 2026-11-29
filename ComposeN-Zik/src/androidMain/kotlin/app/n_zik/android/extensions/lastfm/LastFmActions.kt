@@ -41,7 +41,7 @@ object LastFmActions {
             val context = appContext()
             if (!OfflineMode.enabled(context) && context.encryptedPreferences.getBoolean(isLastfmScrobblingEnabledKey, false)) {
                 performLoveStatus(artist, track, love)
-            }
+            } else Toaster.e(R.string.lastfm_action_failed)
         }
     }
 
@@ -54,10 +54,15 @@ object LastFmActions {
                 BuildConfig.LASTFM_API_SECRET.isNotEmpty()
         }
     ) {
-        if (artist.isBlank() || track.isBlank()) return
-        if (!isConfigured()) return
+        if (artist.isBlank() || track.isBlank() || !isConfigured()) {
+            Toaster.e(R.string.lastfm_action_failed)
+            return
+        }
         val sessionKey = appContext().encryptedPreferences.getString(lastfmSessionKey, null).orEmpty()
-        if (sessionKey.isEmpty()) return
+        if (sessionKey.isEmpty()) {
+            Toaster.e(R.string.lastfm_action_failed)
+            return
+        }
         LastFm.initialize(BuildConfig.LASTFM_API_KEY, BuildConfig.LASTFM_API_SECRET)
         LastFm.sessionKey = sessionKey
         LastFm.setLoveStatus(artist, track, love)

@@ -1411,11 +1411,7 @@ class ListenTogetherManager(
     /**
      * Approve a suggestion (host only)
      */
-    fun approveSuggestion(suggestionId: String) {
-        if (!isHost) return
-        // Send approval; server will insert-next and broadcast once
-        client.approveSuggestion(suggestionId)
-    }
+    fun approveSuggestion(suggestionId: String) = client.approveSuggestion(suggestionId)
 
     /**
      * Reject a suggestion (host only)

@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.listentogether
 
+import app.n_zik.android.components.menu.menuToggleClick
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -188,10 +190,10 @@ fun ListenTogetherMenu() {
                     }
                 }
             },
-            onApproveJoin = { listenTogetherManager.approveJoin(it) },
-            onRejectJoin = { listenTogetherManager.rejectJoin(it) },
-            onApproveSuggestion = { listenTogetherManager.approveSuggestion(it) },
-            onRejectSuggestion = { listenTogetherManager.rejectSuggestion(it) },
+            onApproveJoin = { reportRoomCommandSend(listenTogetherManager.approveJoin(it)) },
+            onRejectJoin = { reportRoomCommandSend(listenTogetherManager.rejectJoin(it)) },
+            onApproveSuggestion = { reportRoomCommandSend(listenTogetherManager.approveSuggestion(it)) },
+            onRejectSuggestion = { reportRoomCommandSend(listenTogetherManager.rejectSuggestion(it)) },
             onLeaveRoom = { listenTogetherManager.leaveRoom() },
             onCreateRoom = { showCreateRoomSheet = true },
             onJoinRoom = { showJoinRoomSheet = true },
@@ -211,19 +213,17 @@ fun ListenTogetherMenu() {
             },
             onOpenLogs = { page = RoomMenuPage.Logs },
             onOpenBlockedUsers = { page = RoomMenuPage.BlockedUsers },
-            onToggleAutoApprovalJoins = {
-                val enabled = !autoApprovalJoins
+            onToggleAutoApprovalJoins = menuToggleClick(stringResource(R.string.listen_together_auto_approval_joins), autoApprovalJoins) { enabled ->
                 DataStoreUtils.saveBoolean(context, ListenTogetherClient.PREF_AUTO_APPROVAL, enabled)
                 Timber.tag(TAG).i("Auto-approve joins -> $enabled")
             },
-            onToggleAutoApproveSuggestions = {
-                val enabled = !autoApproveSuggestions
+            onToggleAutoApproveSuggestions = menuToggleClick(stringResource(R.string.listen_together_auto_approval_suggestions), autoApproveSuggestions) { enabled ->
                 DataStoreUtils.saveBoolean(context, ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, enabled)
                 Timber.tag(TAG).i("Auto-approve suggestions -> $enabled")
             },
-            onToggleSyncVolume = { listenTogetherManager.setSyncHostVolumeEnabled(!syncHostVolume) },
-            onToggleHistory = {
-                val enabled = !historyEnabled
+            onToggleSyncVolume = menuToggleClick(stringResource(R.string.listen_together_sync_volume), syncHostVolume,
+                listenTogetherManager::setSyncHostVolumeEnabled),
+            onToggleHistory = menuToggleClick(stringResource(R.string.listen_together_history), historyEnabled) { enabled ->
                 DataStoreUtils.saveBoolean(context, ListenTogetherClient.PREF_HISTORY, enabled)
                 Timber.tag(TAG).i("Local history -> $enabled")
             },

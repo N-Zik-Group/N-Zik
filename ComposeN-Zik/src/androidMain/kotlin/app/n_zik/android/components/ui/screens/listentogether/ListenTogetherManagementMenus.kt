@@ -73,6 +73,7 @@ fun ListenTogetherLogsMenu(
     }
     val onClearLogs = {
         onClear()
+        Toaster.s(R.string.listen_together_logs_cleared_message)
         if (onBack == null) menuState.hide()
     }
     val copyEntry: @Composable () -> Unit = {
@@ -201,6 +202,7 @@ fun ListenTogetherBlockedUsersMenu(
     val entry: @Composable (String) -> Unit = { username ->
         ListenTogetherManagementEntry(style, username, unblockLabel, R.drawable.close, palette.red) {
             onUnblock(username)
+            Toaster.s(R.string.listen_together_user_unblocked_message, username)
             if (onBack == null) menuState.hide()
         }
     }
