@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Rozpoczęto odtwarzanie z utworem %1$d w kolejce.</item>
+        <item quantity="few">Rozpoczęto odtwarzanie z utworami %1$d w kolejce.</item>
+        <item quantity="many">Rozpoczęto odtwarzanie z utworami %1$d w kolejce.</item>
+        <item quantity="other">Rozpoczęto odtwarzanie z utworami %1$d w kolejce.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d system wymaga uwagi</item>
