@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Wybierz, gdzie nowe piosenki są dodawane w niestandardowej kolejności. Istniejące piosenki i wyświetlanie sortowania pozostają bez zmian.</string>
     <string name="playlist_insertion_end">Koniec</string>
     <string name="playlist_insertion_position">Pozycja nowych utworów</string>
-    <string name="playlist_left_swipe">Przesunięcie w lewo listy odtwarzania</string>
+    <string name="playlist_left_swipe">Przesuń palcem w lewo w liście odtwarzania online</string>
     <string name="playlist_like_all_dialog_title">Polub wszystkie utwory</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(szacowany czas) jest wymagany aby poznać wszystkie piosenki. Musisz zamknąć aplikację, aby anulować ten proces. Czy chcesz kontynuować?</string>
     <string name="playlist_name_input_hint">Wpisz nazwę playlisty</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Zmień nazwę playlisty</string>
     <string name="playlist_reorder_ascending_sort_required_message">Zmiana kolejności jest możliwa tylko w sortowaniu rosnącym</string>
     <string name="playlist_reorder_lock_toggle_label">Zablokuj/Odblokuj zmianę kolei utworów</string>
-    <string name="playlist_right_swipe">Przeciągnięcie w prawo listy odtwarzania</string>
+    <string name="playlist_right_swipe">Przeciągnięcie w prawo listy odtwarzania online</string>
     <string name="playlist_selection_action_deselect">Odznacz</string>
     <string name="playlist_shuffle_positions_confirmation">Czy na pewno chcesz losować pozycje piosenek na tej liście odtwarzania?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Do losowania pozycji potrzebne są co najmniej dwie piosenki.</string>
