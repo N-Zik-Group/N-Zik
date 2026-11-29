@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Aktivert</string>
     <string name="common_state_off">Av</string>
     <string name="common_state_on">På</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" brukt"</string>
     <string name="common_validation_empty_value">Verdien kan ikke være tom</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
