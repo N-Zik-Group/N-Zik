@@ -178,6 +178,7 @@ import app.n_zik.android.components.menu.playlist.LocalPlaylistAddChoice
 import app.n_zik.android.components.menu.playlist.PlaylistImportAddDialog
 import app.n_zik.android.components.menu.playlist.PlaylistActionsRequest
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
+import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.core.navigation.navigateToPickedPlaylist
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PendingMiniPlayerAction
@@ -1189,6 +1190,11 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     ManualVideoSearchSheet(
                         query = videoSession.manualSearchQuery.takeUnless { pipState.value },
                         onDismiss = { videoSession.manualSearchQuery = null },
+                        onVideoMenu = { video ->
+                            menuState.display {
+                                VideoItemMenu(navController = navController, mediaItem = video).MenuComponent()
+                            }
+                        },
                     )
 
                     val menuSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)

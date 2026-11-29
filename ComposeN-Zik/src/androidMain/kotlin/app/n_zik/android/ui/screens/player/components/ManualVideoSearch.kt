@@ -1,6 +1,6 @@
 package app.n_zik.android.ui.screens.player.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,6 +29,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.MediaItem
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassRippleProvider
@@ -38,6 +40,7 @@ import app.n_zik.android.components.menu.song.SongMenuSurface
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.theme.AppearanceMenuSheet
 import app.n_zik.android.components.ui.UiTextButton
+import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.ui.items.VideoItem
@@ -61,7 +64,7 @@ import timber.log.Timber
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-internal fun ManualVideoSearchSheet(query: String?, onDismiss: () -> Unit) {
+internal fun ManualVideoSearchSheet(query: String?, onDismiss: () -> Unit, onVideoMenu: (MediaItem) -> Unit) {
     var lastQuery by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(query) { if (query != null) lastQuery = query }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -72,7 +75,7 @@ internal fun ManualVideoSearchSheet(query: String?, onDismiss: () -> Unit) {
         expandOnShow = true,
     ) {
         (query ?: lastQuery)?.let { initialQuery ->
-            ManualVideoSearch(initialQuery, onDismiss, Modifier.fillMaxWidth().fillMaxHeight())
+            ManualVideoSearch(initialQuery, onDismiss, Modifier.fillMaxWidth().fillMaxHeight(), onVideoMenu = onVideoMenu)
         }
     }
 }
@@ -84,6 +87,7 @@ internal fun ManualVideoSearch(
     initialQuery: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onVideoMenu: ((MediaItem) -> Unit)? = null,
     loadPage: suspend (String, String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?>? = ::loadManualVideoPage,
 ) {
     val binder = LocalPlayerServiceBinder.current
@@ -136,6 +140,10 @@ internal fun ManualVideoSearch(
 
     val glass = rememberGlassSettings()
     val forceShimmer = forceLoadingShimmerPreview()
+    val videoKeys = remember(results) { results.map(Innertube.VideoItem::key) }
+    val videoLikeStates by remember(videoKeys) { LikeStateManager.getLikeStates(videoKeys) }
+        .collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val menuLabel = stringResource(R.string.common_menu_label)
     SearchEmptyFeedback(query, results.isEmpty() && !failed, loading = loading || continuation != null || forceShimmer)
     val navigationPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -173,15 +181,21 @@ internal fun ManualVideoSearch(
                         )
                     } else VideoItem(
                         video = result,
+                        likeState = videoLikeStates[result.key],
                         thumbnailWidthDp = 128.dp,
                         thumbnailHeightDp = 72.dp,
-                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).clickable(enabled = binder != null && !guestLocked) {
-                            val playerBinder = binder ?: return@clickable
-                            playerBinder.stopRadio()
-                            playerBinder.player.forcePlay(result.asMediaItem)
-                            videoSession?.chooseMode(true)
-                            onDismiss()
-                        },
+                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
+                            enabled = !guestLocked && (binder != null || onVideoMenu != null),
+                            onLongClickLabel = menuLabel,
+                            onLongClick = onVideoMenu?.let { open -> { open(result.asMediaItem) } },
+                            onClick = {
+                                val playerBinder = binder ?: return@combinedClickable
+                                playerBinder.stopRadio()
+                                playerBinder.player.forcePlay(result.asMediaItem)
+                                videoSession?.chooseMode(true)
+                                onDismiss()
+                            },
+                        ),
                         disableScrollingText = disableScrollingText,
                     )
                 }

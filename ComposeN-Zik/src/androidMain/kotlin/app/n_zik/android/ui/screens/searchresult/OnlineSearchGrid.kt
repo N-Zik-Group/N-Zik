@@ -80,6 +80,10 @@ import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.innertube.models.MusicShelfRenderer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.n_zik.android.core.database.LikeStateManager
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.flow.flowOf
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
@@ -115,6 +119,12 @@ fun OnlineSearchGrid(
     }
     val storedRows by rememberSongRowMetadata(trackIds)
     val linkedCredits by rememberSongRowArtistCredits(trackIds)
+    val videoKeys = remember(loadedItems.value) {
+        loadedItems.value.filterIsInstance<Innertube.VideoItem>().map(Innertube.VideoItem::key)
+    }
+    val videoLikeStates by remember(videoKeys, preview) {
+        if (preview) flowOf(emptyMap()) else LikeStateManager.getLikeStates(videoKeys)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     val menuLabel = stringResource(R.string.common_menu_label)
 
     val itemContent: @Composable LazyGridItemScope.(Innertube.Item) -> Unit = { item ->
@@ -188,6 +198,7 @@ fun OnlineSearchGrid(
                         val videoSong = resolveSongDisplayMetadata(source.asSong, storedRows[item.key])
                         VideoItem(
                             video = item,
+                            likeState = videoLikeStates[item.key],
                             titleOverride = videoSong.cleanTitle(),
                             uploaderOverride = songArtistDisplayLabel(videoSong, linkedCredits[videoSong.id].orEmpty(), source),
                             thumbnailWidthDp = 128.dp,
