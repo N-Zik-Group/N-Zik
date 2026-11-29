@@ -37,6 +37,16 @@ import app.n_zik.android.R
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class SettingsDetailedSearchTest {
+    @Test fun `the device refresh is searchable only for the active storage profile`() {
+        val refresh = AllSettingsEntryTargets.single { it.id == OnDeviceRefreshSettingsTarget }
+        val startup = AllSettingsEntryTargets.single { it.id == "other.on_device.scan_on_startup" }
+
+        assertTrue(refresh.availableForStorageProfile(null, "active"))
+        assertTrue(refresh.availableForStorageProfile("active", "active"))
+        assertFalse(refresh.availableForStorageProfile("other", "active"))
+        assertTrue(startup.availableForStorageProfile("other", "active"))
+    }
+
     @Test fun `Rewind reset stays in Rewind when found by its local search`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val entry = AllSettingsEntryTargets.single { it.id == SettingsResetRewindTarget }

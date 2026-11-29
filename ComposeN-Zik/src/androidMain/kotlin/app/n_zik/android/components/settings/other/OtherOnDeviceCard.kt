@@ -1,11 +1,14 @@
 package app.n_zik.android.components.settings.other
 
+import app.n_zik.android.core.utils.PathUtils
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.OnDeviceRefreshSettingsTarget
 import androidx.compose.ui.Modifier
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -346,7 +349,7 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
     val refreshDescription = stringResource(R.string.settings_local_music_refresh_description)
     if (activeProfile && (refreshTitle.contains(search.inputValue, true) || refreshDescription.contains(search.inputValue, true))) {
         OtherSettingsEntry(
-            modifier = Modifier.settingsSearchTarget("other.on_device.refresh"),
+            modifier = Modifier.settingsSearchTarget(OnDeviceRefreshSettingsTarget),
             title = refreshTitle,
             text = refreshDescription,
             icon = R.drawable.refresh,
@@ -373,6 +376,8 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
     }
 
     DialogPresence(visible = showBlacklistDialog) {
+        val duplicatePath = stringResource(R.string.settings_local_music_blocked_folder_exists_message)
+        val invalidPath = stringResource(R.string.common_validation_invalid_input)
         StringListDialog(
             title = stringResource(R.string.settings_local_music_blocked_folders_title),
             addTitle = stringResource(R.string.settings_local_music_action_add_blocked_folder),
@@ -381,12 +386,25 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
             } else {
                 "/storage/emulated/0/Android/media/com.whatsapp/"
             },
-            conflictTitle = stringResource(R.string.settings_local_music_blocked_folder_exists_message),
+            conflictTitle = duplicatePath,
             removeTitle = stringResource(R.string.settings_local_music_remove_blocked_folder_confirmation),
             list = blackListedPaths.orEmpty(),
             add = { path -> changeBlockedPaths { (it + path).distinct() } },
-            remove = { path -> changeBlockedPaths { paths -> paths.filter { it != path } } },
-            onDismiss = { showBlacklistDialog = false }
+            remove = { path ->
+                val identity = PathUtils.normalizeExclusion(path)
+                changeBlockedPaths { paths ->
+                    paths.filterNot { it == path || (identity != null && PathUtils.normalizeExclusion(it) == identity) }
+                }
+            },
+            onDismiss = { showBlacklistDialog = false },
+            validationError = { path ->
+                val identity = PathUtils.normalizeExclusion(path)
+                when {
+                    identity == null -> invalidPath
+                    blackListedPaths.orEmpty().any { PathUtils.normalizeExclusion(it) == identity } -> duplicatePath
+                    else -> null
+                }
+            },
         )
     }
 

@@ -627,8 +627,12 @@ fun SettingsCategoryPage(
             value = withContext(NzikDispatchers.DATA) { aboutContributorSearchLabels(context) }
         }
     }
+    val activeStorageProfileId = if (categoryId == "data") getActiveProfile(context) else null
     val entryMatches = searchSettingsEntries(context, search.inputValue, profileShortcutIndex, hasAudioPermission, countedLabels)
-        .filter { it.destinationCategory(categoryId) == categoryId }
+        .filter {
+            it.destinationCategory(categoryId) == categoryId &&
+                (activeStorageProfileId == null || it.availableForStorageProfile(storageSelection.value?.id, activeStorageProfileId))
+        }
     val resetEntryScopes = entryMatches.filter { it.labelRes == R.string.settings_reset }.map { it.tab }.toSet()
     val matches = searchSettingsCardResults(context, search.inputValue).filter {
         it.categoryId() == categoryId && (it.titleRes != R.string.settings_reset || it.tab !in resetEntryScopes)

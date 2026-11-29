@@ -45,7 +45,8 @@ inline fun StringListDialog(
     crossinline add: (String) -> Unit,
     crossinline remove: (String) -> Unit,
     noinline onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    crossinline validationError: (String) -> String? = { if (it in list) conflictTitle else null },
 ) {
     var showStringAddDialog by remember {
         mutableStateOf(false)
@@ -141,8 +142,7 @@ inline fun StringListDialog(
             title = addTitle,
             initialValue = "",
             placeholder = addPlaceholder,
-            isValid = { it !in list },
-            invalidMessage = conflictTitle,
+            validationError = { validationError(it) },
             onDismiss = { showStringAddDialog = false },
             onSetValue = { add(it) }
         ).apply {

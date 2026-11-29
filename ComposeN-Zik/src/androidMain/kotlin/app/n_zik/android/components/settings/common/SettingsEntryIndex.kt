@@ -11,6 +11,7 @@ import app.n_zik.android.components.settings.ui.interfaceToolbarEntryTargets
 import app.n_zik.android.enums.PlayerOpeningMode
 
 internal const val PlayerOpeningModeSettingsTarget = "appearance.player_behavior_and_visuals.opening_mode"
+internal const val OnDeviceRefreshSettingsTarget = "other.on_device.refresh"
 
 /** Explicit row destinations, independent of locale, resource integers and display order. */
 data class SettingsEntryTarget(
@@ -28,6 +29,9 @@ data class SettingsEntryTarget(
     val displayLabel: String? = null,
     val secondLabelRes: Int? = null,
 )
+
+internal fun SettingsEntryTarget.availableForStorageProfile(selectedId: String?, activeId: String): Boolean =
+    id != OnDeviceRefreshSettingsTarget || selectedId == null || selectedId == activeId
 
 private fun paletteEntry(id: String, labelRes: Int, paletteTitleRes: Int, keywordRes: List<Int> = emptyList()) =
     SettingsEntryTarget(id, 1, R.string.common_color_source_theme, labelRes, keywordRes, paletteTitleRes = paletteTitleRes)
@@ -451,7 +455,7 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
     ),
     SettingsEntryTarget("other.on_device.summary", 4, R.string.storage_breakdown_title, R.string.settings_local_music_summary_title, listOf(R.string.settings_local_music_summary_description)),
     SettingsEntryTarget("other.on_device.scan_on_startup", 4, R.string.storage_breakdown_title, R.string.settings_local_music_scan_on_startup_title, listOf(R.string.settings_local_music_scan_on_startup_description)),
-    SettingsEntryTarget("other.on_device.refresh", 4, R.string.storage_breakdown_title, R.string.settings_local_music_refresh_title, listOf(R.string.settings_local_music_refresh_description)),
+    SettingsEntryTarget(OnDeviceRefreshSettingsTarget, 4, R.string.storage_breakdown_title, R.string.settings_local_music_refresh_title, listOf(R.string.settings_local_music_refresh_description)),
     SettingsEntryTarget("other.on_device.blacklisted_folders", 4, R.string.storage_breakdown_title, R.string.settings_local_music_blocked_folders_title, listOf(R.string.settings_local_music_folder_exclusions_description)),
     SettingsEntryTarget("other.on_device.folders", 4, R.string.storage_breakdown_title, R.string.settings_local_music_folders_label, listOf(R.string.settings_local_music_folder_mode_description)),
     SettingsEntryTarget("other.on_device.folder_that_will_show_when_you_open_on_device_page", 4, R.string.storage_breakdown_title, R.string.settings_local_music_initial_folder_description, listOf(R.string.settings_local_music_start_folder_path_description)),

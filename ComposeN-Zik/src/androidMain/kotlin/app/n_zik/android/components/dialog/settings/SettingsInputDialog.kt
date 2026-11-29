@@ -26,8 +26,7 @@ class SettingsInputDialog private constructor(
     override val allowEmpty: Boolean,
     private val isPassword: Boolean,
     keyboardType: KeyboardType,
-    private val isValid: (String) -> Boolean,
-    private val invalidMessage: String?,
+    private val validationError: (String) -> String?,
     private val onDismiss: () -> Unit,
     private val onSetValue: (String) -> Unit
 ): TextInputDialog(constraint) {
@@ -44,6 +43,9 @@ class SettingsInputDialog private constructor(
             keyboardType: KeyboardType = KeyboardType.Text,
             isValid: (String) -> Boolean = { true },
             invalidMessage: String? = null,
+            validationError: (String) -> String? = {
+                if (isValid(it)) null else invalidMessage ?: appTextResources().getString(R.string.common_validation_invalid_input)
+            },
             onDismiss: () -> Unit,
             onSetValue: (String) -> Unit
         ): SettingsInputDialog {
@@ -56,8 +58,7 @@ class SettingsInputDialog private constructor(
                 allowEmpty,
                 isPassword,
                 keyboardType,
-                isValid,
-                invalidMessage,
+                validationError,
                 onDismiss,
                 onSetValue
             )
@@ -98,8 +99,8 @@ class SettingsInputDialog private constructor(
     override fun onSet(newValue: String) {
         super.onSet(newValue)
         if (errorMessage.isNotEmpty()) return
-        if (!isValid(newValue)) {
-            errorMessage = invalidMessage ?: appTextResources().getString(R.string.common_validation_invalid_input)
+        validationError(newValue)?.let {
+            errorMessage = it
             return
         }
         onSetValue(newValue)
