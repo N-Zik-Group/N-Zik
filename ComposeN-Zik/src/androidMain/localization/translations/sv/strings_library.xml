@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(beräknad tid) krävs för att gilla alla låtar. Du måste stänga appen för att avbryta processen. Vill du fortsätta?</string>
     <string name="playlist_name_input_hint">Ange namnet på spellistan</string>
     <string name="playlist_name_reserved">Detta namn är reserverat för Rewind spellistor.</string>
+    <string name="playlist_name_reserved_prefix">Detta prefix är reserverat. Starta spellistans namn på ett annat sätt.</string>
     <string name="playlist_operation_wait_message">Vänligen vänta, detta kan ta några minuter...</string>
     <string name="playlist_pinned_title">Klistrad</string>
     <string name="playlist_positions_shuffled">%d positioner blandas</string>
