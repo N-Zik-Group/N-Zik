@@ -158,7 +158,6 @@
     <string name="common_action_stop">停止</string>
     <string name="player_action_bar_buttons">ボタンの表示</string>
     <string name="player_action_bar_buttons_description">プレイヤーアクションバーに表示するボタンを設定</string>
-    <string name="player_action_bar_even_button_spacing_description">利用可能な幅にプレイヤーアクションボタンを均等に配置します。</string>
     <string name="player_action_bar_queue_preview_tap_description">プレイヤーのプレビューをタップしたときに再生キューを開きます。</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">プレイヤーの上スワイプで再生キューを開きます。</string>
     <string name="player_action_bar_transparent_background_description">プレイヤーアクションボタンの背景を削除します。</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">オーディオに応答するアニメーション表示を表示します。</string>
     <string name="visualizer_line_thickness">ビジュアライザーの線の太さ</string>
     <string name="visualizer_line_thickness_description">オーディオビジュアライゼーションでラインの幅を調整します。</string>
+    <string name="visualizer_line_thickness_requires_style">ビジュアライザーメニューでラインの太さ調整をサポートするスタイルを選択します。</string>
     <string name="visualizer_microphone_permission_message">ビジュアライザーの効果にはマイクの許可が必要です。許可してください。</string>
     <string name="visualizer_title">ビジュアライザー</string>
     <!-- Widget -->
