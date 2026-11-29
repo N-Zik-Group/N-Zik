@@ -57,7 +57,7 @@ private const val MAX_LYRICS_OFFSET_MS = 9999
 private val lyricsOffsetRange = -MAX_LYRICS_OFFSET_MS..MAX_LYRICS_OFFSET_MS
 
 internal fun filterLyricsOffsetInput(text: String): String =
-    text.filterIndexed { index, char -> char.isDigit() || (index == 0 && char == '-') }
+    if (text == "0-") "-" else text.filterIndexed { index, char -> char.isDigit() || (index == 0 && char == '-') }
 
 internal fun steppedLyricsOffset(current: Int, delta: Int): Int =
     (current + delta).coerceIn(lyricsOffsetRange)
@@ -123,7 +123,6 @@ class ShowOffsetDialog private constructor(
                         when {
                             limited.isEmpty() -> {
                                 lyricsOffset = 0
-                                textFieldValue = "0"
                             }
 
                             limited == "-" -> {
@@ -138,9 +137,6 @@ class ShowOffsetDialog private constructor(
                                         textFieldValue = clampedValue.toString()
                                     }
 
-                                    if (clampedValue == 0 && limited.startsWith('-')) {
-                                        textFieldValue = "0"
-                                    }
                                 }
                             }
                         }
@@ -161,7 +157,7 @@ class ShowOffsetDialog private constructor(
                         unfocusedIndicatorColor = palette.textDisabled
                     ),
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
+                        keyboardType = KeyboardType.NumberSigned,
                         imeAction = ImeAction.Done
                     )
                 )

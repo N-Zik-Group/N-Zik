@@ -10,6 +10,8 @@ class ShowOffsetDialogTest {
         assertEquals("-500", filterLyricsOffsetInput("--500"))
         assertEquals("12", filterLyricsOffsetInput("1-2"))
         assertEquals("-", filterLyricsOffsetInput("-"))
+        assertEquals("-", filterLyricsOffsetInput("0-"))
+        assertEquals("", filterLyricsOffsetInput(""))
     }
 
     @Test
