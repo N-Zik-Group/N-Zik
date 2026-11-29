@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Про сховище</string>
     <string name="storage_breakdown_nzik_total">Всього використано N-Zik</string>
     <string name="storage_breakdown_subtitle">Робочий простір</string>
+    <string name="storage_breakdown_inspect_category">Дослідити категорію зберігання</string>
+    <string name="storage_breakdown_stop_inspection">Зупинити перевірку категорії сховища</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Кешовані зображення</string>
     <string name="storage_breakdown_streamed_audio">Потокове аудіо</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Завантажити всі пісні</string>
     <string name="downloads_action_refresh_quality">Оновлення завантажень</string>
+    <string name="downloads_action_remove">Видалити завантажене</string>
     <string name="downloads_action_remove_all">Видалити всі завантажені пісні</string>
     <string name="downloads_action_resume">Поновити</string>
     <string name="downloads_audio_quality_description">Виберіть бажаний формат аудіо і якість для нових завантажень.</string>
