@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Over opslag</string>
     <string name="storage_breakdown_nzik_total">Totaal gebruikt door N-Zik</string>
     <string name="storage_breakdown_subtitle">Uitsplitsing van opslag</string>
+    <string name="storage_breakdown_inspect_category">Opslagcategorie inspecteren</string>
+    <string name="storage_breakdown_stop_inspection">Stop met het inspecteren van opslagcategorie</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Gebufferde afbeeldingen</string>
     <string name="storage_breakdown_streamed_audio">Gestroomde audio</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Alle nummers downloaden</string>
     <string name="downloads_action_refresh_quality">Downloads bijwerken</string>
+    <string name="downloads_action_remove">Verwijder download</string>
     <string name="downloads_action_remove_all">Wis alle gedownloade nummers</string>
     <string name="downloads_action_resume">Hervatten</string>
     <string name="downloads_audio_quality_description">Kies de gewenste audioopmaak en -kwaliteit voor nieuwe downloads.</string>
