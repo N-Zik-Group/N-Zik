@@ -267,6 +267,7 @@
     <string name="sync_status_detail">ステータスの詳細を同期</string>
     <string name="sync_status_detail_description">各同期操作の状態を表示</string>
     <string name="sync_status_last">前回の同期: %1$d分前</string>
+    <string name="sync_status_idle">待機中</string>
     <string name="sync_status_never">同期しない</string>
     <string name="sync_status_running">同期中: %1$s</string>
     <!-- Sync Youtube -->
