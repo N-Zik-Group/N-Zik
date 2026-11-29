@@ -37,6 +37,7 @@
     <string name="common_state_enabled">启用</string>
     <string name="common_state_off">关闭</string>
     <string name="common_state_on">开启</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" 已使用"</string>
     <string name="common_validation_empty_value">值不能为空</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
