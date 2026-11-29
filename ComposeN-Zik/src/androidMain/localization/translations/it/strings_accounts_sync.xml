@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Dettagli Stato Sincronizzazione</string>
     <string name="sync_status_detail_description">Visualizza lo stato di ogni operazione di sincronizzazione</string>
     <string name="sync_status_last">Ultima sincronizzazione: %1$dmin fa</string>
+    <string name="sync_status_idle">Inattivo</string>
     <string name="sync_status_never">Mai sincronizzato</string>
     <string name="sync_status_running">Sincronizzazione: %1$s</string>
     <!-- Sync Youtube -->
