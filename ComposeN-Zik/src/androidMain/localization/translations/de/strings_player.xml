@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Import als %1$sgespeichert. Wählen Sie diese Option in den Liedtext-Einstellungen aus, um sie anzuzeigen.</string>
     <string name="lyrics_editor_export_file">Songtext-Datei exportieren</string>
     <string name="lyrics_editor_import_error">Diese Lyricsdatei konnte nicht gelesen werden.</string>
+    <string name="lyrics_editor_save_error">Die Songtexte konnten nicht gespeichert werden. Deine Bearbeitungen sind noch da. Versuche es erneut.</string>
     <string name="lyrics_editor_export_error">Die Lyricsdatei konnte nicht exportiert werden.</string>
     <string name="lyrics_empty">Kein Songtext</string>
     <string name="lyrics_fetch_error_message">Beim Abrufen des Songtextes ist ein Fehler aufgetreten</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Schlaf-Timer einstellen</string>
     <string name="player_sleep_timer_end_of_song">(Ende des Liedes)</string>
+    <string name="player_sleep_timer_use_buttons">Benutze Plus- und Minustasten</string>
     <string name="player_sleep_timer_remaining">%1$s übrig</string>
     <string name="player_sleep_timer_set_to">Festlegen auf</string>
     <string name="player_sleep_timer_stop_confirmation">Möchtest Du den Schlaf-Timer stoppen?</string>
