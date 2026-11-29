@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(odhadovaný čas) je vyžadován pro všechny skladby. Pro zrušení tohoto procesu musíte aplikaci zavřít. Chcete pokračovat?</string>
     <string name="playlist_name_input_hint">Zadejte název playlistu</string>
     <string name="playlist_name_reserved">Tento název je vyhrazen pro přepsání playlistů.</string>
+    <string name="playlist_name_reserved_prefix">Tento prefix je rezervován. Spustit seznam skladeb jinak.</string>
     <string name="playlist_operation_wait_message">Počkejte, může to trvat několik minut...</string>
     <string name="playlist_pinned_title">Připnuté playlisty</string>
     <string name="playlist_positions_shuffled">%d pozic zamícháno</string>
