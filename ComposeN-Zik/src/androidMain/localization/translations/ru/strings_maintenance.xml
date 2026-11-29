@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Экспорт логов отладки и сбоев в файл</string>
     <string name="logs_export_crash_description">Экспорт журнала сбоев в файл</string>
     <string name="logs_export_debug_description">Экспорт журнала отладки в файл</string>
+    <string name="logs_export_failed">Не удалось экспортировать выбранные журналы.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Все системы работают</string>
     <string name="maintenance_auto_update">Автообновление</string>
