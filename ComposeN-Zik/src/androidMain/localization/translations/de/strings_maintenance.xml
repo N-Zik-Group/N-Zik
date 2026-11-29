@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Debug- und Absturzprotokolle in eine Datei exportieren</string>
     <string name="logs_export_crash_description">Absturzprotokoll in eine Datei exportieren</string>
     <string name="logs_export_debug_description">Debug-Log in eine Datei exportieren</string>
+    <string name="logs_export_failed">Ausgewählte Protokolle konnten nicht exportiert werden.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Alle Betriebssysteme</string>
     <string name="maintenance_auto_update">Auto-Update</string>
