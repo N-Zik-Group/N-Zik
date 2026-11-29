@@ -20,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.removeMatchingYouTubeLikes
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.innertube.YouTubeSession
 
@@ -63,6 +64,25 @@ class CollectionFavoritesTest {
             collectionFavoritesChange(likeStates.keys) { likeStates[it] == true },
         )
         assertNull(collectionFavoritesChange(emptySet()) { likeStates[it] == true })
+    }
+
+    @Test
+    fun `removing YouTube likes preserves local dislikes and favorites outside the remote library`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java).build()
+        try {
+            val songs = database.songTable
+            songs.upsert(Song.makePlaceholder("both").copy(likedAt = 42L))
+            songs.upsert(Song.makePlaceholder("local").copy(likedAt = 43L))
+            songs.upsert(Song.makePlaceholder("disliked").copy(likedAt = -1L))
+            songs.removeMatchingYouTubeLikes(listOf("both", "both", "disliked", "remote"))
+
+            assertNull(songs.getLikedAt("both"))
+            assertEquals(43L, songs.getLikedAt("local"))
+            assertEquals(-1L, songs.getLikedAt("disliked"))
+        } finally {
+            database.close()
+        }
     }
 
     @Test

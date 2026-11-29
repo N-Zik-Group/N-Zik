@@ -21,6 +21,8 @@ import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.requests.LibraryContinuationPage
 import app.n_zik.innertube.requests.LibraryPage
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.database.findMusicBookmarkRows
 import app.n_zik.android.core.backup.PlaylistRestoreState
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -368,34 +370,62 @@ internal suspend fun importYTMLikedSongs(
     }
 }
 
-suspend fun removeYTMLikedSongs(): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("removeYTMLikedSongs called")
-    if (!isYouTubeSyncEnabled()) return@withContext false
+/** Runs a user-requested action for the account that owned the toolbar gesture. */
+internal suspend fun runLikedSongsToolbarAction(owner: LikedSongsImportOwner?, removeLocalLikes: Boolean = false) {
+    val context = appContext()
+    if (owner == null || !owner.isCurrent(context) || !isYouTubeSyncEnabled()) {
+        Toaster.e(R.string.sync_failed)
+        return
+    }
+    if (OfflineMode.enabled(context) || !NetworkQualityHelper.isNetworkConnected(context)) {
+        Toaster.noInternet()
+        return
+    }
+    if (!removeLocalLikes && !canImportFromYTM()) {
+        Toaster.w(R.string.sync_likes_import_disabled)
+        return
+    }
 
-    Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
-
-    runCatching {
-        // Fetch current YTM liked songs to get their IDs
-        val result = YtMusic.getPlaylist(playlistId = "LM").completed().onSuccess { page ->
-            val ytmLikedSongIds = page.songs.map { it.key }.toSet()
-            Timber.tag("SyncYTMusicUtils").d("YTM liked songs to remove: ${ytmLikedSongIds.size}")
-
-            // Unlike all YTM-liked songs in local database
-            ytmLikedSongIds.forEach { songId ->
-                Database.songTable.likeState(songId, null)
-                Timber.tag("SyncYTMusicUtils").d("Unliked song: $songId")
+    Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
+    val succeeded = try {
+        if (removeLocalLikes) {
+            likedSongsImportLock.withLock {
+                fun checkOwner() {
+                    if (!owner.isCurrent(context) || Database.isClosed || !isYouTubeSyncEnabled() ||
+                        OfflineMode.enabled(context)
+                    ) throw LikedSongsImportStale()
+                }
+                checkOwner()
+                val songs = YtMusic.withPlaylistPublisher(owner.session) { readComplete("LM") }.songs
+                Database.awaitWriteBatch {
+                    transaction {
+                        checkOwner()
+                        songTable.removeMatchingYouTubeLikes(songs.map { it.key })
+                        checkOwner()
+                    }
+                }
+                true
             }
+        } else importYTMLikedSongs(owner, force = true, showDetails = false)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: LikedSongsImportStale) {
+        false
+    } catch (error: Exception) {
+        Timber.tag("SyncYTMusicUtils").w(error, "Could not apply liked songs toolbar action")
+        false
+    }
+    if (owner.isCurrent(context)) {
+        if (succeeded) Toaster.done() else Toaster.e(R.string.sync_failed)
+    }
+}
 
-            Timber.tag("SyncYTMusicUtils").d("removeYTMLikedSongs completed: ${ytmLikedSongIds.size} songs unliked")
-            Toaster.done()
-        }
-        result.onFailure {
-            coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.common_error_unknown)
-            Timber.tag("SyncYTMusicUtils").e(it, "removeYTMLikedSongs failed")
-            Toaster.e(R.string.sync_failed)
-        }
-        result.isSuccess
-    }.getOrDefault(false)
+/** Clears local favorites in the surrounding transaction, preserving local dislikes. */
+internal suspend fun SongTable.removeMatchingYouTubeLikes(songIds: List<String>) {
+    songIds.distinct().chunked(500).forEach { ids ->
+        val liked = findLikedIdsDirect(ids)
+        if (liked.isNotEmpty()) unlikeByIds(liked)
+    }
 }
 
 internal fun Context.syncedYouTubePlaylistName(remoteTitle: String?, existing: Playlist?): String {

@@ -242,6 +242,8 @@
     <string name="sync_import_uploaded_songs_description">Import songs you uploaded to YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Auto Sync Imported Playlists</string>
     <string name="sync_likes">Auto Sync Liked Songs</string>
+    <string name="sync_likes_import_disabled">Enable importing from YouTube in Sync Direction to sync liked songs.</string>
+    <string name="sync_likes_remove_local_confirmation">Remove all songs liked on YouTube Music from this profile’s local favorites?</string>
     <string name="sync_likes_description">Auto-import liked songs from YouTube Music</string>
     <string name="sync_now">Sync Now</string>
     <string name="sync_now_description">Force a full sync with YouTube Music</string>

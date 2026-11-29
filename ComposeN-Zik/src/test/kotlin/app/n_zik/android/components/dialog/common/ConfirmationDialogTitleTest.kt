@@ -24,14 +24,19 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.appContext
+import app.n_zik.android.components.dialog.media.runAdmittedDownloadBatch
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.tab.SmartTrash
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.ui.screens.home.likedSongsSyncButton
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.utils.LikedSongsImportOwner
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -114,6 +119,36 @@ class ConfirmationDialogTitleTest {
             assertEquals(1, confirmed)
             assertEquals(2, dismissed)
         }
+    }
+
+    @Test fun `liked songs long press waits for confirmation and keeps the initiating owner`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val owner = mockk<LikedSongsImportOwner>()
+        var currentOwner = owner
+        val applied = java.util.concurrent.CopyOnWriteArrayList<Pair<LikedSongsImportOwner?, Boolean>>()
+        lateinit var button: MenuIcon
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                button = likedSongsSyncButton({ currentOwner }) { captured, remove ->
+                    applied.add(captured to remove)
+                }
+            }
+        }
+        composeRule.runOnIdle { checkNotNull(button.menuLongClick).invoke() }
+        composeRule.onNodeWithText(context.getString(R.string.sync_likes_remove_local_confirmation)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.common_action_cancel)).performClick()
+        composeRule.runOnIdle {
+            assertTrue(applied.isEmpty())
+            checkNotNull(button.menuLongClick).invoke()
+        }
+        composeRule.onNodeWithText(context.getString(R.string.sync_likes_remove_local_confirmation)).assertIsDisplayed()
+        currentOwner = mockk()
+        composeRule.onNodeWithText(context.getString(R.string.common_action_remove)).performClick()
+        composeRule.waitUntil { applied.size == 1 }
+        assertEquals(owner to true, applied.single())
+        composeRule.runOnIdle { button.onShortClick() }
+        composeRule.waitUntil { applied.size == 2 }
+        assertEquals(currentOwner to false, applied.last())
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
@@ -241,19 +276,27 @@ class ConfirmationDialogTitleTest {
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
-    @Test fun `a failed download can open the retry confirmation`() {
+    @Test fun `batch confirms only retryable songs and rechecks the captured targets before starting`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val failed = Song.makePlaceholder("failed")
-        val completed = Song.makePlaceholder("completed")
+        val excluded = listOf(Download.STATE_COMPLETED, Download.STATE_QUEUED, Download.STATE_DOWNLOADING,
+            Download.STATE_RESTARTING, Download.STATE_REMOVING).associateBy { "state-$it" }
+        val songs = listOf(failed) + excluded.keys.map { Song.makePlaceholder(it) }
         val pendingSongs = mutableStateOf<List<Song>?>(null)
-        val dialog = DownloadAllSongsDialog(pendingSongs, { listOf(failed, completed) }, null)
+        val dialog = DownloadAllSongsDialog(pendingSongs, { songs }, null)
         val previousDownloads = MyDownloadHelper.downloads.value
-        MyDownloadHelper.downloads.value = mapOf(
-            failed.id to download(failed.id, Download.STATE_FAILED),
-            completed.id to download(completed.id, Download.STATE_COMPLETED),
-        )
+        MyDownloadHelper.downloads.value = excluded.mapValues { (id, state) -> download(id, state) } +
+            (failed.id to download(failed.id, Download.STATE_FAILED))
+        mockkStatic(::appContext)
+        mockkObject(NetworkQualityHelper, Toaster, ProfileDownloadCommands.Companion)
+        every { appContext() } returns context
+        val profile = ProfileStorageIdentity("profile", "generation")
+        every { ProfileDownloadCommands.capture(context) } returns ProfileDownloadCommands(profile, profile)
+        every { NetworkQualityHelper.isNetworkConnected(context) } returns true
+        every { Toaster.i(R.string.downloads_empty_message) } just Runs
         try {
             dialog.onShortClick()
+            assertEquals(listOf(failed), pendingSongs.value)
             composeRule.setContent {
                 CompositionLocalProvider(LocalAppearance provides appearance) {
                     dialog.Render()
@@ -263,8 +306,75 @@ class ConfirmationDialogTitleTest {
             composeRule.onNodeWithText(
                 context.getString(R.string.downloads_download_all_count_confirmation, 1)
             ).assertIsDisplayed()
+            MyDownloadHelper.downloads.value += (failed.id to download(failed.id, Download.STATE_QUEUED))
+            assertTrue(!dialog.isEnabled)
+            composeRule.runOnIdle { dialog.onConfirm() }
+            assertEquals(null, pendingSongs.value)
+            io.mockk.verify(exactly = 1) { Toaster.i(R.string.downloads_empty_message) }
         } finally {
+            unmockkObject(NetworkQualityHelper, Toaster, ProfileDownloadCommands.Companion)
+            unmockkStatic(::appContext)
             MyDownloadHelper.downloads.value = previousDownloads
+        }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    @Test fun `download retries retain the opening songs until accepted and discard a changed owner`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val original = Song.makePlaceholder("retry-original")
+        val replacement = Song.makePlaceholder("retry-replacement")
+        val selection = mutableStateOf(listOf(original))
+        val service = mutableStateOf<PlayerServiceModern.Binder?>(null)
+        val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+        val profile = ProfileStorageIdentity("profile", "generation")
+        val owner = ProfileDownloadCommands(profile, profile)
+        var currentOwner = owner
+        var network = false
+        val admitted = AtomicBoolean(false)
+        lateinit var dialog: DownloadAllSongsDialog
+
+        mockkStatic(::appContext, ::runAdmittedDownloadBatch)
+        mockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
+        try {
+            every { appContext() } returns context
+            every { ProfileDownloadCommands.capture(context) } answers { currentOwner }
+            every { NetworkQualityHelper.isNetworkConnected(context) } answers { network }
+            every { Toaster.noInternet() } just Runs
+            every { Toaster.e(R.string.common_error_title) } just Runs
+            every { MyDownloadHelper.startBatchDownload(any()) } just Runs
+            coEvery { runAdmittedDownloadBatch(context, listOf(original), binder.cache, owner) } coAnswers {
+                admitted.set(true)
+            }
+            composeRule.setContent {
+                CompositionLocalProvider(LocalAppearance provides appearance, LocalPlayerServiceBinder provides service.value) {
+                    dialog = DownloadAllSongsDialog { selection.value }
+                    dialog.Render()
+                }
+            }
+            composeRule.runOnIdle { dialog.onShortClick(); selection.value = listOf(replacement) }
+            val confirm = composeRule.onNodeWithText(context.getString(R.string.downloads_title))
+            confirm.performClick()
+            confirm.assertIsDisplayed()
+            io.mockk.verify(exactly = 1) { Toaster.noInternet() }
+
+            network = true
+            confirm.performClick()
+            confirm.assertIsDisplayed()
+            io.mockk.verify(exactly = 1) { Toaster.e(R.string.common_error_title) }
+            io.mockk.verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
+
+            composeRule.runOnIdle { service.value = binder }
+            confirm.performClick()
+            composeRule.waitUntil(5_000) { admitted.get() }
+            composeRule.runOnIdle { assertTrue(!dialog.isActive); dialog.onShortClick() }
+            currentOwner = owner.copy(owner = profile.copy(generation = "recreated"))
+            confirm.performClick()
+            composeRule.runOnIdle { assertTrue(!dialog.isActive) }
+            io.mockk.verify(exactly = 1) { MyDownloadHelper.startBatchDownload(1) }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(any(), any(), any(), any()) }
+        } finally {
+            unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
+            unmockkStatic(::appContext, ::runAdmittedDownloadBatch)
         }
     }
 

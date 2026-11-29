@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.home
 
+import android.content.Context
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 
 
@@ -117,8 +118,8 @@ import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.utils.filterByKey
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.utils.importYTMLikedSongs
-import app.n_zik.android.utils.removeYTMLikedSongs
+import app.n_zik.android.utils.LikedSongsImportOwner
+import app.n_zik.android.utils.runLikedSongsToolbarAction
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
 import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceSong
@@ -243,10 +244,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         currentSongMatch?.takeIf { it.scopeKey == matchScopeKey } ?: matchResults[matchScopeKey]
     }
     var matchRefreshKey by remember { mutableIntStateOf(0) }
-
-    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var deleteDialogTitle by remember { mutableStateOf("") }
-    var deleteDialogAction by remember { mutableStateOf({}) }
 
     val itemsOnDisplayState = remember { mutableStateListOf<Song>() }
     val recommendationsOnDisplay = remember(builtInPlaylist) { mutableStateOf(emptySet<String>()) }
@@ -392,19 +389,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             text = stringResource(R.string.song_matching_all_confirmation, candidates.size),
             onDismiss = { matchCandidates = null },
             onConfirm = { startMatch(candidates) },
-        )
-    }
-
-    DialogPresence(visible = showDeleteConfirmDialog) {
-        ConfirmationDialog(
-            title = stringResource(R.string.song_delete_dialog_title),
-            confirmText = stringResource(R.string.common_action_delete),
-            text = deleteDialogTitle,
-            onDismiss = { showDeleteConfirmDialog = false },
-            onConfirm = {
-                showDeleteConfirmDialog = false
-                deleteDialogAction()
-            }
         )
     }
 
@@ -573,21 +557,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         }
     }
 
-    val sync = object : MenuIcon, Descriptive {
-        override val iconId: Int = R.drawable.sync
-        override val messageId: Int = R.string.sync_likes
-        @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-        override fun onShortClick() {
-            coroutineScope.launch(NzikDispatchers.DATA) { importYTMLikedSongs(force = true) }
-        }
-        override fun onLongClick() {
-            coroutineScope.launch(NzikDispatchers.DATA) { removeYTMLikedSongs() }
-        }
-        override val menuLongClick: (() -> Unit) get() = ::onLongClick
-        @get:Composable
-        override val menuLongClickLabel: String get() = stringResource(R.string.library_favorites_action_remove)
-    }
-
     val localMatchButton = remember {
         object : MenuIcon, Descriptive {
             override val iconId: Int = R.drawable.alert
@@ -668,7 +637,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                 "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
                 "add_to_favorite" -> add(itemSelector.guard(addToFavorite, hasEligibleSelection))
                 playlistAnchor -> add(addPlaylistAction)
-                "sync_ytm_likes" -> if (!offlineMode && builtInPlaylist == BuiltInPlaylist.Favorites && isYouTubeSyncEnabled()) add( sync )
+                "sync_ytm_likes" -> if (!offlineMode && builtInPlaylist == BuiltInPlaylist.Favorites && isYouTubeSyncEnabled()) add(likedSongsSyncButton())
                 // The FFmpeg gate is gone (spec-ffmpeg-extension-module): the module is
                 // downloaded on first use, so the export is always offered (Offline/Downloaded)
                 "export_cache" -> if (builtInPlaylist == BuiltInPlaylist.Offline || builtInPlaylist == BuiltInPlaylist.Downloaded) add(
@@ -948,4 +917,44 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     }
 }
 
+@Composable
+internal fun likedSongsSyncButton(
+    captureOwner: (Context) -> LikedSongsImportOwner? = LikedSongsImportOwner.Companion::capture,
+    applyAction: suspend (LikedSongsImportOwner?, Boolean) -> Unit = ::runLikedSongsToolbarAction,
+): MenuIcon {
+    val context = LocalContext.current
+    val menuState = LocalMenuState.current
+    val coroutineScope = rememberCoroutineScope()
+    var pendingRemoval by remember { mutableStateOf<LikedSongsImportOwner?>(null) }
+    AboveMenuDialogPresence(menuState, target = pendingRemoval) { owner ->
+        ConfirmationDialog(
+            title = stringResource(R.string.library_favorites_action_remove),
+            confirmText = stringResource(R.string.common_action_remove),
+            text = stringResource(R.string.sync_likes_remove_local_confirmation),
+            onDismiss = { pendingRemoval = null },
+            onConfirm = {
+                if (pendingRemoval == owner) {
+                    pendingRemoval = null
+                    coroutineScope.launch(NzikDispatchers.DATA) { applyAction(owner, true) }
+                }
+            },
+        )
+    }
 
+    return object : MenuIcon, Descriptive {
+        override val iconId: Int = R.drawable.sync
+        override val messageId: Int = R.string.sync_likes
+        @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
+        override fun onShortClick() {
+            val owner = captureOwner(context)
+            coroutineScope.launch(NzikDispatchers.DATA) { applyAction(owner, false) }
+        }
+        override fun onLongClick() {
+            val owner = captureOwner(context)
+            if (owner == null) Toaster.e(R.string.sync_failed) else pendingRemoval = owner
+        }
+        override val menuLongClick: (() -> Unit) get() = ::onLongClick
+        @get:Composable
+        override val menuLongClickLabel: String get() = stringResource(R.string.library_favorites_action_remove)
+    }
+}
