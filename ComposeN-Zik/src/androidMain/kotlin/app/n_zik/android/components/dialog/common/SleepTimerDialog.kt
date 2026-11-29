@@ -160,21 +160,31 @@ fun SleepTimerDialog(
                         }
 
                     } else {
-                        CircularSlider(
-                            stroke = 40f,
-                            thumbColor = palette.accent,
-                            text = formatAsDuration(sleepTimeMillis),
-                            initialProgress = amount / MAX_SLIDER_VALUE,
-                            defaultProgress = DEFAULT_AMOUNT / MAX_SLIDER_VALUE,
-                            modifier = Modifier
-                                .testTag("sleepTimerSlider")
-                                .fillMaxWidth()
-                                .sizeIn(maxWidth = 300.dp, maxHeight = 300.dp)
-                                .aspectRatio(1f),
-                            onChange = { percentage ->
-                                amount = (percentage * MAX_SLIDER_VALUE).toInt()
-                            }
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            CircularSlider(
+                                stroke = 40f,
+                                thumbColor = palette.accent,
+                                initialProgress = amount / MAX_SLIDER_VALUE,
+                                defaultProgress = DEFAULT_AMOUNT / MAX_SLIDER_VALUE,
+                                modifier = Modifier
+                                    .testTag("sleepTimerSlider")
+                                    .fillMaxWidth()
+                                    .sizeIn(maxWidth = 300.dp, maxHeight = 300.dp)
+                                    .aspectRatio(1f),
+                                onChange = { percentage ->
+                                    amount = (percentage * MAX_SLIDER_VALUE).toInt()
+                                }
+                            )
+                            BasicText(
+                                text = formatAsDuration(sleepTimeMillis),
+                                style = typography().s.semiBold.copy(color = palette.text),
+                                modifier = Modifier.clip(uiRoundnessShape())
+                                    .clickable(onClickLabel = stringResource(R.string.player_sleep_timer_use_buttons)) {
+                                        showCircularSlider = false
+                                    }
+                                    .padding(12.dp)
+                            )
+                        }
                     }
                 }
 

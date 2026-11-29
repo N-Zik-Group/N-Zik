@@ -189,6 +189,26 @@ class DialogPresenceTest {
         viewport.assertDoesNotExist()
     }
 
+    @Test fun `tapping the dial duration restores the stepper and keeps its time`() {
+        var duration = 0L
+        content {
+            DialogPresence(visible = true) {
+                SleepTimerDialog(null, 0L, {}, {}, { duration = it })
+            }
+        }
+        advance()
+        compose.onNodeWithText("+").performClick()
+        advance()
+        val tenMinutes = app.n_zik.android.utils.formatAsDuration(600_000L)
+        compose.onNodeWithText(context.getString(R.string.player_sleep_timer_remaining, tenMinutes)).performClick()
+        advance()
+        compose.onNodeWithText(tenMinutes).performClick()
+        advance()
+        compose.onNodeWithText("+").assertExists()
+        compose.onNode(hasText(context.getString(R.string.player_sleep_timer_action_set)) and hasClickAction()).performClick()
+        assertEquals(600_000L, duration)
+    }
+
     @Test fun `sleep timer expiry updates the open dialog`() {
         val millisLeft = mutableStateOf<Long?>(10_000L)
         content {
