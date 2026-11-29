@@ -3,6 +3,7 @@ package app.n_zik.android.components.settings.ui
 import app.n_zik.android.components.glass.glassProfileDefaults
 
 import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.precisePercentLabel
 import kotlin.math.roundToInt
 
 import android.graphics.Color as AndroidColor
@@ -421,8 +422,8 @@ internal fun GlassSettingsContent(
                     }
                     settingsGroup("readability") {
                         GlassSection(R.string.glass_effect_group_readability, searchEnabled) {
-                            GlassSlider("dialogDimming", stringResource(R.string.glass_effect_dialog_dimming), config.dialogDimming, defaults.dialogDimming, 0f..1f, percentLabel((config.dialogDimming * 100).roundToInt()), R.drawable.eye_off, inputScale = 100f) { store.setFloat(glassDialogDimmingKey, it) }
-                            GlassSlider("menuDimming", stringResource(R.string.glass_effect_menu_dimming), config.menuDimming, defaults.menuDimming, 0f..1f, percentLabel((config.menuDimming * 100).roundToInt()), R.drawable.menu, inputScale = 100f) { store.setFloat(glassMenuDimmingKey, it) }
+                            GlassSlider("dialogDimming", stringResource(R.string.glass_effect_dialog_dimming), config.dialogDimming, defaults.dialogDimming, 0f..1f, precisePercentLabel(config.dialogDimming), R.drawable.eye_off, inputScale = 100f) { store.setFloat(glassDialogDimmingKey, it) }
+                            GlassSlider("menuDimming", stringResource(R.string.glass_effect_menu_dimming), config.menuDimming, defaults.menuDimming, 0f..1f, precisePercentLabel(config.menuDimming), R.drawable.menu, inputScale = 100f) { store.setFloat(glassMenuDimmingKey, it) }
                         }
                     }
                     settingsGroup("interactions") { GlassInteractionSettingsCard(config, store, showGroupHeading = searchEnabled) }

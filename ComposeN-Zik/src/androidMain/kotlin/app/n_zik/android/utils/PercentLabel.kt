@@ -13,6 +13,13 @@ internal fun percentLabel(percent: Int): String {
     return formatter.format(percent / 100.0)
 }
 
+@Composable
+internal fun precisePercentLabel(fraction: Float): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale) { NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 } }
+    return formatter.format(fraction.toDouble())
+}
+
 /** Android BassBoost takes strength in thousandths. Preserve playback's truncation for saved values. */
 internal fun bassBoostStrengthUnits(strength: Float): Short = (strength * 1000f).toInt().toShort()
 

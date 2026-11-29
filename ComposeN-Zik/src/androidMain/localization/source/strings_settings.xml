@@ -11,8 +11,8 @@
     <!-- Gestures -->
     <string name="gestures_album_track_swipe_left_description">Choose the action performed by swiping an album track left.</string>
     <string name="gestures_album_track_swipe_right_description">Choose the action performed by swiping an album track right.</string>
-    <string name="gestures_playlist_track_swipe_left_description">Choose the action performed by swiping a playlist track left.</string>
-    <string name="gestures_playlist_track_swipe_right_description">Choose the action performed by swiping a playlist track right.</string>
+    <string name="gestures_playlist_track_swipe_left_description">Choose the action performed by swiping an online playlist track left.</string>
+    <string name="gestures_playlist_track_swipe_right_description">Choose the action performed by swiping an online playlist track right.</string>
     <string name="gestures_queue_item_swipe_left_description">Choose the action performed by swiping a queue item left.</string>
     <string name="gestures_queue_item_swipe_right_description">Choose the action performed by swiping a queue item right.</string>
 

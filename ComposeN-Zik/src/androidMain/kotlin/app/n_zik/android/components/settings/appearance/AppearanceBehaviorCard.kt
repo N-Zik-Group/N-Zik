@@ -269,7 +269,10 @@ internal fun AppearanceBehaviorCard(search: Search) {
                             SliderSettingsEntry(
                                 icon = R.drawable.settings,
                                 title = stringResource(R.string.visualizer_line_thickness),
-                                text = stringResource(R.string.visualizer_line_thickness_description),
+                                text = stringResource(
+                                    if (visualizerSupportsLineThickness(currentVisualizer)) R.string.visualizer_line_thickness_description
+                                    else R.string.visualizer_line_thickness_requires_style,
+                                ),
                                 state = visualizerLineThickness,
                                 onSlide = { visualizerLineThickness = kotlin.math.round(it) },
                                 range = visualizerLineThicknessRange,

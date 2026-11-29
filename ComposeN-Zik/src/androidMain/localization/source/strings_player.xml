@@ -414,6 +414,7 @@
     <string name="visualizer_enabled_description">Display an animated visualization that responds to the audio.</string>
     <string name="visualizer_line_thickness">Visualizer Line Thickness</string>
     <string name="visualizer_line_thickness_description">Adjust the width of the lines in the audio visualization.</string>
+    <string name="visualizer_line_thickness_requires_style">Choose a style that supports adjustable line thickness in the visualizer menu.</string>
     <string name="visualizer_microphone_permission_message">Visualizer effect require mic permission, grant please.</string>
     <string name="visualizer_title">Visualizer</string>
 
