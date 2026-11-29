@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Export cached or downloaded song</string>
     <string name="export_cached_songs_action">Export cached</string>
+    <string name="export_cached_songs_result">%1$d exported, %2$d failed</string>
+    <string name="export_cached_songs_player_unavailable">Couldn’t export the tracks because the player service is unavailable.</string>
+    <string name="export_cached_songs_prepare_failed">Couldn’t prepare FFmpeg to export the tracks.</string>
     <string name="export_cached_songs_error">Export error: %s</string>
     <string name="export_cached_songs_failed">Export failed: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Export lyrics?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Remove the selection from cache? (Songs: %d)</string>
     <string name="library_cleanup_selected_downloads_confirmation">Delete the selected downloads? (Songs: %d)</string>
     <string name="library_cleanup_download_removal_requested">Download removal requested.</string>
+    <string name="downloads_removal_request_failed">Could not request download removal.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Remove the selection from favorites? (Songs: %d)</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Reset listening history for the selection? (Songs: %d)</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ WARNING: This will PERMANENTLY DELETE the selection AND remove it from ALL playlists. (Songs: %d) This action cannot be undone!</string>
