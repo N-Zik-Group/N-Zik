@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Exportar logs de depuração e falha em um arquivo</string>
     <string name="logs_export_crash_description">Exportar log de erro para um arquivo</string>
     <string name="logs_export_debug_description">Exportar log de depuração para um arquivo</string>
+    <string name="logs_export_failed">Não foi possível exportar os logs selecionados.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Todos os sistemas operacionais</string>
     <string name="maintenance_auto_update">Atualização automática</string>
