@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Ξεκίνησε η αναπαραγωγή με το τραγούδι %1$d στην ουρά.</item>
+        <item quantity="other">Ξεκίνησε η αναπαραγωγή με %1$d τραγούδια στην ουρά.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">Το σύστημα %d χρειάζεται προσοχή</item>
