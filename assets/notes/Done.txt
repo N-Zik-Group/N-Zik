@@ -2559,6 +2559,34 @@ Fixed:
   - Restore the previous selection after a failed write and keep its services and notifications active.
 - fix(auto): recheck local tracks when Android Auto resumes playback
   - Skip missing files when restoring the queue and retain the saved occurrence and position if its file is still available.
+- fix(menu): enforce parental controls for playlist actions
+  - Check provider and stored explicit flags before queueing tracks or opening the playlist picker. Keep every episode when bookmarking a podcast.
+  - Recognize edited explicit titles when resolving streams and downloads.
+- fix(playlists): honor filtered tracks in playback and downloads
+  - Use the same allowed Smart Shuffle recommendations in the list, totals and playback queue. Close the overflow only after shuffle applies a queue.
+  - Prepare admitted download requests with the shared cache, format and URL invalidation.
+- fix(menu): hide linked playlist sources in full offline mode
+  - Hide the remote destination in list and grid menus and check offline mode again before navigation.
+- fix(toolbar): match artist follow and shuffle feedback
+  - Send the subscription change when entering or leaving Following, allow local-only edits offline, and guard against duplicate taps or stale artist state.
+  - Use the same long-press shuffle help in the toolbar and overflow.
+- fix(backup): guard profile selection and style the import action
+  - Lock the form while it prepares the target picker. Unlock it when the picker is cancelled and show the progress message only while applying a backup.
+  - Use the shared primary and disabled button colors for Import.
+- fix(dialogs): name the artist selector action for accessibility
+  - Give each artist card one selectable target and leave the artwork and text outline out of duplicate announcements.
+- fix(lyrics): accept negative offsets from the numeric keyboard
+  - Request signed numeric input and allow users to clear zero or enter a minus before typing the offset.
+- fix(settings): validate excluded folders and scope refresh search
+  - Use the same path normalization as the media scan and distinguish invalid paths from duplicates.
+  - Hide the on-device refresh result when viewing storage settings for an inactive profile.
+- fix(auto): recheck suggestions and honor the resumed queue limit
+  - Skip missing local tracks when publishing suggestions or building Quick Picks, and recheck saved playlist membership before playing a captured suggestion.
+  - Apply the car queue limit on Android Auto resumption while keeping the selected track and playback position.
+- fix(player): animate Previous only when playback changes
+  - Skip the animation when there is no previous track and the current track is already at the start.
+- fix(playlists): confirm title and author edits
+  - Show the standard confirmation after the updated metadata is saved.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
