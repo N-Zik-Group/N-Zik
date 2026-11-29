@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Synkroniser Status Detaljer</string>
     <string name="sync_status_detail_description">Vis status for hver synkroniseringsoperation</string>
     <string name="sync_status_last">Sidste synkronisering: %1$dmin siden</string>
+    <string name="sync_status_idle">Tomgang</string>
     <string name="sync_status_never">Aldrig synkroniseret</string>
     <string name="sync_status_running">Synkroniserer: %1$s</string>
     <!-- Sync Youtube -->
