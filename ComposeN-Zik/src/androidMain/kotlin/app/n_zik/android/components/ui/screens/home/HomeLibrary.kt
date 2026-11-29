@@ -327,10 +327,12 @@ fun HomeLibrary(
     val coroutineScope = rememberCoroutineScope()
     val sync = autoSyncToolbutton(R.string.sync_imported_playlists_automatic_title, autosyncPlaylistsKey) {
         coroutineScope.launch {
-            importYTMPlaylists(force = true)
-            importYTMLibrarySongs(force = true)
-            importYTMUploadedSongs(force = true)
-            importYTMUploadedAlbums(force = true)
+            runHomeLibrarySync {
+                importYTMPlaylists(force = true)
+                importYTMLibrarySongs(force = true)
+                importYTMUploadedSongs(force = true)
+                importYTMUploadedAlbums(force = true)
+            }
         }
     }
 
@@ -567,8 +569,9 @@ fun HomeLibrary(
 
     // START: Import YTM playlists
     LaunchedEffect(justSynced, doAutoSync) {
-        if (previewSession == null && !justSynced && importYTMPlaylists())
-            justSynced = true
+        if (previewSession == null && !justSynced) {
+            justSynced = runHomeLibrarySync { importYTMPlaylists() }
+        }
     }
     // END: Import YTM playlists
 

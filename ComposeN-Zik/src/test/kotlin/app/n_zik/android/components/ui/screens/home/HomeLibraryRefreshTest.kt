@@ -4,6 +4,8 @@ import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.core.rewind.RewindPlaylists
+import java.net.SocketTimeoutException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,6 +13,23 @@ import org.junit.Test
 
 // runBlocking bridges JUnit's synchronous entrypoints to the suspend refresh dispatcher.
 class HomeLibraryRefreshTest {
+    @Test fun `screen sync reports network errors and can be retried`() = runBlocking {
+        val timeout = SocketTimeoutException("timeout")
+        val errors = mutableListOf<Exception>()
+        assertEquals(false, runHomeLibrarySync({ errors.add(it) }) { throw timeout })
+        assertTrue(runHomeLibrarySync({ errors.add(it) }) { true })
+        assertEquals(listOf(timeout), errors)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun `leaving the screen still cancels its sync`() {
+        runBlocking {
+            runHomeLibrarySync({ error("Cancellation must not report a network error") }) {
+                throw CancellationException("screen disposed")
+            }
+        }
+    }
+
     private fun preview(id: Long, browseId: String?, editable: Boolean = false): PlaylistPreview =
         PlaylistPreview(Playlist(id, "Playlist $id", browseId, isEditable = editable), 1)
 

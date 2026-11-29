@@ -6,10 +6,27 @@ import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 internal data class HomeLibraryRefreshResult(val refreshedPodcasts: Int, val failedPodcasts: Int)
+
+/** The screen reports transport failures that the background sync queue would retry. */
+internal suspend fun runHomeLibrarySync(
+    onNetworkFailure: (IOException) -> Unit = { error ->
+        Timber.tag("HomeLibrary").w(error, "Could not sync the YouTube library")
+        Toaster.e(R.string.sync_failed)
+    },
+    sync: suspend () -> Boolean,
+): Boolean = try {
+    sync()
+} catch (error: IOException) {
+    onNetworkFailure(error)
+    false
+}
 
 /** Refresh the visible podcast snapshots. */
 internal suspend fun refreshHomeLibraryPodcasts(
