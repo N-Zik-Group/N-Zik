@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Exportă jurnalele de depanare și crash într-un fișier</string>
     <string name="logs_export_crash_description">Exportă jurnalul de erori într-un fișier</string>
     <string name="logs_export_debug_description">Exportă jurnalul de depanare într-un fișier</string>
+    <string name="logs_export_failed">Nu s-au putut exporta jurnalele selectate.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Toate sistemele sunt operaționale</string>
     <string name="maintenance_auto_update">Actualizare automată</string>
