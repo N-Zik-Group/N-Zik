@@ -534,23 +534,22 @@ internal fun executeRegisteredProfileSwitch(profile: ProfileStorageIdentity, con
             return@withProfileStorageMutation false
         }
         executeProfileSwitch(profile.id, context)
-        true
     }
 
 
-/** Persists a profile switch and prepares the services and channels before the caller exits. */
-internal fun executeProfileSwitch(profile: String, context: Context) {
-    // Pending notifications survive process death, so cancel them on the outgoing channels.
+/** Persists a profile switch before preparing the services and channels for process exit. */
+internal fun executeProfileSwitch(profile: String, context: Context): Boolean {
     val leftProfile = getActiveProfile(context)
-    cancelProfileNotifications(context, leftProfile)
 
     // Flush the outgoing profile while both accessors still resolve its stores.
     context.preferences.edit().commit()
     context.encryptedPreferences.edit().commit()
+    if (!setActiveProfile(profile, context)) return false
 
-    // The switched profile counts as used from now on (spec: written at switch).
-    context.saveProfileLastUsed(profile, System.currentTimeMillis())
-    setActiveProfile(profile, context)
+    // Pending notifications survive process death, so cancel them on the outgoing channels.
+    cancelProfileNotifications(context, leftProfile)
+
+    context.saveProfileLastUsed(profile, System.currentTimeMillis(), commit = true)
 
     context.stopService( context.intent<PlayerServiceModern>() )
     context.stopService( context.intent<MyDownloadService>() )
@@ -561,6 +560,7 @@ internal fun executeProfileSwitch(profile: String, context: Context) {
     // The 6 channels of the incoming profile must exist before the process dies (the next
     // boot re-creates them via MainApplication as a safety net).
     ensureProfileChannels(context, profile)
+    return true
 }
 
 /** Action card for profile creation and archive import or export. */

@@ -26,9 +26,18 @@ fun getActiveProfile(context: Context): String {
     return prefs.getString(activeProfileKey, DEFAULT_PROFILE_ID) ?: DEFAULT_PROFILE_ID
 }
 
-fun setActiveProfile(profileName: String, context: Context) {
+fun setActiveProfile(profileName: String, context: Context): Boolean {
     val prefs = context.profilePreferences
-    prefs.edit { putString(activeProfileKey, profileName).commit() }
+    val previous = prefs.getString(activeProfileKey, null)
+    if (prefs.edit().putString(activeProfileKey, profileName).commit()) return true
+
+    // SharedPreferences can publish the new value in memory before the disk write fails.
+    val rollback = prefs.edit()
+    if (previous == null) rollback.remove(activeProfileKey) else rollback.putString(activeProfileKey, previous)
+    if (!rollback.commit()) {
+        Timber.tag("ProfilePreferences").w("Could not persist the previous active profile after a failed switch")
+    }
+    return false
 }
 
 /** Profile metadata keyed by the stable ID that owns its data files. */
@@ -127,8 +136,8 @@ fun Context.profileLastUsed(profileId: String): Long? =
     profilePreferences.getLong(profileLastUsedKey(profileId), 0L).takeIf { it > 0L }
 
 /** Records the last use of [profileId] (epoch millis). */
-fun Context.saveProfileLastUsed(profileId: String, millis: Long) {
-    profilePreferences.edit { putLong(profileLastUsedKey(profileId), millis) }
+fun Context.saveProfileLastUsed(profileId: String, millis: Long, commit: Boolean = false) {
+    profilePreferences.edit(commit = commit) { putLong(profileLastUsedKey(profileId), millis) }
 }
 
 /** Forgets the per-profile face entries of [profileId] (profile deletion). */

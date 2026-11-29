@@ -42,7 +42,6 @@ internal fun selectColdStorageProfile(context: Context, id: String): Boolean =
                 return@synchronized false
             }
             setActiveProfile(id, context)
-            true
         }
     }
 
