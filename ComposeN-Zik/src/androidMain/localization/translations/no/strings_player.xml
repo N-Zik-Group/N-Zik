@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importer lagret som %1$s. Velg det alternativet i innstillinger for sangtekst for å se det.</string>
     <string name="lyrics_editor_export_file">Eksporter Lyricsfile</string>
     <string name="lyrics_editor_import_error">Kan ikke lese denne Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Kunne ikke lagre disse tekstene. Dine endringer er fortsatt her. Prøv igjen.</string>
     <string name="lyrics_editor_export_error">Kunne ikke eksportere Lyricsfile.</string>
     <string name="lyrics_empty">Ingen tekster</string>
     <string name="lyrics_fetch_error_message">Det oppstod en feil under henting av sangteksten</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Still inn innsovningstimer</string>
     <string name="player_sleep_timer_end_of_song">(slutten av song)</string>
+    <string name="player_sleep_timer_use_buttons">Bruk pluss- og minus knapper</string>
     <string name="player_sleep_timer_remaining">%1$s gjenstår</string>
     <string name="player_sleep_timer_set_to">Sett til</string>
     <string name="player_sleep_timer_stop_confirmation">Vil du stoppe søvntimeren?</string>
