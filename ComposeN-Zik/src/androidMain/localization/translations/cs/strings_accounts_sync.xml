@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Detail stavu synchronizace</string>
     <string name="sync_status_detail_description">Zobrazit stav každé synchronizace</string>
     <string name="sync_status_last">Poslední synchronizace: %1$dmin</string>
+    <string name="sync_status_idle">Nečinný</string>
     <string name="sync_status_never">Nikdy nesynchronizováno</string>
     <string name="sync_status_running">Synchronizace: %1$s</string>
     <!-- Sync Youtube -->
