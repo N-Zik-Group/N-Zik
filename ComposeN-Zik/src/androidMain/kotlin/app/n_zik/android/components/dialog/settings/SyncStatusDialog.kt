@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
@@ -32,6 +34,13 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.SyncStatusDetail
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.syncStatus
+
+internal fun syncItemStateLabel(state: String): Int = when (state) {
+    "syncing" -> R.string.sync_running_status
+    "error" -> R.string.sync_failed
+    "idle" -> R.string.sync_status_idle
+    else -> R.string.common_unknown
+}
 
 object SyncStatusDialog : InteractiveDialog {
     override var isActive: Boolean by mutableStateOf(false)
@@ -75,6 +84,7 @@ object SyncStatusDialog : InteractiveDialog {
                     null -> null
                 }
                 val hasDetail = detail != null
+                val stateLabel = stringResource(syncItemStateLabel(syncItemStatus.state))
                 val rotation by androidx.compose.animation.core.animateFloatAsState(if (isExpanded) 180f else 0f)
 
                 Column(
@@ -82,9 +92,10 @@ object SyncStatusDialog : InteractiveDialog {
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .clip(uiRoundnessShape())
-                        .clickable(enabled = hasDetail) {
+                        .then(if (hasDetail) Modifier.clickable {
                             expandedItem = if (isExpanded) null else name
-                        }
+                        } else Modifier)
+                        .semantics(mergeDescendants = true) { stateDescription = stateLabel }
                         .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Row(
