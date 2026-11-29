@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importación guardada como %1$s. Selecciona esa opción en la configuración del modo de letras para verla.</string>
     <string name="lyrics_editor_export_file">Exportar archivo de lirios</string>
     <string name="lyrics_editor_import_error">No se pudo leer este archivo de leer.</string>
+    <string name="lyrics_editor_save_error">No se pudo guardar esta letra. Tus modificaciones todavía están aquí. Inténtalo de nuevo.</string>
     <string name="lyrics_editor_export_error">No se pudo exportar el archivo Lyricsfile.</string>
     <string name="lyrics_empty">Sin letras</string>
     <string name="lyrics_fetch_error_message">Ha ocurrido un error al cargar la letra</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Establecer temporizador de apagado</string>
     <string name="player_sleep_timer_end_of_song">fin de la canción</string>
+    <string name="player_sleep_timer_use_buttons">Usar botones más y menos</string>
     <string name="player_sleep_timer_remaining">%1$s restantes</string>
     <string name="player_sleep_timer_set_to">Establecer en</string>
     <string name="player_sleep_timer_stop_confirmation">¿Quieres detener el temporizador de apagado?</string>
