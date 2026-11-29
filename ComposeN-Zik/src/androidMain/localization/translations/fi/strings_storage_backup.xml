@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">Vie välimuisti tai ladattu kappale</string>
     <string name="export_cached_songs_action">Vie välimuistissa</string>
+    <string name="export_cached_songs_result">%1$d exported, %2$d failed</string>
+    <string name="export_cached_songs_player_unavailable">Kappaleita ei voitu viedä, koska soittimen palvelu ei ole käytettävissä.</string>
+    <string name="export_cached_songs_prepare_failed">FFmpeg ei pystynyt valmistamaan kappaleiden viemistä.</string>
     <string name="export_cached_songs_error">Vientivirhe: %s</string>
     <string name="export_cached_songs_failed">Vienti epäonnistui: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Vie sanoitukset?</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">Haluatko poistaa nämä %d kappaleet välimuistista?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Haluatko poistaa nämä %d lataukset?</string>
     <string name="library_cleanup_download_removal_requested">Lataus poisto pyydetty</string>
+    <string name="downloads_removal_request_failed">Latauksen poistoa ei voitu pyytää.</string>
+    <string name="downloads_removal_requests_partial">Android hyväksyi %1$d / %2$d latauspyynnöt.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Haluatko poistaa nämä %d kappaleet suosikeista?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Haluatko nollata kuunteluhistorian näille %d kappaleille?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VAROITUS: Tämä poistaa nämä %d kappaleet ja poistaa ne kaikista soittolistoista. Tätä toimintoa ei voi peruuttaa!</string>
