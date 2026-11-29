@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Adgangskode (valgfri)</string>
     <string name="network_proxy_region_placeholder">f.eks. US, FR, DE (tom = auto)</string>
     <string name="listen_together_server_request_failed">Lyt Together serveren kunne ikke fuldføre forespørgslen.</string>
+    <string name="listen_together_command_send_failed">Kunne ikke sende lokalekommandoen. Prøv igen.</string>
+    <string name="listen_together_blocked_kick_send_failed">Brugeren er blokeret lokalt. Kunne ikke sende fjernelsesanmodningen.</string>
     <string name="network_stream_retrying_playback">Forsøger at genoptage afspilningen…</string>
     <string name="listen_together_invite_link">Lyt sammen invitationslink</string>
     <string name="listen_together_server_location_poland">Polen</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Bruger genforbundet</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Bruger afbrudt midlertidigt</string>
     <string name="listen_together_log_event_user_unblocked">Bruger ublokeret</string>
+    <string name="listen_together_user_unblocked_message">Ublokeret %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Lyt Together logs ryddet.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Venter på buffering</string>
     <string name="listen_together_log_event_wake_lock_acquired">Vågn lås erhvervet</string>
     <string name="listen_together_log_event_wake_lock_released">Væk lås frigivet</string>
