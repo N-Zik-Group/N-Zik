@@ -77,7 +77,7 @@ class ChangeArtistTitleDialog private constructor(
         }
         // No change: the row (and its modified: marker) is kept as-is and the
         // full propagation scan is skipped.
-        if (cleanNew.equals(oldName, ignoreCase = true)) {
+        if (cleanNew == oldName) {
             hideDialog()
             return
         }
