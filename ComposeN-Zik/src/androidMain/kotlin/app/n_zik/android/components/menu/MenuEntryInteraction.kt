@@ -47,6 +47,10 @@ internal fun Modifier.menuPageInteraction(active: Boolean): Modifier =
 
 @Composable
 internal fun AnimatedMenuContent(visible: Boolean, content: @Composable () -> Unit) {
+    if (!isGlassMotionAllowed()) {
+        if (visible) Column { content() }
+        return
+    }
     AnimatedVisibility(
         visible = visible,
         enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),

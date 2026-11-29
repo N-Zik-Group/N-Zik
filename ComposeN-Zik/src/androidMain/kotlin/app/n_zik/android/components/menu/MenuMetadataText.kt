@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.glass.isGlassMotionAllowed
 
 internal fun menuMetadataValue(value: String?): String? =
     value?.let(::cleanPrefix)?.trim()?.takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
@@ -25,14 +26,16 @@ internal fun MenuMetadataText(
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis,
 ) {
-    Crossfade(targetState = text, modifier = modifier, animationSpec = tween(180), label = "MenuMetadataText") { value ->
-        Box(if (value == text) Modifier else Modifier.clearAndSetSemantics {}) {
-            BasicText(
-                text = value,
-                style = style,
-                maxLines = maxLines,
-                overflow = overflow,
-            )
+    val renderText: @Composable (String, Modifier) -> Unit = { value, textModifier ->
+        BasicText(text = value, modifier = textModifier, style = style, maxLines = maxLines, overflow = overflow)
+    }
+    if (isGlassMotionAllowed()) {
+        Crossfade(targetState = text, modifier = modifier, animationSpec = tween(180), label = "MenuMetadataText") { value ->
+            Box(if (value == text) Modifier else Modifier.clearAndSetSemantics {}) {
+                renderText(value, Modifier)
+            }
         }
+    } else {
+        renderText(text, modifier)
     }
 }

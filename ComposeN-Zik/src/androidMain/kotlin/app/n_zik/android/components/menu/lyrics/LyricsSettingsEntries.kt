@@ -29,6 +29,7 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.glass.NativeIconActionSize
 import app.n_zik.android.components.glass.TextContrast
+import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.components.glass.surfaceGlyphColor
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
@@ -230,10 +231,7 @@ internal fun LyricsSettingsMenu.LyricsTypeEntry(
 @Composable
 internal fun LyricsSettingsMenu.LyricsCurrentTypeEntry(actualType: LyricsType?, label: String) {
     val actualStateString = actualType?.label()
-    AnimatedContent(
-        targetState = actualStateString,
-        label = label
-    ) { stateString ->
+    val entry: @Composable (String?) -> Unit = { stateString ->
         if (stateString != null) {
             ActionSettingEntry(
                 title = stringResource(R.string.lyrics_current_state_format, stateString),
@@ -241,6 +239,11 @@ internal fun LyricsSettingsMenu.LyricsCurrentTypeEntry(actualType: LyricsType?, 
                 onClick = null,
             )
         }
+    }
+    if (isGlassMotionAllowed()) {
+        AnimatedContent(targetState = actualStateString, label = label) { entry(it) }
+    } else {
+        entry(actualStateString)
     }
 }
 

@@ -2,9 +2,12 @@ package app.n_zik.android.components.menu.lyrics
 
 import android.app.Application
 import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -54,6 +57,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -66,6 +70,7 @@ class LyricsSettingsMenuTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val previousProfile = getActiveProfile(context)
+    private val actualLyricsType = mutableStateOf<LyricsType?>(null)
 
     @Before
     fun setUp() {
@@ -93,6 +98,42 @@ class LyricsSettingsMenuTest {
     @Test
     fun `grid exposes lyrics mode and persists the selected option`() {
         verifyLyricsModeSelector(MenuStyle.Grid)
+    }
+
+    @Test
+    fun `touch exploration immediately replaces the current lyrics type in the list`() {
+        verifyCurrentTypeWithTouchExploration(MenuStyle.List)
+    }
+
+    @Test
+    fun `touch exploration immediately replaces the current lyrics type in the grid`() {
+        verifyCurrentTypeWithTouchExploration(MenuStyle.Grid)
+    }
+
+    private fun verifyCurrentTypeWithTouchExploration(style: MenuStyle) {
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val previous = manager.isTouchExplorationEnabled
+        fun stateLabel(labelId: Int) = hasText(
+            context.getString(R.string.lyrics_current_state_format, context.getString(labelId)),
+        )
+        try {
+            shadowOf(manager).setTouchExplorationEnabled(true)
+            actualLyricsType.value = LyricsType.Synced
+            showMenu(style, menuContext = context)
+            val synced = compose.onNode(stateLabel(R.string.lyrics_mode_synchronized_label))
+            synced.assertExists()
+            compose.mainClock.autoAdvance = false
+            compose.runOnIdle {
+                actualLyricsType.value = LyricsType.Karaoke
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(48)
+            compose.onNode(stateLabel(R.string.lyrics_mode_karaoke_label)).assertExists()
+            synced.assertDoesNotExist()
+        } finally {
+            compose.mainClock.autoAdvance = true
+            shadowOf(manager).setTouchExplorationEnabled(previous)
+        }
     }
 
     @Test
@@ -148,7 +189,12 @@ class LyricsSettingsMenuTest {
         }
     }
 
-    private fun showMenu(style: MenuStyle, isLandscape: Boolean = false, isOnCover: Boolean = false) {
+    private fun showMenu(
+        style: MenuStyle,
+        isLandscape: Boolean = false,
+        isOnCover: Boolean = false,
+        menuContext: Context? = null,
+    ) {
         context.preferences.edit().apply {
             putEnum(menuStyleKey, style)
             putEnum(lyricsTypeKey, LyricsType.Synced)
@@ -157,13 +203,16 @@ class LyricsSettingsMenuTest {
         val appearance = Appearance(DefaultDarkColorPalette, Typography.fallback, shape, shape, shape)
         val translateEnabled = mutableStateOf(false)
         compose.setContent {
-            CompositionLocalProvider(LocalAppearance provides appearance) {
+            CompositionLocalProvider(
+                LocalAppearance provides appearance,
+                LocalContext provides (menuContext ?: LocalContext.current),
+            ) {
                 LyricsSettingsMenu(
                     isLandscape = isLandscape,
                     isOnCover = { isOnCover },
                     translateEnabled = translateEnabled,
                     canRefetchLyrics = { false },
-                    actualLyricsType = { null },
+                    actualLyricsType = { actualLyricsType.value },
                     onShowLyricsSizeDialog = {},
                     onEditLyrics = {},
                     canCopyLyrics = { false },

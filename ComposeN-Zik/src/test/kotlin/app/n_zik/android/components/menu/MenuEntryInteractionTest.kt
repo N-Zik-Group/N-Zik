@@ -1,6 +1,8 @@
 package app.n_zik.android.components.menu
 
 import android.app.Application
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -11,11 +13,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -27,6 +31,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -37,10 +42,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
 import app.n_zik.android.components.Sort
+import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.menu.playlist.CollectionImportStatus
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.tab.SmartShuffle
@@ -51,6 +58,7 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.enums.StatisticsType
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuBack
@@ -61,6 +69,8 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.queueLoopTypeKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,12 +78,107 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class MenuEntryInteractionTest {
     @get:Rule val composeRule = createComposeRule()
+
+    @Test
+    fun `top period retains the hidden active selection in both layouts`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val periodKey = Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
+        context.preferences.edit()
+            .putString(periodKey.key, StatisticsType.OneWeek.name)
+            .putString(homeSongsTopSortMenuOrderKey, """["OneYear","OneWeek","Today"]""")
+            .apply {
+                StatisticsType.entries.forEach { period ->
+                    putBoolean("top_sort_${period.name}_visible", period == StatisticsType.OneYear)
+                }
+            }.apply()
+        val grid = mutableStateOf(false)
+        val shape = RoundedCornerShape(8.dp)
+        val appearance = Appearance(ColorPalette.fallback, Typography.fallback, shape, shape, shape)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                val selector = PeriodSelector(periodKey, homeSongsTopSortMenuOrderKey, "top")
+                if (grid.value) selector.GridMenu() else selector.ListMenu()
+            }
+        }
+        for (useGrid in listOf(false, true)) {
+            composeRule.runOnIdle { grid.value = useGrid }
+            composeRule.onNodeWithText(context.getString(StatisticsType.OneWeek.textId)).assertIsSelected()
+            composeRule.onNodeWithText(context.getString(StatisticsType.OneYear.textId)).assertExists()
+            composeRule.onNodeWithText(context.getString(StatisticsType.Today.textId)).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `touch exploration removes hidden menu controls on the first frame`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val shadow = shadowOf(manager)
+        val previous = manager.isTouchExplorationEnabled
+        val visible = mutableStateOf(true)
+        var disposed = false
+        shadow.setTouchExplorationEnabled(true)
+        try {
+            composeRule.setContent {
+                CompositionLocalProvider(LocalContext provides context) {
+                    check(manager.isTouchExplorationEnabled)
+                    AnimatedMenuContent(visible.value) {
+                        DisposableEffect(Unit) { onDispose { disposed = true } }
+                        Spacer(Modifier.size(36.dp))
+                    }
+                }
+            }
+            composeRule.waitForIdle()
+            composeRule.mainClock.autoAdvance = false
+            composeRule.runOnIdle {
+                visible.value = false
+                Snapshot.sendApplyNotifications()
+            }
+            composeRule.mainClock.advanceTimeBy(48)
+            composeRule.runOnIdle { assertTrue(disposed) }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            shadow.setTouchExplorationEnabled(previous)
+        }
+    }
+
+    @Test
+    fun `touch exploration replaces menu metadata without keeping the outgoing title for a fade`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val shadow = shadowOf(manager)
+        val previous = manager.isTouchExplorationEnabled
+        val title = mutableStateOf("Initial playlist title")
+        shadow.setTouchExplorationEnabled(true)
+        try {
+            composeRule.setContent {
+                CompositionLocalProvider(LocalContext provides context) {
+                    check(manager.isTouchExplorationEnabled)
+                    MenuMetadataText(title.value, TextStyle.Default, Modifier.testTag("metadata"))
+                }
+            }
+            val metadata = composeRule.onNodeWithTag("metadata")
+            val previousWidth = metadata.fetchSemanticsNode().boundsInRoot.width
+            composeRule.mainClock.autoAdvance = false
+            composeRule.runOnIdle {
+                title.value = "A"
+                Snapshot.sendApplyNotifications()
+            }
+            composeRule.mainClock.advanceTimeBy(48)
+            composeRule.onNodeWithText("A").assertExists()
+            // A running Crossfade would still measure the wider outgoing title.
+            assertTrue(metadata.fetchSemanticsNode().boundsInRoot.width < previousWidth)
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            shadow.setTouchExplorationEnabled(previous)
+        }
+    }
 
     @Test
     fun `collection queue actions disable after an empty result in list and grid`() {

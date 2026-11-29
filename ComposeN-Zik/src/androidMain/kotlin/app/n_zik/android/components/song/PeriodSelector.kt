@@ -1,14 +1,13 @@
 package app.n_zik.android.components.song
 
-import app.n_zik.android.utils.preferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
+import app.n_zik.android.components.visibleSortMenuOptions
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.StatisticsType
@@ -77,11 +76,7 @@ class PeriodSelector private constructor(
         if (sortMenuOrderKey == null || sortMenuPrefix == null) {
             return StatisticsType.entries
         }
-        val ctx = LocalContext.current
-        val prefs = ctx.preferences
-        val savedOrderJson = remember(prefs, sortMenuOrderKey) {
-            prefs.getString(sortMenuOrderKey, "") ?: ""
-        }
+        val savedOrderJson = rememberPreference(sortMenuOrderKey, "").value
         val allEntries = StatisticsType.entries
 
         val savedIds = remember(savedOrderJson) {
@@ -98,32 +93,12 @@ class PeriodSelector private constructor(
             } catch (_: Exception) { null }
         }
 
-        val visibleIds = remember(allEntries, prefs, sortMenuPrefix) {
-            allEntries.map { it.name }.filter { id ->
-                prefs.getBoolean("${sortMenuPrefix}_sort_${id}_visible", true)
-            }.toSet()
-        }
-
-        if (savedIds == null) {
-            return allEntries.filter { it.name in visibleIds }
-        }
-
         val enumMap = remember(allEntries) { allEntries.associateBy { it.name } }
-        val result = mutableListOf<StatisticsType>()
-        val added = mutableSetOf<String>()
-
-        for (id in savedIds) {
-            if (id in visibleIds && id in enumMap && added.add(id)) {
-                result.add(enumMap[id] ?: continue)
-            }
-        }
-        for (entry in allEntries) {
-            if (entry.name in visibleIds && added.add(entry.name)) {
-                result.add(entry)
-            }
-        }
-
-        return result
+        val availableIds = enumMap.keys.toList()
+        val visibleIds = availableIds.filter { id ->
+            rememberPreference("${sortMenuPrefix}_sort_${id}_visible", true).value
+        }.toSet()
+        return visibleSortMenuOptions(enumMap, availableIds, savedIds.orEmpty(), visibleIds, period.name)
     }
 
     @Composable
