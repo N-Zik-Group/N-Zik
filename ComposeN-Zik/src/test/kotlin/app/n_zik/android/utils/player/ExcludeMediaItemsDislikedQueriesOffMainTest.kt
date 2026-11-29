@@ -19,18 +19,21 @@ import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -88,6 +91,26 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
             assertEquals(expected, player.excludeMediaItems(tracks, context))
             assertEquals(expected, tracks.filterNot { player.excludeMediaItem(it, context) })
         }
+    }
+
+    @Test
+    fun `play next reports and skips a single track that reaches the duration limit`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setDislikeModes(context, DislikeMode.Disabled)
+        context.preferences.edit().putString(excludeSongsWithDurationLimitKey, DurationInMinutes.`10`.name).apply()
+        mockkObject(Toaster)
+        every { Toaster.n(R.string.player_excluded_song_count_format, formatArgs = arrayOf(1)) } returns Unit
+        val player = mockk<Player>()
+        val longTrack = mediaItem("long-track").buildUpon()
+            .setMediaMetadata(MediaMetadata.Builder()
+                .setExtras(Bundle().apply { putString("durationText", "10:00") })
+                .build())
+            .build()
+
+        assertFalse(player.addNextOffMain(listOf(longTrack), context))
+
+        verify(exactly = 1) { Toaster.n(R.string.player_excluded_song_count_format, formatArgs = arrayOf(1)) }
+        verify { player wasNot Called }
     }
 
     @After

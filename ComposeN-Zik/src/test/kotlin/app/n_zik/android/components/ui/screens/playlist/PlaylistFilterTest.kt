@@ -2,6 +2,7 @@ package app.n_zik.android.components.ui.screens.playlist
 
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.ui.screens.playlist.applyFilter
+import app.n_zik.android.ui.screens.playlist.forPlaylistPlayback
 import app.n_zik.android.ui.screens.playlist.parentallyAllowedPlaylistTracks
 import app.n_zik.android.ui.screens.playlist.playlistDisplayRows
 import app.n_zik.android.ui.screens.playlist.playlistSongPlayback
@@ -53,17 +54,28 @@ class PlaylistFilterTest {
 
     @Test
     fun `both playlist shuffle entry points only mix the visible recommendations`() {
-        val song = songItem("song", "Song")
-        val allowed = songItem("visible", "Visible suggestion").asSong.copy(thumbnailUrl = "https://example.org/cover.jpg")
-        val hidden = songItem("hidden", "Hidden suggestion").asSong
-        val shuffle = CollectionSmartShuffle(true, true, false, listOf(allowed, hidden), mockk(), {}, 10)
-            .withRecommendations(listOf(allowed))
+        val query = "match"
+        val song = songItem("song", "Matching song")
+        val visible = songItem("visible", "Original title").asSong.copy(thumbnailUrl = "https://example.org/cover.jpg")
+        val hidden = songItem("hidden", "Hidden suggestion").asSong.copy(thumbnailUrl = "https://example.org/hidden.jpg")
+        val recommendations = listOf(visible, hidden)
+        val normal = CollectionSmartShuffle(true, true, false, recommendations, mockk(), {}, 10)
+        val stored = mapOf(visible.id to visible.copy(title = "Matching suggestion"))
+        val rows = playlistDisplayRows(listOf(song), recommendations, query, stored)
+        val filtered = normal.forPlaylistPlayback(rows, query)
         val source = listOf(song.asMediaItem)
 
-        assertEquals(setOf(song.key, allowed.id), shuffle.mix(source).map { it.mediaId }.toSet())
-        val (mixed, index) = shuffle.mixPlayback(source, 0)
-        assertEquals(setOf(song.key, allowed.id), mixed.map { it.mediaId }.toSet())
+        assertEquals(setOf(song.key, visible.id), filtered.mix(source).map { it.mediaId }.toSet())
+        val (mixed, index) = filtered.mixPlayback(source, 0)
+        assertEquals(setOf(song.key, visible.id), mixed.map { it.mediaId }.toSet())
         assertEquals(song.key, mixed[index].mediaId)
+        val (fromRecommendation, recommendationIndex) = filtered.mixPlayback(source + mixed.single { it.mediaId == visible.id }, 1)
+        assertEquals(setOf(song.key, visible.id), fromRecommendation.map { it.mediaId }.toSet())
+        assertEquals(visible.id, fromRecommendation[recommendationIndex].mediaId)
+
+        val unfilteredRows = playlistDisplayRows(listOf(song), recommendations, "", stored)
+        val restored = normal.forPlaylistPlayback(unfilteredRows, "")
+        assertEquals(setOf(song.key, visible.id, hidden.id), restored.mix(source).map { it.mediaId }.toSet())
     }
 
     private fun songItem(

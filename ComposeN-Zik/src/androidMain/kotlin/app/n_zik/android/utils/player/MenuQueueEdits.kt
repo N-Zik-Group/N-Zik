@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.cleaned
 import app.n_zik.android.utils.normalizedSongId
 
@@ -33,6 +34,13 @@ internal class MenuQueueEdits(
         private val currentPlayer: () -> Player?,
         private val setShuffleOrder: (IntArray) -> Unit,
     ) {
+        suspend fun playNext(mediaItem: MediaItem, context: Context): Boolean =
+            withFilteredQueueItems(listOf(mediaItem), context, currentPlayer) { player, items ->
+                player.addNext(items.single())
+                reportQueueEdit(applied = true, playNext = true)
+                true
+            }
+
         suspend fun queue(
             mediaItems: List<MediaItem>,
             context: Context,

@@ -122,6 +122,7 @@ import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.ui.CollectionFavoritesKind
+import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.CollectionTrackRow
@@ -407,7 +408,7 @@ internal fun PlaylistSongList(
         (playlistSongIds + collectionShuffle.recommendations.map(Song::id)).distinct()
     }
     val storedSongs by rememberSongRowMetadata(rowIds)
-    val smartShuffle = if (!parentalControlEnabled) collectionShuffle else {
+    val eligibleShuffle = if (!parentalControlEnabled) collectionShuffle else {
         collectionShuffle.withRecommendations(collectionShuffle.recommendations.filter {
             menuAllowsTrack(resolveSongDisplayMetadata(it, storedSongs[it.id]).title, true)
         })
@@ -418,9 +419,10 @@ internal fun PlaylistSongList(
     val filteredPageSongs = remember(filter, visiblePlaylistSongs, storedSongs) {
         visiblePlaylistSongs.applyFilter(filter, storedSongs)
     }
-    val trackRows = remember(filteredPageSongs, smartShuffle.recommendations, filter, storedSongs) {
-        playlistDisplayRows(filteredPageSongs.orEmpty(), smartShuffle.recommendations, filter, storedSongs)
+    val trackRows = remember(filteredPageSongs, eligibleShuffle.recommendations, filter, storedSongs) {
+        playlistDisplayRows(filteredPageSongs.orEmpty(), eligibleShuffle.recommendations, filter, storedSongs)
     }
+    val smartShuffle = eligibleShuffle.forPlaylistPlayback(trackRows, filter)
     val visibleDuration = remember(trackRows) { trackRows.visiblePlaylistDuration() }
     val visibleRecommendationCount = remember(trackRows) { trackRows.visibleRecommendationCount() }
     val showEmptyTracks = playlistPage.shouldShowEmptyTracks(
@@ -1245,6 +1247,15 @@ internal fun playlistDisplayRows(
         val incoming = row.recommendation ?: requireNotNull(row.original).value.asSong
         PlaylistDisplayRow(row, displaySong(incoming))
     }
+}
+
+internal fun CollectionSmartShuffle.forPlaylistPlayback(
+    rows: List<PlaylistDisplayRow>,
+    query: String,
+): CollectionSmartShuffle {
+    if (query.isBlank()) return this
+    val visibleIds = rows.mapNotNull { it.source.recommendation?.id }.toSet()
+    return withRecommendations(recommendations.filter { it.id in visibleIds })
 }
 
 internal fun List<PlaylistDisplayRow>.visiblePlaylistDuration(): Long =

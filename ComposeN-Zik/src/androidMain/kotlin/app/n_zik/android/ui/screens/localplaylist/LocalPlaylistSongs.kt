@@ -3,7 +3,6 @@ package app.n_zik.android.ui.screens.localplaylist
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.enqueue
 
 import android.annotation.SuppressLint
@@ -1237,7 +1236,11 @@ fun LocalPlaylistSongs(
                         mediaItem = sourceMediaItem,
                         onPlayNext = {
                             if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                            else binder?.player?.addNext(sourceMediaItem)
+                            else binder?.captureMenuQueueEdit()?.let { request ->
+                                coroutineScope.launch(NzikDispatchers.UI) {
+                                    request.playNext(sourceMediaItem, context)
+                                }
+                            }
                         },
                         onRemoveFromQueue = {
                             if (membershipEditable && !isRecommended) {
