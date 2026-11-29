@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Zresetuj miniaturkę</string>
     <string name="thumbnail_empty">Brak miniaturki</string>
     <string name="thumbnail_layout_dialog_title">Układ miniatur</string>
+    <string name="thumbnail_layout_spacing">Odstępy między miniaturami</string>
     <string name="thumbnail_not_selected">Miniaturka nie wybrana</string>
     <string name="thumbnail_remove_failed">Nie udało się usunąć miniatury</string>
     <string name="thumbnail_remove_success">Usunięta miniaturka</string>
