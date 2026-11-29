@@ -449,7 +449,6 @@
     <string name="settings_player_action_bar_visualizer_visible_label">Visualizer knop</string>
     <string name="settings_player_action_restart_service">Speler herstarten</string>
     <string name="settings_app_action_restart">Herstart app</string>
-    <string name="settings_player_actions_spaced_evenly_label">Gelijk gespaard</string>
     <string name="settings_player_album_cover_visible_label">Toon albumhoes</string>
     <string name="settings_player_appearance_page_description">De weergavesectie bevat instellingen voor het uiterlijk van de speler</string>
     <string name="settings_player_artwork_animation_enabled_label">Toon thumbnail animatie over cover</string>
