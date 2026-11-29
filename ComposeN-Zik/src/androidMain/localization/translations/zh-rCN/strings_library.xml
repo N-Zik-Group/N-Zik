@@ -20,6 +20,11 @@
     <string name="artist_action_open">转到艺人</string>
     <string name="artist_action_play_local_songs">播放所有本地歌曲</string>
     <string name="artist_action_play_library_songs">在书库中播放所有歌曲</string>
+    <string name="artist_play_local_songs_help">用此设备上的艺术家合格歌曲替换队列并按顺序播放。</string>
+    <string name="artist_play_library_songs_help">用这位艺术家从您的知识库中的合格歌曲替换队列并按顺序播放。</string>
+    <string name="artist_play_songs_failed">无法开始播放这位艺术家的歌曲。</string>
+    <string name="library_sorted_ascending">按升序排序</string>
+    <string name="library_sorted_descending">按排序。</string>
     <string name="artist_deduplication_result">将 %d 重复的艺人与右边的艺人合并</string>
     <string name="artist_following_status">已关注</string>
     <string name="artist_link_cleanup_result">已删除 %d 不正确的艺人链接 (s)</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">专辑</string>
     <string name="library_sort_album_year">专辑年份</string>
     <string name="library_sort_artist">艺术家</string>
+    <string name="library_sort_two_criteria_format">%1$s， %2$s</string>
     <string name="library_sort_custom_order">自定义顺序</string>
     <string name="library_sort_date_added">加入日期</string>
     <string name="library_sort_date_liked">点赞日期</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">标题</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">更新作者</string>
+    <string name="metadata_title_reserved_prefix">此前缀是保留的。以不同的方式开始标题。</string>
+    <string name="metadata_rename_failed">无法保存您的更改。请重试。</string>
     <string name="metadata_validation_single_artist_name">输入一个不带逗号的艺人名称。</string>
     <string name="metadata_action_change_cover">更新封面</string>
     <string name="metadata_action_change_title">更新标题</string>
