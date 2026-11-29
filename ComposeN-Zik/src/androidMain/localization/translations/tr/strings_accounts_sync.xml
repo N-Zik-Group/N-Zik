@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Bu profili silmek ister misiniz?</string>
     <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">Yeniden adlandır</string>
-    <string name="profile_restart_required">Bunun için uygulamanın yeniden başlatılması gerekiyor</string>
+    <string name="profile_restart_required">N-Zik will close. Reopen it to use the selected profile.</string>
     <string name="profile_share_downloads">İndirilenleri paylaş</string>
     <string name="profile_share_downloads_description">Bu profilin kendi klasörü ve dizini yerine temel profilin indirme klasörünü ve dizinini kullanın. Bu ayar, uygulamanın bir sonraki yeniden başlatılmasında geçerli olur; bu profilin kendi klasörüne önceden yazılmış veriler orada kalır</string>
     <string name="profile_share_images">Resimleri paylaş</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">YouTube Music’e yüklediğiniz şarkıları içe aktarın</string>
     <string name="sync_imported_playlists_automatic_title">İçe Aktarılan Çalma Listelerini Otomatik Senkronize Et</string>
     <string name="sync_likes">Beğenilen Şarkıları Otomatik Olarak Senkronize Et</string>
+    <string name="sync_likes_import_disabled">Enable importing from YouTube in Sync Direction to sync liked songs.</string>
+    <string name="sync_likes_remove_local_confirmation">Remove all songs liked on YouTube Music from this profile’s local favorites?</string>
     <string name="sync_likes_description">YouTube Music\'ten beğenilen şarkıları otomatik olarak içe aktar</string>
     <string name="sync_now">Şimdi Senkronize Et</string>
     <string name="sync_now_description">YouTube Music ile tam senkronizasyonu zorla</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Sanatçı Takip Et seçeneğini YouTube’a Aktar</string>
     <string name="sync_push_artist_follow_description">Uygulamada bu seçenek etkinleştirildiğinde takip edilen sanatçı YouTube ile senkronize edilir</string>
     <string name="sync_push_episode">Bölümleri YouTube\'a Yükle</string>
-    <string name="sync_push_episode_description">Bölüm kaydetme/silme işlemlerini YouTube Music ile senkronize et</string>
+    <string name="sync_push_episode_description">Add locally saved episodes to YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">No saved episodes playlist was found in this profile</string>
     <string name="sync_push_history">Oynatma Geçmişini YouTube’a Aktar</string>
     <string name="sync_push_history_description">Şarkıları çalarken çalma geçmişini YouTube Music’e gönder</string>
     <string name="sync_push_playlist">Çalma Listesi Değişikliklerini YouTube’a Aktar</string>
