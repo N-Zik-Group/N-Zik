@@ -51,6 +51,19 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.semiBold
+import kotlin.math.roundToInt
+
+private const val MAX_LYRICS_OFFSET_MS = 9999
+private val lyricsOffsetRange = -MAX_LYRICS_OFFSET_MS..MAX_LYRICS_OFFSET_MS
+
+internal fun filterLyricsOffsetInput(text: String): String =
+    text.filterIndexed { index, char -> char.isDigit() || (index == 0 && char == '-') }
+
+internal fun steppedLyricsOffset(current: Int, delta: Int): Int =
+    (current + delta).coerceIn(lyricsOffsetRange)
+
+internal fun sliderLyricsOffset(value: Float): Int =
+    ((value / 100).roundToInt() * 100).coerceIn(lyricsOffsetRange)
 
 class ShowOffsetDialog private constructor(
     activeState: MutableState<Boolean>,
@@ -97,9 +110,7 @@ class ShowOffsetDialog private constructor(
                 TextField(
                     value = textFieldValue,
                     onValueChange = { newText ->
-                        val sanitized = newText.filter {
-                            it.isDigit() || (it == '-' && newText.indexOf('-') == 0)
-                        }
+                        val sanitized = filterLyricsOffsetInput(newText)
 
                         val limited = if (sanitized.startsWith('-')) {
                             sanitized.take(6)
@@ -120,7 +131,7 @@ class ShowOffsetDialog private constructor(
 
                             else -> {
                                 limited.toIntOrNull()?.let { parsedValue ->
-                                    val clampedValue = parsedValue.coerceIn(-9999, 9999)
+                                    val clampedValue = parsedValue.coerceIn(lyricsOffsetRange)
                                     lyricsOffset = clampedValue
 
                                     if (parsedValue != clampedValue) {
@@ -194,10 +205,10 @@ class ShowOffsetDialog private constructor(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .alpha(if (lyricsOffset <= -3000) 0.5f else 1f)
+                        .alpha(if (lyricsOffset <= lyricsOffsetRange.first) 0.5f else 1f)
                         .clip(uiRoundnessShape())
-                        .clickable(enabled = lyricsOffset > -3000) {
-                            lyricsOffset = (lyricsOffset - 50).coerceIn(-3000, 3000)
+                        .clickable(enabled = lyricsOffset > lyricsOffsetRange.first) {
+                            lyricsOffset = steppedLyricsOffset(lyricsOffset, -50)
                             textFieldValue = lyricsOffset.toString()
                         }
                         .size(48.dp)
@@ -212,12 +223,12 @@ class ShowOffsetDialog private constructor(
                 SliderControl(
                     state = lyricsOffset.toFloat(),
                     onSlide = { newValue ->
-                        val rounded = (newValue / 100).toInt() * 100
+                        val rounded = sliderLyricsOffset(newValue)
                         lyricsOffset = rounded
                         textFieldValue = rounded.toString()
                     },
-                    range = -3000f..3000f,
-                    stepSize = 100f,
+                    range = lyricsOffsetRange.first.toFloat()..lyricsOffsetRange.last.toFloat(),
+                    stepSize = 0f,
                     defaultValue = 0f,
                     snapToDefault = false,
                     modifier = Modifier.weight(1f)
@@ -226,10 +237,10 @@ class ShowOffsetDialog private constructor(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .alpha(if (lyricsOffset >= 3000) 0.5f else 1f)
+                        .alpha(if (lyricsOffset >= lyricsOffsetRange.last) 0.5f else 1f)
                         .clip(uiRoundnessShape())
-                        .clickable(enabled = lyricsOffset < 3000) {
-                            lyricsOffset = (lyricsOffset + 50).coerceIn(-3000, 3000)
+                        .clickable(enabled = lyricsOffset < lyricsOffsetRange.last) {
+                            lyricsOffset = steppedLyricsOffset(lyricsOffset, 50)
                             textFieldValue = lyricsOffset.toString()
                         }
                         .size(48.dp)
@@ -251,11 +262,11 @@ class ShowOffsetDialog private constructor(
                     .padding(horizontal = 48.dp)
             ) {
                 BasicText(
-                    text = stringResource(R.string.common_duration_milliseconds_format, "-3000"),
+                    text = stringResource(R.string.common_duration_milliseconds_format, lyricsOffsetRange.first.toString()),
                     style = typography().xxs.copy(color = palette.textSecondary)
                 )
                 BasicText(
-                    text = stringResource(R.string.common_duration_milliseconds_format, "+3000"),
+                    text = stringResource(R.string.common_duration_milliseconds_format, "+${lyricsOffsetRange.last}"),
                     style = typography().xxs.copy(color = palette.textSecondary)
                 )
             }
