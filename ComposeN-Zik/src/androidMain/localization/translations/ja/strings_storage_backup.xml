@@ -237,6 +237,9 @@
     <!-- Export -->
     <string name="export_cached_song_action">キャッシュまたはダウンロードした曲をエクスポートする</string>
     <string name="export_cached_songs_action">キャッシュをエクスポート</string>
+    <string name="export_cached_songs_result">%1$d のエクスポート、 %2$d に失敗しました</string>
+    <string name="export_cached_songs_player_unavailable">プレイヤーサービスが利用できないため、トラックをエクスポートできませんでした。</string>
+    <string name="export_cached_songs_prepare_failed">トラックをエクスポートするためにFFmpegを準備できませんでした。</string>
     <string name="export_cached_songs_error">エクスポートエラー: %s</string>
     <string name="export_cached_songs_failed">エクスポート失敗: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">歌詞を書き出しますか？</string>
@@ -253,6 +256,8 @@
     <string name="library_cleanup_selected_cache_confirmation">これらの %d 曲をキャッシュから削除しますか？</string>
     <string name="library_cleanup_selected_downloads_confirmation">%d のダウンロードを削除しますか？</string>
     <string name="library_cleanup_download_removal_requested">ダウンロードの削除が要求されました。</string>
+    <string name="downloads_removal_request_failed">ダウンロードの削除を要求できませんでした。</string>
+    <string name="downloads_removal_requests_partial">Android は %1$d の %2$d ダウンロード削除リクエストを承認しました。</string>
     <string name="library_cleanup_selected_favorites_confirmation">%d 曲をお気に入りから削除しますか？</string>
     <string name="library_cleanup_selected_listening_history_confirmation">これらの %d 曲のリスニング履歴をリセットしますか？</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ 警告: これらの %d 曲を完全に削除し、すべてのプレイリストから削除します。この操作は元に戻すことはできません！</string>
