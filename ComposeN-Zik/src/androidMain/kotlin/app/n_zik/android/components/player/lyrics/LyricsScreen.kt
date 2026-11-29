@@ -246,11 +246,7 @@ fun LyricsScreen(
 
         var checkLyrics by remember { mutableStateOf(false) }
         var isFetching by remember(mediaId, checkLyrics, lyricsType) { mutableStateOf(true) }
-        var lyrics by remember { mutableStateOf<Lyrics?>(null) }
-
-        LaunchedEffect(mediaId) {
-            lyrics = null
-        }
+        var lyrics by remember(mediaId) { mutableStateOf<Lyrics?>(null) }
 
         val actualLyricsType = remember(lyrics, mediaId) {
             lyrics?.takeIf { it.songId == mediaId }?.type

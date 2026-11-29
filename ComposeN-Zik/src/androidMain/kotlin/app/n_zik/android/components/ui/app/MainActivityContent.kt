@@ -107,6 +107,7 @@ import app.n_zik.android.components.glass.GlassRenderer
 import app.n_zik.android.components.glass.GlassRippleProvider
 import app.n_zik.android.components.glass.GlassSceneContent
 import app.n_zik.android.components.glass.LocalGlassMenuHost
+import app.n_zik.android.components.dialog.song.PlayerLyricsDialogHost
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.LocalPlayerArtworkObservation
 import app.n_zik.android.components.settings.common.LocalSettingsFooterHeight
@@ -1163,9 +1164,11 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                                     }
                                 ) {
                                     PaletteFade(durationMillis = 360, artworkInMotion = artworkInMotion) {
-                                        Player(navController, artworkInMotion = artworkInMotion) {
-                                            coroutineScope.launch {
-                                                playerSheetState.hide()
+                                        PlayerLyricsDialogHost {
+                                            Player(navController, artworkInMotion = artworkInMotion) {
+                                                coroutineScope.launch {
+                                                    playerSheetState.hide()
+                                                }
                                             }
                                         }
                                     }

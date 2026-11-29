@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import app.n_zik.android.components.glass.GlassTextField as TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -28,6 +29,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -44,19 +48,50 @@ import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.DialogActionList
+import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InputDialogConstraints
+import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
 import app.n_zik.android.components.dialog.common.TextInputDialog
 import app.n_zik.android.components.dialog.common.dialogInputEnabled
 import app.n_zik.android.components.player.lyrics.ImportedLyrics
+import app.n_zik.android.components.glass.LocalGlassMenuHost
+import app.n_zik.android.components.glass.canHostGlassMenuSheet
+import app.n_zik.android.components.glass.glassRenderer
+import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.player.lyrics.LyricsFileCodec
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+
+/** The player owns the open editor even when the artwork page that opened it leaves composition. */
+private class LyricsDialogHost(val scope: CoroutineScope) {
+    var displayed by mutableStateOf<EditLyricsDialog?>(null)
+}
+
+private val LocalLyricsDialogHost = staticCompositionLocalOf<LyricsDialogHost?> { null }
+
+@Composable
+internal fun PlayerLyricsDialogHost(content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val host = remember(scope) { LyricsDialogHost(scope) }
+    CompositionLocalProvider(LocalLyricsDialogHost provides host, content = content)
+    host.displayed?.let { dialog ->
+        val glass = rememberGlassSettings()
+        val sharedMenu = canHostGlassMenuSheet(glass, glassRenderer(glass), LocalGlassMenuHost.current?.backdrop != null)
+        CompositionLocalProvider(LocalRequireNativeDialogWindow provides (LocalMenuState.current.isDisplayed && !sharedMenu)) {
+            dialog.RenderWindow()
+        }
+    }
+}
 
 /** Offers manual editing and local Lyricsfile transfer for one song. */
 class EditLyricsDialog private constructor(
@@ -69,6 +104,10 @@ class EditLyricsDialog private constructor(
     private val getTitle: () -> String?,
     private val getArtist: () -> String?,
     private val getEnsureSongInserted: () -> (suspend () -> Unit),
+    private val host: LyricsDialogHost?,
+    private val scope: CoroutineScope,
+    private val context: Context,
+    ownerState: MutableState<ProfileStorageIdentity?>,
     pendingFileActionState: MutableState<PendingFileAction?>,
 ) : TextInputDialog(InputDialogConstraints.ALL) {
 
@@ -87,6 +126,10 @@ class EditLyricsDialog private constructor(
         private val invalidFilenameCharacters = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
         private val stagingNamePattern = Regex("lyrics-[a-f0-9-]{36}\\.yaml")
         private val exportStagingLock = Any()
+        private val ownerSaver = listSaver<ProfileStorageIdentity?, String>(
+            save = { owner -> owner?.let { listOf(it.id, it.generation) }.orEmpty() },
+            restore = { if (it.size == 2) ProfileStorageIdentity(it[0], it[1]) else null },
+        )
         private val pendingFileActionSaver = listSaver<MutableState<PendingFileAction?>, String>(
             save = { state ->
                 state.value?.let { listOf(it.songId, it.stagedExportName.orEmpty(), it.documentUri.orEmpty()) }
@@ -125,17 +168,19 @@ class EditLyricsDialog private constructor(
             title: String? = null,
             artist: String? = null,
             activeMode: LyricsType = lyricsType,
-        ): EditLyricsDialog {
+        ): EditLyricsDialog = key(mediaId) {
+            val host = LocalLyricsDialogHost.current
+            val context = LocalContext.current.applicationContext
+            val scope = host?.scope ?: rememberCoroutineScope()
             val currentLyricsType = rememberUpdatedState(lyricsType)
             val currentMode = rememberUpdatedState(activeMode)
             val currentLyrics = rememberUpdatedState(getLyrics)
             val currentEnsureSongInserted = rememberUpdatedState(ensureSongInserted)
             val currentTitle = rememberUpdatedState(title)
             val currentArtist = rememberUpdatedState(artist)
-            val pendingAction = key(mediaId) {
-                rememberSaveable(saver = pendingFileActionSaver) { mutableStateOf<PendingFileAction?>(null) }
-            }
-            return remember(mediaId) {
+            val pendingAction = rememberSaveable(saver = pendingFileActionSaver) { mutableStateOf<PendingFileAction?>(null) }
+            val owner = rememberSaveable(stateSaver = ownerSaver) { mutableStateOf<ProfileStorageIdentity?>(null) }
+            val dialog = remember(host, scope) {
                 EditLyricsDialog(
                     activeState = mutableStateOf(false),
                     valueState = mutableStateOf(TextFieldValue()),
@@ -146,9 +191,17 @@ class EditLyricsDialog private constructor(
                     getTitle = { currentTitle.value },
                     getArtist = { currentArtist.value },
                     getEnsureSongInserted = { currentEnsureSongInserted.value },
+                    host = host,
+                    scope = scope,
+                    context = context,
+                    ownerState = owner,
                     pendingFileActionState = pendingAction,
                 )
             }
+            if (pendingAction.value != null && host != null && host.displayed == null) {
+                SideEffect { host.displayed = dialog }
+            }
+            dialog
         }
 
         /** Reads a bounded UTF-8 document without relying on a reported content length. */
@@ -205,8 +258,17 @@ class EditLyricsDialog private constructor(
     private var editorLyricsType by mutableStateOf(getLyricsType())
     private var isImportPreview by mutableStateOf(false)
     private var stagingExport = false
+    private var saving by mutableStateOf(false)
+    private var owner by ownerState
     private var pendingFileAction by pendingFileActionState
     private val fileActionInProgress: Boolean get() = stagingExport || pendingFileAction != null
+
+    private fun releaseInactiveHost() {
+        val owner = host ?: return
+        if (!isActive && !showActions && !fileActionInProgress && owner.displayed === this) {
+            owner.displayed = null
+        }
+    }
 
     override var value: TextFieldValue by valueState
     override var isActive: Boolean by activeState
@@ -228,17 +290,31 @@ class EditLyricsDialog private constructor(
 
     /** Opens the three editing actions for the current song. */
     fun onShortClick() {
-        if (!isActive && !fileActionInProgress) showActions = true
+        if (!isActive && !fileActionInProgress) {
+            captureOwner()
+            host?.displayed = this
+            showActions = true
+        }
     }
 
     override fun showDialog() {
-        if (fileActionInProgress) return
+        if (fileActionInProgress || isActive) return
+        if (!showActions) captureOwner()
         openEditor(getLyricsType(), currentLyrics()?.data.orEmpty())
+    }
+
+    private fun captureOwner() {
+        owner = boundProcessStorageIdentity() ?: ProfileWorkOwner.capture(context)
+    }
+
+    private fun checkOwner(expected: ProfileStorageIdentity?) {
+        check(expected != null && ProfileWorkOwner.isBound(context, expected)) { "Lyrics editor profile changed" }
     }
 
     private fun currentLyrics(): Lyrics? = getLyrics()?.takeIf { it.songId == mediaId }
 
     private fun openEditor(type: LyricsType, text: String, importPreview: Boolean = false) {
+        host?.displayed = this
         showActions = false
         editorLyricsType = type
         isImportPreview = importPreview
@@ -248,7 +324,12 @@ class EditLyricsDialog private constructor(
     }
 
     @Composable
-    override fun Render() = key(mediaId) {
+    override fun Render() {
+        if (host == null) RenderWindow()
+    }
+
+    @Composable
+    internal fun RenderWindow() = key(mediaId) {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val activity = remember(context) { context.findActivityNullable() }
@@ -265,6 +346,7 @@ class EditLyricsDialog private constructor(
             val action = pendingFileAction ?: return@rememberLauncherForActivityResult
             if (action.songId != mediaId || action.stagedExportName != null) return@rememberLauncherForActivityResult
             pendingFileAction = uri?.let { action.copy(documentUri = it.toString()) }
+            if (uri == null) releaseInactiveHost()
         }
         val exportLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument(LYRICSFILE_MIME_TYPE)
@@ -274,6 +356,7 @@ class EditLyricsDialog private constructor(
             if (action.songId != mediaId) return@rememberLauncherForActivityResult
             if (uri == null) deleteStagedExport(context, stagedName)
             pendingFileAction = uri?.let { action.copy(documentUri = it.toString()) }
+            if (uri == null) releaseInactiveHost()
         }
 
         LaunchedEffect(pendingFileAction) {
@@ -284,6 +367,7 @@ class EditLyricsDialog private constructor(
                 if (action.songId == mediaId) {
                     if (stagedName == null) {
                         val imported: ImportedLyrics = withContext(NzikDispatchers.DATA) {
+                            checkOwner(owner)
                             checkNotNull(context.contentResolver.openInputStream(uri)).use {
                                 LyricsFileCodec.decode(readLyricsFile(it))
                             }
@@ -291,6 +375,7 @@ class EditLyricsDialog private constructor(
                         openEditor(imported.type, imported.text, importPreview = true)
                     } else {
                         withContext(NzikDispatchers.DATA) {
+                            checkOwner(owner)
                             val stagedFile = stagedExportFile(context, stagedName)
                             check(stagedFile.isFile && stagedFile.length() in 1L..LyricsFileCodec.MAX_FILE_BYTES.toLong())
                             stagedFile.inputStream().use { input ->
@@ -314,6 +399,7 @@ class EditLyricsDialog private constructor(
             }
             deleteStagedExport(context, stagedName)
             pendingFileAction = null
+            releaseInactiveHost()
         }
 
         val stage = when {
@@ -322,6 +408,7 @@ class EditLyricsDialog private constructor(
             else -> null
         }
         DialogPresence(target = stage) { visibleStage ->
+            DisposableEffect(this@EditLyricsDialog) { onDispose(::releaseInactiveHost) }
             when (visibleStage) {
                 Stage.Editor -> super.Render()
                 Stage.Actions -> ActionDialog(
@@ -349,6 +436,7 @@ class EditLyricsDialog private constructor(
                                 var pickerLaunched = false
                                 try {
                                     withContext(NzikDispatchers.DATA) {
+                                        checkOwner(owner)
                                         val encoded = LyricsFileCodec.encode(row, title, artist).encodeToByteArray()
                                         require(encoded.size <= LyricsFileCodec.MAX_FILE_BYTES)
                                         stageExport(stagedExportFile(context, stagedName), encoded)
@@ -369,6 +457,7 @@ class EditLyricsDialog private constructor(
                                         deleteStagedExport(context, stagedName)
                                     }
                                     stagingExport = false
+                                    if (!pickerLaunched) releaseInactiveHost()
                                 }
                             }
                         }
@@ -398,6 +487,9 @@ class EditLyricsDialog private constructor(
     @Composable
     override fun DialogBody() {
         Column {
+            getTitle()?.takeIf(String::isNotBlank)?.let { title ->
+                Text(text = title, style = typography().s.copy(color = colorPalette().text))
+            }
             if (isImportPreview) {
                 Text(
                     text = stringResource(R.string.lyrics_editor_import_preview_note),
@@ -406,7 +498,7 @@ class EditLyricsDialog private constructor(
                 )
             }
             TextField(
-                enabled = dialogInputEnabled,
+                enabled = dialogInputEnabled && !saving,
                 value = value,
                 onValueChange = {
                     value = it
@@ -433,27 +525,54 @@ class EditLyricsDialog private constructor(
         }
     }
 
+    override fun hideDialog() {
+        if (!saving) super.hideDialog()
+    }
+
+    @Composable
+    override fun Buttons() = ButtonRow(listOf(
+        DialogButton(stringResource(R.string.common_action_cancel), ::hideDialog, danger = true, enabled = !saving),
+        DialogButton(submitText, { onSet(value.text) }, primary = true, enabled = !saving),
+    ))
+
     override fun onSet(newValue: String) {
+        if (!isActive || saving) return
         super.onSet(newValue)
         if (errorMessage.isNotEmpty()) return
         val insertSong = getEnsureSongInserted()
+        val originalOwner = owner
         val row = editedLyrics(mediaId, editorLyricsType, newValue)
         val importedModeLabel = modeLabel(editorLyricsType).takeIf {
             isImportPreview && editorLyricsType != getActiveMode()
         }
-        Database.asyncTransaction {
-            insertSong()
-            Database.lyricsTable.upsert(row)
-            if (importedModeLabel != null) {
-                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                    val strings = appTextResources()
-                    Toaster.s(strings.getString(
-                        R.string.lyrics_editor_import_saved_other_mode,
-                        strings.getString(importedModeLabel)
-                    ))
+        saving = true
+        scope.launch(NzikDispatchers.UI) {
+            try {
+                Database.awaitWriteBatch {
+                    transaction {
+                        checkOwner(originalOwner)
+                        insertSong()
+                        lyricsTable.upsert(row)
+                        checkOwner(originalOwner)
+                    }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "Could not save edited lyrics")
+                errorMessage = appTextResources().getString(R.string.lyrics_editor_save_error)
+                return@launch
+            } finally {
+                saving = false
+            }
+            hideDialog()
+            if (importedModeLabel != null) {
+                val strings = appTextResources()
+                Toaster.s(strings.getString(
+                    R.string.lyrics_editor_import_saved_other_mode,
+                    strings.getString(importedModeLabel)
+                ))
             }
         }
-        hideDialog()
     }
 }
