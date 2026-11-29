@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Import opgeslagen als %1$s. Selecteer die optie in de instellingen voor de songtekstmodus om het te bekijken.</string>
     <string name="lyrics_editor_export_file">Lyricsfile exporteren</string>
     <string name="lyrics_editor_import_error">Kan deze Lyricsfile niet lezen.</string>
+    <string name="lyrics_editor_save_error">Deze songtekst kon niet worden opgeslagen. Je bewerkingen zijn nog steeds hier. Probeer het opnieuw.</string>
     <string name="lyrics_editor_export_error">Lyricsfile kon niet worden geëxporteerd.</string>
     <string name="lyrics_empty">Geen songteksten</string>
     <string name="lyrics_fetch_error_message">Er is een fout opgetreden tijdens het ophalen van de songtekst</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Slaaptimer instellen</string>
     <string name="player_sleep_timer_end_of_song">(einde van het nummer)</string>
+    <string name="player_sleep_timer_use_buttons">Gebruik plus en min knoppen</string>
     <string name="player_sleep_timer_remaining">%1$s resterend</string>
     <string name="player_sleep_timer_set_to">Instellen naar</string>
     <string name="player_sleep_timer_stop_confirmation">Wil je de slaaptimer stoppen?</string>
