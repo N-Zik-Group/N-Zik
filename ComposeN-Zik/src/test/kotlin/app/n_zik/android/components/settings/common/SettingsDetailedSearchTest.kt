@@ -37,13 +37,15 @@ import app.n_zik.android.R
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class SettingsDetailedSearchTest {
-    @Test fun `the device refresh is searchable only for the active storage profile`() {
-        val refresh = AllSettingsEntryTargets.single { it.id == OnDeviceRefreshSettingsTarget }
+    @Test fun `the device summary and refresh are searchable only for the active storage profile`() {
         val startup = AllSettingsEntryTargets.single { it.id == "other.on_device.scan_on_startup" }
 
-        assertTrue(refresh.availableForStorageProfile(null, "active"))
-        assertTrue(refresh.availableForStorageProfile("active", "active"))
-        assertFalse(refresh.availableForStorageProfile("other", "active"))
+        for (id in listOf(OnDeviceSummarySettingsTarget, OnDeviceRefreshSettingsTarget)) {
+            val entry = AllSettingsEntryTargets.single { it.id == id }
+            assertTrue(entry.availableForStorageProfile(null, "active"))
+            assertTrue(entry.availableForStorageProfile("active", "active"))
+            assertFalse(entry.availableForStorageProfile("other", "active"))
+        }
         assertTrue(startup.availableForStorageProfile("other", "active"))
     }
 

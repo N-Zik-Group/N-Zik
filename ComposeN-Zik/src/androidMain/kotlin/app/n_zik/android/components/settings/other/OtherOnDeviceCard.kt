@@ -9,6 +9,7 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.components.settings.common.OnDeviceRefreshSettingsTarget
+import app.n_zik.android.components.settings.common.OnDeviceSummarySettingsTarget
 import androidx.compose.ui.Modifier
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -268,7 +269,7 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
     }
     if (activeProfile && (summaryTitle.contains(search.inputValue, true) || summaryDescription.contains(search.inputValue, true))) {
         OtherSettingsEntry(
-            modifier = Modifier.settingsSearchTarget("other.on_device.summary"),
+            modifier = Modifier.settingsSearchTarget(OnDeviceSummarySettingsTarget),
             title = summaryTitle,
             text = summaryDescription,
             icon = R.drawable.folder,
