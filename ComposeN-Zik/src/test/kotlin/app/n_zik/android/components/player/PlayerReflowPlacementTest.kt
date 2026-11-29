@@ -99,7 +99,7 @@ class PlayerReflowPlacementTest {
                         PlayerActionToolbar(listOf("first", "second").map { id -> PlayerActionSlot(id) {
                             PlayerActionIcon(R.drawable.play, Color.White, { clicks++ },
                                 Modifier.size(24.dp).testTag("scroll.glyph.$id"))
-                        } }, true, settings = GlassSettings(enabled = false, jellyEnabled = false),
+                        } }, settings = GlassSettings(enabled = false, jellyEnabled = false),
                             landscape = false, nativeBackground = Color.Blue)
                         Box(Modifier.size(400.dp, 220.dp))
                     })

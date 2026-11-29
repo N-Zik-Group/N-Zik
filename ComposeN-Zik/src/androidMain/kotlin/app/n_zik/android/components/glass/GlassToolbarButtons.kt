@@ -63,6 +63,7 @@ fun GlassToolbarButtons(
     settings: GlassSettings = rememberGlassSettings(),
     showTrailingSeparator: Boolean = true,
     itemShape: Shape? = null,
+    separatorBefore: Set<Int> = emptySet(),
 ) {
     val material = settings.usesGlassMaterial(GlassArea.ActionButtons)
     if (!material) {
@@ -88,6 +89,7 @@ fun GlassToolbarButtons(
                     expandToWidth = true,
                     itemShape = itemShape,
                     trailingSeparator = clustered && showTrailingSeparator,
+                    separatorBefore = separatorBefore,
                 ) {
                     visible.RenderToolbarButtons()
                     if (clustered) ellipsis.ToolBarButton()
@@ -119,6 +121,7 @@ fun GlassToolbarRow(
     itemShape: Shape? = null,
     compact: Boolean = false,
     cellHeight: Dp = LocalToolbarStyle.current?.cellHeight ?: GlassActionCellHeight,
+    separatorBefore: Set<Int> = emptySet(),
     content: @Composable RowScope.() -> Unit,
 ) {
     if (actionCount <= 0) return
@@ -145,7 +148,7 @@ fun GlassToolbarRow(
                     modifier = Modifier.width(cellWidth * actionCount), separatorBefore = emptySet()) {
                     Row(Modifier.glassActionGroupSeparators(
                         settings, GlassArea.ActionButtons, cellWidth,
-                        separatorBefore = if (trailingSeparator) setOf(actionCount - 1) else emptySet(),
+                        separatorBefore = if (trailingSeparator) separatorBefore + (actionCount - 1) else separatorBefore,
                     ), verticalAlignment = Alignment.CenterVertically, content = content)
                 }
             }

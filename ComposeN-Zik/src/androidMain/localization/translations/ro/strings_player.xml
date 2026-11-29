@@ -150,7 +150,6 @@
     <string name="common_action_stop">Oprește</string>
     <string name="player_action_bar_buttons">Vizibilitate buton</string>
     <string name="player_action_bar_buttons_description">Configurați care butoane apar în bara de acțiune a jucătorului</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuie butoanele de acțiune ale jucătorului în mod uniform pe lățimea disponibilă.</string>
     <string name="player_action_bar_queue_preview_tap_description">Deschide coada de redare la atingerea previzualizării jucătorului.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Deschide coada de redare cu o glisare în sus în jucător.</string>
     <string name="player_action_bar_transparent_background_description">Șterge fundalul solid din spatele butoanelor de acțiune ale jucătorului.</string>

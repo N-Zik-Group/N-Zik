@@ -102,6 +102,7 @@ internal open class CustomToolbarSettingsDialog(
             items = items,
             lazyListState = lazyListState,
             onMove = moveItem,
+            pinnedTrailingItemCount = if (surface.fixedLast != null) 1 else 0,
             lockedCheckedIds = surface.locked.mapTo(mutableSetOf()) { itemId(surface, it) },
             checkedStatesOverride = order.map(visible::getValue),
             onCheckedChange = { index, checked ->
@@ -127,7 +128,7 @@ internal open class CustomToolbarSettingsDialog(
                     toolbar.fixedFirst?.let { editor.remove(toolbar.visibilityKey(it)) }
                     if (ordered == toolbar.editableActions) editor.remove(toolbar.orderKey)
                     else editor.putString(toolbar.orderKey,
-                        DockToolbarPreferences.serializeOrder(ordered.map(ToolbarAction::id)))
+                        DockToolbarPreferences.serializeOrder(ordered.filterNot { it == toolbar.fixedLast }.map(ToolbarAction::id)))
                     visibility.getValue(toolbar).forEach { (action, checked) ->
                         storeToolbarVisibility(
                             editor, toolbar, action, checked, action in explicitLegacyVisibility.getValue(toolbar),

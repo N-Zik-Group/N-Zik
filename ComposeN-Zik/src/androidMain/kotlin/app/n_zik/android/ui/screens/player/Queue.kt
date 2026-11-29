@@ -158,6 +158,8 @@ import app.n_zik.android.components.ui.screens.player.QueueSelectionCheckbox
 import app.n_zik.android.components.ui.screens.player.Repeat
 import app.n_zik.android.components.ui.screens.player.ShuffleQueue
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.player.reportQueueEdit
+import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import timber.log.Timber
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
@@ -442,6 +444,7 @@ fun Queue(
             })
             put(ToolbarAction.FAVORITES, favorites)
             put(ToolbarAction.REMOVE, deleteDialog)
+            put(ToolbarAction.CLOSE_QUEUE, queueArrow)
             val playlistAnchor = visibleToolbarActions.queuePlaylistActionAnchor()
             if (playlistAnchor != null) put(playlistAnchor, playlistActions)
         }
@@ -456,7 +459,7 @@ fun Queue(
             QueueToolBarState.smartShuffleLoading = smartShuffle?.loading == true
             if (preview == null) QueueToolBarState.selectionActive = itemSelector.isActive
             QueueToolBarState.buttons = buttonsList
-            QueueToolBarState.queueArrow = queueArrow
+            QueueToolBarState.queueArrow = queueArrow.takeIf { ToolbarAction.CLOSE_QUEUE in visibleToolbarActions }
             QueueToolBarState.onBarClick = { onDismiss(repeat.type) }
             QueueToolBarState.isVisible = if (searchVisible) 1 else 0
         }
@@ -623,22 +626,18 @@ fun Queue(
                                 swipeLeftActionParam = queueSwipeLeftAction,
                                 swipeRightActionParam = queueSwipeRightAction,
                                 onPlayNext = {
-                                    // "Play next" swipes reorder the queue: host-only in a
-                                    // Listen Together room
                                     val index = currentQueueIndex(window.uid)
-                                    if (!listenTogetherGuestLock && index >= 0) {
-                                        val currentIndex = player.currentMediaItemIndex
-                                        val targetIndex = currentIndex + 1
-                                        // if the song is already after the current, do nothing
-                                        if (index > currentIndex) {
-                                             // Only move if not already in the next position
-                                             if (index != targetIndex) {
-                                                player.moveMediaItem(index, targetIndex)
-                                            }
-                                        } else {
-                                            // If it's before or in the current position, move it to the next
-                                            player.moveMediaItem(index, targetIndex)
-                                        }
+                                    val currentIndex = player.currentMediaItemIndex
+                                    if (listenTogetherGuestLock) {
+                                        ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
+                                    } else if (index !in 0 until player.mediaItemCount ||
+                                        currentIndex !in 0 until player.mediaItemCount || index == currentIndex
+                                    ) {
+                                        reportQueueEdit(applied = false, playNext = true)
+                                    } else {
+                                        val targetIndex = if (index < currentIndex) currentIndex else currentIndex + 1
+                                        if (index != targetIndex) player.moveMediaItem(index, targetIndex)
+                                        reportQueueEdit(applied = true, playNext = true)
                                     }
                                 },
                                 onDownload = {

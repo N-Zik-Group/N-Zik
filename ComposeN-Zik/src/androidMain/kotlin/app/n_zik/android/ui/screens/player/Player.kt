@@ -1659,6 +1659,7 @@ fun Player(
             PlayerAudioVideoToggle(
                 toggleSession, onSearchManually = openManualVideoSearch, interactive = preview == null,
                 height = if (showBottomAudioVideo) PlayerBottomActionCellHeight else GlassActionCellHeight,
+                bottomToolbar = showBottomAudioVideo,
             )
         } else null
         val playerActions = playerActionBarActions(
@@ -2547,7 +2548,6 @@ fun Player(
             backdrop = if (captureQueueUnderlay) queuePlayerBackdrop else artworkControlsSource,
             inheritedOpticsEnabled = inheritedOpticsEnabled,
             inheritedUnderlayCovered = inheritedUnderlayCovered,
-            queueNavigationSurface = queueNavigationSurface,
             preview = preview != null,
             onDiscoverClick = { binder?.service?.toggleDiscover() },
             onClosePlayer = onDismiss,

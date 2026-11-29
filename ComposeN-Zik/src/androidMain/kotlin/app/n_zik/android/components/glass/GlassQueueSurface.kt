@@ -1,9 +1,12 @@
 package app.n_zik.android.components.glass
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -20,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -36,7 +41,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
 import app.n_zik.android.ui.components.tab.toolbar.Icon
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.backdrop.Backdrop
@@ -175,6 +182,7 @@ fun GlassQueueToolbar(
     modifier: Modifier = Modifier,
     settings: GlassSettings = rememberGlassSettings(),
     systemBottomInset: Dp = 0.dp,
+    tapInteraction: InteractionSource? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val settings = settings.inScope(GlassScope.Queue)
@@ -194,7 +202,7 @@ fun GlassQueueToolbar(
         ) { surface ->
             val panel = if (material) surface else surface.background(nativeColor, shape)
                 .glassAreaContour(settings, GlassArea.Menus, shape)
-            Box(panel)
+            Box(if (tapInteraction == null) panel else panel.clip(shape).indication(tapInteraction, ripple()))
             // The export includes the visible panel film and queue scene, never these controls.
             CompositionLocalProvider(LocalGlassMaterialSource provides LocalGlassContainerBackdrop.current) {
                 Box(Modifier.fillMaxSize()) { content(this) }
@@ -203,20 +211,19 @@ fun GlassQueueToolbar(
     }
 }
 
-/** Material owns the navigation strip; native hosts retain it when material is disabled. */
 @Composable
 fun usesQueueToolbarGlass(settings: GlassSettings = rememberGlassSettings()): Boolean =
     queueToolbarUsesGlassMaterial(settings)
 
-/** Adds the navigation strip only when the hosts delegate it to the material panel. */
+/** The toolbar owns the navigation strip in both appearances. */
 @Composable
-fun queueToolbarBottomInset(): Dp = if (usesQueueToolbarGlass())
-    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
+fun queueToolbarBottomInset(): Dp =
+    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 internal fun queueToolbarUsesGlassMaterial(settings: GlassSettings): Boolean =
     settings.inScope(GlassScope.Queue).usesGlassMaterial(GlassArea.Menus)
 
-/** Uses the Home toolbar verbatim; the native total stays outside and the arrow has its own bubble. */
+/** The count stays outside the capsule and the configured closing action shares the row. */
 @Composable
 fun RowScope.GlassQueueToolbarActions(
     buttons: List<Button>,
@@ -225,17 +232,23 @@ fun RowScope.GlassQueueToolbarActions(
 ) {
     val settings = settings.inScope(GlassScope.Queue)
     CompositionLocalProvider(LocalGlassBackdrop provides LocalGlassContainerBackdrop.current) {
-        GlassToolbarButtons(
-            buttons = buttons,
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f).testTag("queue.toolbar.actions"),
-            settings = settings,
-            itemShape = uiRoundnessShape(),
-        )
-        if (arrow != null && arrow.isEnabled) {
-            GlassToolbarRow(actionCount = 1, settings = settings, itemShape = uiRoundnessShape(),
-                modifier = Modifier.testTag("queue.toolbar.arrow")) { arrow.ToolBarButton() }
+        BoxWithConstraints(Modifier.weight(1f).testTag("queue.toolbar.actions")) {
+            val capacity = TabToolBar.inlineCapacity(maxWidth - TabToolBar.HORIZONTAL_PADDING * 2)
+            val hasInlineOverflow = arrow != null && capacity >= 2 && buttons.size > capacity
+            val visible = if (!hasInlineOverflow || arrow == null) buttons else {
+                val actions = buttons.filterNot { it === arrow }
+                val visibleCount = capacity - 2
+                val menu = EllipsisMenuComponent.init { actions.drop(visibleCount) }
+                actions.take(visibleCount) + menu + arrow
+            }
+            GlassToolbarButtons(
+                buttons = visible,
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                settings = settings,
+                itemShape = uiRoundnessShape(),
+                separatorBefore = if (hasInlineOverflow) setOf(visible.lastIndex - 1) else emptySet(),
+            )
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -75,12 +77,15 @@ fun QueueToolBar(
 ) {
     val bottomInset = queueToolbarBottomInset()
     val toolbarHeight = 60.dp
+    val interaction = remember { MutableInteractionSource() }
 
     GlassQueueToolbar(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.common_action_close)) { QueueToolBarState.onBarClick() }
-            .height(toolbarHeight + bottomInset)
+            .clickable(interactionSource = interaction, indication = null,
+                onClickLabel = stringResource(R.string.common_action_close)) { QueueToolBarState.onBarClick() }
+            .height(toolbarHeight + bottomInset),
+        tapInteraction = interaction,
     ) {
         if (!isLandscape) {
             val miniPlayerOffset = Dimensions.miniPlayerHeight

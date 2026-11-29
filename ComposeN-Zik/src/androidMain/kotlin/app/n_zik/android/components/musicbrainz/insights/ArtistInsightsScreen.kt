@@ -1,6 +1,7 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.musicbrainz.insights
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -66,7 +67,6 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.musicbrainz.utils.toFlagEmoji
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.compactPlayTimeLabel
@@ -207,7 +207,7 @@ fun ArtistInsightsScreen(
                             if (forceShimmer) RankedInsightsSongPlaceholder(song, index + 1) else InsightsSwipeableSongItem(
                                 mediaItem = song.asMediaItem,
                                 onPlayNext = {
-                                    binder?.player?.addNext(song.asMediaItem)
+                                    binder?.player.playNextFromSwipe(song.asMediaItem)
                                 }
                             ) {
                                 SongItem(

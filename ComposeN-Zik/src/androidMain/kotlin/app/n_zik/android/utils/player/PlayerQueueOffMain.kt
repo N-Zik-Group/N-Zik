@@ -5,6 +5,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
+import app.n_zik.android.appContext
+import timber.log.Timber
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
@@ -81,6 +83,17 @@ internal suspend fun Player.enqueueFilteredAndAwait(items: List<MediaItem>, curr
         publication.cancel()
         throw cancelled
     }
+}
+
+@UnstableApi
+internal fun Player?.playNextFromSwipe(item: MediaItem) {
+    if (listenTogetherGuestLock.value) {
+        ListenTogetherGuestGuardPlayer.reportUiBlockedOp(appContext())
+        return
+    }
+    val applied = if (this == null) false else runCatching { addNext(item) }
+        .onFailure { Timber.tag("SwipePlayNext").e(it, "Could not queue item") }.isSuccess
+    reportQueueEdit(applied, playNext = true)
 }
 
 internal fun reportQueueEdit(applied: Boolean, playNext: Boolean) {

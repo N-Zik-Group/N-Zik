@@ -150,7 +150,6 @@
     <string name="common_action_stop">Zatrzymaj</string>
     <string name="player_action_bar_buttons">Widoczność przycisków</string>
     <string name="player_action_bar_buttons_description">Skonfiguruj przyciski pojawiające się na pasku akcji</string>
-    <string name="player_action_bar_even_button_spacing_description">Rozdziel przyciski akcji gracza równomiernie w dostępnej szerokości.</string>
     <string name="player_action_bar_queue_preview_tap_description">Otwórz kolejkę odtwarzania po dotknięciu podglądu gracza.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Otwórz kolejkę odtwarzania przesunięciem w górę w grze.</string>
     <string name="player_action_bar_transparent_background_description">Usuń solidne tło za przyciskami akcji gracza.</string>

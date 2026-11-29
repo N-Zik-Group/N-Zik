@@ -200,8 +200,7 @@ class PlayerLandscapeArtworkSizeTest {
                         Box(Modifier.weight(1f).fillMaxWidth().testTag("landscape.controls"))
                         Column(Modifier.fillMaxWidth().requiredHeight(toolbarLayout.hostHeight(50.dp)),
                             verticalArrangement = Arrangement.SpaceAround) {
-                            PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it) { Box(Modifier.size(24.dp)) } },
-                                true, settings = settings, layout = toolbarLayout, horizontalInsets = WindowInsets(0), landscape = true)
+                            PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it) { Box(Modifier.size(24.dp)) } }, settings = settings, layout = toolbarLayout, horizontalInsets = WindowInsets(0), landscape = true)
                         }
                     })
                 }

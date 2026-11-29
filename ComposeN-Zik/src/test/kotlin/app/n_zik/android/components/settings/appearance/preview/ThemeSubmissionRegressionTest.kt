@@ -84,6 +84,25 @@ class ThemeSubmissionRegressionTest {
     }
 
     @Test
+    fun publishingOnlyNavigationFromV2DropsTheUnselectedPlayerToolbar() {
+        val surface = ToolbarSurface.PLAYER_TOP
+        val source = encodeThemeAppearance(
+            mapOf(surface.orderKey to """["audioVideo","collapsePlayer","menu"]"""),
+            emptyMap<String, Any>(),
+            schemaVersion = ThemeAppearanceV2,
+        )
+        val selected = selectThemeAppearanceCategories(source, setOf(ThemeCategory.NAVIGATION))
+        val before = parseThemeAppearance(selected).getValue(ThemeCategory.NAVIGATION)
+        val converted = requireNotNull(themeAppearanceForPublication(selected, ThemeAppearanceV3))
+        val after = parseThemeAppearance(converted, allowEmptyCategories = false, advertisedMinVersionCode = 101)
+
+        assertTrue("playerTop" in selected)
+        assertFalse("playerTop" in converted)
+        assertEquals(setOf(ThemeCategory.NAVIGATION), after.keys)
+        assertEquals(before.plain - surface.preferenceKeys.toSet(), after.getValue(ThemeCategory.NAVIGATION).plain)
+    }
+
+    @Test
     fun localPackageCanBeExportedWithoutPublicationPreviews() {
         val theme = StoreTheme(
             2, "99edc843-6a9b-5753-8e76-cc11fe9b3295", 1, "Local", "Theme", StoreAuthor(1, "Creator"),

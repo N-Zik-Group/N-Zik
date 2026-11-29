@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.searchresult
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.media3.exoplayer.offline.Download as OfflineDownload
 import kotlinx.coroutines.flow.flowOf
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
@@ -50,7 +51,6 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.enqueue
@@ -183,7 +183,7 @@ fun OnlineSearchList(
                 val isDownloaded = !preview && isDownloadedSong(item.asMediaItem.mediaId)
                 SwipeablePlaylistItem(
                     mediaItem = item.asMediaItem,
-                    onPlayNext = { binder?.player?.addNext(item.asMediaItem) },
+                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
                     onDownload = {
                         binder?.cache?.removeResource(item.asMediaItem.mediaId ?: "")
                         Database.asyncTransaction {
@@ -214,7 +214,7 @@ fun OnlineSearchList(
                 val videoLikeState = videoLikeStatesMap[item.key]
                 SwipeablePlaylistItem(
                     mediaItem = item.asMediaItem,
-                    onPlayNext = { binder?.player?.addNext(item.asMediaItem) },
+                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
                     onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
                     onEnqueue = { binder?.player?.enqueue(item.asMediaItem) },
                     downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,

@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.artist
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
@@ -114,7 +115,6 @@ import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
@@ -421,7 +421,7 @@ fun ArtistLocalSongs(
                     SwipeablePlaylistItem(
                         mediaItem = song.asMediaItem,
                         onPlayNext = {
-                            binder?.player?.addNext(song.asMediaItem)
+                            binder?.player.playNextFromSwipe(song.asMediaItem)
                         },
                         onEnqueue = {
                             binder?.player?.enqueue(song.asMediaItem)
@@ -647,7 +647,7 @@ fun ArtistLocalSongs(
                             SwipeablePlaylistItem(
                                 mediaItem = song.asMediaItem,
                                 onPlayNext = {
-                                    binder?.player?.addNext(song.asMediaItem)
+                                    binder?.player.playNextFromSwipe(song.asMediaItem)
                                 },
                                 onEnqueue = {
                                     binder?.player?.enqueue(song.asMediaItem)

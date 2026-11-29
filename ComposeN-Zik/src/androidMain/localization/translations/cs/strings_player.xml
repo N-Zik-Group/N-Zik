@@ -150,7 +150,6 @@
     <string name="common_action_stop">Zastavit</string>
     <string name="player_action_bar_buttons">Viditelnost tlačítek</string>
     <string name="player_action_bar_buttons_description">Konfigurace tlačítek zobrazených v panelu akcí hráče</string>
-    <string name="player_action_bar_even_button_spacing_description">Rozdělit tlačítka akce hráče rovnoměrně přes dostupnou šířku.</string>
     <string name="player_action_bar_queue_preview_tap_description">Otevřít frontu přehrávání při klepnutí na náhled přehrávače.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Otevřete frontu přehrávání posunutím nahoru v hráči.</string>
     <string name="player_action_bar_transparent_background_description">Odstraňte pevné pozadí za tlačítky akce hráče.</string>

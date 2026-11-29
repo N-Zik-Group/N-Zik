@@ -150,7 +150,6 @@
     <string name="common_action_stop">Interrompi</string>
     <string name="player_action_bar_buttons">Visibilità pulsante</string>
     <string name="player_action_bar_buttons_description">Configura quali pulsanti appaiono nella barra delle azioni del lettore multimediale</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuire i pulsanti di azione del giocatore uniformemente sulla larghezza disponibile.</string>
     <string name="player_action_bar_queue_preview_tap_description">Apre la coda di riproduzione quando tocca l\'anteprima del giocatore.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Apri la coda di gioco con uno scorrimento verso l\'alto nel giocatore.</string>
     <string name="player_action_bar_transparent_background_description">Rimuovere lo sfondo solido dietro i pulsanti di azione del giocatore.</string>

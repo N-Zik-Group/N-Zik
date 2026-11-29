@@ -1,5 +1,6 @@
 package app.n_zik.android.themed.n_zik.screen.artist
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.ui.styling.Dimensions
 import androidx.compose.foundation.layout.PaddingValues
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -39,7 +40,6 @@ import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.ui.screens.searchresult.ItemsPage
 
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -97,7 +97,7 @@ fun ArtistVideos(
                     SwipeablePlaylistItem(
                         mediaItem = mediaItem,
                         onPlayNext = {
-                            binder?.player?.addNext(mediaItem)
+                            binder?.player.playNextFromSwipe(mediaItem)
                         },
                         onDownload = {
                             // Downloading videos not supported

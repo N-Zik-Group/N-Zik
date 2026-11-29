@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.home
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.utils.compactPlayTimeLabel
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
@@ -79,7 +80,6 @@ import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.align
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
@@ -643,7 +643,7 @@ fun HomeSongs(
                                 mediaItem = mediaItem,
                                 onPlayNext = {
                                     if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                                    else binder?.player?.addNext(mediaItem)
+                                    else binder?.player.playNextFromSwipe(mediaItem)
                                 },
                                 onDownload = {
                                     if (!isLocal) {

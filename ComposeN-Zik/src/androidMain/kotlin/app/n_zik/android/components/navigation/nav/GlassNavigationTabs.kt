@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.graphics.lerp as lerpColor
@@ -123,6 +124,8 @@ internal fun GlassNavigationTabs(
     containerShape: Shape? = null,
     dragSelectedTab: Boolean = true,
     containerFilm: Color? = null,
+    contentInset: Dp = 4.dp,
+    allowIndicatorOverflow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (indices.isEmpty()) return
@@ -132,7 +135,7 @@ internal fun GlassNavigationTabs(
     val currentIndices by rememberUpdatedState(indices)
     val currentCallback by rememberUpdatedState(onTabChanged)
     val density = LocalDensity.current
-    val inset = with(density) { 4.dp.roundToPx() }
+    val inset = with(density) { contentInset.roundToPx() }
     if (!settings.usesGlassMaterial(GlassArea.Nav)) {
         val nativeShape = containerShape ?: uiRoundnessShape()
         Box(modifier.then(if (drawContainer) Modifier.background(navigationSurfaceColor(), nativeShape)
@@ -299,45 +302,50 @@ internal fun GlassNavigationTabs(
                 child.place((width - expandedWidth) / 2, (height - expandedHeight) / 2)
             }
         }
-        Box(
-            slotPlacement
-                .then(if (motion && dragSelectedTab) interactiveHighlight.gestureModifier else Modifier)
-                .then(if (dragSelectedTab) animation.modifier else Modifier)
-                .then(slotGrowth)
-                .then(if (optical) Modifier.drawBackdrop(
-                    // The parent already contains its film; keep it beneath every press state.
-                    backdrop = surfaceBackdrop,
+        val overlay = LocalGlassTabIndicatorOverlay.current.takeIf { allowIndicatorOverflow }
+        Box(Modifier.matchParentSize().glassTabIndicatorOverflow(overlay) {
+            animation.pressProgress != 0f || animation.scaleX != 1f || animation.scaleY != 1f
+        }) {
+            Box(
+                slotPlacement
+                    .then(if (motion && dragSelectedTab) interactiveHighlight.gestureModifier else Modifier)
+                    .then(if (dragSelectedTab) animation.modifier else Modifier)
+                    .then(slotGrowth)
+                    .then(if (optical) Modifier.drawBackdrop(
+                        // The parent already contains its film; keep it beneath every press state.
+                        backdrop = surfaceBackdrop,
+                        shape = { shape },
+                        effects = {
+                            val configured = glassTabOptics(settings, animation.pressProgress, opticsProgress)
+                            colorControls(saturation = configured.saturation)
+                            if (configured.blurDp > 0f) blur(configured.blurDp.dp.toPx())
+                            slotLens()
+                        },
+                        highlight = if (settings.rim > 0f) ({ Highlight.Default.copy(alpha = opticsProgress * animation.pressProgress * (settings.rim / .55f).coerceIn(0f, 1f)) }) else null,
+                        shadow = { Shadow(alpha = animation.pressProgress * opticsProgress) },
+                        innerShadow = {
+                            InnerShadow(radius = 8.dp * animation.pressProgress, alpha = animation.pressProgress * opticsProgress)
+                        },
+                        onDrawBackdrop = { draw -> drawGlassOptics(opticsProgress, draw) },
+                        onDrawBehind = { drawRect(wash, alpha = 1f - opticsProgress) },
+                        onDrawSurface = {
+                            val progress = animation.pressProgress
+                            drawRect(wash, alpha = (1f - progress) * opticsProgress)
+                            drawRect(Color.Black.copy(alpha = 0.03f * progress * opticsProgress))
+                        },
+                    ) else Modifier.clip(shape).background(wash)),
+            )
+            if (optical) {
+                // The lit glyphs are refracted above the wash, as in Square's active component.
+                Box(slotPlacement.then(slotGrowth).drawBackdrop(
+                    backdrop = tabsBackdrop,
                     shape = { shape },
-                    effects = {
-                        val configured = glassTabOptics(settings, animation.pressProgress, opticsProgress)
-                        colorControls(saturation = configured.saturation)
-                        if (configured.blurDp > 0f) blur(configured.blurDp.dp.toPx())
-                        slotLens()
-                    },
-                    highlight = if (settings.rim > 0f) ({ Highlight.Default.copy(alpha = opticsProgress * animation.pressProgress * (settings.rim / .55f).coerceIn(0f, 1f)) }) else null,
-                    shadow = { Shadow(alpha = animation.pressProgress * opticsProgress) },
-                    innerShadow = {
-                        InnerShadow(radius = 8.dp * animation.pressProgress, alpha = animation.pressProgress * opticsProgress)
-                    },
+                    effects = slotLens,
                     onDrawBackdrop = { draw -> drawGlassOptics(opticsProgress, draw) },
-                    onDrawBehind = { drawRect(wash, alpha = 1f - opticsProgress) },
-                    onDrawSurface = {
-                        val progress = animation.pressProgress
-                        drawRect(wash, alpha = (1f - progress) * opticsProgress)
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress * opticsProgress))
-                    },
-                ) else Modifier.clip(shape).background(wash)),
-        )
-        if (optical) {
-            // The lit glyphs are refracted above the wash, as in Square's active component.
-            Box(slotPlacement.then(slotGrowth).drawBackdrop(
-                backdrop = tabsBackdrop,
-                shape = { shape },
-                effects = slotLens,
-                onDrawBackdrop = { draw -> drawGlassOptics(opticsProgress, draw) },
-                highlight = null,
-                shadow = null,
-            ))
+                    highlight = null,
+                    shadow = null,
+                ))
+            }
         }
     }
 }

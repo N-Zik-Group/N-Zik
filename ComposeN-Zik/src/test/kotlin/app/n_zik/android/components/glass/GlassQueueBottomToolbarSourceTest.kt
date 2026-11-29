@@ -74,7 +74,7 @@ class GlassQueueBottomToolbarSourceTest {
             }
         } }
         QueueToolBarState.reset()
-        QueueToolBarState.buttons = controls.take(2)
+        QueueToolBarState.buttons = controls
         QueueToolBarState.queueArrow = controls.last()
         try {
             compose.setContent {
@@ -117,9 +117,7 @@ class GlassQueueBottomToolbarSourceTest {
                     val toolbar = compose.onNodeWithTag("bottom.toolbar").fetchSemanticsNode().boundsInRoot
                     assertEquals("Material covers navigation inset", nativeHeightPx + 24, toolbar.height, .5f)
                     val expected = actionFilm.copy(alpha = opacity).compositeOver(panel)
-                    for (tag in listOf("queue.toolbar.actions", "queue.toolbar.arrow")) {
-                        assertSurfaceContains(tag, expected, "scene=$scene panel=$fill film=$opacity")
-                    }
+                    assertSurfaceContains("queue.toolbar.actions", expected, "scene=$scene panel=$fill film=$opacity")
                 }
             }
             for (alpha in listOf(1f, .4f, 0f)) {

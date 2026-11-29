@@ -390,8 +390,9 @@ class GlassQueueRowSceneTest {
                                     QueueGlassRowObjects(index, elevated.value == index) {
                                     GlassSongRowSurface(
                                         Color.Transparent, highlight, shape, settings, paintBackground = false,
+                                        modifier = Modifier.zIndex(if (elevated.value == index) 1f else 0f),
                                     ) { surface ->
-                                        Box(Modifier.size(180.dp, 80.dp).zIndex(if (elevated.value == index) 1f else 0f)
+                                        Box(Modifier.size(180.dp, 80.dp)
                                             .testTag("retained.current.$index")
                                             .clip(shape).then(surface).clip(shape)) {
                                             if (index == 0) {

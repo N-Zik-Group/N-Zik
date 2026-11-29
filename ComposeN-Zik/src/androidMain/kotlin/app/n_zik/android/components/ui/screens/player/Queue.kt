@@ -41,7 +41,6 @@ import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showButtonPlayerArrowKey
 import app.n_zik.android.utils.shuffleQueue
 import app.n_zik.android.utils.smoothScrollToTop
 import kotlinx.coroutines.launch
@@ -130,7 +129,6 @@ class Repeat private constructor(
     override fun onShortClick() {
         if (!isEnabled) return
         type = type.next()
-        Toaster.s(type.labelRes)
     }
 }
 
@@ -363,7 +361,6 @@ internal fun QueueSelectionCheckbox(windowUid: Any, itemSelector: ItemSelector<A
 fun QueueArrow(
     onShortClick: () -> Unit
 ): Icon = object: MenuIcon {
-    override val isEnabled: Boolean by rememberPreference( showButtonPlayerArrowKey, true )
     override val iconId: Int = R.drawable.chevron_down
     override val menuIconTitle: String
         @Composable get() = stringResource(R.string.common_action_close)

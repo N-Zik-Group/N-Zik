@@ -29,7 +29,6 @@ import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.enums.SongsNumber
-import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.playerOpeningModeKey
 import app.n_zik.android.utils.rememberPreference
@@ -46,7 +45,6 @@ import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
 @Composable
 internal fun AppearanceActionBarCard(search: Search) {
     var transparentBackground by rememberPreference(transparentBackgroundPlayerActionBarKey, true)
-    var evenlySpaced by rememberPreference(actionspacedevenlyKey, true)
     var queuePreviewEnabled by rememberPreference(showNextSongsInPlayerKey, false)
     var queuePreviewSongCount by rememberPreference(showsongsKey, SongsNumber.`2`)
     var queuePreviewArtwork by rememberPreference(showalbumcoverKey, true)
@@ -65,7 +63,6 @@ internal fun AppearanceActionBarCard(search: Search) {
     val customizationMatches = matches(R.string.settings_group_action_customization)
     val queueMatches = matches(R.string.settings_group_queue_preview)
     val showBackground = appearanceMatches || matches(R.string.settings_player_action_bar_transparent_background_label)
-    val showSpacing = appearanceMatches || matches(R.string.settings_player_actions_spaced_evenly_label)
     val showQueuePreview = queueMatches || matches(R.string.settings_player_next_queue_visible_label)
     val showQueuePreviewSongCount = queueMatches || matches(R.string.settings_player_queue_visible_count_label)
     val showQueuePreviewArtwork = queueMatches || matches(R.string.settings_player_album_cover_visible_label)
@@ -86,7 +83,7 @@ internal fun AppearanceActionBarCard(search: Search) {
     }
 
     val showCustomization = showPlayerActions || toolbarDialogs.isNotEmpty()
-    val showAppearance = showBackground || showSpacing || showOpeningMode || showTopPadding
+    val showAppearance = showBackground || showOpeningMode || showTopPadding
     val showQueue = showQueuePreview || (queuePreviewEnabled && (showQueuePreviewSongCount || showQueuePreviewArtwork)) ||
         showTap || showSwipe || showQueueScroll
 
@@ -129,15 +126,6 @@ internal fun AppearanceActionBarCard(search: Search) {
                     isChecked = transparentBackground,
                     onCheckedChange = { transparentBackground = it },
                 )
-                if (showSpacing) OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("appearance.player_action_bar.actionspacedevenly"),
-                    icon = R.drawable.horizontal_bold_line,
-                    title = stringResource(R.string.settings_player_actions_spaced_evenly_label),
-                    text = stringResource(R.string.player_action_bar_even_button_spacing_description),
-                    isChecked = evenlySpaced,
-                    onCheckedChange = { evenlySpaced = it },
-                )
-
                 if (showOpeningMode) OtherEnumValueSelectorSettingsEntry(
                     modifier = Modifier.settingsSearchTarget(PlayerOpeningModeSettingsTarget),
                     icon = R.drawable.video,

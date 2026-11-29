@@ -338,7 +338,6 @@
     <string name="settings_player_action_bar_transparent_background_label">Прозрачный фон</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Кнопка Визуализатора</string>
     <string name="settings_player_action_restart_service">Перезапустить игрока</string>
-    <string name="settings_player_actions_spaced_evenly_label">Пробел ровно</string>
     <string name="settings_player_album_cover_visible_label">Показать обложку альбома</string>
     <string name="settings_player_appearance_page_description">Раздел внешнего вида содержит настройки внешнего вида игрока</string>
     <string name="settings_player_artwork_animation_enabled_label">Показывать анимацию миниатюр обложки</string>

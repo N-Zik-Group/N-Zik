@@ -100,6 +100,10 @@ import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.SurfaceForegroundContent
 import app.n_zik.android.components.glass.effectiveSurfaceColor
 import app.n_zik.android.components.glass.glassFilmColor
+import app.n_zik.android.components.glass.mode
+import app.n_zik.android.components.glass.glassGroupPressMotion
+import app.n_zik.android.components.glass.retainGlassButtonGesture
+import app.n_zik.android.components.player.LocalPlayerToolbarScrolling
 import app.n_zik.android.components.glass.surfaceGlyphColor
 import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
@@ -349,11 +353,18 @@ internal fun PlayerAudioVideoToggle(
     onSearchManually: () -> Unit,
     interactive: Boolean = true,
     height: Dp = GlassActionCellHeight,
+    bottomToolbar: Boolean = false,
 ) {
     val inputEnabled = interactive && LocalPlayerActionAvailable.current
+    val scrollingToolbar = LocalPlayerToolbarScrolling.current
     val palette = colorPalette()
     val glass = rememberGlassSettings(GlassScope.PlayerActions)
-    val navbarGlass = rememberGlassSettings().forArea(GlassArea.Nav)
+    val navbarGlass = if (bottomToolbar) {
+        glass.copy(
+            areaModes = glass.areaModes + (GlassArea.Nav to glass.mode(GlassArea.ActionButtons)),
+            jellyEnabled = glass.jellyEnabled && !scrollingToolbar,
+        )
+    } else rememberGlassSettings().forArea(GlassArea.Nav)
     val useGlass = navbarGlass.usesGlassMaterial(GlassArea.Nav)
     val sampling = LocalPlayerBackdropSampling.current
     var toggleBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -361,7 +372,7 @@ internal fun PlayerAudioVideoToggle(
     // this region in that union: sample its retained background without changing the shared decision.
     val header = toggleBounds?.let { sampling?.colorAt(it) }
     val plate = if (useGlass) glassFilmColor(navbarGlass, role = null, menu = false)
-        else palette.background2
+        else if (bottomToolbar) Color.Transparent else palette.background2
     val toggleSurface = header?.let { effectiveSurfaceColor(it, plate) }
         ?: plate.takeIf { it.alpha == 1f }
     val shape = uiRoundnessShape()
@@ -372,6 +383,8 @@ internal fun PlayerAudioVideoToggle(
         val replica = LocalGlassTabReplica.current
         val scale = LocalGlassTabScale.current
         val indication = if (!useGlass || LocalGlassRippleActive.current) LocalIndication.current else null
+        val interaction = remember { MutableInteractionSource() }
+        val keepGlassGesture = bottomToolbar && useGlass && !scrollingToolbar && navbarGlass.jellyEnabled
         val originalTint = when {
             useGlass && (selected || replica) -> palette.text
             useGlass -> palette.textSecondary
@@ -387,8 +400,10 @@ internal fun PlayerAudioVideoToggle(
         })
         Box(
             button.then(if (replica || !inputEnabled) Modifier else Modifier
+                .retainGlassButtonGesture(keepGlassGesture)
+                .glassGroupPressMotion(interaction, enabled = keepGlassGesture)
                 .combinedClickable(
-                    interactionSource = null,
+                    interactionSource = if (bottomToolbar) interaction else null,
                     indication = indication,
                     role = Role.RadioButton,
                     onLongClickLabel = if (video) manualSearchLabel else label,
@@ -430,9 +445,13 @@ internal fun PlayerAudioVideoToggle(
                                 settings = navbarGlass,
                                 vertical = false,
                                 modifier = toggleModifier,
+                                drawContainer = !bottomToolbar,
+                                externalSurfaceBackdrop = if (bottomToolbar) backdrop else null,
                                 containerShape = shape,
                                 dragSelectedTab = false,
                                 containerFilm = Color.Transparent,
+                                contentInset = if (bottomToolbar) 0.dp else 4.dp,
+                                allowIndicatorOverflow = bottomToolbar,
                             ) {
                                 modeButton(false, Modifier.fillMaxSize())
                                 modeButton(true, Modifier.fillMaxSize())
@@ -442,8 +461,9 @@ internal fun PlayerAudioVideoToggle(
                 }
             } else {
                 Row(
-                    toggleModifier.glassAreaContour(glass, GlassArea.ActionButtons, shape)
-                        .clip(shape).background(palette.background2).padding(2.dp),
+                    toggleModifier.then(if (bottomToolbar) Modifier
+                        else Modifier.glassAreaContour(glass, GlassArea.ActionButtons, shape)
+                            .clip(shape).background(palette.background2).padding(2.dp)),
                 ) {
                     modeButton(false, Modifier.weight(1f).fillMaxSize())
                     modeButton(true, Modifier.weight(1f).fillMaxSize())

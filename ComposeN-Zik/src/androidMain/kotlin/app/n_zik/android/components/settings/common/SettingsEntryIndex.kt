@@ -217,7 +217,6 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
     }.toTypedArray(),
     SettingsEntryTarget("appearance.player_action_bar.section.appearance", 2, R.string.settings_section_player_action_bar_title, R.string.settings_group_action_appearance),
     SettingsEntryTarget("appearance.player_action_bar.action_bar_transparent_background", 2, R.string.settings_section_player_action_bar_title, R.string.settings_player_action_bar_transparent_background_label, groupTitleRes = R.string.settings_group_action_appearance),
-    SettingsEntryTarget("appearance.player_action_bar.actionspacedevenly", 2, R.string.settings_section_player_action_bar_title, R.string.settings_player_actions_spaced_evenly_label, groupTitleRes = R.string.settings_group_action_appearance),
     SettingsEntryTarget(
         PlayerOpeningModeSettingsTarget, 2, R.string.settings_section_player_action_bar_title,
         R.string.settings_player_opening_mode_label,

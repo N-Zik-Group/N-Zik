@@ -150,7 +150,6 @@
     <string name="common_action_stop">Pysäytä</string>
     <string name="player_action_bar_buttons">Painikkeen näkyvyys</string>
     <string name="player_action_bar_buttons_description">Määritä mitkä painikkeet näkyvät soittimen toimintapalkissa</string>
-    <string name="player_action_bar_even_button_spacing_description">Jaa pelaajan toimintopainikkeet tasaisesti käytettävissä olevan leveyden yli.</string>
     <string name="player_action_bar_queue_preview_tap_description">Avaa soittojono, kun napautetaan sen pelaajan esikatselua.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Avaa soittojono ylöspäin pyyhkäisemällä sitä soittimeen.</string>
     <string name="player_action_bar_transparent_background_description">Poista kiinteä tausta soittimen toiminta-painikkeiden takana.</string>

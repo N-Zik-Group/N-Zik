@@ -1,6 +1,7 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.ui.screens.artist
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.animation.animateContentSize
 import java.util.Locale
 
@@ -143,7 +144,6 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.ExternalUris
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.contentTranslationChoices
@@ -739,7 +739,7 @@ internal fun ArtistOverview(
                                 mediaItem = song.asMediaItem,
                                 modifier = Modifier.animateItem(),
                                 onPlayNext = {
-                                    binder?.player?.addNext(song.asMediaItem)
+                                    binder?.player.playNextFromSwipe(song.asMediaItem)
                                 }
                             ) {
                                 SongItem(

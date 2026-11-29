@@ -68,7 +68,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.toolbarInformation
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -696,7 +695,6 @@ fun ControlsEssential(
             onClick = {
                 if (!listenTogetherGuestLock) {
                     queueLoopType = queueLoopType.next()
-                    Toaster.s(queueLoopType.labelRes)
                 }
             },
             modifier = Modifier.size(26.dp).alpha(guestLockAlpha)

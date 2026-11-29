@@ -100,12 +100,14 @@ fun ToggleListDialog(
     onDismiss: (() -> Unit)? = null,
     tabContentAlpha: (() -> Float)? = null,
     tabContent: (@Composable () -> Unit)? = null,
-    bodyHeader: @Composable ColumnScope.() -> Unit = {}
+    pinnedTrailingItemCount: Int = 0,
+    bodyHeader: @Composable ColumnScope.() -> Unit = {},
 ) {
     val nestedTarget = LocalSettingsTargets.current?.nestedTarget
     val nestedItemId = nestedTarget?.nestedDestination?.itemId
     val itemIds = items.map { it.id }
-    val movableIds = itemIds.drop(pinnedItemCount.coerceAtLeast(0)).filterNot(unavailableIds::contains)
+    val movableIds = itemIds.drop(pinnedItemCount.coerceAtLeast(0))
+        .dropLast(pinnedTrailingItemCount.coerceAtLeast(0)).filterNot(unavailableIds::contains)
     val reorderableState = if (onMove != null) {
         rememberReorderableLazyListState(lazyListState) { from, to ->
             val fromKey = from.key

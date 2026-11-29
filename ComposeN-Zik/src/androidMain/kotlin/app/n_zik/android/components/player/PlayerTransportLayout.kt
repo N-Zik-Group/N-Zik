@@ -9,8 +9,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.n_zik.android.components.glass.LocalGlassScope
 import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.glassContentCaptureEnabled
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.showNextSongsInPlayerKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +58,7 @@ class PlayerTransportGeometry {
     var informationSurfaceTop by mutableStateOf<Float?>(null)
     var informationSurfaceBounds by mutableStateOf<Rect?>(null)
     internal var informationBackdrop by mutableStateOf<Backdrop?>(null)
+    internal var transportBackdrop by mutableStateOf<Backdrop?>(null)
     var landscapeInformationTopOutset by mutableStateOf<Float?>(null)
     internal var lowerViewport: LayoutCoordinates? = null
     internal var lowerScrollOffset by mutableIntStateOf(0)
@@ -182,6 +189,22 @@ fun PlayerTransportCenter(content: @Composable () -> Unit) {
         }
     }) { scopedContent() }
     }
+}
+
+/** Capture the transport row independently so the movable Glass panel can refract it. */
+@Composable
+internal fun Modifier.playerTransportBackdrop(): Modifier {
+    val geometry = LocalPlayerTransportGeometry.current ?: return this
+    val previewEnabled by rememberPreference(showNextSongsInPlayerKey, false)
+    val settings = rememberGlassSettings(GlassScope.PlayerActions)
+    if (!previewEnabled || !settings.usesGlassMaterial(GlassArea.ActionButtons) || !glassContentCaptureEnabled(settings)) return this
+    val backdrop = rememberLayerBackdrop()
+    DisposableEffect(geometry, backdrop) {
+        geometry.transportBackdrop = backdrop
+        onDispose { if (geometry.transportBackdrop === backdrop) geometry.transportBackdrop = null }
+    }
+    SideEffect { backdrop.materialChanged() }
+    return layerBackdrop(backdrop)
 }
 
 /** Let native transport fit independently of the user's narrower timeline width. */

@@ -207,7 +207,6 @@ internal fun MiniPlayerSlotButton(
                         player.repeatMode = next.type
                         currentRepeatMode = player.repeatMode
                         if (currentRepeatMode == next.type) {
-                            Toaster.s(next.labelRes)
                             if (effectRotationEnabled) onRotatedChange(!isRotated)
                         } else Toaster.e(R.string.common_error_title)
                     }

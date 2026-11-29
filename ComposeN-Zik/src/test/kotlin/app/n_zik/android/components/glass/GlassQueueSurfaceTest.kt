@@ -71,6 +71,8 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.ui.ToolbarAction
+import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
@@ -645,7 +647,7 @@ class GlassQueueSurfaceTest {
         }
     }
 
-    @Test fun `queue toolbar owns bottom inset only when its scoped panel material is active`() {
+    @Test fun `queue toolbar material follows its scoped menu setting`() {
         val modes = GlassAreaMode.entries
         for (menuMode in modes) for (actionMode in modes) {
             val settings = GlassSettings(areaModes = mapOf(GlassArea.Menus to menuMode,
@@ -657,7 +659,7 @@ class GlassQueueSurfaceTest {
 
     @Test
     @Config(qualifiers = "land")
-    fun `real queue toolbar reserves navigation once and extends material through its inset`() {
+    fun `real queue toolbar reserves navigation once in Normal and Glass`() {
         val settings = mutableStateOf(GlassSettings(quality = GlassQuality.Performance))
         lateinit var view: View
         var observedNavigationInset = -1
@@ -674,8 +676,7 @@ class GlassQueueSurfaceTest {
             CompositionLocalProvider(LocalGlassPreviewSettings provides settings.value) {
                 extraToolbarInset = queueToolbarBottomInset()
                 Box(Modifier.size(300.dp, 160.dp).testTag("native.queue.viewport")) {
-                    val hostInsets = if (materialOwnsInset) WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
-                        else WindowInsets.navigationBars
+                    val hostInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
                     GlassQueuePanel(Modifier.fillMaxSize().windowInsetsPadding(hostInsets), settings.value) {
                         QueueToolBar(Modifier.align(Alignment.BottomCenter).testTag("native.queue.toolbar"))
                     }
@@ -694,15 +695,12 @@ class GlassQueueSurfaceTest {
                 compose.runOnIdle {
                     assertEquals(insetPx, observedNavigationInset)
                     assertEquals(enabled && mode.hasMaterial, materialOwnsInset)
-                    assertEquals(if (materialOwnsInset) insetPx.toFloat() else 0f,
-                        extraToolbarInset.value * (nativeHeightPx / 60f), .5f)
+                    assertEquals(insetPx.toFloat(), extraToolbarInset.value * (nativeHeightPx / 60f), .5f)
                 }
                 val viewport = compose.onNodeWithTag("native.queue.viewport").fetchSemanticsNode().boundsInRoot
                 val toolbar = compose.onNodeWithTag("native.queue.toolbar").fetchSemanticsNode().boundsInRoot
-                assertEquals("Toolbar height for $mode", nativeHeightPx + if (materialOwnsInset) insetPx else 0,
-                    toolbar.height, .5f)
-                assertEquals("Inset reserved once for $mode", viewport.bottom - if (materialOwnsInset) 0 else insetPx,
-                    toolbar.bottom, .5f)
+                assertEquals("Toolbar height for $mode", nativeHeightPx + insetPx, toolbar.height, .5f)
+                assertEquals("Inset reserved once for $mode", viewport.bottom, toolbar.bottom, .5f)
             }
         }
         QueueToolBarState.reset()
@@ -740,7 +738,7 @@ class GlassQueueSurfaceTest {
     }
 
     @OptIn(ExperimentalFoundationApi::class)
-    @Test fun `queue uses Home action capsule with native total outside and separate arrow bubble`() {
+    @Test fun `queue uses one capsule with a fixed final close action`() {
         val enabled = mutableStateOf(true)
         val clicks = IntArray(3)
         val controls = List(3) { index -> object : Icon {
@@ -763,15 +761,17 @@ class GlassQueueSurfaceTest {
                     verticalAlignment = Alignment.CenterVertically) {
                     // Represents the existing musical note and total: no Glass wrapper owns it.
                     Box(Modifier.size(32.dp).background(Color.Magenta).testTag("queue_native_total"))
-                    GlassQueueToolbarActions(controls.take(2), controls.last(), GlassSettings(enabled = enabled.value))
+                    GlassQueueToolbarActions(controls, controls.last(), GlassSettings(enabled = enabled.value))
                 }
             }
         }
         val count = compose.onNodeWithTag("queue_native_total").fetchSemanticsNode().boundsInRoot
         val actions = compose.onNodeWithTag("queue.toolbar.actions").fetchSemanticsNode().boundsInRoot
-        val arrow = compose.onNodeWithTag("queue.toolbar.arrow").fetchSemanticsNode().boundsInRoot
+        val arrow = compose.onNodeWithTag("queue_control_2").fetchSemanticsNode().boundsInRoot
         assertTrue(count.right <= actions.left)
-        assertTrue(actions.right <= arrow.left)
+        assertTrue(arrow.left >= actions.left && arrow.right <= actions.right)
+        assertEquals(ToolbarAction.CLOSE_QUEUE, ToolbarSurface.QUEUE.resolveOrder("""["closeQueue","search"]""").last())
+        assertTrue(ToolbarSurface.QUEUE.defaultVisible(ToolbarAction.CLOSE_QUEUE))
         val nativePixels = compose.onNodeWithTag("queue_native_total").captureToImage().toPixelMap()
         for (index in clicks.indices) compose.onNodeWithTag("queue_control_$index").performClick()
         compose.runOnIdle { enabled.value = false }

@@ -150,7 +150,6 @@
     <string name="common_action_stop">Stopp</string>
     <string name="player_action_bar_buttons">Sichtbarkeit der Schaltflächen</string>
     <string name="player_action_bar_buttons_description">Konfiguriere die Schaltflächen in der Player-Aktionsleiste</string>
-    <string name="player_action_bar_even_button_spacing_description">Verteilen Sie die Action-Buttons gleichmäßig auf die verfügbare Breite.</string>
     <string name="player_action_bar_queue_preview_tap_description">Öffne die Player-Warteschlange, wenn du auf die Player-Vorschau tippst.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Öffne die Warteschlange mit einem Aufwärtswischen in den Spieler.</string>
     <string name="player_action_bar_transparent_background_description">Entfernen Sie den soliden Hintergrund hinter den Action-Buttons des Spielers.</string>

@@ -150,7 +150,6 @@
     <string name="common_action_stop">Διακοπή</string>
     <string name="player_action_bar_buttons">Ορατότητα κουμπιού</string>
     <string name="player_action_bar_buttons_description">Ρυθμίστε ποια κουμπιά θα εμφανίζονται στη γραμμή ενεργειών του παίκτη</string>
-    <string name="player_action_bar_even_button_spacing_description">Κατανομή κουμπιών δράσης παίκτη ομοιόμορφα σε όλο το διαθέσιμο πλάτος.</string>
     <string name="player_action_bar_queue_preview_tap_description">Ανοίξτε την ουρά αναπαραγωγής όταν πατάτε την προεπισκόπηση του παίκτη.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Ανοίξτε την ουρά παιχνιδιού με ένα σύρσιμο προς τα πάνω στον παίκτη.</string>
     <string name="player_action_bar_transparent_background_description">Αφαιρέστε το στερεό φόντο πίσω από τα κουμπιά δράσης του παίκτη.</string>

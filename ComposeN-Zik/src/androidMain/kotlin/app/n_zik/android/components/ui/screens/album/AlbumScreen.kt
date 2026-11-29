@@ -1,6 +1,7 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.ui.screens.album
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.animation.animateContentSize
 import android.net.Uri
 
@@ -136,7 +137,6 @@ import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.align
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPlaybackAlbum
@@ -923,7 +923,7 @@ fun AlbumDetails(
                                 mediaItem = albumMediaItem(song),
                                 modifier = Modifier.animateItem(),
                                 onPlayNext = {
-                                    binder?.player?.addNext(albumMediaItem(song))
+                                    binder?.player.playNextFromSwipe(albumMediaItem(song))
                                 },
                                 downloadStateParam = downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED,
                                 downloadedStateMediaParam = downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

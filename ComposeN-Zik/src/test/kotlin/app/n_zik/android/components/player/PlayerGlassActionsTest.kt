@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -53,6 +54,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -219,7 +221,6 @@ class PlayerGlassActionsTest {
                 if (layout.value == 0) action.content()
                 else PlayerActionToolbar(
                     listOf(action),
-                    spaceEvenly = true,
                     settings = settings.copy(enabled = layout.value == 2),
                 )
             }
@@ -367,7 +368,7 @@ class PlayerGlassActionsTest {
     @Test fun `bottom toolbar neighbors travel with the selector width and stop when it settles`() {
         val showSelector = mutableStateOf(false)
         var clicks = 0
-        val modes = listOf(false to true, false to false, true to true, true to false)
+        val modes = listOf(false to true, true to true)
         compose.mainClock.autoAdvance = false
         compose.setContent {
             AppearanceProvider {
@@ -383,7 +384,7 @@ class PlayerGlassActionsTest {
                                     Modifier.size(24.dp).testTag("neighbor.$glass.$evenly.$id"))
                             }
                         }
-                        PlayerActionToolbar(rememberPlayerActionSlots(actions, false, atTop = false), evenly,
+                        PlayerActionToolbar(rememberPlayerActionSlots(actions, false, atTop = false),
                             settings = settings.copy(enabled = glass), horizontalInsets = WindowInsets(0.dp), landscape = false)
                     }
                 }
@@ -443,7 +444,6 @@ class PlayerGlassActionsTest {
                             Box(Modifier.size(24.dp))
                         })
                     },
-                    spaceEvenly = true,
                     settings = settings.copy(enabled = useGlass.value),
                 )
             }
@@ -479,7 +479,7 @@ class PlayerGlassActionsTest {
                                 PlayerDownloadAction({}, {}, R.drawable.play, Color.Black,
                                     Modifier.size(24.dp), downloadState = Download.STATE_COMPLETED)
                             })
-                            PlayerActionToolbar(if (single.value) actions.take(1) else actions, true,
+                            PlayerActionToolbar(if (single.value) actions.take(1) else actions,
                                 settings = settings.copy(quality = GlassQuality.Performance, film = film.value),
                                 nativeBackground = Color.Black, landscape = true)
                         }
@@ -515,7 +515,7 @@ class PlayerGlassActionsTest {
                         contentAlignment = Alignment.Center) {
                         PlayerActionToolbar(listOf(PlayerActionSlot("only") {
                             PlayerActionIcon(R.drawable.play, Color.Cyan, {}, Modifier.size(24.dp))
-                        }), true, settings = settings.copy(tintStrength = 0f), landscape = true)
+                        }), settings = settings.copy(tintStrength = 0f), landscape = true)
                     }
                 }
             }
@@ -548,7 +548,7 @@ class PlayerGlassActionsTest {
                             PlayerActionIcon(R.drawable.play, Color.White, {},
                                 Modifier.size(48.dp).background(Color.White).testTag("corner.glyph.$id"))
                         }
-                    }, true, settings = settings.copy(enabled = glass.value), landscape = true)
+                    }, settings = settings.copy(enabled = glass.value), landscape = true)
                 }
             }
         }
@@ -560,9 +560,8 @@ class PlayerGlassActionsTest {
             }
             for (enabled in listOf(false, true)) {
                 compose.runOnIdle { glass.value = enabled }
-                val offset = with(compose.density) { if (enabled) 4.dp.toPx() else 0f }
-                assertEquals(native.map { it.translate(0f, offset) }, compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot })
-                assertEquals(glyphs.map { it.translate(0f, offset) }, listOf("first", "second").map {
+                assertEquals(native, compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot })
+                assertEquals(glyphs, listOf("first", "second").map {
                     compose.onNodeWithTag("corner.glyph.$it", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 })
                 val pixels = compose.onAllNodes(hasClickAction())[0].captureToImage().toPixelMap()
@@ -624,7 +623,7 @@ class PlayerGlassActionsTest {
                 Box(Modifier.width(300.dp)) {
                     PlayerActionToolbar(order.value.map { id -> PlayerActionSlot(id) {
                         PlayerActionIcon(R.drawable.play, Color.White, { clicked.add(id) }, Modifier.size(24.dp))
-                    } }, true, Modifier.testTag("toolbar"), settings)
+                    } }, Modifier.testTag("toolbar"), settings)
                 }
             }
         }
@@ -653,7 +652,7 @@ class PlayerGlassActionsTest {
                             { clicks++ }, Modifier.size(24.dp), onLongClick = { holds++ }) },
                         PlayerActionSlot("shuffle") { PlayerActionIcon(R.drawable.shuffle, Color.Gray,
                             { disabled++ }, Modifier.size(24.dp), enabled = false) },
-                    ), true, settings = settings.copy(enabled = glass.value))
+                    ), settings = settings.copy(enabled = glass.value))
                 }
             }
         }
@@ -681,7 +680,7 @@ class PlayerGlassActionsTest {
                 }) {
                     PlayerActionToolbar(listOf("a", "b").map { id -> PlayerActionSlot(id) {
                         PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp))
-                    } }, true, settings = settings)
+                    } }, settings = settings)
                 }
             }
         }
@@ -693,7 +692,42 @@ class PlayerGlassActionsTest {
         compose.runOnIdle { assertTrue(queueDrags > 0) }
     }
 
-    @Test fun `lower action canvas includes the space beside native glyphs in both modes`() {
+    @Test @Config(qualifiers = "w600dp-h900dp")
+    fun `toolbar scrolls when the audio video selector consumes a second touch cell`() {
+        val glass = mutableStateOf(false)
+        val width = mutableStateOf(350.dp)
+        val video = mutableStateOf(false)
+        val scroll = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)
+        compose.setContent { AppearanceProvider {
+            Box(Modifier.width(width.value)) {
+                val actions = List(5) { index ->
+                    val double = index == 2 && video.value
+                    PlayerActionSlot(index.toString(), spansTwoCells = double) {
+                        if (double) Box(Modifier.size(96.dp, 24.dp))
+                        else PlayerActionIcon(R.drawable.play, Color.White, {})
+                    }
+                } + PlayerActionSlot("menu") {
+                    PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.testTag("overflow.menu"))
+                }
+                PlayerActionToolbar(actions, settings = settings.copy(enabled = glass.value),
+                    horizontalInsets = WindowInsets(0.dp), landscape = true)
+            }
+        } }
+        for (glassEnabled in listOf(false, true)) {
+            compose.runOnIdle { glass.value = glassEnabled; width.value = 350.dp; video.value = false }
+            compose.onAllNodes(scroll).assertCountEquals(0)
+            compose.runOnIdle { video.value = true }
+            compose.onAllNodes(scroll).assertCountEquals(1)
+            compose.onNodeWithTag("player.actionToolbar.row", useUnmergedTree = true)
+                .assertHeightIsEqualTo(56.dp)
+            compose.onNodeWithTag("overflow.menu", useUnmergedTree = true).performScrollTo()
+            compose.runOnIdle { width.value = 420.dp }
+            compose.onAllNodes(scroll).assertCountEquals(0)
+        }
+    }
+
+    @Test @Config(qualifiers = "w600dp-h900dp")
+    fun `lower action canvas includes the space beside native glyphs in both modes`() {
         val glass = mutableStateOf(false)
         val clicked = IntArray(6)
         compose.setContent { AppearanceProvider {
@@ -701,7 +735,7 @@ class PlayerGlassActionsTest {
                 PlayerActionToolbar(List(6) { index -> PlayerActionSlot("action.$index") {
                     PlayerActionIcon(R.drawable.play, Color.White, { clicked[index]++ },
                         Modifier.size(24.dp).testTag("canvas.glyph.$index"))
-                } }, false, settings = settings.copy(enabled = glass.value), landscape = true)
+                } }, settings = settings.copy(enabled = glass.value), landscape = true)
             }
         } }
         var baseline: List<androidx.compose.ui.geometry.Rect>? = null
@@ -719,10 +753,8 @@ class PlayerGlassActionsTest {
                 val bounds = target.fetchSemanticsNode().boundsInRoot
                 assertTrue("Every action canvas stays within the toolbar's side margins glass=$enabled index=$index surface=$surface bounds=$bounds",
                     bounds.left >= surface.left - 1f && bounds.right <= surface.right + 1f)
-                if (enabled) assertTrue("The Glass capsule contains its full canvas index=$index surface=$surface bounds=$bounds",
+                assertTrue("The capsule contains its full canvas glass=$enabled index=$index surface=$surface bounds=$bounds",
                     bounds.top >= surface.top - 1f && bounds.bottom <= surface.bottom + 1f)
-                else assertEquals("Material keeps its native visible row around the expanded touch canvas", 24.dp,
-                    with(compose.density) { surface.height.toDp() })
                 val availableWidth = minOf(with(compose.density) { 48.dp.toPx() },
                     if (index > 0) glyphs[index].center.x - glyphs[index - 1].center.x else Float.POSITIVE_INFINITY,
                     if (index < glyphs.lastIndex) glyphs[index + 1].center.x - glyphs[index].center.x else Float.POSITIVE_INFINITY)
@@ -736,20 +768,25 @@ class PlayerGlassActionsTest {
         compose.runOnIdle { clicked.forEach { assertEquals("Exactly one action owns both sides of each expanded canvas", 4, it) } }
     }
 
-    @Test fun `empty toolbar space opens the queue without a parent ripple in either mode`() {
+    @Test fun `queue tap feedback keeps each toolbar button clickable in both modes`() {
         val glass = mutableStateOf(false)
+        val interaction = MutableInteractionSource()
         var opens = 0
+        var buttonClicks = 0
         compose.setContent { AppearanceProvider {
             Box(Modifier.size(300.dp, 100.dp).background(Color.Black)
-                .playerActionQueueTap(true) { opens++ }.testTag("queue.canvas"),
+                .playerActionQueueTap(true, interaction) { opens++ }.testTag("queue.canvas"),
                 contentAlignment = Alignment.Center) {
                 PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
-                    PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp))
-                } }, true, settings = settings.copy(enabled = glass.value), landscape = true)
+                    PlayerActionIcon(R.drawable.play, Color.White, { buttonClicks++ },
+                        Modifier.size(24.dp).testTag("queue.button.$id"))
+                } }, settings = settings.copy(enabled = glass.value), landscape = true, queueTapInteraction = interaction)
             }
         } }
         for (enabled in listOf(false, true)) {
             compose.runOnIdle { glass.value = enabled }
+            compose.onNodeWithTag("queue.button.lyrics", useUnmergedTree = true).performTouchInput { click() }
+            compose.onNodeWithTag("queue.button.menu", useUnmergedTree = true).performTouchInput { click() }
             val host = compose.onNodeWithTag("queue.canvas")
             val before = host.captureToImage().toPixelMap()
             host.performTouchInput { down(androidx.compose.ui.geometry.Offset(center.x, 2f)) }
@@ -759,7 +796,10 @@ class PlayerGlassActionsTest {
                 assertEquals("Empty-space press paints no full-width queue indication glass=$enabled", before[x, y], pressed[x, y])
             host.performTouchInput { up() }
         }
-        compose.runOnIdle { assertEquals(2, opens) }
+        compose.runOnIdle {
+            assertEquals(2, opens)
+            assertEquals(4, buttonClicks)
+        }
     }
 
     @Test fun `download queues and active progress cancel once while completed icon invokes download`() {
@@ -772,7 +812,7 @@ class PlayerGlassActionsTest {
                 PlayerActionToolbar(listOf(PlayerActionSlot("download") {
                     PlayerDownloadAction({ downloads++ }, { cancellations++ }, R.drawable.download,
                         Color.White, Modifier.size(24.dp), downloadState = state.value)
-                }), true, settings = settings.copy(enabled = glass.value))
+                }), settings = settings.copy(enabled = glass.value))
             }
         }
         for (enabled in listOf(true, false)) {
@@ -788,9 +828,8 @@ class PlayerGlassActionsTest {
     }
 
     @Test @Config(qualifiers = "w800dp-h1200dp")
-    fun `fifty six dp glass preserves glyphs distribution safe margins and native breathing room`() {
+    fun `both fifty six dp toolbars preserve glyphs distribution and safe margins`() {
         val glass = mutableStateOf(false)
-        val even = mutableStateOf(true)
         val width = mutableStateOf(360.dp)
         val count = mutableStateOf(6)
         val nextSongs = mutableStateOf(false)
@@ -816,25 +855,25 @@ class PlayerGlassActionsTest {
                                 Modifier.size(24.dp).testTag("glyph.$index"), downloadState = downloadState.value)
                             else PlayerActionIcon(R.drawable.play, Color.White, {},
                                 Modifier.size(if (index == 1) 20.dp else 24.dp).testTag("glyph.$index"))
-                        } }, even.value, Modifier.testTag("geometry"), currentSettings, layout,
+                        } }, Modifier.testTag("geometry"), currentSettings, layout,
                             horizontalInsets = safeInsets.value, landscape = false)
                     }
                 }
             }
         }
-        for (viewport in listOf(360.dp, 720.dp)) for (spaceEvenly in listOf(true, false))
+        for (viewport in listOf(400.dp, 720.dp))
             for (actionCount in listOf(1, 6)) for (state in listOf(Download.STATE_COMPLETED, Download.STATE_QUEUED))
             for (showNext in listOf(false, true)) for (inset in listOf(false, true)) {
             compose.runOnIdle {
-                width.value = viewport; even.value = spaceEvenly; count.value = actionCount
+                width.value = viewport; count.value = actionCount
                 downloadState.value = state; nextSongs.value = showNext; glass.value = false
                 safeInsets.value = if (inset) WindowInsets(left = 20.dp, right = 30.dp) else WindowInsets(0.dp)
             }
             val native = (0 until actionCount).map { compose.onNodeWithTag("glyph.$it", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
             compose.onNodeWithTag("player.actionToolbar.native", useUnmergedTree = true)
-                .assertHeightIsEqualTo(24.dp)
+                .assertHeightIsEqualTo(56.dp)
             val preview = if (showNext) compose.onNodeWithTag("next.preview").fetchSemanticsNode().boundsInRoot else null
-            compose.onNodeWithTag("geometry.host").assertHeightIsEqualTo(if (showNext) 90.dp else 50.dp)
+            compose.onNodeWithTag("geometry.host").assertHeightIsEqualTo(if (showNext) 122.dp else 82.dp)
             compose.runOnIdle { glass.value = true }
             val decorated = (0 until actionCount).map { compose.onNodeWithTag("glyph.$it", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
             val top = compose.onNodeWithTag("top.row").fetchSemanticsNode().boundsInRoot
@@ -852,21 +891,15 @@ class PlayerGlassActionsTest {
             val rowRight = actualRow.right
             val slots = List(actionCount) { index -> compose.onNodeWithTag("player.actionSlot.$index", useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot }
-            val context = "viewport=$viewport even=$spaceEvenly count=$actionCount state=$state preview=$showNext " +
+            val context = "viewport=$viewport count=$actionCount state=$state preview=$showNext " +
                 "inset=$inset row=$actualRow canvas=$material slots=$slots"
-            val addedCenter = with(compose.density) { 16.dp.toPx() }
-            assertEquals("Glass adds only its vertical surface reserve $context", native.map { it.translate(0f, addedCenter) }, decorated)
+            assertEquals("Both modes keep the glyphs aligned $context", native, decorated)
             if (actionCount > 1) {
                 slots.zipWithNext().forEach { (left, right) ->
                     assertTrue("Configured action order and nonoverlapping slots are retained $context", left.right <= right.left + 1f)
                 }
-                if (spaceEvenly) {
-                    assertTrue("SpaceEvenly leaves space at both row ends $context",
-                        slots.first().left > rowLeft && slots.last().right < rowRight)
-                } else {
-                    assertEquals("SpaceBetween starts at its padded row edge $context", rowLeft, slots.first().left, 1f)
-                    assertEquals("SpaceBetween ends at its padded row edge $context", rowRight, slots.last().right, 1f)
-                }
+                assertTrue("SpaceEvenly leaves space at both row ends $context",
+                    slots.first().left > rowLeft && slots.last().right < rowRight)
             }
             compose.onAllNodes(hasClickAction()).assertCountEquals(actionCount)
             val targets = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -878,11 +911,6 @@ class PlayerGlassActionsTest {
             targets.zipWithNext().forEach { (left, right) ->
                 assertTrue("Adjacent interaction canvases do not overlap $context", left.right <= right.left + 1f)
             }
-            native.zip(decorated).forEach { (before, after) ->
-                assertEquals("exact added row footprint", before.center.y + addedCenter, after.center.y, .5f)
-                assertEquals(before.width, after.width, .5f)
-                assertEquals(before.height, after.height, .5f)
-            }
             if (showNext) assertEquals(preview, compose.onNodeWithTag("next.preview").fetchSemanticsNode().boundsInRoot)
             assertTrue("material top fits enlarged container", material.top >= host.top - .5f)
             assertTrue("material bottom fits enlarged container", material.bottom <= host.bottom + .5f)
@@ -891,7 +919,6 @@ class PlayerGlassActionsTest {
 
     @Test fun `landscape panels consume safe insets once and retain twelve dp margins`() {
         val width = mutableStateOf(720.dp)
-        val even = mutableStateOf(true)
         val glass = mutableStateOf(true)
         val safeInsets = WindowInsets(left = 20.dp, right = 30.dp)
         compose.setContent {
@@ -899,18 +926,18 @@ class PlayerGlassActionsTest {
                 Row(Modifier.requiredWidth(width.value).windowInsetsPadding(safeInsets)) {
                     Box(Modifier.weight(1f).height(82.dp))
                     Box(Modifier.weight(1f).height(82.dp).testTag("landscape.panel")) {
-                        PlayerActionToolbar(List(6) { index -> PlayerActionSlot(index.toString()) {
+                        PlayerActionToolbar(List(3) { index -> PlayerActionSlot(index.toString()) {
                             PlayerActionIcon(R.drawable.play, Color.White, {},
                                 Modifier.size(24.dp).testTag("landscape.glyph.$index"))
-                        } }, even.value, settings = settings.copy(enabled = glass.value),
+                        } }, settings = settings.copy(enabled = glass.value),
                             horizontalInsets = safeInsets, landscape = true)
                     }
                 }
             }
         }
-        for (viewport in listOf(360.dp, 720.dp)) for (spaceEvenly in listOf(true, false)) {
-            compose.runOnIdle { width.value = viewport; even.value = spaceEvenly; glass.value = false }
-            val original = (0..5).map { compose.onNodeWithTag("landscape.glyph.$it", useUnmergedTree = true)
+        for (viewport in listOf(440.dp, 720.dp)) {
+            compose.runOnIdle { width.value = viewport; glass.value = false }
+            val original = (0..2).map { compose.onNodeWithTag("landscape.glyph.$it", useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot }
             compose.runOnIdle { glass.value = true }
             val panel = compose.onNodeWithTag("landscape.panel").fetchSemanticsNode().boundsInRoot
@@ -930,9 +957,9 @@ class PlayerGlassActionsTest {
 
     @Test fun `host height uses exact twenty dp slots for both presentations and has no empty increment`() {
         val layout = PlayerActionToolbarLayout()
-        assertEquals(50.dp, layout.hostHeight(50.dp))
+        assertEquals(82.dp, layout.hostHeight(50.dp))
         layout.reconcile(listOf(PlayerActionSlot("equalizer", 20.dp) {}))
-        assertEquals(50.dp, layout.hostHeight(50.dp))
+        assertEquals(86.dp, layout.hostHeight(50.dp))
         layout.configure(settings)
         assertEquals(86.dp, layout.hostHeight(50.dp))
         layout.reconcile(emptyList())
@@ -955,19 +982,18 @@ class PlayerGlassActionsTest {
                     if (next.value) Box(Modifier.height(40.dp))
                     PlayerActionToolbar(if (visible.value) listOf(PlayerActionSlot("action") {
                         PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("padding.glyph"))
-                    }) else emptyList(), true, settings = configured, layout = layout)
+                    }) else emptyList(), settings = configured, layout = layout)
                 }
             }
         }
         for (upcoming in listOf(false, true)) for (enabled in listOf(true, false, true)) {
             for (treatment in GlassAreaMode.entries + GlassAreaMode.Disabled) {
                 compose.runOnIdle { next.value = upcoming; master.value = enabled; mode.value = treatment }
-                val decorated = enabled && (treatment.hasMaterial || treatment.hasContour && settings.rim > 0f)
                 compose.onNodeWithTag("padding.host").assertHeightIsEqualTo(
-                    (if (upcoming) 90.dp else 50.dp) + if (decorated) 32.dp else 0.dp)
+                    (if (upcoming) 90.dp else 50.dp) + 32.dp)
                 compose.onNodeWithTag(if (enabled && treatment.hasMaterial) "player.actionToolbar.material"
                     else "player.actionToolbar.native", useUnmergedTree = true)
-                    .assertHeightIsEqualTo(if (decorated) 56.dp else 24.dp)
+                    .assertHeightIsEqualTo(56.dp)
                 compose.onNodeWithTag("padding.glyph", useUnmergedTree = true).assertHeightIsEqualTo(24.dp)
             }
         }
@@ -986,7 +1012,7 @@ class PlayerGlassActionsTest {
                         Box(Modifier.testTag("top")) { PlayerTopAction(R.drawable.chevron_down, Color.White, 0f, {}, settings) }
                         PlayerActionToolbar(listOf("a", "menu").map { id -> PlayerActionSlot(id) {
                             PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp))
-                        } }, true, Modifier.testTag("bottom"), settings)
+                        } }, Modifier.testTag("bottom"), settings)
                     }
                 }
             }
@@ -1013,4 +1039,37 @@ class PlayerGlassActionsTest {
             thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
         ), content = content)
     }
+    @Test fun `queue swipe respects changes while tap remains available`() {
+        val swipeEnabled = mutableStateOf(false)
+        var taps = 0
+        var swipes = 0
+        compose.setContent {
+            Box(Modifier.size(160.dp)
+                .playerActionQueueTap(enabled = true) { taps++ }
+                .playerActionQueueSwipe(swipeEnabled.value) { swipes++ }
+                .testTag("queue-gestures"),
+            )
+        }
+        val panel = compose.onNodeWithTag("queue-gestures")
+        panel.performTouchInput { swipeUp() }
+        compose.runOnIdle {
+            assertEquals(0, taps)
+            assertEquals(0, swipes)
+            swipeEnabled.value = true
+        }
+        panel.performTouchInput { swipeUp() }
+        compose.runOnIdle {
+            assertEquals(0, taps)
+            assertEquals(1, swipes)
+            swipes = 0
+            swipeEnabled.value = false
+        }
+        panel.performTouchInput { swipeUp() }
+        panel.performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, taps)
+            assertEquals(0, swipes)
+        }
+    }
+
 }

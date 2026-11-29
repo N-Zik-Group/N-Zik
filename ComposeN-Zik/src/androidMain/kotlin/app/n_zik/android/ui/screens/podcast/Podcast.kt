@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.podcast
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import timber.log.Timber
 import app.n_zik.android.components.glass.GlassArtworkBackdrop
 import app.n_zik.android.components.podcast.PodcastBannerThumbnail
@@ -134,7 +135,6 @@ import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
@@ -618,7 +618,7 @@ fun Podcast(
                         mediaItem = episodeMedia,
                         modifier = Modifier.animateItem(),
                         onPlayNext = {
-                            binder?.player?.addNext(episodeMedia)
+                            binder?.player.playNextFromSwipe(episodeMedia)
                         },
                         onDownload = {
                             startPlaylistRowDownload(context, episodeMedia, binder?.cache)

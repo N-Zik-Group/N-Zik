@@ -103,7 +103,7 @@ internal fun ThemeFields.toolbars(schemaVersion: Int) {
 private fun PortableControlList.withoutDeviceSort() = copy(ids = ids.filterNot { it == "OnDevice" })
 
 private fun ToolbarSurface.requiresV3(action: ToolbarAction): Boolean =
-    action == ToolbarAction.SMART_SHUFFLE || when (this) {
+    action == ToolbarAction.SMART_SHUFFLE || action == ToolbarAction.CLOSE_QUEUE || when (this) {
         ToolbarSurface.ARTIST_OVERVIEW, ToolbarSurface.ARTIST_LIBRARY ->
             action == ToolbarAction.LOCATE || action == ToolbarAction.FAVORITES
         ToolbarSurface.ONLINE_PLAYLIST -> action in listOf(
@@ -115,7 +115,7 @@ private fun ToolbarSurface.requiresV3(action: ToolbarAction): Boolean =
 private fun ThemeFields.customToolbars(schemaVersion: Int) {
     fun acceptsAction(surface: ToolbarSurface, action: ToolbarAction): Boolean =
         schemaVersion >= ThemeAppearanceV3 || !surface.requiresV3(action) ||
-            (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE)
+            (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE && action != ToolbarAction.CLOSE_QUEUE)
 
     fun acceptsVisibility(surface: ToolbarSurface, action: ToolbarAction): Boolean =
         acceptsAction(surface, action) &&
@@ -136,7 +136,8 @@ private fun ThemeFields.customToolbars(schemaVersion: Int) {
                     group(surface.id) {
                         (this as? ImportThemeFields)?.requireNonEmptyGroup()
                         if (acceptsPortableKey(surface.orderKey)) optional("order") {
-                            val ids = surface.actions.filter { acceptsAction(surface, it) }.mapTo(mutableSetOf(), ToolbarAction::id)
+                            val ids = surface.actions.filter { it != surface.fixedLast && acceptsAction(surface, it) }
+                                .mapTo(mutableSetOf(), ToolbarAction::id)
                             order("order", surface.orderKey, ids)
                         }
                         val actions = surface.actions.filter { acceptsVisibility(surface, it) }

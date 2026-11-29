@@ -94,7 +94,6 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.utils.VinylSizeKey
 import app.n_zik.android.utils.actionExpandedKey
-import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumCoverRotationKey
 import app.n_zik.android.utils.albumSwipeLeftActionKey
 import app.n_zik.android.utils.albumSwipeRightActionKey
@@ -620,35 +619,21 @@ internal fun themeAppearanceWithSchema(source: String, schema: Int): String? {
     }
 }
 
+private const val legacyActionSpacingField = "actionButtonsSpacedEvenly"
+
 internal fun themeAppearanceForPublication(source: String, schema: Int): String? {
     val root = Json.parseToJsonElement(source).jsonObject
-    if (schema != ThemeAppearanceV3 || themeAppearanceSchema(root) != ThemeAppearanceV2) {
+    val sourceSchema = themeAppearanceSchema(root)
+    if (schema == ThemeAppearanceV3 && sourceSchema == ThemeAppearanceV3) {
+        return withoutRetiredV3Spacing(source, root)
+    }
+    if (schema != ThemeAppearanceV3 || sourceSchema != ThemeAppearanceV2) {
         return themeAppearanceWithSchema(source, schema)
     }
     val categories = root.getValue("categories").jsonObject.toMutableMap()
-    val player = categories["playerAndQueue"]?.jsonObject?.toMutableMap()
-        ?: return themeAppearanceWithSchema(source, schema)
     val expected = parseThemeAppearance(source, allowEmptyCategories = true).toMutableMap()
-    val playerSettings = expected.getValue(ThemeCategory.PLAYER_AND_QUEUE)
-    val navigationSettings = expected[ThemeCategory.NAVIGATION]
+    val legacyNavigation = expected[ThemeCategory.NAVIGATION]?.plain
     val surface = ToolbarSurface.PLAYER_TOP
-    val legacy = playerSettings.plain + navigationSettings?.plain.orEmpty()
-    val topSlots = portablePlayerTopSlots(legacy)
-    val bottomAudioVideo = when {
-        legacy[surface.visibilityKey(ToolbarAction.AUDIO_VIDEO)] == false -> false
-        legacy[showTopActionsBarKey] == false -> true
-        else -> null
-    }
-
-    player.remove("showTopActionsBar")
-    player.remove("actionBarOrder")?.let { player["bottomActionOrder"] = it }
-    player["topActionSlots"] = Json.parseToJsonElement(topSlots)
-    if (bottomAudioVideo != null) {
-        val buttons = player.getValue("actionButtons").jsonObject
-        player["actionButtons"] = JsonObject(buttons + ("audioVideo" to JsonPrimitive(bottomAudioVideo)))
-    }
-    categories["playerAndQueue"] = JsonObject(player)
-
     val navigation = categories["navigation"]?.jsonObject
     val toolbars = navigation?.get("toolbars")?.jsonObject
     val custom = toolbars?.get("custom")?.jsonObject
@@ -659,17 +644,39 @@ internal fun themeAppearanceForPublication(source: String, schema: Int): String?
         val updatedNavigation = if (updatedToolbars.isEmpty()) navigation - "toolbars"
             else navigation + ("toolbars" to JsonObject(updatedToolbars))
         categories["navigation"] = JsonObject(updatedNavigation)
-        val previous = checkNotNull(navigationSettings)
+        val previous = expected.getValue(ThemeCategory.NAVIGATION)
         expected[ThemeCategory.NAVIGATION] = previous.copy(
             plain = previous.plain - surface.preferenceKeys.toSet(),
         )
     }
 
-    val migratedPlayer = playerSettings.plain - showTopActionsBarKey + (playerActionBarTopSlotsKey to topSlots)
-    expected[ThemeCategory.PLAYER_AND_QUEUE] = playerSettings.copy(
-        plain = if (bottomAudioVideo != null) migratedPlayer + (playerActionBarBottomAudioVideoKey to bottomAudioVideo)
-            else migratedPlayer,
-    )
+    val player = categories["playerAndQueue"]?.jsonObject?.toMutableMap()
+    if (player != null) {
+        val playerSettings = expected.getValue(ThemeCategory.PLAYER_AND_QUEUE)
+        val legacy = playerSettings.plain + legacyNavigation.orEmpty()
+        val topSlots = portablePlayerTopSlots(legacy)
+        val bottomAudioVideo = when {
+            legacy[surface.visibilityKey(ToolbarAction.AUDIO_VIDEO)] == false -> false
+            legacy[showTopActionsBarKey] == false -> true
+            else -> null
+        }
+
+        player.remove(legacyActionSpacingField)
+        player.remove("showTopActionsBar")
+        player.remove("actionBarOrder")?.let { player["bottomActionOrder"] = it }
+        player["topActionSlots"] = Json.parseToJsonElement(topSlots)
+        if (bottomAudioVideo != null) {
+            val buttons = player.getValue("actionButtons").jsonObject
+            player["actionButtons"] = JsonObject(buttons + ("audioVideo" to JsonPrimitive(bottomAudioVideo)))
+        }
+        categories["playerAndQueue"] = JsonObject(player)
+
+        val migratedPlayer = playerSettings.plain - showTopActionsBarKey + (playerActionBarTopSlotsKey to topSlots)
+        expected[ThemeCategory.PLAYER_AND_QUEUE] = playerSettings.copy(
+            plain = if (bottomAudioVideo != null) migratedPlayer + (playerActionBarBottomAudioVideoKey to bottomAudioVideo)
+                else migratedPlayer,
+        )
+    }
     val candidate = JsonObject(root + mapOf(
         "schemaVersion" to JsonPrimitive(schema),
         "categories" to JsonObject(categories),
@@ -679,10 +686,21 @@ internal fun themeAppearanceForPublication(source: String, schema: Int): String?
     }
 }
 
+private fun withoutRetiredV3Spacing(source: String, root: JsonObject): String {
+    val categories = root.getValue("categories").jsonObject
+    val player = categories["playerAndQueue"]?.jsonObject ?: return source
+    if (legacyActionSpacingField !in player) return source
+    val updated = JsonObject(categories + ("playerAndQueue" to JsonObject(player - legacyActionSpacingField)))
+    return JsonObject(root + ("categories" to updated)).toString()
+}
+
 internal fun localThemeAppearanceForVersion(source: String, versionCode: Int): String {
     val root = Json.parseToJsonElement(source).jsonObject
     val schema = requireNotNull(themeAppearanceSchema(root))
     val supported = themeAppearanceSchemaFor(versionCode)
+    if (schema == ThemeAppearanceV3 && supported == ThemeAppearanceV3) {
+        return withoutRetiredV3Spacing(source, root)
+    }
     if (schema == supported || (schema != 1 && schema < supported)) return source
     if (supported < ThemeAppearanceV2) return source
     return themeAppearanceWithSchema(source, ThemeAppearanceV2)?.takeIf {
@@ -973,7 +991,14 @@ private fun ThemeFields.player(schemaVersion: Int) {
     number("coverRoundnessDp", thumbnailRoundnessDpKey, 0.0..48.0, 12f)
     if (schemaVersion < ThemeAppearanceV3) flag("showTopActionsBar", showTopActionsBarKey, true)
     flag("transparentActionBar", transparentBackgroundPlayerActionBarKey, true)
-    flag("actionButtonsSpacedEvenly", actionspacedevenlyKey, true)
+    when (this) {
+        is ExportThemeFields -> if (schemaVersion < ThemeAppearanceV3) {
+            values[legacyActionSpacingField] = JsonPrimitive(true)
+        }
+        is ImportThemeFields -> if (schemaVersion < ThemeAppearanceV3 || has(legacyActionSpacingField)) {
+            readBoolean(legacyActionSpacingField)
+        }
+    }
     flag("noBlur", noblurKey, true)
     flag("coverFadingEdge", fadingedgeKey, false)
     flag("carousel", carouselKey, true)
@@ -1164,9 +1189,7 @@ internal class ImportThemeFields(content: JsonElement, private val schemaVersion
     }
 
     override fun flag(field: String, key: String, default: Boolean) {
-        val value = primitive(field)
-        require(!value.isString && value.content in setOf("true", "false")) { "Invalid boolean for $field" }
-        values[key] = value.content == "true"
+        values[key] = readBoolean(field)
     }
 
     override fun number(field: String, key: String, range: ClosedFloatingPointRange<Double>, default: Float, allowDefault: Boolean) {
@@ -1227,6 +1250,12 @@ internal class ImportThemeFields(content: JsonElement, private val schemaVersion
 
     override fun group(field: String, block: ThemeFields.() -> Unit) {
         values.putAll(ImportThemeFields(requireNotNull(remaining.remove(field)), schemaVersion).apply(block).result())
+    }
+
+    fun readBoolean(field: String): Boolean {
+        val value = primitive(field)
+        require(!value.isString && value.content in setOf("true", "false")) { "Invalid boolean for $field" }
+        return value.content == "true"
     }
 
     private fun primitive(field: String): JsonPrimitive =

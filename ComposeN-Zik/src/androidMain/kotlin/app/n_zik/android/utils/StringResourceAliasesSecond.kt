@@ -223,7 +223,6 @@ private fun aliases6(): Map<String, String> = mapOf(
     "permissions_label_microphone" to "permission_label_microphone",
     "permissions_label_notifications" to "permission_label_notifications",
     "permissions_usage_journal" to "permission_usage_journal",
-    "player_action_bar_even_button_spacing_description" to "settings_desc_appearance_player_action_bar_actionspacedevenly",
     "player_action_bar_queue_preview_tap_description" to "settings_desc_appearance_player_action_bar_tapqueue",
     "player_action_bar_swipe_up_to_open_the_queue_description" to "settings_desc_appearance_player_action_bar_swipe_up_to_open_the_queue",
     "player_action_bar_transparent_background_description" to "settings_desc_appearance_player_action_bar_action_bar_transparent_background",

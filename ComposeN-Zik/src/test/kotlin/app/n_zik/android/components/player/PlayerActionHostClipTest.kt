@@ -90,7 +90,7 @@ class PlayerActionHostClipTest {
                             PlayerWhatsNextGlassSurface(Color.Red, settings, landscape.value, WindowInsets(0)) { surface ->
                                 Box(surface.fillMaxWidth().height(40.dp))
                             }
-                            PlayerActionToolbar(actions, true, settings = settings, layout = layout,
+                            PlayerActionToolbar(actions, settings = settings, layout = layout,
                                 horizontalInsets = WindowInsets(0), landscape = landscape.value,
                                 nativeBackground = Color.Red)
                         }

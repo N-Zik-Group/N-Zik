@@ -3,6 +3,7 @@ package app.n_zik.android.components.player
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -48,7 +49,6 @@ import app.n_zik.android.components.glass.LocalGlassScope
 import app.n_zik.android.components.glass.LocalForegroundSourcePalette
 import app.n_zik.android.components.glass.forArea
 import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassGlobalIndication
 import app.n_zik.android.components.glass.glassMaterial
 import app.n_zik.android.components.glass.glassFilmColor
 import app.n_zik.android.components.glass.inScope
@@ -61,8 +61,12 @@ import app.n_zik.android.utils.isLandscape
 internal val LocalPlayerWhatsNextTextColor = compositionLocalOf<Color?> { null }
 
 /** Extra room around the 40 dp button is reserved only by the material plate. */
+internal val PlayerWhatsNextGlassVerticalInset = 6.dp
+internal val PlayerWhatsNextCoverSize = 30.dp
+
 fun playerWhatsNextGlassExtraHeight(settings: GlassSettings): Dp =
-    if (settings.inScope(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons)) 12.dp else 0.dp
+    if (settings.inScope(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons))
+        PlayerWhatsNextGlassVerticalInset * 2 else 0.dp
 
 /** Passive upcoming-song plate; the existing row owns its measurement and pager gestures. */
 @Composable
@@ -103,9 +107,12 @@ fun PlayerWhatsNextGlassSurface(
                 LocalPlayerWhatsNextTextColor provides textColor,
                 LocalGlassMaterialSource provides (LocalGlassContainerBackdrop.current.takeIf { drawSurface } ?: parent)) {
                 val rowModifier = when {
-                    material -> surface.padding(horizontal = 6.dp, vertical = playerWhatsNextGlassExtraHeight(scoped) / 2)
+                    material -> surface.padding(
+                        horizontal = if (drawSurface) 3.dp else PlayerActionPanelHorizontalInset,
+                        vertical = playerWhatsNextGlassExtraHeight(scoped) / 2,
+                    )
                     drawSurface -> surface.background(nativeBackground, shape).glassAreaContour(scoped, GlassArea.ActionButtons, shape)
-                    else -> surface
+                    else -> surface.padding(horizontal = PlayerActionPanelHorizontalInset)
                 }
                 renderSlot(rowModifier)
             }
@@ -113,21 +120,13 @@ fun PlayerWhatsNextGlassSurface(
     }
 }
 
-/** Reserves the full material button and its gap; native weighting and padding remain unchanged. */
+/** Reserves the same button footprint as the lower toolbar, plus the gap before the tracks. */
 @Composable
-fun RowScope.PlayerWhatsNextNavigation(
-    isCurrent: Boolean,
-    settings: GlassSettings = rememberGlassSettings(GlassScope.PlayerActions),
-    content: @Composable RowScope.() -> Unit,
-) {
-    val material = settings.inScope(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons)
-    val slot = if (material) Modifier.width(46.dp).padding(end = 6.dp)
-        else Modifier.padding(vertical = 7.5.dp).weight(.07f)
-            .then(if (isCurrent) Modifier.padding(horizontal = 3.dp) else Modifier)
-    Row(slot, content = content)
+fun RowScope.PlayerWhatsNextNavigation(content: @Composable RowScope.() -> Unit) {
+    val gap = (PlayerBottomActionCellHeight - PlayerWhatsNextCoverSize) / 2
+    Row(Modifier.width(PlayerBottomActionCellHeight + gap).padding(end = gap), content = content)
 }
 
-/** Material owns a full 40 dp slot; the native navigation target retains its original 25 dp. */
 @Composable
 fun PlayerWhatsNextAction(
     @DrawableRes icon: Int,
@@ -138,18 +137,24 @@ fun PlayerWhatsNextAction(
 ) {
     val scoped = settings.inScope(GlassScope.PlayerActions)
     val material = scoped.usesGlassMaterial(GlassArea.ActionButtons)
-    Box(modifier.size(if (material) 40.dp else 25.dp).testTag("player.whatsNext.action")) {
+    val shape = uiRoundnessShape()
+    val size = PlayerBottomActionCellHeight
+    Box(modifier.size(size).testTag("player.whatsNext.action")) {
         val canvas = Modifier.testTag("player.whatsNext.action.canvas")
         if (material) {
             GlassFloatingActionIcon(painterResource(icon), onClick, modifier = canvas,
-                size = 40.dp, iconSize = 25.dp, tint = tint, settings = scoped)
+                size = size, iconSize = 24.dp, tint = tint, settings = scoped)
         } else {
-            Icon(painterResource(icon), null,
-                canvas.size(25.dp).glassAreaContour(scoped, GlassArea.ActionButtons, uiRoundnessShape())
-                    .clip(uiRoundnessShape()).clickable(
+            Box(
+                canvas.size(size).glassAreaContour(scoped, GlassArea.ActionButtons, shape)
+                    .clip(shape).clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = glassGlobalIndication(null), onClick = onClick),
-                tint = tint)
+                        indication = ripple(), onClick = onClick,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint)
+            }
         }
     }
 }

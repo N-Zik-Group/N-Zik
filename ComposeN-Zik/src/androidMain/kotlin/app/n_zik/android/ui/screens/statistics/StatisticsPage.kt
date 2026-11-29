@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.statistics
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
 
@@ -118,7 +119,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.EXPLICIT_PREFIX
@@ -386,7 +386,7 @@ fun StatisticsPage(
                         }
                         SwipeablePlaylistItem(
                             mediaItem = songs[it].asMediaItem,
-                            onPlayNext = { binder?.player?.addNext(songs[it].asMediaItem) },
+                            onPlayNext = { binder?.player.playNextFromSwipe(songs[it].asMediaItem) },
                             onEnqueue = { binder?.player?.enqueue(songs[it].asMediaItem) }
                         ) {
                             SongItem(

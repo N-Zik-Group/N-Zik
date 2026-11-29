@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import app.n_zik.android.components.player.rememberPlayerBackdropRegionColor
 import app.n_zik.android.components.glass.SurfaceForegroundContent
 import app.n_zik.android.components.player.playerTransportLayout
+import app.n_zik.android.components.player.playerTransportBackdrop
 import app.n_zik.android.components.player.PlayerTransportCenter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -100,6 +101,7 @@ fun GetControls(
         modifier = Modifier
             .playerTransportLayout(timelineHorizontalInset)
             .fillMaxWidth()
+            .playerTransportBackdrop()
             .onGloballyPositioned { transportRegion = it.boundsInWindow() }
     ) {
 

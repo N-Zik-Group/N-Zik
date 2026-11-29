@@ -1,6 +1,8 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import android.content.Context
+import android.app.ActivityManager
+import android.os.Build
 import android.util.AtomicFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -8,6 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.BuildConfig
+import app.n_zik.android.components.glass.defaultGlassQuality
 import app.n_zik.android.R
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -35,7 +38,15 @@ internal fun bundledDefaultTheme(
     versionCode: Int = BuildConfig.VERSION_CODE,
 ): SavedTheme {
     val schema = themeAppearanceSchemaFor(versionCode)
-    val document = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = schema)
+    val document = encodeThemeAppearance(
+        emptyMap<String, Any>(),
+        emptyMap<String, Any>(),
+        defaultGlassQuality = defaultGlassQuality(
+            Build.VERSION.SDK_INT,
+            context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true,
+        ),
+        schemaVersion = schema,
+    )
     val previews = (previewMetadata ?: context.assets.open("theme-store-default/previews.json").bufferedReader().use {
         Json.decodeFromString<List<StorePreview>>(it.readText())
     }).sortedBy { preview ->

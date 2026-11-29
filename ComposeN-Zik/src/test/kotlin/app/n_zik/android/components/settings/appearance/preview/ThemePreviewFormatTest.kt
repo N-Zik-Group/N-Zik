@@ -455,4 +455,23 @@ class ThemePreviewFormatTest {
             parseThemeAppearance(document.replace("[\"none\",\"add-to-playlist\",\"none\"]", "[\"none\"]"))
         }
     }
+
+    @Test
+    fun retiredActionSpacingIsOnlyWrittenForLegacyThemes() {
+        val preferences = mapOf("actionspacedevenly" to false)
+        val legacy = encodeThemeAppearance(preferences, emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV2)
+        assertTrue("\"actionButtonsSpacedEvenly\":true" in legacy)
+        assertFalse("actionspacedevenly" in parseThemeAppearance(legacy).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain)
+
+        val current = encodeThemeAppearance(preferences, emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+        assertFalse("actionButtonsSpacedEvenly" in current)
+        val previous = current.replace("\"transparentActionBar\":", "\"actionButtonsSpacedEvenly\":false,\"transparentActionBar\":")
+        assertTrue("actionButtonsSpacedEvenly" in previous)
+        assertEquals(parseThemeAppearance(current), parseThemeAppearance(previous))
+        assertEquals(current, localThemeAppearanceForVersion(previous, 101))
+        assertEquals(current, themeAppearanceForPublication(previous, ThemeAppearanceV3))
+        assertThrows(IllegalArgumentException::class.java) {
+            parseThemeAppearance(previous.replace("\"actionButtonsSpacedEvenly\":false", "\"actionButtonsSpacedEvenly\":0"))
+        }
+    }
 }

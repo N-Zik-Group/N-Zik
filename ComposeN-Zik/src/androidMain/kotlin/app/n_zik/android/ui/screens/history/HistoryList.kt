@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.history
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.history.historyArtistGroups
 import app.n_zik.android.components.history.historyTitleGroups
 
@@ -85,7 +86,6 @@ import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.syncImportHistoryKey
 import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -609,7 +609,7 @@ fun HistoryList(
                                     SwipeablePlaylistItem(
                                         mediaItem = event.song.asMediaItem,
                                         onPlayNext = {
-                                            binder?.player?.addNext(event.song.asMediaItem)
+                                            binder?.player.playNextFromSwipe(event.song.asMediaItem)
                                         },
                                         onEnqueue = {
                                             binder?.player?.enqueue(event.song.asMediaItem)
@@ -665,7 +665,7 @@ fun HistoryList(
                                     SwipeablePlaylistItem(
                                         mediaItem = mediaItem,
                                         onPlayNext = {
-                                            binder?.player?.addNext(mediaItem)
+                                            binder?.player.playNextFromSwipe(mediaItem)
                                         },
                                         onEnqueue = {
                                             binder?.player?.enqueue(mediaItem)

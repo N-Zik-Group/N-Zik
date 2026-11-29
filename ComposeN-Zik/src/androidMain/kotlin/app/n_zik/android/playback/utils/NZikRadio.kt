@@ -115,12 +115,6 @@ class NZikRadio(
 
         val newState = !isDiscoverEnabled
         context.preferences.edit().putBoolean(discoverKey, newState).apply()
-        
-        if (newState) {
-            Toaster.i(R.string.radio_discovery_enabled_message)
-        } else {
-            Toaster.i(R.string.radio_discovery_disabled_message)
-        }
     }
 
     /**

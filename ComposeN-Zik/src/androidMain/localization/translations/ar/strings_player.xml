@@ -150,7 +150,6 @@
     <string name="common_action_stop">توقف</string>
     <string name="player_action_bar_buttons">رؤية الزر</string>
     <string name="player_action_bar_buttons_description">تهيئة الأزرار التي تظهر في شريط إجراءات اللاعب</string>
-    <string name="player_action_bar_even_button_spacing_description">توزيع أزرار إجراء اللاعب بالتساوي عبر العرض المتاح.</string>
     <string name="player_action_bar_queue_preview_tap_description">افتح قائمة انتظار التشغيل عند النقر على معاينة اللاعب.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">افتح قائمة الانتظار مع التمرير صعودا في اللاعب.</string>
     <string name="player_action_bar_transparent_background_description">إزالة الخلفية الصلبة خلف أزرار إجراء اللاعب.</string>

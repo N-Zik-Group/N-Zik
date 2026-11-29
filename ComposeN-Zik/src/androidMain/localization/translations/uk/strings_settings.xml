@@ -338,7 +338,6 @@
     <string name="settings_player_action_bar_transparent_background_label">Прозорий фон</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Кнопка візуалізації</string>
     <string name="settings_player_action_restart_service">Перезапустити плеєр</string>
-    <string name="settings_player_actions_spaced_evenly_label">Шифрований вечір</string>
     <string name="settings_player_album_cover_visible_label">Показати обкладинку альбому</string>
     <string name="settings_player_appearance_page_description">Зовнішній інтерфейс містить налаштування зовнішнього вигляду гравця</string>
     <string name="settings_player_artwork_animation_enabled_label">Показувати анімацію мініатюр обкладинки</string>

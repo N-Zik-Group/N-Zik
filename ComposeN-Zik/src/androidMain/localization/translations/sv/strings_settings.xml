@@ -338,7 +338,6 @@
     <string name="settings_player_action_bar_transparent_background_label">Transparent bakgrund</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Visualizer-knapp</string>
     <string name="settings_player_action_restart_service">Starta om spelare</string>
-    <string name="settings_player_actions_spaced_evenly_label">Rymd jämnt</string>
     <string name="settings_player_album_cover_visible_label">Visa skivomslag</string>
     <string name="settings_player_appearance_page_description">Avsnittet utseende innehåller inställningar för spelarens visuella utseende</string>
     <string name="settings_player_artwork_animation_enabled_label">Visa miniatyrbildsanimering för omslag</string>

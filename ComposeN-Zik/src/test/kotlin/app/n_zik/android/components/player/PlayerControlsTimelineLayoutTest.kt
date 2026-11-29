@@ -213,7 +213,7 @@ class PlayerControlsTimelineLayoutTest {
                         .testTag("short.toolbar.host"), verticalArrangement = Arrangement.SpaceAround) {
                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
                             PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp))
-                        } }, true, settings = settings, layout = layout, landscape = true)
+                        } }, settings = settings, layout = layout, landscape = true)
                     }
                 }
             }
@@ -312,7 +312,7 @@ class PlayerControlsTimelineLayoutTest {
                         verticalArrangement = Arrangement.SpaceAround) {
                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
                             PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("center.lower.$id"))
-                        } }, true, settings = settings, layout = layout, landscape = !currentPortrait)
+                        } }, settings = settings, layout = layout, landscape = !currentPortrait)
                     }
                 }
             }
@@ -500,7 +500,7 @@ class PlayerControlsTimelineLayoutTest {
                                         .testTag("parity.toolbar"), verticalArrangement = Arrangement.SpaceAround) {
                                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
                                             PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("parity.lower.$id"))
-                                        } }, true, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout,
+                                        } }, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout,
                                             landscape = false)
                                     }
                             })
@@ -721,7 +721,7 @@ class PlayerControlsTimelineLayoutTest {
                                         .testTag("exact.actions"), verticalArrangement = Arrangement.SpaceAround) {
                                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
                                             PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("exact.lower.$id"))
-                                        } }, true, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout, landscape = false)
+                                        } }, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout, landscape = false)
                                     }
                             })
                         }

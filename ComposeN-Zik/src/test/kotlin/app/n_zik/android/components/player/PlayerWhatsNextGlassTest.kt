@@ -24,6 +24,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,6 +53,8 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassContextArea
+import app.n_zik.android.components.glass.GlassGroupElevation
+import app.n_zik.android.components.glass.LocalGlassGroupElevation
 import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
@@ -165,8 +168,7 @@ class PlayerWhatsNextGlassTest {
                                         if (upcoming.value) PlayerWhatsNextGlassSurface(Color.Black, settings, true, WindowInsets(0)) { surface ->
                                             Box(surface.fillMaxWidth().height(40.dp))
                                         }
-                                        PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, nativeHeight.value) {} },
-                                            true, settings = settings, layout = toolbarLayout, horizontalInsets = WindowInsets(0), landscape = true)
+                                        PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, nativeHeight.value) {} }, settings = settings, layout = toolbarLayout, horizontalInsets = WindowInsets(0), landscape = true)
                                     }
                                 }
                             })
@@ -239,8 +241,7 @@ class PlayerWhatsNextGlassTest {
                                         if (upcoming.value) PlayerWhatsNextGlassSurface(Color.Black, settings, true, WindowInsets(0)) { surface ->
                                             Box(surface.fillMaxWidth().height(40.dp))
                                         }
-                                        PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, nativeHeight.value) {} },
-                                            true, settings = settings, layout = layout, horizontalInsets = WindowInsets(0), landscape = true)
+                                        PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, nativeHeight.value) {} }, settings = settings, layout = layout, horizontalInsets = WindowInsets(0), landscape = true)
                                     }
                                 }
                             })
@@ -292,8 +293,7 @@ class PlayerWhatsNextGlassTest {
                             if (upcoming.value) PlayerWhatsNextGlassSurface(Color.Black, settings, true, WindowInsets(0)) { surface ->
                                 Box(surface.fillMaxWidth().height(40.dp))
                             }
-                            PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, nativeHeight.value) {} },
-                                true, settings = settings, layout = layout, horizontalInsets = WindowInsets(0), landscape = true)
+                            PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, nativeHeight.value) {} }, settings = settings, layout = layout, horizontalInsets = WindowInsets(0), landscape = true)
                         }
                     }
                 }
@@ -314,7 +314,7 @@ class PlayerWhatsNextGlassTest {
         }
     }
 
-    @Test fun `joined panel spans both rows without moving either row`() {
+    @Test fun `joined panel keeps the Glass geometry and adds the matching Normal gap`() {
         val landscape = mutableStateOf(false)
         val joined = mutableStateOf(false)
         val mode = mutableStateOf(GlassAreaMode.Disabled)
@@ -328,10 +328,9 @@ class PlayerWhatsNextGlassTest {
                     }
                 }
                 val toolbar: @Composable () -> Unit = {
-                    PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, 24.dp) {} },
-                        true, settings = settings, layout = layout, landscape = landscape.value, drawSurface = !joined.value)
+                    PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, 24.dp) {} }, settings = settings, layout = layout, landscape = landscape.value, drawSurface = !joined.value)
                 }
-                Box(Modifier.requiredWidth(320.dp).requiredHeight(layout.hostHeight(90.dp + playerWhatsNextGlassExtraHeight(settings)))) {
+                Box(Modifier.requiredWidth(320.dp).requiredHeight(layout.hostHeight(90.dp + playerJoinedActionPanelExtraHeight(settings)))) {
                     if (joined.value) JoinedPlayerActionPanel(layout, landscape.value, settings, Color.Black, preview, toolbar)
                     else PlayerActionPanel(layout, landscape.value) { preview(); toolbar() }
                 }
@@ -343,14 +342,98 @@ class PlayerWhatsNextGlassTest {
             val upper = bounds("player.whatsNext.surface")
             val lower = bounds("player.actionToolbar.row")
             compose.runOnIdle { joined.value = true }
-            assertEquals(upper, bounds("player.whatsNext.surface"))
-            assertEquals(lower, bounds("player.actionToolbar.row"))
+            val joinedUpper = bounds("player.whatsNext.surface")
+            val joinedLower = bounds("player.actionToolbar.row")
             val plate = bounds("player.actionPanel.joined")
-            assertEquals(upper.top, plate.top, 1f)
-            assertEquals(lower.bottom, plate.bottom, 1f)
-            assertEquals(upper.left, plate.left, 1f)
-            assertEquals(upper.right, plate.right, 1f)
+            val panelPadding = with(compose.density) { if (optics.hasMaterial) 0f else 4.dp.toPx() }
+            val extraGap = with(compose.density) { if (optics.hasMaterial) 0f else PlayerWhatsNextGlassVerticalInset.toPx() }
+            assertEquals(lower.top - upper.bottom + extraGap, joinedLower.top - joinedUpper.bottom, 1f)
+            assertEquals(upper.width, joinedUpper.width, 1f)
+            assertEquals(upper.height, joinedUpper.height, 1f)
+            assertEquals(lower.width, joinedLower.width, 1f)
+            assertEquals(lower.height, joinedLower.height, 1f)
+            if (optics.hasMaterial) {
+                assertEquals(upper, joinedUpper)
+                assertEquals(lower, joinedLower)
+            }
+            assertEquals(joinedUpper.top - panelPadding, plate.top, 1f)
+            assertEquals(joinedLower.bottom + panelPadding, plate.bottom, 1f)
+            assertEquals(joinedUpper.left, plate.left, 1f)
+            assertEquals(joinedUpper.right, plate.right, 1f)
         }
+    }
+
+    @Test fun `landscape joined panel keeps its bottom margin even with full-height native actions`() {
+        compose.setContent { AppearanceProvider {
+            val settings = GlassSettings(enabled = false)
+            val layout = rememberPlayerActionToolbarLayout(settings)
+            SideEffect { layout.reconcile(listOf(PlayerActionSlot("audioVideo", PlayerBottomActionCellHeight, true) {})) }
+            Box(Modifier.size(320.dp, layout.hostHeight(90.dp + playerJoinedActionPanelExtraHeight(settings)))
+                .testTag("landscape.panel.host")) {
+                JoinedPlayerActionPanel(layout, true, settings, Color.Black,
+                    preview = { Box(Modifier.fillMaxWidth().height(40.dp)) },
+                    toolbar = { Box(Modifier.fillMaxWidth().height(PlayerBottomActionCellHeight)) },
+                )
+            }
+        } }
+        val host = compose.onNodeWithTag("landscape.panel.host").fetchSemanticsNode().boundsInRoot
+        val plate = compose.onNodeWithTag("player.actionPanel.joined", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(with(compose.density) { 1.dp.toPx() }, host.bottom - plate.bottom, 0.5f)
+    }
+
+    @Test fun `joined panel clips both rows to its shared outline`() {
+        compose.setContent { AppearanceProvider {
+            val settings = GlassSettings(enabled = false)
+            val layout = rememberPlayerActionToolbarLayout(settings)
+            Box(Modifier.size(320.dp, 100.dp).background(Color.Black).testTag("panel.clip.root")) {
+                JoinedPlayerActionPanel(layout, false, settings, Color.Black,
+                    preview = { Box(Modifier.fillMaxWidth().height(32.dp).background(Color.Red).testTag("panel.clip.preview")) },
+                    toolbar = { Box(Modifier.fillMaxWidth().height(32.dp).background(Color.Red).testTag("panel.clip.toolbar")) },
+                )
+            }
+        } }
+        val root = compose.onNodeWithTag("panel.clip.root")
+        val outer = root.fetchSemanticsNode().boundsInRoot
+        val plate = compose.onNodeWithTag("player.actionPanel.joined").fetchSemanticsNode().boundsInRoot
+        val pixels = root.captureToImage().toPixelMap()
+        for (tag in listOf("panel.clip.preview", "panel.clip.toolbar")) {
+            val center = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.center
+            val y = (center.y - outer.top).toInt()
+            assertEquals(tag, Color.Black, pixels[(plate.left - outer.left).toInt() - 2, y])
+            assertEquals(tag, Color.Red, pixels[(plate.center.x - outer.left).toInt(), y])
+        }
+    }
+
+    @Test fun `joined Glass panel restores its clip after controls settle`() {
+        lateinit var elevation: GlassGroupElevation
+        val owner = Any()
+        compose.setContent { AppearanceProvider {
+            val settings = GlassSettings(areaModes = mapOf(GlassArea.ActionButtons to GlassAreaMode.GlassOnly))
+            val layout = rememberPlayerActionToolbarLayout(settings)
+            Box(Modifier.size(320.dp, 100.dp).background(Color.Black).testTag("panel.clip.root")) {
+                JoinedPlayerActionPanel(layout, false, settings, Color.Black,
+                    preview = {
+                        val rowElevation = requireNotNull(LocalGlassGroupElevation.current)
+                        SideEffect { elevation = rowElevation }
+                        Box(Modifier.fillMaxWidth().height(32.dp).background(Color.Red).testTag("panel.clip.preview"))
+                    },
+                    toolbar = { Box(Modifier.fillMaxWidth().height(32.dp)) },
+                )
+            }
+        } }
+        val root = compose.onNodeWithTag("panel.clip.root")
+        val outer = root.fetchSemanticsNode().boundsInRoot
+        val plate = compose.onNodeWithTag("player.actionPanel.joined").fetchSemanticsNode().boundsInRoot
+        val preview = compose.onNodeWithTag("panel.clip.preview").fetchSemanticsNode().boundsInRoot
+        val x = (plate.left - outer.left).toInt() - 2
+        val y = (preview.center.y - outer.top).toInt()
+        fun sample() = root.captureToImage().toPixelMap()[x, y]
+
+        assertEquals(Color.Black, sample())
+        compose.runOnIdle { elevation.acquire(owner) }
+        assertEquals(Color.Red, sample())
+        compose.runOnIdle { elevation.release(owner) }
+        assertEquals(Color.Black, sample())
     }
 
     @Test fun `only material adds plate breathing room while native modes retain geometry and single callback`() {
@@ -378,26 +461,26 @@ class PlayerWhatsNextGlassTest {
         GlassAreaMode.entries.forEach { next ->
             compose.runOnIdle { mode.value = next }
             val inset = with(compose.density) { if (next.hasMaterial) 6.dp.toPx() else 0f }
+            val horizontalInset = inset / 2
             val plate = native[0]
             val queue = native[1]
             val slot = native[2]
-            val extraButtonWidth = with(compose.density) { if (next.hasMaterial) 15.dp.toPx() else 0f }
-            val expectedSlot = if (next.hasMaterial) Rect(slot.left + inset, plate.top + inset,
-                slot.right + inset + extraButtonWidth, plate.bottom + inset)
+            val expectedSlot = if (next.hasMaterial) Rect(slot.left + horizontalInset, plate.top + inset,
+                slot.right + horizontalInset, plate.bottom + inset)
                 else slot
             val expected = listOf(plate.copy(bottom = plate.bottom + inset * 2),
-                queue.copy(left = queue.left + inset + extraButtonWidth, right = queue.right - inset,
+                queue.copy(left = queue.left + horizontalInset, right = queue.right - horizontalInset,
                     top = queue.top + inset, bottom = queue.bottom + inset), expectedSlot)
             assertEquals(next.name, expected, listOf("player.whatsNext.surface", "queue", "player.whatsNext.action").map(::bounds))
             val canvas = compose.onNodeWithTag("player.whatsNext.action.canvas", useUnmergedTree = true)
-            val canvasSize = if (next.hasMaterial) 40.dp else 25.dp
+            val canvasSize = PlayerBottomActionCellHeight
             canvas.assertWidthIsEqualTo(canvasSize).assertHeightIsEqualTo(canvasSize)
             if (next.hasMaterial) {
                 val button = canvas.fetchSemanticsNode().boundsInRoot
                 val pane = bounds("player.whatsNext.surface")
                 assertTrue("Button has top breathing room", button.top >= pane.top + inset)
                 assertTrue("Button has bottom breathing room", button.bottom <= pane.bottom - inset)
-                assertTrue("Button clears the leading rim", button.left >= pane.left + inset)
+                assertTrue("Button clears the leading rim", button.left >= pane.left + horizontalInset)
             }
             compose.onAllNodes(hasClickAction()).assertCountEquals(1)
             canvas.performTouchInput { click() }
@@ -447,8 +530,7 @@ class PlayerWhatsNextGlassTest {
                     PlayerWhatsNextGlassSurface(Color.Black, settings, landscape.value, insets) { surface ->
                         Box(surface.fillMaxWidth().height(40.dp))
                     }
-                    PlayerActionToolbar(listOf(PlayerActionSlot("a") {}, PlayerActionSlot("b") {}),
-                        true, settings = settings, horizontalInsets = insets, landscape = landscape.value)
+                    PlayerActionToolbar(listOf(PlayerActionSlot("a") {}, PlayerActionSlot("b") {}), settings = settings, horizontalInsets = insets, landscape = landscape.value)
                 }
             }
         }
@@ -476,7 +558,7 @@ class PlayerWhatsNextGlassTest {
                 Box(Modifier.requiredWidth(320.dp)) {
                     PlayerWhatsNextGlassSurface(Color.Black, settings, false, WindowInsets(0)) { surface ->
                         Row(surface.padding(horizontal = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                            PlayerWhatsNextNavigation(isCurrent = false, settings = settings) {
+                            PlayerWhatsNextNavigation {
                                 PlayerWhatsNextAction(R.drawable.play, Color.White, {}, settings = settings)
                             }
                             Box(Modifier.weight(1f).height(40.dp).testTag("next.artwork"))
@@ -488,9 +570,10 @@ class PlayerWhatsNextGlassTest {
         val button = compose.onNodeWithTag("player.whatsNext.action.canvas", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val artwork = compose.onNodeWithTag("next.artwork").fetchSemanticsNode().boundsInRoot
-        assertEquals(with(compose.density) { 6.dp.toPx() }, artwork.left - button.right, .01f)
+        val coverCenter = artwork.left + with(compose.density) { PlayerWhatsNextCoverSize.toPx() / 2 }
+        assertEquals(with(compose.density) { PlayerBottomActionCellHeight.toPx() }, coverCenter - button.center.x, .01f)
         compose.onNodeWithTag("player.whatsNext.action", useUnmergedTree = true)
-            .assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
+            .assertWidthIsEqualTo(PlayerBottomActionCellHeight).assertHeightIsEqualTo(PlayerBottomActionCellHeight)
     }
 
     @Composable private fun AppearanceProvider(content: @Composable () -> Unit) {

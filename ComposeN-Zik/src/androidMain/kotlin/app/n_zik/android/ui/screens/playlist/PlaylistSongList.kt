@@ -445,7 +445,7 @@ internal fun PlaylistSongList(
     fun queueRow(song: Innertube.SongItem, playNext: Boolean) {
         if (!ownsBrowse() || song.key in dislikedSongs) return
         rowActionScope.launch {
-            queueMediaItemsOffMain(listOf(song.asMediaItem), context, playNext, feedback = false) {
+            queueMediaItemsOffMain(listOf(song.asMediaItem), context, playNext) {
                 currentBinder?.player?.takeIf { ownsBrowse() && song.key !in dislikedSongs }
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,6 +25,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -70,6 +74,60 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GlassNavigationBackgroundTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `containerless player selector allocates two full action cells`() {
+        val glass = mutableStateOf(false)
+        compose.setContent {
+            val shape = RoundedCornerShape(12.dp)
+            CompositionLocalProvider(LocalAppearance provides Appearance(
+                ModernBlackColorPalette, Typography.fallback, shape, shape, shape,
+            )) {
+                GlassNavigationTabs(0, listOf(0, 1), {}, GlassSettings(enabled = glass.value), false,
+                    modifier = Modifier.size(96.dp, 48.dp), drawContainer = false, contentInset = 0.dp,
+                ) {
+                    Box(Modifier.fillMaxSize().testTag("audio-cell"))
+                    Box(Modifier.fillMaxSize().testTag("video-cell"))
+                }
+            }
+        }
+        for (enabled in listOf(false, true)) {
+            compose.runOnIdle { glass.value = enabled }
+            for (tag in listOf("audio-cell", "video-cell")) {
+                compose.onNodeWithTag(tag, useUnmergedTree = true).assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
+            }
+        }
+    }
+
+    @Test fun `player selector overlay draws outside the clipped toolbar only during motion`() {
+        val overlay = GlassTabIndicatorOverlay()
+        val active = mutableStateOf(false)
+        compose.setContent {
+            Box(Modifier.size(120.dp).drawGlassTabIndicatorOverlay(overlay)
+                .background(Color.Black).testTag("overlay-host"),
+            ) {
+                Box(Modifier.offset(36.dp, 36.dp).size(48.dp).clipToBounds()) {
+                    Box(Modifier.fillMaxSize().glassTabIndicatorOverflow(overlay) { active.value }
+                        .drawBehind {
+                            val outward = 12.dp.toPx()
+                            drawRect(Color.Red, Offset(-outward, -outward), Size(size.width + 2 * outward, size.height + 2 * outward))
+                        },
+                    )
+                }
+            }
+        }
+        val outside = with(compose.density) { 30.dp.roundToPx() }
+        val inside = with(compose.density) { 60.dp.roundToPx() }
+        fun assertPixels(outsideColor: Color) {
+            val pixels = compose.onNodeWithTag("overlay-host").captureToImage().toPixelMap()
+            assertEquals(outsideColor, pixels[outside, inside])
+            assertEquals(Color.Red, pixels[inside, inside])
+        }
+        assertPixels(Color.Black)
+        compose.runOnIdle { active.value = true }
+        assertPixels(Color.Red)
+        compose.runOnIdle { active.value = false }
+        assertPixels(Color.Black)
+    }
 
     @Test fun `dark navigation tabs retain readable neutral ink on a custom white film`() {
         var optical by mutableStateOf(false)

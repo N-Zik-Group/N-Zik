@@ -338,7 +338,6 @@
     <string name="settings_player_action_bar_transparent_background_label">Fundo transparente</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Botão de visualizador</string>
     <string name="settings_player_action_restart_service">Reiniciar serviço</string>
-    <string name="settings_player_actions_spaced_evenly_label">Uniformemente Espaçado</string>
     <string name="settings_player_album_cover_visible_label">Mostrar capa do álbum</string>
     <string name="settings_player_appearance_page_description">A seção de aparência contém configurações para a aparência visual do jogador</string>
     <string name="settings_player_artwork_animation_enabled_label">Mostrar animação de miniatura da capa</string>

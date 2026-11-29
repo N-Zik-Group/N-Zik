@@ -338,7 +338,6 @@
     <string name="settings_player_action_bar_transparent_background_label">Prozirna pozadina</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Visualizer button</string>
     <string name="settings_player_action_restart_service">Restart service</string>
-    <string name="settings_player_actions_spaced_evenly_label">Espaciados uniformemente</string>
     <string name="settings_player_album_cover_visible_label">Prikaži Omot Albuma</string>
     <string name="settings_player_appearance_page_description">The appearance section contains settings for the player\'s visual appearance</string>
     <string name="settings_player_artwork_animation_enabled_label">Show cover thumbnail animation</string>

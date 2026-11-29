@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.searchresult
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.themePreviewSearchPage
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -37,7 +38,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.enqueue
@@ -164,7 +164,7 @@ fun OnlineSearchGrid(
                     val isDownloaded = !preview && isDownloadedSong(item.asMediaItem.mediaId)
                     SwipeablePlaylistItem(
                         mediaItem = item.asMediaItem,
-                        onPlayNext = { binder?.player?.addNext(item.asMediaItem) },
+                        onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
                         onDownload = {
                             binder?.cache?.removeResource(item.asMediaItem.mediaId ?: "")
                             Database.asyncTransaction {
@@ -190,7 +190,7 @@ fun OnlineSearchGrid(
                 is Innertube.VideoItem -> {
                     SwipeablePlaylistItem(
                         mediaItem = item.asMediaItem,
-                        onPlayNext = { binder?.player?.addNext(item.asMediaItem) },
+                        onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
                         onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
                         onEnqueue = { binder?.player?.enqueue(item.asMediaItem) }
                     ) {

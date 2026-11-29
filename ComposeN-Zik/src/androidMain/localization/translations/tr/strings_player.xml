@@ -150,7 +150,6 @@
     <string name="common_action_stop">Durdur</string>
     <string name="player_action_bar_buttons">Düğmenin görünürlüğü</string>
     <string name="player_action_bar_buttons_description">Oynatıcı eylem çubuğunda hangi düğmelerin görüneceğini ayarlayın</string>
-    <string name="player_action_bar_even_button_spacing_description">Oyuncu eylem düğmelerini mevcut genişlik boyunca eşit bir şekilde dağıtın.</string>
     <string name="player_action_bar_queue_preview_tap_description">Oynatıcı önizlemesine dokunduğunuzda oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Oynatıcıda parmağınızı yukarı doğru kaydırarak oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_transparent_background_description">Oyuncu eylem düğmelerinin arkasındaki düz arka planı kaldırın.</string>

@@ -1,6 +1,8 @@
 package app.n_zik.android.components.glass
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +21,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCombinedBac
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.ui.HorizontallyInsetShape
+import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
 import timber.log.Timber
 
 /** Builds the native row input without sampling its containing page. */
@@ -40,8 +43,14 @@ internal fun Modifier.glassNowPlayingRow(
     settings: GlassSettings = rememberGlassSettings(),
     exportedBackdrop: LayerBackdrop? = null,
     sceneBackdrop: Backdrop? = null,
+    paintBase: Boolean = true,
+    insetBackground: Boolean = false,
 ): Modifier {
-    val base = background(backgroundColor)
+    val base = when {
+        !paintBase -> this
+        insetBackground -> background(backgroundColor, shape)
+        else -> background(backgroundColor)
+    }
     val queueBackdrop = LocalQueueRowBackdrop.current
     if (LocalNativeQueueRows.current && queueBackdrop == null) return base.background(highlightColor, shape)
     if (!settings.usesGlassMaterial(GlassArea.NowPlaying)) return base.background(highlightColor, shape)
@@ -65,13 +74,13 @@ internal fun Modifier.glassNowPlayingRow(
             ({ drawRect(latestHighlight.value) }) else null
     }
     return base.glassMaterial(
-        settings = settings.forArea(GlassArea.NowPlaying),
+        settings = settings.copy(rim = 0f),
         shape = shape,
         ownBackdrop = rowBackdrop,
         drawFilm = sceneBackdrop == null,
         onDrawTint = drawHighlight,
         exportedBackdrop = exportedBackdrop,
-    )
+    ).glassAreaContour(settings, GlassArea.NowPlaying, shape)
 }
 
 @Composable
@@ -87,10 +96,12 @@ internal fun GlassSongRowSurface(
     settings: GlassSettings = rememberGlassSettings(),
     useNowPlayingMaterial: Boolean = true,
     paintBackground: Boolean = true,
+    modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
     val exported = rememberLayerBackdrop()
     val highlightShape = remember(shape) { HorizontallyInsetShape(shape) }
+    val insetBackground = LocalSwipeMovingContent.current
     val queueCapture = rememberQueueRowSceneCapture(content)
     val parent = LocalGlassContainerBackdrop.current
     val material = useNowPlayingMaterial && highlightColor != null &&
@@ -102,21 +113,29 @@ internal fun GlassSongRowSurface(
     }
     val nativeSurface = rememberCanvasBackdrop {
         // These are the exact same flat fills painted by the native row below.
-        if (paintBackground) drawRect(backgroundColor)
+        if (paintBackground) {
+            if (insetBackground) drawOutline(highlightShape.createOutline(size, layoutDirection, this), backgroundColor)
+            else drawRect(backgroundColor)
+        }
         if (highlightColor != null) drawOutline(highlightShape.createOutline(size, layoutDirection, this), highlightColor)
     }
-    val nativeUnderlay = if (paintBackground && backgroundColor.alpha >= 1f) null
+    val nativeUnderlay = if (paintBackground && !insetBackground && backgroundColor.alpha >= 1f) null
         else LocalQueueRowBackdrop.current ?: parent
             ?: if (!paintBackground) rememberCanvasBackdrop { drawRect(backgroundColor) } else null
     val backdrop = if (material) exported else if (nativeUnderlay != null)
         rememberCombinedBackdrop(nativeUnderlay, nativeSurface) else nativeSurface
     val queueUnderlay = LocalQueueRowBackdrop.current
     val sceneBackdrop = if (material && queueUnderlay != null) queueCapture?.source(queueUnderlay) else null
-    val surface = if (useNowPlayingMaterial && highlightColor != null) {
+    val surface = if (material) Modifier
+    else if (useNowPlayingMaterial && highlightColor != null) {
         Modifier.glassNowPlayingRow(backgroundColor, highlightColor, highlightShape, settings,
-            exportedBackdrop = exported, sceneBackdrop = sceneBackdrop)
+            paintBase = paintBackground, insetBackground = insetBackground)
     } else {
-        (if (paintBackground) Modifier.background(backgroundColor) else Modifier)
+        (when {
+            !paintBackground -> Modifier
+            insetBackground -> Modifier.background(backgroundColor, highlightShape)
+            else -> Modifier.background(backgroundColor)
+        })
             .then(if (highlightColor != null) Modifier.background(highlightColor, highlightShape) else Modifier)
     }
     val materialSource = if (sceneBackdrop != null) {
@@ -128,21 +147,31 @@ internal fun GlassSongRowSurface(
         }
         rememberCombinedBackdrop(raw, accent)
     } else backdrop
-    val capturedSurface = when {
-        queueCapture == null -> surface
-        material -> surface.then(queueCapture.modifier)
-        else -> queueCapture.modifier.then(surface)
-    }
+    val capturedSurface = queueCapture?.modifier?.then(surface) ?: surface
     val foregroundSurface = if (material) {
         val background = effectiveSurfaceColor(surfaceBackdropColor(), backgroundColor)
-        val film = if (sceneBackdrop != null) queueNowPlayingFilm(settings, highlightColor ?: Color.Transparent)
+        val film = if (sceneBackdrop != null) queueNowPlayingFilm(settings, highlightColor)
             else glassFilmColor(settings.forArea(GlassArea.NowPlaying), role = null, menu = false)
         val plate = effectiveSurfaceColor(background, film)
         if (sceneBackdrop == null && settings.source == GlassTintSource.None)
-            effectiveSurfaceColor(plate, highlightColor ?: Color.Transparent) else plate
+            effectiveSurfaceColor(plate, highlightColor) else plate
     } else null
-    CompositionLocalProvider(LocalGlassContainerBackdrop provides backdrop,
-        LocalGlassMaterialSource provides materialSource) {
-        GlassArtworkContent(settings, material, foregroundSurface) { content(capturedSurface) }
+    Box(modifier, propagateMinConstraints = true) {
+        if (material) {
+            if (paintBackground && !insetBackground) {
+                Box(Modifier.matchParentSize().background(backgroundColor))
+            }
+            // Measure the optical surface inside the inset so its shader sees the real rounded bounds.
+            Box(Modifier.matchParentSize().padding(horizontal = PressFeedbackHorizontalInset)
+                .glassNowPlayingRow(backgroundColor, highlightColor, shape, settings,
+                    exportedBackdrop = exported, sceneBackdrop = sceneBackdrop,
+                    paintBase = paintBackground && insetBackground))
+        }
+        CompositionLocalProvider(LocalGlassContainerBackdrop provides backdrop,
+            LocalGlassMaterialSource provides materialSource) {
+            GlassArtworkContent(settings, material, foregroundSurface) {
+                content(capturedSurface)
+            }
+        }
     }
 }

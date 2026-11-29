@@ -31,7 +31,6 @@ import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.enums.ThumbnailType
 import app.n_zik.android.utils.VinylSizeKey
 import app.n_zik.android.utils.actionExpandedKey
-import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumCoverRotationKey
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.backgroundProgressKey
@@ -220,7 +219,6 @@ internal fun applyAppearanceDefaults(context: Context) {
         putEnum(iconLikeTypeKey, IconLikeType.Essential)
         putBoolean(playerSwapControlsWithTimelineKey, false)
         putBoolean(playerEnableLyricsPopupMessageKey, true)
-        putBoolean(actionspacedevenlyKey, true)
         putEnum(thumbnailTypeKey, ThumbnailType.Modern)
         putBoolean(showvisthumbnailKey, true)
         putBoolean(blackBackgroundForVisThumbnailKey, true)

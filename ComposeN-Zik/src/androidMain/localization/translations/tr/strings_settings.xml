@@ -338,7 +338,6 @@
     <string name="settings_player_action_bar_transparent_background_label">Şeffaf arka plan</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Görselleştirici düğmesi</string>
     <string name="settings_player_action_restart_service">Oynatıcıyı yeniden başlat</string>
-    <string name="settings_player_actions_spaced_evenly_label">Eşit aralıklı</string>
     <string name="settings_player_album_cover_visible_label">Albüm kapağını göster</string>
     <string name="settings_player_appearance_page_description">Görünüm bölümü, oynatıcının görsel görünümüyle ilgili ayarları içerir</string>
     <string name="settings_player_artwork_animation_enabled_label">Kapak küçük resim animasyonunu göster</string>

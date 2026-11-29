@@ -58,7 +58,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.NativeQueueRows
-import app.n_zik.android.components.glass.usesQueueToolbarGlass
 import app.n_zik.android.components.glass.GlassQueuePanel
 import app.n_zik.android.components.glass.LocalQueuePlayerBackdrop
 import app.n_zik.android.components.glass.glassQueuePanelBackground
@@ -169,7 +168,7 @@ fun MiniPlayerQueueOverlay(
                 }
                 .clip(topUiRoundnessShape())
                 .glassQueuePanelBackground(queuePanelBackground, topUiRoundnessShape())
-                .windowInsetsPadding((if (usesQueueToolbarGlass()) WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal) else WindowInsets.navigationBars).union(
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).union(
                         WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
                     ))
         ) {
@@ -236,17 +235,6 @@ fun MiniPlayerQueueOverlay(
             )
         }
 
-        // Nav bar background for queue
-        if (!usesQueueToolbarGlass()) {
-            val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(navBarHeight)
-                    .align(Alignment.BottomCenter)
-                    .background(colorPalette().background1)
-            )
-        }
         } // Box(fillMaxSize)
         } // Queue underlay
     }

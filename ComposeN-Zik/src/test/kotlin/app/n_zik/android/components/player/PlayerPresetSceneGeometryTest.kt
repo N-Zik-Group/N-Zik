@@ -190,7 +190,7 @@ class PlayerPresetSceneGeometryTest {
                                         PlayerActionToolbar(listOf(PlayerActionSlot("menu") {
                                             PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {},
                                                 Modifier.size(24.dp).testTag("preset.menu"))
-                                        }), true, settings = GlassSettings(enabled = false), layout = toolbar,
+                                        }), settings = GlassSettings(enabled = false), layout = toolbar,
                                             landscape = false)
                                     }
                                 })

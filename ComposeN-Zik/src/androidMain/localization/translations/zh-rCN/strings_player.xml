@@ -150,7 +150,6 @@
     <string name="common_action_stop">停止</string>
     <string name="player_action_bar_buttons">按钮可见性</string>
     <string name="player_action_bar_buttons_description">配置哪些按钮出现在玩家动作栏</string>
-    <string name="player_action_bar_even_button_spacing_description">将玩家动作按钮平均分布在可用宽度。</string>
     <string name="player_action_bar_queue_preview_tap_description">当点击播放器预览时打开播放队列。</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">在播放器中向上滑动打开播放队列。</string>
     <string name="player_action_bar_transparent_background_description">删除播放器动作按钮背后的固有背景。</string>

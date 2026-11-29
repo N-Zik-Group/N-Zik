@@ -150,7 +150,6 @@
     <string name="common_action_stop">Stoppa</string>
     <string name="player_action_bar_buttons">Knapp synlighet</string>
     <string name="player_action_bar_buttons_description">Konfigurera vilka knappar som visas i spelarens åtgärdsfält</string>
-    <string name="player_action_bar_even_button_spacing_description">Fördela spelarens funktionsknappar jämnt över den tillgängliga bredden.</string>
     <string name="player_action_bar_queue_preview_tap_description">Öppna uppspelningskön när du trycker på dess spelarförhandsgranskning.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Öppna uppspelningskön med ett uppåtsvep i spelaren.</string>
     <string name="player_action_bar_transparent_background_description">Ta bort den fasta bakgrunden bakom spelarens actionknappar.</string>

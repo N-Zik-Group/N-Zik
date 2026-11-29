@@ -150,7 +150,6 @@
     <string name="common_action_stop">Стоп</string>
     <string name="player_action_bar_buttons">Видимість кнопок</string>
     <string name="player_action_bar_buttons_description">Настроювання кнопок на панелі дій гравця</string>
-    <string name="player_action_bar_even_button_spacing_description">Розподіляти кнопки дій гравця рівномірно через доступну ширину.</string>
     <string name="player_action_bar_queue_preview_tap_description">Відкривати чергу відтворення при натисканні на попередній перегляд плеєра.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Відкрийте чергу відтворення за допомогою свайпу вгору в плеєрі.</string>
     <string name="player_action_bar_transparent_background_description">Видалити суцільний фон за кнопками дії гравця.</string>

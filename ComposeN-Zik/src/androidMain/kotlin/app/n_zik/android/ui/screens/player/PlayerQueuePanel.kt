@@ -55,7 +55,6 @@ import app.n_zik.android.components.glass.LocalQueuePlayerBackdrop
 import app.n_zik.android.components.glass.NativeQueueRows
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.glassQueuePanelBackground
-import app.n_zik.android.components.glass.usesQueueToolbarGlass
 import app.n_zik.android.components.menu.MenuDragHandleBar
 import app.n_zik.android.components.player.queuePanelAtExpandedEndpoint
 import app.n_zik.android.components.player.queuePanelDragHandle
@@ -78,7 +77,6 @@ internal fun BoxScope.PlayerQueuePanel(
     backdrop: Backdrop,
     inheritedOpticsEnabled: Boolean,
     inheritedUnderlayCovered: Boolean,
-    queueNavigationSurface: Color?,
     preview: Boolean,
     onDiscoverClick: () -> Unit,
     onClosePlayer: () -> Unit,
@@ -167,7 +165,7 @@ internal fun BoxScope.PlayerQueuePanel(
                     }
                     .clip(topUiRoundnessShape())
                     .glassQueuePanelBackground(queuePanelBackground, topUiRoundnessShape())
-                    .windowInsetsPadding((if (usesQueueToolbarGlass()) WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal) else WindowInsets.navigationBars).union(
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).union(
                             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
                         ))
             ) {
@@ -234,17 +232,5 @@ internal fun BoxScope.PlayerQueuePanel(
                 )
             }
         }
-    }
-
-    // Nav bar background for queue
-    if (queueNavigationSurface != null) {
-        val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(navBarHeight)
-                .align(Alignment.BottomCenter)
-                .background(queueNavigationSurface)
-        )
     }
 }

@@ -248,11 +248,12 @@ fun SongItem(
             onMenuDestinationOpened = onMenuDestinationOpened,
         )
     } else null
-    GlassSongRowSurface(backgroundColor, if (isPlaying) colorPalette.favoritesOverlay else null, rowShape) { rowBackground ->
+    GlassSongRowSurface(backgroundColor, if (isPlaying) colorPalette.favoritesOverlay else null,
+        rowShape, modifier = modifier.fillMaxWidth()) { rowBackground ->
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy( 12.dp ),
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
                            .clip( rowShape )
                            .then( rowBackground )
                            .clip(uiRoundnessShape()).combinedClickable(

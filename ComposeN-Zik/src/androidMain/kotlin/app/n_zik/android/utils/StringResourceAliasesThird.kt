@@ -361,7 +361,6 @@ private fun aliases12(): Map<String, String> = mapOf(
     "settings_player_action_bar_video_visible_label" to "action_bar_show_video_button",
     "settings_player_action_bar_visualizer_visible_label" to "action_bar_show_visualizer_button",
     "settings_player_action_restart_service" to "restart_service",
-    "settings_player_actions_spaced_evenly_label" to "actionspacedevenly",
     "settings_player_album_cover_visible_label" to "showalbumcover",
     "settings_player_appearance_page_description" to "appearance_settings_description",
     "settings_player_artwork_animation_enabled_label" to "show_cover_thumbnail_animation",

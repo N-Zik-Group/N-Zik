@@ -150,7 +150,6 @@
     <string name="common_action_stop">Stoppen</string>
     <string name="player_action_bar_buttons">Zichtbaarheid knop</string>
     <string name="player_action_bar_buttons_description">Configureren welke knoppen worden weergegeven in de actiebalk van de speler</string>
-    <string name="player_action_bar_even_button_spacing_description">Spelers actieknoppen gelijkmatig verdelen over de beschikbare breedte.</string>
     <string name="player_action_bar_queue_preview_tap_description">Open de afspeelwachtrij bij het tikken op het spelervoorbeeld.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Open de afspeelwachtrij met een veeg omhoog in de speler.</string>
     <string name="player_action_bar_transparent_background_description">Verwijder de solide achtergrond achter de actieknoppen van de speler.</string>

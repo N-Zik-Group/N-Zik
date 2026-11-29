@@ -1,6 +1,9 @@
 package app.n_zik.android.utils.player
 
 import android.content.Context
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
+import io.mockk.mockkObject
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import java.util.concurrent.atomic.AtomicReference
@@ -50,6 +53,23 @@ class PlayerQueueOffMainTest {
     @AfterEach
     fun teardown() {
         unmockkAll()
+    }
+
+    @Test
+    fun `play next swipe reports the completed edit and missing player`() {
+        mockkObject(Toaster)
+        every { Toaster.s(R.string.player_queue_added_next_message) } just Runs
+        every { Toaster.e(R.string.common_error_title) } just Runs
+        val player = mockk<Player>()
+        val item = mediaItem("next")
+        every { player.addNext(item, null) } just Runs
+
+        player.playNextFromSwipe(item)
+        (null as Player?).playNextFromSwipe(item)
+
+        verify(exactly = 1) { player.addNext(item, null) }
+        verify(exactly = 1) { Toaster.s(R.string.player_queue_added_next_message) }
+        verify(exactly = 1) { Toaster.e(R.string.common_error_title) }
     }
 
     @Test

@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -106,19 +105,10 @@ internal data class HorizontallyInsetShape(private val shape: Shape) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val margin = with(density) { PressFeedbackHorizontalInset.toPx() }.coerceAtMost(size.width / 4f)
         val insetSize = Size(size.width - 2 * margin, size.height)
-        return when (val outline = shape.createOutline(insetSize, layoutDirection, density)) {
-            is Outline.Rectangle -> Outline.Rectangle(outline.rect.translate(margin, 0f))
-            is Outline.Rounded -> with(outline.roundRect) {
-                Outline.Rounded(
-                    RoundRect(
-                        left + margin, top, right + margin, bottom,
-                        topLeftCornerRadius, topRightCornerRadius, bottomRightCornerRadius, bottomLeftCornerRadius,
-                    ),
-                )
-            }
-            is Outline.Generic -> Outline.Generic(Path().apply {
-                addPath(outline.path, Offset(margin, 0f))
-            })
-        }
+        // The path keeps the translated geometry when a border renderer uses the outline.
+        return Outline.Generic(Path().apply {
+            addOutline(shape.createOutline(insetSize, layoutDirection, density))
+            translate(Offset(margin, 0f))
+        })
     }
 }

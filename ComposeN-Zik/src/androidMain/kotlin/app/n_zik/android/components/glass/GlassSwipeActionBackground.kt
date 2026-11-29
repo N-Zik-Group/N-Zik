@@ -14,6 +14,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackd
 
 /** Lets rows embedded in a card expose that card while preserving their swipe action film. */
 internal val LocalSwipeRestingBackground = staticCompositionLocalOf<Color?> { null }
+internal val LocalSwipeMovingContent = staticCompositionLocalOf { false }
 
 /** Paints the existing swipe reveal without participating in its pointer handling. */
 @Composable

@@ -326,7 +326,7 @@ class PlayerPortraitArtworkLayoutTest {
                                     PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
                                         PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {},
                                             Modifier.size(24.dp).testTag("real.lower.$id"))
-                                    } }, true, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout,
+                                    } }, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout,
                                         landscape = false)
                                 }
                             })
@@ -420,7 +420,7 @@ class PlayerPortraitArtworkLayoutTest {
                                         PlayerActionToolbar(listOf(PlayerActionSlot("menu") {
                                             PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {},
                                                 Modifier.size(24.dp).testTag("visible.menu"))
-                                        }), true, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout,
+                                        }), settings = GlassSettings(enabled = glass.value), layout = toolbarLayout,
                                             landscape = false)
                                     }
                                 })

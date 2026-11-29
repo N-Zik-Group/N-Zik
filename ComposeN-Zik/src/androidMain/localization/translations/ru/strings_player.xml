@@ -150,7 +150,6 @@
     <string name="common_action_stop">Стоп</string>
     <string name="player_action_bar_buttons">Видимость кнопок</string>
     <string name="player_action_bar_buttons_description">Настройка отображения кнопок в панели действий игрока</string>
-    <string name="player_action_bar_even_button_spacing_description">Разорвать кнопки действий игрока равномерно по доступной ширине.</string>
     <string name="player_action_bar_queue_preview_tap_description">Открывать очередь воспроизведения при нажатии на предпросмотр игрока.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Откройте очередь воспроизведения с свайпом вверх в игроке.</string>
     <string name="player_action_bar_transparent_background_description">Снимите сплошной фон за кнопками действия игрока.</string>

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.onDevice
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import kotlinx.coroutines.flow.map
 import app.n_zik.android.components.ui.screens.home.HomeFilterScrollAnchor
 import app.n_zik.android.compose.persist.persist
@@ -74,7 +75,6 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.enqueue
@@ -471,7 +471,7 @@ fun OnDeviceSong(
             Box(Modifier.animateItem()) {
                 SwipeablePlaylistItem(
                     mediaItem = mediaItem,
-                    onPlayNext = { binder?.player?.addNext( mediaItem ) },
+                    onPlayNext = { binder?.player.playNextFromSwipe( mediaItem ) },
                     onEnqueue = {
                         binder?.player?.enqueue(mediaItem)
                     },

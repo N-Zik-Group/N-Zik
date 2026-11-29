@@ -59,6 +59,101 @@ class GlassNowPlayingRowTest {
     @get:Rule val compose = createComposeRule()
 
     @Test @Config(sdk = [32])
+    fun `now playing rim follows both inset sides of the material`() {
+        compose.setContent {
+            val shape = RoundedCornerShape(16.dp)
+            CompositionLocalProvider(LocalAppearance provides Appearance(
+                DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik), shape, shape, shape,
+            )) {
+                val settings = GlassSettings(quality = GlassQuality.Performance, source = GlassTintSource.None,
+                    film = 0f, rim = 1f, tintStrength = 0f)
+                GlassSongRowSurface(Color.Black, Color.Black, shape, settings) { surface ->
+                    Box(Modifier.size(180.dp, 60.dp).testTag("inset.rim").then(surface))
+                }
+            }
+        }
+        val pixels = compose.onNodeWithTag("inset.rim").captureToImage().toPixelMap()
+        val inset = with(compose.density) { 6.dp.roundToPx() }
+        val mid = pixels.height / 2
+        assertEquals(Color.Black, pixels[1, mid])
+        assertEquals(Color.Black, pixels[pixels.width - 2, mid])
+        assertNotEquals(Color.Black, pixels[inset, mid])
+        assertNotEquals(Color.Black, pixels[pixels.width - 1 - inset, mid])
+    }
+
+    @Test @Config(sdk = [32])
+    fun `swiped song exposes its underlay beside the moving card`() {
+        val moving = mutableStateOf(false)
+        compose.setContent {
+            val shape = RoundedCornerShape(16.dp)
+            val settings = GlassSettings(quality = GlassQuality.Performance, source = GlassTintSource.None,
+                film = 0f, rim = 0f)
+            CompositionLocalProvider(
+                LocalSwipeMovingContent provides moving.value,
+                LocalAppearance provides Appearance(
+                    DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik), shape, shape, shape,
+                ),
+            ) {
+                Box(Modifier.size(180.dp, 60.dp).background(Color.Blue).testTag("swipe.underlay")) {
+                    GlassSongRowSurface(Color.Black, Color.Black, shape, settings) { surface ->
+                        Box(Modifier.size(180.dp, 60.dp).then(surface))
+                    }
+                }
+            }
+        }
+        fun verifySide(expected: Color) {
+            val pixels = compose.onNodeWithTag("swipe.underlay").captureToImage().toPixelMap()
+            assertEquals(expected, pixels[1, pixels.height / 2])
+            assertEquals(expected, pixels[pixels.width - 2, pixels.height / 2])
+            assertEquals(Color.Black, pixels[pixels.width / 2, pixels.height / 2])
+        }
+        verifySide(Color.Black)
+        compose.runOnIdle { moving.value = true }
+        verifySide(Color.Blue)
+        compose.runOnIdle { moving.value = false }
+        verifySide(Color.Black)
+    }
+
+    @Test @Config(sdk = [32])
+    fun `playing song uses the selected material and contour independently`() {
+        val mode = mutableStateOf(GlassAreaMode.Disabled)
+        compose.setContent {
+            val shape = RoundedCornerShape(16.dp)
+            val backdrop = rememberCanvasBackdrop { drawRect(Color.Green) }
+            val settings = GlassSettings(quality = GlassQuality.Balanced, film = 0f, rim = 1f,
+                blur = 0f, vibrancy = 0f, tintStrength = 0f, source = GlassTintSource.None,
+                areaModes = mapOf(GlassArea.NowPlaying to mode.value))
+            CompositionLocalProvider(
+                LocalGlassContainerBackdrop provides backdrop,
+                LocalAppearance provides Appearance(
+                    DefaultDarkColorPalette, typographyOf(Color.White, true, false, FontType.Rubik), shape, shape, shape,
+                ),
+            ) {
+                Box(Modifier.size(180.dp, 60.dp).background(Color.Blue).testTag("playing.mode")) {
+                    GlassSongRowSurface(Color.Transparent, Color.Transparent, shape, settings) { surface ->
+                        Box(Modifier.size(180.dp, 60.dp).then(surface))
+                    }
+                }
+            }
+        }
+        for (option in GlassAreaMode.entries) {
+            compose.runOnIdle { mode.value = option }
+            compose.mainClock.advanceTimeBy(1000)
+            val pixels = compose.onNodeWithTag("playing.mode").captureToImage().toPixelMap()
+            val inset = with(compose.density) { 6.dp.roundToPx() }
+            val mid = pixels.height / 2
+            val expected = if (option.hasMaterial) Color.Green else Color.Blue
+            assertEquals(option.name, expected, pixels[pixels.width / 2, mid])
+            val perimeter = listOf(
+                pixels[inset, mid], pixels[pixels.width - 1 - inset, mid],
+                pixels[pixels.width / 2, 0], pixels[pixels.width / 2, pixels.height - 1],
+            )
+            assertEquals(option.name, option.hasContour, perimeter.any { it != expected })
+            assertEquals(option.name, Color.Blue, pixels[1, mid])
+        }
+    }
+
+    @Test @Config(sdk = [32])
     fun `transparent native row keeps its container on first sample and late parent updates`() =
         assertTranslucentRowSource(Color.Transparent, glassRow = false)
 

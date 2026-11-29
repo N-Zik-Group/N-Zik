@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.mood
 
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import androidx.compose.foundation.layout.PaddingValues
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -87,7 +88,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.utils.Toaster
 
-import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.enqueue
@@ -337,7 +337,7 @@ fun MoodList(
                                         val isDownloaded = isDownloadedSong(childItem.asMediaItem.mediaId)
                                         SwipeablePlaylistItem(
                                             mediaItem = childItem.asMediaItem,
-                                            onPlayNext = { binder?.player?.addNext(childItem.asMediaItem) },
+                                            onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
                                             onDownload = {
                                                 binder?.cache?.removeResource(childItem.asMediaItem.mediaId ?: "")
                                                 Database.asyncTransaction {
@@ -383,7 +383,7 @@ fun MoodList(
                                     is Innertube.VideoItem -> {
                                         SwipeablePlaylistItem(
                                             mediaItem = childItem.asMediaItem,
-                                            onPlayNext = { binder?.player?.addNext(childItem.asMediaItem) },
+                                            onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
                                             onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
                                             onEnqueue = { binder?.player?.enqueue(childItem.asMediaItem) },
                                             downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,

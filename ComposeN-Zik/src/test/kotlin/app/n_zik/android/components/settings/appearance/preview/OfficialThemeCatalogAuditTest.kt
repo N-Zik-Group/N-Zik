@@ -68,4 +68,40 @@ class OfficialThemeCatalogAuditTest {
         }
         println("Audited ${documents.size} official theme documents across ${ColorPaletteMode.entries.size * 2} starting palettes and Glass variants each.")
     }
+    @Test fun `published v3 appearances and Stock survive read apply and re-export`() {
+        val catalogPath = System.getenv("NZIK_OFFICIAL_THEME_CATALOG")
+        assumeTrue("Set NZIK_OFFICIAL_THEME_CATALOG to the Theme Store checkout's catalog directory", catalogPath != null)
+        val catalog = File(requireNotNull(catalogPath))
+        val entries = Json.parseToJsonElement(catalog.resolve("themes/index-v3.json").readText())
+            .jsonObject.getValue("themes").jsonArray
+        assertTrue(entries.isNotEmpty())
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val profile = context.getSharedPreferences("v3-audit-profile", Context.MODE_PRIVATE)
+        val glass = context.getSharedPreferences("v3-audit-glass", Context.MODE_PRIVATE)
+        val app = context.getSharedPreferences("v3-audit-app", Context.MODE_PRIVATE)
+        val documents = entries.map { entry ->
+            val fields = entry.jsonObject
+            val id = fields.getValue("themeId").jsonPrimitive.content
+            val revision = fields.getValue("revision").jsonPrimitive.int
+            val directory = catalog.resolve("themes/$id/$revision")
+            val manifest = Json.parseToJsonElement(directory.resolve("manifest.json").readText()).jsonObject
+            val minimum = manifest.getValue("compatibility").jsonObject.getValue("minVersionCode").jsonPrimitive.int
+            Triple(id, minimum, directory.resolve("appearance.json").readText())
+        } + bundledDefaultTheme(context, previewMetadata = emptyList(), versionCode = 101).let {
+            Triple("Stock", 101, it.document)
+        }
+        for ((name, minimum, source) in documents) {
+            val parsed = parseThemeAppearance(source, allowEmptyCategories = false, advertisedMinVersionCode = minimum)
+            val exported = requireNotNull(themeAppearanceForPublication(source, ThemeAppearanceV3))
+            assertEquals(name, parsed, parseThemeAppearance(exported, allowEmptyCategories = false, advertisedMinVersionCode = minimum))
+            val groups = parsed.toStoreGroups()
+            val appearance = StoreAppearance(source, source.length, groups)
+            val selected = requireNotNull(appearance.selectedSettings(StoreCompatibility(minimum), 101, groups.keys))
+            val before = listOf(profile, glass, app).map { it.all }
+            val undo = selected.applyTo(profile, glass, app)
+            assertTrue("$name must apply its appearance", before != listOf(profile, glass, app).map { it.all })
+            undo()
+            assertEquals(name, before, listOf(profile, glass, app).map { it.all })
+        }
+    }
 }

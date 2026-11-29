@@ -339,7 +339,6 @@ Volume BAS : titre précédent</string>
     <string name="settings_player_action_bar_transparent_background_label">Arrière-plan transparent</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Bouton « Visualiseur »</string>
     <string name="settings_player_action_restart_service">Redémarrer le service</string>
-    <string name="settings_player_actions_spaced_evenly_label">Espacement sévère</string>
     <string name="settings_player_album_cover_visible_label">Afficher la pochette de l\'album</string>
     <string name="settings_player_appearance_page_description">La section « Apparence » contient les paramètres relatifs à l\'apparence visuelle du lecteur.</string>
     <string name="settings_player_artwork_animation_enabled_label">Afficher l\'animation de la miniature de la pochette</string>

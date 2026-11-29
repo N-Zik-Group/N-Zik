@@ -21,6 +21,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.toSize
+import app.n_zik.android.components.glass.backdrop.Backdrop
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -95,12 +102,63 @@ internal class GlassGroupElevation(private val parent: GlassGroupElevation? = nu
 
 internal val LocalGlassGroupElevation = staticCompositionLocalOf<GlassGroupElevation?> { null }
 
+private class GlassGroupOpticalMotion(
+    private val highlight: InteractiveHighlight,
+    private val intensity: Float,
+) {
+    var coordinates by mutableStateOf<LayoutCoordinates?>(null)
+
+    fun frame(density: Density): GlassButtonMotion? =
+        coordinates?.takeIf { it.isAttached }?.let { host ->
+            with(density) { glassButtonMotion(host.size.toSize(), 4.dp.toPx(), highlight, intensity) }
+        }
+}
+
+private val LocalGlassGroupOpticalMotion = staticCompositionLocalOf<GlassGroupOpticalMotion?> { null }
+
+/** Sample the live scene at the visually translated surface without moving its layout coordinates. */
+@Composable
+internal fun rememberMovingGlassBackdrop(source: Backdrop?): Backdrop? {
+    val motion = LocalGlassGroupOpticalMotion.current
+    if (source == null || motion == null) return source
+    val density = LocalDensity.current
+    return remember(source, motion, density) {
+        object : Backdrop {
+            override val isCoordinatesDependent = true
+
+            override val contentVersion: Int?
+                get() = source.contentVersion?.let { 31 * it + (motion.frame(density)?.hashCode() ?: 0) }
+
+            override fun DrawScope.drawBackdrop(
+                density: Density,
+                coordinates: LayoutCoordinates?,
+                layerBlock: (GraphicsLayerScope.() -> Unit)?,
+            ) {
+                val host = motion.coordinates?.takeIf { it.isAttached }
+                val frame = motion.frame(density)
+                if (host == null || frame == null || coordinates?.isAttached != true) {
+                    with(source) { drawBackdrop(density, coordinates, layerBlock) }
+                    return
+                }
+                val pivot = coordinates.localPositionOf(host, Offset(host.size.width / 2f, host.size.height / 2f))
+                withTransform({
+                    scale(1f / frame.scaleX, 1f / frame.scaleY, pivot)
+                    translate(-frame.x, -frame.y)
+                }) {
+                    with(source) { drawBackdrop(density, coordinates, layerBlock) }
+                }
+            }
+        }
+    }
+}
+
 /** Draw-only motion keeps hit slots and dropdown source anchors in their original seats. */
 @Composable
 internal fun GlassActionGroupMotionHost(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     settings: GlassSettings = rememberGlassSettings(),
+    trackBackdropCoordinates: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val policy = settings.interactionPolicy()
@@ -116,15 +174,25 @@ internal fun GlassActionGroupMotionHost(
         if (active) elevation?.acquire(own)
         onDispose { elevation?.release(own) }
     }
-    Box(modifier.zIndex(if (active) 1f else 0f).then(if (motion === own) Modifier.drawWithContent {
+    val opticalMotion = if (trackBackdropCoordinates && motion === own) {
+        remember(own, policy.jellyIntensity) { GlassGroupOpticalMotion(own.highlight, policy.jellyIntensity) }
+    } else LocalGlassGroupOpticalMotion.current
+    val trackCoordinates = if (trackBackdropCoordinates && opticalMotion != null)
+        Modifier.onPlaced { opticalMotion.coordinates = it }
+    else Modifier
+    val visualMotion = if (motion === own) Modifier.drawWithContent {
         val frame = glassButtonMotion(size, 4.dp.toPx(), own.highlight, policy.jellyIntensity)
         withTransform({
             translate(frame.x, frame.y)
             scale(frame.scaleX, frame.scaleY, center)
         }) { this@drawWithContent.drawContent() }
-    } else Modifier)) {
-        CompositionLocalProvider(LocalGlassGroupPressMotion provides motion,
-            LocalGlassInteractionSettings provides settings) { content() }
+    } else Modifier
+    Box(modifier.zIndex(if (active) 1f else 0f).then(trackCoordinates).then(visualMotion)) {
+        CompositionLocalProvider(
+            LocalGlassGroupPressMotion provides motion,
+            LocalGlassInteractionSettings provides settings,
+            LocalGlassGroupOpticalMotion provides opticalMotion,
+        ) { content() }
     }
 }
 

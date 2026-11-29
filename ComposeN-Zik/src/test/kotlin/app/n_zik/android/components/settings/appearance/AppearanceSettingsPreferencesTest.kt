@@ -91,7 +91,6 @@ class AppearanceSettingsPreferencesTest {
         "iconLikeType" to "Essential",
         "playerSwapControlsWithTimeline" to false,
         "playerEnableLyricsPopupMessage" to true,
-        "actionspacedevenly" to true,
         "thumbnailType" to "Modern",
         "showvisthumbnail" to true,
         "blackBackgroundForVisThumbnail" to true,
@@ -160,7 +159,7 @@ class AppearanceSettingsPreferencesTest {
         val globalBefore = store("app_settings").all.toMap()
         applyAppearanceDefaults(context)
         baselineDefaults.forEach { (key, expected) -> assertEquals(key, expected, context.preferences.all[key]) }
-        assertEquals(109, baselineDefaults.size)
+        assertEquals(107, baselineDefaults.size)
         assertFalse(context.preferences.contains("thumbnailSizeLDpKey"))
         assertFalse(context.preferences.contains(m3eAlwaysShowShapesKey))
         assertEquals("keep", context.preferences.getString("unrelated", null))

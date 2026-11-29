@@ -20,7 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.alpha
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +64,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -100,12 +99,14 @@ import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.player.rememberPlayerActionToolbarLayout
 import app.n_zik.android.components.player.playerActionQueueTap
+import app.n_zik.android.components.player.playerActionQueueSwipe
 import app.n_zik.android.components.player.playerActionHostClip
 import app.n_zik.android.components.player.PlayerWhatsNextGlassSurface
-import app.n_zik.android.components.player.playerWhatsNextGlassExtraHeight
+import app.n_zik.android.components.player.playerJoinedActionPanelExtraHeight
 import app.n_zik.android.components.player.PlayerWhatsNextNavigation
 import app.n_zik.android.components.player.PlayerWhatsNextAction
 import app.n_zik.android.components.player.PlayerBottomActionCellHeight
+import app.n_zik.android.components.player.PlayerWhatsNextCoverSize
 import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
@@ -120,7 +121,6 @@ import app.n_zik.android.components.player.playerTextOutlineColor
 import app.n_zik.android.components.player.LocalPlayerWhatsNextTextColor
 import app.n_zik.android.components.player.opposingTextOutlineColor
 import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.blackgradientKey
@@ -176,17 +176,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
-private class PagerViewPort(
+internal class PagerViewPort(
     private val showSongsState: MutableState<SongsNumber>,
     private val pagerState: PagerState,
 ): PageSize {
 
     override fun Density.calculateMainAxisPageSize( availableSpace: Int, pageSpacing: Int ): Int {
-        val canShow = minOf( showSongsState.value.toInt() , pagerState.pageCount )
-        return if( canShow > 1 )
-            (availableSpace - 2 * pageSpacing) / canShow
-        else
-            availableSpace
+        val visiblePages = minOf(showSongsState.value.toInt(), pagerState.pageCount).coerceAtLeast(1)
+        val totalSpacing = (visiblePages - 1) * pageSpacing
+        return ((availableSpace - totalSpacing) / visiblePages).coerceAtLeast(0)
     }
 }
 
@@ -211,6 +209,7 @@ fun BoxScope.ActionBar(
     val showNextSongsInPlayer by rememberPreference( showNextSongsInPlayerKey, false )
     val miniQueueExpanded by rememberPreference( miniQueueExpandedKey, true )
     val tapQueue by rememberPreference( tapqueueKey, true )
+    val queueTapInteraction = remember { MutableInteractionSource() }
     val transparentBackgroundActionBarPlayer by rememberPreference( transparentBackgroundPlayerActionBarKey, true )
     val swipeUpQueue by rememberPreference( swipeUpQueueKey, true )
     val disableScrollingText by rememberPreference( disableScrollingTextKey, false )
@@ -235,25 +234,21 @@ fun BoxScope.ActionBar(
 
     Row(
         modifier = Modifier.padding( WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues() )
+                           .padding(bottom = if (isLandscape) 4.dp else 0.dp)
                            .align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
                            .requiredHeight(actionToolbarLayout.hostHeight(
                                if (showQueuePreview)
-                                   90.dp + playerWhatsNextGlassExtraHeight(actionToolbarGlass) else 50.dp))
+                                   90.dp + playerJoinedActionPanelExtraHeight(actionToolbarGlass) else 50.dp))
                            .fillMaxWidth()
                            // The queue catcher owns empty-space taps only; its full-width
                            // indication would cover the individual action feedback.
-                           .playerActionHostClip(actionToolbarGlass, uiRoundnessShape()).playerActionQueueTap(enabled = tapQueue) {
+                           .then(if (showQueuePreview) Modifier else Modifier.playerActionHostClip(actionToolbarGlass, uiRoundnessShape()))
+                           .playerActionQueueTap(enabled = tapQueue, interaction = queueTapInteraction) {
                                showQueue = true
                            }
-                           .playerActionHostClip(actionToolbarGlass, if (isLandscape) CircleShape else uiRoundnessShape())
-                           .pointerInput(Unit) {
-                               if (swipeUpQueue)
-                                   detectVerticalDragGestures(
-                                       onVerticalDrag = { _, dragAmount ->
-                                           if (dragAmount < 0) showQueue = true
-                                       }
-                                   )
-                           },
+                           .then(if (showQueuePreview) Modifier else
+                               Modifier.playerActionHostClip(actionToolbarGlass, if (isLandscape) CircleShape else uiRoundnessShape()))
+                           .playerActionQueueSwipe(enabled = swipeUpQueue) { showQueue = true },
         verticalAlignment = Alignment.CenterVertically
     ) {
         val previewRow: @Composable () -> Unit = {
@@ -263,11 +258,9 @@ fun BoxScope.ActionBar(
                     drawSurface = false,
                 ) { surface ->
                 Row(
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = surface
-                        .padding(horizontal = 12.dp)
-                        .fillMaxWidth()
+                    modifier = surface.fillMaxWidth()
                 ) {
                     var currentIndex by remember { mutableIntStateOf( player.currentMediaItemIndex ) }
                     var nextIndex by remember { mutableIntStateOf( player.nextMediaItemIndex ) }
@@ -301,7 +294,7 @@ fun BoxScope.ActionBar(
                         }
                     }
 
-                    PlayerWhatsNextNavigation(isCurrent = pagerStateQueue.currentPage == currentIndex) {
+                    PlayerWhatsNextNavigation {
                         val coroutine = rememberCoroutineScope()
 
                         PlayerWhatsNextAction(
@@ -366,7 +359,7 @@ fun BoxScope.ActionBar(
                                         modifier = Modifier
                                             .padding(end = 5.dp)
                                             .clip(uiRoundnessShape())
-                                            .size(30.dp)
+                                            .size(PlayerWhatsNextCoverSize)
                                     )
                                 }
 
@@ -470,15 +463,16 @@ fun BoxScope.ActionBar(
                 }
                 }
         }
-        val actionsSpaceEvenly by rememberPreference(actionspacedevenlyKey, true)
         val toolbarRow: @Composable () -> Unit = {
-            PlayerActionToolbar(playerActions, actionsSpaceEvenly, settings = actionToolbarGlass,
-                layout = actionToolbarLayout, nativeBackground = actionToolbarBackground, drawSurface = !showQueuePreview)
+            PlayerActionToolbar(playerActions, settings = actionToolbarGlass,
+                layout = actionToolbarLayout, nativeBackground = actionToolbarBackground, drawSurface = !showQueuePreview,
+                queueTapInteraction = queueTapInteraction.takeIf { tapQueue })
         }
         if (showQueuePreview) {
-            JoinedPlayerActionPanel(actionToolbarLayout, isLandscape, actionToolbarGlass, actionToolbarBackground, previewRow, toolbarRow)
+            JoinedPlayerActionPanel(actionToolbarLayout, isLandscape, actionToolbarGlass, actionToolbarBackground,
+                previewRow, toolbarRow, queueTapInteraction.takeIf { tapQueue })
         } else {
-            PlayerActionPanel(actionToolbarLayout, isLandscape) { toolbarRow() }
+            PlayerActionPanel(actionToolbarLayout, isLandscape, queueTapInteraction.takeIf { tapQueue }) { toolbarRow() }
         }
     }
 }
@@ -616,7 +610,6 @@ internal fun playerActionBarActions(
                                 onClick = {
                                     if ( !ltGuestLocked ) {
                                         queueLoopType = queueLoopType.next()
-                                        Toaster.s(queueLoopType.labelRes)
                                         if (effectRotationEnabled)
                                             rotateState.value = !rotateState.value
                                     }

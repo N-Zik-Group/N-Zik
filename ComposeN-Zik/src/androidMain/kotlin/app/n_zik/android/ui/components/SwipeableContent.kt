@@ -3,6 +3,7 @@ package app.n_zik.android.ui.components
 
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.glass.glassSwipeActionBackground
+import app.n_zik.android.components.glass.LocalSwipeMovingContent
 import app.n_zik.android.components.ui.SwipeActionGate
 import app.n_zik.android.components.ui.ObserveSwipeActionSettling
 import app.n_zik.android.components.ui.observeSwipeActionGesture
@@ -30,12 +31,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import app.n_zik.android.components.ui.HorizontallyInsetShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,6 +94,8 @@ fun SwipeableContent(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val actionGate = remember { SwipeActionGate() }
+    val shape = uiRoundnessShape()
+    val revealShape = remember(shape) { HorizontallyInsetShape(shape) }
     val currentSwipeToLeft by rememberUpdatedState(onSwipeToLeft)
     val currentSwipeToRight by rememberUpdatedState(onSwipeToRight)
     val dismissState = rememberSwipeToDismissBoxState(
@@ -111,6 +116,12 @@ fun SwipeableContent(
     ObserveSwipeActionSettling(actionGate) {
         try { dismissState.requireOffset() } catch (_: IllegalStateException) { Float.NaN }
     }
+    val moving by remember(dismissState) {
+        derivedStateOf {
+            val offset = runCatching { dismissState.requireOffset() }.getOrDefault(0f)
+            offset.isFinite() && offset != 0f
+        }
+    }
     val isSwipeToActionEnabled by rememberPreference(isSwipeToActionEnabledKey, true)
 
     val current = LocalViewConfiguration.current
@@ -124,7 +135,7 @@ fun SwipeableContent(
             enableDismissFromEndToStart = swipeToLeftIcon != null,
             modifier = modifier
                 .observeSwipeActionGesture(actionGate)
-                .clip(uiRoundnessShape()),
+                .clip(shape),
             state = dismissState,
             backgroundContent = {
                 val offset = try { dismissState.requireOffset() } catch (e: Exception) { 0f }
@@ -132,7 +143,7 @@ fun SwipeableContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .glassSwipeActionBackground(
-                            backgroundColor, uiRoundnessShape(),
+                            backgroundColor, revealShape,
                             isRevealed = offset.isFinite() && offset != 0f,
                         )
                         .padding(horizontal = 16.dp),
@@ -166,7 +177,7 @@ fun SwipeableContent(
                 }
             }
         ) {
-            content()
+            CompositionLocalProvider(LocalSwipeMovingContent provides moving) { content() }
         }
     }
 }

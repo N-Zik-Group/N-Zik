@@ -11,6 +11,7 @@ import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showButtonPlayerDiscoverKey
+import app.n_zik.android.utils.showButtonPlayerArrowKey
 
 internal enum class ToolbarAction(val id: String, val label: Int, val icon: Int) {
     BOOKMARK("bookmark", R.string.library_action_bookmark, R.drawable.bookmark_outline),
@@ -39,6 +40,7 @@ internal enum class ToolbarAction(val id: String, val label: Int, val icon: Int)
     DISCOVER("discover", MiniPlayerButton.Discover),
     POSITION_LOCK("positionLock", R.string.playlist_reorder_lock_toggle_label, R.drawable.locked),
     REPEAT("repeat", MiniPlayerButton.Repeat),
+    CLOSE_QUEUE("closeQueue", R.string.common_action_close, R.drawable.chevron_down),
     REMOVE("remove", R.string.player_queue_action_remove, R.drawable.trash),
     EXPORT("export", R.string.playlist_action_export, R.drawable.export_playlist),
     SORT("sort", R.string.library_sort_order_title, R.drawable.arrow_up);
@@ -99,12 +101,13 @@ internal enum class ToolbarSurface(
         ToolbarAction.LOCATE, ToolbarAction.SEARCH, ToolbarAction.DISCOVER, ToolbarAction.POSITION_LOCK,
         ToolbarAction.REPEAT, ToolbarAction.SHUFFLE, ToolbarAction.SMART_SHUFFLE, ToolbarAction.SELECT, ToolbarAction.FAVORITES,
         ToolbarAction.ADD_TO_PLAYLIST, ToolbarAction.DOWNLOAD, ToolbarAction.DELETE_DOWNLOADS,
-        ToolbarAction.EXPORT, ToolbarAction.REMOVE,
+        ToolbarAction.EXPORT, ToolbarAction.REMOVE, ToolbarAction.CLOSE_QUEUE,
     ), defaultHidden = setOf(ToolbarAction.DISCOVER)),
     HISTORY("history", R.string.library_history_title, listOf(ToolbarAction.SORT));
 
     val preferencePrefix get() = "customToolbar.$id."
     val fixedFirst get() = actions.firstOrNull()?.takeIf { it == ToolbarAction.BOOKMARK || it == ToolbarAction.FOLLOW }
+    val fixedLast get() = ToolbarAction.CLOSE_QUEUE.takeIf { this == QUEUE }
     val editableActions get() = actions.filterNot { it == fixedFirst }
     val orderKey get() = "${preferencePrefix}order"
     val visibilityPrefix get() = "${preferencePrefix}visible."
@@ -113,16 +116,20 @@ internal enum class ToolbarSurface(
 
     fun visibilityKey(action: ToolbarAction) = visibilityPrefix + action.id
     fun defaultVisible(action: ToolbarAction) = action !in defaultHidden
-    fun legacyVisibilityKey(action: ToolbarAction): String? =
-        showButtonPlayerDiscoverKey.takeIf { this == QUEUE && action == ToolbarAction.DISCOVER }
+    fun legacyVisibilityKey(action: ToolbarAction): String? = if (this == QUEUE) when (action) {
+        ToolbarAction.DISCOVER -> showButtonPlayerDiscoverKey
+        ToolbarAction.CLOSE_QUEUE -> showButtonPlayerArrowKey
+        else -> null
+    } else null
     fun defaultVisible(prefs: SharedPreferences, action: ToolbarAction): Boolean =
         legacyVisibilityKey(action)?.let { prefs.getBoolean(it, defaultVisible(action)) } ?: defaultVisible(action)
 
     fun resolveOrder(serialized: String): List<ToolbarAction> {
         val byId = actions.associateBy(ToolbarAction::id)
         val ordered = DockToolbarPreferences.orderedIds(ids, serialized).map(byId::getValue)
-        val first = fixedFirst ?: return ordered
-        return listOf(first) + ordered.filterNot { it == first }
+        val first = fixedFirst
+        val last = fixedLast
+        return listOfNotNull(first) + ordered.filterNot { it == first || it == last } + listOfNotNull(last)
     }
 
     fun readVisibleActions(prefs: SharedPreferences): List<ToolbarAction> {

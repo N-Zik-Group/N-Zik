@@ -150,7 +150,6 @@
     <string name="common_action_stop">Arrêter</string>
     <string name="player_action_bar_buttons">Visibilité des boutons</string>
     <string name="player_action_bar_buttons_description">Configurer les boutons qui s\'affichent dans la barre d\'actions du lecteur</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuer les boutons d\'action du joueur uniformément sur la largeur disponible.</string>
     <string name="player_action_bar_queue_preview_tap_description">Ouvre la file d\'attente en appuyant sur l\'aperçu de son lecteur.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Ouvrez la file de lecture avec un glissement vers le haut dans le lecteur.</string>
     <string name="player_action_bar_transparent_background_description">Supprime le fond solide derrière les boutons d\'action du lecteur.</string>

@@ -367,15 +367,25 @@ class NZikRadioTest {
     }
 
     @Test
-    fun `toggleDiscover toggles state and shows correct toast`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-
-        nZikRadio.toggleDiscover()
-
-        verify { editor.putBoolean(discoverKey, true) }
-        verify { Toaster.i(R.string.radio_discovery_enabled_message) }
-    }
-
+    fun `toggleDiscover enables discovery silently`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+
+        nZikRadio.toggleDiscover()
+
+        verify { editor.putBoolean(discoverKey, true) }
+        verify(exactly = 0) { Toaster.i(any<Int>()) }
+    }
+
+    @Test
+    fun `toggleDiscover disables discovery silently`() {
+        setupState(autoFillEnabled = true, discoverEnabled = true)
+
+        nZikRadio.toggleDiscover()
+
+        verify { editor.putBoolean(discoverKey, false) }
+        verify(exactly = 0) { Toaster.i(any<Int>()) }
+    }
+
     // Reminder matrix: AutoPlay ON + Discover ON -> Reminder: Auto-play is ON
     @Test
     fun `showReminderIfNeeded with AutoPlay ON and Discover ON`() {
@@ -429,7 +439,7 @@ class NZikRadioTest {
         try {
             nZikRadio.toggleDiscover()
 
-            // No preference write, no "Discover ON/OFF" toast — only the shared blocked toast.
+            // Only the shared blocked toast is expected.
             verify(exactly = 0) { editor.putBoolean(discoverKey, any()) }
             verify(exactly = 0) { Toaster.i(any<Int>()) }
             verify { Toaster.i(any<String>()) }

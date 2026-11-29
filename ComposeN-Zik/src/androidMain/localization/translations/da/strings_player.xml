@@ -150,7 +150,6 @@
     <string name="common_action_stop">Stop</string>
     <string name="player_action_bar_buttons">Knap synlighed</string>
     <string name="player_action_bar_buttons_description">Indstil hvilke knapper der vises i afspillerens handlingsbjælke</string>
-    <string name="player_action_bar_even_button_spacing_description">Fordel afspillerens handlingsknapper jævnt over den tilgængelige bredde.</string>
     <string name="player_action_bar_queue_preview_tap_description">Åbn afspilningskø når du trykker på spillerens forhåndsvisning.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Åbn afspilningskø med et stryg opad i afspilleren.</string>
     <string name="player_action_bar_transparent_background_description">Fjern den solide baggrund bag afspillerens handlingsknapper.</string>
