@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -147,6 +148,7 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
+import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
@@ -161,8 +163,6 @@ import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.otherLanguageAppArtistKey
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
@@ -191,6 +191,7 @@ internal fun ArtistOverview(
     val forceShimmer = forceLoadingShimmerPreview()
 
     val binder = LocalPlayerServiceBinder.current
+    val currentBinder by rememberUpdatedState(binder)
     val menuState = LocalMenuState.current
     val hapticFeedback = LocalHapticFeedback.current
 
@@ -292,6 +293,7 @@ internal fun ArtistOverview(
         }
     }
     val shuffler = object : MenuIcon, Descriptive {
+        override val isEnabled = binder != null
         override val iconId: Int get() = shuffleButtonIconRes(binder)
         override val messageId: Int = R.string.player_action_shuffle_hint
         override val menuIconTitle: String
@@ -342,35 +344,23 @@ internal fun ArtistOverview(
     val downloadAllDialog = DownloadAllSongsDialog(::getSongs)
     val deleteAllDownloadsDialog = DeleteAllDownloadedSongsDialog(::getSongs)
     val radio = Radio(::getSongs)
-    val playNext = PlayNext {
-        val player = binder?.player ?: return@PlayNext
-        val allSongs = getSongs().ifEmpty { return@PlayNext }
-        val completeSelection = itemSelector.captureSelectionCompletion()
+    var queueEditPending by remember { mutableStateOf(false) }
+    fun queueSelection(playNext: Boolean) {
+        if (currentBinder == null || queueEditPending) return
+        val allSongs = getSongs().ifEmpty { return }
+        val finishQueueEdit = itemSelector.captureQueueEditCompletion()
+        queueEditPending = true
         scope.launch {
-            isGlobalLoading = true
             try {
                 val mediaItems = withContext(NzikDispatchers.DATA) { allSongs.map(Song::asMediaItem) }
-                if (player.addNextOffMain(mediaItems, appContext())) completeSelection()
+                if (queueMediaItemsOffMain(mediaItems, appContext(), playNext) { currentBinder?.player }) finishQueueEdit()
             } finally {
-                isGlobalLoading = false
+                queueEditPending = false
             }
         }
     }
-    val enqueue = Enqueue {
-        val player = binder?.player ?: return@Enqueue
-        val allSongs = getSongs().ifEmpty { return@Enqueue }
-        val completeSelection = itemSelector.captureSelectionCompletion()
-        scope.launch {
-            isGlobalLoading = true
-            try {
-                val mediaItems = withContext(NzikDispatchers.DATA) { allSongs.map(Song::asMediaItem) }
-                if (player.enqueueOffMain(mediaItems, appContext())) completeSelection()
-            } finally {
-                isGlobalLoading = false
-            }
-        }
-    }
-
+    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
+    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
     var showTranslateLanguageDialog by remember { mutableStateOf(false) }
     val translate = Translate.init(onLongClick = { showTranslateLanguageDialog = true })
     val translator = Translator(NetworkClientFactory.getTranslatorClient())
@@ -467,10 +457,10 @@ internal fun ArtistOverview(
                         ToolbarControl.SEARCH to search,
                         ToolbarControl.LOCATE to locator,
                         ToolbarControl.SHUFFLE to itemSelector.guard(shuffler, ::hasSelection),
-                        ToolbarControl.PLAY_NEXT to itemSelector.guard(playNext, ::hasSelection),
-                        ToolbarControl.ENQUEUE to itemSelector.guard(enqueue, ::hasSelection),
+                        ToolbarControl.PLAY_NEXT to itemSelector.guard(playNext) { !queueEditPending && hasSelection() },
+                        ToolbarControl.ENQUEUE to itemSelector.guard(enqueue) { !queueEditPending && hasSelection() },
                         ToolbarControl.RADIO to itemSelector.guard(radio) { radio.active || hasSelection() },
-                        ToolbarControl.SELECT to itemSelector,
+                        ToolbarControl.SELECT to itemSelector.selectionButton { visibleSongs.isNotEmpty() },
                         ToolbarControl.FAVORITES to favorites,
                         ToolbarControl.ADD_TO_PLAYLIST to artistLibraryToolbarAction(
                             ToolbarControl.ADD_TO_PLAYLIST,
@@ -612,6 +602,7 @@ internal fun ArtistOverview(
                                     add(GlassSectionAction(
                                         icon = R.drawable.dice,
                                         contentDescription = shuffleDescription,
+                                        enabled = binder != null,
                                         nativeEndPadding = 12.dp,
                                         onClick = {
                                             scope.launch(NzikDispatchers.DATA) {
@@ -656,6 +647,7 @@ internal fun ArtistOverview(
                                     add(GlassSectionAction(
                                         icon = R.drawable.play,
                                         contentDescription = playDescription,
+                                        enabled = binder != null,
                                         nativeEndPadding = 12.dp,
                                         onClick = {
                                             scope.launch(NzikDispatchers.DATA) {

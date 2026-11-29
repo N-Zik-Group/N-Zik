@@ -1,7 +1,9 @@
 package app.n_zik.android.components.ui
 
 import android.app.Application
-import androidx.compose.foundation.layout.Row\nimport androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -23,18 +25,26 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.ui.screens.album.OnlineAlbumToolbar
 import app.n_zik.android.components.ui.screens.home.onDevice.availableInDeviceGroup
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.themed.Enqueue
+import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
 import app.n_zik.android.ui.styling.Appearance
@@ -48,6 +58,7 @@ import app.n_zik.android.components.glass.GlassToolbarIcon
 import app.n_zik.android.components.glass.glassEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,6 +97,51 @@ class CollectionToolbarTest {
         assertTrue(positions.any { it > 0f && it < initial })
         assertTrue(positions.last { it > 0f } <= 1f)
         assertEquals(0f, positions.last(), 0f)
+    }
+
+    @Test fun `inline and overflow playback actions follow the player connection`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val menu = MenuState()
+        val connectedBinder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+        val binder = mutableStateOf<PlayerServiceModern.Binder?>(null)
+        val glass = mutableStateOf(false)
+        var enqueueCount = 0
+        compose.setContent {
+            AppearanceProvider {
+                CompositionLocalProvider(LocalMenuState provides menu, LocalPlayerServiceBinder provides binder.value) {
+                    val buttons = listOf(
+                        SongShuffler.fromMediaItems { emptyList() },
+                        PlayNext { },
+                        Enqueue { enqueueCount++ },
+                        collectionToolbarAction(ToolbarAction.SEARCH),
+                    )
+                    Column {
+                        CollectionButtonToolbar(
+                            bookmark = {}, showBookmark = false, buttons = buttons,
+                            modifier = Modifier.requiredWidth(152.dp),
+                            settings = GlassSettings(enabled = glass.value, quality = GlassQuality.Performance),
+                        )
+                        MenuStackContent(menu, TransitionEffect.None)
+                    }
+                }
+            }
+        }
+        val shuffle = compose.onNodeWithContentDescription(app.getString(R.string.player_action_shuffle))
+        val next = compose.onNodeWithContentDescription(app.getString(R.string.player_action_play_next))
+        val enqueue = compose.onNodeWithText(app.getString(R.string.player_action_enqueue))
+        for (material in listOf(false, true)) {
+            compose.runOnIdle { glass.value = material; binder.value = null }
+            shuffle.assertIsNotEnabled()
+            next.assertIsNotEnabled()
+            compose.onNodeWithContentDescription(app.getString(R.string.common_menu_label)).performTouchInput { click() }
+            enqueue.assertIsNotEnabled().performTouchInput { click() }
+            compose.onNodeWithText(app.getString(R.string.search_title)).assertIsEnabled()
+            compose.runOnIdle { binder.value = connectedBinder }
+            shuffle.assertIsEnabled()
+            next.assertIsEnabled()
+            enqueue.assertIsEnabled().performTouchInput { click() }
+        }
+        compose.runOnIdle { assertEquals(2, enqueueCount) }
     }
 
     @Test fun `device detail toolbars keep local actions available while the player is disconnected`() {

@@ -379,6 +379,63 @@ class ConfirmationDialogTitleTest {
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
+    @Test fun `artist download keeps failed and stopped targets through network loss without clearing cache or format`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val failed = Song.makePlaceholder("failed-artist-track")
+        val stopped = Song.makePlaceholder("stopped-artist-track")
+        val completed = Song.makePlaceholder("completed-artist-track")
+        val selected = mutableStateOf(listOf(failed, stopped, completed))
+        val profile = ProfileStorageIdentity("profile", "generation")
+        val owner = ProfileDownloadCommands(profile, profile)
+        val requests = kotlinx.coroutines.flow.MutableStateFlow(mapOf(
+            failed.id to download(failed.id, Download.STATE_FAILED),
+            stopped.id to download(stopped.id, Download.STATE_STOPPED),
+            completed.id to download(completed.id, Download.STATE_COMPLETED),
+        ))
+        var online = false
+        val admitted = AtomicBoolean(false)
+        lateinit var dialog: DownloadAllSongsDialog
+        mockkStatic(::appContext, ::runAdmittedDownloadBatch)
+        mockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
+        try {
+            every { appContext() } returns context
+            every { ProfileDownloadCommands.capture(context) } returns owner
+            every { MyDownloadHelper.downloads } returns requests
+            every { NetworkQualityHelper.isNetworkConnected(context) } answers { online }
+            every { Toaster.noInternet() } just Runs
+            every { MyDownloadHelper.startBatchDownload(2) } just Runs
+            coEvery { runAdmittedDownloadBatch(context, listOf(failed, stopped), null, owner) } coAnswers {
+                admitted.set(true)
+            }
+            composeRule.setContent {
+                CompositionLocalProvider(LocalAppearance provides appearance, LocalPlayerServiceBinder provides null) {
+                    dialog = DownloadAllSongsDialog(requirePlayer = false) { selected.value }
+                    dialog.Render()
+                }
+            }
+            composeRule.runOnIdle {
+                assertTrue(dialog.isEnabled)
+                dialog.onShortClick()
+                selected.value = listOf(completed)
+            }
+            val confirm = composeRule.onNodeWithText(context.getString(R.string.downloads_title))
+            confirm.performClick()
+            confirm.assertIsDisplayed()
+            io.mockk.verify(exactly = 1) { Toaster.noInternet() }
+            io.mockk.verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
+            coVerify(exactly = 0) { runAdmittedDownloadBatch(any(), any(), null, any()) }
+
+            online = true
+            confirm.performClick()
+            composeRule.waitUntil(5_000) { admitted.get() }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(context, listOf(failed, stopped), null, owner) }
+        } finally {
+            unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
+            unmockkStatic(::appContext, ::runAdmittedDownloadBatch)
+        }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
     @Test fun `download removal confirms the captured target after selection clears`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val selected = Song.makePlaceholder("selected-in-progress")

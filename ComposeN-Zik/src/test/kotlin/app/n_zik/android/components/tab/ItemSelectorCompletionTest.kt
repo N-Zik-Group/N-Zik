@@ -2,8 +2,11 @@ package app.n_zik.android.components.tab
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.createComposeRule
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +22,52 @@ import org.robolectric.annotation.Config
 class ItemSelectorCompletionTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun `selection cannot start without rows and can exit after the last row is filtered out`() {
+        lateinit var selector: ItemSelector<String>
+        compose.setContent {
+            val current = ItemSelector<String>()
+            SideEffect { selector = current }
+        }
+        compose.runOnIdle {
+            var visibleRows = emptyList<String>()
+            val button = selector.selectionButton { visibleRows.isNotEmpty() }
+            assertFalse(button.isEnabled)
+            button.onShortClick()
+            assertFalse(selector.isActive)
+            visibleRows = listOf("Song")
+            button.onShortClick()
+            selector.add("Song")
+            visibleRows = emptyList()
+            assertTrue(button.isEnabled)
+            button.onShortClick()
+            assertFalse(selector.isActive)
+            assertTrue(selector.isEmpty())
+        }
+    }
+
+    @Test
+    fun `queue completion closes only the menu that requested the edit`() {
+        val menu = MenuState()
+        lateinit var selector: ItemSelector<String>
+        compose.setContent {
+            CompositionLocalProvider(LocalMenuState provides menu) {
+                val current = ItemSelector<String>()
+                SideEffect { selector = current }
+            }
+        }
+        compose.runOnIdle {
+            menu.display {}
+            val first = selector.captureQueueEditCompletion()
+            menu.display {}
+            first()
+            assertTrue(menu.isDisplayed)
+            val second = selector.captureQueueEditCompletion()
+            second()
+            assertFalse(menu.isDisplayed)
+        }
+    }
 
     @Test
     fun `a target-dependent action is disabled in an empty browsing view`() {

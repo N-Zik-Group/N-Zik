@@ -59,6 +59,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -212,9 +213,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
+import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import timber.log.Timber
@@ -548,6 +548,7 @@ fun AlbumDetails(
     PersistMapCleanup("album/$browseId/songs")
 
     val binder = LocalPlayerServiceBinder.current
+    val currentBinder by rememberUpdatedState(binder)
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val menuState = LocalMenuState.current
@@ -632,24 +633,17 @@ fun AlbumDetails(
     ) {
         trackRows.mapNotNull { it.recommendation ?: it.original?.value?.value }
     }
-    val playNext = PlayNext {
-        val player = binder?.player ?: return@PlayNext
-        val songsToAdd = getSongs().ifEmpty { return@PlayNext }
-        val completeSelection = itemSelector.captureSelectionCompletion()
+    fun queueSelection(playNext: Boolean) {
+        if (currentBinder == null) return
+        val songsToAdd = getSongs().ifEmpty { return }
+        val finishQueueEdit = itemSelector.captureQueueEditCompletion()
         coroutineScope.launch {
             val mediaItems = withContext(NzikDispatchers.DATA) { songsToAdd.map(::albumMediaItem) }
-            if (player.addNextOffMain(mediaItems, appContext())) completeSelection()
+            if (queueMediaItemsOffMain(mediaItems, appContext(), playNext) { currentBinder?.player }) finishQueueEdit()
         }
     }
-    val enqueue = Enqueue {
-        val player = binder?.player ?: return@Enqueue
-        val songsToAdd = getSongs().ifEmpty { return@Enqueue }
-        val completeSelection = itemSelector.captureSelectionCompletion()
-        coroutineScope.launch {
-            val mediaItems = withContext(NzikDispatchers.DATA) { songsToAdd.map(::albumMediaItem) }
-            if (player.enqueueOffMain(mediaItems, appContext())) completeSelection()
-        }
-    }
+    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
+    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
     val addToPlaylist = PlaylistsMenu.forSongs(
         navController = navController,
         songs = ::getSongs,
@@ -812,7 +806,7 @@ fun AlbumDetails(
                                 ToolbarControl.SHUFFLE to itemSelector.guard(shuffle, ::hasSelection),
                                 ToolbarControl.RADIO to itemSelector.guard(radio) { radio.active || hasSelection() },
                                 ToolbarControl.LOCATE to locator,
-                                ToolbarControl.SELECT to itemSelector,
+                                ToolbarControl.SELECT to itemSelector.selectionButton { visibleSongs.isNotEmpty() },
                                 ToolbarControl.CHANGE_TITLE to itemSelector.guard(changeTitle) { preview == null && album != null },
                                 ToolbarControl.CHANGE_ARTISTS to itemSelector.guard(changeAuthors) { preview == null && album != null },
                                 ToolbarControl.CHANGE_COVER to changeCover,

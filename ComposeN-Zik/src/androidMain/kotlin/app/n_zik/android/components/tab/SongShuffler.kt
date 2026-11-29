@@ -95,14 +95,16 @@ class SongShuffler private constructor(
     // Issue #866 (gh-866): app-wide shuffle confirmation flash — the icon follows the binder's
     // flash state (shuffle_ok ~1 s), triggered in onShortClick below.
     override val iconId: Int get() = shuffleButtonIconRes( binder )
+    override val isEnabled: Boolean get() = binder != null
     override val messageId: Int = R.string.player_action_shuffle_hint
     override val menuIconTitle: String
         @Composable
         get() = stringResource( R.string.player_action_shuffle )
 
     override fun onShortClick() {
+        val playerBinder = binder ?: return
         if (!Shuffler.canStart()) return
-        onShuffle(binder ?: return)
+        onShuffle(playerBinder)
         menuState?.hide()
     }
 }

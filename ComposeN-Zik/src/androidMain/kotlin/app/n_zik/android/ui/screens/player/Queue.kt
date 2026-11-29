@@ -437,7 +437,9 @@ fun Queue(
             put(ToolbarAction.REPEAT, repeat)
             put(ToolbarAction.SHUFFLE, itemSelector.guard(shuffle) { selectedQueueWindows().size > 1 })
             if (smartShuffleAction != null) put(ToolbarAction.SMART_SHUFFLE, smartShuffleAction)
-            put(ToolbarAction.SELECT, itemSelector)
+            put(ToolbarAction.SELECT, itemSelector.selectionButton {
+                !forceShimmer && !queueSearchPending && rowsOnDisplay.isNotEmpty()
+            })
             put(ToolbarAction.FAVORITES, favorites)
             put(ToolbarAction.REMOVE, deleteDialog)
             val playlistAnchor = visibleToolbarActions.queuePlaylistActionAnchor()

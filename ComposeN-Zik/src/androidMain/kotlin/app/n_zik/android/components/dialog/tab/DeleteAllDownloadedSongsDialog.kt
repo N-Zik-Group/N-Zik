@@ -1,5 +1,7 @@
 package app.n_zik.android.components.dialog.tab
 
+import android.content.Context
+import androidx.media3.common.MediaItem
 import app.n_zik.android.appTextResources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -104,18 +106,44 @@ class DeleteAllDownloadedSongsDialog(
         val context = appContext()
         val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(R.string.common_error_title)
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            try {
-                downloadedSongs.forEach { MyDownloadHelper.requestDownloadRemoval(context, it.asMediaItem, owner) }
-                Toaster.s(R.string.library_cleanup_download_removal_requested)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("DeleteAllDownloadedSongsDialog").e(error, "Unable to request download removal")
-                Toaster.e(R.string.common_error_title)
-            }
+            requestBatchDownloadRemoval(context, downloadedSongs.map(Song::asMediaItem), owner,
+                hasRequest = { it in removableSongIds() })
         }
     }
 }
 
 @UnstableApi
 private fun downloadRequestIds(): Set<String> = MyDownloadHelper.downloads.value.keys
+
+/** Reports the commands accepted by Android while the download service removes the files. */
+@UnstableApi
+internal suspend fun requestBatchDownloadRemoval(
+    context: Context,
+    items: List<MediaItem>,
+    owner: ProfileDownloadCommands,
+    hasRequest: (String) -> Boolean = { it in MyDownloadHelper.downloads.value },
+    requestAllowed: () -> Boolean = { true },
+) {
+    var accepted = 0
+    var failed = 0
+    for (item in items.distinctBy { it.mediaId }) {
+        if (!requestAllowed()) return
+        if (!hasRequest(item.mediaId)) continue
+        try {
+            MyDownloadHelper.requestDownloadRemoval(context, item, owner)
+            accepted++
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("DownloadRemoval").e(error, "Unable to request download removal")
+            failed++
+        }
+    }
+    if (!requestAllowed()) return
+    when {
+        accepted == 0 && failed == 0 -> Toaster.i(R.string.downloads_nothing_to_delete)
+        accepted == 0 -> Toaster.e(R.string.downloads_removal_request_failed)
+        failed > 0 -> Toaster.w(R.string.downloads_removal_requests_partial, accepted, accepted + failed)
+        else -> Toaster.s(R.string.library_cleanup_download_removal_requested)
+    }
+}

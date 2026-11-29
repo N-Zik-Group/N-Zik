@@ -3,6 +3,7 @@ package app.n_zik.android.ui.components.themed
 import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
@@ -12,7 +13,7 @@ import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 @SuppressLint("ComposableNaming")
 @Composable
 fun PlayNext(
-    enabled: Boolean = true,
+    enabled: Boolean = LocalPlayerServiceBinder.current != null,
     dismissOnClick: Boolean = true,
     onClick: () -> Unit,
 ): MenuIcon = object: MenuIcon, Descriptive {
@@ -36,7 +37,7 @@ fun PlayNext(
 @Composable
 fun Enqueue(
     dismissOnClick: Boolean = true,
-    enabled: Boolean = true,
+    enabled: Boolean = LocalPlayerServiceBinder.current != null,
     onClick: () -> Unit
 ): MenuIcon = object : MenuIcon, Descriptive {
 

@@ -29,6 +29,7 @@ class DownloadAllSongsDialog internal constructor(
     sourceSongs: () -> List<Song>,
     binder: PlayerServiceModern.Binder?,
     private val pendingOwner: MutableState<ProfileDownloadCommands?> = mutableStateOf(null),
+    private val requirePlayer: Boolean = true,
     private val unavailableIds: () -> Set<String> = { MyDownloadHelper.downloads.value.unavailableBatchDownloadIds() },
 ) : MediaDownloadDialog(pendingSongs, { sourceSongs().filterNot { it.isLocal } }, binder), MenuIcon, Descriptive {
 
@@ -36,11 +37,15 @@ class DownloadAllSongsDialog internal constructor(
         @Composable
         operator fun invoke(
             getSongs: () -> List<Song>
-        ): DownloadAllSongsDialog {
+        ): DownloadAllSongsDialog = invoke(requirePlayer = true, getSongs = getSongs)
+
+        @Composable
+        internal operator fun invoke(requirePlayer: Boolean, getSongs: () -> List<Song>): DownloadAllSongsDialog {
             val downloads = MyDownloadHelper.downloads.collectAsStateWithLifecycle()
             return DownloadAllSongsDialog(
                 remember { mutableStateOf(null) }, getSongs, LocalPlayerServiceBinder.current,
                 pendingOwner = remember { mutableStateOf(null) },
+                requirePlayer = requirePlayer,
                 unavailableIds = { downloads.value.unavailableBatchDownloadIds() },
             )
         }
@@ -113,7 +118,7 @@ class DownloadAllSongsDialog internal constructor(
             Toaster.noInternet()
             return
         }
-        confirmDownload(owner)
+        confirmDownload(owner, requirePlayer)
     }
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import app.n_zik.android.R
+import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
@@ -91,6 +92,18 @@ class ItemSelector<E> private constructor(
             if (wasActive && isActive && selected === openingSelection) isActive = false
         }
     }
+
+    internal fun captureQueueEditCompletion(): () -> Unit {
+        val finishSelection = captureSelectionCompletion()
+        val openingMenu = menuState.transitionKey
+        return {
+            finishSelection()
+            if (menuState.isCurrentMenu(openingMenu)) menuState.hide()
+        }
+    }
+
+    internal fun selectionButton(hasVisibleRows: () -> Boolean): MenuIcon =
+        guard(this) { isActive || hasVisibleRows() }
 
     /** Applies the same target requirement to inline and overflow actions in either mode. */
     fun guard(action: MenuIcon, hasEligibleTargets: () -> Boolean): MenuIcon {

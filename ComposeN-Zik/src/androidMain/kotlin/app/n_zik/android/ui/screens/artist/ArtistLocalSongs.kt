@@ -1,7 +1,5 @@
 package app.n_zik.android.ui.screens.artist
 
-import android.content.Context
-import androidx.media3.datasource.cache.Cache
 import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
@@ -10,8 +8,6 @@ import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.uiRoundnessShape
 
 
@@ -34,6 +30,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -55,7 +52,6 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
@@ -74,7 +70,6 @@ import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.forcePlayFromBeginning
 import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.isDownloadedSong
-import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import kotlinx.coroutines.launch
@@ -112,6 +107,9 @@ import app.n_zik.android.components.settings.ui.ordered
 
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.matchesCollectionSearch
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.playback.utils.Shuffler
@@ -121,6 +119,7 @@ import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.models.Artist
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.requests.ArtistPage
 import androidx.compose.material3.MaterialTheme
@@ -139,8 +138,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
 import timber.log.Timber
 
 @Composable
@@ -171,11 +168,6 @@ internal fun artistLibraryToolbarAction(
     }
 }
 
-private data class ArtistDownloadRequest(
-    val songs: List<Song>,
-    val remove: Boolean,
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -197,9 +189,9 @@ fun ArtistLocalSongs(
     val context = LocalContext.current
     val forceShimmer = forceLoadingShimmerPreview()
     val binder = LocalPlayerServiceBinder.current
+    val currentBinder by rememberUpdatedState(binder)
     var songs by songsState
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
-    var pendingDownload by remember(browseId) { mutableStateOf<ArtistDownloadRequest?>(null) }
     val search = key(browseId) { Search.detail() }
     val query = search.filterQuery
     val visibleSongs = remember(songs, query) {
@@ -214,6 +206,15 @@ fun ArtistLocalSongs(
         actionEnabled = !itemSelector.isActive,
     )
     fun actionSongs() = itemSelector.actionTargets(visibleSongs, Song::id, Song::id)
+    fun queueSelection(playNext: Boolean) {
+        if (currentBinder == null) return
+        val songsToAdd = actionSongs().toList().ifEmpty { return }
+        val finishQueueEdit = itemSelector.captureQueueEditCompletion()
+        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+            val items = withContext(NzikDispatchers.DATA) { songsToAdd.map(Song::asMediaItem) }
+            if (queueMediaItemsOffMain(items, context, playNext) { currentBinder?.player }) finishQueueEdit()
+        }
+    }
     val offlineMode by OfflineMode.rememberEnabled()
     val addToPlaylist = PlaylistsMenu.forSongs(
         navController = navController,
@@ -278,28 +279,11 @@ fun ArtistLocalSongs(
     val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
     val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
-    AboveMenuDialogPresence(LocalMenuState.current, target = pendingDownload) { request ->
-        ConfirmationDialog(
-            title = stringResource(
-                if (request.remove) R.string.downloads_delete_dialog_title else R.string.downloads_action_download_all,
-            ),
-            confirmText = stringResource(
-                if (request.remove) R.string.common_action_delete else R.string.downloads_title,
-            ),
-            text = stringResource(
-                if (request.remove) R.string.downloads_delete_all_confirmation else R.string.downloads_download_all_confirmation,
-            ),
-            onDismiss = { if (pendingDownload == request) pendingDownload = null },
-            onConfirm = {
-                if (pendingDownload == request) {
-                    pendingDownload = null
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        processArtistDownloadBatch(request.songs, binder?.cache, context, downloadState = request.remove)
-                    }
-                }
-            },
-        )
-    }
+    val menuState = LocalMenuState.current
+    val download = key(browseId) { DownloadAllSongsDialog(requirePlayer = false, getSongs = ::actionSongs) }
+    val removeDownload = key(browseId) { DeleteAllDownloadedSongsDialog { actionSongs().filterNot { it.isLocal } } }
+    download.RenderAboveMenu(menuState)
+    removeDownload.RenderAboveMenu(menuState)
 
     CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
     LazyColumn(
@@ -317,48 +301,31 @@ fun ArtistLocalSongs(
         item("action_buttons") {
             val targets = actionSongs()
             val hasTargets = targets.isNotEmpty()
-            val remoteTargets = targets.filterNot { it.isLocal }
-            val downloadTargets = remoteTargets.filterNot { it.id in downloadsMapState }
-            val removeDownloadTargets = remoteTargets.filter { it.id in downloadsMapState }
+            val hasPlaybackTargets = hasTargets && binder != null
             val actions = mapOf(
                 ToolbarControl.SEARCH to search,
                 ToolbarControl.LOCATE to locator,
                 ToolbarControl.DOWNLOAD to artistLibraryToolbarAction(
-                    ToolbarControl.DOWNLOAD, enabled = downloadTargets.isNotEmpty(), dismissOnClick = false,
+                    ToolbarControl.DOWNLOAD, enabled = download.isEnabled, dismissOnClick = false,
                 ) {
-                    pendingDownload = ArtistDownloadRequest(downloadTargets, remove = false)
+                    download.onShortClick()
                 },
                 ToolbarControl.DELETE_DOWNLOADS to artistLibraryToolbarAction(
-                    ToolbarControl.DELETE_DOWNLOADS, enabled = removeDownloadTargets.isNotEmpty(), dismissOnClick = false,
+                    ToolbarControl.DELETE_DOWNLOADS, enabled = removeDownload.isEnabled, dismissOnClick = false,
                 ) {
-                    pendingDownload = ArtistDownloadRequest(removeDownloadTargets, remove = true)
+                    removeDownload.onShortClick()
                 },
-                ToolbarControl.PLAY_NEXT to artistLibraryToolbarAction(ToolbarControl.PLAY_NEXT, enabled = hasTargets) {
-                    val player = binder?.player ?: return@artistLibraryToolbarAction
-                    val snapshot = actionSongs().toList().ifEmpty { return@artistLibraryToolbarAction }
-                    val completeSelection = itemSelector.captureSelectionCompletion()
-                    NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                        val items = withContext(NzikDispatchers.DATA) { snapshot.map(Song::asMediaItem) }
-                        if (player.addNextOffMain(items, context)) completeSelection()
-                    }
-                },
+                ToolbarControl.PLAY_NEXT to artistLibraryToolbarAction(
+                    ToolbarControl.PLAY_NEXT, enabled = hasPlaybackTargets, dismissOnClick = false,
+                ) { queueSelection(playNext = true) },
                 ToolbarControl.ENQUEUE to artistLibraryToolbarAction(
-                    ToolbarControl.ENQUEUE,
-                    label = R.string.player_action_enqueue_songs,
-                    enabled = hasTargets,
-                ) {
-                    val player = binder?.player ?: return@artistLibraryToolbarAction
-                    val snapshot = actionSongs().toList().ifEmpty { return@artistLibraryToolbarAction }
-                    val completeSelection = itemSelector.captureSelectionCompletion()
-                    NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                        val items = withContext(NzikDispatchers.DATA) { snapshot.map(Song::asMediaItem) }
-                        if (player.enqueueOffMain(items, context)) completeSelection()
-                    }
-                },
+                    ToolbarControl.ENQUEUE, label = R.string.player_action_enqueue_songs,
+                    enabled = hasPlaybackTargets, dismissOnClick = false,
+                ) { queueSelection(playNext = false) },
                 ToolbarControl.SHUFFLE to artistLibraryToolbarAction(
                     ToolbarControl.SHUFFLE,
                     icon = shuffleButtonIcon(),
-                    enabled = hasTargets,
+                    enabled = hasPlaybackTargets,
                 ) {
                     val snapshot = actionSongs().toList()
                     if (snapshot.isNotEmpty() && binder != null) {
@@ -366,7 +333,7 @@ fun ArtistLocalSongs(
                         Shuffler.play(binder, if (itemSelector.isActive) tracks else smartShuffle.mix(tracks), onQueueApplied = binder::triggerShuffleOkFlash)
                     }
                 },
-                ToolbarControl.SELECT to itemSelector,
+                ToolbarControl.SELECT to itemSelector.selectionButton { visibleSongs.isNotEmpty() },
                 ToolbarControl.FAVORITES to favorites,
                 ToolbarControl.ADD_TO_PLAYLIST to artistLibraryToolbarAction(
                     ToolbarControl.ADD_TO_PLAYLIST,
@@ -495,10 +462,6 @@ fun ArtistLocalSongs(
     val menuState = LocalMenuState.current
     var songs by persist<List<Song>?>("artist/$browseId/localSongs")
 
-    var downloadState by remember {
-        mutableStateOf(Download.STATE_STOPPED)
-    }
-
     val context = LocalContext.current
     val forceShimmer = forceLoadingShimmerPreview()
 
@@ -521,13 +484,10 @@ fun ArtistLocalSongs(
         PlaylistStateManager.getPlaylistStates(artistSongIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    var showConfirmDeleteDownloadDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showConfirmDownloadAllDialog by remember {
-        mutableStateOf(false)
-    }
+    val download = key(browseId) { DownloadAllSongsDialog(requirePlayer = false) { songs.orEmpty() } }
+    val removeDownload = key(browseId) { DeleteAllDownloadedSongsDialog { songs.orEmpty().filterNot { it.isLocal } } }
+    download.RenderAboveMenu(menuState)
+    removeDownload.RenderAboveMenu(menuState)
 
     // Hoisted download states
     val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
@@ -580,65 +540,31 @@ fun ArtistLocalSongs(
 
                             HeaderIconButton(
                                 icon = R.drawable.download,
-                                color = colorPalette().text,
+                                enabled = download.isEnabled,
+                                color = if (download.isEnabled) colorPalette().text else colorPalette().textDisabled,
                                 iconSize = 24.dp,
                                 modifier = Modifier.clip(uiRoundnessShape()),
                                         onClick = {
-                                            showConfirmDownloadAllDialog = true
+                                            download.onShortClick()
                                         },
                                         onLongClick = {
                                             Toaster.i(context.resources.getString(R.string.downloads_action_download_all))
                                         }
                             )
 
-                            DialogPresence(visible = showConfirmDownloadAllDialog) {
-                                ConfirmationDialog(
-                                    title = stringResource(R.string.downloads_action_download_all),
-                                    confirmText = stringResource(R.string.downloads_title),
-                                    text = stringResource(R.string.downloads_download_all_confirmation),
-                                    onDismiss = { showConfirmDownloadAllDialog = false },
-                                    onConfirm = {
-                                        showConfirmDownloadAllDialog = false
-                                        downloadState = Download.STATE_DOWNLOADING
-                                        val snapshot = songs?.toList()
-                                        if (snapshot?.isNotEmpty() == true)
-                                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                                processArtistDownloadBatch(snapshot, binder?.cache, context, downloadState = false)
-                                            }
-                                    }
-                                )
-                            }
-
                             HeaderIconButton(
                                 icon = R.drawable.downloaded,
-                                color = colorPalette().text,
+                                enabled = removeDownload.isEnabled,
+                                color = if (removeDownload.isEnabled) colorPalette().text else colorPalette().textDisabled,
                                 iconSize = 24.dp,
                                 modifier = Modifier.clip(uiRoundnessShape()),
                                         onClick = {
-                                            showConfirmDeleteDownloadDialog = true
+                                            removeDownload.onShortClick()
                                         },
                                         onLongClick = {
                                             Toaster.i(context.resources.getString(R.string.downloads_action_remove_all))
                                         }
                             )
-
-                            DialogPresence(visible = showConfirmDeleteDownloadDialog) {
-                                ConfirmationDialog(
-                                    title = stringResource(R.string.downloads_delete_dialog_title),
-                                    confirmText = stringResource(R.string.common_action_delete),
-                                    text = stringResource(R.string.downloads_delete_all_confirmation),
-                                    onDismiss = { showConfirmDeleteDownloadDialog = false },
-                                    onConfirm = {
-                                        showConfirmDeleteDownloadDialog = false
-                                        downloadState = Download.STATE_DOWNLOADING
-                                        val snapshot = songs?.toList()
-                                        if (snapshot?.isNotEmpty() == true)
-                                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                                processArtistDownloadBatch(snapshot, binder?.cache, context, downloadState = true)
-                                            }
-                                    }
-                                )
-                            }
 
                             HeaderIconButton(
                                 icon = R.drawable.enqueue,
@@ -784,28 +710,5 @@ fun ArtistHeader(
         },
     ) {
         CollectionArtworkShareButton(ExternalUris.youtubeMusicChannel(localArtist.id.removePrefix(MODIFIED_PREFIX)))
-    }
-}
-
-@UnstableApi
-private suspend fun processArtistDownloadBatch(
-    songs: List<Song>,
-    cache: Cache?,
-    context: Context,
-    downloadState: Boolean,
-) {
-    Database.awaitWriteBatch(retries = 1) {
-        // Retry the SQL before starting side effects that cannot roll back.
-        awaitWriteBatch {
-            songs.forEach { song ->
-                formatTable.deleteBySongId(song.asMediaItem.mediaId)
-            }
-        }
-        songs.forEach { song ->
-            val mediaItem = song.asMediaItem
-            cache?.removeResource(mediaItem.mediaId)
-            MyDownloadHelper.songUrlCache.invalidate(mediaItem.mediaId)
-            manageDownload(context, mediaItem, downloadState)
-        }
     }
 }

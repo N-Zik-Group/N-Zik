@@ -354,7 +354,7 @@ fun Podcast(
     val overflowActions = mapOf(
         ToolbarControl.PLAY_NEXT to playNext,
         ToolbarControl.FAVORITES to favorites,
-        ToolbarControl.SELECT to itemSelector,
+        ToolbarControl.SELECT to itemSelector.selectionButton { visibleEpisodes.isNotEmpty() },
     ).mapValues { (action, button) ->
         if (toolbarLoading) collectionToolbarAction(action, enabled = false) else button
     }
