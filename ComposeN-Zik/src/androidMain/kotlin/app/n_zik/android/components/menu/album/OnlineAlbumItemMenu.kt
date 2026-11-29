@@ -367,8 +367,8 @@ class OnlineAlbumItemMenu private constructor(
             remember(browseId) { Database.songAlbumMapTable.allSongsOf(browseId) }
                 .collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA).value
         } else null
-        val songs by rememberMenuSongs(fetchedSongs ?: storedSongs)
         val songsUnavailable = (songsLoadFailed || (offlineMode && !isLocalAlbum)) && storedSongs.isNullOrEmpty()
+        val songs by rememberMenuSongs(fetchedSongs ?: storedSongs?.takeUnless { songsUnavailable })
         val listedCredits = remember(sourceAlbum) { sourceAlbum?.authors.toAlbumCreditArtists() }
         var headerArtists by remember(browseId, listedCredits) {
             mutableStateOf(if (isLocalAlbum) emptyList() else listedCredits)
