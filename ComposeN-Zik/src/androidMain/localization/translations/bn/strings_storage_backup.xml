@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">About storage</string>
     <string name="storage_breakdown_nzik_total">Total used by N-Zik</string>
     <string name="storage_breakdown_subtitle">Storage breakdown</string>
+    <string name="storage_breakdown_inspect_category">Inspect storage category</string>
+    <string name="storage_breakdown_stop_inspection">Stop inspecting storage category</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Cached images</string>
     <string name="storage_breakdown_streamed_audio">Streamed audio</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">সব গান ডাউনলোড করুন</string>
     <string name="downloads_action_refresh_quality">Update downloads</string>
+    <string name="downloads_action_remove">Remove download</string>
     <string name="downloads_action_remove_all">সকল ডাওনলোড করা গান সড়ান</string>
     <string name="downloads_action_resume">Resume</string>
     <string name="downloads_audio_quality_description">Choose the preferred audio format and quality for new downloads.</string>
