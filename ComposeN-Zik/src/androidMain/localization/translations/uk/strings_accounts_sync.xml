@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Видалити цей профіль?</string>
     <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">Перейменувати</string>
-    <string name="profile_restart_required">Необхідне перезавантаження додатку</string>
+    <string name="profile_restart_required">N-Zik буде закрито. Відкрийте його знову для використання у вибраному профілі.</string>
     <string name="profile_share_downloads">Поділитися завантаженнями</string>
     <string name="profile_share_downloads_description">Використайте теку для завантажень базового профілю і індексуйте замість власного профілю. Застосовується при наступному перезапуску додатку; дані, вже написані в власній папці профілю залишаються там</string>
     <string name="profile_share_images">Поділитись зображеннями</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Імпортувати пісні які ви завантажили на YouTube музику</string>
     <string name="sync_imported_playlists_automatic_title">Автоматична синхронізація імпортованих списків відтворення</string>
     <string name="sync_likes">Автоматично синхронізувати улюблені пісні</string>
+    <string name="sync_likes_import_disabled">Увімкнути імпорт з YouTube в напрямку синхронізації сподобаних пісень.</string>
+    <string name="sync_likes_remove_local_confirmation">Видалити всі пісні із YouTube Music з локальних уподобань цього профілю?</string>
     <string name="sync_likes_description">Автоімпорт улюблених пісень з YouTube музики</string>
     <string name="sync_now">Синхронізувати зараз</string>
     <string name="sync_now_description">Примусова синхронізація з YouTube Music</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Надіслати виконавця на YouTube підписника</string>
     <string name="sync_push_artist_follow_description">Синхронізувати підписників на YouTube при переведенні в додаток</string>
     <string name="sync_push_episode">Надіслати епізоди на YouTube</string>
-    <string name="sync_push_episode_description">Синхронізувати епізод збереження/видалення на YouTube музику</string>
+    <string name="sync_push_episode_description">Додати локально збережені епізоди до YouTube Музики</string>
+    <string name="sync_saved_episodes_playlist_missing">У цьому профілі не знайдено збереженого списку відтворення</string>
     <string name="sync_push_history">Відправити журнал Google на YouTube</string>
     <string name="sync_push_history_description">Надсилати історію відтворення на YouTube музику, під час відтворення пісень</string>
     <string name="sync_push_playlist">Зміна списку відтворення на YouTube</string>
