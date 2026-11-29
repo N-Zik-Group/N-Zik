@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Nulstil miniaturebillede</string>
     <string name="thumbnail_empty">Intet miniaturebillede til stede</string>
     <string name="thumbnail_layout_dialog_title">Miniature layout</string>
+    <string name="thumbnail_layout_spacing">Miniatureafstand</string>
     <string name="thumbnail_not_selected">Miniaturebillede ikke valgt</string>
     <string name="thumbnail_remove_failed">Kunne ikke fjerne miniaturebillede</string>
     <string name="thumbnail_remove_success">Miniaturebillede fjernet</string>
