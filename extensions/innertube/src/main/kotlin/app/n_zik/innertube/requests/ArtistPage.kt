@@ -80,6 +80,9 @@ data class ArtistPage(
             parseArtistSong(renderer)
 
         private fun fromMusicTwoRowItemRenderer(renderer: MusicTwoRowItemRenderer): Innertube.Item? {
+            fun hasExplicitBadge() = renderer.subtitleBadges.orEmpty().any {
+                it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
+            }
             return when {
                 renderer.isSong -> {
                     Innertube.SongItem(
@@ -96,9 +99,7 @@ data class ArtistPage(
                         album = null,
                         durationText = null,
                         thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                        explicit = renderer.subtitleBadges?.find {
-                            it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                        } != null
+                        explicit = hasExplicitBadge(),
                     )
                 }
 
@@ -134,6 +135,7 @@ data class ArtistPage(
                 renderer.isVideo -> {
                     val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
                     Innertube.VideoItem(
+                        explicit = hasExplicitBadge(),
                         info = Innertube.Info(
                             renderer.title?.runs?.firstOrNull()?.text,
                             renderer.navigationEndpoint?.watchEndpoint

@@ -1,7 +1,9 @@
 package app.n_zik.android.components.menu.artist
 
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.Thumbnail
@@ -10,6 +12,16 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class OnlineArtistItemMenuTest {
+    @Test
+    fun `online playback disables for a loaded empty artist and saved fallback uses eligible tracks`() {
+        val explicit = Song("explicit", "${EXPLICIT_PREFIX}Title", durationText = null, thumbnailUrl = null)
+        assertEquals(true, artistMenuTracksAvailable(null, null, true))
+        assertEquals(true, artistMenuTracksAvailable(null, true, true))
+        assertEquals(false, artistMenuTracksAvailable(null, false, true))
+        assertEquals(false, artistMenuTracksAvailable(listOf(explicit), true, true))
+        assertEquals(true, artistMenuTracksAvailable(listOf(explicit), false, false))
+    }
+
     @Test
     fun `changing the destination rejects stale title and artwork until exact metadata is known`() {
         val original = remoteArtist("UCOriginal", "Original artist", "original-art")

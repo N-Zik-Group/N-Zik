@@ -573,7 +573,8 @@ object Innertube {
         val authors: List<Info<NavigationEndpoint.Endpoint.Browse>>?,
         val viewsText: String?,
         val durationText: String?,
-        override val thumbnail: Thumbnail?
+        override val thumbnail: Thumbnail?,
+        val explicit: Boolean = false,
     ) : Item() {
         override val key get() = info!!.endpoint!!.videoId!!
         override val title get() = info?.name

@@ -46,6 +46,7 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
@@ -351,15 +352,20 @@ class OnlineArtistItemMenu private constructor(
             is Innertube.SongItem -> item.asSong
                 .takeIf { menuAllowsTrack(it.title, parentalControlEnabled) }?.asMediaItem
             is Innertube.VideoItem -> item
-                .takeIf { menuAllowsTrack(it.info?.name.orEmpty(), parentalControlEnabled) }?.asMediaItem
+                .takeUnless { parentalControlEnabled && it.explicit }
+                ?.takeIf { menuAllowsTrack(it.title.orEmpty(), parentalControlEnabled) }
+                ?.asMediaItem
             else -> null
         }
 
         val radioSeed = artistPage?.sections.orEmpty().asSequence()
             .flatMap { it.items.asSequence() }
             .firstNotNullOfOrNull(::playableArtistItem)
+        val tracksAvailable = artistMenuTracksAvailable(
+            savedSongs.takeIf { useSavedSongs }, artistPage?.let { radioSeed != null }, parentalControlEnabled,
+        )
         val radioAction = Radio.fromMediaItem { radioSeed }
-        val playRadio = radioAction.withMenuClick {
+        val playRadio = radioAction.withMenuClick(enabledWhen = { radioAction.active || tracksAvailable }) {
             when {
                 radioAction.active || radioSeed != null -> radioAction.onShortClick()
                 isFetching -> ToastRelay.loadingWarning()
@@ -372,7 +378,7 @@ class OnlineArtistItemMenu private constructor(
             override val iconId: Int get() = shuffleButtonIconRes(binder)
             override val isEnabled: Boolean
                 get() = binder != null && !listenTogetherGuestLock.value &&
-                    (!useSavedSongs || savedSongs.any { menuAllowsTrack(it.title, parentalControlEnabled) })
+                    tracksAvailable
             override val color: androidx.compose.ui.graphics.Color
                 @Composable
                 get() = colorPalette().text
@@ -432,6 +438,13 @@ class OnlineArtistItemMenu private constructor(
     }
 
 }
+
+/** A pending or failed online load keeps the action available to explain its state. */
+internal fun artistMenuTracksAvailable(
+    savedSongs: List<Song>?,
+    onlineHasPlayableTrack: Boolean?,
+    parentalControlEnabled: Boolean,
+): Boolean = savedSongs?.any { menuAllowsTrack(it.title, parentalControlEnabled) } ?: (onlineHasPlayableTrack != false)
 
 internal fun onlineArtistMenuBrowseId(id: String): String? =
     id.removePrefix(MODIFIED_PREFIX).takeUnless {
