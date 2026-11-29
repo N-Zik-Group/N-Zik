@@ -317,7 +317,7 @@
     <string name="settings_interface_title">Kullanıcı arayüzü</string>
     <string name="settings_languages_title">Diller</string>
     <string name="settings_lastfm_scrobbling_description">Müziğinizi Last.fm’e kaydedin</string>
-    <string name="settings_launcher_shortcuts_apply_failed">Your choices were saved, but the launcher could not update its shortcuts. Tap Apply to try again.</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Seçimleriniz kaydedildi, ancak başlatıcı kısayollarını güncelleyemedi. Tekrar denemek için Uygula\'ya dokunun.</string>
     <string name="settings_launcher_shortcuts_description">Başlatıcı kısayollarını seçin ve sırasını değiştirin</string>
     <string name="settings_launcher_shortcuts_limit_message">Aktif kısayolların sayısı %1$d sınırına ulaştı</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Kurtarma işlevi devre dışı bırakılamaz</string>
@@ -544,7 +544,7 @@
     <string name="settings_reset_choose_scope">Geri yüklenecek ayarları seçin</string>
     <string name="settings_reset_choose_scope_description">Bir ayarlar bölümünü seçin, ardından varsayılan ayarlarına geri yükleyin.</string>
     <string name="settings_reset_scope">Tüm %1$s ayarlarını sıfırla (tüm kategorilerde)</string>
-    <string name="settings_reset_scope_confirmation">Restore the default settings for %1$s?</string>
+    <string name="settings_reset_scope_confirmation">%1$s için varsayılan ayarları geri yüklemek ister misiniz?</string>
     <string name="settings_reset_scope_back">Geri</string>
     <string name="settings_restart_required_message">Yeniden başlatma gereklidir</string>
     <string name="settings_restore_default_settings">Varsayılan ayarları geri yükle</string>
@@ -624,7 +624,7 @@
     <string name="settings_local_music_scan_on_startup_title">Başlangıçta tara</string>
     <string name="settings_local_music_scan_on_startup_description">Bu profil başlatıldığında cihazdaki müzikleri tarayın.</string>
     <string name="settings_local_music_scan_not_run">Henüz tarama sonucu yok</string>
-    <string name="settings_local_music_scan_failed">Couldn’t scan music on this device.</string>
+    <string name="settings_local_music_scan_failed">Bu cihazda müzik taraması yapılamadı.</string>
     <string name="settings_local_music_summary_title">Cihaz içi kütüphane özeti</string>
     <string name="settings_local_music_summary_description">Bu profil için algılanan müzikleri ve klasörleri görüntüleyin.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
