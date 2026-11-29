@@ -158,7 +158,6 @@
     <string name="common_action_stop">停止</string>
     <string name="player_action_bar_buttons">按钮可见性</string>
     <string name="player_action_bar_buttons_description">配置哪些按钮出现在玩家动作栏</string>
-    <string name="player_action_bar_even_button_spacing_description">将玩家动作按钮平均分布在可用宽度。</string>
     <string name="player_action_bar_queue_preview_tap_description">当点击播放器预览时打开播放队列。</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">在播放器中向上滑动打开播放队列。</string>
     <string name="player_action_bar_transparent_background_description">删除播放器动作按钮背后的固有背景。</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">显示响应音频的动画视觉化。</string>
     <string name="visualizer_line_thickness">可视化器线厚度</string>
     <string name="visualizer_line_thickness_description">调整音频可视化中线条的宽度。</string>
+    <string name="visualizer_line_thickness_requires_style">在可视化器菜单中选择支持可调节线厚度的样式。</string>
     <string name="visualizer_microphone_permission_message">请授予麦克风权限以启用可视化效果。</string>
     <string name="visualizer_title">音乐可视化</string>
     <!-- Widget -->
