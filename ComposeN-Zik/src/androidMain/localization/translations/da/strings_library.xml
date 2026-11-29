@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Vælg, hvor nye sange er tilføjet i spillelistens brugerdefinerede rækkefølge. Eksisterende sange og display sortering forbliver uændret.</string>
     <string name="playlist_insertion_end">Slut</string>
     <string name="playlist_insertion_position">Ny sange position</string>
-    <string name="playlist_left_swipe">Venstre stryg for playlister</string>
+    <string name="playlist_left_swipe">Online Spilleliste Venstre Swipe</string>
     <string name="playlist_like_all_dialog_title">Ligesom alle sange</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(Estimeret tid) er påkrævet for at like alle sangene. Du skal lukke appen for at annullere processen. Vil du fortsætte?</string>
     <string name="playlist_name_input_hint">Indtast playlistens navn</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Omdøb playliste</string>
     <string name="playlist_reorder_ascending_sort_required_message">Omarrangering er kun muligt i stigende sortering</string>
     <string name="playlist_reorder_lock_toggle_label">Lås/oplås omarrangering af sange</string>
-    <string name="playlist_right_swipe">Højre stryg for playlister</string>
+    <string name="playlist_right_swipe">Online Spilleliste Højre Swipe</string>
     <string name="playlist_selection_action_deselect">Fravælg</string>
     <string name="playlist_shuffle_positions_confirmation">Vil du virkelig omnummerere positioner i denne playliste?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Mindst to sange er nødvendige for at blande positioner.</string>
