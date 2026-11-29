@@ -59,6 +59,9 @@ class DownloadAllSongsDialog internal constructor(
     override val dismissOnConfirm = false
 
     override val messageId: Int = R.string.downloads_action_download_all
+    override val menuLongClick: () -> Unit get() = ::onLongClick
+    override val menuLongClickLabel: String
+        @Composable get() = stringResource(messageId)
     override val iconId: Int = ToolbarAction.DOWNLOAD.icon
     override val isEnabled: Boolean get() {
         val excluded = unavailableIds()

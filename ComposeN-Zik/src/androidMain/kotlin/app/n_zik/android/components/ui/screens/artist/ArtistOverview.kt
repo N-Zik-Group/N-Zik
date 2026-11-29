@@ -86,6 +86,7 @@ import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.shuffleButtonIconRes
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Radio
@@ -251,7 +252,7 @@ internal fun ArtistOverview(
     fun getSongs() = itemSelector.actionTargets(visibleSongs, Song::id, Song::id, selectionOrder = true)
     fun hasSelection() = getSongs().isNotEmpty()
 
-    val toolbarEnabled = !isGlobalLoading && !forceShimmer
+    val toolbarEnabled = !forceShimmer && (!isGlobalLoading || menuState.isDisplayed)
     val followButton = localArtist?.let { artist -> FollowButton(enabled = toolbarEnabled) { artist } }
     val isPreview = LocalThemePreview.current != null
     val recommendationSource = remember(songsBySection) { songsBySection.values.flatten().distinctBy(Song::id) }
@@ -293,7 +294,7 @@ internal fun ArtistOverview(
         }
     }
     val shuffler = object : MenuIcon, Descriptive {
-        override val isEnabled = binder != null
+        override val isEnabled: Boolean get() = binder != null && !isGlobalLoading
         override val iconId: Int get() = shuffleButtonIconRes(binder)
         override val messageId: Int = R.string.player_action_shuffle_hint
         override val menuLongClick: () -> Unit get() = ::onLongClick
@@ -303,25 +304,24 @@ internal fun ArtistOverview(
             @Composable get() = stringResource(R.string.player_action_shuffle)
 
         override fun onShortClick() {
+            if (!isEnabled) return
             val allSongs = getSongs()
             if (itemSelector.isActive && allSongs.isEmpty()) return
+            val activeBinder = binder ?: return
+            val onQueueApplied = menuState.shuffleMenuQueueApplied(activeBinder::triggerShuffleOkFlash)
+            isGlobalLoading = true
             scope.launch {
-                isGlobalLoading = true
-                // Keep the loader visible until the asynchronous shuffle dispatch completes.
                 var shufflerWillClear = false
                 try {
                     if (allSongs.isNotEmpty()) {
-                        val b = binder
-                        if (b != null) {
-                            shufflerWillClear = true
-                            Shuffler.play(
-                                b, allSongs.map(Song::asMediaItem).let { tracks ->
-                                    if (itemSelector.isActive) tracks else smartShuffle.mix(tracks)
-                                },
-                                onQueueApplied = b::triggerShuffleOkFlash,
-                                onComplete = { isGlobalLoading = false },
-                            )
-                        }
+                        shufflerWillClear = true
+                        Shuffler.play(
+                            activeBinder, allSongs.map(Song::asMediaItem).let { tracks ->
+                                if (itemSelector.isActive) tracks else smartShuffle.mix(tracks)
+                            },
+                            onQueueApplied = onQueueApplied,
+                            onComplete = { isGlobalLoading = false },
+                        )
                     } else {
                         Toaster.i(R.string.player_shuffle_empty_message)
                     }

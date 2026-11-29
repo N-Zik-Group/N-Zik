@@ -160,6 +160,7 @@ internal fun collectionToolbarAction(
     label: Int = action.label,
     selected: Boolean = false,
     dismissMenu: Boolean = true,
+    helpFrom: MenuIcon? = null,
     onClick: () -> Unit = {},
 ): MenuIcon {
     val menuState = LocalMenuState.current
@@ -175,6 +176,9 @@ internal fun collectionToolbarAction(
             }
         override val menuIconTitle: String
             @Composable get() = stringResource(label)
+        override val menuLongClick: (() -> Unit)? get() = helpFrom?.menuLongClick
+        override val menuLongClickLabel: String?
+            @Composable get() = helpFrom?.menuLongClickLabel
 
         override fun onShortClick() {
             if (!isEnabled) return

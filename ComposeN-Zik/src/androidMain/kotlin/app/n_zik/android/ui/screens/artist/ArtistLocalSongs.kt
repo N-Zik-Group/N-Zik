@@ -117,6 +117,7 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.utils.addNext
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.models.Artist
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
@@ -282,6 +283,7 @@ fun ArtistLocalSongs(
     val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
     val menuState = LocalMenuState.current
+    var shufflePending by remember(browseId) { mutableStateOf(false) }
     val download = key(browseId) { DownloadAllSongsDialog(requirePlayer = false, getSongs = ::actionSongs) }
     val removeDownload = key(browseId) { DeleteAllDownloadedSongsDialog { actionSongs().filterNot { it.isLocal } } }
     download.RenderAboveMenu(menuState)
@@ -307,11 +309,7 @@ fun ArtistLocalSongs(
             val actions = mapOf(
                 ToolbarControl.SEARCH to search,
                 ToolbarControl.LOCATE to locator,
-                ToolbarControl.DOWNLOAD to artistLibraryToolbarAction(
-                    ToolbarControl.DOWNLOAD, enabled = download.isEnabled, dismissOnClick = false,
-                ) {
-                    download.onShortClick()
-                },
+                ToolbarControl.DOWNLOAD to download,
                 ToolbarControl.DELETE_DOWNLOADS to artistLibraryToolbarAction(
                     ToolbarControl.DELETE_DOWNLOADS, enabled = removeDownload.isEnabled, dismissOnClick = false,
                 ) {
@@ -327,12 +325,22 @@ fun ArtistLocalSongs(
                 ToolbarControl.SHUFFLE to artistLibraryToolbarAction(
                     ToolbarControl.SHUFFLE,
                     icon = shuffleButtonIcon(),
-                    enabled = hasPlaybackTargets,
+                    enabled = hasPlaybackTargets && !shufflePending,
+                    dismissOnClick = false,
                 ) {
-                    val snapshot = actionSongs().toList()
-                    if (snapshot.isNotEmpty() && binder != null) {
-                        val tracks = snapshot.map(Song::asMediaItem)
-                        Shuffler.play(binder, if (itemSelector.isActive) tracks else smartShuffle.mix(tracks), onQueueApplied = binder::triggerShuffleOkFlash)
+                    val activeBinder = currentBinder
+                    if (!shufflePending && activeBinder != null && Shuffler.canStart()) {
+                        val tracks = actionSongs().map(Song::asMediaItem)
+                        if (tracks.isNotEmpty()) {
+                            val mediaItems = if (itemSelector.isActive) tracks else smartShuffle.mix(tracks)
+                            shufflePending = true
+                            Shuffler.play(
+                                activeBinder,
+                                mediaItems,
+                                onQueueApplied = menuState.shuffleMenuQueueApplied(activeBinder::triggerShuffleOkFlash),
+                                onComplete = { shufflePending = false },
+                            )
+                        }
                     }
                 },
                 ToolbarControl.SELECT to itemSelector.selectionButton { visibleSongs.isNotEmpty() },
@@ -551,9 +559,9 @@ fun ArtistLocalSongs(
                                         onClick = {
                                             download.onShortClick()
                                         },
-                                        onLongClick = {
-                                            Toaster.i(context.resources.getString(R.string.downloads_action_download_all))
-                                        }
+                                        contentDescription = download.menuIconTitle,
+                                        onLongClick = download.menuLongClick,
+                                        onLongClickLabel = download.menuLongClickLabel,
                             )
 
                             HeaderIconButton(

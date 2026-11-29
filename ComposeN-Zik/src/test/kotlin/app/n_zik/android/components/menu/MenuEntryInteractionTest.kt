@@ -45,15 +45,19 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
 import app.n_zik.android.components.Sort
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.menu.playlist.CollectionImportStatus
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.tab.SmartShuffle
 import app.n_zik.android.components.tab.StatefulMenuIcon
 import app.n_zik.android.components.ui.app.MenuStackContent
+import app.n_zik.android.components.ui.collectionToolbarAction
 import app.n_zik.android.core.utils.Toaster
 import io.mockk.Runs
 import io.mockk.every
@@ -118,6 +122,45 @@ class MenuEntryInteractionTest {
         } finally {
             unmockkObject(Toaster)
         }
+    }
+
+    @OptIn(UnstableApi::class)
+    @Test fun `download help describes the batch action from the toolbar and both overflow styles`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val shape = RoundedCornerShape(8.dp)
+        val placement = mutableStateOf("toolbar")
+        val pendingSongs = mutableStateOf<List<Song>?>(null)
+        val song = Song.makePlaceholder("online-track")
+        val download = DownloadAllSongsDialog(pendingSongs, { listOf(song) }, null, unavailableIds = { emptySet() })
+        val helpId = R.string.downloads_action_download_all
+        val help = context.getString(helpId)
+        val title = context.getString(R.string.downloads_title)
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides Appearance(ColorPalette.fallback, Typography.fallback, shape, shape, shape)) {
+                val menuAction = collectionToolbarAction(
+                    ToolbarAction.DOWNLOAD, label = R.string.downloads_title,
+                    dismissMenu = false, helpFrom = download, onClick = download::onShortClick,
+                )
+                when (placement.value) {
+                    "toolbar" -> menuAction.ToolBarButton()
+                    "list" -> ListMenu.Menu(showDragHandle = false) { menuAction.ListMenuItem() }
+                    "grid" -> GridMenu.Menu(showDragHandle = false) { item { menuAction.GridMenuItem() } }
+                }
+            }
+        }
+        mockkObject(Toaster) {
+            every { Toaster.i(helpId, duration = any()) } just Runs
+            for (surface in listOf("toolbar", "list", "grid")) {
+                composeRule.runOnIdle { placement.value = surface }
+                val action = if (surface == "toolbar") composeRule.onNodeWithContentDescription(title)
+                    else composeRule.onNodeWithText(title)
+                assertEquals(help, action.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label)
+                action.performSemanticsAction(SemanticsActions.OnLongClick)
+            }
+            verify(exactly = 3) { Toaster.i(helpId, duration = any()) }
+        }
+        assertEquals(null, pendingSongs.value)
     }
 
     @Test fun holdingNativeDropdownExplainsWithoutRunningTheCommand() {

@@ -20,6 +20,7 @@ import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.uiRoundnessShape
 
@@ -254,13 +255,16 @@ fun Podcast(
     fun targetEpisodes() = itemSelector.actionTargets(searchTargets, Song::id,
         { collectionFavoriteSongId(it.videoId) })
     fun targetMediaItems() = targetEpisodes().map { it.asPodcastMediaItem(browseId) }
-    fun shuffleSelection() {
-        if (!Shuffler.canStart()) return
+    var shufflePending by remember(browseId) { mutableStateOf(false) }
+    fun shuffleSelection(dismissOverflow: Boolean) {
+        if (shufflePending || !Shuffler.canStart()) return
+        val activeBinder = currentBinder ?: return
         val mediaItems = targetMediaItems()
         if (mediaItems.isEmpty()) return
-        binder?.let {
-            Shuffler.play(it, mediaItems, onQueueApplied = it::triggerShuffleOkFlash)
-        }
+        val flash = activeBinder::triggerShuffleOkFlash
+        val onQueueApplied = if (dismissOverflow) menuState.shuffleMenuQueueApplied(flash) else flash
+        shufflePending = true
+        Shuffler.play(activeBinder, mediaItems, onQueueApplied = onQueueApplied, onComplete = { shufflePending = false })
     }
     val episodes = targetEpisodes()
     val hasEpisodeTargets = episodes.isNotEmpty()
@@ -365,6 +369,7 @@ fun Podcast(
             ToolbarControl.DOWNLOAD,
             enabled = !toolbarLoading && !offlineMode && downloadDialog.isEnabled,
             dismissMenu = false,
+            helpFrom = downloadDialog,
             onClick = downloadDialog::onShortClick,
         ),
         ToolbarControl.DELETE_DOWNLOADS to collectionToolbarAction(
@@ -391,9 +396,10 @@ fun Podcast(
         },
         ToolbarControl.SHUFFLE to collectionToolbarAction(
             ToolbarControl.SHUFFLE,
-            enabled = !toolbarLoading && hasEpisodeTargets && binder != null && !ltGuestLocked,
+            enabled = !toolbarLoading && hasEpisodeTargets && binder != null && !ltGuestLocked && !shufflePending,
             icon = shuffleButtonIcon(),
-            onClick = ::shuffleSelection,
+            dismissMenu = false,
+            onClick = { shuffleSelection(dismissOverflow = true) },
         ),
         ToolbarControl.RADIO to collectionToolbarAction(
             ToolbarControl.RADIO,
@@ -668,8 +674,8 @@ fun Podcast(
                 lazyListState = lazyListState,
                 // Issue #866 (gh-866): app-wide shuffle confirmation flash.
                 iconId = shuffleButtonIcon(),
-                actionEnabled = !itemSelector.isActive || hasEpisodeTargets,
-                onClick = ::shuffleSelection
+                actionEnabled = !shufflePending && (!itemSelector.isActive || hasEpisodeTargets),
+                onClick = { shuffleSelection(dismissOverflow = false) }
             )
             }
         }
