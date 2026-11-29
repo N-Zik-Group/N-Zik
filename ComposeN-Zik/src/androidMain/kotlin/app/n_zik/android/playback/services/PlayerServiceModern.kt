@@ -186,6 +186,7 @@ import app.n_zik.android.utils.imageQualityFormatKey
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
+import app.n_zik.android.utils.bassBoostStrengthUnits
 import app.n_zik.android.utils.broadCastPendingIntent
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.closebackgroundPlayerKey
@@ -2183,7 +2184,7 @@ class PlayerServiceModern : MediaLibraryService(),
         runCatching {
             if (bassBoost == null) bassBoost = BassBoost(0, player.audioSessionId)
             val bassboostLevel =
-                (preferences.getFloat(bassboostLevelKey, 0f) * 1000f).toInt().toShort()
+                bassBoostStrengthUnits(preferences.getFloat(bassboostLevelKey, 0f))
             Timber.tag("PlayerServiceModern").d("maybeBassBoost bassboostLevel $bassboostLevel")
             bassBoost?.enabled = false
             bassBoost?.setStrength(bassboostLevel)

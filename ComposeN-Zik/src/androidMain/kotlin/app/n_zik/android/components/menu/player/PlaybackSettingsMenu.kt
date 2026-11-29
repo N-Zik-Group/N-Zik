@@ -3,6 +3,7 @@ package app.n_zik.android.components.menu.player
 import app.n_zik.android.components.ui.LeadingIconBadge
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.bassBoostStrengthLabel
 
 import app.n_zik.android.components.dialog.common.DialogPresence
 
@@ -245,7 +246,7 @@ class PlaybackSettingsMenu private constructor(
                 value = bassBoost,
                 onValueChange = { bassBoost = kotlin.math.round(it * 10000f) / 10000f },
                 valueRange = 0f..1f,
-                displayValue = { stringResource(R.string.player_decibels_value, it * 15f) },
+                displayValue = { bassBoostStrengthLabel(it) },
                 stepSize = 0f,
                 defaultValue = 0f,
                 drawValuePoints = true,
@@ -443,7 +444,7 @@ class PlaybackSettingsMenu private constructor(
                     title = stringResource(R.string.settings_bass_boost_level),
                     icon = R.drawable.musical_notes,
                     value = bassBoost,
-                    toDisplay = { stringResource(R.string.player_decibels_value, it * 15f) },
+                    toDisplay = { bassBoostStrengthLabel(it) },
                     onValueChange = { bassBoost = kotlin.math.round(it * 10000f) / 10000f },
                     valueRange = 0f..1f,
                     stepSize = 0f,

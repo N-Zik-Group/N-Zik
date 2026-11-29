@@ -6,6 +6,7 @@ import app.n_zik.android.components.settings.common.settingsSearchTarget
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import app.n_zik.android.enums.PresetsReverb
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
+import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.handleAudioFocusEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
 import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
@@ -253,6 +255,7 @@ fun GeneralAudioEffectsCard(
             SettingsEntryVisibility(visible = bassboostEnabled) {
                 val initialValue by remember { derivedStateOf { bassboostLevel } }
                 var newValue by remember(initialValue) { mutableFloatStateOf(initialValue) }
+                val inputValue = bassBoostStrengthLabel(newValue, includePercentSign = false)
 
                 Column(
                     modifier = Modifier.padding(start = 25.dp)
@@ -266,9 +269,9 @@ fun GeneralAudioEffectsCard(
                         onSlideComplete = {
                             bassboostLevel = newValue
                         },
-                        toDisplay = { stringResource(R.string.player_decibels_value, it * 15f) },
-                        inputScale = 15f,
-                        inputFractionDigits = 2,
+                        toDisplay = { bassBoostStrengthLabel(it) },
+                        inputValueText = { inputValue },
+                        inputScale = 100f,
                         range = 0f..1f,
                         stepSize = 0f,
                         defaultValue = 0f,
@@ -276,11 +279,11 @@ fun GeneralAudioEffectsCard(
                         icon = R.drawable.equalizer
                     )
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        listOf(0f to "0", (4f/15f) to "4", (8f/15f) to "8", (11f/15f) to "11", 1f to "15").forEach { (v, label) ->
+                        listOf(0f, 4f / 15f, 8f / 15f, 11f / 15f, 1f).forEach { v ->
                             val isSelected = bassboostLevel == v
                             TextButton(
                                 onClick = { bassboostLevel = v; newValue = v },
@@ -288,7 +291,7 @@ fun GeneralAudioEffectsCard(
                                 colors = ButtonDefaults.textButtonColors(containerColor = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else Color.Transparent)
                             ) {
                                 Text(
-                                    text = label,
+                                    text = bassBoostStrengthLabel(v),
                                     fontSize = 12.sp,
                                     color = if (isSelected) colorPalette().accent else colorPalette().text,
                                     fontWeight = if (isSelected) FontWeight.Bold else null

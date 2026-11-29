@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +42,8 @@ import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.loudnessBaseGainKey
 import app.n_zik.android.utils.bassboostLevelKey
+import app.n_zik.android.utils.bassBoostStrengthLabel
+import app.n_zik.android.utils.bassBoostStrengthUnits
 import app.n_zik.android.utils.playbackPitchKey
 import app.n_zik.android.utils.playbackSpeedKey
 import app.n_zik.android.utils.playbackVolumeKey
@@ -102,6 +105,43 @@ class PlaybackSettingsMenuDefaultsTest {
         listenTogetherGuestLock.value = false
         context.preferences.edit().clear().commit()
         context.profilePreferences.edit().putString(activeProfileKey, previousProfile).commit()
+    }
+
+    @Test
+    fun `bass strength label and numeric input show the strength sent to Android`() {
+        val level = mutableStateOf(0f)
+        compose.setContent {
+            BasicText(bassBoostStrengthLabel(level.value))
+            BasicText(bassBoostStrengthLabel(level.value, includePercentSign = false))
+        }
+        fun checkStrength(saved: Float, units: Int, percent: String) {
+            compose.runOnIdle { level.value = saved }
+            assertEquals(units, bassBoostStrengthUnits(saved).toInt())
+            compose.onNodeWithText("$percent%").assertExists()
+            compose.onNodeWithText(percent).assertExists()
+        }
+        checkStrength(0f, 0, "0")
+        checkStrength(.0009f, 0, "0")
+        checkStrength(.001f, 1, "0.1")
+        checkStrength(4f / 15f, 266, "26.6")
+        checkStrength(.3725f, 372, "37.2")
+        checkStrength(1f, 1000, "100")
+    }
+
+    @Test
+    fun `list shows stored bass strength as a percentage`() {
+        context.preferences.edit().putFloat(bassboostLevelKey, .3725f).commit()
+        show(MenuStyle.List)
+        compose.onNodeWithText(context.getString(R.string.settings_bass_boost_level)).performScrollTo()
+        compose.onNodeWithText("37.2%").assertExists()
+    }
+
+    @Test
+    fun `grid shows stored bass strength as a percentage`() {
+        context.preferences.edit().putFloat(bassboostLevelKey, .3725f).commit()
+        show(MenuStyle.Grid)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(context.getString(R.string.settings_bass_boost_level)))
+        compose.onNodeWithText("37.2%").assertExists()
     }
 
     @Test
