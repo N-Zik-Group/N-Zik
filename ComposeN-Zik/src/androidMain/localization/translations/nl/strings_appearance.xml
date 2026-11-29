@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Reset Thumbnail</string>
     <string name="thumbnail_empty">Geen miniatuur aanwezig</string>
     <string name="thumbnail_layout_dialog_title">Thumbnail lay-out</string>
+    <string name="thumbnail_layout_spacing">Thumbnail afstand</string>
     <string name="thumbnail_not_selected">Miniatuur niet geselecteerd</string>
     <string name="thumbnail_remove_failed">Verwijderen van miniatuur mislukt</string>
     <string name="thumbnail_remove_success">Thumbnail verwijderd</string>
