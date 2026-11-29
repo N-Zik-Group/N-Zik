@@ -158,7 +158,6 @@
     <string name="common_action_stop">توقف</string>
     <string name="player_action_bar_buttons">رؤية الزر</string>
     <string name="player_action_bar_buttons_description">تهيئة الأزرار التي تظهر في شريط إجراءات اللاعب</string>
-    <string name="player_action_bar_even_button_spacing_description">توزيع أزرار إجراء اللاعب بالتساوي عبر العرض المتاح.</string>
     <string name="player_action_bar_queue_preview_tap_description">افتح قائمة انتظار التشغيل عند النقر على معاينة اللاعب.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">افتح قائمة الانتظار مع التمرير صعودا في اللاعب.</string>
     <string name="player_action_bar_transparent_background_description">إزالة الخلفية الصلبة خلف أزرار إجراء اللاعب.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">عرض صورة مرئية متحركة تستجيب للصوت.</string>
     <string name="visualizer_line_thickness">سماكة الخط المرئي</string>
     <string name="visualizer_line_thickness_description">ضبط عرض الأسطر في التصوير الصوتي.</string>
+    <string name="visualizer_line_thickness_requires_style">اختر نمط يدعم سماكة الخط القابل للضبط في قائمة المرئيين.</string>
     <string name="visualizer_microphone_permission_message">التأثير المرئي يتطلب إذنًا من الميكروفون، امنح من فضلك.</string>
     <string name="visualizer_title">المؤثرات المرئية</string>
     <!-- Widget -->
