@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Brugergrænseflade</string>
     <string name="settings_languages_title">Sprog</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble din musik til Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Dine valg blev gemt, men launcheren kunne ikke opdatere sine genveje. Tryk på Anvend for at prøve igen.</string>
     <string name="settings_launcher_shortcuts_description">Vælg og omarranger launcher genveje</string>
     <string name="settings_launcher_shortcuts_limit_message">Maksimum af %1$d aktive genveje nået</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Redning kan ikke deaktiveres</string>
