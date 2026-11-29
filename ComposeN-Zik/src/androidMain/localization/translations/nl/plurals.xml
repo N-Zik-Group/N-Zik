@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Afspelen gestart met %1$d nummer in de wachtrij.</item>
+        <item quantity="other">Afspelen gestart met %1$d nummers in de wachtrij.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d systeem vereist aandacht</item>
