@@ -221,6 +221,10 @@ class ChangeAlbumBrowseIdDialog private constructor(
         }
     }
 
+    override fun requestDismiss() {
+        if (!save.saving) super.requestDismiss()
+    }
+
     @Composable
     override fun Buttons() {
         val album = editTarget.value
@@ -229,7 +233,8 @@ class ChangeAlbumBrowseIdDialog private constructor(
                 add(
                     DialogButton(
                         text = stringResource(R.string.common_action_cancel),
-                        onClick = ::hideDialog,
+                        onClick = ::requestDismiss,
+                        enabled = !save.saving,
                         danger = true
                     )
                 )

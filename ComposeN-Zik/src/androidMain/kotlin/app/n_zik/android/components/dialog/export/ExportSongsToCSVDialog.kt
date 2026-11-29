@@ -36,6 +36,7 @@ class ExportSongsToCSVDialog private constructor(
     valueState: MutableState<TextFieldValue>,
     activeState: MutableState<Boolean>,
     launcher: ManagedActivityResultLauncher<String, Uri?>,
+    private val initialFileName: String,
     private val prepare: () -> Boolean,
     private val unavailableMessage: () -> Int?,
 ): ExportToFileDialog(valueState, activeState, launcher), MenuIcon, Descriptive {
@@ -166,6 +167,7 @@ class ExportSongsToCSVDialog private constructor(
                 remember(playlistName) { mutableStateOf(TextFieldValue(playlistName)) },
                 rememberSaveable { mutableStateOf(false) },
                 launcher,
+                initialFileName = playlistName,
                 prepare = {
                     selectionAtOpen.value = selectionActive()
                     val captureNow = captureOnOpen || selectionAtOpen.value
@@ -199,7 +201,10 @@ class ExportSongsToCSVDialog private constructor(
         get() = stringResource( messageId )
 
     override fun onShortClick() {
-        if (prepare()) showDialog()
+        if (isActive || !prepare()) return
+        value = TextFieldValue(initialFileName)
+        errorMessage = ""
+        showDialog()
     }
 
     override fun onSet(newValue: String) {

@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.core.app.ActivityOptionsCompat
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import io.mockk.Runs
@@ -59,6 +60,27 @@ import app.n_zik.android.models.Song
 @Config(sdk = [33], application = Application::class)
 class ExportPickerRestorationTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `reopening the filename dialog discards the cancelled draft`() {
+        lateinit var dialog: ExportSongsToCSVDialog
+        val registry = DocumentRegistry()
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registry) {
+                dialog = ExportSongsToCSVDialog("Songs", { listOf(Song.makePlaceholder("track")) })
+            }
+        }
+
+        compose.runOnIdle {
+            dialog.onShortClick()
+            dialog.value = TextFieldValue("Cancelled filename")
+            dialog.requestDismiss()
+            assertFalse(dialog.isActive)
+
+            dialog.onShortClick()
+            assertTrue(dialog.isActive)
+            assertEquals("Songs", dialog.value.text)
+        }
+    }
 
     @Test fun `the document picker exports only the captured selection after leaving selection mode`() {
         val application = RuntimeEnvironment.getApplication()

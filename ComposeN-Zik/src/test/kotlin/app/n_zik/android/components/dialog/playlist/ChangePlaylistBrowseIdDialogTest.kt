@@ -1,0 +1,93 @@
+package app.n_zik.android.components.dialog.playlist
+
+import android.app.Application
+import android.os.Looper
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.components.playlist.changeStoredPlaylistBrowseId
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.justRun
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
+class ChangePlaylistBrowseIdDialogTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun `unlink keeps the dialog open until the browse ID write finishes`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val owner = ProfileStorageIdentity("profile", "generation")
+        val playlist = Playlist(id = 1L, name = "Playlist", browseId = "VLPLexample")
+        val finishWrite = CompletableDeferred<Boolean>()
+        lateinit var dialog: ChangePlaylistBrowseIdDialog
+        val appearance = Appearance(
+            colorPalette = DefaultDarkColorPalette,
+            typography = typographyOf(Color.White, true, false, FontType.Rubik),
+            thumbnailShape = CircleShape,
+            uiRoundnessShape = CircleShape,
+            artistThumbnailShape = CircleShape,
+        )
+        mockkStatic(::appContext, ::changeStoredPlaylistBrowseId)
+        mockkObject(ProfileWorkOwner, Toaster)
+        every { appContext() } returns context
+        every { ProfileWorkOwner.capture(context) } returns owner
+        every { ProfileWorkOwner.isBound(context, owner) } returns true
+        coEvery { changeStoredPlaylistBrowseId(playlist.id, any(), any()) } coAnswers { finishWrite.await() }
+        justRun { Toaster.done() }
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalAppearance provides appearance) {
+                    dialog = ChangePlaylistBrowseIdDialog { playlist }
+                    dialog.Render()
+                }
+            }
+            compose.runOnIdle { dialog.onShortClick() }
+            compose.onNodeWithText(context.getString(R.string.common_action_unlink)).performClick()
+            compose.onNodeWithText(context.getString(R.string.common_action_cancel)).assertIsNotEnabled()
+            compose.runOnIdle {
+                dialog.requestDismiss()
+                assertTrue(dialog.isActive)
+            }
+
+            finishWrite.complete(true)
+            val mainLooper = shadowOf(Looper.getMainLooper())
+            compose.waitUntil(5_000) {
+                mainLooper.idle()
+                !dialog.isActive
+            }
+        } finally {
+            finishWrite.complete(true)
+            unmockkObject(ProfileWorkOwner, Toaster)
+            unmockkStatic(::appContext, ::changeStoredPlaylistBrowseId)
+        }
+    }
+}
