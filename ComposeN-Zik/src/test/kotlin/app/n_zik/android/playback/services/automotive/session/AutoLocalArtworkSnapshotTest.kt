@@ -72,7 +72,19 @@ class AutoLocalArtworkSnapshotTest {
         Dependencies.init(application)
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         every { appContext() } returns context
-        callback = AutoSessionCallback(context, Database, mockk<MyDownloadHelper>(relaxed = true))
+        val mediaResolver = mockk<ContentResolver>()
+        every {
+            mediaResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, any(), any(), any(), null)
+        } answers {
+            val trackIds = arg<Array<String>>(3)
+            MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
+                trackIds.forEach { addRow(arrayOf(it.toLong())) }
+            }
+        }
+        val playbackContext = object : ContextWrapper(context) {
+            override fun getContentResolver(): ContentResolver = mediaResolver
+        }
+        callback = AutoSessionCallback(playbackContext, Database, mockk<MyDownloadHelper>(relaxed = true))
         tree = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").apply {
             isAccessible = true
         }.get(callback) as AutoBrowseTree

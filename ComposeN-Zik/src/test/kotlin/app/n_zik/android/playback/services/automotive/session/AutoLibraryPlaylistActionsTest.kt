@@ -2,8 +2,12 @@ package app.n_zik.android.playback.services.automotive.session
 
 import java.util.concurrent.TimeUnit
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
+import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -14,10 +18,12 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.Event
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
@@ -25,6 +31,7 @@ import app.n_zik.android.utils.showPinnedPlaylistsKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
+import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -46,6 +53,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -139,6 +147,65 @@ class AutoLibraryPlaylistActionsTest {
         assertEquals(all, action("PLAYLISTS_YT_PLAY_ALL"))
         assertEquals(all.toSet(), action("PLAYLISTS_YT_SHUFFLE").toSet())
         assertEquals(before, context.preferences.all)
+    }
+
+    @Test fun `album collection actions retain the first edition of a shared track`() {
+        val first = Album(id = "MPREfirst", title = "A edition")
+        val second = Album(id = "MPREsecond", title = "B edition")
+        val sharedTrack = "sharedTrack"
+        val secondTrack = "secondTrack"
+        onDatabase {
+            Database.albumTable.insertIgnore(second)
+            Database.albumTable.insertIgnore(first)
+            for (id in listOf(sharedTrack, secondTrack)) {
+                Database.songTable.upsert(song(id).copy(totalPlayTimeMs = 1L))
+            }
+            Database.songAlbumMapTable.map(sharedTrack, first.id, 1)
+            Database.songAlbumMapTable.map(sharedTrack, second.id, 1)
+            Database.songAlbumMapTable.map(secondTrack, second.id, 2)
+        }
+        val parent = AutoSessionConstants.ID_ALBUMS_LIBRARY
+        val expected = mapOf(sharedTrack to first, secondTrack to second)
+        for (suffix in listOf("_PLAY_ALL", "_SHUFFLE")) {
+            val items = actionItems(parent + suffix)
+            assertEquals(expected.size, items.size)
+            assertEquals(expected.keys, items.map { it.mediaId }.toSet())
+            if (suffix == "_PLAY_ALL") assertEquals(expected.keys.toList(), items.map { it.mediaId })
+            for (item in items) {
+                val album = expected.getValue(item.mediaId)
+                assertEquals(album.id, item.mediaMetadata.extras?.getString("albumId"))
+                assertEquals(album.title, item.mediaMetadata.albumTitle)
+            }
+        }
+    }
+
+    @Test fun `on device album play all uses track positions when scan order differs`() {
+        val album = Album(id = "LOCAL_ALBUM_DEVICE_order", title = "Album")
+        onDatabase {
+            Database.albumTable.insertIgnore(album)
+            listOf("local:101", "local:102", "local:103").forEachIndexed { index, id ->
+                Database.songTable.upsert(song(id))
+                Database.songAlbumMapTable.map(id, album.id, index + 1)
+            }
+        }
+        val scanned = linkedSetOf("local:103", "local:101")
+        val snapshot = DeviceLibrarySnapshot(songIds = scanned, albumSongIds = mapOf(album.id to scanned))
+        val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+        mockkStatic(deviceLibrary)
+        try {
+            every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+            coEvery { any<Context>().scanDeviceLibrary(false) } returns snapshot
+            val children = callback.onGetChildren(
+                mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+                AutoSessionConstants.ID_ALBUMS_ONDEVICE, 0, 200, null,
+            ).get(15, TimeUnit.SECONDS).value.orEmpty()
+            val shuffle = children.single { AutoMediaIdContract.isShuffle(it.mediaId) }
+            val playAll = children.single { AutoMediaIdContract.isQueueAction(it.mediaId) && !AutoMediaIdContract.isShuffle(it.mediaId) }
+            assertEquals(listOf("local:101", "local:103"), action(playAll.mediaId))
+            assertEquals(scanned, action(shuffle.mediaId).toSet())
+        } finally {
+            unmockkStatic(deviceLibrary)
+        }
     }
 
     @Test fun `aggregate playback follows library order and detail keeps its own sort`() {
@@ -337,6 +404,96 @@ class AutoLibraryPlaylistActionsTest {
         assertTrue(action("PLAYLISTS_REWIND_ALL_PLAY_ALL").isEmpty())
     }
 
+    @Test fun `captured All and On device song rows drop a removed file at playback`() {
+        val removed = song("local:101").copy(title = "A")
+        val remote = song("online12345").copy(title = "B", totalPlayTimeMs = 20_000L, podcastBrowseId = "MPSPsource")
+        val present = song("local:102").copy(title = "C")
+        onDatabase {
+            listOf(removed, remote, present).forEach { Database.songTable.upsert(it) }
+        }
+        val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+        val localSongs = "app.n_zik.android.components.ui.screens.home.onDevice.ProfileLocalSongsKt"
+        mockkStatic(deviceLibrary, localSongs)
+        var snapshot = DeviceLibrarySnapshot(songIds = setOf(removed.id, present.id))
+        var scans = 0
+        every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+        coEvery { any<Context>().scanDeviceLibrary(false) } answers {
+            scans++
+            snapshot
+        }
+        every { any<Context>().getProfileLocalSongs(any(), any(), any()) } returns
+            flowOf(linkedMapOf(removed to "", present to ""))
+        try {
+            val categories = listOf(AutoSessionConstants.ID_SONGS_ALL, AutoSessionConstants.ID_SONGS_ONDEVICE)
+            val listings = categories.associateWith { parent ->
+                callback.onGetChildren(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+                    parent, 0, 200, null).get(15, TimeUnit.SECONDS).value.orEmpty()
+            }
+            snapshot = DeviceLibrarySnapshot(songIds = setOf(present.id))
+            for ((parent, rows) in listings) {
+                val scansBeforeClick = scans
+                val missingRow = rows.single { AutoMediaIdContract.parseSelection(it.mediaId)?.songId == removed.id }
+                assertTrue(action(missingRow.mediaId).isEmpty())
+                assertEquals(scansBeforeClick + 1, scans)
+                val playAll = rows.single { AutoMediaIdContract.parseScopedAction(it.mediaId)?.shuffle == false }
+                val expected = if (parent == AutoSessionConstants.ID_SONGS_ALL) listOf(remote.id, present.id)
+                    else listOf(present.id)
+                val queue = actionItems(playAll.mediaId)
+                assertEquals(expected, queue.map { it.mediaId })
+                if (parent == AutoSessionConstants.ID_SONGS_ALL) assertEquals(remote.podcastBrowseId, queue.first().podcastBrowseId)
+                assertEquals(scansBeforeClick + 2, scans)
+            }
+        } finally {
+            unmockkStatic(deviceLibrary, localSongs)
+        }
+    }
+
+    @Test fun `mixed album and playlist details keep the exact selected track when a local file disappears`() {
+        val removed = song("local:101").copy(title = "A")
+        val remote = song("remoteTrack").copy(title = "B")
+        val present = song("local:102").copy(title = "C")
+        val album = Album(id = "LOCAL_ALBUM_archive", title = "Archive")
+        val playlist = Playlist(1, "Mix")
+        onDatabase {
+            Database.albumTable.insertIgnore(album)
+            Database.playlistTable.insertIgnore(playlist)
+            listOf(removed, remote, present).forEachIndexed { index, song ->
+                Database.songTable.upsert(song)
+                Database.songAlbumMapTable.map(song.id, album.id, index)
+                Database.songPlaylistMapTable.map(song.id, playlist.id)
+            }
+        }
+        val mediaResolver = mockk<ContentResolver>(relaxed = true)
+        var deviceIds = setOf("101", "102")
+        every {
+            mediaResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, any(), any(), any(), null)
+        } answers {
+            val requestedIds = arg<Array<String>>(3)
+            MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
+                requestedIds.filter { it in deviceIds }.forEach { addRow(arrayOf(it.toLong())) }
+            }
+        }
+        callback.release()
+        callback = AutoSessionCallback(object : ContextWrapper(context) {
+            override fun getContentResolver(): ContentResolver = mediaResolver
+        }, Database, MyDownloadHelper)
+        val parents = listOf("${PlayerServiceModern.ALBUM}/${album.id}", "${PlayerServiceModern.PLAYLIST}/${playlist.id}")
+        val listings = parents.map { parent ->
+            callback.onGetChildren(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
+                parent, 0, 200, null).get(15, TimeUnit.SECONDS).value.orEmpty()
+        }
+        deviceIds = setOf("102")
+        for (rows in listings) {
+            fun selection(id: String) = rows.single { AutoMediaIdContract.parseSelection(it.mediaId)?.songId == id }.mediaId
+            assertTrue(action(selection(removed.id)).isEmpty())
+            val queue = resolveAction(selection(present.id))
+            assertEquals(listOf(remote.id, present.id), queue.mediaItems.map { it.mediaId })
+            assertEquals(1, queue.startIndex)
+            val playAll = rows.single { AutoMediaIdContract.parseScopedAction(it.mediaId)?.shuffle == false }
+            assertEquals(listOf(remote.id, present.id), action(playAll.mediaId))
+        }
+    }
+
     @Test fun `On device browse counts and playback use one scoped device selection`() {
         seed(Playlist(1, "Mixed"), "local:101", "local:102", "online")
         seed(Playlist(2, "Unavailable"), "local:103")
@@ -436,8 +593,12 @@ class AutoLibraryPlaylistActionsTest {
         withContext(NzikDispatchers.DATA) { block() }
     }
 
-    private fun action(id: String): List<String> = callback.onSetMediaItems(
+    private fun action(id: String): List<String> = actionItems(id).map { it.mediaId }
+
+    private fun actionItems(id: String): List<MediaItem> = resolveAction(id).mediaItems
+
+    private fun resolveAction(id: String) = callback.onSetMediaItems(
         mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(),
         mutableListOf(MediaItem.Builder().setMediaId(id).build()), 0, 0L,
-    ).get(15, TimeUnit.SECONDS).mediaItems.map { it.mediaId }
+    ).get(15, TimeUnit.SECONDS)
 }

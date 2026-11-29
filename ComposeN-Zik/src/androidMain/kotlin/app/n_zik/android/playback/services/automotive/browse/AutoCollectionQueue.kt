@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import app.n_zik.android.components.ui.screens.home.loadHomeLibraryGroupItems
 import app.n_zik.android.components.ui.screens.home.loadHomeLibraryGroupSongs
 import app.n_zik.android.components.ui.screens.home.loadHomeParentItems
 import app.n_zik.android.core.database.Database
@@ -10,6 +11,7 @@ import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
@@ -21,7 +23,7 @@ import app.n_zik.android.playback.services.automotive.session.AutoSessionConstan
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 
-internal data class AutoCollectionTrack(val song: Song, val podcastSource: String? = null)
+internal data class AutoCollectionTrack(val song: Song, val podcastSource: String? = null, val album: Album? = null)
 
 internal fun autoCollectionActionParent(actionId: String): String? {
     if (!AutoMediaIdContract.isQueueAction(actionId) || '/' in actionId) return null
@@ -56,10 +58,13 @@ internal suspend fun loadAutoCollectionQueue(
     return when (base) {
         AutoSessionConstants.ID_ALBUMS_LIBRARY, AutoSessionConstants.ID_ALBUMS_FAVORITES,
         AutoSessionConstants.ID_ALBUMS_DISLIKED -> {
-            val albums = loadAutoHomeAlbums(context, database, category)
-            loadHomeLibraryGroupSongs(albums.map { it.id }, database.songAlbumMapTable::songsForHomeAlbums, ::isDeviceAlbumId) {
-                context.scanDeviceLibrary().albumSongIds
-            }.filter { eligible(it, base == AutoSessionConstants.ID_ALBUMS_DISLIKED) }.map { AutoCollectionTrack(it) }
+            val albums = loadAutoHomeAlbums(context, database, category).associateBy(Album::id)
+            loadHomeLibraryGroupItems(
+                albums.keys.toList(), database.songAlbumMapTable::songsForHomeAlbums, ::isDeviceAlbumId,
+                loadDeviceGroups = { context.scanDeviceLibrary().albumSongIds },
+            ) { id, song ->
+                AutoCollectionTrack(song, album = if (isDeviceAlbumId(id)) null else albums.getValue(id))
+            }.filter { eligible(it.song, base == AutoSessionConstants.ID_ALBUMS_DISLIKED) }
         }
         AutoSessionConstants.ID_ARTISTS_LIBRARY, AutoSessionConstants.ID_ARTISTS_FAVORITES,
         AutoSessionConstants.ID_ARTISTS_DISLIKED -> {

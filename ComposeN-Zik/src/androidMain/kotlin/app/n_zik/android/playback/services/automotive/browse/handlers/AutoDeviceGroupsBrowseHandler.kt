@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
+import app.n_zik.android.components.ui.screens.home.loadHomeParentSongs
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import androidx.media3.common.MediaItem
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
@@ -73,14 +74,16 @@ internal class AutoDeviceGroupsBrowseHandler(
         if (parentId == ID_ALBUMS_ONDEVICE || parentId == ID_ARTISTS_ONDEVICE) {
             if (!visible(context, parentId)) return emptyList()
             val snapshot = scan(context)
-            val songIds = if (parentId == ID_ALBUMS_ONDEVICE) {
-                albums(context, database, snapshot).flatMap { snapshot.albumSongIds[it.id].orEmpty() }
+            val songs = if (parentId == ID_ALBUMS_ONDEVICE) {
+                loadHomeParentSongs(albums(context, database, snapshot).map(Album::id), database.songAlbumMapTable::songsForHomeAlbums) { id, song ->
+                    song.id in snapshot.albumSongIds[id].orEmpty()
+                }
             } else {
-                artists(context, database, snapshot).flatMap { snapshot.artistSongIds[it.id].orEmpty() }
+                loadHomeParentSongs(artists(context, database, snapshot).map(Artist::id), database.songArtistMapTable::songsForHomeArtists) { id, song ->
+                    song.id in snapshot.artistSongIds[id].orEmpty()
+                }
             }
-            val songsById = database.songTable.allOnDevice().first().associateBy(Song::id)
-            return songIds.distinct().mapNotNull(songsById::get)
-                .filter { parentalControl.allowsTitle(it.title) }
+            return songs.filter { parentalControl.allowsTitle(it.title) }
         }
         val category = detailParent(parentId) ?: return emptyList()
         if (!context.isDeviceLibraryEnabled()) return emptyList()
