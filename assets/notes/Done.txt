@@ -45,6 +45,19 @@ Added:
   - Use one profile-bound service for matching from Songs and local playlists, with shared progress and scoped results.
   - Replace progress with a final summary in the same Android notification. Open N-Zik on tap and cancel or retry the exact request from its action.
   - Preserve completed matches and import order when interrupted. Report unmatched and unprocessed tracks separately and exclude removed playlist members from retry.
+- fix(player): keep the mini queue and action bar readable during motion
+  - Give the preview and toolbar one outline, reserve room for portrait and landscape controls, and allow Glass buttons to extend while their motion settles.
+  - Match the Normal and Glass toolbar heights. Keep full-size actions available in the horizontally scrollable row. Keep status visible on repeat and discovery controls without a redundant toast.
+  - Respect the separate tap and swipe queue settings. Draw the panel tap feedback behind individual buttons so their click targets stay available.
+  - Keep the queue ripple within its shared surface and extend the same surface behind system navigation.
+  - Group the optional close button after the queue overflow and keep its preceding separator. Save its visibility in V3 themes.
+  - Align playing and swipe reveal contours with their inset geometry and expose the underlay around a moving row. Confirm Play next queue edits.
+- fix(settings): hide dependent visualizer and lyrics controls
+  - Show the visualizer controls and lyrics cover dimming only when their parent preferences enable them.
+- fix(rewind): keep recap titles readable in playback and exports
+  - Use equal recap card heights and animate only long item titles. Export static text with up to two lines and an ellipsis.
+- fix(themes): preserve compatibility when retiring the action spacing preference
+  - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
 - refactor(settings): organize settings cards and search
@@ -149,6 +162,9 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(glass): apply each now playing highlight mode
+  - Draw the actual rounded material within the inset and apply the contour only when selected.
+  - Keep the row foreground sharp, preserve queue layering and reveal the background during a swipe.
 - fix(dialogs): submit text from the keyboard and retain profile drafts
   - Route the keyboard Done action through normal input validation and keep profile names editable after a rejected save.
 - fix(menu): honor playback filters and keep video favorites syncing
