@@ -80,7 +80,7 @@ internal suspend fun runDownloadBatch(
     if (songs.isEmpty()) return
     Database.awaitWriteBatch(retries = 1) {
         songs.forEach { song ->
-            prepareSongDownload(song, cache)
+            prepareSongDownload(song.id, cache)
             onAction(song)
         }
     }
@@ -98,18 +98,18 @@ internal suspend fun runAdmittedDownloadBatch(
     Database.awaitWriteBatch(retries = 1) {
         songs.forEach { song ->
             MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner) {
-                prepareSongDownload(song, cache)
+                prepareSongDownload(song.id, cache)
             }
         }
     }
 }
 
 @UnstableApi
-private suspend fun prepareSongDownload(song: Song, cache: Cache?) {
-    cache?.removeResource(song.id)
+internal suspend fun prepareSongDownload(songId: String, cache: Cache?) {
+    cache?.removeResource(songId)
     Database.awaitWriteBatch {
-        formatTable.deleteBySongId(song.id)
+        formatTable.deleteBySongId(songId)
     }
-    MyDownloadHelper.songUrlCache.invalidate(song.id)
+    MyDownloadHelper.songUrlCache.invalidate(songId)
 }
 

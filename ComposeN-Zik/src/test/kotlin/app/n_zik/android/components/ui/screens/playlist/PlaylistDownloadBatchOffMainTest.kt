@@ -145,25 +145,34 @@ class PlaylistDownloadBatchOffMainTest {
         val requested = CopyOnWriteArrayList<String>()
         mockkObject(MyDownloadHelper)
         every { MyDownloadHelper.downloads } returns MutableStateFlow(states.mapValues { (id, state) -> download(id, state) })
-        every { MyDownloadHelper.addDownload(any(), any(), any()) } answers {
+        val owner = removalOwner(context)
+        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner, any()) } coAnswers {
             threads += Thread.currentThread()
             val id = secondArg<MediaItem>().mediaId
             requested += id
-            if (id != "id_2") thirdArg<() -> Unit>().invoke()
+            if (id != "id_2") arg<suspend () -> Unit>(3).invoke()
         }
         stubWriteBatch()
+        val formats = mockk<FormatTable>(relaxed = true)
+        every { Database.formatTable } returns formats
+        coEvery { Database.awaitWriteBatch<Unit>(3, any()) } coAnswers {
+            secondArg<suspend Database.() -> Unit>().invoke(Database)
+        }
 
         withContext(NzikDispatchers.DATA) {
             processPlaylistBatch(songs(8), binder, context, downloadState = false)
         }
 
         assertEquals(listOf("id_1", "id_2", "id_4"), requested)
+        verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
         assertEquals(3, threads.size)
         threads.forEach { assertNotEquals(callerThread, it) }
         verify(exactly = 1) { cache.removeResource("id_1") }
         verify(exactly = 0) { cache.removeResource("id_2") }
         verify(exactly = 0) { cache.removeResource("id_3") }
         verify(exactly = 1) { cache.removeResource("id_4") }
+        coVerify(exactly = 1) { formats.deleteBySongId("id_1") }
+        coVerify(exactly = 0) { formats.deleteBySongId("id_2") }
     }
 
     @Test
@@ -182,7 +191,8 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         verify(exactly = 0) { cache.removeResource(any()) }
-        verify(exactly = 0) { MyDownloadHelper.addDownload(any(), any(), any()) }
+        coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any(), any()) }
+        verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
         verify(exactly = 1) { Toaster.noInternet() }
     }
 

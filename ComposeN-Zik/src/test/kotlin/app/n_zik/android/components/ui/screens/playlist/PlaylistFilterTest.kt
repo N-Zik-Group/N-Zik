@@ -1,6 +1,8 @@
 package app.n_zik.android.components.ui.screens.playlist
 
+import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.ui.screens.playlist.applyFilter
+import app.n_zik.android.ui.screens.playlist.parentallyAllowedPlaylistTracks
 import app.n_zik.android.ui.screens.playlist.playlistDisplayRows
 import app.n_zik.android.ui.screens.playlist.playlistSongPlayback
 import app.n_zik.android.ui.screens.playlist.removablePlaylistDownloads
@@ -12,6 +14,7 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -35,6 +38,33 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlaylistFilterTest {
+
+    @Test
+    fun `parental playlist excludes provider and locally marked explicit tracks`() {
+        val clean = songItem("clean", "Clean")
+        val edited = songItem("edited", "Previously clean")
+        val explicit = songItem("explicit", "Explicit", explicit = true)
+        val tracks = listOf(clean, edited, explicit)
+        val stored = mapOf(edited.key to edited.asSong.copy(title = "modified:e:Edited"))
+
+        assertEquals(listOf(clean), tracks.parentallyAllowedPlaylistTracks(stored, true))
+        assertSame(tracks, tracks.parentallyAllowedPlaylistTracks(stored, false))
+    }
+
+    @Test
+    fun `both playlist shuffle entry points only mix the visible recommendations`() {
+        val song = songItem("song", "Song")
+        val allowed = songItem("visible", "Visible suggestion").asSong.copy(thumbnailUrl = "https://example.org/cover.jpg")
+        val hidden = songItem("hidden", "Hidden suggestion").asSong
+        val shuffle = CollectionSmartShuffle(true, true, false, listOf(allowed, hidden), mockk(), {}, 10)
+            .withRecommendations(listOf(allowed))
+        val source = listOf(song.asMediaItem)
+
+        assertEquals(setOf(song.key, allowed.id), shuffle.mix(source).map { it.mediaId }.toSet())
+        val (mixed, index) = shuffle.mixPlayback(source, 0)
+        assertEquals(setOf(song.key, allowed.id), mixed.map { it.mediaId }.toSet())
+        assertEquals(song.key, mixed[index].mediaId)
+    }
 
     private fun songItem(
         id: String,

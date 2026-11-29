@@ -70,6 +70,9 @@ internal class CollectionSmartShuffle(
     val extraCount: Int get() = recommendations.size
     val extraDuration: Long get() = recommendations.sumOf { durationTextToMillis(it.durationText.orEmpty()) }
 
+    fun withRecommendations(recommendations: List<Song>): CollectionSmartShuffle =
+        CollectionSmartShuffle(available, active, loading, recommendations, action, deactivate, maxQueueSize)
+
     private fun additions(items: List<MediaItem>): List<MediaItem> {
         if (items.isEmpty() || recommendations.isEmpty()) return emptyList()
         val ids = items.mapTo(HashSet(), MediaItem::mediaId)

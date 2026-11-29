@@ -76,6 +76,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.menuAllowsTrack
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
@@ -168,7 +170,7 @@ import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.components.dialog.media.prepareSongDownload
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -395,18 +397,26 @@ internal fun PlaylistSongList(
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     val itemSelector = key(browseId) { ItemSelector<Song>() }
     val recommendationSource = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::asSong) }
-    val smartShuffle = rememberCollectionSmartShuffle(
+    val collectionShuffle = rememberCollectionSmartShuffle(
         browseId,
         recommendationSource,
         enabled = preview == null && !showSongPlaceholders && !ltGuestLocked,
         actionEnabled = !itemSelector.isActive,
     )
-    val rowIds = remember(playlistSongIds, smartShuffle.recommendations) {
-        (playlistSongIds + smartShuffle.recommendations.map(Song::id)).distinct()
+    val rowIds = remember(playlistSongIds, collectionShuffle.recommendations) {
+        (playlistSongIds + collectionShuffle.recommendations.map(Song::id)).distinct()
     }
     val storedSongs by rememberSongRowMetadata(rowIds)
-    val filteredPageSongs = remember(filter, playlistSongs, storedSongs) {
-        playlistSongs.applyFilter(filter, storedSongs)
+    val smartShuffle = if (!parentalControlEnabled) collectionShuffle else {
+        collectionShuffle.withRecommendations(collectionShuffle.recommendations.filter {
+            menuAllowsTrack(resolveSongDisplayMetadata(it, storedSongs[it.id]).title, true)
+        })
+    }
+    val visiblePlaylistSongs = remember(playlistSongs, storedSongs, parentalControlEnabled) {
+        playlistSongs.parentallyAllowedPlaylistTracks(storedSongs, parentalControlEnabled)
+    }
+    val filteredPageSongs = remember(filter, visiblePlaylistSongs, storedSongs) {
+        visiblePlaylistSongs.applyFilter(filter, storedSongs)
     }
     val trackRows = remember(filteredPageSongs, smartShuffle.recommendations, filter, storedSongs) {
         playlistDisplayRows(filteredPageSongs.orEmpty(), smartShuffle.recommendations, filter, storedSongs)
@@ -422,7 +432,7 @@ internal fun PlaylistSongList(
         empty = trackRows.isEmpty(),
         loading = playlistPage == null || continuationLoading || forceSongPlaceholders || smartShuffle.loading,
     )
-    val collectionMediaItems = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::asMediaItem) }
+    val collectionMediaItems = remember(visiblePlaylistSongs) { visiblePlaylistSongs.map(Innertube.SongItem::asMediaItem) }
     fun selectedSongs() = itemSelector.actionTargets(filteredPageSongs.orEmpty(), Song::id,
         { collectionFavoriteSongId(it.key) })
     fun playableSelection() = selectedSongs().filter { it.key !in dislikedSongs }
@@ -443,7 +453,11 @@ internal fun PlaylistSongList(
         }
         binder?.let {
             val tracks = songs.map(Innertube.SongItem::asMediaItem)
-            Shuffler.play(it, if (itemSelector.isActive) tracks else smartShuffle.mix(tracks), onQueueApplied = it::triggerShuffleOkFlash)
+            Shuffler.play(
+                it,
+                if (itemSelector.isActive) tracks else smartShuffle.mix(tracks),
+                onQueueApplied = menuState.shuffleMenuQueueApplied(it::triggerShuffleOkFlash),
+            )
         }
     }
     val actionSongs = selectedSongs()
@@ -597,6 +611,7 @@ internal fun PlaylistSongList(
             ToolbarControl.SHUFFLE,
             enabled = !toolbarLoading && hasNonDislikedSongs && !ltGuestLocked && binder != null,
             icon = shuffleButtonIcon(),
+            dismissMenu = false,
             onClick = ::shuffleSelection,
         ),
         ToolbarControl.RADIO to collectionToolbarAction(
@@ -873,7 +888,7 @@ internal fun PlaylistSongList(
                                             browseId = browseId,
                                         ).withSourcePlaylistOwner(headerPlaylist?.channel)
                                         val completeTracks = completeImportTracks?.map(Innertube.SongItem::asMediaItem)
-                                        val completeVisibleTracks = playlistSongs.takeIf { completeTracks != null }
+                                        val completeVisibleTracks = visiblePlaylistSongs.takeIf { completeTracks != null }
                                             ?.map(Innertube.SongItem::asMediaItem)
                                         bookmarkPending = true
                                         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
@@ -1238,6 +1253,13 @@ internal fun List<PlaylistDisplayRow>.visiblePlaylistDuration(): Long =
 internal fun List<PlaylistDisplayRow>.visibleRecommendationCount(): Int =
     count { it.source.recommendation != null }
 
+internal fun List<Innertube.SongItem>.parentallyAllowedPlaylistTracks(
+    storedSongs: Map<String, Song>,
+    parentalControlEnabled: Boolean,
+): List<Innertube.SongItem> = if (!parentalControlEnabled) this else filter { item ->
+    !item.explicit && menuAllowsTrack(resolveSongDisplayMetadata(item.asSong, storedSongs[item.key]).title, true)
+}
+
 /** Filters the full playlist so successive search queries do not narrow prior results. */
 internal fun List<Innertube.SongItem>?.applyFilter(
     filter: String?,
@@ -1279,26 +1301,37 @@ internal suspend fun processPlaylistBatch(
 ) {
     if (songs.isNullOrEmpty()) return
 
+    if (!requestAllowed()) return
+    if (!downloadState && !isNetworkConnected(context)) return Toaster.noInternet()
+    val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(
+        if (downloadState) R.string.downloads_removal_request_failed else R.string.common_error_title,
+    )
     if (downloadState) {
-        if (!requestAllowed()) return
-        val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(R.string.downloads_removal_request_failed)
         requestBatchDownloadRemoval(context, songs.map(Innertube.SongItem::asMediaItem), owner, requestAllowed = requestAllowed)
         return
     }
-    Database.awaitWriteBatch(retries = 1) {
-        for (songItem in songs) {
-            if (!requestAllowed()) break
-            val mediaItem = songItem.asMediaItem
-            val existingDownload = MyDownloadHelper.downloads.value[mediaItem.mediaId]
-            if (!canStartManualDownload(existingDownload?.state)) continue
-            if (!isNetworkConnected(context)) {
-                Toaster.noInternet()
-                break
-            }
-            manageDownload(context, mediaItem, downloadState = false) {
-                binder?.cache?.removeResource(mediaItem.mediaId)
+    val downloads = MyDownloadHelper.downloads.value
+    val eligible = songs.filter { canStartManualDownload(downloads[it.key]?.state) }
+    if (eligible.isEmpty()) return
+    try {
+        Database.awaitWriteBatch(retries = 1) {
+            for (songItem in eligible) {
+                if (!requestAllowed()) break
+                if (!isNetworkConnected(context)) {
+                    Toaster.noInternet()
+                    break
+                }
+                val mediaItem = songItem.asMediaItem
+                MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner) {
+                    prepareSongDownload(mediaItem.mediaId, binder?.cache)
+                }
             }
         }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Timber.tag("PlaylistSongList").e(error, "Unable to submit playlist downloads")
+        Toaster.e(R.string.downloads_failed)
     }
 }
 
