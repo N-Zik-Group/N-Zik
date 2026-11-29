@@ -131,6 +131,7 @@
     <string name="library_sort_title">Song</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Künstler ändern</string>
+    <string name="metadata_validation_single_artist_name">Geben Sie einen Interpretennamen ohne Komma ein.</string>
     <string name="metadata_action_change_cover">Cover aktualisieren</string>
     <string name="metadata_action_change_title">Song aktualisieren</string>
     <string name="metadata_action_edit">Metadaten bearbeiten</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">“%1$s” aus der Bibliothek löschen und die Audiodatei von diesem Gerät entfernen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="song_delete_dialog_title">Titel löschen</string>
+    <string name="song_delete_local_file_failed">Löschen der Audiodatei konnte nicht verifiziert werden. Der Song befindet sich noch in Ihrer Bibliothek.</string>
+    <string name="song_delete_local_permission_required">Android hat das Löschen der Audiodatei nicht erlaubt. Der Song befindet sich noch in Ihrer Bibliothek.</string>
     <string name="song_metadata_update_action_open">Update-Dialog öffnen</string>
     <string name="song_metadata_updated_count">Aktualisierte %1$d Lieder</string>
     <string name="song_play_time_action_reset">Gesamtspielzeit zurücksetzen</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Das Zurücksetzen des Covers konnte nicht abgeschlossen werden.</string>
     <string name="song_update_error_playback_refresh">Änderungen gespeichert, aber der Spieler konnte nicht aktualisieren.</string>
     <string name="song_update_batch_result">Aktualisiert: %1$d · Teilweise aktualisiert: %2$d · Nicht aktualisiert: %3$d</string>
+    <string name="song_update_batch_stopping">Nach dem aktuellen Titel… stoppen</string>
+    <string name="song_update_batch_stopped">Gestoppt. Aktualisiert: %1$d · Teilweise aktualisiert: %2$d · Fehlgeschlagen: %3$d · Nicht gestartet: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Album/Audio-Version anpassen</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Online suchen</string>
     <string name="search_home_library_action">Bibliothek durchsuchen</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Keine Titel</string>
 </resources>
