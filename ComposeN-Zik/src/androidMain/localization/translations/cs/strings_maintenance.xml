@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Exportovat ladění a protokoly pádů do souboru</string>
     <string name="logs_export_crash_description">Exportovat protokol pádu do souboru</string>
     <string name="logs_export_debug_description">Exportovat protokol ladění do souboru</string>
+    <string name="logs_export_failed">Nelze exportovat vybrané logy.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Všechny provozní systémy</string>
     <string name="maintenance_auto_update">Automatická aktualizace</string>
