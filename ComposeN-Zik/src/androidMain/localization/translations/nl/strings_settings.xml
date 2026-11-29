@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Gebruikersinterface</string>
     <string name="settings_languages_title">Talen</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble je muziek naar Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Uw keuzes zijn opgeslagen, maar de launcher kon de snelkoppelingen niet bijwerken. Tik op Toepassen om het opnieuw te proberen.</string>
     <string name="settings_launcher_shortcuts_description">Launcher snelkoppelingen kiezen en opnieuw rangschikken</string>
     <string name="settings_launcher_shortcuts_limit_message">Maximum van %1$d actieve snelkoppelingen bereikt</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Redding kan niet worden uitgeschakeld</string>
