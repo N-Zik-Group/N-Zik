@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Küçük Resmi Sıfırla</string>
     <string name="thumbnail_empty">Küçük Resim Yok</string>
     <string name="thumbnail_layout_dialog_title">Küçük resim düzeni</string>
+    <string name="thumbnail_layout_spacing">Thumbnail spacing</string>
     <string name="thumbnail_not_selected">Küçük Resim Seçilmedi</string>
     <string name="thumbnail_remove_failed">Küçük Resmi Kaldırma Başarısız</string>
     <string name="thumbnail_remove_success">Küçük Resim Kaldırıldı</string>
