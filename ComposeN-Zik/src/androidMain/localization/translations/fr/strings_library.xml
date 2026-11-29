@@ -267,7 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(temps estimé) est nécessaire pour aimer tous les titres. Vous devez fermer l\'application pour annuler ce processus. Voulez-vous continuer ?</string>
     <string name="playlist_name_input_hint">Entrez le nom de la playlist</string>
     <string name="playlist_name_reserved">Ce nom est réservé aux playlists « Rétrospective ».</string>
-    <string name="playlist_name_reserved_prefix">Ce préfixe est réservé. Démarrez la liste de lecture différemment.</string>
+    <string name="playlist_name_reserved_prefix">Ce préfixe est réservé. Choisissez un autre début pour le nom de la playlist.</string>
     <string name="playlist_operation_wait_message">Attendez, cela peut prendre quelques minutes...</string>
     <string name="playlist_pinned_title">Playlists Épinglées</string>
     <string name="playlist_positions_shuffled">%d positions ont été mélangées</string>
@@ -436,7 +436,7 @@
     <string name="song_update_error_cover_reset">Impossible de terminer la réinitialisation de la couverture.</string>
     <string name="song_update_error_playback_refresh">Les modifications ont été enregistrées, mais le lecteur n\'a pas pu actualiser la page.</string>
     <string name="song_update_batch_result">Mise à jour : %1$d · Mise à jour partielle : %2$d · Pas de mise à jour : %3$d</string>
-    <string name="song_update_batch_stopping">Stopping after the current song…</string>
+    <string name="song_update_batch_stopping">Arrêt après le titre en cours…</string>
     <string name="song_update_batch_stopped">Arrêté. Mis à jour : %1$d · Partiellement mis à jour : %2$d · Échec : %3$d · Non lancé : %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
