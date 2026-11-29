@@ -131,6 +131,7 @@
     <string name="library_sort_title">Título</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Cambiar autores</string>
+    <string name="metadata_validation_single_artist_name">Introduzca un nombre de artista sin comas.</string>
     <string name="metadata_action_change_cover">Modificar portada</string>
     <string name="metadata_action_change_title">Modificar título</string>
     <string name="metadata_action_edit">Editar metadatos</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">¿Eliminar “%1$s” de la biblioteca y eliminar su archivo de audio de este dispositivo? Esta acción es irreversible.</string>
     <string name="song_delete_dialog_title">Borrar canciones</string>
+    <string name="song_delete_local_file_failed">No se pudo verificar la eliminación del archivo de audio. La canción todavía está en su biblioteca.</string>
+    <string name="song_delete_local_permission_required">Android no permite eliminar el archivo de audio. La canción todavía está en tu biblioteca.</string>
     <string name="song_metadata_update_action_open">Abrir diálogo de actualización</string>
     <string name="song_metadata_updated_count">Actualizadas canciones %1$d</string>
     <string name="song_play_time_action_reset">Restablecer tiempo de reproducción total</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">No se pudo terminar de reiniciar la portada.</string>
     <string name="song_update_error_playback_refresh">Cambios guardados, pero el jugador no pudo actualizarse.</string>
     <string name="song_update_batch_result">Actualizado: %1$d · Actualizado parcialmente: %2$d · No actualizado: %3$d</string>
+    <string name="song_update_batch_stopping">Deteniendo después de la canción actual…</string>
+    <string name="song_update_batch_stopped">Detenido. Actualizado: %1$d · Actualizado parcialmente: %2$d · Fallido: %3$d · No iniciado: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Coincidir versión de álbum/audio</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Buscar en línea</string>
     <string name="search_home_library_action">Buscar biblioteca</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">No hay canciones</string>
 </resources>
