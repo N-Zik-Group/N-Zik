@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Interfaz</string>
     <string name="settings_languages_title">Idiomas</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble tu música a Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Sus opciones fueron guardadas, pero el lanzador no pudo actualizar sus accesos directos. Pulse Aplicar para intentarlo de nuevo.</string>
     <string name="settings_launcher_shortcuts_description">Elegir y reordenar atajos del lanzador</string>
     <string name="settings_launcher_shortcuts_limit_message">Alcanzado el máximo de accesos directos activos %1$d</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">No se puede desactivar el rescate</string>
