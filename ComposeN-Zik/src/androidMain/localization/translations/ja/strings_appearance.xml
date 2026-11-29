@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">サムネイルをリセット</string>
     <string name="thumbnail_empty">サムネイルが存在しません</string>
     <string name="thumbnail_layout_dialog_title">サムネイルのレイアウト</string>
+    <string name="thumbnail_layout_spacing">サムネイルの間隔</string>
     <string name="thumbnail_not_selected">サムネイルが選択されていません</string>
     <string name="thumbnail_remove_failed">サムネイルの削除に失敗しました</string>
     <string name="thumbnail_remove_success">サムネイルを削除しました</string>
