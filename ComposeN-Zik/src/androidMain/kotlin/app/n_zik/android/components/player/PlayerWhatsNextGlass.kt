@@ -71,6 +71,7 @@ fun PlayerWhatsNextGlassSurface(
     settings: GlassSettings = rememberGlassSettings(GlassScope.PlayerActions),
     landscape: Boolean = isLandscape,
     horizontalInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+    drawSurface: Boolean = true,
     renderSlot: @Composable (Modifier) -> Unit,
 ) {
     val scoped = settings.inScope(GlassScope.PlayerActions)
@@ -82,16 +83,17 @@ fun PlayerWhatsNextGlassSurface(
     val sourceText = LocalForegroundSourcePalette.current?.text
     val textColor = if (backdrop != null && sourceText != null)
         measuredPlayerTextForeground(sourceText, backdrop) else null
-    val parent = LocalGlassContainerBackdrop.current
+    val parent = if (drawSurface) LocalGlassContainerBackdrop.current
+        else LocalPlayerActionToolbarBackdrop.current ?: LocalGlassContainerBackdrop.current
     val shape = uiRoundnessShape()
     Box(Modifier.fillMaxWidth().windowInsetsPadding(horizontalInsets), contentAlignment = Alignment.Center) {
         GlassMaterialContainerScope(
             modifier = Modifier.playerActionToolbarWidth(landscape).playerActionPanelBounds()
                 .onGloballyPositioned { bounds = it.boundsInWindow() }.testTag("player.whatsNext.surface"),
             includeParent = true,
-            sectionFilm = if (material) null else nativeBackground,
+            sectionFilm = if (drawSurface && !material) nativeBackground else null,
             foregroundFill = if (material) film else null,
-            material = if (material) ({ exported ->
+            material = if (drawSurface && material) ({ exported ->
                 Modifier.glassMaterial(actionGlass, shape,
                     ownBackdrop = parent, separateWindow = parent == null, exportedBackdrop = exported,
                     filmColor = nativeBackground)
@@ -99,10 +101,13 @@ fun PlayerWhatsNextGlassSurface(
         ) { surface ->
             CompositionLocalProvider(LocalGlassScope provides GlassScope.PlayerActions,
                 LocalPlayerWhatsNextTextColor provides textColor,
-                LocalGlassMaterialSource provides LocalGlassContainerBackdrop.current) {
-                renderSlot(if (material) surface.padding(horizontal = 6.dp, vertical = playerWhatsNextGlassExtraHeight(scoped) / 2)
-                    else surface.background(nativeBackground)
-                    .glassAreaContour(scoped, GlassArea.ActionButtons, shape))
+                LocalGlassMaterialSource provides (LocalGlassContainerBackdrop.current.takeIf { drawSurface } ?: parent)) {
+                val rowModifier = when {
+                    material -> surface.padding(horizontal = 6.dp, vertical = playerWhatsNextGlassExtraHeight(scoped) / 2)
+                    drawSurface -> surface.background(nativeBackground, shape).glassAreaContour(scoped, GlassArea.ActionButtons, shape)
+                    else -> surface
+                }
+                renderSlot(rowModifier)
             }
         }
     }

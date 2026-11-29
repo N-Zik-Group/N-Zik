@@ -314,6 +314,45 @@ class PlayerWhatsNextGlassTest {
         }
     }
 
+    @Test fun `joined panel spans both rows without moving either row`() {
+        val landscape = mutableStateOf(false)
+        val joined = mutableStateOf(false)
+        val mode = mutableStateOf(GlassAreaMode.Disabled)
+        compose.setContent {
+            AppearanceProvider {
+                val settings = GlassSettings(areaModes = mapOf(GlassArea.ActionButtons to mode.value))
+                val layout = rememberPlayerActionToolbarLayout(settings)
+                val preview: @Composable () -> Unit = {
+                    PlayerWhatsNextGlassSurface(Color.Black, settings, landscape.value, drawSurface = !joined.value) { surface ->
+                        Box(surface.fillMaxWidth().height(40.dp))
+                    }
+                }
+                val toolbar: @Composable () -> Unit = {
+                    PlayerActionToolbar(listOf("a", "b").map { PlayerActionSlot(it, 24.dp) {} },
+                        true, settings = settings, layout = layout, landscape = landscape.value, drawSurface = !joined.value)
+                }
+                Box(Modifier.requiredWidth(320.dp).requiredHeight(layout.hostHeight(90.dp + playerWhatsNextGlassExtraHeight(settings)))) {
+                    if (joined.value) JoinedPlayerActionPanel(layout, landscape.value, settings, Color.Black, preview, toolbar)
+                    else PlayerActionPanel(layout, landscape.value) { preview(); toolbar() }
+                }
+            }
+        }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        for (wide in listOf(false, true)) for (optics in GlassAreaMode.entries) {
+            compose.runOnIdle { landscape.value = wide; mode.value = optics; joined.value = false }
+            val upper = bounds("player.whatsNext.surface")
+            val lower = bounds("player.actionToolbar.row")
+            compose.runOnIdle { joined.value = true }
+            assertEquals(upper, bounds("player.whatsNext.surface"))
+            assertEquals(lower, bounds("player.actionToolbar.row"))
+            val plate = bounds("player.actionPanel.joined")
+            assertEquals(upper.top, plate.top, 1f)
+            assertEquals(lower.bottom, plate.bottom, 1f)
+            assertEquals(upper.left, plate.left, 1f)
+            assertEquals(upper.right, plate.right, 1f)
+        }
+    }
+
     @Test fun `only material adds plate breathing room while native modes retain geometry and single callback`() {
         val mode = mutableStateOf(GlassAreaMode.Disabled)
         var clicks = 0

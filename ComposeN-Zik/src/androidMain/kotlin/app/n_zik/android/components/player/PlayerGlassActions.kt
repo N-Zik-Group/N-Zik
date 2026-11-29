@@ -391,6 +391,7 @@ fun PlayerActionToolbar(
     horizontalInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     landscape: Boolean = isLandscape,
     nativeBackground: Color = Color.Transparent,
+    drawSurface: Boolean = true,
 ) {
     val settings = settings.inScope(GlassScope.PlayerActions)
     layout?.configure(settings)
@@ -403,9 +404,9 @@ fun PlayerActionToolbar(
     SideEffect { placementMotions.keys.retainAll(activeMotions.keys) }
     if (actions.isEmpty()) return
     val glass = settings.usesGlassMaterial(GlassArea.ActionButtons)
-    val toolbarBackdrop = if (glass && actions.size > 1 && actions.any { it.spansTwoCells }) {
-        rememberLayerBackdrop()
-    } else null
+    val ownedToolbarBackdrop = if (drawSurface && glass && actions.size > 1 && actions.any { it.spansTwoCells })
+        rememberLayerBackdrop() else null
+    val toolbarBackdrop = if (drawSurface) ownedToolbarBackdrop else LocalPlayerActionToolbarBackdrop.current
     val changingWidths = actions.any { it.changingWidth }
     val arrangement = when {
         changingWidths -> playerChangingActionSpacing(actions, spaceEvenly)
@@ -441,7 +442,7 @@ fun PlayerActionToolbar(
         }
     }
     val rowModifier = Modifier.playerActionToolbarWidth(landscape)
-        .then(if (contrastScrim.alpha > 0f && actions.size > 1) Modifier.background(contrastScrim, shape) else Modifier)
+        .then(if (drawSurface && contrastScrim.alpha > 0f && actions.size > 1) Modifier.background(contrastScrim, shape) else Modifier)
     val edgeStart = if (actions.size > 1) actions.first().edgeInset else 0.dp
     val edgeEnd = if (actions.size > 1) actions.last().edgeInset else 0.dp
     val requiredWidth = with(LocalDensity.current) {
@@ -497,8 +498,8 @@ fun PlayerActionToolbar(
                     if (actions.size > 1) Box(Modifier.matchParentSize()
                         .playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
                         .testTag("player.actionToolbar.native")
-                        .background(nativeBackground, shape)
-                        .glassAreaContour(settings, GlassArea.ActionButtons, shape))
+                        .then(if (drawSurface) Modifier.background(nativeBackground, shape)
+                            .glassAreaContour(settings, GlassArea.ActionButtons, shape) else Modifier))
                     row()
                 } else if (actions.size == 1) {
                     row()
@@ -509,9 +510,9 @@ fun PlayerActionToolbar(
                         Box(Modifier.matchParentSize().requiredHeight(toolbarHeight)
                             .playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
                             .testTag("player.actionToolbar.material")
-                            .glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
+                            .then(if (drawSurface) Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
                                 ownBackdrop = playerInformationControlBackdrop(), filmColor = nativeBackground,
-                                exportedBackdrop = toolbarBackdrop)) {
+                                exportedBackdrop = ownedToolbarBackdrop) else Modifier)) {
                             if (!overflow && separatorIndex > 0 && settings.usesGlassSeparator(GlassArea.ActionButtons)) {
                                 PlayerActionSeparator(Modifier.matchParentSize(), settings, bounds, separatorIndex,
                                     if (changingWidths) 0.dp else edgeStart)

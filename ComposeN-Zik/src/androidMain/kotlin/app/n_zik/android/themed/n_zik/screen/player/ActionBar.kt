@@ -111,6 +111,7 @@ import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.player.PlayerActionToolbar
 import app.n_zik.android.components.player.PlayerActionPanel
+import app.n_zik.android.components.player.JoinedPlayerActionPanel
 import app.n_zik.android.components.player.PlayerActionIcon
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.player.PlayerDownloadAction
@@ -224,6 +225,7 @@ fun BoxScope.ActionBar(
     val ltGuestLocked = preview == null && rememberListenTogetherGuestLock()
     val guestLockAlpha = guestLockedAlpha(ltGuestLocked)
 
+    val showQueuePreview = showNextSongsInPlayer && (showLyricsThumbnail || !isShowingLyrics || miniQueueExpanded)
     val actionToolbarLayout = rememberPlayerActionToolbarLayout()
     val actionToolbarGlass = rememberGlassSettings()
     val actionToolbarBackground = colorPalette().background2.copy(
@@ -235,7 +237,7 @@ fun BoxScope.ActionBar(
         modifier = Modifier.padding( WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues() )
                            .align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
                            .requiredHeight(actionToolbarLayout.hostHeight(
-                               if (showNextSongsInPlayer && (showLyricsThumbnail || (!isShowingLyrics || miniQueueExpanded)))
+                               if (showQueuePreview)
                                    90.dp + playerWhatsNextGlassExtraHeight(actionToolbarGlass) else 50.dp))
                            .fillMaxWidth()
                            // The queue catcher owns empty-space taps only; its full-width
@@ -254,15 +256,11 @@ fun BoxScope.ActionBar(
                            },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PlayerActionPanel(
-            layout = actionToolbarLayout,
-            landscape = isLandscape,
-        ) {
-            if ( showNextSongsInPlayer && (showLyricsThumbnail || !isShowingLyrics || miniQueueExpanded) ) {
+        val previewRow: @Composable () -> Unit = {
                 PlayerWhatsNextGlassSurface(
-                    nativeBackground = colorPalette().background2.copy(
-                        alpha = if (transparentBackgroundActionBarPlayer) 0.0f else 0.3f
-                    )
+                    nativeBackground = actionToolbarBackground,
+                    settings = actionToolbarGlass,
+                    drawSurface = false,
                 ) { surface ->
                 Row(
                     verticalAlignment = Alignment.Bottom,
@@ -471,11 +469,16 @@ fun BoxScope.ActionBar(
                         )
                 }
                 }
-            }
-
-            val actionsSpaceEvenly by rememberPreference( actionspacedevenlyKey, true )
+        }
+        val actionsSpaceEvenly by rememberPreference(actionspacedevenlyKey, true)
+        val toolbarRow: @Composable () -> Unit = {
             PlayerActionToolbar(playerActions, actionsSpaceEvenly, settings = actionToolbarGlass,
-                layout = actionToolbarLayout, nativeBackground = actionToolbarBackground)
+                layout = actionToolbarLayout, nativeBackground = actionToolbarBackground, drawSurface = !showQueuePreview)
+        }
+        if (showQueuePreview) {
+            JoinedPlayerActionPanel(actionToolbarLayout, isLandscape, actionToolbarGlass, actionToolbarBackground, previewRow, toolbarRow)
+        } else {
+            PlayerActionPanel(actionToolbarLayout, isLandscape) { toolbarRow() }
         }
     }
 }
