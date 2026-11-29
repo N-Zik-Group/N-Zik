@@ -20,6 +20,11 @@
     <string name="artist_action_open">Siirry esittäjään</string>
     <string name="artist_action_play_local_songs">Soita kaikki paikalliset kappaleet</string>
     <string name="artist_action_play_library_songs">Soita kaikki kappaleet kirjastossa</string>
+    <string name="artist_play_local_songs_help">Korvaa jono tämän taiteilijan hyväksyttävillä kappaleilla tästä laitteesta ja soita ne järjestyksessä.</string>
+    <string name="artist_play_library_songs_help">Korvaa jono tämän taiteilijan oikeutetuilla kappaleilla kirjastostasi ja soita ne järjestyksessä.</string>
+    <string name="artist_play_songs_failed">Tämän esittäjän kappaleiden soitto ei onnistunut.</string>
+    <string name="library_sorted_ascending">Lajiteltu nousevassa järjestyksessä.</string>
+    <string name="library_sorted_descending">Lajiteltu laskevassa järjestyksessä.</string>
     <string name="artist_deduplication_result">Yhdistettiin %d kaksoiskappaletta artisti(t) oikeaan artistiin</string>
     <string name="artist_following_status">Seuraan tätä</string>
     <string name="artist_link_cleanup_result">Poistettu %d virheellinen artistilinkki</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Albumi</string>
     <string name="library_sort_album_year">Albumin julkaisuvuosi</string>
     <string name="library_sort_artist">Artisti</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Mukautettu tilaus</string>
     <string name="library_sort_date_added">Lisäyspäivämäärä</string>
     <string name="library_sort_date_liked">Pvm Suosikki</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Nimi</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Vaihda Kirjoittajia</string>
+    <string name="metadata_title_reserved_prefix">Tämä etuliite on varattu. Aloita otsikko eri tavalla.</string>
+    <string name="metadata_rename_failed">Muutoksia ei voitu tallentaa. Yritä uudelleen.</string>
     <string name="metadata_validation_single_artist_name">Syötä yksi artistinimi ilman pilkuja.</string>
     <string name="metadata_action_change_cover">Vaihda Kansi</string>
     <string name="metadata_action_change_title">Vaihda Otsikko</string>
