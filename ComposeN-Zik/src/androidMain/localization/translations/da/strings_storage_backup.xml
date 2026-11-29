@@ -72,6 +72,8 @@
     <string name="storage_breakdown_info_title">Om lagerplads</string>
     <string name="storage_breakdown_nzik_total">I alt brugt af N-Zik</string>
     <string name="storage_breakdown_subtitle">Opdeling efter oplagring</string>
+    <string name="storage_breakdown_inspect_category">Inspicér lagerkategori</string>
+    <string name="storage_breakdown_stop_inspection">Stop inspektion af lagerkategori</string>
     <string name="storage_breakdown_waiting">Måling af lagerplads…</string>
     <string name="storage_breakdown_cached_images">Cachelagrede billeder</string>
     <string name="storage_breakdown_streamed_audio">Streaming af lyd</string>
@@ -199,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Hent alle sange</string>
     <string name="downloads_action_refresh_quality">Opdater downloads</string>
+    <string name="downloads_action_remove">Fjern download</string>
     <string name="downloads_action_remove_all">Fjern alle hentede sange</string>
     <string name="downloads_action_resume">Genoptag</string>
     <string name="downloads_audio_quality_description">Vælg det foretrukne lydformat og kvalitet til nye downloads.</string>
