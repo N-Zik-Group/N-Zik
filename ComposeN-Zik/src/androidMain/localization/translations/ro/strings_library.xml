@@ -20,6 +20,11 @@
     <string name="artist_action_open">Du-te la artist</string>
     <string name="artist_action_play_local_songs">Redă toate melodiile locale</string>
     <string name="artist_action_play_library_songs">Redă toate melodiile în bibliotecă</string>
+    <string name="artist_play_local_songs_help">Înlocuiți coada cu melodiile eligibile ale acestui artist de pe acest dispozitiv și redați în ordine.</string>
+    <string name="artist_play_library_songs_help">Înlocuiește coada cu melodiile eligibile ale acestui artist din biblioteca ta și redă-le în ordine.</string>
+    <string name="artist_play_songs_failed">Nu s-a putut porni redarea melodiilor acestui artist.</string>
+    <string name="library_sorted_ascending">Sortat în ordine ascendentă.</string>
+    <string name="library_sorted_descending">Sortat în ordine descrescătoare.</string>
     <string name="artist_deduplication_result">A îmbinat %d duplicat artiști(i) cu artistul drept</string>
     <string name="artist_following_status">Urmărit</string>
     <string name="artist_link_cleanup_result">S-a eliminat %d link(uri) incorecte artistice</string>
@@ -117,6 +122,7 @@
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Anul albumului</string>
     <string name="library_sort_artist">Artist</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Comandă personalizată</string>
     <string name="library_sort_date_added">Data adăugării</string>
     <string name="library_sort_date_liked">Data aprecierii</string>
@@ -131,6 +137,8 @@
     <string name="library_sort_title">Titlu</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Schimbă autorii</string>
+    <string name="metadata_title_reserved_prefix">Acest prefix este rezervat. Începeți titlul diferit.</string>
+    <string name="metadata_rename_failed">Modificările nu au putut fi salvate. Încercați din nou.</string>
     <string name="metadata_validation_single_artist_name">Introdu numele unui artist fără virgule.</string>
     <string name="metadata_action_change_cover">Schimbă coperta</string>
     <string name="metadata_action_change_title">Schimbă titlul</string>
