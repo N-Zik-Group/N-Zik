@@ -87,6 +87,7 @@ internal suspend fun Database.mergeCsvImportSongs(songs: List<Song>, replaceDisl
 internal suspend fun importServiceSongsToPlaylist(
     playlistId: Long?,
     songs: List<Song>,
+    likeImported: Boolean = false,
     onImported: (index: Int, position: Int) -> Unit = { _, _ -> },
 ) {
     Database.transaction {
@@ -96,6 +97,7 @@ internal suspend fun importServiceSongsToPlaylist(
         check(destination == null || canAddTracksToPlaylist(destination, songs.any(Song::isLocal))) {
             "Playlist destination cannot accept the CSV tracks"
         }
+        if (likeImported) mergeCsvImportSongs(songs, replaceDislikesWithFavorites = true)
         if (destination != null) mapIgnore(destination, *songs.toTypedArray())
         else songs.forEach { songTable.insertIgnore(it) }
         recordServiceImportPositions(destination?.id, songs, onImported)

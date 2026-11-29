@@ -99,7 +99,8 @@ class ImportSongsFromServices private constructor(
                                     val mediaId = row["Track URI"]?.takeIf(String::isNotBlank) ?: return@parseRow
                                     val title = row["Track Name"]?.takeIf(String::isNotBlank) ?: return@parseRow
                                     val artistsText = row["Artist Name(s)"] ?: ""
-                                    val durationText = formatAsDuration(row["Duration (ms)"]?.toLong() ?: 0L)
+                                    val durationText = row["Duration (ms)"]?.trim()?.toLongOrNull()
+                                        ?.takeIf { it >= 0L }?.let(::formatAsDuration)
 
                                     val thumbnailUrl = row["Album Image URL"] ?: row["Image URL"] ?: row["Track Preview URL"]
 
@@ -202,7 +203,9 @@ class ImportSongsFromServices private constructor(
                     }
                     beforeActions.forEach { it() }
                     if (confirmedDestination != null) recordServiceImportPositions(confirmedDestination.id, songs, onRecorded)
-                    else importServiceSongsToPlaylist(activePlaylistId.takeIf { it > 0L }, songs, onRecorded)
+                    else importServiceSongsToPlaylist(
+                        activePlaylistId.takeIf { it > 0L }, songs, likeImported, onRecorded,
+                    )
                 }
             }
             onImportComplete?.invoke(activePlaylistId)

@@ -500,6 +500,59 @@ class PlaylistInsertionTest {
         }
     }
 
+    @Test fun `service CSV Favorites imports promote existing songs and preserve library metadata`() = runBlocking<Unit> {
+        val csv = File.createTempFile("service-favorites", ".csv", context.cacheDir)
+        try {
+            val imports = mapOf(
+                "SPOTIFY_IMPORT_HOMESONGS" to "Track URI,Track Name\n",
+                "RIPLAY_IMPORT_HOMESONGS" to "MediaId,Title,AlbumId\n",
+            )
+            for ((source, header) in imports) {
+                val songs = listOf(null, -1L, 357L).mapIndexed { index, likedAt ->
+                    Song.makePlaceholder("$source-$index").copy(
+                        title = "Stored $index", likedAt = likedAt, totalPlayTimeMs = 789L,
+                    ).apply { playCount = 4 }
+                }
+                db.songTable.upsert(songs)
+                csv.writeText(header + songs.joinToString("\n") {
+                    if (source.startsWith("RIPLAY")) "${it.id},Imported,album" else "${it.id},Imported"
+                })
+
+                assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source, likeImported = true))
+
+                for (original in songs) {
+                    val stored = requireNotNull(db.songTable.findByIdDirect(original.id))
+                    assertTrue((stored.likedAt ?: 0L) > 0L)
+                    if (original.likedAt == 357L) assertEquals(original.likedAt, stored.likedAt)
+                    assertEquals(original.title, stored.title)
+                    assertEquals(original.totalPlayTimeMs, stored.totalPlayTimeMs)
+                    assertEquals(original.playCount, stored.playCount)
+                }
+                val importedPlaylist = db.playlistTable.getAll().single { it.browseId == source }
+                assertEquals(songs.map(Song::id), db.songPlaylistMapTable.songsByPositionDirect(importedPlaylist.id).map(Song::id))
+            }
+        } finally {
+            csv.delete()
+        }
+    }
+
+    @Test fun `Exportify retains rows with unknown duration in their original order`() = runBlocking<Unit> {
+        val csv = File.createTempFile("exportify-duration", ".csv", context.cacheDir)
+        try {
+            csv.writeText(
+                "Track URI,Track Name,Duration (ms)\n" +
+                    "A,Known,68000\nB,Unavailable,N/A\nC,Blank,\nD,,1000\n",
+            )
+            assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = "SPOTIFY_IMPORT"))
+            val importedPlaylist = db.playlistTable.getAll().single()
+            val songs = db.songPlaylistMapTable.songsByPositionDirect(importedPlaylist.id)
+            assertEquals(listOf("A", "B", "C"), songs.map(Song::id))
+            assertEquals(listOf("1:08", null, null), songs.map(Song::durationText))
+        } finally {
+            csv.delete()
+        }
+    }
+
     @Test fun `empty service CSV input neither creates a playlist nor reports completion`() = runBlocking<Unit> {
         val csv = File.createTempFile("empty-service-import", ".csv", context.cacheDir)
         try {
