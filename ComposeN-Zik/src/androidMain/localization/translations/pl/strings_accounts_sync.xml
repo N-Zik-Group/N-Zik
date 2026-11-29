@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Usunąć ten profil?</string>
     <string name="profile_remove_named_confirmation">Usunąć profil „%1$s”?</string>
     <string name="profile_rename">Zmień nazwę</string>
-    <string name="profile_restart_required">Wymaga to ponownego uruchomienia aplikacji</string>
+    <string name="profile_restart_required">N-Zik zostanie zamknięty. Otwórz go ponownie, aby użyć wybranego profilu.</string>
     <string name="profile_share_downloads">Udostępnij pobrane</string>
     <string name="profile_share_downloads_description">Użyj folderu pobierania profilu podstawowego i indeksu zamiast własnego profilu. Stosuje się przy następnym ponownym uruchomieniu aplikacji; dane już zapisane we własnym folderze tego profilu pozostają tam</string>
     <string name="profile_share_images">Udostępnij obrazy</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importuj utwory przesłane do muzyki YouTube</string>
     <string name="sync_imported_playlists_automatic_title">Automatyczna Synchronizacja Zaimportowanych Playlist</string>
     <string name="sync_likes">Automatyczna synchronizacja polubień piosenek</string>
+    <string name="sync_likes_import_disabled">Włącz importowanie z YouTube w kierunku synchronizacji, aby zsynchronizować lubione utwory.</string>
+    <string name="sync_likes_remove_local_confirmation">Usunąć wszystkie piosenki lubione na YouTube Music z lokalnych ulubionych tego profilu?</string>
     <string name="sync_likes_description">Automatyczny import polubień piosenek z muzyki YouTube</string>
     <string name="sync_now">Synchronizuj teraz</string>
     <string name="sync_now_description">Wymuś pełną synchronizację z muzyką YouTube</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Wyślij wykonawcę do YouTube</string>
     <string name="sync_push_artist_follow_description">Synchronizuj artystów z YouTube po przełączeniu w aplikacji</string>
     <string name="sync_push_episode">Prześlij odcinki do YouTube</string>
-    <string name="sync_push_episode_description">Synchronizuj zapisy/usuwanie odcinków z muzyką YouTube</string>
+    <string name="sync_push_episode_description">Dodaj lokalnie zapisane odcinki do muzyki YouTube</string>
+    <string name="sync_saved_episodes_playlist_missing">Nie znaleziono żadnej zapisanej listy odcinków w tym profilu</string>
     <string name="sync_push_history">Prześlij historię odtwarzania na YouTube</string>
     <string name="sync_push_history_description">Wysyłaj historię odtwarzania do muzyki YouTube podczas odtwarzania utworów</string>
     <string name="sync_push_playlist">Naciśnij zmiany na liście odtwarzania na YouTube</string>
