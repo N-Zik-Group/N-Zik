@@ -131,6 +131,7 @@
     <string name="library_sort_title">Titlu</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Schimbă autorii</string>
+    <string name="metadata_validation_single_artist_name">Introdu numele unui artist fără virgule.</string>
     <string name="metadata_action_change_cover">Schimbă coperta</string>
     <string name="metadata_action_change_title">Schimbă titlul</string>
     <string name="metadata_action_edit">Editare metadate</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Ştergeţi \"%1$s\" din bibliotecă şi eliminaţi fişierul audio de pe acest dispozitiv? Această acţiune este ireversibilă.</string>
     <string name="song_delete_dialog_title">Ștergere melodii</string>
+    <string name="song_delete_local_file_failed">Nu s-a putut verifica ștergerea fișierului audio. Melodia se află încă în biblioteca dvs.</string>
+    <string name="song_delete_local_permission_required">Android nu permite ștergerea fișierului audio. Melodia se află încă în biblioteca dvs.</string>
     <string name="song_metadata_update_action_open">Deschide dialogul de actualizare</string>
     <string name="song_metadata_updated_count">Actualizat %1$d melodii</string>
     <string name="song_play_time_action_reset">Resetează timpul total de redare</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Nu s-a putut finaliza resetarea coperții.</string>
     <string name="song_update_error_playback_refresh">Modificări salvate, dar jucătorul nu a putut reîmprospăta.</string>
     <string name="song_update_batch_result">Actualizat: %1$d · Actualizat parțial: %2$d · Nu a fost actualizat: %3$d</string>
+    <string name="song_update_batch_stopping">Oprire după melodia curentă…</string>
+    <string name="song_update_batch_stopped">Oprit. Actualizat: %1$d · Actualizat parțial: %2$d · Eșuat: %3$d · Nu s-a pornit: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Potrivire versiune Album/Audio</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Căutare online</string>
     <string name="search_home_library_action">Caută în bibliotecă</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Fără melodii</string>
 </resources>
