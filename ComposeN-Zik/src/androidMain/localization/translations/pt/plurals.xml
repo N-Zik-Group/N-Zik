@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Iniciou a reprodução com música %1$d na fila.</item>
+        <item quantity="other">Reprodução com músicas %1$d na fila.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">O sistema %d precisa de atenção</item>
