@@ -37,6 +37,7 @@
     <string name="common_state_enabled">מופעל</string>
     <string name="common_state_off">Off</string>
     <string name="common_state_on">On</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" בשימוש"</string>
     <string name="common_validation_empty_value">הערך אינו יכול להיות ריק</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
