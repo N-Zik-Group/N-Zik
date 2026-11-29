@@ -37,6 +37,7 @@
     <string name="common_state_enabled">Omogućeno</string>
     <string name="common_state_off">Off</string>
     <string name="common_state_on">On</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" korišćeno"</string>
     <string name="common_validation_empty_value">Vrednost nе možе biti prazna</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
