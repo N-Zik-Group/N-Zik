@@ -158,7 +158,6 @@
     <string name="common_action_stop">Oprește</string>
     <string name="player_action_bar_buttons">Vizibilitate buton</string>
     <string name="player_action_bar_buttons_description">Configurați care butoane apar în bara de acțiune a jucătorului</string>
-    <string name="player_action_bar_even_button_spacing_description">Distribuie butoanele de acțiune ale jucătorului în mod uniform pe lățimea disponibilă.</string>
     <string name="player_action_bar_queue_preview_tap_description">Deschide coada de redare la atingerea previzualizării jucătorului.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Deschide coada de redare cu o glisare în sus în jucător.</string>
     <string name="player_action_bar_transparent_background_description">Șterge fundalul solid din spatele butoanelor de acțiune ale jucătorului.</string>
@@ -402,6 +401,7 @@
     <string name="visualizer_enabled_description">Afișează o vizualizare animată care răspunde la audio.</string>
     <string name="visualizer_line_thickness">Grosime linie vizualizator</string>
     <string name="visualizer_line_thickness_description">Reglaţi lăţimea liniilor din vizualizarea audio.</string>
+    <string name="visualizer_line_thickness_requires_style">Alegeți un stil care suportă grosimea liniei reglabile din meniul vizualizator.</string>
     <string name="visualizer_microphone_permission_message">Vizualizatorul necesită permisiunea microfonului, acordă te rog.</string>
     <string name="visualizer_title">Vizualizator</string>
     <!-- Widget -->
