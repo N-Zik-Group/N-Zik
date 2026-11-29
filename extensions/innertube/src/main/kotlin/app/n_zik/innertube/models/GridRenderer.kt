@@ -10,8 +10,14 @@ data class GridRenderer(
 ) {
     @Serializable
     data class Item(
-        val musicTwoRowItemRenderer: MusicTwoRowItemRenderer?
+        val musicTwoRowItemRenderer: MusicTwoRowItemRenderer?,
+        val continuationItemRenderer: BrowseResponse.ContinuationItemRenderer? = null,
     )
+
+    fun nextPageToken(): String? = continuations?.getContinuation()
+        ?: items.orEmpty().asReversed().firstNotNullOfOrNull {
+            it.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
+        }
 
     @Serializable
     data class Header(

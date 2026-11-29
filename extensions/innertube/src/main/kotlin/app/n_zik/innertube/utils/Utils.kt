@@ -5,6 +5,7 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.requests.ArtistItemsPage
+import app.n_zik.innertube.requests.ArtistItemsContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import kotlinx.coroutines.delay
@@ -53,7 +54,7 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
 }.onFailure { if (it is CancellationException) throw it }
 
 @JvmName("getArtistItemsPageCompleted")
-suspend fun Result<ArtistItemsPage>.completed(): Result<ArtistItemsPage> = runCatching {
+suspend fun Result<ArtistItemsPage>.completed(canContinue: () -> Boolean = { true }): Result<ArtistItemsPage> = runCatching {
     val page = getOrThrow()
     var items = page.items
     var continuation = page.continuation
@@ -61,17 +62,25 @@ suspend fun Result<ArtistItemsPage>.completed(): Result<ArtistItemsPage> = runCa
     var requestCount = 0
     val maxRequests = 50
 
+    suspend fun next(token: String): ArtistItemsContinuationPage? {
+        if (!canContinue()) throw CancellationException("Artist browse access changed")
+        return YtMusic.getArtistItemsContinuation(token).getOrElse {
+            if (it is CancellationException) throw it
+            null
+        }
+    }
+
     while (continuation != null && requestCount < maxRequests) {
         if (continuation in seenContinuations) break
         seenContinuations.add(continuation)
         requestCount++
 
-        var continuationPage = YtMusic.getArtistItemsContinuation(continuation).getOrNull()
+        var continuationPage = next(continuation)
         if (continuationPage == null) {
             // Retry up to2 more times with delay
             for (attempt in 1..2) {
                 kotlinx.coroutines.delay(1000L * attempt)
-                continuationPage = YtMusic.getArtistItemsContinuation(continuation).getOrNull()
+                continuationPage = next(continuation)
                 if (continuationPage != null) break
             }
         }

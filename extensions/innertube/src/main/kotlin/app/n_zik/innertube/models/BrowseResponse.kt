@@ -26,7 +26,8 @@ data class BrowseResponse(
     @Serializable
     data class ContinuationItem (
         val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer? = null,
-        val continuationItemRenderer: ContinuationItemRenderer? = null
+        val continuationItemRenderer: ContinuationItemRenderer? = null,
+        val musicTwoRowItemRenderer: MusicTwoRowItemRenderer? = null,
     )
     @Serializable
     data class ContinuationItemRenderer (

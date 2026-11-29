@@ -367,7 +367,7 @@ object YtMusic {
                             ArtistItemsPage.fromMusicTwoRowItemRenderer(renderer)
                         }
                     },
-                    continuation = gridRenderer.continuations?.getContinuation()
+                    continuation = gridRenderer.nextPageToken()
                 )
             }
             musicShelfRenderer != null -> {
@@ -693,27 +693,37 @@ object YtMusic {
             setLogin = true
         ).body<BrowseResponse>()
 
-        response.onResponseReceivedActions?.map {
-            it.appendContinuationItemsAction?.continuationItems?.mapNotNull { it1 ->
-                it1.musicResponsiveListItemRenderer?.let { it2 ->
-                    ArtistItemsPage.fromMusicResponsiveListItemRenderer(
-                        it2
-                    )
-                }
-            }
-        }?.let {
-            it.firstOrNull()?.let { it1 ->
-                ArtistItemsContinuationPage(
-                    items = it1,
-                    continuation = response.onResponseReceivedActions.firstOrNull()
-                        ?.appendContinuationItemsAction?.continuationItems?.lastOrNull()
-                        ?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
-                )
-            }
-        }
-
+        parseArtistItemsContinuation(response)
     }.onFailure {
         InnertubeLogger.e("YtMusic", "getArtistItemsContinuation error", it)
+    }
+
+    internal fun parseArtistItemsContinuation(response: BrowseResponse): ArtistItemsContinuationPage? {
+        val grid = response.continuationContents?.gridContinuation
+        val appended = response.onResponseReceivedActions.orEmpty()
+            .mapNotNull { it.appendContinuationItemsAction?.continuationItems }
+        return when {
+            grid != null -> ArtistItemsContinuationPage(
+                items = grid.items.orEmpty().mapNotNull { item ->
+                    item.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
+                },
+                continuation = grid.nextPageToken(),
+            )
+            appended.isNotEmpty() -> {
+                val rows = appended.flatten()
+                ArtistItemsContinuationPage(
+                    items = rows.mapNotNull { row ->
+                        row.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
+                            ?: row.musicResponsiveListItemRenderer?.let(ArtistItemsPage.Companion::fromMusicResponsiveListItemRenderer)
+                    },
+                    continuation = rows.asReversed().firstNotNullOfOrNull { row ->
+                        row.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
+                    },
+                )
+            }
+            else -> null
+        }
+
     }
 
     suspend fun getAlbum(browseId: String, withSongs: Boolean = true, onProgress: ((loaded: Int) -> Unit)? = null): Result<AlbumPage> = runCatching {
@@ -726,6 +736,7 @@ object YtMusic {
             ?.musicResponsiveHeaderRenderer
             ?: throw IllegalStateException("AlbumPage: header not found for browseId=$browseId")
 
+        val tracks = if (withSongs) fetchAlbumTracks(playlistId, onProgress) else null
         AlbumPage(
             album = Innertube.AlbumItem(
                 playlistId = playlistId,
@@ -746,7 +757,8 @@ object YtMusic {
                 year = headerContent.subtitle?.runs?.lastOrNull()?.text,
                 thumbnail = headerContent.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
             ),
-            songs = if (withSongs) getAlbumSongs(playlistId, onProgress).getOrThrow() else emptyList(),
+            songs = tracks?.songs.orEmpty(),
+            songsComplete = tracks?.complete == true,
             otherVersions = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents?.getOrNull(
                 1
             )?.musicCarouselShelfRenderer?.contents
@@ -769,12 +781,27 @@ object YtMusic {
     }
 
     suspend fun getAlbumSongs(playlistId: String, onProgress: ((loaded: Int) -> Unit)? = null): Result<List<Innertube.SongItem>> = runCatching {
-        val response = Innertube.browse(browseId = "VL$playlistId").body<BrowseResponse>()
+        fetchAlbumTracks(playlistId, onProgress).songs
+    }
 
-        val shelf = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-            ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
+    internal data class AlbumTracks(val songs: List<Innertube.SongItem>, val complete: Boolean)
+
+    private suspend fun fetchAlbumTracks(playlistId: String, onProgress: ((Int) -> Unit)?): AlbumTracks {
+        val response = Innertube.browse(browseId = "VL$playlistId").body<BrowseResponse>()
+        return collectAlbumTracks(playlistId, response, onProgress) { getPlaylistContinuation(it) }
+    }
+
+    internal suspend fun collectAlbumTracks(
+        playlistId: String,
+        response: BrowseResponse,
+        onProgress: ((Int) -> Unit)? = null,
+        nextPage: suspend (String) -> Result<PlaylistContinuationPage>,
+    ): AlbumTracks {
+        val singleColumn = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer
+        val section = singleColumn?.takeIf { !it.contents.isNullOrEmpty() }
             ?: response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
- ?.contents?.firstOrNull()
+        val shelf = section?.contents?.firstOrNull()
 
         val contents = shelf?.musicPlaylistShelfRenderer?.contents
             ?: shelf?.musicShelfRenderer?.contents
@@ -790,21 +817,36 @@ object YtMusic {
             ?: shelf?.musicShelfRenderer?.continuations?.getContinuation()
             ?: contents?.getContinuation()
 
+        val playlistShelf = shelf?.musicPlaylistShelfRenderer
+        val shelfTokens = playlistShelf?.continuations ?: shelf?.musicShelfRenderer?.continuations
+        val singleTrackShelf = section?.contents.orEmpty().sumOf {
+            listOfNotNull(it.musicPlaylistShelfRenderer, it.musicShelfRenderer).size
+        } == 1
+        val sourceMatches = playlistShelf?.playlistId?.removePrefix("VL")?.let { it == playlistId.removePrefix("VL") } ?: true
+        var complete = singleTrackShelf && sourceMatches && contents != null && contents.all {
+            it.musicResponsiveListItemRenderer != null || it.continuationItemRenderer != null
+        } && songs.none { it.key.isBlank() } && runCatching {
+            val outer = playlistSectionContinuation("VL$playlistId", section, playlistShelf)
+            playlistContinuationToken(shelfTokens, contents) == continuation && (outer == null || outer == continuation)
+        }.getOrDefault(false)
+        val seenTokens = mutableSetOf<String>()
         // Load all continuation pages (max 50 to prevent infinite loops)
         var maxPages = 50
         while (continuation != null && maxPages-- > 0) {
-            val nextPage = getPlaylistContinuation(continuation).getOrNull()
-            if (nextPage != null) {
-                songs += nextPage.songs
+            if (!seenTokens.add(continuation)) complete = false
+            val page = nextPage(continuation).getOrNull()
+            if (page != null) {
+                songs += page.songs
                 onProgress?.invoke(songs.size)
-                continuation = nextPage.continuation
+                continuation = page.continuation
             } else {
-                continuation = null
+                complete = false
+                break
             }
         }
 
         InnertubeLogger.d("YtMusic", "getAlbumSongs: Loaded ${songs.size} songs for playlist $playlistId")
-        songs
+        return AlbumTracks(songs, complete && continuation == null)
     }
 
 }

@@ -20,7 +20,8 @@ data class AlbumPage(
     val songs: List<Innertube.SongItem>,
     val otherVersions: List<Innertube.AlbumItem>,
     val url: String?,
-    val description: String?
+    val description: String?,
+    val songsComplete: Boolean = false,
 ) {
     companion object {
         fun getPlaylistId(response: BrowseResponse): String? {

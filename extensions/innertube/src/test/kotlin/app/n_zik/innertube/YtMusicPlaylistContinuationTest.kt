@@ -2,6 +2,8 @@ package app.n_zik.innertube
 
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.utils.collectPlaylistSongs
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
@@ -26,6 +28,58 @@ class YtMusicPlaylistContinuationTest {
     private val json = Json {
         explicitNulls = false
         ignoreUnknownKeys = true
+    }
+
+    private fun albumShelf(contents: String) = json.decodeFromString<BrowseResponse>(
+        """{"contents":{"twoColumnBrowseResultsRenderer":{"secondaryContents":{"sectionListRenderer":{
+            "contents":[$contents]
+        }}}}}""",
+    )
+
+    @Test
+    fun `only a recognized terminal album shelf confirms an empty track list`() = runTest {
+        suspend fun complete(shelf: String) = YtMusic.collectAlbumTracks("PLone", albumShelf(shelf)) {
+            error("Unexpected continuation")
+        }.complete
+
+        assertEquals(true, complete("""{"musicPlaylistShelfRenderer":{"contents":[]}}"""))
+        assertEquals(false, complete(""))
+        assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{}}"""))
+        assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{"contents":[{}]}}"""))
+        assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{"playlistId":"another","contents":[]}}"""))
+        assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{"contents":[]}},{"musicShelfRenderer":{"contents":[]}}"""))
+        assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{"contents":[],
+            "continuations":[{"nextContinuationData":{}}]}}"""))
+    }
+
+    @Test
+    fun `album pagination preserves loaded rows and distinguishes terminal failure cycle and limit`() = runTest {
+        val start = albumShelf("""{"musicPlaylistShelfRenderer":{"contents":[],
+            "continuations":[{"nextContinuationData":{"continuation":"1"}}]}}""")
+        val song = Innertube.SongItem(
+            info = Innertube.Info("Track", NavigationEndpoint.Endpoint.Watch(videoId = "track")),
+            authors = null, album = null, durationText = null, thumbnail = null,
+        )
+        fun page(token: String?) = Result.success(PlaylistContinuationPage(listOf(song), token))
+        val progress = mutableListOf<Int>()
+        val finished = YtMusic.collectAlbumTracks("PLone", start, { progress += it }) { page(null) }
+        assertEquals(true, finished.complete)
+        assertEquals(listOf(song), finished.songs)
+        assertEquals(listOf(0, 1), progress)
+
+        val failed = YtMusic.collectAlbumTracks("PLone", start) { token ->
+            if (token == "1") page("2") else Result.failure(IllegalStateException("offline"))
+        }
+        assertEquals(false, failed.complete)
+        assertEquals(listOf(song), failed.songs)
+        var requests = 0
+        val repeated = YtMusic.collectAlbumTracks("PLone", start) { token ->
+            page(if (++requests == 2) null else token)
+        }
+        assertEquals(false, repeated.complete)
+        val capped = YtMusic.collectAlbumTracks("PLone", start) { page((it.toInt() + 1).toString()) }
+        assertEquals(false, capped.complete)
+        assertEquals(50, capped.songs.size)
     }
 
     @Test
