@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Hata ayıklama ve çökme günlüğünü bir dosyaya aktar</string>
     <string name="logs_export_crash_description">Çökme günlüğünü bir dosyaya aktar</string>
     <string name="logs_export_debug_description">Hata ayıklama günlüğünü bir dosyaya aktar</string>
+    <string name="logs_export_failed">Could not export the selected logs.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Tüm sistemler çalışıyor</string>
     <string name="maintenance_auto_update">Otomatik güncelleme</string>
