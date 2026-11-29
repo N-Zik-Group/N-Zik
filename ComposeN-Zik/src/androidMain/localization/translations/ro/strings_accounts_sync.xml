@@ -189,7 +189,7 @@
     <string name="profile_remove_confirmation">Eliminați acest profil?</string>
     <string name="profile_remove_named_confirmation">Eliminați profilul „%1$s”?</string>
     <string name="profile_rename">Redenumește</string>
-    <string name="profile_restart_required">Aceasta necesită o repornire a aplicației</string>
+    <string name="profile_restart_required">N-Zik se va închide. Redeschide-l pentru a utiliza profilul selectat.</string>
     <string name="profile_share_downloads">Partajează descărcări</string>
     <string name="profile_share_downloads_description">Folosiți directorul de descărcări și indexul profilului de bază în loc de cel al acestui profil. Aplică la următoarea repornire a aplicației; datele deja scrise în propriul dosar al acestui profil rămân acolo</string>
     <string name="profile_share_images">Distribuie imaginile</string>
@@ -235,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importă melodiile pe care le-ai încărcat pe YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Sincronizare automată a listelor de redare importate</string>
     <string name="sync_likes">Sincronizare automată melodii plăcute</string>
+    <string name="sync_likes_import_disabled">Activează importul de pe YouTube în Direcția de sincronizare pentru a sincroniza melodiile preferate.</string>
+    <string name="sync_likes_remove_local_confirmation">Eliminați toate melodiile preferate pe YouTube Music din favoritele locale ale acestui profil?</string>
     <string name="sync_likes_description">Auto-importă melodiile preferate de pe muzica YouTube</string>
     <string name="sync_now">Sincronizează acum</string>
     <string name="sync_now_description">Forţează o sincronizare completă cu YouTube Music</string>
@@ -250,7 +252,8 @@
     <string name="sync_push_artist_follow">Împingeți urmărirea artistului pe YouTube</string>
     <string name="sync_push_artist_follow_description">Sincronizare artist urmează pe YouTube atunci când togled în aplicație</string>
     <string name="sync_push_episode">Episoade push pe YouTube</string>
-    <string name="sync_push_episode_description">Sincronizare salvări/eliminări episod pe YouTube Music</string>
+    <string name="sync_push_episode_description">Adaugă episoade salvate local la YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Nu a fost găsit niciun episod salvat în acest profil</string>
     <string name="sync_push_history">Împingeți Istoria Jocurilor pe YouTube</string>
     <string name="sync_push_history_description">Trimite istoricul de redare către muzica YouTube atunci când se redă melodii</string>
     <string name="sync_push_playlist">Modificări Push Playlist pe YouTube</string>
