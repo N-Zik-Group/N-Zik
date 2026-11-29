@@ -241,6 +241,7 @@
     <string name="thumbnail_action_reset">Reset Thumbnail</string>
     <string name="thumbnail_empty">لا توجد صورة مصغرة</string>
     <string name="thumbnail_layout_dialog_title">تخطيط الصورة المصغرة</string>
+    <string name="thumbnail_layout_spacing">تباعد الصور المصغرة</string>
     <string name="thumbnail_not_selected">الصورة المصغرة غير محددة</string>
     <string name="thumbnail_remove_failed">فشل في إزالة الصورة المصغرة</string>
     <string name="thumbnail_remove_success">الصورة المصغرة المحذوفة</string>
