@@ -8,6 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Format
+import app.n_zik.android.R
 import app.n_zik.android.models.Song
 import app.n_zik.android.appContext
 import app.n_zik.android.components.player.lyrics.LyricsFileCodec
@@ -17,8 +18,11 @@ import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.utils.ToastRelay
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
@@ -48,6 +52,25 @@ class ExportCacheDisplayNamesTest {
     @After fun cleanup() {
         unmockkAll()
         Dispatchers.resetMain()
+    }
+
+    @Test fun `cache export reports complete partial failed and unprepared batches distinctly`() {
+        mockkObject(ToastRelay)
+        val result = R.string.export_cached_songs_result
+        every { ToastRelay.s(result, 2, 0) } just Runs
+        every { ToastRelay.w(result, 1, 1) } just Runs
+        every { ToastRelay.e(result, 0, 2) } just Runs
+        every { ToastRelay.e(R.string.export_cached_songs_prepare_failed) } just Runs
+
+        ExportCacheDialog.reportBatchResult(2, 0)
+        ExportCacheDialog.reportBatchResult(1, 1)
+        ExportCacheDialog.reportBatchResult(0, 2)
+        ExportCacheDialog.reportBatchResult(0, 0)
+
+        verify(exactly = 1) { ToastRelay.s(result, 2, 0) }
+        verify(exactly = 1) { ToastRelay.w(result, 1, 1) }
+        verify(exactly = 1) { ToastRelay.e(result, 0, 2) }
+        verify(exactly = 1) { ToastRelay.e(R.string.export_cached_songs_prepare_failed) }
     }
 
     @Test fun `cache LRC sidecar strips Lyricsfile storage metadata and keeps the timestamp`() {

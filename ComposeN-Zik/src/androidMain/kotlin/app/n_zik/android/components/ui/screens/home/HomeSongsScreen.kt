@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
-import app.n_zik.android.appTextResources
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -328,8 +327,15 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             Toaster.e(R.string.export_selection_lost)
             return@rememberLauncherForActivityResult
         }
-        if (songs.isEmpty()) return@rememberLauncherForActivityResult
-        val currentBinder = binder ?: return@rememberLauncherForActivityResult
+        if (songs.isEmpty()) {
+            Toaster.i(R.string.export_no_songs)
+            return@rememberLauncherForActivityResult
+        }
+        val currentBinder = binder
+        if (currentBinder == null) {
+            Toaster.e(R.string.export_cached_songs_player_unavailable)
+            return@rememberLauncherForActivityResult
+        }
 
         try {
             val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -359,8 +365,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             },
             onComplete = { successCount, failCount ->
                 isExportingCache = false
-                if (successCount > 0) Toaster.done()
-                else Toaster.e(R.string.export_cached_songs_failed, appTextResources().getString(R.string.export_no_songs))
+                ExportCacheDialog.reportBatchResult(successCount, failCount)
             }
         )
     }
@@ -653,7 +658,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                             selectedCacheTargets = targets.takeIf { selectedCacheExport }
                             showExportCacheConfirmDialog = true
                         }
-                    }, hasEligibleSelection)
+                    }) { binder != null && hasEligibleSelection() }
                 )
                 "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) { getRemoteSongs().isNotEmpty() })
                 "match" -> if (!isThemePreview && builtInPlaylist != BuiltInPlaylist.OnDevice &&

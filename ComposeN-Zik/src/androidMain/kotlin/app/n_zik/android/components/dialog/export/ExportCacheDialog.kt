@@ -51,6 +51,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.core.utils.Toaster
@@ -479,6 +480,16 @@ class ExportCacheDialog private constructor(
             )
         }
 
+        internal fun reportBatchResult(successCount: Int, failCount: Int) {
+            val result = R.string.export_cached_songs_result
+            when {
+                successCount == 0 && failCount == 0 -> ToastRelay.e(R.string.export_cached_songs_prepare_failed)
+                successCount == 0 -> ToastRelay.e(result, successCount, failCount)
+                failCount > 0 -> ToastRelay.w(result, successCount, failCount)
+                else -> ToastRelay.s(result, successCount, failCount)
+            }
+        }
+
         @UnstableApi
         internal fun batchExport(
             folderUri: Uri,
@@ -498,14 +509,13 @@ class ExportCacheDialog private constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.tag("ExportCache").e(e, "Failed to prepare FFmpeg for batch export")
-                withContext(NzikDispatchers.UI) { onComplete(0, songs.size) }
+                withContext(NzikDispatchers.UI) { onComplete(0, 0) }
                 return@launch
             } ?: return@launch
             if (moduleState !is ModuleState.READY) {
                 withContext(NzikDispatchers.UI) {
                     if (moduleState is ModuleState.FAILED) {
                         Timber.tag("ExportCache").w("FFmpeg module unavailable: %s", moduleState.message)
-                        Toaster.e(R.string.export_cached_songs_generic_error)
                     }
                     onComplete(0, 0)
                 }
