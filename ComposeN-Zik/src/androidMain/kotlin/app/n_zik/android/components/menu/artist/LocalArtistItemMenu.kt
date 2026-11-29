@@ -328,9 +328,10 @@ class LocalArtistItemMenu private constructor(
                 menuAllowsTrack(it.title, parentalControlEnabled)
         }
 
+        val playbackAvailable = binder != null && (songsLoading || songs.isNotEmpty())
         val playAll = object : MenuIcon, Descriptive, Clickable {
             override val iconId: Int = R.drawable.play
-            override val isEnabled: Boolean get() = binder != null && !listenTogetherGuestLock.value
+            override val isEnabled: Boolean get() = playbackAvailable && !listenTogetherGuestLock.value
             override val messageId: Int = if (deviceGroup) {
                 R.string.artist_action_play_local_songs
             } else {
@@ -356,7 +357,7 @@ class LocalArtistItemMenu private constructor(
         }
 
         val shuffleAction = SongShuffler { songs }
-        val shuffle = shuffleAction.withMenuGuestLock {
+        val shuffle = shuffleAction.withMenuGuestLock(enabled = playbackAvailable) {
             if (songsLoading) ToastRelay.loadingWarning() else shuffleAction.onShortClick()
         }
 

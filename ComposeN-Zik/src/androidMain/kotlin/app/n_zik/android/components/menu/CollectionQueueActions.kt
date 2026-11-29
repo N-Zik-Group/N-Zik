@@ -37,7 +37,7 @@ internal fun collectionQueueActions(
 ): Pair<MenuIcon, MenuIcon> {
     val guestLocked = rememberListenTogetherGuestLock()
     var pending by remember { mutableStateOf(false) }
-    val canEditQueue = queueAvailable && !guestLocked && !pending
+    val canEditQueue = queueAvailable && !guestLocked && !pending && songs?.isEmpty() != true
 
     fun queue(playNext: Boolean) {
         if (!queueAvailable || pending || guestLocked) return

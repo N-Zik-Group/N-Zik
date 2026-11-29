@@ -492,7 +492,7 @@ class LocalPlaylistItemMenu private constructor(
         val shuffleAction = SongShuffler.fromMediaItems {
             playableSongs.orEmpty().map { it.asMediaItem.withPodcastSourceFallback(source) }
         }
-        val shuffle = shuffleAction.withMenuGuestLock {
+        val shuffle = shuffleAction.withMenuGuestLock(enabled = binder != null && playableSongs?.isEmpty() != true) {
             if (playableSongs == null) ToastRelay.loadingWarning()
             else shuffleAction.onShortClick()
         }

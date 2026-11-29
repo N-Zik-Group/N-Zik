@@ -481,7 +481,8 @@ class AlbumItemMenu private constructor(
             finalAction = { menuState.hide() }
         )
 
-        val shuffle = SongShuffler.fromMediaItems { playbackSongs.orEmpty().map(::albumMediaItem) }.withMenuGuestLock()
+        val shuffle = SongShuffler.fromMediaItems { playbackSongs.orEmpty().map(::albumMediaItem) }
+            .withMenuGuestLock(enabled = binder != null && playbackSongs?.isEmpty() != true)
 
         val onDevice = isDeviceAlbumId(album.id)
         val updatedButtons = buildList<Button> {

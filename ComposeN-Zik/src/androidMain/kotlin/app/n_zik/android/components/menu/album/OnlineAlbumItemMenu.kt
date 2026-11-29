@@ -575,14 +575,14 @@ class OnlineAlbumItemMenu private constructor(
             // Issue #866 (gh-866): app-wide shuffle confirmation flash - the icon follows the
             // binder's flash state (shuffle_ok ~1 s), triggered in onShortClick below.
             override val iconId: Int get() = shuffleButtonIconRes(binder)
-            override val isEnabled: Boolean get() = binder != null && !listenTogetherGuestLock.value
+            override val isEnabled: Boolean get() = binder != null && !listenTogetherGuestLock.value && playableSongs?.isEmpty() != true
             override val color: androidx.compose.ui.graphics.Color
                 @Composable
                 get() = colorPalette().text
             override val messageId: Int = R.string.player_action_shuffle
             @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
             override fun onShortClick() {
-                if (!Shuffler.canStart()) return
+                if (!Shuffler.canStart() || !isEnabled) return
                 val currentSongs = playableSongs
                 if (currentSongs == null) {
                     warnAlbumSongsUnavailable()

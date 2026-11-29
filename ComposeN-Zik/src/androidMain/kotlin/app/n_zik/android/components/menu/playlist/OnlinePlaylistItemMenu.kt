@@ -580,7 +580,7 @@ class OnlinePlaylistItemMenu private constructor(
         val shuffleAction = SongShuffler.fromMediaItems {
             songs.orEmpty().map(::mediaItem)
         }
-        val shuffle = shuffleAction.withMenuGuestLock {
+        val shuffle = shuffleAction.withMenuGuestLock(enabled = binder != null && songs?.isEmpty() != true) {
             if (songs == null) warnPlaylistSongsUnavailable(contentUnavailable)
             else shuffleAction.onShortClick()
         }

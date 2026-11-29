@@ -34,8 +34,10 @@ internal fun MenuIcon.withMenuClick(
     override fun GridMenuItem() = super<MenuIcon>.GridMenuItem()
 }
 
-internal fun MenuIcon.withMenuGuestLock(onClick: () -> Unit = this::onShortClick): MenuIcon =
-    withMenuClick(enabledWhen = { !listenTogetherGuestLock.value }, onClick = onClick)
+internal fun MenuIcon.withMenuGuestLock(
+    enabled: Boolean = true,
+    onClick: () -> Unit = this::onShortClick,
+): MenuIcon = withMenuClick(enabledWhen = { enabled && !listenTogetherGuestLock.value }, onClick = onClick)
 
 internal fun menuAllowsTrack(title: String, parentalControlEnabled: Boolean): Boolean =
     !parentalControlEnabled || (!title.hasExplicitPrefix() && !title.startsWith(EXPLICIT_PREFIX, ignoreCase = true))

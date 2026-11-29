@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -51,6 +52,7 @@ import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuBack
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -72,6 +74,58 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class MenuEntryInteractionTest {
     @get:Rule val composeRule = createComposeRule()
+
+    @Test
+    fun `collection queue actions disable after an empty result in list and grid`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val menu = MenuState()
+        val songs = mutableStateOf<List<Song>?>(null)
+        val useGrid = mutableStateOf(false)
+        val failed = mutableStateOf(false)
+        val shape = RoundedCornerShape(8.dp)
+        val appearance = Appearance(ColorPalette.fallback, Typography.fallback, shape, shape, shape)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                val (next, enqueue) = collectionQueueActions(context, menu, { null }, songs.value, failed.value) {
+                    error("No queue mutation expected")
+                }
+                if (useGrid.value) {
+                    GridMenu.Menu(showDragHandle = false) {
+                        item { next.GridMenuItem() }
+                        item { enqueue.GridMenuItem() }
+                    }
+                } else {
+                    ListMenu.Menu(showDragHandle = false) {
+                        next.ListMenuItem()
+                        enqueue.ListMenuItem()
+                    }
+                }
+            }
+        }
+        val next = composeRule.onNodeWithText(context.getString(R.string.player_action_play_next))
+        val enqueue = composeRule.onNodeWithText(context.getString(R.string.player_action_enqueue))
+        for (grid in listOf(false, true)) {
+            composeRule.runOnIdle {
+                useGrid.value = grid
+                songs.value = null
+                failed.value = false
+            }
+            next.assertIsEnabled()
+            enqueue.assertIsEnabled()
+            composeRule.runOnIdle { failed.value = true }
+            next.assertIsEnabled()
+            enqueue.assertIsEnabled()
+            composeRule.runOnIdle {
+                failed.value = false
+                songs.value = emptyList()
+            }
+            next.assertIsNotEnabled()
+            enqueue.assertIsNotEnabled()
+            composeRule.runOnIdle { songs.value = listOf(Song.makePlaceholder("playable")) }
+            next.assertIsEnabled()
+            enqueue.assertIsEnabled()
+        }
+    }
 
     @Test
     fun `no transition replaces a submenu page without retaining the outgoing page`() {

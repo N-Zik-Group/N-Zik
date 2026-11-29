@@ -27,6 +27,10 @@ class MenuActionStateTest {
         val previousLock = listenTogetherGuestLock.value
         try {
             listenTogetherGuestLock.value = false
+            val unavailable = action.withMenuGuestLock(enabled = false)
+            assertFalse(unavailable.isEnabled)
+            unavailable.onShortClick()
+            assertEquals(0, clicks)
             assertTrue(action.isEnabled)
             action.onShortClick()
 
