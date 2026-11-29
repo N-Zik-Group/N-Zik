@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Salasana (valinnainen)</string>
     <string name="network_proxy_region_placeholder">esim. US, FR, DE (tyhjä = auto)</string>
     <string name="listen_together_server_request_failed">Kuuntele Yhdessä palvelin ei voinut suorittaa pyyntöä.</string>
+    <string name="listen_together_command_send_failed">Huonekomentoa ei voitu lähettää. Yritä uudelleen.</string>
+    <string name="listen_together_blocked_kick_send_failed">Käyttäjä on estetty paikallisesti. Poistopyyntöä ei voitu lähettää.</string>
     <string name="network_stream_retrying_playback">Yritetään jatkaa toistoa…</string>
     <string name="listen_together_invite_link">Kutsu linkki yhteen</string>
     <string name="listen_together_server_location_poland">Puola</string>
@@ -313,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Käyttäjä yhdistetty uudelleen</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Käyttäjä katkaistiin väliaikaisesti</string>
     <string name="listen_together_log_event_user_unblocked">Käyttäjä estetty</string>
+    <string name="listen_together_user_unblocked_message">Estämätön %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Selvitettiin Kuuntele yhdessä lokia.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Odotetaan puskurointia</string>
     <string name="listen_together_log_event_wake_lock_acquired">Herätyslukitus hankittu</string>
     <string name="listen_together_log_event_wake_lock_released">Herätyslukitus julkaistu</string>
