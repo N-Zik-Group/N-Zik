@@ -318,6 +318,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_interface_title">Interface Utilisateur</string>
     <string name="settings_languages_title">Langues</string>
     <string name="settings_lastfm_scrobbling_description">Partagez votre musique sur Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Vos choix ont été enregistrés, mais le lanceur n\'a pas pu mettre à jour ses raccourcis. Appuyez sur Appliquer pour réessayer.</string>
     <string name="settings_launcher_shortcuts_description">Sélectionner et réorganiser les raccourcis du lanceur d\'applications</string>
     <string name="settings_launcher_shortcuts_limit_message">Le nombre maximal de raccourcis actifs (%1$d) a été atteint</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">La fonction « Rescue » ne peut pas être désactivée</string>
