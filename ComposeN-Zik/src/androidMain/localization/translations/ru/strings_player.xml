@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Импорт сохранен как %1$s. Выберите эту опцию в настройках режима стихов для его просмотра.</string>
     <string name="lyrics_editor_export_file">Экспорт Lyricsfile</string>
     <string name="lyrics_editor_import_error">Не удалось прочитать этот Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Не удалось сохранить этот текст. Ваши правки все еще здесь. Попробуйте еще раз.</string>
     <string name="lyrics_editor_export_error">Не удалось экспортировать Lyricsfile.</string>
     <string name="lyrics_empty">Нет текста песни</string>
     <string name="lyrics_fetch_error_message">При получении текста песни произошла ошибка</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Установить таймер сна</string>
     <string name="player_sleep_timer_end_of_song">(конец песни)</string>
+    <string name="player_sleep_timer_use_buttons">Используйте кнопки плюс и минус</string>
     <string name="player_sleep_timer_remaining">%1$s осталось</string>
     <string name="player_sleep_timer_set_to">Установить</string>
     <string name="player_sleep_timer_stop_confirmation">Вы хотите остановить таймер сна?</string>
