@@ -11,7 +11,9 @@ import app.n_zik.android.ui.screens.playlist.processPlaylistBatch
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -120,7 +122,7 @@ class PlaylistDownloadBatchOffMainTest {
     }
 
     @Test
-    fun `online playlist skips completed downloads and only evicts cache after admission`() = runBlocking {
+    fun `online playlist skips completed and in-flight downloads and only evicts cache after admission`() = runBlocking {
         val cache = mockk<Cache>()
         every { cache.removeResource(any()) } just Runs
         val binder = binderWithCache(cache)
@@ -131,11 +133,12 @@ class PlaylistDownloadBatchOffMainTest {
         every { NetworkQualityHelper.isNetworkAvailable(any()) } returns true
 
         val threads = CopyOnWriteArrayList<Thread>()
-        val completed = download("id_3", Download.STATE_COMPLETED)
-        val failed = download("id_4", Download.STATE_FAILED)
+        val states = mapOf("id_3" to Download.STATE_COMPLETED, "id_4" to Download.STATE_FAILED,
+            "id_5" to Download.STATE_QUEUED, "id_6" to Download.STATE_DOWNLOADING,
+            "id_7" to Download.STATE_RESTARTING, "id_8" to Download.STATE_REMOVING)
         val requested = CopyOnWriteArrayList<String>()
         mockkObject(MyDownloadHelper)
-        every { MyDownloadHelper.downloads } returns MutableStateFlow(mapOf("id_3" to completed, "id_4" to failed))
+        every { MyDownloadHelper.downloads } returns MutableStateFlow(states.mapValues { (id, state) -> download(id, state) })
         every { MyDownloadHelper.addDownload(any(), any(), any()) } answers {
             threads += Thread.currentThread()
             val id = secondArg<MediaItem>().mediaId
@@ -145,7 +148,7 @@ class PlaylistDownloadBatchOffMainTest {
         stubWriteBatch()
 
         withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(songs(4), binder, context, downloadState = false)
+            processPlaylistBatch(songs(8), binder, context, downloadState = false)
         }
 
         assertEquals(listOf("id_1", "id_2", "id_4"), requested)
@@ -188,8 +191,10 @@ class PlaylistDownloadBatchOffMainTest {
             secondArg<suspend Database.() -> Unit>().invoke(Database)
         }
         mockkObject(MyDownloadHelper)
-        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), any()) } coAnswers {
-            if (secondArg<MediaItem>().mediaId == "id_1") thirdArg<suspend () -> Unit>().invoke()
+        val profile = ProfileStorageIdentity("profile", "generation")
+        val owner = ProfileDownloadCommands(profile, profile)
+        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner, any()) } coAnswers {
+            if (secondArg<MediaItem>().mediaId == "id_1") arg<suspend () -> Unit>(3).invoke()
         }
         val tracks = (1..2).map {
             Song(
@@ -201,7 +206,7 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         withContext(NzikDispatchers.DATA) {
-            runAdmittedDownloadBatch(context, tracks, cache)
+            runAdmittedDownloadBatch(context, tracks, cache, owner)
         }
 
         verify(exactly = 1) { cache.removeResource("id_1") }

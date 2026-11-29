@@ -86,6 +86,7 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.canStartManualDownload
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
@@ -346,6 +347,7 @@ internal fun PlaylistSongList(
 
     // Derived from playlistSongs (parental-control filtered + deduplicated), not the raw page songs
     val playlistSongIds = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::key) }
+    val (downloadsMapState, downloadStatesMap) = rememberPlaylistDownloadStates(playlistSongIds)
     val storedSongs by rememberSongRowMetadata(playlistSongIds)
     val filteredPageSongs = remember(filter, playlistSongs, storedSongs) {
         playlistSongs.applyFilter(filter, storedSongs)
@@ -536,9 +538,15 @@ internal fun PlaylistSongList(
             else search,
         ToolbarControl.DOWNLOAD to collectionToolbarAction(
             ToolbarControl.DOWNLOAD,
-            enabled = !toolbarLoading && !offlineMode && hasNonDislikedSongs,
+            enabled = !toolbarLoading && !offlineMode && actionSongs.any {
+                it.key !in dislikedSongs && canStartManualDownload(downloadsMapState[it.key]?.state)
+            },
             dismissMenu = false,
-        ) { pendingDownloadSongs = playableSelection().takeIf { it.isNotEmpty() } },
+        ) {
+            val requests = MyDownloadHelper.downloads.value
+            val targets = playableSelection().filter { canStartManualDownload(requests[it.key]?.state) }
+            if (targets.isEmpty()) Toaster.i(R.string.downloads_empty_message) else pendingDownloadSongs = targets
+        },
         ToolbarControl.DELETE_DOWNLOADS to collectionToolbarAction(
             ToolbarControl.DELETE_DOWNLOADS,
             enabled = !toolbarLoading && canTargetSongs,
@@ -594,31 +602,35 @@ internal fun PlaylistSongList(
         else directToolbarActions[it] ?: overflowActions[it]
     }
 
-    AboveMenuDialogPresence(menuState, visible = pendingDownloadSongs != null) {
+    AboveMenuDialogPresence(menuState, target = pendingDownloadSongs) { capturedSongs ->
         ConfirmationDialog(
             title = stringResource(R.string.downloads_action_download_all),
             confirmText = stringResource(R.string.downloads_title),
-            text = stringResource(R.string.downloads_download_all_confirmation),
+            text = stringResource(R.string.downloads_download_all_count_confirmation, capturedSongs.size),
             onDismiss = { pendingDownloadSongs = null },
             dismissOnConfirm = false,
             onConfirm = {
-                if (!ownsBrowse()) return@ConfirmationDialog
+                if (!ownsBrowse() || pendingDownloadSongs !== capturedSongs) return@ConfirmationDialog
                 if (!isNetworkConnected(context)) {
                     Toaster.noInternet()
                     return@ConfirmationDialog
                 }
-                val songs = pendingDownloadSongs.orEmpty()
+                val requests = MyDownloadHelper.downloads.value
+                val songs = capturedSongs.filter { canStartManualDownload(requests[it.key]?.state) }
                 pendingDownloadSongs = null
-                if (songs.isNotEmpty())
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        processPlaylistBatch(
-                            songs = songs,
-                            binder = binder,
-                            context = context,
-                            downloadState = false,
-                            requestAllowed = ::ownsBrowse,
-                        )
-                    }
+                if (songs.isEmpty()) {
+                    Toaster.i(R.string.downloads_empty_message)
+                    return@ConfirmationDialog
+                }
+                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                    processPlaylistBatch(
+                        songs = songs,
+                        binder = binder,
+                        context = context,
+                        downloadState = false,
+                        requestAllowed = ::ownsBrowse,
+                    )
+                }
             }
         )
     }
@@ -676,9 +688,6 @@ internal fun PlaylistSongList(
                     }
                 }
             } else {
-                val songIds = remember(playlistSongs) { playlistSongs.map { it.key.orEmpty() } }
-                val (downloadsMapState, downloadStatesMap) = rememberPlaylistDownloadStates(songIds)
-
                 // Hoisted swipe action preferences
                 val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
                 val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
@@ -1225,7 +1234,7 @@ internal suspend fun processPlaylistBatch(
             val mediaItem = songItem.asMediaItem
             val existingDownload = MyDownloadHelper.downloads.value[mediaItem.mediaId]
             if (downloadState && existingDownload == null) continue
-            if (!downloadState && existingDownload?.state == Download.STATE_COMPLETED) continue
+            if (!downloadState && !canStartManualDownload(existingDownload?.state)) continue
             if (!downloadState && !isNetworkConnected(context)) {
                 Toaster.noInternet()
                 break

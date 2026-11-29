@@ -598,12 +598,15 @@ object MyDownloadHelper {
     internal suspend fun addDownloadInBatch(
         context: Context,
         mediaItem: MediaItem,
+        owner: ProfileDownloadCommands,
         beforeEnqueue: suspend () -> Unit,
     ) {
-        val owner = ProfileDownloadCommands.capture(context) ?: return
+        if (!canStartManualDownload(downloads.value[mediaItem.mediaId]?.state)) return
         if (!canEnqueueDownload(context, mediaItem, owner)) return
         beforeEnqueue()
-        submitDownload(context, mediaItem, owner, skipExisting = false)
+        if (owner == ProfileDownloadCommands.capture(context)) {
+            submitDownload(context, mediaItem, owner, skipExisting = false)
+        }
     }
 
     private fun canEnqueueDownload(context: Context, mediaItem: MediaItem, owner: ProfileDownloadCommands): Boolean {
@@ -1071,6 +1074,14 @@ internal fun isFavoriteAutoDownloadEnabled(preferences: SharedPreferences, categ
 
 internal fun canAutoDownloadInState(state: Int?): Boolean =
     state == null || state == Download.STATE_FAILED
+
+@UnstableApi
+internal fun canStartManualDownload(state: Int?): Boolean =
+    canAutoDownloadInState(state) || state == Download.STATE_STOPPED
+
+@UnstableApi
+internal fun Map<String, Download>.unavailableBatchDownloadIds(): Set<String> =
+    values.asSequence().filterNot { canStartManualDownload(it.state) }.mapTo(HashSet()) { it.request.id }
 
 @UnstableApi
 internal fun Map<String, Download>.completedDownloadRequestIds(): Set<String> = values.asSequence()

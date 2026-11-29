@@ -14,7 +14,8 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.completedDownloadRequestIds
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.unavailableBatchDownloadIds
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
@@ -23,11 +24,12 @@ import app.n_zik.android.components.dialog.media.MediaDownloadDialog
 import app.n_zik.android.utils.isNetworkConnected
 
 @UnstableApi
-class DownloadAllSongsDialog(
+class DownloadAllSongsDialog internal constructor(
     pendingSongs: MutableState<List<Song>?>,
     sourceSongs: () -> List<Song>,
     binder: PlayerServiceModern.Binder?,
-    private val completedIds: () -> Set<String> = { MyDownloadHelper.downloads.value.completedDownloadRequestIds() },
+    private val pendingOwner: MutableState<ProfileDownloadCommands?> = mutableStateOf(null),
+    private val unavailableIds: () -> Set<String> = { MyDownloadHelper.downloads.value.unavailableBatchDownloadIds() },
 ) : MediaDownloadDialog(pendingSongs, { sourceSongs().filterNot { it.isLocal } }, binder), MenuIcon, Descriptive {
 
     companion object {
@@ -38,7 +40,8 @@ class DownloadAllSongsDialog(
             val downloads = MyDownloadHelper.downloads.collectAsStateWithLifecycle()
             return DownloadAllSongsDialog(
                 remember { mutableStateOf(null) }, getSongs, LocalPlayerServiceBinder.current,
-                completedIds = { downloads.value.completedDownloadRequestIds() },
+                pendingOwner = remember { mutableStateOf(null) },
+                unavailableIds = { downloads.value.unavailableBatchDownloadIds() },
             )
         }
     }
@@ -47,10 +50,14 @@ class DownloadAllSongsDialog(
         @Composable get() = stringResource(R.string.downloads_download_dialog_title)
     override val confirmationAction: String
         @Composable get() = stringResource(R.string.downloads_title)
+    override val dismissOnConfirm = false
 
     override val messageId: Int = R.string.downloads_action_download_all
     override val iconId: Int = R.drawable.downloaded
-    override val isEnabled: Boolean get() = getSongs().any { it.id !in completedIds() }
+    override val isEnabled: Boolean get() {
+        val excluded = unavailableIds()
+        return getSongs().any { it.id !in excluded }
+    }
     override val dialogTitle: String
         @Composable
         get() {
@@ -65,8 +72,9 @@ class DownloadAllSongsDialog(
         get() = stringResource( R.string.downloads_title )
 
     override fun onShortClick() {
-        val downloadedIds = completedIds()
-        val songs = getSongs().filterNot { it.id in downloadedIds }.distinctBy(Song::id)
+        if (isActive) return
+        val excluded = unavailableIds()
+        val songs = getSongs().filterNot { it.id in excluded }.distinctBy(Song::id)
         if (songs.isNotEmpty()) {
             openForSongs(songs)
         } else {
@@ -77,16 +85,35 @@ class DownloadAllSongsDialog(
         }
     }
 
+    override fun openForSongs(songs: List<Song>) {
+        val owner = ProfileDownloadCommands.capture(appContext()) ?: return Toaster.e(R.string.common_error_title)
+        pendingOwner.value = owner
+        super.openForSongs(songs)
+    }
+
+    override fun onDismiss() {
+        pendingOwner.value = null
+        super.onDismiss()
+    }
+
     override fun onBatchStart( count: Int ) {
         MyDownloadHelper.startBatchDownload( count )
     }
 
     override fun onConfirm() {
-        if (!isNetworkConnected(appContext())) {
+        if (!isActive) return
+        val context = appContext()
+        val owner = pendingOwner.value
+        if (owner == null || owner != ProfileDownloadCommands.capture(context)) {
+            onDismiss()
+            Toaster.e(R.string.common_error_title)
+            return
+        }
+        if (!isNetworkConnected(context)) {
             Toaster.noInternet()
             return
         }
-        super.onConfirm()
+        confirmDownload(owner)
     }
 }
 

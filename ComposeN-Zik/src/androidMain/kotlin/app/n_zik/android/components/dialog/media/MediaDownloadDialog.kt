@@ -11,13 +11,13 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.completedDownloadRequestIds
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.canStartManualDownload
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import timber.log.Timber
 
 @UnstableApi
 abstract class MediaDownloadDialog(
@@ -39,22 +39,16 @@ abstract class MediaDownloadDialog(
     protected val confirmationSongs: List<Song>
         get() = pendingSongs.value.orEmpty()
 
-    protected fun openForSongs(songs: List<Song>) {
+    protected open fun openForSongs(songs: List<Song>) {
         pendingSongs.value = songs.toList()
     }
 
     open fun onBatchStart( count: Int ) {}
 
-    override fun onConfirm() {
+    internal fun confirmDownload(owner: ProfileDownloadCommands) {
         val allSongs = confirmationSongs
-        val downloadedIds = MyDownloadHelper.downloads.value.completedDownloadRequestIds()
-        val songsToDownload = allSongs.filter { song ->
-            val isDownloaded = song.id in downloadedIds
-            if (isDownloaded) {
-                Timber.tag("MediaDownloadDialog").d("Skipping already downloaded: ${song.id}")
-            }
-            !isDownloaded
-        }
+        val downloads = MyDownloadHelper.downloads.value
+        val songsToDownload = allSongs.filter { song -> canStartManualDownload(downloads[song.id]?.state) }
 
         if (songsToDownload.isEmpty()) {
             Toaster.i(R.string.downloads_empty_message)
@@ -71,7 +65,7 @@ abstract class MediaDownloadDialog(
         onBatchStart(songsToDownload.size)
         onDismiss()
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            runAdmittedDownloadBatch(appContext(), songsToDownload, cache)
+            runAdmittedDownloadBatch(appContext(), songsToDownload, cache, owner)
         }
     }
 }
@@ -94,11 +88,16 @@ internal suspend fun runDownloadBatch(
 
 /** Prepares each track only when the download helper has admitted it. */
 @UnstableApi
-internal suspend fun runAdmittedDownloadBatch(context: Context, songs: List<Song>, cache: Cache?) {
+internal suspend fun runAdmittedDownloadBatch(
+    context: Context,
+    songs: List<Song>,
+    cache: Cache?,
+    owner: ProfileDownloadCommands,
+) {
     if (songs.isEmpty()) return
     Database.awaitWriteBatch(retries = 1) {
         songs.forEach { song ->
-            MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem) {
+            MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner) {
                 prepareSongDownload(song, cache)
             }
         }

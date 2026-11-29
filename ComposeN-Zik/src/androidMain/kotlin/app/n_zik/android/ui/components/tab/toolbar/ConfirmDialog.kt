@@ -13,6 +13,8 @@ interface ConfirmDialog: Dialog {
     @get:Composable
     val confirmationAction: String
 
+    val dismissOnConfirm: Boolean get() = true
+
 
     /**
      * What happens when user hits "Confirm" button.
@@ -36,7 +38,8 @@ interface ConfirmDialog: Dialog {
             confirmText = confirmationAction,
             text = dialogTitle,
             onDismiss = ::onDismiss,
-            onConfirm = ::onConfirm
+            onConfirm = ::onConfirm,
+            dismissOnConfirm = dismissOnConfirm,
         )
         }
     }

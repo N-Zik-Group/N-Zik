@@ -17,8 +17,11 @@ import app.n_zik.android.hasExplicitPrefix
 import androidx.compose.ui.draw.clip
 
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.uiRoundnessShape
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -65,7 +68,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
@@ -138,10 +140,7 @@ import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.fadingEdge
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.rememberPreference
@@ -153,7 +152,6 @@ import app.n_zik.android.utils.showFloatingIconKey
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import app.n_zik.android.utils.ExternalUris
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.MODIFIED_PREFIX
@@ -198,8 +196,6 @@ fun Podcast(
 
     val search = key(browseId) { Search.detail() }
     val filter = search.filterQuery
-    var pendingDownloadSongs by remember(browseId) { mutableStateOf<List<MediaItem>?>(null) }
-    var pendingDeleteDownloads by remember(browseId) { mutableStateOf<List<MediaItem>?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
 
     LaunchedEffect(podcastLoader, retryAttempt) {
@@ -207,11 +203,6 @@ fun Podcast(
             podcastLoader.load(browseId.removePrefix(MODIFIED_PREFIX))
             podcastPage = podcastLoader.state.value.page
         }
-    }
-
-
-    var downloadState by remember {
-        mutableStateOf(Download.STATE_STOPPED)
     }
 
 
@@ -273,11 +264,13 @@ fun Podcast(
     }
     val episodes = targetEpisodes()
     val hasEpisodeTargets = episodes.isNotEmpty()
-    val collectionActionEnabled = !itemSelector.isActive || hasEpisodeTargets
     val radioActive = binder?.isRadioActive == true
     val ltGuestLocked = rememberListenTogetherGuestLock()
     val canUseRadio = binder != null && !ltGuestLocked && (hasEpisodeTargets || radioActive)
-    val favoriteMediaItems = remember(browseId, episodes) { episodes.map { it.asPodcastMediaItem(browseId) } }
+    val targetItems = remember(browseId, episodes) { episodes.map { it.asPodcastMediaItem(browseId) } }
+    val downloadTargets = remember(targetItems) { targetItems.map { it.asSong } }
+    val downloadDialog = key(browseId) { DownloadAllSongsDialog { downloadTargets } }
+    val removeDownloadsDialog = key(browseId) { DeleteAllDownloadedSongsDialog { downloadTargets } }
     val playNext = PlayNext(enabled = hasEpisodeTargets && !ltGuestLocked && binder != null, dismissOnClick = false) {
         val player = binder?.player ?: return@PlayNext
         val items = targetMediaItems().ifEmpty { return@PlayNext }
@@ -291,7 +284,7 @@ fun Podcast(
         }
     }
     val favorites = rememberCollectionFavoritesButton(
-        mediaItems = favoriteMediaItems,
+        mediaItems = targetItems,
         kind = CollectionFavoritesKind.Podcast,
         enabled = !showShimmer && podcastLoadState.status == PodcastPageStatus.Content,
         collectionKey = browseId,
@@ -370,21 +363,16 @@ fun Podcast(
             else search,
         ToolbarControl.DOWNLOAD to collectionToolbarAction(
             ToolbarControl.DOWNLOAD,
-            enabled = !toolbarLoading && !offlineMode && hasEpisodeTargets,
+            enabled = !toolbarLoading && !offlineMode && downloadDialog.isEnabled,
             dismissMenu = false,
-        ) { pendingDownloadSongs = targetMediaItems().takeIf { it.isNotEmpty() } },
+            onClick = downloadDialog::onShortClick,
+        ),
         ToolbarControl.DELETE_DOWNLOADS to collectionToolbarAction(
             ToolbarControl.DELETE_DOWNLOADS,
-            enabled = !toolbarLoading && collectionActionEnabled,
+            enabled = !toolbarLoading && removeDownloadsDialog.isEnabled,
             dismissMenu = false,
-        ) {
-            val downloadRequests = MyDownloadHelper.downloads.value
-            val targets = targetMediaItems()
-                .filter { it.mediaId in downloadRequests }
-                .distinctBy { it.mediaId }
-            if (targets.isEmpty()) Toaster.i(R.string.downloads_nothing_to_delete)
-            else pendingDeleteDownloads = targets
-        },
+            onClick = removeDownloadsDialog::onShortClick,
+        ),
         ToolbarControl.ENQUEUE to collectionToolbarAction(
             ToolbarControl.ENQUEUE,
             enabled = !toolbarLoading && hasEpisodeTargets && !ltGuestLocked && binder != null,
@@ -422,69 +410,17 @@ fun Podcast(
     )
     val toolbarButtons = toolbarOrder.mapNotNull { directToolbarActions[it] ?: overflowActions[it] }
 
-    AboveMenuDialogPresence(menuState, visible = pendingDownloadSongs != null) {
+    AboveMenuDialogPresence(menuState, visible = downloadDialog.isActive) {
         ConfirmationDialog(
-            title = stringResource(R.string.downloads_action_download_all),
-            confirmText = stringResource(R.string.downloads_title),
-            text = stringResource(R.string.downloads_download_all_confirmation),
-            onDismiss = { pendingDownloadSongs = null },
+            title = downloadDialog.confirmationTitle,
+            confirmText = downloadDialog.confirmationAction,
+            text = downloadDialog.dialogTitle,
+            onDismiss = downloadDialog::onDismiss,
+            onConfirm = downloadDialog::onConfirm,
             dismissOnConfirm = false,
-            onConfirm = {
-                if (!isNetworkConnected(context)) {
-                    Toaster.noInternet()
-                    return@ConfirmationDialog
-                }
-                val episodes = pendingDownloadSongs.orEmpty()
-                pendingDownloadSongs = null
-                if (episodes.isNotEmpty()) {
-                    downloadState = Download.STATE_DOWNLOADING
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        for (mediaItem in episodes) {
-                            if (MyDownloadHelper.downloads.value[mediaItem.mediaId]?.state ==
-                                Download.STATE_COMPLETED
-                            ) continue
-                            if (!isNetworkConnected(context)) {
-                                Toaster.noInternet()
-                                break
-                            }
-                            manageDownload(
-                                context = context,
-                                mediaItem = mediaItem,
-                                downloadState = false
-                            ) {
-                                binder?.cache?.removeResource(mediaItem.mediaId)
-                                Database.asyncTransaction {
-                                    formatTable.findBySongId(mediaItem.mediaId)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         )
     }
-
-    AboveMenuDialogPresence(menuState, target = pendingDeleteDownloads) { episodes ->
-        ConfirmationDialog(
-            title = stringResource(R.string.downloads_delete_dialog_title),
-            confirmText = stringResource(R.string.common_action_delete),
-            text = stringResource(
-                R.string.downloads_delete_all_count_confirmation,
-                episodes.size,
-            ),
-            onDismiss = { pendingDeleteDownloads = null },
-            onConfirm = {
-                pendingDeleteDownloads = null
-                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                    episodes.forEach { mediaItem ->
-                        if (mediaItem.mediaId in MyDownloadHelper.downloads.value) {
-                            MyDownloadHelper.removeDownload(context, mediaItem)
-                        }
-                    }
-                }
-            }
-        )
-    }
+    removeDownloadsDialog.RenderAboveMenu(menuState)
 
     LayoutWithAdaptiveThumbnail(
         thumbnailContent = thumbnailContent,
@@ -670,7 +606,6 @@ fun Podcast(
                         return@itemsIndexed
                     }
                     val episodeMedia = remember(song, browseId) { song.asPodcastMediaItem(browseId) }
-                    downloadState = getDownloadState(episodeMedia.mediaId)
 
                     SwipeablePlaylistItem(
                         mediaItem = episodeMedia,
