@@ -267,6 +267,7 @@
     <string name="sync_status_detail">Synkronoinnin Tilan Tiedot</string>
     <string name="sync_status_detail_description">Näytä jokaisen synkronointitoimenpiteen tila</string>
     <string name="sync_status_last">Viimeisin synkronointi: %1$dminuuttia sitten</string>
+    <string name="sync_status_idle">Jouten</string>
     <string name="sync_status_never">Ei koskaan synkronoitu</string>
     <string name="sync_status_running">Synkronointi: %1$s</string>
     <!-- Sync Youtube -->
