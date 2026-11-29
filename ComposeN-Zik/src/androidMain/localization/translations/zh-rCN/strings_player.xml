@@ -92,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">导入已保存为 %1$s。请在歌词模式设置中选择此选项以查看。</string>
     <string name="lyrics_editor_export_file">导出 Lyricsfile</string>
     <string name="lyrics_editor_import_error">无法读取此Lyrics文件。</string>
+    <string name="lyrics_editor_save_error">无法保存这些歌词。您的编辑仍然在这里，请重试。</string>
     <string name="lyrics_editor_export_error">无法导出 Lyricsfile。</string>
     <string name="lyrics_empty">没有歌词</string>
     <string name="lyrics_fetch_error_message">获取歌词时出错</string>
@@ -370,6 +371,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">设置睡眠计时器</string>
     <string name="player_sleep_timer_end_of_song">歌曲结束</string>
+    <string name="player_sleep_timer_use_buttons">使用加减按钮</string>
     <string name="player_sleep_timer_remaining">%1$s离开</string>
     <string name="player_sleep_timer_set_to">设置为</string>
     <string name="player_sleep_timer_stop_confirmation">你想要停止睡眠计时器吗？</string>
