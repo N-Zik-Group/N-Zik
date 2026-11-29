@@ -131,6 +131,7 @@
     <string name="library_sort_title">Nimi</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Vaihda Kirjoittajia</string>
+    <string name="metadata_validation_single_artist_name">Syötä yksi artistinimi ilman pilkuja.</string>
     <string name="metadata_action_change_cover">Vaihda Kansi</string>
     <string name="metadata_action_change_title">Vaihda Otsikko</string>
     <string name="metadata_action_edit">Muokkaa Metatietoja</string>
@@ -409,6 +410,8 @@
     <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
     <string name="song_delete_local_target_confirmation">Poista ”%1$s” kirjastosta ja poista äänitiedosto tästä laitteesta? Tämä toiminto on peruuttamaton.</string>
     <string name="song_delete_dialog_title">Poista kappaleet</string>
+    <string name="song_delete_local_file_failed">Äänitiedoston poistoa ei voitu todentaa. Kappale on edelleen kirjastossa.</string>
+    <string name="song_delete_local_permission_required">Android ei sallinut äänitiedoston poistamista. Kappale on edelleen kirjastossa.</string>
     <string name="song_metadata_update_action_open">Avaa päivitysikkuna</string>
     <string name="song_metadata_updated_count">%1$d kappaletta päivitetty</string>
     <string name="song_play_time_action_reset">Nollaa toistoaika yhteensä</string>
@@ -432,6 +435,8 @@
     <string name="song_update_error_cover_reset">Kantta ei voitu palauttaa loppuun.</string>
     <string name="song_update_error_playback_refresh">Muutokset tallennettu, mutta pelaaja ei voinut päivittää.</string>
     <string name="song_update_batch_result">Päivitetty: %1$d · osittain päivitetty: %2$d · Ei päivitetty: %3$d</string>
+    <string name="song_update_batch_stopping">Stopping after the current song…</string>
+    <string name="song_update_batch_stopped">Pysäytetty. Päivitetty: %1$d · Osittain päivitetty: %2$d · Epäonnistui: %3$d · Ei alkanut: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Sovita albumi/Audio versio</string>
@@ -468,4 +473,5 @@
     <string name="search_home_online_action">Hae Verkosta</string>
     <string name="search_home_library_action">Etsi Kirjastosta</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Ei kappaleita</string>
 </resources>
