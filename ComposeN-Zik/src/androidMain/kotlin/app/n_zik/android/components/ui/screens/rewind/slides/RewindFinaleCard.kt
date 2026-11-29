@@ -55,6 +55,7 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.ui.screens.rewind.RewindData
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
+import app.n_zik.android.components.ui.screens.rewind.rewindCaptureMode
 import app.n_zik.android.uiRoundnessShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -766,6 +767,7 @@ private fun FinaleFeature(
     playlistIsYoutube: Boolean = false
 ) {
     val textScale = LocalRewindTextScale.current
+    val export = rewindShareCaptureActive.value || rewindCaptureMode.value
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -817,13 +819,16 @@ private fun FinaleFeature(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = title,
+                text = if (export) title else title.replace('\n', ' '),
                 color = rewindColors.value.flatTextOn(background),
                 fontSize = textScale.size(10.sp),
                 lineHeight = textScale.size(12.sp),
                 fontWeight = FontWeight.Black,
+                minLines = 2,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                softWrap = export,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.rewindMarqueeOnly()
             )
             Text(
                 text = subtitle,
