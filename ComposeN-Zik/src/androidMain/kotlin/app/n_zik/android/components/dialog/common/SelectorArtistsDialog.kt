@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,22 +105,24 @@ internal inline fun SelectorArtistsDialog(
                             }
                         }
 
-                        Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(artistThumbnailShape())
+                                .clickable(role = Role.Button) {
+                                    onDismiss()
+                                    onValueSelected(browseId)
+                                }
+                        ) {
                             ImageCacheFactory.SubcomposeImage(
                                 shape = artistThumbnailShape(),
                                 thumbnailUrl = artist?.thumbnailUrl?.resize(1000, 1000),
-                                contentDescription = "",
+                                contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(artistThumbnailShape())
-                                    .clickable(
-                                        onClick = {
-                                            onDismiss()
-                                            onValueSelected(browseId)
-                                        }
-                                    )
                                     .align(Alignment.Center)
                             )
                             if (showYouTubeOrigin && artist?.isYoutubeArtist == true) {
@@ -131,35 +135,37 @@ internal inline fun SelectorArtistsDialog(
                                         .size(40.dp)
                                         .padding(all = 5.dp)
                                         .offset(10.dp,10.dp),
-                                    contentDescription = stringResource(R.string.accessibility_background_image),
+                                    contentDescription = null,
                                     contentScale = ContentScale.Fit
                                 )
                             }
-                            values[idArtist].name?.let { it1 ->
-                                BasicText(
-                                    text = cleanPrefix(it1),
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = typography().xs.medium,
-                                    modifier = Modifier
-                                        .padding(bottom = 20.dp)
-                                        .align(Alignment.BottomCenter)
-                                )
-                                BasicText(
-                                    text = cleanPrefix(it1),
-                                    style = typography().xs.medium.merge(TextStyle(
-                                        drawStyle = Stroke(width = 1.0f, join = StrokeJoin.Round),
-                                        color = lerp(
-                                            textOutlineColor(false, .5f), textOutlineColor(true, .5f), paletteDarkness(),
-                                        )
-                                    )),
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .padding(bottom = 20.dp)
-                                        .align(Alignment.BottomCenter)
-                                )
-                            }
+                            val artistName = cleanPrefix(values[idArtist].name.orEmpty())
+                                .ifBlank { cleanPrefix(artist?.name.orEmpty()) }
+                                .ifBlank { stringResource(R.string.metadata_unknown_artist) }
+                            BasicText(
+                                text = artistName,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                style = typography().xs.medium,
+                                modifier = Modifier
+                                    .padding(bottom = 20.dp)
+                                    .align(Alignment.BottomCenter)
+                            )
+                            BasicText(
+                                text = artistName,
+                                style = typography().xs.medium.merge(TextStyle(
+                                    drawStyle = Stroke(width = 1.0f, join = StrokeJoin.Round),
+                                    color = lerp(
+                                        textOutlineColor(false, .5f), textOutlineColor(true, .5f), paletteDarkness(),
+                                    )
+                                )),
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .clearAndSetSemantics {}
+                                    .padding(bottom = 20.dp)
+                                    .align(Alignment.BottomCenter)
+                            )
                         }
 
                     }
