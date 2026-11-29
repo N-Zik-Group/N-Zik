@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(розрахунковий час) необхідно, щоб поставити позначку \"Подобається\" всім пісням. Щоб скасувати цей процес, необхідно закрити програму. Бажаєте продовжити?</string>
     <string name="playlist_name_input_hint">Введіть назву плейлиста</string>
     <string name="playlist_name_reserved">Це ім\'я зарезервовано для Ревітерних плейлістів.</string>
+    <string name="playlist_name_reserved_prefix">Цей префікс зарезервовано. Почніть назву плейліста.</string>
     <string name="playlist_operation_wait_message">Зачекайте, це може зайняти кілька хвилин...</string>
     <string name="playlist_pinned_title">Закріплено</string>
     <string name="playlist_positions_shuffled">%d позиції зміщені</string>
