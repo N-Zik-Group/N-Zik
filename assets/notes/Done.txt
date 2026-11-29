@@ -2435,6 +2435,12 @@ Fixed:
   - Keep the shared limit dialog open on invalid input and allow correction in place. Preserve the existing nine-digit limit and minimum saved value of one.
 - test(search): identify the history delete action by its label
   - Exercise taps and long presses on Delete in each appearance mode even when other controls expose a long press.
+- fix(menu): respect unavailable radio and report artist favorites accurately
+  - Disable the song radio action until the player is available. Report artist favorite changes from the committed profile state.
+- fix(dialogs): report interrupted updates and clarify settings inputs
+  - Finish the current song when a batch is stopped and report its results. Identify the excluded path on removal, retain duplicate input for correction and use the primary action for cache-size changes.
+- fix(playlists): match visible track totals and artist album order
+  - Count and time the currently displayed tracks, including matching recommendations. Sort the Artist and album criterion by artist first.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
