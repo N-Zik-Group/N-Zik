@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Scegli dove aggiungere nuovi brani nell\'ordine personalizzato della playlist. I brani esistenti e l\'ordinamento dei display rimangono invariati.</string>
     <string name="playlist_insertion_end">Fine</string>
     <string name="playlist_insertion_position">Nuova posizione dei brani</string>
-    <string name="playlist_left_swipe">Scorrimento a sinistra nella playlist</string>
+    <string name="playlist_left_swipe">Scaletta Online Scorrimento Sinistra</string>
     <string name="playlist_like_all_dialog_title">Come tutte le canzoni</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(tempo stimato) è necessario per mettere \"Mi piace\" a tutte le canzoni. Devi chiudere l\'app per annullare questo processo. Vuoi continuare?</string>
     <string name="playlist_name_input_hint">Inserisci il nome della playlist</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Rinomina playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">Il riordino è possibile solo nell\'ordinamento crescente</string>
     <string name="playlist_reorder_lock_toggle_label">Blocca/Sblocca riordina i brani</string>
-    <string name="playlist_right_swipe">Scorrimento a destra nella playlist</string>
+    <string name="playlist_right_swipe">Scaletta Online Scorrimento A Destra</string>
     <string name="playlist_selection_action_deselect">Deseleziona</string>
     <string name="playlist_shuffle_positions_confirmation">Vuoi davvero mischiare le posizioni dei brani in questa playlist?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Sono necessari almeno due brani per mescolare le posizioni.</string>
