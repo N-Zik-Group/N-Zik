@@ -296,6 +296,9 @@ internal fun ArtistOverview(
         override val isEnabled = binder != null
         override val iconId: Int get() = shuffleButtonIconRes(binder)
         override val messageId: Int = R.string.player_action_shuffle_hint
+        override val menuLongClick: () -> Unit get() = ::onLongClick
+        override val menuLongClickLabel: String
+            @Composable get() = stringResource(messageId)
         override val menuIconTitle: String
             @Composable get() = stringResource(R.string.player_action_shuffle)
 

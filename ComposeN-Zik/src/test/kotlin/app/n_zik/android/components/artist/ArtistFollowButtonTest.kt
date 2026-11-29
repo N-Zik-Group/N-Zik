@@ -32,6 +32,7 @@ import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassQuality
 import app.n_zik.android.components.glass.GlassSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +46,14 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArtistFollowButtonTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `only crossing the followed state changes the remote subscription`() {
+        assertEquals(true, artistFollowSubscriptionChange(null, true))
+        assertEquals(true, artistFollowSubscriptionChange(false, true))
+        assertEquals(false, artistFollowSubscriptionChange(true, false))
+        assertEquals(false, artistFollowSubscriptionChange(true, null))
+        assertNull(artistFollowSubscriptionChange(false, null))
+    }
 
     @Test fun `unfollowed Pitch Black uses raised settings surface in every material mode`() {
         val context = RuntimeEnvironment.getApplication()
