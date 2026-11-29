@@ -317,6 +317,7 @@
     <string name="settings_interface_title">Benutzeroberfläche</string>
     <string name="settings_languages_title">Sprachen</string>
     <string name="settings_lastfm_scrobbling_description">Scrobble deine Musik zu Last.fm</string>
+    <string name="settings_launcher_shortcuts_apply_failed">Ihre Auswahl wurde gespeichert, aber der Launcher konnte seine Verknüpfungen nicht aktualisieren. Tippen Sie auf Anwenden, um es erneut zu versuchen.</string>
     <string name="settings_launcher_shortcuts_description">Verknüpfungen für Launcher auswählen und neu sortieren</string>
     <string name="settings_launcher_shortcuts_limit_message">Maximal an %1$d aktiven Verknüpfungen erreicht</string>
     <string name="settings_launcher_shortcuts_recovery_required_message">Rettung kann nicht deaktiviert werden</string>
