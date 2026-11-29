@@ -267,6 +267,7 @@
     <string name="playlist_like_all_duration_confirmation_suffix">(tempo stimato) è necessario per mettere \"Mi piace\" a tutte le canzoni. Devi chiudere l\'app per annullare questo processo. Vuoi continuare?</string>
     <string name="playlist_name_input_hint">Inserisci il nome della playlist</string>
     <string name="playlist_name_reserved">Questo nome è riservato alle playlist di Rewind.</string>
+    <string name="playlist_name_reserved_prefix">Questo prefisso è riservato. Avvia il nome della playlist in modo diverso.</string>
     <string name="playlist_operation_wait_message">Attendere prego, questo potrebbe richiedere alcuni minuti...</string>
     <string name="playlist_pinned_title">Bloccato</string>
     <string name="playlist_positions_shuffled">%d positions shuffled</string>
