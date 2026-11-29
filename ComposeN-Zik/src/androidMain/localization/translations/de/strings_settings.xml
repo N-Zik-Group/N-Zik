@@ -449,7 +449,6 @@
     <string name="settings_player_action_bar_visualizer_visible_label">Visualizer Button</string>
     <string name="settings_player_action_restart_service">Player neu starten</string>
     <string name="settings_app_action_restart">App neu starten</string>
-    <string name="settings_player_actions_spaced_evenly_label">Gleichmäßiger Abstand</string>
     <string name="settings_player_album_cover_visible_label">Albumcover anzeigen</string>
     <string name="settings_player_appearance_page_description">Der Aussehen Bereich enthält Einstellungen für das Aussehen des Spielers</string>
     <string name="settings_player_artwork_animation_enabled_label">Animation der Miniaturansichten anzeigen</string>
