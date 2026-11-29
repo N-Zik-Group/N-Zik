@@ -380,9 +380,16 @@ private fun OnDeviceGroupScreen(
                     ToolbarControl.ADD_TO_PLAYLIST to itemSelector.guard(addToPlaylist, ::hasSelection),
                 )
                 val surface = if (isArtist) ToolbarSurface.ARTIST_DEVICE else ToolbarSurface.ALBUM_DEVICE
-                val visible = surface.visibleActions()
-                val buttons = visible.mapNotNull(actions::get)
                 val hasTargets = hasSelection()
+                val buttons = surface.visibleActions().mapNotNull { control ->
+                    val action = actions[control] ?: return@mapNotNull null
+                    val available = control.availableInDeviceGroup(
+                        hasTargets = hasTargets,
+                        canSelect = itemSelector.isActive || matchingTracks.isNotEmpty(),
+                        hasPlayer = binder != null,
+                    )
+                    if (available) action else action.disabledWhileLoading()
+                }
                 CollectionButtonToolbar(
                     bookmark = {
                         when {
@@ -399,14 +406,7 @@ private fun OnDeviceGroupScreen(
                             else -> bookmark?.ToolBarButton()
                         }
                     },
-                    buttons = buttons.map { action ->
-                        val unavailable = when (action) {
-                            search -> false
-                            itemSelector -> !itemSelector.isActive && matchingTracks.isEmpty()
-                            else -> !hasTargets
-                        }
-                        if (unavailable) action.disabledWhileLoading() else action
-                    },
+                    buttons = buttons,
                     enabled = !showShimmer,
                     showBookmark = bookmark != null || (isLoading && isArtist),
                     bookmarkWidth = if (isArtist) 100.dp else GlassStandaloneActionSize,
@@ -450,6 +450,14 @@ private fun OnDeviceGroupScreen(
         }
     }
 }
+
+internal fun ToolbarControl.availableInDeviceGroup(hasTargets: Boolean, canSelect: Boolean, hasPlayer: Boolean): Boolean =
+    when (this) {
+        ToolbarControl.SEARCH -> true
+        ToolbarControl.SELECT -> canSelect
+        ToolbarControl.SHUFFLE, ToolbarControl.PLAY_NEXT, ToolbarControl.ENQUEUE -> hasTargets && hasPlayer
+        else -> hasTargets
+    }
 
 private fun MenuIcon.disabledWhileLoading(): MenuIcon {
     val action = this

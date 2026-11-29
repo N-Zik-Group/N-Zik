@@ -29,6 +29,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.ui.screens.album.OnlineAlbumToolbar
+import app.n_zik.android.components.ui.screens.home.onDevice.availableInDeviceGroup
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.components.LocalMenuState
@@ -62,6 +63,19 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CollectionToolbarTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `device detail toolbars keep local actions available while the player is disconnected`() {
+        val playbackActions = setOf(ToolbarAction.SHUFFLE, ToolbarAction.PLAY_NEXT, ToolbarAction.ENQUEUE)
+        val localActions = setOf(ToolbarAction.SEARCH, ToolbarAction.SELECT, ToolbarAction.ADD_TO_PLAYLIST)
+        for (surface in listOf(ToolbarSurface.ALBUM_DEVICE, ToolbarSurface.ARTIST_DEVICE)) {
+            val actions = surface.editableActions
+            assertEquals(localActions, actions.filter { it.availableInDeviceGroup(true, true, false) }.toSet())
+            assertEquals(localActions + playbackActions, actions.filter { it.availableInDeviceGroup(true, true, true) }.toSet())
+            assertEquals(setOf(ToolbarAction.SEARCH, ToolbarAction.SELECT),
+                actions.filter { it.availableInDeviceGroup(false, true, true) }.toSet())
+            assertEquals(listOf(ToolbarAction.SEARCH), actions.filter { it.availableInDeviceGroup(false, false, true) })
+        }
+    }
 
     @Test fun `one trailing More seat retains configured order on wide and narrow bars`() {
         val buttons = listOf("search", "playNext", "shuffle", "favorites", "enqueue")
