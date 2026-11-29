@@ -10,6 +10,7 @@
     <string name="logs_export_both_description">Vie virheenjäljitys- ja kaatumislokit tiedostoon</string>
     <string name="logs_export_crash_description">Vie kaatumisloki tiedostoon</string>
     <string name="logs_export_debug_description">Vie virheenkorjausloki tiedostoon</string>
+    <string name="logs_export_failed">Valittuja lokeja ei voitu viedä.</string>
     <!-- Maintenance -->
     <string name="maintenance_all_systems_ok">Kaikki järjestelmät toimivat</string>
     <string name="maintenance_auto_update">Automaattinen päivitys</string>
