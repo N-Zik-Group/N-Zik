@@ -270,7 +270,7 @@
     <string name="playlist_insertion_description">Çalma listesinin özel sıralamasında yeni şarkıların nereye ekleneceğini seçin. Mevcut şarkılar ve görüntüleme sıralaması değişmez.</string>
     <string name="playlist_insertion_end">Son</string>
     <string name="playlist_insertion_position">Yeni şarkıların sıralaması</string>
-    <string name="playlist_left_swipe">Online Playlist Left Swipe</string>
+    <string name="playlist_left_swipe">Çevrimiçi Çalma Listesi Sola Kaydır</string>
     <string name="playlist_like_all_dialog_title">Beğenilen tüm şarkılar</string>
     <string name="playlist_like_all_duration_confirmation_suffix">Tüm şarkıları beğenmek için (tahmini süre) gereklidir. Bu işlemi iptal etmek için uygulamayı kapatmanız gerekir. Devam etmek istiyor musunuz?</string>
     <string name="playlist_name_input_hint">Çalma listesi adını girin</string>
@@ -289,7 +289,7 @@
     <string name="playlist_rename_dialog_title">Çalma listesini yeniden adlandır</string>
     <string name="playlist_reorder_ascending_sort_required_message">Yeniden sıralama sadece artan sıralamada mümkündür</string>
     <string name="playlist_reorder_lock_toggle_label">Şarkıları kilitle/aç ve yeniden sırala</string>
-    <string name="playlist_right_swipe">Online Playlist Right Swipe</string>
+    <string name="playlist_right_swipe">Çevrimiçi Çalma Listesi Sağa Kaydır</string>
     <string name="playlist_selection_action_deselect">Seçimi kaldır</string>
     <string name="playlist_shuffle_positions_confirmation">Bu çalma listesindeki şarkı konumlarını gerçekten karıştırmak istiyor musunuz?</string>
     <string name="playlist_shuffle_positions_not_enough_songs">Sıralamayı karıştırmak için en az iki şarkı gerekir.</string>
