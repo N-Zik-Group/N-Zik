@@ -92,14 +92,14 @@
         <item quantity="other">Remove %1$d episodes in this podcast from favorites?</item>
     </plurals>
     <plurals name="about_translator_count">
-        <item quantity="one">%1$d translator</item>
+        <item quantity="one">מתרגם אחד</item>
         <item quantity="two">%1$d translators</item>
-        <item quantity="other">%1$d translators</item>
+        <item quantity="other">%1$d מתרגמים</item>
     </plurals>
     <plurals name="about_developer_designer_count">
-        <item quantity="one">%1$d developer / designer</item>
+        <item quantity="one">מפתח / מעצב אחד</item>
         <item quantity="two">%1$d developers / designers</item>
-        <item quantity="other">%1$d developers / designers</item>
+        <item quantity="other">%1$d מפתחים / מעצבים</item>
     </plurals>
     <plurals name="statistics_songs_heard_count">
         <item quantity="one">%1$d song heard</item>
