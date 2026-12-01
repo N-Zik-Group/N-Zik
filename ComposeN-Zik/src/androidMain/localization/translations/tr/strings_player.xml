@@ -401,7 +401,7 @@
     <string name="visualizer_enabled_description">Sese tepki veren hareketli bir görselleştirme gösterin.</string>
     <string name="visualizer_line_thickness">Görselleştirici Çizgi Kalınlığı</string>
     <string name="visualizer_line_thickness_description">Ses görselleştirmesindeki çizgilerin genişliğini ayarlayın.</string>
-    <string name="visualizer_line_thickness_requires_style">Choose a style that supports adjustable line thickness in the visualizer menu.</string>
+    <string name="visualizer_line_thickness_requires_style">Görselleştirici menüsünden çizgi kalınlığının ayarlanabilmesini destekleyen bir stil seçin.</string>
     <string name="visualizer_microphone_permission_message">Görselleştirici efekti mikrofon izni gerektirir, lütfen izin ver.</string>
     <string name="visualizer_title">Görselleştirme</string>
     <!-- Widget -->
