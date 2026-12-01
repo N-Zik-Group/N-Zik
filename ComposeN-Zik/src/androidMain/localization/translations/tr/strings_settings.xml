@@ -8,8 +8,8 @@
     <!-- Gestures -->
     <string name="gestures_album_track_swipe_left_description">Bir albüm parçasını sola kaydırarak gerçekleştirilecek eylemi seçin.</string>
     <string name="gestures_album_track_swipe_right_description">Bir albüm parçasını sağa kaydırarak gerçekleştirilecek eylemi seçin.</string>
-    <string name="gestures_playlist_track_swipe_left_description">Bir çalma listesi parçasını sola kaydırarak gerçekleştirilecek eylemi seçin.</string>
-    <string name="gestures_playlist_track_swipe_right_description">Bir çalma listesindeki parçayı sağa kaydırarak gerçekleştirilecek eylemi seçin.</string>
+    <string name="gestures_playlist_track_swipe_left_description">Bir çevrimiçi çalma listesindeki parçayı sola kaydırdığınızda gerçekleştirilecek eylemi seçin.</string>
+    <string name="gestures_playlist_track_swipe_right_description">Bir Çevrimiçi çalma listesindeki parçayı sağa kaydırdığınızda gerçekleştirilecek eylemi seçin.</string>
     <string name="gestures_queue_item_swipe_left_description">Bir kuyruk öğesini sola kaydırarak gerçekleştirilecek eylemi seçin.</string>
     <string name="gestures_queue_item_swipe_right_description">Bir kuyruk öğesini sağa kaydırarak gerçekleştirilecek eylemi seçin.</string>
     <!-- Language -->
