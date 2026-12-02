@@ -430,6 +430,47 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
+    fun `completed fade closes the outgoing effect session before stop and release`() {
+        assertOutgoingSessionClosedBeforeRelease {
+            scheduler.advanceTimeBy(3001L)
+            scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun `cancelled fade closes the outgoing effect session before stop and release`() {
+        assertOutgoingSessionClosedBeforeRelease { invoke("cancelCrossfadeAndReset") }
+    }
+
+    private fun assertOutgoingSessionClosedBeforeRelease(finishCrossfade: () -> Unit) {
+        val outgoing = Target("A", 41)
+        val incoming = Target("B", 42)
+        prepareHandoff(outgoing, incoming)
+        startPreparedCrossfade()
+        val handoffSessions = listOf(open(41), close(41), open(42))
+        assertEquals(handoffSessions, sessionHistory())
+
+        val sessionsAtDisposal = mutableListOf<List<Pair<String?, Int>>>()
+        every { outgoing.player.stop() } answers {
+            sessionsAtDisposal.add(sessionHistory())
+            Unit
+        }
+        every { outgoing.player.release() } answers {
+            sessionsAtDisposal.add(sessionHistory())
+            Unit
+        }
+
+        finishCrossfade()
+
+        val cleanupSessions = handoffSessions + close(41)
+        assertEquals(listOf(cleanupSessions, cleanupSessions), sessionsAtDisposal)
+        assertEquals(cleanupSessions, sessionHistory())
+        verify(exactly = 1) { outgoing.player.stop() }
+        verify(exactly = 1) { outgoing.player.release() }
+        verify(exactly = 0) { incoming.player.release() }
+    }
+
+    @Test
     fun `cleanup recovers failed session swaps before stopping or releasing outgoing`() {
         val outgoing = Target("A", 41)
         val incoming = Target("B", 42)
@@ -986,7 +1027,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         service.player = outgoing.player
-        invokeTarget("bindAudioEffectPlayer", outgoing.player)
+        audioEffects.bindAudioEffectPlayer(outgoing.player)
         service.preferences.edit().putBoolean(crossfadeEnabledKey, true).commit()
         val queue = (listOf(outgoing) + upcoming).map { requireNotNull(it.player.currentMediaItem) }
         every { outgoing.player.currentTimeline } returns Timeline.EMPTY
@@ -1002,7 +1043,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         invokeTarget("attachCrossfadeAudioDiagnostics", outgoing.player)
         invokeTarget("attachCrossfadeAudioDiagnostics", incoming.player)
         service.player = outgoing.player
-        invokeTarget("bindAudioEffectPlayer", outgoing.player)
+        audioEffects.bindAudioEffectPlayer(outgoing.player)
         field("secondaryPlayer").set(service, incoming.player)
     }
 
@@ -1066,6 +1107,11 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     private fun close(id: Int) = AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION to id
 
     private fun field(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply { isAccessible = true }
+
+    private val audioEffects: PlaybackAudioEffects
+        get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {
+            isAccessible = true
+        }.invoke(service) as PlaybackAudioEffects
 
     private fun startPreparedCrossfade() {
         val duration = service.preferences.getInt(crossfadeDurationKey, 3_000)

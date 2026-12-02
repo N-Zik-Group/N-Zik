@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.15.0 | **Last updated:** 2026-11-24
+**Version:** 1.16.0 | **Last updated:** 2026-12-02
 
 ## Portable theme settings
 
@@ -133,6 +133,10 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | Dependency injection           | plain constructor injection (no DI framework in the app module); process-lifetime `Application` access goes through the `object Dependencies` service locator in `MainApplication.kt` |
 | Navigation (interceptors only — routes are the legacy `NavRoutes` enum + strings; see **Navigation** below) | `core/navigation/` |
 | Utilities                      | `utils/`                                           |
+
+## File size review
+
+- Use 500 physical lines as a review threshold for handwritten source files, with no hard maximum. Split cohesive responsibilities and keep tightly coupled state together.
 
 ## Imports
 

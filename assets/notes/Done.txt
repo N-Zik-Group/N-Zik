@@ -64,6 +64,10 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract audio effect lifecycle from the player service
+  - Move audio session announcements, bass boost, reverb, loudness normalization and their lifecycle to PlaybackAudioEffects.
+  - Keep Media3 and crossfade orchestration in PlayerServiceModern. Verify the outgoing effect session closes before stop and release on completed and cancelled fades.
+  - Add a 500-line review threshold for handwritten source files to guide cohesive splits without imposing a maximum.
 - refactor(settings): organize settings cards and search
   - Group and name related controls, keep Profile, About and Update in one card, and apply group headings to the Creator tab.
   - Index visible group labels, Theme Store and reset actions. Distinguish light and dark palette options and reveal the prerequisites of unavailable settings.

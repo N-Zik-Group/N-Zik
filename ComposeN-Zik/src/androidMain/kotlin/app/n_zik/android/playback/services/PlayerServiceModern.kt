@@ -60,10 +60,7 @@ import android.graphics.Color
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.media.audiofx.AudioEffect
-import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
-import android.media.audiofx.PresetReverb
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -77,7 +74,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
-import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -146,7 +142,6 @@ import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.enums.NotificationButtons
 import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.enums.PresetsReverb
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
 import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
@@ -188,7 +183,6 @@ import app.n_zik.android.utils.imageQualityFormatKey
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
-import app.n_zik.android.utils.bassBoostStrengthUnits
 import app.n_zik.android.utils.broadCastPendingIntent
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.closebackgroundPlayerKey
@@ -209,7 +203,6 @@ import app.n_zik.android.utils.isAtLeastAndroid7
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
-import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.minimumSilenceDurationKey
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
@@ -248,8 +241,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.cancellable
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -280,7 +271,6 @@ import androidx.media3.datasource.HttpDataSource
 import app.n_zik.android.utils.crossfadeGaplessKey
 import app.n_zik.android.utils.crossfadeDurationKey
 import androidx.compose.runtime.Stable
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.widget.MusicWidgetReceiver
 import app.n_zik.android.widget.TurntableWidgetReceiver
@@ -357,15 +347,11 @@ class PlayerServiceModern : MediaLibraryService(),
     private var mediaLibrarySessionCallback: AutoSessionCallback =
         AutoSessionCallback(this, Database, MyDownloadHelper, playbackReady)
     lateinit var player: ExoPlayer
-    private var internalEffectsSessionId = C.AUDIO_SESSION_ID_UNSET
-    private var bassBoostReady = false
-    private var reverbReady = false
-    private var normalizationReady = false
-    private var audioEffectPlayer: ExoPlayer? = null
-    private var audioEffectListener: Player.Listener? = null
-    private val audioEffectSession = AudioEffectSessionController { opened, sessionId ->
-        sendAudioEffectIntent(opened, sessionId)
-    }
+    private var playbackAudioEffects: PlaybackAudioEffects? = null
+    private val audioEffects: PlaybackAudioEffects
+        @Synchronized get() = playbackAudioEffects ?: PlaybackAudioEffects(this, coroutineScope) {
+            if (::player.isInitialized) player else null
+        }.also { playbackAudioEffects = it }
     private val crossfadeAudioDiagnostics = IdentityHashMap<ExoPlayer, CrossfadeAudioDiagnostics>()
     val playerUpdateTrigger = MutableStateFlow(0)
 
@@ -416,7 +402,6 @@ class PlayerServiceModern : MediaLibraryService(),
     lateinit var downloadCache: Cache
     private lateinit var audioVolumeObserver: AudioVolumeObserver
     private lateinit var bitmapProvider: BitmapProvider
-    private var volumeNormalizationJob: Job? = null
 
     private val encryptedPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (isAutoEncryptedHomeBrowsePreference(key)) refreshAutomotiveBrowse()
@@ -454,10 +439,14 @@ class PlayerServiceModern : MediaLibraryService(),
      */
     private var lastFmScrobbleManager: LastFmScrobbleManager? = null
 
-    var loudnessEnhancer: LoudnessEnhancer? = null
+    /** Exposes the current playback loudness effect. */
+    var loudnessEnhancer: LoudnessEnhancer?
+        get() = audioEffects.loudnessEnhancer
+        set(value) {
+            audioEffects.loudnessEnhancer = value
+        }
+
     private var binder = Binder()
-    private var bassBoost: BassBoost? = null
-    private var reverbPreset: PresetReverb? = null
     private var showLikeButton = true
     private var showDownloadButton = true
 
@@ -742,7 +731,7 @@ class PlayerServiceModern : MediaLibraryService(),
             onTransportRequested = ::cancelTrackBoundaryPauseFor,
         )
         attachCrossfadeAudioDiagnostics(player)
-        bindAudioEffectPlayer(player)
+        audioEffects.bindAudioEffectPlayer(player)
 
         // Guarded delegation facade for all external entry points (spec-listen-together-guest-lock-hardening,
         // spine AD-1): MediaSession / lockscreen / automotive commands route through it, so a
@@ -913,9 +902,9 @@ class PlayerServiceModern : MediaLibraryService(),
 
         maybeResumePlaybackWhenDeviceConnected()
 
-        maybeBassBoost()
+        audioEffects.maybeBassBoost()
 
-        maybeReverb()
+        audioEffects.maybeReverb()
 
         if (isPersistentQueueEnabled) {
             coroutineScope.launch(NzikDispatchers.UI) { runPeriodically(30_000) { maybeSavePlayerQueue() } }
@@ -1262,7 +1251,7 @@ class PlayerServiceModern : MediaLibraryService(),
         playbackIdentityJob?.cancel()
         sessionRebindRecoveryJob?.cancel()
         sessionRebindRecoveryJob = null
-        closeAudioEffectSession()
+        audioEffects.closeAudioEffectSession()
         cancelCrossfadeAndReset()
         runCatching {
             if (encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
@@ -1298,7 +1287,6 @@ class PlayerServiceModern : MediaLibraryService(),
             } catch (e: Exception){
                 Timber.tag("PlayerServiceModern").e("onDestroy unregisterReceiver screenStateReceiver "+e.stackTraceToString())
             }
-            //downloadCache.release()
             loudnessEnhancer?.release()
             audioVolumeObserver.unregister()
             notificationManager?.cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
@@ -1467,7 +1455,7 @@ class PlayerServiceModern : MediaLibraryService(),
                     sharedPreferences.getBoolean(key, isPersistentQueueEnabled)
             }
 
-            volumeNormalizationKey, loudnessBaseGainKey, volumeBoostLevelKey -> maybeNormalizeVolume()
+            volumeNormalizationKey, loudnessBaseGainKey, volumeBoostLevelKey -> audioEffects.maybeNormalizeVolume()
 
             resumePlaybackWhenDeviceConnectedKey -> maybeResumePlaybackWhenDeviceConnected()
 
@@ -1481,8 +1469,8 @@ class PlayerServiceModern : MediaLibraryService(),
                         ?: QueueLoopType.Default.type
             }
 
-            bassboostLevelKey, bassboostEnabledKey -> maybeBassBoost()
-            audioReverbPresetKey -> maybeReverb()
+            bassboostLevelKey, bassboostEnabledKey -> audioEffects.maybeBassBoost()
+            audioReverbPresetKey -> audioEffects.maybeReverb()
             audioQualityFormatKey -> {
                 audioQualityFormat = sharedPreferences?.getEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
                     ?: AudioQualityFormat.Auto
@@ -1655,7 +1643,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         nzikRadio.showReminderIfNeeded()
         maybeRecoverPlaybackError()
-        maybeNormalizeVolume()
+        audioEffects.maybeNormalizeVolume()
         loadFromRadio(reason)
         refreshArtworkWidgets()
 
@@ -2184,120 +2172,6 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    private fun maybeBassBoost() {
-        bassBoostReady = false
-        if (player.audioSessionId <= 0) return
-        if (!preferences.getBoolean(bassboostEnabledKey, false)) {
-            runCatching {
-                bassBoost?.enabled = false
-                bassBoost?.release()
-            }
-            bassBoost = null
-            bassBoostReady = true
-            maybeNormalizeVolume()
-            return
-        }
-
-        runCatching {
-            if (bassBoost == null) bassBoost = BassBoost(0, player.audioSessionId)
-            val bassboostLevel =
-                bassBoostStrengthUnits(preferences.getFloat(bassboostLevelKey, 0f))
-            Timber.tag("PlayerServiceModern").d("maybeBassBoost bassboostLevel $bassboostLevel")
-            bassBoost?.enabled = false
-            bassBoost?.setStrength(bassboostLevel)
-            bassBoost?.enabled = true
-            bassBoostReady = true
-        }.onFailure {
-            Toaster.e( R.string.audio_bass_boost_unavailable_message )
-        }
-    }
-
-    private fun maybeReverb() {
-        reverbReady = false
-        if (player.audioSessionId <= 0) return
-        val presetType = preferences.getEnum(audioReverbPresetKey, PresetsReverb.NONE)
-
-        if (presetType == PresetsReverb.NONE) {
-            runCatching {
-                reverbPreset?.enabled = false
-                player.clearAuxEffectInfo()
-                reverbPreset?.release()
-            }
-            reverbPreset = null
-            reverbReady = true
-            return
-        }
-
-        runCatching {
-            if (reverbPreset == null) reverbPreset = PresetReverb(1, player.audioSessionId)
-
-            reverbPreset?.enabled = false
-            reverbPreset?.preset = presetType.preset
-            reverbPreset?.enabled = true
-            reverbPreset?.id?.let { player.setAuxEffectInfo(AuxEffectInfo(it, 1f)) }
-            reverbReady = true
-        }.onFailure {
-            Timber.tag("AudioEffectSession").w(it, "Failed to initialize reverb")
-        }
-    }
-
-    @UnstableApi
-    private fun maybeNormalizeVolume() {
-        normalizationReady = false
-        if (player.audioSessionId <= 0) return
-        if (!preferences.getBoolean(volumeNormalizationKey, false)) {
-            loudnessEnhancer?.enabled = false
-            loudnessEnhancer?.release()
-            loudnessEnhancer = null
-            volumeNormalizationJob?.cancel()
-            normalizationReady = true
-            return
-        }
-
-        runCatching {
-            if (loudnessEnhancer == null) {
-                loudnessEnhancer = LoudnessEnhancer(player.audioSessionId)
-            }
-        }.onFailure {
-            Timber.tag("PlayerServiceModern").e("maybeNormalizeVolume load loudnessEnhancer ${it.stackTraceToString()}")
-            return
-        }
-
-        normalizationReady = true
-        val baseGain = preferences.getFloat(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
-        val volumeBoostLevel = preferences.getFloat(volumeBoostLevelKey, 0f)
-        player.currentMediaItem?.mediaId?.let { songId ->
-            volumeNormalizationJob?.cancel()
-            volumeNormalizationJob = coroutineScope.launch(NzikDispatchers.UI) {
-                fun Float?.toMb() = ((this ?: 0f) * 100).toInt()
-
-                Database.formatTable
-                        .findBySongId( songId )
-                        .cancellable()
-                        .collectLatest { format ->
-                            val loudnessMb = format?.loudnessDb.toMb().let {
-                                if (it !in -2000..2000) {
-                                    Toaster.w( R.string.audio_extreme_loudness_warning )
-
-                                    0
-                                } else
-                                    it
-                            }
-
-                            try {
-                                loudnessEnhancer?.setTargetGain(baseGain.toMb() + volumeBoostLevel.toMb() - loudnessMb)
-                                loudnessEnhancer?.enabled = true
-                                normalizationReady = true
-                            } catch (e: Exception) {
-                                normalizationReady = false
-                                Timber.tag("PlayerServiceModern").e("maybeNormalizeVolume apply targetGain ${e.stackTraceToString()}")
-                            }
-                        }
-            }
-        }
-    }
-
-
     @SuppressLint("NewApi")
     private fun maybeResumePlaybackWhenDeviceConnected() {
         if (!isAtLeastAndroid6) return
@@ -2585,110 +2459,6 @@ class PlayerServiceModern : MediaLibraryService(),
     private fun markCrossfadeAudio(event: String, outgoing: ExoPlayer, incoming: ExoPlayer) {
         crossfadeAudioDiagnostics[outgoing]?.mark("${event}_OUTGOING")
         crossfadeAudioDiagnostics[incoming]?.mark("${event}_INCOMING")
-    }
-
-    private fun bindAudioEffectPlayer(target: ExoPlayer) {
-        audioEffectListener?.let { listener -> audioEffectPlayer?.removeListener(listener) }
-        audioEffectPlayer = target
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (events.containsAny(
-                        Player.EVENT_AUDIO_SESSION_ID,
-                        Player.EVENT_PLAYBACK_STATE_CHANGED,
-                        Player.EVENT_PLAY_WHEN_READY_CHANGED,
-                    )
-                ) {
-                    syncAudioEffectSession(target, "player-event")
-                }
-            }
-        }
-        audioEffectListener = listener
-        target.addListener(listener)
-        syncAudioEffectSession(target, "bind")
-        // Auxiliary reverb attachment belongs to the bound player's own AudioTrack.
-        runCatching {
-            reverbPreset?.id?.let { target.setAuxEffectInfo(AuxEffectInfo(it, 1f)) }
-        }.onFailure {
-            reverbReady = false
-            Timber.tag("AudioEffectSession").w(it, "Failed to attach reverb to the bound player")
-        }
-    }
-
-    private fun syncAudioEffectSession(target: ExoPlayer, reason: String) {
-        // Media3 reports its raw player, so ownership must use the captured diagnostic wrapper.
-        if (audioEffectPlayer !== target || player !== target) return
-        val sessionId = target.audioSessionId
-        val shouldOpen = target.playWhenReady &&
-            (target.playbackState == Player.STATE_BUFFERING || target.playbackState == Player.STATE_READY)
-        Timber.tag("AudioEffectSession").i(
-            "SYNC player=%d session=%d playing=%s reason=%s",
-            System.identityHashCode(target), sessionId, shouldOpen, reason,
-        )
-        runCatching { audioEffectSession.sync(sessionId, shouldOpen) }.onFailure {
-            Timber.tag("AudioEffectSession").w(it, "Failed to reconcile audio effects session")
-        }
-        runCatching { refreshInternalAudioEffects(sessionId) }.onFailure {
-            Timber.tag("AudioEffectSession").w(it, "Failed to rebind internal audio effects")
-        }
-    }
-
-    private fun closeAudioEffectSession() {
-        val target = audioEffectPlayer
-        val listener = audioEffectListener
-        audioEffectPlayer = null
-        audioEffectListener = null
-        if (listener != null) target?.removeListener(listener)
-        runCatching { audioEffectSession.close() }.onFailure {
-            Timber.tag("AudioEffectSession").w(it, "Failed to close audio effects session")
-        }
-        releaseInternalAudioEffects()
-    }
-
-    private fun refreshInternalAudioEffects(sessionId: Int) {
-        if (internalEffectsSessionId != sessionId) {
-            releaseInternalAudioEffects()
-            internalEffectsSessionId = sessionId
-        }
-        if (sessionId <= 0) return
-        // Successful effects stay bound; failed initialization remains eligible on later events.
-        if (!bassBoostReady) maybeBassBoost()
-        if (!reverbReady) maybeReverb()
-        if (!normalizationReady) maybeNormalizeVolume()
-    }
-
-    private fun releaseInternalAudioEffects() {
-        volumeNormalizationJob?.cancel()
-        volumeNormalizationJob = null
-        if (reverbPreset != null && ::player.isInitialized) {
-            runCatching { player.clearAuxEffectInfo() }.onFailure {
-                Timber.tag("AudioEffectSession").w(it, "Failed to detach released reverb")
-            }
-        }
-        listOf(bassBoost, reverbPreset, loudnessEnhancer).forEach { effect ->
-            runCatching { effect?.release() }.onFailure {
-                Timber.tag("AudioEffectSession").w(it, "Failed to release internal audio effect")
-            }
-        }
-        bassBoost = null
-        reverbPreset = null
-        loudnessEnhancer = null
-        internalEffectsSessionId = C.AUDIO_SESSION_ID_UNSET
-        bassBoostReady = false
-        reverbReady = false
-        normalizationReady = false
-    }
-
-    private fun sendAudioEffectIntent(opened: Boolean, sessionId: Int) {
-        val action = if (opened) AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION
-        else AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION
-        sendBroadcast(
-            Intent(action).apply {
-                putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
-                putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
-                if (opened) putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-            }
-        )
-        Timber.tag("AudioEffectSession").i("%s session=%d", if (opened) "OPEN" else "CLOSE", sessionId)
     }
 
     private fun actionSearch() {
@@ -3584,7 +3354,7 @@ class PlayerServiceModern : MediaLibraryService(),
         handoff.endListener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (activeCrossfade === handoff && events.contains(Player.EVENT_AUDIO_SESSION_ID)) {
-                    syncAudioEffectSession(nextPlayer, "outgoing-session-event")
+                    audioEffects.syncAudioEffectSession(nextPlayer, "outgoing-session-event")
                 }
             }
 
@@ -3644,7 +3414,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         nextPlayer.volume = 0f
         nextPlayer.playWhenReady = currentPlayer.playWhenReady
-        bindAudioEffectPlayer(nextPlayer)
+        audioEffects.bindAudioEffectPlayer(nextPlayer)
         // Include transition publication and dispatcher lateness in the fade's elapsed time.
         // Metrolist model: the fade duration is corrected by the playback speed.
         val fadeSpeed = nextPlayer.playbackParameters.speed.coerceAtLeast(0.1f)
@@ -3825,7 +3595,7 @@ class PlayerServiceModern : MediaLibraryService(),
         runCatching {
             val sessionId = handoff.outgoing.audioSessionId
             if (sessionId > 0 && sessionId != handoff.incoming.audioSessionId) {
-                sendAudioEffectIntent(false, sessionId)
+                audioEffects.sendAudioEffectIntent(false, sessionId)
             }
         }.onFailure {
             Timber.tag("AudioEffectSession").w(it, "Failed to close outgoing crossfade effect session")

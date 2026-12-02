@@ -10,24 +10,42 @@ import android.os.Parcel
 import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
 import androidx.media3.common.FlagSet
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.models.Format
+import app.n_zik.android.R
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
+import app.n_zik.android.utils.loudnessBaseGainKey
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.volumeNormalizationKey
 import app.n_zik.android.appContext
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.just
+import io.mockk.Runs
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -122,7 +140,7 @@ class PlayerServiceModernAudioSessionTest {
         staleListener.onEvents(rawCallbackPlayer, events(Player.EVENT_PLAY_WHEN_READY_CHANGED))
         assertSessions(open(41))
 
-        invokeTarget("bindAudioEffectPlayer", incoming.player)
+        audioEffects.bindAudioEffectPlayer(incoming.player)
         staleListener.onEvents(rawCallbackPlayer, events(Player.EVENT_AUDIO_SESSION_ID))
         assertSessions(open(41))
         verify(exactly = 1) { outgoing.player.removeListener(staleListener) }
@@ -135,7 +153,7 @@ class PlayerServiceModernAudioSessionTest {
     fun `rebinding the same active player does not repeat open`() {
         val target = Target(sessionId = 41)
         bind(target)
-        invokeTarget("bindAudioEffectPlayer", target.player)
+        audioEffects.bindAudioEffectPlayer(target.player)
         assertSessions(open(41))
         assertTrue(target.listeners.isNotEmpty())
     }
@@ -145,8 +163,8 @@ class PlayerServiceModernAudioSessionTest {
         val target = Target(sessionId = 41)
         bind(target)
         target.sessionId = 99
-        invoke("closeAudioEffectSession")
-        invoke("closeAudioEffectSession")
+        audioEffects.closeAudioEffectSession()
+        audioEffects.closeAudioEffectSession()
         assertSessions(open(41), close(41))
         assertEquals(service.packageName,
             broadcasts().last().getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME))
@@ -160,7 +178,7 @@ class PlayerServiceModernAudioSessionTest {
         val listener = target.listeners.single()
         assertEffectsOnSession(internalEffects(), 41)
         val normalizationJob = Job()
-        field("volumeNormalizationJob").set(service, normalizationJob)
+        effectField("volumeNormalizationJob").set(audioEffects, normalizationJob)
         assertSessions(open(41))
 
         // Production binds effects only after playback initialization has started.
@@ -170,14 +188,15 @@ class PlayerServiceModernAudioSessionTest {
         assertSessions(open(41), close(41))
         assertTrue(normalizationJob.isCancelled)
         assertTrue(ShadowAudioEffect.getAudioEffects().isEmpty())
-        assertNull(field("bassBoost").get(service))
-        assertNull(field("reverbPreset").get(service))
+        assertNull(effectField("bassBoost").get(audioEffects))
+        assertNull(effectField("reverbPreset").get(audioEffects))
         assertNull(service.loudnessEnhancer)
         verify(exactly = 1) { target.player.removeListener(listener) }
         // A queued renderer callback cannot reopen the service's session after shutdown.
         listener.onEvents(rawCallbackPlayer, events(Player.EVENT_AUDIO_SESSION_ID))
         assertSessions(open(41), close(41))
     }
+
     @Test
     fun `unset session is never broadcast and becomes valid on its session callback`() {
         val target = Target(sessionId = C.AUDIO_SESSION_ID_UNSET)
@@ -240,19 +259,69 @@ class PlayerServiceModernAudioSessionTest {
         bind(target)
         assertEffectsOnSession(internalEffects(), 41)
         val normalizationJob = Job()
-        field("volumeNormalizationJob").set(service, normalizationJob)
+        effectField("volumeNormalizationJob").set(audioEffects, normalizationJob)
 
-        invoke("closeAudioEffectSession")
-        invoke("closeAudioEffectSession")
+        audioEffects.closeAudioEffectSession()
+        audioEffects.closeAudioEffectSession()
 
         assertTrue(normalizationJob.isCancelled)
-        assertNull(field("volumeNormalizationJob").get(service))
-        assertNull(field("bassBoost").get(service))
-        assertNull(field("reverbPreset").get(service))
+        assertNull(effectField("volumeNormalizationJob").get(audioEffects))
+        assertNull(effectField("bassBoost").get(audioEffects))
+        assertNull(effectField("reverbPreset").get(audioEffects))
         assertNull(service.loudnessEnhancer)
         verify(exactly = 1) { target.player.clearAuxEffectInfo() }
         assertTrue(ShadowAudioEffect.getAudioEffects().isEmpty())
         assertSessions(open(41), close(41))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `normalization applies stored loudness and warns before falling back for an extreme track`() {
+        val dispatcher = StandardTestDispatcher()
+        val normalizationScope = CoroutineScope(dispatcher)
+        field("coroutineScope").set(service, normalizationScope)
+        Dispatchers.setMain(dispatcher)
+        try {
+            val currentFormat = MutableStateFlow(Format("first", loudnessDb = -5.25f))
+            mockkObject(Database, Toaster)
+            every { Database.formatTable } returns mockk {
+                every { findBySongId("first") } returns currentFormat
+                every { findBySongId("second") } returns flowOf(Format("second", loudnessDb = 20.25f))
+            }
+            every { Toaster.w(R.string.audio_extreme_loudness_warning) } just Runs
+            val target = Target(sessionId = 41)
+            every { target.player.currentMediaItem } returns MediaItem.Builder().setMediaId("first").build()
+            bind(target)
+            val enhancer = mockk<LoudnessEnhancer>(relaxed = true)
+            service.loudnessEnhancer = enhancer
+            val preferences = service.preferences
+            preferences.edit().putBoolean(volumeNormalizationKey, true).commit()
+            service.onSharedPreferenceChanged(preferences, volumeNormalizationKey)
+            dispatcher.scheduler.runCurrent()
+            verify(exactly = 1) { enhancer.setTargetGain(525) }
+
+            preferences.edit().putFloat(loudnessBaseGainKey, -8f).putFloat(volumeBoostLevelKey, 1.25f).commit()
+            service.onSharedPreferenceChanged(preferences, volumeBoostLevelKey)
+            dispatcher.scheduler.runCurrent()
+            verify(exactly = 1) { enhancer.setTargetGain(-150) }
+            verify(exactly = 0) { Toaster.w(R.string.audio_extreme_loudness_warning) }
+
+            every { target.player.currentMediaItem } returns MediaItem.Builder().setMediaId("second").build()
+            audioEffects.maybeNormalizeVolume()
+            dispatcher.scheduler.runCurrent()
+            verifyOrder {
+                Toaster.w(R.string.audio_extreme_loudness_warning)
+                enhancer.setTargetGain(-675)
+                enhancer.enabled = true
+            }
+            currentFormat.value = Format("first", loudnessDb = -2f)
+            dispatcher.scheduler.runCurrent()
+            verify(exactly = 3) { enhancer.setTargetGain(any()) }
+            assertSessions(open(41))
+        } finally {
+            normalizationScope.cancel()
+            Dispatchers.resetMain()
+        }
     }
 
     @Test
@@ -265,22 +334,22 @@ class PlayerServiceModernAudioSessionTest {
         enableInternalEffects()
         val target = Target(sessionId = 41)
         bind(target)
-        val reverb = field("reverbPreset").get(service) as PresetReverb
+        val reverb = effectField("reverbPreset").get(audioEffects) as PresetReverb
         val normalizationJob = Job()
-        field("volumeNormalizationJob").set(service, normalizationJob)
+        effectField("volumeNormalizationJob").set(audioEffects, normalizationJob)
         var reverbWasLiveAtDetach = false
         every { target.player.clearAuxEffectInfo() } answers {
             reverbWasLiveAtDetach = ShadowAudioEffect.getAudioEffects().contains(reverb)
             throw IllegalStateException("detach failed")
         }
 
-        invoke("closeAudioEffectSession")
+        audioEffects.closeAudioEffectSession()
 
         assertTrue(reverbWasLiveAtDetach)
         assertTrue(normalizationJob.isCancelled)
-        assertNull(field("volumeNormalizationJob").get(service))
-        assertNull(field("bassBoost").get(service))
-        assertNull(field("reverbPreset").get(service))
+        assertNull(effectField("volumeNormalizationJob").get(audioEffects))
+        assertNull(effectField("bassBoost").get(audioEffects))
+        assertNull(effectField("reverbPreset").get(audioEffects))
         assertNull(service.loudnessEnhancer)
         assertTrue(ShadowAudioEffect.getAudioEffects().isEmpty())
         assertSessions(open(41), close(41))
@@ -296,8 +365,8 @@ class PlayerServiceModernAudioSessionTest {
         RetryableAudioEffectShadow.failNextBassBoostSetup = true
         val target = Target(sessionId = 41, state = Player.STATE_BUFFERING)
         bind(target)
-        assertNull(field("bassBoost").get(service))
-        val reverb = field("reverbPreset").get(service) as PresetReverb
+        assertNull(effectField("bassBoost").get(audioEffects))
+        val reverb = effectField("reverbPreset").get(audioEffects) as PresetReverb
         val loudness = requireNotNull(service.loudnessEnhancer)
         assertEquals(setOf(reverb, loudness), ShadowAudioEffect.getAudioEffects().toSet())
 
@@ -305,7 +374,7 @@ class PlayerServiceModernAudioSessionTest {
         target.events(event)
 
         assertEffectsOnSession(internalEffects(), 41)
-        assertSame(reverb, field("reverbPreset").get(service))
+        assertSame(reverb, effectField("reverbPreset").get(audioEffects))
         assertSame(loudness, service.loudnessEnhancer)
         assertEquals(internalEffects().toSet(), ShadowAudioEffect.getAudioEffects().toSet())
         assertSessions(open(41))
@@ -321,8 +390,8 @@ class PlayerServiceModernAudioSessionTest {
     }
 
     private fun internalEffects(): List<AudioEffect> = listOf(
-        field("bassBoost").get(service) as BassBoost,
-        field("reverbPreset").get(service) as PresetReverb,
+        effectField("bassBoost").get(audioEffects) as BassBoost,
+        effectField("reverbPreset").get(audioEffects) as PresetReverb,
         requireNotNull(service.loudnessEnhancer),
     )
 
@@ -358,7 +427,7 @@ class PlayerServiceModernAudioSessionTest {
 
     private fun bind(target: Target) {
         service.player = target.player
-        invokeTarget("bindAudioEffectPlayer", target.player)
+        audioEffects.bindAudioEffectPlayer(target.player)
     }
 
     private fun events(event: Int) = Player.Events(FlagSet.Builder().add(event).build())
@@ -382,14 +451,14 @@ class PlayerServiceModernAudioSessionTest {
         isAccessible = true
     }
 
-    private fun invoke(name: String) = PlayerServiceModern::class.java.getDeclaredMethod(name).apply {
-        isAccessible = true
-    }.invoke(service)
-
-    private fun invokeTarget(name: String, target: ExoPlayer) =
-        PlayerServiceModern::class.java.getDeclaredMethod(name, ExoPlayer::class.java).apply {
+    private val audioEffects: PlaybackAudioEffects
+        get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {
             isAccessible = true
-        }.invoke(service, target)
+        }.invoke(service) as PlaybackAudioEffects
+
+    private fun effectField(name: String) = PlaybackAudioEffects::class.java.getDeclaredField(name).apply {
+        isAccessible = true
+    }
 }
 
 /** Fails the native constructor once while retaining Robolectric's real effect lifecycle. */

@@ -322,11 +322,11 @@ class PlayerServiceModernAudioStartupTest {
         // Per-player sessions (Metrolist model): startup must not pin an explicit session;
         // the raw player keeps the one ExoPlayer allocated for it.
         verify(exactly = 0) { rawPlayer.setAudioSessionId(any()) }
-        assertSame(service.player, field("audioEffectPlayer").get(service))
+        assertSame(service.player, effectField("audioEffectPlayer").get(audioEffects))
         val diagnostics = field("crossfadeAudioDiagnostics").get(service) as Map<*, *>
         val primaryDiagnostics = requireNotNull(diagnostics[service.player])
         assertTrue(analyticsListeners.any { it === primaryDiagnostics })
-        val listener = field("audioEffectListener").get(service) as Player.Listener
+        val listener = effectField("audioEffectListener").get(audioEffects) as Player.Listener
         assertTrue("Startup must attach its EQ listener to the raw primary", listeners.any { it === listener })
         assertSessions()
 
@@ -348,9 +348,7 @@ class PlayerServiceModernAudioStartupTest {
         readyToPlay = true
         listener.onEvents(rawPlayer, events(Player.EVENT_PLAY_WHEN_READY_CHANGED))
         // The real shutdown helper is valid at this boundary; full onDestroy requires later init.
-        PlayerServiceModern::class.java.getDeclaredMethod("closeAudioEffectSession").apply {
-            isAccessible = true
-        }.invoke(service)
+        audioEffects.closeAudioEffectSession()
         verify(exactly = 1) { rawPlayer.removeListener(listener) }
         listener.onEvents(rawPlayer, events(Player.EVENT_PLAY_WHEN_READY_CHANGED))
         assertSessions(
@@ -385,6 +383,15 @@ class PlayerServiceModernAudioStartupTest {
     }
 
     private fun field(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply {
+        isAccessible = true
+    }
+
+    private val audioEffects: PlaybackAudioEffects
+        get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {
+            isAccessible = true
+        }.invoke(service) as PlaybackAudioEffects
+
+    private fun effectField(name: String) = PlaybackAudioEffects::class.java.getDeclaredField(name).apply {
         isAccessible = true
     }
 
