@@ -458,6 +458,9 @@
     <string name="settings_player_action_bar_sleep_timer_visible_label">Sleep Timer button</string>
     <string name="settings_player_action_bar_transparent_background_label">Transparent background</string>
     <string name="settings_player_action_bar_visualizer_visible_label">Visualizer button</string>
+    <string name="settings_player_sparse_bottom_action_spacing_label">Evenly space bottom actions</string>
+    <string name="settings_player_action_bar_width_label">Player action bar width</string>
+    <string name="settings_player_action_bar_width_follow_timeline">Follow timeline</string>
     <string name="settings_player_action_restart_service">Restart player</string>
     <string name="settings_app_action_restart">Restart app</string>
     <string name="settings_player_album_cover_visible_label">Show album cover</string>

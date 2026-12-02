@@ -6,7 +6,10 @@ import android.content.Context
 import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerOpeningModeKey
 import androidx.core.content.edit
 import app.n_zik.android.enums.AnimatedGradient
@@ -29,8 +32,10 @@ import app.n_zik.android.enums.SongsNumber
 import app.n_zik.android.enums.SwipeAnimationNoThumbnail
 import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.utils.VinylSizeKey
 import app.n_zik.android.utils.actionExpandedKey
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumCoverRotationKey
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.backgroundProgressKey
@@ -216,9 +221,12 @@ internal fun applyAppearanceDefaults(context: Context) {
         putEnum(playerControlsColorsKey, PlayerControlsColors.Monochrome)
         putEnum(playerInfoTypeKey, PlayerInfoType.Modern)
         putBoolean(transparentBackgroundPlayerActionBarKey, true)
+        putEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium)
+        putBoolean(playerActionBarFollowsTimelineKey, false)
         putEnum(iconLikeTypeKey, IconLikeType.Essential)
         putBoolean(playerSwapControlsWithTimelineKey, false)
         putBoolean(playerEnableLyricsPopupMessageKey, true)
+        putBoolean(actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT)
         putEnum(thumbnailTypeKey, ThumbnailType.Modern)
         putBoolean(showvisthumbnailKey, true)
         putBoolean(blackBackgroundForVisThumbnailKey, true)

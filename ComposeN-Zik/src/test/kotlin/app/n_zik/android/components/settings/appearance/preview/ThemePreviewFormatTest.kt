@@ -6,6 +6,7 @@ import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.fontTypeKey
 import app.n_zik.android.utils.actionExpandedKey
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.showNextSongsInPlayerKey
 import app.n_zik.android.utils.useSystemFontKey
 import org.junit.Assert.assertEquals
@@ -28,6 +29,7 @@ import app.n_zik.android.utils.lyricsSizeKey
 import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.utils.miniPlayerButtonOrderKey
 import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.utils.holdToSpeedUpKey
 import app.n_zik.android.utils.holdToSpeedUpRateKey
 import app.n_zik.android.utils.playerOpeningModeKey
@@ -42,6 +44,8 @@ import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarOrder
@@ -472,6 +476,99 @@ class ThemePreviewFormatTest {
         assertEquals(current, themeAppearanceForPublication(previous, ThemeAppearanceV3))
         assertThrows(IllegalArgumentException::class.java) {
             parseThemeAppearance(previous.replace("\"actionButtonsSpacedEvenly\":false", "\"actionButtonsSpacedEvenly\":0"))
+        }
+    }
+
+    @Test
+    fun `sparse bottom action spacing round trips as an optional V3 boolean`() {
+        val withoutSpacing = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+        val field = "sparseBottomActionsSpacedEvenly"
+        assertFalse(field in withoutSpacing)
+        assertFalse(actionspacedevenlyKey in parseThemeAppearance(withoutSpacing).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain)
+        for (evenlySpaced in listOf(false, true)) {
+            val preferences = mapOf(actionspacedevenlyKey to evenlySpaced)
+            assertEquals(ThemeAppearanceV3, themeAppearanceSchemaFor(100, preferences))
+            val document = encodeThemeAppearance(preferences, emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+            assertTrue("\"$field\":$evenlySpaced" in document)
+            val settings = parseThemeAppearance(document, allowEmptyCategories = false, advertisedMinVersionCode = 101)
+            assertEquals(evenlySpaced, settings.getValue(ThemeCategory.PLAYER_AND_QUEUE).plain[actionspacedevenlyKey])
+            assertEquals(101, themeAppearanceFeatureMinimumVersionCode(settings))
+            assertEquals(101, themeAppearancePublicationMinimumVersionCode(document))
+            assertThrows(IllegalArgumentException::class.java) {
+                parseThemeAppearance(document.replace("\"$field\":$evenlySpaced", "\"$field\":0"))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                parseThemeAppearance(document, allowEmptyCategories = false, advertisedMinVersionCode = 100)
+            }
+        }
+        for (schema in 1..ThemeAppearanceV2) {
+            val legacy = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = schema)
+            assertFalse(actionspacedevenlyKey in parseThemeAppearance(legacy).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain)
+            val unexpected = legacy.replace("\"transparentActionBar\":", "\"$field\":true,\"transparentActionBar\":")
+            assertThrows(IllegalArgumentException::class.java) { parseThemeAppearance(unexpected) }
+        }
+    }
+
+    @Test
+    fun `V3 action bar width round trips and older themes leave the width alone`() {
+        val field = "actionBarWidth"
+        val empty = emptyMap<String, Any>()
+        for (schema in 1..ThemeAppearanceV3) {
+            val document = encodeThemeAppearance(empty, empty, schemaVersion = schema)
+            assertFalse(field in document)
+            assertFalse(playerActionBarWidthKey in parseThemeAppearance(document).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain)
+            assertFalse(playerActionBarWidthKey in themePreviewPreferences(document, glass = false).plain)
+            assertFalse(playerActionBarFollowsTimelineKey in themePreviewPreferences(document, glass = false).plain)
+            if (schema < ThemeAppearanceV3) {
+                val unexpected = document.replace("\"transparentActionBar\":", "\"$field\":\"big\",\"transparentActionBar\":")
+                assertThrows(IllegalArgumentException::class.java) { parseThemeAppearance(unexpected) }
+                assertThrows(IllegalArgumentException::class.java) {
+                    encodeThemeAppearance(mapOf(playerActionBarWidthKey to PlayerActionBarWidth.Big.name), empty, schemaVersion = schema)
+                }
+            }
+        }
+        for (width in PlayerActionBarWidth.entries) {
+            val preferences = mapOf(playerActionBarWidthKey to width.name)
+            assertEquals(ThemeAppearanceV3, themeAppearanceSchemaFor(100, preferences))
+            val document = encodeThemeAppearance(preferences, empty, schemaVersion = ThemeAppearanceV3)
+            assertTrue("\"$field\":\"${width.name.lowercase()}\"" in document)
+            val parsed = parseThemeAppearance(document, allowEmptyCategories = false, advertisedMinVersionCode = 101)
+            assertEquals(width.name, parsed.getValue(ThemeCategory.PLAYER_AND_QUEUE).plain[playerActionBarWidthKey])
+            assertFalse(playerActionBarFollowsTimelineKey in parsed.getValue(ThemeCategory.PLAYER_AND_QUEUE).plain)
+            assertEquals(width.name, parsed.toStoreGroups().getValue(StoreGroup.PlayerAndQueue).plain[playerActionBarWidthKey])
+            assertEquals(width.name, themePreviewPreferences(document, glass = false).plain[playerActionBarWidthKey])
+            assertEquals(101, themeAppearanceFeatureMinimumVersionCode(parsed))
+            assertEquals(101, themeAppearancePublicationMinimumVersionCode(document))
+        }
+        val invalid = """{"schemaVersion":3,"categories":{"playerAndQueue":{"$field":"wide"}}}"""
+        assertThrows(IllegalArgumentException::class.java) { parseThemeAppearance(invalid) }
+    }
+
+    @Test
+    fun `V3 follow timeline keeps the saved manual width in portable and preview settings`() {
+        val empty = emptyMap<String, Any>()
+        for (followsTimeline in listOf(false, true)) {
+            val preferences = mapOf(
+                playerActionBarWidthKey to PlayerActionBarWidth.Expanded.name,
+                playerActionBarFollowsTimelineKey to followsTimeline,
+            )
+            val document = encodeThemeAppearance(preferences, empty, schemaVersion = ThemeAppearanceV3)
+            val player = parseThemeAppearance(document).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain
+            val preview = themePreviewPreferences(document, glass = false).plain
+            preferences.forEach { (key, value) ->
+                assertEquals(value, player[key])
+                assertEquals(value, preview[key])
+            }
+        }
+        val followOnly = mapOf(playerActionBarFollowsTimelineKey to true)
+        assertEquals(ThemeAppearanceV3, themeAppearanceSchemaFor(100, followOnly))
+        val document = encodeThemeAppearance(followOnly, empty, schemaVersion = ThemeAppearanceV3)
+        val player = parseThemeAppearance(document).getValue(ThemeCategory.PLAYER_AND_QUEUE).plain
+        assertFalse(playerActionBarWidthKey in player)
+        assertEquals(true, player[playerActionBarFollowsTimelineKey])
+        assertEquals(101, themeAppearancePublicationMinimumVersionCode(document))
+        assertThrows(IllegalArgumentException::class.java) {
+            parseThemeAppearance(document.replace("\"actionBarWidthFollowsTimeline\":true", "\"actionBarWidthFollowsTimeline\":1"))
         }
     }
 }

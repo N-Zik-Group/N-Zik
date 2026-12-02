@@ -28,6 +28,9 @@ import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.showTopActionsBarKey
 import app.n_zik.android.utils.applyFontPaddingKey
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
@@ -157,6 +160,9 @@ internal fun StoreAppearance.selectedSettings(
         if (StoreGroup.PlayerAndQueue in selection) {
             addAll(MiniPlayerButtonsSettingsDialog.preferenceKeys())
             add(playerActionBarButtonOrderKey)
+            add(actionspacedevenlyKey)
+            add(playerActionBarWidthKey)
+            add(playerActionBarFollowsTimelineKey)
             add(playerActionBarTopSlotsKey)
             add(playerActionBarBottomAudioVideoKey)
             add(visualizerCoverDimmingOpacityKey)

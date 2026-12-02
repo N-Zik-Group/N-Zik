@@ -3,6 +3,7 @@ package app.n_zik.android.components.settings.appearance
 import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.utils.actionExpandedKey
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumCoverRotationKey
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.backgroundProgressKey
@@ -69,6 +70,7 @@ import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.timelineExpandedKey
 import app.n_zik.android.utils.titleExpandedKey
 import app.n_zik.android.utils.topPaddingKey
+import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerOpeningModeKey
 import app.n_zik.android.utils.rememberQueueScrollPositionKey
 import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
@@ -90,7 +92,7 @@ internal object AppearanceSettingTargets {
         AppearanceCardTargets("appearance.card.colors", listOf(blackgradientKey, bottomgradientKey, textoutlineKey, showTotalTimeQueueKey, showRemainingSongTimeKey, showSkipTimeButtonsKey, playerBackgroundColorsKey, animatedGradientKey, shakeSensitivityThemeKey, m3eAlwaysShowShapesKey, albumCoverRotationKey), listOf()),
         AppearanceCardTargets("appearance.card.timeline", listOf(transparentbarKey, playerPlayButtonTypeKey, playerTimelineTypeKey, playerTimelineSizeKey, playerControlsColorsKey, iconLikeTypeKey, playerSwapControlsWithTimelineKey, buttonzoomoutKey), listOf("MiniPlayerButtonsSettingsDialog")),
         AppearanceCardTargets("appearance.card.actionBar",
-            listOf(transparentBackgroundPlayerActionBarKey, tapqueueKey, swipeUpQueueKey,
+            listOf(transparentBackgroundPlayerActionBarKey, playerActionBarWidthKey, actionspacedevenlyKey, tapqueueKey, swipeUpQueueKey,
                 rememberQueueScrollPositionKey, playerOpeningModeKey, topPaddingKey),
             listOf("PlayerActionBarSettingsDialog") + appearanceToolbarSettingsDialogs.map { it.dialogId }),
         AppearanceCardTargets("appearance.card.behavior", listOf(disablePlayerHorizontalSwipeKey, playerSwipeSensitivityKey, disableScrollingTextKey, visualizerEnabledKey, visualizerWhiteColorOptionKey, visualizerCustomColorKey, visualizerLineThicknessKey, effectRotationKey, backgroundProgressKey, showNextSongsInPlayerKey, showvisthumbnailKey, blackBackgroundForVisThumbnailKey, showVisualizerButtonsKey, showsongsKey, showalbumcoverKey, showVisualizerStateKey), listOf()),

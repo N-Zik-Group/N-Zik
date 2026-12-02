@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -98,6 +99,7 @@ import app.n_zik.android.components.menu.player.PlayerMenu
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.player.rememberPlayerActionToolbarLayout
+import app.n_zik.android.components.player.rememberPlayerActionBarWidth
 import app.n_zik.android.components.player.playerActionQueueTap
 import app.n_zik.android.components.player.playerActionQueueSwipe
 import app.n_zik.android.components.player.playerActionHostClip
@@ -121,6 +123,8 @@ import app.n_zik.android.components.player.playerTextOutlineColor
 import app.n_zik.android.components.player.LocalPlayerWhatsNextTextColor
 import app.n_zik.android.components.player.opposingTextOutlineColor
 import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.blackgradientKey
@@ -211,6 +215,10 @@ fun BoxScope.ActionBar(
     val tapQueue by rememberPreference( tapqueueKey, true )
     val queueTapInteraction = remember { MutableInteractionSource() }
     val transparentBackgroundActionBarPlayer by rememberPreference( transparentBackgroundPlayerActionBarKey, true )
+    val widthPreset = rememberPlayerActionBarWidth(landscape = isLandscape)
+    val sparseBottomActionsSpacedEvenly by rememberPreference(
+        actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT,
+    )
     val swipeUpQueue by rememberPreference( swipeUpQueueKey, true )
     val disableScrollingText by rememberPreference( disableScrollingTextKey, false )
 
@@ -225,21 +233,24 @@ fun BoxScope.ActionBar(
     val guestLockAlpha = guestLockedAlpha(ltGuestLocked)
 
     val showQueuePreview = showNextSongsInPlayer && (showLyricsThumbnail || !isShowingLyrics || miniQueueExpanded)
-    val actionToolbarLayout = rememberPlayerActionToolbarLayout()
     val actionToolbarGlass = rememberGlassSettings()
     val actionToolbarBackground = colorPalette().background2.copy(
         alpha = if (transparentBackgroundActionBarPlayer ||
             (playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient ||
                 playerBackgroundColors == PlayerBackgroundColors.ThemeColorGradient) && blackGradient) 0f else .7f)
+    val actionToolbarLayout = rememberPlayerActionToolbarLayout(
+        standalonePortrait = !isLandscape && !showQueuePreview,
+    )
+    val nativeHostHeight = if (showQueuePreview)
+        90.dp + playerJoinedActionPanelExtraHeight(actionToolbarGlass) else 50.dp
 
     Row(
         modifier = Modifier.padding( WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues() )
                            .padding(bottom = if (isLandscape) 4.dp else 0.dp)
                            .align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
-                           .requiredHeight(actionToolbarLayout.hostHeight(
-                               if (showQueuePreview)
-                                   90.dp + playerJoinedActionPanelExtraHeight(actionToolbarGlass) else 50.dp))
+                           .requiredHeight(actionToolbarLayout.hostHeight(nativeHostHeight))
                            .fillMaxWidth()
+                           .testTag("player.actionBar")
                            // The queue catcher owns empty-space taps only; its full-width
                            // indication would cover the individual action feedback.
                            .then(if (showQueuePreview) Modifier else Modifier.playerActionHostClip(actionToolbarGlass, uiRoundnessShape()))
@@ -256,6 +267,7 @@ fun BoxScope.ActionBar(
                     nativeBackground = actionToolbarBackground,
                     settings = actionToolbarGlass,
                     drawSurface = false,
+                    widthPreset = widthPreset,
                 ) { surface ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -466,11 +478,12 @@ fun BoxScope.ActionBar(
         val toolbarRow: @Composable () -> Unit = {
             PlayerActionToolbar(playerActions, settings = actionToolbarGlass,
                 layout = actionToolbarLayout, nativeBackground = actionToolbarBackground, drawSurface = !showQueuePreview,
-                queueTapInteraction = queueTapInteraction.takeIf { tapQueue })
+                queueTapInteraction = queueTapInteraction.takeIf { tapQueue },
+                sparseBottomActionsSpacedEvenly = sparseBottomActionsSpacedEvenly, widthPreset = widthPreset)
         }
         if (showQueuePreview) {
             JoinedPlayerActionPanel(actionToolbarLayout, isLandscape, actionToolbarGlass, actionToolbarBackground,
-                previewRow, toolbarRow, queueTapInteraction.takeIf { tapQueue })
+                previewRow, toolbarRow, queueTapInteraction.takeIf { tapQueue }, widthPreset = widthPreset)
         } else {
             PlayerActionPanel(actionToolbarLayout, isLandscape, queueTapInteraction.takeIf { tapQueue }) { toolbarRow() }
         }

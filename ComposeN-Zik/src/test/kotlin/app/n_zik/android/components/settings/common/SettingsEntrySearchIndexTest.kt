@@ -168,6 +168,30 @@ class SettingsEntrySearchIndexTest {
     }
 
     @Test
+    fun `player action bar width is found globally and in the player category`() {
+        val target = AllSettingsEntryTargets.single { it.id == PlayerActionBarWidthSettingsTarget }
+        val context = localizedContext(Locale.ENGLISH)
+        for (query in listOf("player action bar width", "width small", "medium width", "width big",
+            "width biggest", "expanded width", "width follow timeline")) {
+            val matches = searchSettingsEntries(context, query)
+            assertTrue(target in matches)
+            assertTrue(target in matches.filter { it.parentCard("player").categoryId() == "player" })
+            assertTrue(target.cardTitleRes in visibleCardTitleRes(context, target.tab, query))
+        }
+    }
+
+    @Test
+    fun `player action bar spacing is found with reordered query words`() {
+        val target = AllSettingsEntryTargets.single { it.id == "appearance.player_action_bar.actionspacedevenly" }
+        val context = localizedContext(Locale.ENGLISH)
+        val query = "bottom evenly"
+        val matches = searchSettingsEntries(context, query)
+        assertTrue(target in matches)
+        assertTrue(target in matches.filter { it.parentCard("player").categoryId() == "player" })
+        assertTrue(target.cardTitleRes in visibleCardTitleRes(context, target.tab, query))
+    }
+
+    @Test
     @Config(sdk = [30, 31])
     fun `automatic picture in picture only appears in search when its setting is supported`() {
         val english = localizedContext(Locale.ENGLISH)

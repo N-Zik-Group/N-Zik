@@ -165,6 +165,7 @@ internal fun Controls(
     var playerPlayButtonType by rememberPreference(playerPlayButtonTypeKey, PlayerPlayButtonType.CircularRibbed)
     var showthumbnail by rememberPreference(showthumbnailKey, true)
     var playerType by rememberPreference(playerTypeKey, PlayerType.Essential)
+    val timelineInset = playerTimelineSize.size.dp
     val expandedlandscape = (isLandscape && playerType == PlayerType.Modern) || (expandedplayer && !showthumbnail)
 
     // Weight belongs to the panel child so the lower toolbar retains its own
@@ -410,11 +411,11 @@ internal fun Controls(
             verticalArrangement = Arrangement.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = playerTimelineSize.size.dp)
+                .padding(horizontal = timelineInset)
         ) {
 
             if (playerInfoType == PlayerInfoType.Modern)
-                PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp) {
+                PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
                     InfoAlbumAndArtistModern(
                         player = player,
                         navController = navController,
@@ -436,7 +437,7 @@ internal fun Controls(
                 }
 
             if (playerInfoType == PlayerInfoType.Essential)
-                PlayerInformationGlassRegion("info", vertical = true, horizontalContentInset = 10.dp) {
+                PlayerInformationGlassRegion("info", vertical = true, horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
                     InfoAlbumAndArtistEssential(
                         player = player,
                         navController = navController,
@@ -460,7 +461,7 @@ internal fun Controls(
             )
 
             if (!playerSwapControlsWithTimeline) {
-                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp) {
+                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
                     GetSeekBar(
                         position = position,
                         duration = duration,
@@ -511,7 +512,7 @@ internal fun Controls(
                         .conditional(!expandedlandscape) { weight(0.5f) }
                         .conditional(expandedlandscape) { height(15.dp) }
                 )
-                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp) {
+                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
                     GetSeekBar(
                         position = position,
                         duration = duration,

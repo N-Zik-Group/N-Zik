@@ -142,6 +142,7 @@ fun PlayerDurationBounds(content: @Composable () -> Unit) {
 }
 
 private val LocalPlayerInformationFilm = compositionLocalOf { Color.Transparent }
+private val LocalContainLandscapeInformation = compositionLocalOf { false }
 
 /** A passive plate follows metadata and time regions without changing their measurement. */
 @Composable
@@ -193,6 +194,7 @@ fun PlayerInformationGlassBlock(
         else Color.Transparent
     CompositionLocalProvider(LocalPlayerInformationBounds provides scope,
         LocalPlayerInformationFilm provides film,
+        LocalContainLandscapeInformation provides (landscape && (material || contour)),
         LocalGlassContainerBackdrop provides childBackdrop,
         LocalGlassMaterialSource provides childBackdrop) {
         Layout(modifier = modifier.onPlaced {
@@ -200,7 +202,7 @@ fun PlayerInformationGlassBlock(
         }, content = {
             Box {
                 if (landscape) {
-                    // Measure the same outer rail as the lower toolbar without remeasuring its content.
+                    // The landscape information plate keeps the original margins at every toolbar width.
                     Box(Modifier.matchParentSize().playerActionToolbarWidth(landscape = true)
                         .onPlaced { scope.toolbarHost = it; scope.update() })
                 }
@@ -253,6 +255,7 @@ fun PlayerInformationGlassRegion(
     key: Any,
     vertical: Boolean = false,
     horizontalContentInset: Dp = 0.dp,
+    landscapeTimelineInset: Dp? = null,
     content: @Composable () -> Unit,
 ) {
     val scope = LocalPlayerInformationBounds.current
@@ -267,7 +270,9 @@ fun PlayerInformationGlassRegion(
             scope?.roles?.remove(token)
         }
     }
-    val region = Modifier.testTag("player.informationRegion.$key")
+    val widthModifier = if (LocalContainLandscapeInformation.current && landscapeTimelineInset != null)
+        Modifier.playerLandscapeInformationWidth(landscapeTimelineInset, horizontalContentInset) else Modifier
+    val region = widthModifier.testTag("player.informationRegion.$key")
         .onGloballyPositioned { sampleRegion = it.boundsInWindow() }.onPlaced { child ->
         scope?.let {
             it.coordinates[token] = child

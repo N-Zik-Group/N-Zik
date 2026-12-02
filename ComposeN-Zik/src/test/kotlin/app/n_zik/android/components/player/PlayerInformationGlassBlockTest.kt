@@ -558,31 +558,33 @@ class PlayerInformationGlassBlockTest {
     }
 
     @Test @Config(qualifiers = "w1000dp-h500dp-land")
-    fun `landscape plate shares toolbar edges across timeline sizes without moving native content`() {
-        val enabled = mutableStateOf(false)
+    fun `landscape information fits the original rail across timeline sizes and appearances`() {
+        val mode = mutableStateOf(GlassAreaMode.Disabled)
         val inset = mutableStateOf(30.dp)
         val modern = mutableStateOf(false)
-        val safeInset = mutableStateOf(0)
         compose.setContent { AppearanceProvider {
             PlayerLandscapeColumns(
                 modifier = Modifier.requiredWidth(800.dp).height(300.dp),
-                contentInsets = WindowInsets(left = safeInset.value, right = safeInset.value / 2),
+                contentInsets = WindowInsets(left = 48, right = 24),
                 showArtworkColumn = false,
                 artwork = {},
                 controls = {
+                    Spacer(Modifier.fillMaxWidth().height(1.dp).testTag("landscape.viewport"))
                     PlayerInformationGlassBlock(
                         modifier = Modifier.fillMaxWidth(),
-                        settings = GlassSettings(enabled = enabled.value),
+                        settings = GlassSettings(enabled = mode.value != GlassAreaMode.Disabled,
+                            areaModes = mapOf(GlassArea.ActionButtons to mode.value)),
                         landscape = true,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = inset.value)) {
-                            PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp) {
-                                Box(Modifier.fillMaxWidth().height(if (modern.value) 44.dp else 32.dp)
+                            PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp, landscapeTimelineInset = inset.value) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(if (modern.value) 44.dp else 32.dp)
                                     .testTag("landscape.metadata"))
                             }
                             Spacer(Modifier.height(25.dp))
-                            PlayerInformationGlassRegion("timeline", horizontalContentInset = 10.dp) {
-                                Box(Modifier.fillMaxWidth().height(48.dp).testTag("landscape.timeline"))
+                            PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp,
+                                landscapeTimelineInset = inset.value) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(48.dp).testTag("landscape.timeline"))
                             }
                         }
                     }
@@ -592,20 +594,33 @@ class PlayerInformationGlassBlockTest {
             )
         } }
         fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-        for (safe in listOf(0, 48)) for (size in PlayerTimelineSize.entries)
-            for (isModern in listOf(false, true)) {
+        val appearances = listOf(GlassAreaMode.Disabled, GlassAreaMode.ContourOnly, GlassAreaMode.GlassOnly)
+        val clearance = with(compose.density) { 8.dp.roundToPx() }
+        val railMargin = with(compose.density) { 12.dp.roundToPx() }
+        for (size in PlayerTimelineSize.entries)
+            for (isModern in listOf(false, true)) for (appearance in appearances) {
                 compose.runOnIdle {
-                    enabled.value = false; safeInset.value = safe
+                    mode.value = appearance
                     inset.value = size.size.dp; modern.value = isModern
                 }
-                val nativeContent = listOf(bounds("landscape.metadata"), bounds("landscape.timeline"))
+                val viewport = bounds("landscape.viewport")
                 val toolbar = bounds("landscape.toolbar")
-                compose.runOnIdle { enabled.value = true }
-                val plate = bounds("player.informationBlock.surface")
-                assertEquals("Left edge $safe $size modern=$isModern", toolbar.left, plate.left, 1f)
-                assertEquals("Right edge $safe $size modern=$isModern", toolbar.right, plate.right, 1f)
-                assertEquals(nativeContent, listOf(bounds("landscape.metadata"), bounds("landscape.timeline")))
-                assertEquals(toolbar, bounds("landscape.toolbar"))
+                val scenario = "$size modern=$isModern $appearance"
+                assertEquals(scenario, viewport.width - 2 * railMargin, toolbar.width, 1f)
+                if (appearance != GlassAreaMode.Disabled) {
+                    val plate = bounds("player.informationBlock.surface")
+                    assertEquals(scenario, toolbar.left, plate.left, 1f)
+                    assertEquals(scenario, toolbar.right, plate.right, 1f)
+                }
+                val stockInset = with(compose.density) { size.size.dp.roundToPx() + 10.dp.roundToPx() }
+                val contain = appearance != GlassAreaMode.Disabled
+                for (tag in listOf("landscape.metadata", "landscape.timeline")) {
+                    val foreground = bounds(tag)
+                    val legacyLeft = viewport.left + stockInset
+                    val expectedLeft = if (contain) maxOf(legacyLeft, toolbar.left + clearance) else legacyLeft
+                    assertEquals(scenario, expectedLeft, foreground.left, 1f)
+                    if (contain) assertTrue(scenario, foreground.right <= toolbar.right - clearance + 1f)
+                }
             }
     }
 

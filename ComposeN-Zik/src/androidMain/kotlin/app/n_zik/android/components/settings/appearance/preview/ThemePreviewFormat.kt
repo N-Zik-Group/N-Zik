@@ -69,6 +69,7 @@ import app.n_zik.android.enums.PlayerInfoType
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.enums.PlayerSwipeSensitivity
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.enums.PlayerType
@@ -93,7 +94,9 @@ import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.utils.VinylSizeKey
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.utils.actionExpandedKey
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumCoverRotationKey
 import app.n_zik.android.utils.albumSwipeLeftActionKey
 import app.n_zik.android.utils.albumSwipeRightActionKey
@@ -179,6 +182,8 @@ import app.n_zik.android.utils.noblurKey
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
 import app.n_zik.android.utils.notificationPlayerSecondIconKey
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.playerControlsColorsKey
 import app.n_zik.android.utils.playerControlsTypeKey
@@ -331,6 +336,9 @@ internal const val ThemePureBlackMinimumVersionCode = 101
 internal const val ThemeM3eAlwaysShowShapesMinimumVersionCode = 101
 internal const val ThemeCustomToolbarsMinimumVersionCode = 101
 internal const val ThemeBurgerMenuShortcutsMinimumVersionCode = 101
+private const val SPARSE_BOTTOM_ACTION_SPACING_MINIMUM_VERSION_CODE = 101
+private const val PLAYER_ACTION_BAR_WIDTH_MINIMUM_VERSION_CODE = 101
+private val playerActionBarWidthKeys = setOf(playerActionBarWidthKey, playerActionBarFollowsTimelineKey)
 
 private val coverDimmingKeys = setOf(
     visualizerCoverDimmingOpacityKey, lyricsCoverDimmingEnabledKey, lyricsCoverDimmingOpacityKey,
@@ -346,7 +354,11 @@ internal fun themeAppearanceFeatureMinimumVersionCode(settings: Map<ThemeCategor
         ThemeCustomToolbarsMinimumVersionCode else 0
     val burgerShortcuts = if (settings[ThemeCategory.NAVIGATION]?.plain?.hasBurgerMenuShortcuts() == true)
         ThemeBurgerMenuShortcutsMinimumVersionCode else 0
-    return maxOf(pureBlack, alwaysShowShapes, customToolbars, burgerShortcuts)
+    val sparseActionSpacing = if (settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.containsKey(actionspacedevenlyKey) == true)
+        SPARSE_BOTTOM_ACTION_SPACING_MINIMUM_VERSION_CODE else 0
+    val actionBarWidth = if (settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.keys?.any(playerActionBarWidthKeys::contains) == true)
+        PLAYER_ACTION_BAR_WIDTH_MINIMUM_VERSION_CODE else 0
+    return maxOf(pureBlack, alwaysShowShapes, customToolbars, burgerShortcuts, sparseActionSpacing, actionBarWidth)
 }
 
 internal fun themeAppearancePublicationMinimumVersionCode(source: String): Int {
@@ -361,6 +373,8 @@ internal fun themeAppearanceSchemaFor(
 ): Int = when {
     versionCode >= ThemeAppearanceV3MinimumVersionCode || playerActionBarTopSlotsKey in preferences ||
         preferences[playerActionBarBottomAudioVideoKey] == true ||
+        preferences[actionspacedevenlyKey] is Boolean ||
+        playerActionBarWidthKeys.any(preferences::containsKey) ||
         coverDimmingKeys.any(preferences::containsKey) ||
         preferences[showMiniPlayerSmartShuffleKey] is Boolean ||
         preferences[showButtonPlayerSmartShuffleKey] is Boolean ||
@@ -420,6 +434,7 @@ internal fun parseThemeAppearance(
                 settings[ThemeCategory.NAVIGATION]?.plain?.keys?.hasCustomToolbarSettings() == true -> "Custom toolbars"
                 settings[ThemeCategory.NAVIGATION]?.plain?.hasBurgerMenuShortcuts() == true -> "Burger menu shortcuts"
                 settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.containsKey(m3eAlwaysShowShapesKey) == true -> "Always Show M3E Shapes"
+                settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.keys?.any(playerActionBarWidthKeys::contains) == true -> "Player action bar width"
                 else -> "Pure Black mode"
             }
             "$feature requires Android version code $featureMinimum"
@@ -446,6 +461,9 @@ internal fun encodeThemeAppearance(
         }
         require(schemaVersion >= ThemeAppearanceV3 || !hasV3ToolbarSettings(plain)) {
             "Selected toolbar actions require theme appearance V3"
+        }
+        require(schemaVersion >= ThemeAppearanceV3 || playerActionBarWidthKeys.none(plain::containsKey)) {
+            "Player action bar width requires theme appearance V3"
         }
         val navigationPreferences = plain.withoutDefaultBurgerMenuShortcuts()
         require(schemaVersion >= ThemeAppearanceV2 || plain[colorPaletteModeKey] != ColorPaletteMode.PureBlack.name) {
@@ -997,6 +1015,21 @@ private fun ThemeFields.player(schemaVersion: Int) {
         }
         is ImportThemeFields -> if (schemaVersion < ThemeAppearanceV3 || has(legacyActionSpacingField)) {
             readBoolean(legacyActionSpacingField)
+        }
+    }
+    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(actionspacedevenlyKey)) {
+        optional("sparseBottomActionsSpacedEvenly") {
+            flag("sparseBottomActionsSpacedEvenly", actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT)
+        }
+    }
+    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(playerActionBarWidthKey)) {
+        optional("actionBarWidth") {
+            option<PlayerActionBarWidth>("actionBarWidth", playerActionBarWidthKey, PlayerActionBarWidth.Medium)
+        }
+    }
+    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(playerActionBarFollowsTimelineKey)) {
+        optional("actionBarWidthFollowsTimeline") {
+            flag("actionBarWidthFollowsTimeline", playerActionBarFollowsTimelineKey, false)
         }
     }
     flag("noBlur", noblurKey, true)

@@ -56,6 +56,7 @@ import app.n_zik.android.components.glass.measuredPlayerTextForeground
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.utils.isLandscape
 
 internal val LocalPlayerWhatsNextTextColor = compositionLocalOf<Color?> { null }
@@ -76,6 +77,7 @@ fun PlayerWhatsNextGlassSurface(
     landscape: Boolean = isLandscape,
     horizontalInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     drawSurface: Boolean = true,
+    widthPreset: PlayerActionBarWidth = PlayerActionBarWidth.Medium,
     renderSlot: @Composable (Modifier) -> Unit,
 ) {
     val scoped = settings.inScope(GlassScope.PlayerActions)
@@ -92,7 +94,7 @@ fun PlayerWhatsNextGlassSurface(
     val shape = uiRoundnessShape()
     Box(Modifier.fillMaxWidth().windowInsetsPadding(horizontalInsets), contentAlignment = Alignment.Center) {
         GlassMaterialContainerScope(
-            modifier = Modifier.playerActionToolbarWidth(landscape).playerActionPanelBounds()
+            modifier = Modifier.playerActionToolbarWidth(landscape, widthPreset).playerActionPanelBounds()
                 .onGloballyPositioned { bounds = it.boundsInWindow() }.testTag("player.whatsNext.surface"),
             includeParent = true,
             sectionFilm = if (drawSurface && !material) nativeBackground else null,

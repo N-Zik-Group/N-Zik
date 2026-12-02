@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -44,7 +46,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.enums.PlayerTimelineSize
+import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.themed.n_zik.screen.player.PagerViewPort
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -61,6 +68,11 @@ import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
+import app.n_zik.android.utils.playerTimelineSizeKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -360,6 +372,117 @@ class PlayerWhatsNextGlassTest {
             assertEquals(joinedLower.bottom + panelPadding, plate.bottom, 1f)
             assertEquals(joinedUpper.left, plate.left, 1f)
             assertEquals(joinedUpper.right, plate.right, 1f)
+        }
+    }
+
+    @Test fun `all widths fit two requested queue titles and align both joined rows`() {
+        val landscape = mutableStateOf(false)
+        val mode = mutableStateOf(GlassAreaMode.Disabled)
+        val count = mutableStateOf(SongsNumber.`2`)
+        val titles = listOf("First upcoming title", "Second upcoming title", "Third upcoming title")
+        val context = ThemePreviewContext.create(ApplicationProvider.getApplicationContext<Application>(), emptyMap(),
+            ThemePreviewScene.HOME)
+        compose.setContent { AppearanceProvider {
+            CompositionLocalProvider(LocalContext provides context) {
+            val preset = rememberPlayerActionBarWidth(landscape = landscape.value)
+            val settings = GlassSettings(enabled = mode.value != GlassAreaMode.Disabled,
+                areaModes = mapOf(GlassArea.ActionButtons to mode.value))
+            val layout = rememberPlayerActionToolbarLayout(settings)
+            Box(Modifier.requiredWidth(320.dp)
+                .height(layout.hostHeight(90.dp + playerJoinedActionPanelExtraHeight(settings)))
+                .testTag("width.viewport")) {
+                JoinedPlayerActionPanel(layout, landscape.value, settings, Color.Black,
+                    widthPreset = preset,
+                    preview = {
+                        PlayerWhatsNextGlassSurface(Color.Black, settings, landscape.value,
+                            drawSurface = false, widthPreset = preset) { surface ->
+                            Row(surface.fillMaxWidth().height(40.dp)) {
+                                PlayerWhatsNextNavigation { }
+                                val pager = rememberPagerState { titles.size }
+                                val pageSize = remember(pager) { PagerViewPort(count, pager) }
+                                HorizontalPager(pager, Modifier.weight(1f).testTag("width.queue"),
+                                    pageSize = pageSize, pageSpacing = 4.dp) { index ->
+                                    BasicText(titles[index], Modifier.fillMaxWidth().testTag("width.title.$index"), maxLines = 1)
+                                }
+                            }
+                        }
+                    },
+                    toolbar = {
+                        PlayerActionToolbar(listOf(PlayerActionSlot("action") {}), settings = settings, layout = layout,
+                            landscape = landscape.value, drawSurface = false, widthPreset = preset)
+                    },
+                )
+            }
+            }
+        } }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val margin = with(compose.density) { 12.dp.roundToPx() }
+        val spacing = with(compose.density) { 4.dp.roundToPx() }
+        val appearances = listOf(GlassAreaMode.Disabled, GlassAreaMode.ContourOnly, GlassAreaMode.GlassOnly)
+        for (wide in listOf(false, true)) for (width in PlayerActionBarWidth.entries) for (appearance in appearances) {
+            compose.runOnIdle {
+                landscape.value = wide
+                mode.value = appearance
+                context.previewPreferences.edit().putString(playerActionBarWidthKey, width.name).apply()
+            }
+            val scenario = "landscape=$wide $width $appearance"
+            val viewport = bounds("width.viewport")
+            val plate = bounds("player.actionPanel.joined")
+            val expectedWidth = when (width) {
+                PlayerActionBarWidth.Small -> viewport.width * .8f
+                PlayerActionBarWidth.Medium -> if (wide) viewport.width - 2 * margin else viewport.width * .9f
+                PlayerActionBarWidth.Big -> if (wide) viewport.width - 2 * with(compose.density) { 8.dp.roundToPx() } else viewport.width * .93f
+                PlayerActionBarWidth.Biggest -> if (wide) viewport.width - 2 * with(compose.density) { 4.dp.roundToPx() } else viewport.width * .97f
+                PlayerActionBarWidth.Expanded -> viewport.width
+            }
+            assertEquals(scenario, expectedWidth, plate.width, 1f)
+            val toolbar = if (appearance.hasMaterial) "player.actionToolbar.material" else "player.actionToolbar.native"
+            for (row in listOf("player.whatsNext.surface", toolbar)) {
+                val rowBounds = bounds(row)
+                assertEquals(scenario, plate.left, rowBounds.left, 1f)
+                assertEquals(scenario, plate.right, rowBounds.right, 1f)
+            }
+            val toolbarContent = bounds("player.actionToolbar.row")
+            val contentInset = with(compose.density) { PlayerActionPanelHorizontalInset.roundToPx() }
+            assertEquals(scenario, plate.left + contentInset, toolbarContent.left, 1f)
+            assertEquals(scenario, plate.right - contentInset, toolbarContent.right, 1f)
+            val queue = bounds("width.queue")
+            val first = bounds("width.title.0")
+            val second = bounds("width.title.1")
+            assertEquals(scenario, queue.left, first.left, 1f)
+            assertEquals(scenario, first.right + spacing, second.left, 1f)
+            assertEquals(scenario, first.width, second.width, 1f)
+            assertEquals(scenario, queue.right, second.right, 1f)
+        }
+        for (wide in listOf(false, true)) {
+            compose.runOnIdle {
+                landscape.value = wide
+                context.previewPreferences.edit().putString(playerTimelineSizeKey, PlayerTimelineSize.Expanded.name).apply()
+            }
+            val viewport = bounds("width.viewport")
+            val manual = bounds("player.actionPanel.joined")
+            assertEquals(viewport.width, manual.width, 1f)
+            compose.runOnIdle { context.previewPreferences.edit().putBoolean(playerActionBarFollowsTimelineKey, true).apply() }
+            val followingExpanded = bounds("player.actionPanel.joined")
+            if (wide) {
+                assertEquals(viewport.left + margin, followingExpanded.left, 1f)
+                assertEquals(viewport.right - margin, followingExpanded.right, 1f)
+            } else {
+                assertEquals(manual, followingExpanded)
+            }
+            compose.runOnIdle {
+                context.previewPreferences.edit().putString(playerTimelineSizeKey, PlayerTimelineSize.Small.name).apply()
+            }
+            val followingSmall = bounds("player.actionPanel.joined")
+            if (wide) assertEquals(followingExpanded, followingSmall)
+            else assertEquals(manual.width * .8f, followingSmall.width, 1f)
+            for (row in listOf("player.whatsNext.surface", "player.actionToolbar.material")) {
+                val child = bounds(row)
+                assertEquals(followingSmall.left, child.left, 1f)
+                assertEquals(followingSmall.right, child.right, 1f)
+            }
+            compose.runOnIdle { context.previewPreferences.edit().putBoolean(playerActionBarFollowsTimelineKey, false).apply() }
+            assertEquals(manual, bounds("player.actionPanel.joined"))
         }
     }
 

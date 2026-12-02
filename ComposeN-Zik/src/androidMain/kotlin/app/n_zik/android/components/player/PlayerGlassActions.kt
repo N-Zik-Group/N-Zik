@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -92,10 +91,12 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.R
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.ui.components.themed.DownloadStateIconButton
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.utils.getDownloadProgress
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.colorPalette
@@ -202,11 +203,6 @@ internal fun PlayerChangingAction(
 /** Full-player controls share the same physical side margins. */
 const val PlayerControlsWidthFraction = .9f
 
-/** Shared horizontal geometry for both full-player lower rows. */
-fun Modifier.playerActionToolbarWidth(landscape: Boolean): Modifier =
-    if (landscape) padding(horizontal = 12.dp).fillMaxWidth()
-    else fillMaxWidth(PlayerControlsWidthFraction)
-
 /** Lower actions retain generous vertical padding independently of the upper bubbles. */
 internal val PlayerBottomActionCellHeight = 48.dp
 val PlayerActionToolbarHeight = 56.dp
@@ -214,15 +210,17 @@ val PlayerActionToolbarHeight = 56.dp
 private fun playerBottomToolbarHeight(nativeHeight: Dp, decorated: Boolean): Dp =
     if (decorated) PlayerActionToolbarHeight else maxOf(nativeHeight, PlayerActionToolbarHeight)
 
-/** Adds only the toolbar's new footprint, retaining the native container's breathing room. */
+/** Keeps the standalone portrait row at the navigation inset and preserves legacy panel spacing. */
 class PlayerActionToolbarLayout {
     private var nativeHeight by mutableStateOf<Dp?>(24.dp)
     private var surfaceEnabled by mutableStateOf(false)
+    private var standalonePortrait by mutableStateOf(false)
 
-    fun configure(settings: GlassSettings) {
+    fun configure(settings: GlassSettings, standalonePortrait: Boolean = this.standalonePortrait) {
         val scoped = settings.inScope(GlassScope.PlayerActions)
         surfaceEnabled = scoped.usesGlassMaterial(GlassArea.ActionButtons) ||
             scoped.usesGlassContour(GlassArea.ActionButtons)
+        this.standalonePortrait = standalonePortrait
     }
 
     fun reconcile(actions: List<PlayerActionSlot>) {
@@ -230,16 +228,20 @@ class PlayerActionToolbarLayout {
     }
 
     fun hostHeight(nativeHeight: Dp): Dp =
-        nativeHeight + (toolbarHeight() - (this.nativeHeight ?: 0.dp)).coerceAtLeast(0.dp)
+        if (standalonePortrait) maxOf(nativeHeight, toolbarHeight())
+        else nativeHeight + (toolbarHeight() - (this.nativeHeight ?: 0.dp)).coerceAtLeast(0.dp)
 
-    fun toolbarHeight(): Dp = nativeHeight?.let { playerBottomToolbarHeight(it, surfaceEnabled) } ?: 0.dp
+    fun toolbarHeight(): Dp =
+        nativeHeight?.let { playerBottomToolbarHeight(it, surfaceEnabled) } ?: 0.dp
 }
 
 /** Shares the resolved toolbar footprint with its legacy outer container. */
 @Composable
 fun rememberPlayerActionToolbarLayout(
     settings: GlassSettings = rememberGlassSettings(GlassScope.PlayerActions),
-): PlayerActionToolbarLayout = remember { PlayerActionToolbarLayout() }.also { it.configure(settings) }
+    standalonePortrait: Boolean = false,
+): PlayerActionToolbarLayout = remember { PlayerActionToolbarLayout() }
+    .also { it.configure(settings, standalonePortrait) }
 
 /** The plate draws this press feedback independently of its child actions. */
 @Composable
@@ -278,7 +280,6 @@ internal fun Modifier.playerActionTapFeedback(
 
 private data class PlayerToolbarStyle(
     val settings: GlassSettings,
-    val single: Boolean,
     val actions: List<PlayerActionSlot>,
     val bounds: Map<Int, Rect>,
     val nativeBackground: Color,
@@ -286,22 +287,20 @@ private data class PlayerToolbarStyle(
     val placementMotions: Map<String, PlayerReflowPlacement>,
     val isTopAction: Boolean = false,
     val horizontalOverflow: Boolean = false,
-    val changingWidths: Boolean = false,
-    val queueTapInteraction: MutableInteractionSource? = null,
+    val followLayout: Boolean = false,
+    val singleDecoratedAction: Boolean = false,
     val onBounds: (Int, Rect) -> Unit,
-) {
-    val surfaceEnabled: Boolean get() = settings.usesGlassMaterial(GlassArea.ActionButtons) ||
-        settings.usesGlassContour(GlassArea.ActionButtons)
-    val height: Dp get() = if (isTopAction) GlassActionCellHeight
-        else playerBottomToolbarHeight(actions.maxOf { it.nativeHeight }, surfaceEnabled)
-}
+)
 private val LocalPlayerToolbar = staticCompositionLocalOf<PlayerToolbarStyle?> { null }
 private val LocalPlayerSlotIndex = staticCompositionLocalOf { 0 }
 private val LocalPlayerActionSurface = staticCompositionLocalOf<Color?> { null }
 internal val LocalPlayerActionToolbarBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /** Reserve each action's touch width while its visible glyph retains its native size. */
-private fun playerBottomActionSpacing(actions: List<PlayerActionSlot>): Arrangement.Horizontal =
+private fun playerBottomActionSpacing(
+    actions: List<PlayerActionSlot>,
+    sparseBottomActionsSpacedEvenly: Boolean,
+): Arrangement.Horizontal =
     object : Arrangement.Horizontal {
         override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) {
             val shares = FloatArray(sizes.size) { index ->
@@ -313,16 +312,72 @@ private fun playerBottomActionSpacing(actions: List<PlayerActionSlot>): Arrangem
             val cellWidths = FloatArray(sizes.size) { index ->
                 maxOf(sizes[index].toFloat(), actions[index].bottomTouchWidth.roundToPx() * shares[index])
             }
+            val fullCellWidths = FloatArray(sizes.size) { index ->
+                val action = actions[index]
+                if (action.changingWidth) action.bottomTouchWidth.roundToPx().toFloat() else cellWidths[index]
+            }
             val free = (totalSize - cellWidths.sum()).coerceAtLeast(0f)
             val gap = free / (shares.sum() + 1f)
             var occupied = gap
-            sizes.forEachIndexed { index, width ->
-                val start = (occupied + (cellWidths[index] - width) / 2f).roundToInt()
-                outPositions[index] = if (layoutDirection == LayoutDirection.Ltr) start else totalSize - start - width
+            val adaptiveCenters = FloatArray(sizes.size) { index ->
+                val center = occupied + cellWidths[index] / 2f
                 occupied += cellWidths[index] + gap * shares[index]
+                center
+            }
+            // Keep the adaptive spacing while an ordinary fourth slot is leaving the row.
+            val evenlySpaced = sparseBottomActionsSpacedEvenly && actions.none { it.spansTwoCells }
+            val centers = if (evenlySpaced) {
+                adaptiveCenters
+            } else {
+                val settled = sparseBottomActionCenters(actions, totalSize, fullCellWidths, sizes.indices) ?: adaptiveCenters
+                // Blend from the remaining controls' anchors while a slot opens or closes.
+                actions.indices.filter { actions[it].changingWidth }.singleOrNull()?.let { changing ->
+                    val remaining = sparseBottomActionCenters(
+                        actions, totalSize, fullCellWidths, sizes.indices.filter { it != changing },
+                    ) ?: return@let null
+                    val previous = remaining.getOrNull(changing - 1)
+                    val next = remaining.getOrNull(changing + 1)
+                    remaining[changing] = when {
+                        previous == null -> 0f
+                        next == null -> totalSize.toFloat()
+                        else -> (previous + next) / 2f
+                    }
+                    FloatArray(sizes.size) { index ->
+                        remaining[index] + (settled[index] - remaining[index]) * shares[changing]
+                    }
+                } ?: settled
+            }
+            sizes.forEachIndexed { index, width ->
+                val start = (centers[index] - width / 2f).roundToInt()
+                outPositions[index] = if (layoutDirection == LayoutDirection.Ltr) start else totalSize - start - width
             }
         }
     }
+
+private fun sparseBottomActionCenters(
+    actions: List<PlayerActionSlot>,
+    totalSize: Int,
+    cellWidths: FloatArray,
+    indices: Iterable<Int>,
+): FloatArray? {
+    val occupied = indices.toList()
+    if (occupied.isEmpty() || occupied.size > 3 ||
+        occupied.size > 1 && occupied.any { actions[it].spansTwoCells }) return null
+
+    val centers = FloatArray(actions.size)
+    occupied.forEachIndexed { anchor, index ->
+        centers[index] = when (anchor) {
+            0 -> cellWidths[index] / 2f
+            1 -> totalSize / 2f
+            else -> totalSize - cellWidths[index] / 2f
+        }
+    }
+    return centers.takeIf {
+        occupied.zipWithNext().all { (left, right) ->
+            centers[right] - centers[left] >= (cellWidths[left] + cellWidths[right]) / 2f
+        }
+    }
+}
 
 @Composable
 private fun Modifier.playerVisibleToolbarBounds(settings: GlassSettings, background: Color, nativeHeight: Dp): Modifier {
@@ -379,7 +434,6 @@ internal fun PlayerPlacedTopAction(action: PlayerActionSlot, settings: GlassSett
     val motion = remember(action.id, scope) { PlayerReflowPlacement(scope) }
     val style = PlayerToolbarStyle(
         settings = scopedSettings,
-        single = true,
         actions = listOf(action),
         bounds = emptyMap(),
         nativeBackground = Color.Transparent,
@@ -409,6 +463,8 @@ fun PlayerActionToolbar(
     nativeBackground: Color = Color.Transparent,
     drawSurface: Boolean = true,
     queueTapInteraction: MutableInteractionSource? = null,
+    sparseBottomActionsSpacedEvenly: Boolean = SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT,
+    widthPreset: PlayerActionBarWidth = PlayerActionBarWidth.Medium,
 ) {
     val settings = settings.inScope(GlassScope.PlayerActions)
     layout?.configure(settings)
@@ -423,11 +479,11 @@ fun PlayerActionToolbar(
         return
     }
     val glass = settings.usesGlassMaterial(GlassArea.ActionButtons)
-    val ownedToolbarBackdrop = if (drawSurface && glass && actions.size > 1 && actions.any { it.spansTwoCells })
+    val ownedToolbarBackdrop = if (drawSurface && glass && actions.any { it.spansTwoCells })
         rememberLayerBackdrop() else null
     val toolbarBackdrop = if (drawSurface) ownedToolbarBackdrop else LocalPlayerActionToolbarBackdrop.current
-    val changingWidths = actions.any { it.changingWidth }
-    val arrangement = playerBottomActionSpacing(actions)
+    val followLayout = actions.count { it.changingWidth } == 1
+    val arrangement = playerBottomActionSpacing(actions, sparseBottomActionsSpacedEvenly)
     val contrastBackdrop = LocalSurfaceBackdropColor.current
     val contrastScrim = surfaceForegroundScrim()
     val shape = uiRoundnessShape()
@@ -441,10 +497,7 @@ fun PlayerActionToolbar(
                 app.n_zik.android.components.glass.LocalGlassScope provides GlassScope.PlayerActions,
             ) {
                 val slotStyle = LocalPlayerToolbar.current
-                val boundsModifier = if (action.spansTwoCells && actions.size == 1) {
-                    Modifier.playerVisibleToolbarBounds(settings, nativeBackground, action.nativeHeight)
-                } else Modifier
-                Box(boundsModifier.onGloballyPositioned { coordinates ->
+                Box(Modifier.onGloballyPositioned { coordinates ->
                     slotStyle?.onBounds?.invoke(index, coordinates.boundsInParent())
                 }) {
                     if (action.spansTwoCells) {
@@ -456,9 +509,8 @@ fun PlayerActionToolbar(
             }
         }
     }
-    val rowModifier = Modifier.playerActionToolbarWidth(landscape)
-        .then(if (drawSurface && contrastScrim.alpha > 0f && actions.size > 1) Modifier.background(contrastScrim, shape) else Modifier)
-    val contentInset = if (actions.size > 1) PlayerActionPanelHorizontalInset else 0.dp
+    val rowModifier = Modifier.playerActionToolbarWidth(landscape, widthPreset)
+    val contentInset = PlayerActionPanelHorizontalInset
     val requiredWidth = with(LocalDensity.current) {
         actions.sumOf { it.bottomTouchWidth.roundToPx() } + 2 * contentInset.roundToPx()
     }
@@ -469,9 +521,9 @@ fun PlayerActionToolbar(
             val overflow = constraints.hasBoundedWidth && requiredWidth > constraints.maxWidth
             val toolbarHeight = playerBottomToolbarHeight(maxNativeHeight, decorated)
             val bounds = remember(actions.map { it.id }, overflow) { mutableStateMapOf<Int, Rect>() }
-            val style = PlayerToolbarStyle(settings, actions.size == 1, actions, bounds, nativeBackground,
-                contrastScrim, activeMotions, horizontalOverflow = overflow, changingWidths = changingWidths,
-                queueTapInteraction = queueTapInteraction.takeIf { drawSurface }) { index, rect ->
+            val style = PlayerToolbarStyle(settings, actions, bounds, nativeBackground,
+                contrastScrim, activeMotions, horizontalOverflow = overflow, followLayout = followLayout,
+                singleDecoratedAction = drawSurface && decorated && actions.size == 1) { index, rect ->
                 if (!overflow) bounds[index] = rect
             }
             val row: @Composable () -> Unit = {
@@ -504,26 +556,28 @@ fun PlayerActionToolbar(
                     }
                 }
             }
+            val surface: @Composable () -> Unit = {
+                val treatment = when {
+                    !drawSurface -> Modifier
+                    glass -> Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
+                        ownBackdrop = playerInformationControlBackdrop(), filmColor = nativeBackground,
+                        exportedBackdrop = ownedToolbarBackdrop)
+                    else -> Modifier.background(nativeBackground, shape)
+                        .glassAreaContour(settings, GlassArea.ActionButtons, shape)
+                }
+                Box(Modifier.matchParentSize().playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
+                    .testTag(if (glass) "player.actionToolbar.material" else "player.actionToolbar.native")
+                    .then(if (drawSurface && contrastScrim.alpha > 0f) Modifier.background(contrastScrim, shape) else Modifier)
+                    .then(treatment)
+                    .playerActionTapFeedback(queueTapInteraction.takeIf { drawSurface }, shape, material = glass))
+            }
             CompositionLocalProvider(LocalPlayerToolbar provides style, LocalPlayerToolbarScrolling provides overflow) {
                 if (!glass) {
-                    if (actions.size > 1) Box(Modifier.matchParentSize()
-                        .playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
-                        .testTag("player.actionToolbar.native")
-                        .then(if (drawSurface) Modifier.background(nativeBackground, shape)
-                            .glassAreaContour(settings, GlassArea.ActionButtons, shape)
-                            .playerActionTapFeedback(queueTapInteraction, shape, material = false) else Modifier))
-                    row()
-                } else if (actions.size == 1) {
+                    surface()
                     row()
                 } else {
                     GlassActionGroupMotionHost(!overflow && isGlassMotionAllowed(), Modifier.fillMaxWidth().height(toolbarHeight)) {
-                        Box(Modifier.matchParentSize().requiredHeight(toolbarHeight)
-                            .playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
-                            .testTag("player.actionToolbar.material")
-                            .then(if (drawSurface) Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
-                                ownBackdrop = playerInformationControlBackdrop(), filmColor = nativeBackground,
-                                exportedBackdrop = ownedToolbarBackdrop)
-                                .playerActionTapFeedback(queueTapInteraction, shape, material = true) else Modifier))
+                        surface()
                         if (overflow) {
                             row()
                         } else {
@@ -600,14 +654,14 @@ private fun PlayerActionCell(
     val placementMotion = requireNotNull(style.placementMotions[style.actions[index].id])
     val requested = when {
         style.isTopAction -> GlassActionCellHeight
-        style.surfaceEnabled && style.single -> PlayerActionToolbarHeight
-        else -> PlayerBottomActionCellHeight
+        style.singleDecoratedAction -> maxOf(PlayerActionToolbarHeight, nativeSize)
+        else -> maxOf(PlayerBottomActionCellHeight, nativeSize)
     }
     val cell: @Composable () -> Unit = {
         // The row still measures its original glyph slots. Only the interaction
         // canvas fills the free space around them, keeping every glyph center fixed.
-        Box(Modifier.testTag("player.actionSlot.$index").then(if (style.single || style.horizontalOverflow) Modifier
-            else Modifier.playerReflowPlacement(placementMotion, style.settings, followLayout = style.changingWidths))) {
+        Box(Modifier.testTag("player.actionSlot.$index").then(if (style.isTopAction || style.horizontalOverflow) Modifier
+            else Modifier.playerReflowPlacement(placementMotion, style.settings, followLayout = style.followLayout))) {
         Box(Modifier.layout { measurable, constraints ->
             val own = style.bounds[index].takeUnless { style.horizontalOverflow }
             fun availableWidth(neighborIndex: Int): Float {
@@ -620,7 +674,7 @@ private fun PlayerActionCell(
             }
             val width = minOf(requested.toPx(), availableWidth(index - 1), availableWidth(index + 1))
                 .coerceAtLeast(nativeSize.toPx()).roundToInt()
-            val slot = if (style.single) style.height.roundToPx() else nativeSize.roundToPx()
+            val slot = if (style.isTopAction) GlassActionCellHeight.roundToPx() else nativeSize.roundToPx()
             val canvas = measurable.measure(Constraints.fixed(width, requested.roundToPx()))
             val slotWidth = slot.coerceIn(constraints.minWidth, constraints.maxWidth)
             val slotHeight = slot.coerceIn(constraints.minHeight, constraints.maxHeight)
@@ -641,27 +695,21 @@ private fun PlayerActionCell(
         }
         }
     }
-    if (style.single) {
+    if (style.isTopAction) {
         val placement = if (style.horizontalOverflow) Modifier else Modifier.playerReflowPlacement(
-            placementMotion, style.settings, followLayout = style.changingWidths)
+            placementMotion, style.settings, followLayout = style.followLayout)
         GlassActionGroupMotionHost(glass && !style.horizontalOverflow && isGlassMotionAllowed(), placement.layout { measurable, constraints ->
-            val surface = style.height.roundToPx()
+            val surface = GlassActionCellHeight.roundToPx()
             val nativeWidth = nativeSize.roundToPx().coerceIn(constraints.minWidth, constraints.maxWidth)
             val child = measurable.measure(Constraints.fixed(surface, surface))
-            // SpaceBetween anchors the native glyph slot, including a lone action.
-            // Its larger optical canvas grows around that original center.
             layout(nativeWidth, surface) { child.place(Math.floorDiv(nativeWidth - surface, 2), 0) }
         }) {
-            // The single action shares the toolbar height and its interaction treatment.
-            Box(Modifier.matchParentSize().requiredSize(style.height)
-                .then(if (style.isTopAction) Modifier else Modifier.playerVisibleToolbarBounds(
-                    style.settings, style.nativeBackground, nativeSize))
+            Box(Modifier.matchParentSize().requiredSize(GlassActionCellHeight)
                 .testTag(if (glass) "player.actionToolbar.material" else "player.actionToolbar.native")
                 .background(style.contrastScrim, shape)
                 .then(if (glass) Modifier.glassMaterial(style.settings.forArea(GlassArea.ActionButtons), uiRoundnessShape(),
                     ownBackdrop = playerInformationControlBackdrop(), filmColor = style.nativeBackground) else Modifier.background(style.nativeBackground, uiRoundnessShape())
-                    .glassAreaContour(style.settings, GlassArea.ActionButtons, uiRoundnessShape()))
-                .playerActionTapFeedback(style.queueTapInteraction, shape, glass))
+                    .glassAreaContour(style.settings, GlassArea.ActionButtons, uiRoundnessShape())))
             cell()
         }
     } else cell()

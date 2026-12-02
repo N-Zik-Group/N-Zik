@@ -75,6 +75,8 @@ internal val SettingsEntryDescriptions = mapOf(
     "appearance.notification_player.notificationPlayerFirstIcon" to R.string.player_notification_first_action_description,
     "appearance.notification_player.notificationPlayerSecondIcon" to R.string.player_notification_second_action_description,
     "appearance.player_action_bar.action_bar_transparent_background" to R.string.player_action_bar_transparent_background_description,
+    "appearance.player_action_bar.actionspacedevenly" to R.string.player_sparse_bottom_action_spacing_description,
+    PlayerActionBarWidthSettingsTarget to R.string.player_action_bar_width_description,
     "appearance.player_action_bar.swipe_up_to_open_the_queue" to R.string.player_action_bar_swipe_up_to_open_the_queue_description,
     "appearance.player_action_bar.tapqueue" to R.string.player_action_bar_queue_preview_tap_description,
     "appearance.player_behavior_and_visuals.background_progress_bar" to R.string.player_background_progress_description,

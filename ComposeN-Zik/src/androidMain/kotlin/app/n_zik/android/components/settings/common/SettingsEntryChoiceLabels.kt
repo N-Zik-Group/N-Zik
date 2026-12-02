@@ -49,6 +49,7 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerControlsType
 import app.n_zik.android.enums.PlayerInfoType
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.enums.PlayerPosition
@@ -113,6 +114,8 @@ internal fun settingsEntryChoiceLabels(
         "ui.theme.theme" to ColorPaletteName.entries.map { resolveString(it.textId) },
         "ui.theme.theme_mode" to ColorPaletteMode.entries.map { resolveString(it.textId) },
         PlayerOpeningModeSettingsTarget to PlayerOpeningMode.entries.map { resolveString(it.textId) },
+        PlayerActionBarWidthSettingsTarget to (PlayerActionBarWidth.entries.map { resolveString(it.textId) } +
+            resolveString(R.string.settings_player_action_bar_width_follow_timeline)),
         "appearance.player_behavior_and_visuals.player_swipe_sensitivity" to
             PlayerSwipeSensitivity.entries.map { resolveString(it.textId) },
         "appearance.player_behavior_and_visuals.background_progress_bar" to BackgroundProgress.entries.map { resolveString(it.textId) },

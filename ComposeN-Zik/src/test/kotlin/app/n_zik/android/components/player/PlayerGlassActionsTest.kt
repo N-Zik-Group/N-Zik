@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -57,6 +58,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -64,6 +66,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.ui.screens.player.MiniPlayerSlotButton
 import app.n_zik.android.ui.styling.Appearance
@@ -454,11 +457,87 @@ class PlayerGlassActionsTest {
             showCompanion.value = false
         }
         compose.runOnIdle {
-            assertNull(selectorBackdrop)
+            assertNotNull(selectorBackdrop)
             showCompanion.value = true
             useGlass.value = false
         }
         compose.runOnIdle { assertNull(selectorBackdrop) }
+    }
+
+    @Test fun `simultaneous slot exits settle at sparse anchors without jumping`() {
+        val ids = mutableStateOf(listOf("first", "outgoing1", "outgoing2", "last"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AppearanceProvider {
+                Box(Modifier.width(300.dp)) {
+                    val actions = ids.value.map { id ->
+                        PlayerActionSlot(id) {
+                            PlayerActionIcon(R.drawable.play, Color.White, {},
+                                Modifier.size(24.dp).testTag("reflow.$id"))
+                        }
+                    }
+                    PlayerActionToolbar(rememberPlayerActionSlots(actions, false, atTop = false),
+                        settings = settings, horizontalInsets = WindowInsets(0.dp), landscape = false,
+                        sparseBottomActionsSpacedEvenly = false)
+                }
+            }
+        }
+        val first = compose.onNodeWithTag("reflow.first", useUnmergedTree = true)
+        val last = compose.onNodeWithTag("reflow.last", useUnmergedTree = true)
+        val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val firstCenters = mutableListOf(first.fetchSemanticsNode().boundsInRoot.center.x)
+        compose.runOnIdle { ids.value = listOf("first", "last") }
+        repeat(50) {
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            firstCenters.add(first.fetchSemanticsNode().boundsInRoot.center.x)
+        }
+        val maxFrameTravel = with(compose.density) { 18.dp.toPx() }
+        assertTrue("The retained action must move continuously: $firstCenters",
+            firstCenters.zipWithNext().all { (from, to) -> kotlin.math.abs(from - to) <= maxFrameTravel })
+        val startAnchor = surface.left + with(compose.density) { (PlayerActionPanelHorizontalInset + 24.dp).toPx() }
+        assertEquals(startAnchor, firstCenters.last(), 1f)
+        assertEquals(surface.center.x, last.fetchSemanticsNode().boundsInRoot.center.x, 1f)
+    }
+
+    @Test fun `even spacing stays continuous when the fourth slot exits`() {
+        val showFourthAction = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AppearanceProvider {
+                Box(Modifier.width(360.dp)) {
+                    val actions = List(if (showFourthAction.value) 4 else 3) { index ->
+                        PlayerActionSlot(index.toString()) {
+                            PlayerActionIcon(R.drawable.play, Color.White, {},
+                                Modifier.size(24.dp).testTag("even.reflow.$index"))
+                        }
+                    }
+                    PlayerActionToolbar(rememberPlayerActionSlots(actions, false, atTop = false),
+                        settings = settings, horizontalInsets = WindowInsets(0.dp), landscape = false)
+                }
+            }
+        }
+        val firstAction = compose.onNodeWithTag("even.reflow.0", useUnmergedTree = true)
+        val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val centers = mutableListOf(firstAction.fetchSemanticsNode().boundsInRoot.center.x)
+        compose.runOnIdle { showFourthAction.value = false }
+        repeat(50) {
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            centers += firstAction.fetchSemanticsNode().boundsInRoot.center.x
+        }
+        val maxFrameTravel = with(compose.density) { 12.dp.toPx() }
+        assertTrue("The first action must move continuously: $centers",
+            centers.zipWithNext().all { (from, to) -> kotlin.math.abs(from - to) <= maxFrameTravel })
+        compose.onNodeWithTag("even.reflow.3", useUnmergedTree = true).assertDoesNotExist()
+        val inset = with(compose.density) { PlayerActionPanelHorizontalInset.toPx() }
+        val cell = with(compose.density) { PlayerBottomActionCellHeight.toPx() }
+        val gap = (surface.width - 2 * inset - 3 * cell) / 4f
+        assertEquals(surface.left + inset + cell / 2f + gap, centers.last(), 1f)
     }
 
     @Test fun `actual player action glyphs use their own film during a bright cover transition`() {
@@ -505,7 +584,7 @@ class PlayerGlassActionsTest {
         }
     }
 
-    @Test fun `single lower action moves its complete material beyond the resting canvas`() {
+    @Test fun `dragging a single lower action moves the full glass plate with Jelly`() {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             AppearanceProvider(RoundedCornerShape(0.dp)) {
@@ -522,18 +601,24 @@ class PlayerGlassActionsTest {
         }
         val root = compose.onNodeWithTag("single.toolbar.root")
         val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
-        val original = surface.fetchSemanticsNode().boundsInRoot
+        val original = surface.assertWidthIsEqualTo(276.dp).fetchSemanticsNode().boundsInRoot
         val origin = root.fetchSemanticsNode().boundsInRoot.topLeft
         val x = (original.right - origin.x + with(compose.density) { 1.dp.toPx() }).toInt()
         val y = (original.center.y - origin.y).toInt()
+        val insideX = (original.right - origin.x - with(compose.density) { 12.dp.toPx() }).toInt()
+        assertTrue(root.captureToImage().toPixelMap()[insideX, y].red > .7f)
         assertEquals(Color.Black, root.captureToImage().toPixelMap()[x, y])
         val action = compose.onAllNodes(hasClickAction())[0]
         action.performTouchInput { down(center); moveTo(center + Offset(100f, 0f), 200) }
         shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
         compose.mainClock.advanceTimeBy(400)
         val held = root.captureToImage().toPixelMap()[x, y]
-        assertTrue("The entire red material follows the action's spring outside its original slot", held.red > .7f)
+        assertTrue("Jelly moves the glass at the far edge away from the single action", held.red > .7f)
         action.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(1500)
+        val released = root.captureToImage().toPixelMap()
+        assertTrue(released[insideX, y].red > .7f)
+        assertEquals(Color.Black, released[x, y])
     }
 
     @Test fun `lower toolbar individual clips follow configured ordinary corners in native and Glass`() {
@@ -632,10 +717,114 @@ class PlayerGlassActionsTest {
         compose.onAllNodes(hasClickAction())[2].performTouchInput { click() }
         compose.runOnIdle { order.value = listOf("menu") }
         compose.onAllNodes(hasClickAction()).assertCountEquals(1)
-        compose.onAllNodes(hasClickAction())[0].assertWidthIsEqualTo(56.dp).performTouchInput { click() }
+        compose.onAllNodes(hasClickAction())[0].assertWidthIsEqualTo(56.dp).assertHeightIsEqualTo(56.dp)
+            .performTouchInput { click() }
         compose.runOnIdle { order.value = emptyList() }
         compose.onNodeWithTag("toolbar").assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf("lyrics", "menu", "menu"), clicked) }
+    }
+
+    @Test fun `one ordinary action is centered by default`() {
+        compose.setContent {
+            AppearanceProvider {
+                Box(Modifier.width(300.dp)) {
+                    PlayerActionToolbar(listOf(PlayerActionSlot("lyrics") {
+                        PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.testTag("default.action"))
+                    }), settings = settings, horizontalInsets = WindowInsets(0.dp), landscape = false)
+                }
+            }
+        }
+        val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
+        val action = compose.onNodeWithTag("default.action", useUnmergedTree = true)
+        assertEquals(surface.fetchSemanticsNode().boundsInRoot.center.x,
+            action.fetchSemanticsNode().boundsInRoot.center.x, 1f)
+    }
+
+    @Test fun `spacing changes one to three ordinary actions in reading order and preserves four and the surface`() {
+        val count = mutableStateOf(1)
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val evenlySpaced = mutableStateOf(false)
+        compose.setContent {
+            AppearanceProvider {
+                CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                    Box(Modifier.width(300.dp)) {
+                        PlayerActionToolbar(List(count.value) { index ->
+                            PlayerActionSlot(index.toString()) {
+                                PlayerActionIcon(R.drawable.play, Color.White, {},
+                                    Modifier.size(24.dp).testTag("anchor.$index"))
+                            }
+                        }, settings = settings, horizontalInsets = WindowInsets(0.dp), landscape = false,
+                            sparseBottomActionsSpacedEvenly = evenlySpaced.value)
+                    }
+                }
+            }
+        }
+        val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
+        val contentInset = with(compose.density) { PlayerActionPanelHorizontalInset.toPx() }
+        val cell = with(compose.density) { 48.dp.toPx() }
+        val outerCellInset = contentInset + cell / 2f
+        val initialBounds = surface.fetchSemanticsNode().boundsInRoot
+        for (layoutDirection in LayoutDirection.entries) for (actionCount in 1..4) for (evenly in listOf(false, true)) {
+            compose.runOnIdle {
+                direction.value = layoutDirection
+                count.value = actionCount
+                evenlySpaced.value = evenly
+            }
+            val bounds = surface.fetchSemanticsNode().boundsInRoot
+            assertEquals(initialBounds, bounds)
+            val gap = (bounds.width - 2 * contentInset - actionCount * cell) / (actionCount + 1)
+            val centers = if (evenly || actionCount == 4) {
+                List(actionCount) { index -> bounds.left + outerCellInset + gap * (index + 1) + cell * index }
+            } else {
+                listOf(bounds.left + outerCellInset, bounds.center.x, bounds.right - outerCellInset).take(actionCount)
+            }
+            centers.forEachIndexed { index, center ->
+                val expected = if (layoutDirection == LayoutDirection.Ltr) center else bounds.left + bounds.right - center
+                val action = compose.onNodeWithTag("anchor.$index", useUnmergedTree = true)
+                assertEquals(expected, action.fetchSemanticsNode().boundsInRoot.center.x, 1f)
+            }
+        }
+    }
+
+    @Test fun `spacing leaves wide controls and the scrolling layout in place`() {
+        val rowWidth = mutableStateOf(350.dp)
+        val wide = mutableStateOf(true)
+        val evenlySpaced = mutableStateOf(false)
+        val scroll = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)
+        compose.setContent {
+            AppearanceProvider {
+                Box(Modifier.width(rowWidth.value)) {
+                    val actions = List(3) { index ->
+                        val wideControl = wide.value && index == 1
+                        PlayerActionSlot(index.toString(), spansTwoCells = wideControl) {
+                            if (wideControl) Box(Modifier.size(96.dp, 24.dp).testTag("spacing.$index"))
+                            else PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.testTag("spacing.$index"))
+                        }
+                    }
+                    PlayerActionToolbar(actions, settings = settings, horizontalInsets = WindowInsets(0.dp),
+                        landscape = true, sparseBottomActionsSpacedEvenly = evenlySpaced.value)
+                }
+            }
+        }
+
+        fun firstBounds() = compose.onNodeWithTag("spacing.0", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+
+        compose.onAllNodes(scroll).assertCountEquals(0)
+        val wideBounds = firstBounds()
+        compose.runOnIdle { evenlySpaced.value = true }
+        assertEquals(wideBounds, firstBounds())
+        compose.runOnIdle {
+            evenlySpaced.value = false
+            wide.value = false
+            rowWidth.value = 140.dp
+        }
+        compose.onAllNodes(scroll).assertCountEquals(1)
+        val scrolledLayoutBounds = firstBounds()
+        compose.runOnIdle { evenlySpaced.value = true }
+        compose.onAllNodes(scroll).assertCountEquals(1)
+        assertEquals(scrolledLayoutBounds, firstBounds())
+        compose.onNodeWithTag("spacing.2", useUnmergedTree = true).performScrollTo()
     }
 
     @Test fun `group owns one click long click and disabled target per action in both modes`() {
@@ -697,6 +886,7 @@ class PlayerGlassActionsTest {
         val glass = mutableStateOf(false)
         val width = mutableStateOf(350.dp)
         val video = mutableStateOf(false)
+        val preset = mutableStateOf(PlayerActionBarWidth.Medium)
         val scroll = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)
         compose.setContent { AppearanceProvider {
             Box(Modifier.width(width.value)) {
@@ -710,7 +900,7 @@ class PlayerGlassActionsTest {
                     PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.testTag("overflow.menu"))
                 }
                 PlayerActionToolbar(actions, settings = settings.copy(enabled = glass.value),
-                    horizontalInsets = WindowInsets(0.dp), landscape = true)
+                    horizontalInsets = WindowInsets(0.dp), landscape = true, widthPreset = preset.value)
             }
         } }
         for (glassEnabled in listOf(false, true)) {
@@ -722,6 +912,11 @@ class PlayerGlassActionsTest {
                 .assertHeightIsEqualTo(56.dp)
             compose.onNodeWithTag("overflow.menu", useUnmergedTree = true).performScrollTo()
             compose.runOnIdle { width.value = 420.dp }
+            compose.onAllNodes(scroll).assertCountEquals(0)
+            compose.runOnIdle { width.value = 350.dp; video.value = false; preset.value = PlayerActionBarWidth.Small }
+            compose.onAllNodes(scroll).assertCountEquals(1)
+            compose.onNodeWithTag("overflow.menu", useUnmergedTree = true).performScrollTo()
+            compose.runOnIdle { preset.value = PlayerActionBarWidth.Medium }
             compose.onAllNodes(scroll).assertCountEquals(0)
         }
     }
@@ -881,12 +1076,10 @@ class PlayerGlassActionsTest {
             val materialNode = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
             val material = materialNode.assertHeightIsEqualTo(56.dp).fetchSemanticsNode().boundsInRoot
             compose.onNodeWithTag("geometry.host").assertHeightIsEqualTo(if (showNext) 122.dp else 82.dp)
-            if (actionCount > 1) {
-                assertEquals(top.left, material.left, .5f)
-                assertEquals(top.right, material.right, .5f)
-            }
-            val actualRow = if (actionCount > 1) compose.onNodeWithTag("player.actionToolbar.row", useUnmergedTree = true)
-                .fetchSemanticsNode().boundsInRoot else top
+            assertEquals(top.left, material.left, .5f)
+            assertEquals(top.right, material.right, .5f)
+            val actualRow = compose.onNodeWithTag("player.actionToolbar.row", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
             val rowLeft = actualRow.left
             val rowRight = actualRow.right
             val slots = List(actionCount) { index -> compose.onNodeWithTag("player.actionSlot.$index", useUnmergedTree = true)

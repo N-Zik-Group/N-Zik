@@ -1,4 +1,8 @@
 Added:
+- feat(player): add bottom action bar width and spacing settings
+  - Offer five widths and Follow timeline in one selector. Keep Medium as the default and preserve the manual choice while following the timeline.
+  - Enable even spacing for one to three ordinary actions by default. Restore it from Appearance, Reset All Settings and Stock Player and Queue, and retain an explicit Off until reset.
+  - Index both settings in global and Player settings search. Store the options in V3 themes with a minimum Android version code of 101 when present.
 - feat(auto): use the on-device sort in mixed browse lists
   - Apply the saved sort in Android Auto browse and playback using current device availability.
   - Keep device-only playlist ordering consistent across browse and playback, and cover direction changes and scan refresh.
@@ -162,6 +166,13 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(player): restore toolbar placement and landscape spacing
+  - Keep the bottom action surface full-width within the selected preset and share its width with the upcoming songs panel. Align Follow timeline with the landscape information panel and contain Glass title and timing text within its outline.
+  - Restore the lower toolbar baseline and symmetrical Native padding. Preserve scrolling and Glass press effects, and keep spacing continuous when a fourth ordinary action exits.
+  - Give the standalone landscape mini-player a 4 dp gap above the Android-safe edge in both Native and Glass.
+- fix(themes): refresh player previews for every active theme
+  - Regenerate 520 affected previews across the active V1, V2, V3 and Stock galleries while preserving appearance documents and existing preview slots.
+  - Update the catalog hashes and synchronize the bundled Stock preview metadata.
 - fix(themes): show linked artists in theme previews
   - Provide the same demo artist ID in ThemePreviewDemo and the preview search and artist routes so both metadata icons render correctly.
   - Sync the bundled Stock preview checksums with all 64 regenerated WebP assets in Theme Store.

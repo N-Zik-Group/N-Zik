@@ -704,6 +704,20 @@ inline fun <reified T : Enum<T>> OtherEnumValueSelectorSettingsEntry(
     noinline trailingContent: (@Composable () -> Unit)? = null,
     values: List<T> = enumValues<T>().toList(),
     noinline valueText: @Composable (T) -> String  = { it.name }
+) = OtherValueSelectorSettingsEntry(title, icon, text, selectedValue, onValueSelected, modifier, trailingContent, values, valueText)
+
+/** Icon entry row that opens a selector over the supplied values. */
+@Composable
+fun <T> OtherValueSelectorSettingsEntry(
+    title: String,
+    icon: Int,
+    text: String? = null,
+    selectedValue: T,
+    onValueSelected: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null,
+    values: List<T>,
+    valueText: @Composable (T) -> String,
 ) {
     var isShowingDialog by remember {
         mutableStateOf(false)

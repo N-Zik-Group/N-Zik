@@ -8,9 +8,11 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.settings.accounts.DiscordButtonField
 import app.n_zik.android.components.settings.ui.interfaceToolbarEntryTargets
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
 
 internal const val PlayerOpeningModeSettingsTarget = "appearance.player_behavior_and_visuals.opening_mode"
+internal const val PlayerActionBarWidthSettingsTarget = "appearance.player_action_bar.width"
 internal const val OnDeviceRefreshSettingsTarget = "other.on_device.refresh"
 internal const val OnDeviceSummarySettingsTarget = "other.on_device.summary"
 
@@ -217,6 +219,14 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
     }.toTypedArray(),
     SettingsEntryTarget("appearance.player_action_bar.section.appearance", 2, R.string.settings_section_player_action_bar_title, R.string.settings_group_action_appearance),
     SettingsEntryTarget("appearance.player_action_bar.action_bar_transparent_background", 2, R.string.settings_section_player_action_bar_title, R.string.settings_player_action_bar_transparent_background_label, groupTitleRes = R.string.settings_group_action_appearance),
+    SettingsEntryTarget("appearance.player_action_bar.actionspacedevenly", 2, R.string.settings_section_player_action_bar_title, R.string.settings_player_sparse_bottom_action_spacing_label, groupTitleRes = R.string.settings_group_action_appearance),
+    SettingsEntryTarget(
+        PlayerActionBarWidthSettingsTarget, 2, R.string.settings_section_player_action_bar_title,
+        R.string.settings_player_action_bar_width_label,
+        listOf(R.string.player_action_bar_width_description, R.string.settings_player_action_bar_width_follow_timeline) +
+            PlayerActionBarWidth.entries.map { it.textId },
+        groupTitleRes = R.string.settings_group_action_appearance,
+    ),
     SettingsEntryTarget(
         PlayerOpeningModeSettingsTarget, 2, R.string.settings_section_player_action_bar_title,
         R.string.settings_player_opening_mode_label,

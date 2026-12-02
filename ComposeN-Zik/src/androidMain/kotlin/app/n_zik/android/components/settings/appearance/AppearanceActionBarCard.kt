@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
@@ -18,6 +19,8 @@ import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDia
 import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.OtherValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.PlayerActionBarWidthSettingsTarget
 import app.n_zik.android.components.settings.common.PlayerOpeningModeSettingsTarget
 import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.SettingsSectionCard
@@ -27,10 +30,17 @@ import app.n_zik.android.components.settings.common.settingsCardExit
 import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerOpeningModeKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.putEnum
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.rememberQueueScrollPositionKey
 import app.n_zik.android.utils.showNextSongsInPlayerKey
@@ -45,6 +55,9 @@ import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
 @Composable
 internal fun AppearanceActionBarCard(search: Search) {
     var transparentBackground by rememberPreference(transparentBackgroundPlayerActionBarKey, true)
+    val widthPreset by rememberPreference(playerActionBarWidthKey, PlayerActionBarWidth.Medium)
+    val followsTimeline by rememberPreference(playerActionBarFollowsTimelineKey, false)
+    var evenlySpaced by rememberPreference(actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT)
     var queuePreviewEnabled by rememberPreference(showNextSongsInPlayerKey, false)
     var queuePreviewSongCount by rememberPreference(showsongsKey, SongsNumber.`2`)
     var queuePreviewArtwork by rememberPreference(showalbumcoverKey, true)
@@ -74,8 +87,10 @@ internal fun AppearanceActionBarCard(search: Search) {
         R.string.settings_toolbar_player_action_bar_description,
         R.string.player_position_top_label, R.string.player_position_bottom_label) ||
         PlayerActionBarSettingsDialog.searchOptions().any { matches(it.labelRes) }
-    val showOpeningMode = appearanceMatches || settingsEntrySearchIndex(context.resources).search(query)
-        .any { it.id == PlayerOpeningModeSettingsTarget }
+    val indexedMatches = if (appearanceMatches) emptyList() else settingsEntrySearchIndex(context.resources).search(query)
+    val showSpacing = appearanceMatches || indexedMatches.any { it.id == "appearance.player_action_bar.actionspacedevenly" }
+    val showWidth = appearanceMatches || indexedMatches.any { it.id == PlayerActionBarWidthSettingsTarget }
+    val showOpeningMode = appearanceMatches || indexedMatches.any { it.id == PlayerOpeningModeSettingsTarget }
     val showTopPadding = !isLandscape &&
         (appearanceMatches || matches(R.string.settings_lyrics_top_spacing_label, R.string.player_top_spacing_description))
     val toolbarDialogs = appearanceToolbarSettingsDialogs.filter { dialog ->
@@ -83,7 +98,7 @@ internal fun AppearanceActionBarCard(search: Search) {
     }
 
     val showCustomization = showPlayerActions || toolbarDialogs.isNotEmpty()
-    val showAppearance = showBackground || showOpeningMode || showTopPadding
+    val showAppearance = showBackground || showWidth || showSpacing || showOpeningMode || showTopPadding
     val showQueue = showQueuePreview || (queuePreviewEnabled && (showQueuePreviewSongCount || showQueuePreviewArtwork)) ||
         showTap || showSwipe || showQueueScroll
 
@@ -125,6 +140,29 @@ internal fun AppearanceActionBarCard(search: Search) {
                     text = stringResource(R.string.player_action_bar_transparent_background_description),
                     isChecked = transparentBackground,
                     onCheckedChange = { transparentBackground = it },
+                )
+                if (showWidth) OtherValueSelectorSettingsEntry(
+                    modifier = Modifier.settingsSearchTarget(PlayerActionBarWidthSettingsTarget),
+                    icon = R.drawable.horizontal_bold_line,
+                    title = stringResource(R.string.settings_player_action_bar_width_label),
+                    text = stringResource(R.string.player_action_bar_width_description),
+                    values = PlayerActionBarWidth.entries + listOf(null),
+                    selectedValue = widthPreset.takeUnless { followsTimeline },
+                    onValueSelected = { selection ->
+                        context.preferences.edit {
+                            if (selection != null) putEnum(playerActionBarWidthKey, selection)
+                            putBoolean(playerActionBarFollowsTimelineKey, selection == null)
+                        }
+                    },
+                    valueText = { stringResource(it?.textId ?: R.string.settings_player_action_bar_width_follow_timeline) },
+                )
+                if (showSpacing) OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.player_action_bar.actionspacedevenly"),
+                    icon = R.drawable.horizontal_bold_line,
+                    title = stringResource(R.string.settings_player_sparse_bottom_action_spacing_label),
+                    text = stringResource(R.string.player_sparse_bottom_action_spacing_description),
+                    isChecked = evenlySpaced,
+                    onCheckedChange = { evenlySpaced = it },
                 )
                 if (showOpeningMode) OtherEnumValueSelectorSettingsEntry(
                     modifier = Modifier.settingsSearchTarget(PlayerOpeningModeSettingsTarget),

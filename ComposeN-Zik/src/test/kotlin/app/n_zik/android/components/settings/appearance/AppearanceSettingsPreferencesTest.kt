@@ -88,6 +88,7 @@ class AppearanceSettingsPreferencesTest {
         "playerControlsColors" to "Monochrome",
         "playerInfoType" to "Modern",
         "transparentBackgroundPlayerActionBar" to true,
+        "actionspacedevenly" to true,
         "iconLikeType" to "Essential",
         "playerSwapControlsWithTimeline" to false,
         "playerEnableLyricsPopupMessage" to true,
@@ -128,6 +129,8 @@ class AppearanceSettingsPreferencesTest {
         "topPadding" to true,
         "rememberQueueScrollPosition" to true,
         "playerOpeningMode" to "Audio",
+        "playerActionBarWidth" to "Medium",
+        "playerActionBarFollowsTimeline" to false,
         "animatedGradient" to "M3EMorphingCover",
         "shakeSensitivityTheme" to "Disabled",
         "albumCoverRotation" to false,
@@ -159,7 +162,7 @@ class AppearanceSettingsPreferencesTest {
         val globalBefore = store("app_settings").all.toMap()
         applyAppearanceDefaults(context)
         baselineDefaults.forEach { (key, expected) -> assertEquals(key, expected, context.preferences.all[key]) }
-        assertEquals(107, baselineDefaults.size)
+        assertEquals(110, baselineDefaults.size)
         assertFalse(context.preferences.contains("thumbnailSizeLDpKey"))
         assertFalse(context.preferences.contains(m3eAlwaysShowShapesKey))
         assertEquals("keep", context.preferences.getString("unrelated", null))
@@ -176,6 +179,8 @@ class AppearanceSettingsPreferencesTest {
             AppearanceSettingTargets.cards.map { it.id.removePrefix("appearance.card.") })
         assertEquals(AppearanceSettingTargets.ids.size, AppearanceSettingTargets.ids.distinct().size)
         assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.cover.setting.cropVideoThumbnails"))
+        assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.actionBar.setting.actionspacedevenly"))
+        assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.actionBar.setting.playerActionBarWidth"))
         assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.reset.action.applyAppearanceDefaults"))
     }
 

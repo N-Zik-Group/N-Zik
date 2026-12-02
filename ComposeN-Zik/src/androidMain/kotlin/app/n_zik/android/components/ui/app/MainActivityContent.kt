@@ -134,11 +134,13 @@ import app.n_zik.android.components.onboarding.OnboardingFlow
 import app.n_zik.android.components.player.APP_HEADER_HEIGHT
 import app.n_zik.android.components.player.ArtworkDisplayColors
 import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
+import app.n_zik.android.components.player.NativeMiniPlayerNavigationGap
 import app.n_zik.android.components.player.MiniPlayerQueueOverlay
 import app.n_zik.android.components.player.PaletteFade
 import app.n_zik.android.components.player.SharedArtworkColors
 import app.n_zik.android.components.player.rememberScopedArtworkColorRevision
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.landscapeMiniPlayerBottomPadding
 import app.n_zik.android.components.player.miniPlayerSideInset
 import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
 import app.n_zik.android.components.player.miniPlayerTopInset
@@ -599,10 +601,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
         val isIconOnlyNav = app.n_zik.android.enums.NavigationBarType.IconOnly.isCurrent()
         val navBarBottomPad = Dimensions.navBarBottomPadding(isFloatingNavBar)
         val bottomNavigationImeLift = rememberBottomNavigationImeLift(dockNavigationPosition)
-        // Route-aware: only screens that actually render the app nav bar reserve its
-        // height under the mini-player, so it drops to the screen edge on bar-less pages.
-        // Sourced from the nav controller rather than DiscordUiState so layout never
-        // depends on the RPC feature's destination listener
+        // Use the active route so layout does not depend on the Discord destination listener.
         val playerEntry = navController.currentBackStackEntryAsState().value
         val settingsFooterHeights = remember { mutableStateMapOf<String, Int>() }
         val reportSettingsFooterHeight = remember(settingsFooterHeights) {
@@ -650,28 +649,29 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
         val playerGlassSettings = rememberGlassSettings()
         val glassNavigation = playerGlassSettings.usesGlassMaterial(GlassArea.Nav)
+        val navigationPlayerGap = if (glassNavigation) GlassNavigationPlayerGap else NativeMiniPlayerNavigationGap
         val hasSideNavBarVisible = sideNavigationOwnsHeader(dockNavigationPosition)
         scaffoldScroll.TrackSideNavigationHeader(hasSideNavBarVisible)
         val appHeaderHeight = if (hasSideNavBarVisible) 0.dp else APP_HEADER_HEIGHT
         val playerPos by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
-        val targetPlayerPadBottom = if (playerPos == PlayerPosition.Bottom) {
-            if (isFloatingNavBar) {
-                if (hasNavBar) {
-                    val barHeight = if (glassNavigation) GlassNavigationBarHeight
-                        else if (isIconOnlyNav) Dimensions.floatingNavBarIconOnlyHeight else Dimensions.floatingNavBarHeight
-                    barHeight + navBarBottomPad + if (glassNavigation) GlassNavigationPlayerGap else 4.dp
-                } else {
-                    navBarBottomPad
+        val targetPlayerPadBottom = when {
+            playerPos != PlayerPosition.Bottom -> 5.dp
+            hasNavBar && isFloatingNavBar -> {
+                val barHeight = when {
+                    glassNavigation -> GlassNavigationBarHeight
+                    isIconOnlyNav -> Dimensions.floatingNavBarIconOnlyHeight
+                    else -> Dimensions.floatingNavBarHeight
                 }
-            } else {
-                if (hasNavBar && NavigationBarPosition.Bottom.isCurrent()) {
-                    if (glassNavigation) GlassNavigationBarHeight + navBarBottomPad + GlassNavigationPlayerGap
-                    else Dimensions.standardNavBarHeight + navBarBottomPad + 4.dp
-                } else {
-                    navBarBottomPad + if (isLandscape) 16.dp else 5.dp
-                }
+                barHeight + navBarBottomPad + navigationPlayerGap
             }
-        } else 5.dp
+            hasNavBar && classicDock -> {
+                val barHeight = if (glassNavigation) GlassNavigationBarHeight else Dimensions.standardNavBarHeight
+                barHeight + navBarBottomPad + navigationPlayerGap
+            }
+            isLandscape -> landscapeMiniPlayerBottomPadding(bottomDp)
+            isFloatingNavBar -> navBarBottomPad
+            else -> navBarBottomPad + 5.dp
+        }
         // CustomBottomSheet animates the complete anchor, including top/bottom switches.
         val playerPadBottom = rememberUpdatedState(targetPlayerPadBottom)
 
@@ -1094,9 +1094,18 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                                         }
                                     },
                                     bottomPadding = {
-                                        val dockPadding = if (floatingDockEnabled && !topDock && !isTopPlayer)
-                                            navBarBottomPad + dockGeometry().miniBottomOffset.dp * dockPresence.value
-                                        else playerPadBottom.value
+                                        val dockPadding = if (floatingDockEnabled && !topDock && !isTopPlayer) {
+                                            val dockOffset = dockGeometry().miniBottomOffset.dp
+                                            if (isLandscape) {
+                                                landscapeMiniPlayerBottomPadding(
+                                                    bottomDp,
+                                                    dockBottomPadding = navBarBottomPad + dockOffset,
+                                                    dockPresence = dockPresence.value,
+                                                )
+                                            } else {
+                                                navBarBottomPad + dockOffset * dockPresence.value
+                                            }
+                                        } else playerPadBottom.value
                                         maxOf(dockPadding, settingsFooterClearance) + with(density) {
                                             if (isTopPlayer) 0.dp else bottomNavigationImeLift().toDp()
                                         }

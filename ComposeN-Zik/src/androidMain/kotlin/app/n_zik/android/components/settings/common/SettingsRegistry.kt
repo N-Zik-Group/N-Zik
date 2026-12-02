@@ -363,6 +363,9 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
         keywordRes = listOf(
             R.string.settings_group_action_customization, R.string.settings_group_action_appearance, R.string.settings_group_queue_preview,
             R.string.settings_section_player_action_bar_title, R.string.settings_player_action_bar_transparent_background_label,
+            R.string.settings_player_sparse_bottom_action_spacing_label, R.string.player_sparse_bottom_action_spacing_description,
+            R.string.settings_player_action_bar_width_label, R.string.player_action_bar_width_description,
+            R.string.settings_player_action_bar_width_follow_timeline,
             R.string.settings_player_queue_tap_to_open_label, R.string.settings_player_queue_swipe_up_label,
             R.string.settings_player_queue_remember_scroll_label, R.string.settings_player_queue_remember_scroll_description,
             R.string.settings_player_next_queue_visible_label, R.string.settings_player_queue_visible_count_label,

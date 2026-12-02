@@ -59,6 +59,7 @@ import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.nav.GlassTabIndicatorOverlay
 import app.n_zik.android.components.navigation.nav.LocalGlassTabIndicatorOverlay
 import app.n_zik.android.components.navigation.nav.drawGlassTabIndicatorOverlay
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.uiRoundnessShape
 
 internal val PlayerActionPanelHorizontalInset = 6.dp
@@ -114,6 +115,7 @@ internal fun JoinedPlayerActionPanel(
     preview: @Composable () -> Unit,
     toolbar: @Composable () -> Unit,
     queueTapInteraction: MutableInteractionSource? = null,
+    widthPreset: PlayerActionBarWidth = PlayerActionBarWidth.Medium,
 ) {
     val scoped = settings.inScope(GlassScope.PlayerActions)
     val material = scoped.usesGlassMaterial(GlassArea.ActionButtons)
@@ -153,7 +155,7 @@ internal fun JoinedPlayerActionPanel(
                             scoped.forArea(GlassArea.ActionButtons), shape, ownBackdrop = movingSource,
                             filmColor = background, exportedBackdrop = backdrop,
                         ) else Modifier.background(background, shape).glassAreaContour(scoped, GlassArea.ActionButtons, shape)
-                        Box(Modifier.playerActionToolbarWidth(landscape).fillMaxHeight()
+                        Box(Modifier.playerActionToolbarWidth(landscape, widthPreset).fillMaxHeight()
                             .onGloballyPositioned { panelBounds.value = Rect(it.positionInWindow(), it.size.toSize()) }
                             .testTag("player.actionPanel.joined").then(surface)
                             .playerActionTapFeedback(queueTapInteraction, shape, material))

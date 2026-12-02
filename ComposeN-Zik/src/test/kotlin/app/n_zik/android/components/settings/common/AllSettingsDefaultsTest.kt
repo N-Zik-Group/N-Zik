@@ -24,6 +24,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.preferences
@@ -135,12 +136,14 @@ class AllSettingsDefaultsTest {
         var callbacks = 0
         try {
             repeat(2) {
-                context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+                context.preferences.edit().putBoolean(parentalControlEnabledKey, true)
+                    .putBoolean(actionspacedevenlyKey, false).commit()
                 applyAllSettingsDefaults(context) {
                     callbacks++
                     assertEquals(Looper.getMainLooper(), Looper.myLooper())
                     assertEquals(true, context.preferences.getBoolean("pauseOnHeadphoneDisconnect", false))
                     assertFalse(context.preferences.getBoolean(parentalControlEnabledKey, true))
+                    assertTrue(context.preferences.getBoolean(actionspacedevenlyKey, false))
                     assertEquals("BottomFloating", context.preferences.getString("navigationBarPosition", null))
                     assertEquals("System", context.preferences.getString("colorPaletteMode", null))
                     assertFalse(context.preferences.getBoolean("fullOfflineModeEnabled", true))

@@ -9,9 +9,15 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
+import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.utils.actionspacedevenlyKey
+import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.miniPlayerButtonOrderKey
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.rememberPreference
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
@@ -89,6 +95,9 @@ class ThemeStoreStockPreferenceTest {
             .putString(legacyToolbar, """["search"]""")
             .putString(miniPlayerButtonOrderKey, """["queue"]""")
             .putString(playerActionBarButtonOrderKey, """["lyrics"]""")
+            .putString(playerActionBarWidthKey, PlayerActionBarWidth.Big.name)
+            .putBoolean(playerActionBarFollowsTimelineKey, true)
+            .putBoolean(actionspacedevenlyKey, false)
             .putString(playerTop.orderKey, """["audioVideo"]""")
             .putString(queue.orderKey, """["search"]""").commit()
 
@@ -97,19 +106,37 @@ class ThemeStoreStockPreferenceTest {
         assertEquals(album.actions, album.readVisibleActions(prefs))
         assertFalse(prefs.contains(legacyToolbar))
         assertEquals("""["queue"]""", prefs.getString(miniPlayerButtonOrderKey, null))
+        assertEquals(PlayerActionBarWidth.Big, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertFalse(prefs.getBoolean(actionspacedevenlyKey, true))
         undo()
         assertEquals(toolbarOrder, prefs.getString(album.orderKey, null))
         assertFalse(ToolbarAction.SHUFFLE in album.readVisibleActions(prefs))
         assertTrue(prefs.contains(legacyToolbar))
 
-        val playerReset = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 100, setOf(StoreGroup.PlayerAndQueue), bundled = true))
+        val selected = setOf(StoreGroup.PlayerAndQueue)
+        val ordinaryTheme = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 100, selected))
+        val undoOrdinary = ordinaryTheme.applyTo(prefs, glass)
+        assertEquals(PlayerActionBarWidth.Big, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertTrue(prefs.getBoolean(playerActionBarFollowsTimelineKey, false))
+        assertFalse(prefs.getBoolean(actionspacedevenlyKey, true))
+        undoOrdinary()
+
+        val playerReset = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 100, selected, bundled = true))
         val undoPlayerReset = playerReset.applyTo(prefs, glass)
         assertFalse(prefs.contains(playerTop.orderKey))
         assertFalse(prefs.contains(queue.orderKey))
         assertFalse(prefs.contains(miniPlayerButtonOrderKey))
         assertFalse(prefs.contains(playerActionBarButtonOrderKey))
+        assertFalse(prefs.contains(playerActionBarWidthKey))
+        assertFalse(prefs.contains(playerActionBarFollowsTimelineKey))
+        assertFalse(prefs.contains(actionspacedevenlyKey))
+        assertTrue(prefs.getBoolean(actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT))
+        assertEquals(PlayerActionBarWidth.Medium, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
         assertEquals(toolbarOrder, prefs.getString(album.orderKey, null))
         undoPlayerReset()
+        assertEquals(PlayerActionBarWidth.Big, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertTrue(prefs.getBoolean(playerActionBarFollowsTimelineKey, false))
+        assertFalse(prefs.getBoolean(actionspacedevenlyKey, true))
         assertEquals("""["lyrics"]""", prefs.getString(playerActionBarButtonOrderKey, null))
         assertEquals("""["queue"]""", prefs.getString(miniPlayerButtonOrderKey, null))
     }
