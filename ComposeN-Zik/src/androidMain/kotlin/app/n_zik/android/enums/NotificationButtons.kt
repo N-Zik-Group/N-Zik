@@ -1,6 +1,5 @@
 package app.n_zik.android.enums
 
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandSearch
 import android.app.PendingIntent
 import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
@@ -39,8 +38,7 @@ enum class NotificationButtons(
     // Issue #866 (gh-866): discover command button (notification + AA overflow) —
     // joins the "other" command buttons.
 
-    // Its active-state icon (discover_stop) is applied by
-    // PlayerServiceModern.commandButtonIconRes.
+    // PlaybackNotificationButtons applies the active-state icon.
     Discover( R.string.queue_discover_title, R.drawable.discover ),
 
     Search( R.string.search_title, R.drawable.search );

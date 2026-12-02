@@ -116,7 +116,6 @@ import androidx.media3.session.MediaNotification.Provider
 import androidx.media3.session.MediaSession
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.menuLikeActionLabel
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
 
@@ -2275,56 +2274,6 @@ class PlayerServiceModern : MediaLibraryService(),
         )
     )
 
-    /**
-     * Issue #866 (gh-866): radio state as seen by the command buttons. `nzikRadio` is lateinit
-     * (created in onStart), so the read is guarded until it exists — mirrors the
-     * `::binder.isInitialized` pattern used in AutoSessionCallback.
-     */
-    private val isRadioActiveForCommandButtons: Boolean
-        get() = if (::nzikRadio.isInitialized) nzikRadio.isRadioActive else false
-
-    /** Issue #866 (gh-866): discover state as seen by the command buttons — the discover filter lives in the `discoverKey` preference (NZikRadio.isDiscoverEnabled reads it live), so the read is guarded until `nzikRadio` (lateinit, created in onStart) exists. */
-    private val isDiscoverEnabledForCommandButtons: Boolean
-        get() = if (::nzikRadio.isInitialized) nzikRadio.isDiscoverEnabled else false
-
-    private fun commandButtonLabelRes(button: NotificationButtons): Int = when (button) {
-        NotificationButtons.Radio -> radioCommandButtonLabelRes(isRadioActiveForCommandButtons)
-        NotificationButtons.Favorites -> {
-            val likedAt = currentSong.value.takeIf { it.mediaId == currentMediaItem.value?.mediaId }?.likedAt
-            val state = when {
-                likedAt == -1L -> false
-                likedAt != null && likedAt > 0L -> true
-                else -> null
-            }
-            val dislikesEnabled = preferences.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled
-            menuLikeActionLabel(state, dislikesEnabled,
-                R.string.library_favorites_action_add, R.string.library_favorites_action_remove)
-        }
-        else -> button.textId
-    }
-
-    /**
-     * Issue #866 (gh-866): resolve the state icon published by the command buttons. All buttons
-     * resolve through the existing legacy [NotificationButtons.getStateIcon] (like / download /
-     * repeat / shuffle states); the radio button additionally switches to the filled icon while
-     * active, so on/off is distinguishable in the Android Auto overflow and the notification.
-     */
-    private fun commandButtonIconRes(button: NotificationButtons): Int {
-        val stateIcon = button.getStateIcon(
-            button,
-            currentSong.value.takeIf { it.mediaId == currentMediaItem.value?.mediaId }?.likedAt,
-            currentDownloadState(currentMediaItem.value),
-            player.repeatMode,
-            player.shuffleModeEnabled
-        )
-        return when {
-            button == NotificationButtons.Shuffle -> shuffleOkFlashIconRes(shuffleOkFlashActive.value, stateIcon)
-            button == NotificationButtons.Radio -> radioCommandButtonIconRes(stateIcon, isRadioActiveForCommandButtons)
-            button == NotificationButtons.Discover -> discoverCommandButtonIconRes(stateIcon, isDiscoverEnabledForCommandButtons)
-            else -> stateIcon
-        }
-    }
-
     /** Issue #866 (gh-866): shows the transient shuffle confirmation icon (`R.drawable.shuffle_ok`) on every shuffle button — the Android Auto overflow, the media notification (via `updateDefaultNotification`) and the in-app UI (reactive Compose state) — for `SHUFFLE_OK_FLASH_MS`, then restores the base icon. */
     private fun triggerShuffleOkFlash() {
         shuffleOkFlashJob?.cancel()
@@ -2347,13 +2296,22 @@ class PlayerServiceModern : MediaLibraryService(),
         if (listenTogetherGuestLock.value) return mutableListOf()
         val notificationPlayerFirstIcon = preferences.getEnum(notificationPlayerFirstIconKey, NotificationButtons.Download)
         val notificationPlayerSecondIcon = preferences.getEnum(notificationPlayerSecondIconKey, NotificationButtons.Favorites)
+        val mediaItem = currentMediaItem.value
 
         val commandButtonsList = playbackNotificationButtons(
             first = notificationPlayerFirstIcon,
             second = notificationPlayerSecondIcon,
             allowDownload = !currentMediaIsLocal,
-            labelRes = ::commandButtonLabelRes,
-            iconRes = ::commandButtonIconRes,
+            state = PlaybackNotificationButtonState(
+                likedAt = currentSong.value.takeIf { it.mediaId == mediaItem?.mediaId }?.likedAt,
+                dislikesEnabled = preferences.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled,
+                downloadState = currentDownloadState(mediaItem),
+                repeatMode = player.repeatMode,
+                shuffleEnabled = player.shuffleModeEnabled,
+                shuffleFlashActive = shuffleOkFlashActive.value,
+                radioActive = ::nzikRadio.isInitialized && nzikRadio.isRadioActive,
+                discoverEnabled = ::nzikRadio.isInitialized && nzikRadio.isDiscoverEnabled,
+            ),
         )
 
         val access = AutoAccessPolicy(this, Database, MyDownloadHelper, binder)

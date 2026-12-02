@@ -79,7 +79,7 @@ class NotificationButtonsStateIconOffMainTest {
     @Test
     fun `radio and search icons are static`() {
         // The radio state icon is static by design in the legacy enum — the active-state
-        // override (radio_stop) is applied by PlayerServiceModern.commandButtonIconRes.
+        // override (radio_stop) is applied by PlaybackNotificationButtons.
         assertEquals(R.drawable.radio, icon(NotificationButtons.Radio))
         assertEquals(R.drawable.search, icon(NotificationButtons.Search))
     }

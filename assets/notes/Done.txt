@@ -64,6 +64,10 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): separate notification button presentation
+  - Build the localized Media3 button labels and state icons in PlaybackNotificationButtons from the current playback state.
+  - Keep notification and Android Auto publication, command filtering and shuffle feedback timing in PlayerServiceModern.
+  - Verify Favorites labels across track changes and dislike modes, active playback icons and shuffle feedback restoration.
 - refactor(playback): extract audio effect lifecycle from the player service
   - Move audio session announcements, bass boost, reverb, loudness normalization and their lifecycle to PlaybackAudioEffects.
   - Keep Media3 and crossfade orchestration in PlayerServiceModern. Verify the outgoing effect session closes before stop and release on completed and cancelled fades.
