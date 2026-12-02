@@ -76,7 +76,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -107,12 +106,10 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
-import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
-import androidx.media3.session.MediaNotification.Provider
 import androidx.media3.session.MediaSession
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.R
@@ -131,7 +128,6 @@ import io.ktor.client.call.body
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.MainActivity
 import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
@@ -629,11 +625,10 @@ class PlayerServiceModern : MediaLibraryService(),
             }
         }
 
-        // DEFAULT NOTIFICATION PROVIDER MODDED (the only notification type)
-        setMediaNotificationProvider(CustomMediaNotificationProvider(this)
-            .apply {
+        setMediaNotificationProvider(
+            PlaybackNotificationProvider(this, NotificationChannelId).apply {
                 setSmallIcon(R.drawable.ic_launcher_monochrome)
-            }
+            },
         )
 
         runCatching {
@@ -2530,60 +2525,6 @@ class PlayerServiceModern : MediaLibraryService(),
     fun restartForegroundOrStop() {
         binder.restartForegroundOrStop()
     }
-
-    @UnstableApi
-    class CustomMediaNotificationProvider(private val context: Context) :
-        DefaultMediaNotificationProvider(
-            context,
-            DefaultMediaNotificationProvider.NotificationIdProvider { session -> DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID },
-            // The main player notification is built from the channel ID captured at construction
-            // time (media3 1.10.x: createNotification() is final and uses the private channelId
-//
-            // field, never getNotificationChannelInfo()): the channel of the active profile. The
-            // player service is stopped and the process exits on every profile switch, so the
-//
-            // construction-time profile is always the active one at emission.
-            channelId(NotificationChannelId, getActiveProfile(context)),
-            R.string.player_title,
-        ) {
-
-        /**
-         * The channel info of the active profile (Media3 consumes it, e.g. for the shutdown
-         * notification): the suffixed ID + the base channel's display name (the profile is not
-         * shown in the channel name; the channels are separated by ID). The channel itself is
-         * created by ensureProfileChannels (boot / switch) and Media3 re-creates it on the fly
-         * when missing.
-         */
-        override fun getNotificationChannelInfo(): Provider.NotificationChannelInfo =
-            Provider.NotificationChannelInfo(
-                channelId(NotificationChannelId, getActiveProfile(context)),
-                context.getString(R.string.player_title),
-            )
-
-        override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence? {
-            val sessionTitle = metadata.title?.toString().orEmpty()
-            if (sessionTitle != sessionTitle.withoutSmartShuffleSessionPrefix()) {
-                return super.getNotificationContentTitle(metadata)
-            }
-            val isExplicit = metadata.sessionExplicit
-            val title = cleanPrefix(metadata.title?.toString() ?: "").ifBlank { context.getString(R.string.metadata_unknown_title) }.let {
-                if (isExplicit) "\uD83C\uDD74 $it" else it
-            }
-            val customMetadata = MediaMetadata.Builder()
-                .setTitle(title)
-                .build()
-            return super.getNotificationContentTitle(customMetadata)
-        }
-
-        override fun getNotificationContentText(metadata: MediaMetadata): CharSequence? {
-            val cleaned = cleanPrefix(metadata.artist?.toString() ?: "")
-            if (cleaned.isNotBlank() && cleaned != "null") return cleaned
-            val albumCleaned = cleanPrefix(metadata.albumTitle?.toString() ?: "")
-            if (albumCleaned.isNotBlank() && albumCleaned != "null") return albumCleaned
-            return context.getString(R.string.metadata_unknown_artist)
-        }
-    }
-
 
     class NotificationDismissReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
