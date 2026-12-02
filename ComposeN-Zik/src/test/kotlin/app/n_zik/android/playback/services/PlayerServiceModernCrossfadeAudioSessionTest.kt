@@ -22,9 +22,11 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.crossfadeGaplessKey
+import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
 import io.mockk.every
@@ -133,6 +135,32 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         binder.cancelSleepTimer()
         verify { current.player.pauseAtEndOfMediaItems = false }
         assertFalse(timer.isArmedForTrackEnd)
+    }
+
+    @Test
+    fun `repeat one resumes from the Media3 boundary after the configured pause`() {
+        val current = Target("A", 41).apply { readyToPlay = false }
+        configureScheduledCrossfade(current)
+        field("trackBoundaryPause").set(service, TrackBoundaryPause(scope))
+        every { current.player.repeatMode } returns Player.REPEAT_MODE_ONE
+        every { current.player.nextMediaItemIndex } returns C.INDEX_UNSET
+        every { current.player.currentTimeline } returns SinglePeriodTimeline(
+            100_000_000L, true, false, false, null, requireNotNull(current.player.currentMediaItem)
+        )
+        val preferences = service.preferences
+        preferences.edit().putBoolean(crossfadeEnabledKey, false)
+            .putString(pauseBetweenSongsKey, PauseBetweenSongs.`5`.name).commit()
+        service.onSharedPreferenceChanged(preferences, pauseBetweenSongsKey)
+        verify { current.player.pauseAtEndOfMediaItems = true }
+
+        service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
+        scheduler.advanceTimeBy(4_999L)
+        scheduler.runCurrent()
+        verify(exactly = 0) { current.player.play() }
+
+        scheduler.advanceTimeBy(1L)
+        scheduler.runCurrent()
+        verify(exactly = 1) { current.player.play() }
     }
 
     @Test

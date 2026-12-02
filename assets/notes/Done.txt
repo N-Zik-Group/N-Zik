@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract the pause between tracks
+  - Move boundary selection and delayed resume checks into TrackBoundaryPause while preserving repeat-one and the current timeline identity.
+  - Keep sleep timer priority, active player ownership and Listen Together checks connected to PlayerServiceModern.
 - refactor(playback): extract the media notification provider
   - Move profile channel selection and title and artist rendering to PlaybackNotificationProvider.
   - Keep the existing notification ID, monochrome icon, Smart Shuffle and explicit markers, and metadata fallbacks.

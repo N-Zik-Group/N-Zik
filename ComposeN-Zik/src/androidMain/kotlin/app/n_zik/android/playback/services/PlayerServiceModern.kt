@@ -2962,9 +2962,6 @@ class PlayerServiceModern : MediaLibraryService(),
         guestLocked = listenTogetherGuestLock.value,
     )
 
-    private fun nextTrackIndex(owner: Player): Int =
-        if (owner.repeatMode == Player.REPEAT_MODE_ONE) owner.currentMediaItemIndex else owner.nextMediaItemIndex
-
     private fun refreshMedley() {
         medleyJob?.cancel()
         if (isDestroying || !::player.isInitialized || listenTogetherGuestLock.value || sleepTimer.isArmedForTrackEnd) return
@@ -2999,32 +2996,14 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private fun refreshTrackBoundaryPause() {
         if (isDestroying || !::player.isInitialized) return
-        val next = nextTrackIndex(player)
-        player.pauseAtEndOfMediaItems = sleepTimer.isArmedForTrackEnd ||
-            (configuredTrackPauseMs() > 0 && next in 0 until player.mediaItemCount)
-    }
-
-    private fun trackBoundary(owner: Player): Pair<Any, Any>? {
-        val timeline = owner.currentTimeline
-        val current = owner.currentMediaItemIndex
-        val next = nextTrackIndex(owner)
-        if (current !in 0 until timeline.windowCount || next !in 0 until timeline.windowCount) return null
-        val window = Timeline.Window()
-        val currentUid = timeline.getWindow(current, window).uid
-        return currentUid to timeline.getWindow(next, window).uid
+        trackBoundaryPause.refresh(player, { sleepTimer.isArmedForTrackEnd }, ::configuredTrackPauseMs)
     }
 
     private fun scheduleTrackBoundaryResume() {
         if (isDestroying || listenTogetherGuestLock.value) return
         val owner = player
-        val boundary = trackBoundary(owner) ?: return
-        trackBoundaryPause.schedule(configuredTrackPauseMs()) {
-            if (player === owner && !isDestroying && !listenTogetherGuestLock.value &&
-                !owner.playWhenReady && owner.playbackState == Player.STATE_READY &&
-                owner.playerError == null && trackBoundary(owner) == boundary
-            ) {
-                owner.play()
-            }
+        trackBoundaryPause.scheduleResume(owner, ::configuredTrackPauseMs) {
+            player === owner && !isDestroying && !listenTogetherGuestLock.value
         }
     }
 
