@@ -4,6 +4,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
@@ -22,6 +23,51 @@ import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.exceptions.VideoIdMismatchException
 import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
+
+// Classification rules originally adapted from Metrolist's MusicService.
+
+internal fun getHttpResponseCode(error: PlaybackException): Int? {
+    val rootCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull {
+        it is HttpDataSource.InvalidResponseCodeException
+    }
+    return (rootCause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+}
+
+internal fun isExpiredUrlError(error: PlaybackException): Boolean {
+    val code = getHttpResponseCode(error)
+    return code == 401 || code == 403 || code == 410
+}
+
+internal fun isRangeNotSatisfiableError(error: PlaybackException): Boolean = getHttpResponseCode(error) == 416
+
+internal fun isPageReloadError(error: PlaybackException): Boolean {
+    val reloadKeywords = listOf(
+        "page needs to be reloaded",
+        "page must be reloaded",
+        "reload",
+        "pagina deve essere ricaricata",
+        "la pagina deve essere ricaricata",
+        "ricaricata",
+    )
+    val errorMessage = error.message?.lowercase() ?: ""
+    val causeMessage = error.cause?.message?.lowercase() ?: ""
+    val innerCauseMessage = error.cause?.cause?.message?.lowercase() ?: ""
+    return reloadKeywords.any { keyword ->
+        errorMessage.contains(keyword) || causeMessage.contains(keyword) || innerCauseMessage.contains(keyword)
+    }
+}
+
+internal fun isRemotePlaybackError(error: PlaybackException): Boolean =
+    error.errorCode == PlaybackException.ERROR_CODE_REMOTE_ERROR
+
+internal fun isAudioRendererError(error: PlaybackException): Boolean =
+    error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
+        error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
+        (error.cause as? PlaybackException)?.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
+        (error.cause as? PlaybackException)?.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
+
+internal fun isFileNotFoundError(error: PlaybackException): Boolean =
+    error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
 
 fun Throwable?.isFatalCustomException(): Boolean {
     return generateSequence<Throwable>(this) { it.cause }

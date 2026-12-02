@@ -262,7 +262,6 @@ import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
-import androidx.media3.datasource.HttpDataSource
 import app.n_zik.android.utils.crossfadeGaplessKey
 import app.n_zik.android.utils.crossfadeDurationKey
 import androidx.compose.runtime.Stable
@@ -1778,51 +1777,6 @@ class PlayerServiceModern : MediaLibraryService(),
     private val MAX_RETRY_PER_SONG = 3
     private val RETRY_DELAY_MS = 1000L
     private val recentlyFailedSongs = mutableSetOf<String>()
-
-    // --- Error classification helpers (mirrors Metrolist's MusicService) ---
-
-    private fun getHttpResponseCode(error: PlaybackException): Int? {
-        val rootCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull {
-            it is HttpDataSource.InvalidResponseCodeException
-        }
-        return (rootCause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
-    }
-
-    private fun isExpiredUrlError(error: PlaybackException): Boolean {
-        val code = getHttpResponseCode(error)
-        return code == 401 || code == 403 || code == 410
-    }
-
-    private fun isRangeNotSatisfiableError(error: PlaybackException): Boolean = getHttpResponseCode(error) == 416
-
-    private fun isPageReloadError(error: PlaybackException): Boolean {
-        val reloadKeywords = listOf(
-            "page needs to be reloaded",
-            "page must be reloaded",
-            "reload",
-            "pagina deve essere ricaricata",
-            "la pagina deve essere ricaricata",
-            "ricaricata",
-        )
-        val errorMessage = error.message?.lowercase() ?: ""
-        val causeMessage = error.cause?.message?.lowercase() ?: ""
-        val innerCauseMessage = error.cause?.cause?.message?.lowercase() ?: ""
-        return reloadKeywords.any { keyword ->
-            errorMessage.contains(keyword) || causeMessage.contains(keyword) || innerCauseMessage.contains(keyword)
-        }
-    }
-
-    private fun isRemotePlaybackError(error: PlaybackException): Boolean =
-        error.errorCode == PlaybackException.ERROR_CODE_REMOTE_ERROR
-
-    private fun isAudioRendererError(error: PlaybackException): Boolean =
-        error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
-            error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
-            (error.cause as? PlaybackException)?.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
-            (error.cause as? PlaybackException)?.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
-
-    private fun isFileNotFoundError(error: PlaybackException): Boolean =
-        error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
 
     private fun hasExceededRetryLimit(mediaId: String): Boolean {
         val currentRetries = recoveryAttempts.getOrDefault(mediaId, 0)

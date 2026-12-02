@@ -482,6 +482,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playback): separate playback error classification
+  - Move HTTP status, reload-message and Media3 error predicates into PlaybackFailureRecovery.
+  - Preserve the service's retry order, delays, cache invalidation and seek behavior.
 - refactor(app): isolate live appearance, room host and playlist recommendation logic
   - Extract MainActivity preference reactions, Listen Together host playback synchronization, and local playlist recommendation loading.
   - Cover backup and artist parsing through focused regression tests.
