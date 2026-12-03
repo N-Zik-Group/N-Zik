@@ -141,6 +141,8 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SmartShuffle
 import app.n_zik.android.components.tab.showSmartShuffleResult
 import app.n_zik.android.components.tab.SmartTrash
+import app.n_zik.android.components.tab.canUseSmartTrash
+import app.n_zik.android.components.tab.isGlobalStreamingCleanup
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.export.ExportCacheDialog
@@ -159,7 +161,10 @@ import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.innertube.requests.playlistPage
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import app.n_zik.android.components.dialog.common.FfmpegPreparation
 import app.n_zik.android.modules.ModuleState
@@ -516,11 +521,18 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         localDestinationsOnly = getSongs().any(Song::isLocal),
     )
 
+    val showStreamingCleanup = builtInPlaylist == BuiltInPlaylist.Offline && !isThemePreview
+    val hasStreamingData by remember(binder, showStreamingCleanup) {
+        if (!showStreamingCleanup || binder == null) flowOf(false) else {
+            binder.streamingCacheTotals.map { (it?.bytes ?: 0L) > 0L && binder.streamingCleanupCache != null }
+                .distinctUntilChanged()
+        }
+    }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
+
     val smartTrash = SmartTrash(
         builtInPlaylist = { builtInPlaylist },
         getSongs = ::getRemoteSongs,
         isSelectionActive = { itemSelector.isActive },
-        onStreamingCacheCleared = { songsRefreshKey++ },
     )
 
     val sortMenuIds = HomeSongsSortSettingsDialog.tabAvailableIds.getValue(builtInPlaylist)
@@ -661,7 +673,15 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                         }
                     }) { binder != null && hasEligibleSelection() }
                 )
-                "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) { getRemoteSongs().isNotEmpty() })
+                "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) {
+                    val selectionActive = itemSelector.isActive
+                    canUseSmartTrash(
+                        builtInPlaylist,
+                        selectionActive,
+                        hasRows = !isGlobalStreamingCleanup(builtInPlaylist, selectionActive) && getRemoteSongs().isNotEmpty(),
+                        hasStreamingData = hasStreamingData,
+                    )
+                })
                 "match" -> if (!isThemePreview && builtInPlaylist != BuiltInPlaylist.OnDevice &&
                     (runningMatch != null || (!offlineMode && hasUnmatchedSongs))
                 ) add(itemSelector.guard(localMatchButton) { runningMatch != null || getSongs().any(Song::isUnmatched) })

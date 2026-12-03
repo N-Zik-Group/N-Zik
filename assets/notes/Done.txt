@@ -186,6 +186,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(library): clear confirmed streaming cache from Cached
+  - Enable Smart trash for the current profile when only partial audio remains or a search hides all Cached songs. Keep explicit selection scoped to selected tracks.
+  - Reuse the confirmed Storage target and player guards. Preserve downloaded audio and streaming spans added after confirmation.
+  - Refresh Cached bytes and complete-song membership from Media3 span changes, including same-size evictions. Verify the cache reaches zero and a saved track still plays offline on the Pixel.
 - fix(downloads): protect saved audio from notification actions
   - Keep Pause or Resume and Cancel in download progress notifications. Remove the action that could erase the completed offline library.
   - Convert obsolete bulk-delete starts to a neutral Media3 initialization so existing notifications cannot erase audio and the service records their start IDs.

@@ -146,6 +146,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -301,18 +302,25 @@ fun HomeSongs(
                     }
             }
 
-            BuiltInPlaylist.Offline -> Database.formatTable
-                .sortAllWithSongs(
+            BuiltInPlaylist.Offline -> if (binder == null) flowOf(emptyList()) else {
+                Database.formatTable.sortAllWithSongs(
                     songSort.sortBy,
                     if (songSort.sortBy == SongSortBy.Downloaded) SortOrder.Ascending else songSort.sortOrder,
-                    excludeHidden = hiddenSongs.isHiddenExcluded(),
-                )
-                .map { list ->
-                    val cachedSongs = list.fastFilter {
-                        binder?.cache?.hasCachedStream(it.song.id, it.format.contentLength) == true
-                    }.map( FormatWithSong::song )
+                    excludeHidden = excludeHidden,
+                ).combine(binder.streamingCacheTotals.filterNotNull()) { list, _ ->
+                    val cache = binder.cache
+                    val keys = synchronized(cache) {
+                        if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
+                    }
+                    val cachedSongs = list.fastFilter { row ->
+                        row.song.id in keys && synchronized(cache) {
+                            binder.streamingCacheTotals.value != null &&
+                                cache.hasCachedStream(row.song.id, row.format.contentLength)
+                        }
+                    }.map(FormatWithSong::song)
                     if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs
                 }
+            }
 
             BuiltInPlaylist.Favorites -> {
                 if (songSort.sortBy == SongSortBy.Downloaded) {

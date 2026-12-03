@@ -4,6 +4,7 @@ import android.content.Context
 import android.system.Os
 import android.system.OsConstants
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.SimpleCache
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.profiles.LegacyMediaAccess
@@ -19,8 +20,13 @@ import java.nio.file.attribute.BasicFileAttributes
 /** Only a bound, private streaming cache can delete keys through its live Media3 index. */
 @UnstableApi
 internal object ActiveStreamingCleanup {
-    data class BoundCache(val owner: ProfileStorageIdentity, val root: File, val cache: SimpleCache)
-    data class Span(val file: File, val identity: String)
+    data class BoundCache(
+        val owner: ProfileStorageIdentity,
+        val root: File,
+        val cache: SimpleCache,
+        val originOf: (CacheSpan) -> CacheSpan? = { it },
+    )
+    data class Span(val file: File, val identity: String, val origin: CacheSpan)
     data class Target(
         val bound: BoundCache,
         val rootIdentity: String,
@@ -51,16 +57,15 @@ internal object ActiveStreamingCleanup {
     ): Target? = DatabaseRestoreJournal.withProfileStorageMutation(context) {
         if (bound == null || !valid(context, expected, bound)) return@withProfileStorageMutation null
         val rootIdentity = physicalIdentity(bound.root, directory = true)
-        val spans = bound.cache.keys.sorted().mapNotNull { key ->
-            val files = if (includeReading) {
-                synchronized(bound.cache) { snapshot(bound, key) }
-            } else {
-                if (key == playing) return@mapNotNull null
-                StreamingCacheReaders.ifIdle(bound.cache, setOf(key)) {
-                    synchronized(bound.cache) { snapshot(bound, key) }
-                }.orEmpty()
+        val spans = if (includeReading) {
+            synchronized(bound.cache) {
+                bound.cache.keys.sorted().associateWith { snapshot(bound, it) }.filterValues { it.isNotEmpty() }
             }
-            files.takeIf { it.isNotEmpty() }?.let { key to it }
+        } else bound.cache.keys.sorted().mapNotNull { key ->
+            if (key == playing) return@mapNotNull null
+            StreamingCacheReaders.ifIdle(bound.cache, setOf(key)) {
+                synchronized(bound.cache) { snapshot(bound, key) }
+            }?.takeIf { it.isNotEmpty() }?.let { key to it }
         }.toMap()
         Target(bound, rootIdentity, spans)
     }
@@ -77,18 +82,26 @@ internal object ActiveStreamingCleanup {
             val cache = confirmed.bound.cache
             StreamingCacheReaders.ifIdle(cache, confirmed.spans.keys) {
                 synchronized(cache) {
+                    val replacements = mutableSetOf<File>()
                     val targets = confirmed.spans.flatMap { (key, spans) ->
-                        val identities = spans.mapTo(mutableSetOf()) { it.identity }
+                        val confirmedFiles = spans.associateBy { it.file }
                         cache.getCachedSpans(key).mapNotNull { current ->
                             val file = normalizeSpanFile(confirmed.bound.root, checkNotNull(current.file))
-                            val identity = physicalIdentity(file, directory = false)
-                            if (identity in identities) current to file else null
+                            val captured = confirmedFiles[file] ?: return@mapNotNull null
+                            val origin = confirmed.bound.originOf(current)
+                            if (origin != null && origin !== captured.origin) {
+                                replacements.add(file)
+                                return@mapNotNull null
+                            }
+                            check(origin === captured.origin && physicalIdentity(file, directory = false) == captured.identity)
+                            current to file
                         }
                     }
                     targets.forEach { (span, _) -> cache.removeSpan(span) }
                     if (targets.none { (_, file) -> file.exists() } &&
                         confirmed.spans.values.flatten().none { span ->
-                            span.file.exists() && physicalIdentity(span.file, directory = false) == span.identity
+                            span.file !in replacements && span.file.exists() &&
+                                physicalIdentity(span.file, directory = false) == span.identity
                         }
                     ) Outcome.COMPLETED else Outcome.FAILED
                 }
@@ -102,7 +115,7 @@ internal object ActiveStreamingCleanup {
 
     private fun snapshot(bound: BoundCache, key: String): List<Span> = bound.cache.getCachedSpans(key).map { span ->
         val file = normalizeSpanFile(bound.root, checkNotNull(span.file))
-        Span(file, physicalIdentity(file, directory = false))
+        Span(file, physicalIdentity(file, directory = false), checkNotNull(bound.originOf(span)))
     }
 
     internal fun normalizeSpanFile(

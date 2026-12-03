@@ -82,6 +82,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.xml.sax.InputSource
@@ -477,6 +478,41 @@ private suspend fun cleanNetworkCaches(context: Context, confirmed: List<Wavefor
         CleanupResult.TARGET_CHANGED in outcomes -> CleanupResult.TARGET_CHANGED
         else -> CleanupResult.COMPLETED
     }
+}
+
+/** Clears only the confirmed live streaming cache, using Storage's restart and mutation guards. */
+@UnstableApi
+internal suspend fun cleanConfirmedStreamingFromLibrary(
+    context: Context,
+    target: ActiveStreamingCleanup.Target,
+    binder: PlayerServiceModern.Binder?,
+    restart: SettingsPlayerRestart?,
+): CleanupResult {
+    if (!cleanupInProgress.compareAndSet(false, true)) return CleanupResult.SKIPPED
+    try {
+        return withContext(NzikDispatchers.DATA) {
+            if (hasUnpublishedCleanupCopy(context, target.bound.owner, CleanupAction.STREAMING)) {
+                CleanupResult.SKIPPED
+            } else {
+                cleanActiveMedia(context, ConfirmedStorageTarget.ActiveStreaming(target), null, binder, restart).first
+                    ?: CleanupResult.FAILED
+            }
+        }
+    } finally {
+        cleanupRevision.update { it + 1 }
+        cleanupInProgress.value = false
+    }
+}
+
+/** Captures the same live target used by Storage with no access to inactive or inherited files. */
+@UnstableApi
+internal fun captureLibraryStreamingCleanup(
+    context: Context,
+    owner: ProfileStorageIdentity,
+    bound: ActiveStreamingCleanup.BoundCache?,
+): ActiveStreamingCleanup.Target? {
+    if (hasUnpublishedCleanupCopy(context, owner, CleanupAction.STREAMING)) return null
+    return ActiveStreamingCleanup.capture(context, owner, bound, playing = null, includeReading = true)
 }
 
 @UnstableApi

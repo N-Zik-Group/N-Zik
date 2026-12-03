@@ -6,6 +6,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
@@ -13,6 +15,11 @@ import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.appContext
+import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
+import app.n_zik.android.components.settings.common.SettingsPlayerRestart
+import app.n_zik.android.components.settings.data.CleanupResult
+import app.n_zik.android.components.settings.data.captureLibraryStreamingCleanup
+import app.n_zik.android.components.settings.data.cleanConfirmedStreamingFromLibrary
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -25,6 +32,7 @@ import app.n_zik.android.download.utils.ActiveDownloadCleanup
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
@@ -32,6 +40,7 @@ import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -40,20 +49,30 @@ import timber.log.Timber
 class SmartTrash private constructor(
     activeState: MutableState<Boolean>,
     private val binder: PlayerServiceModern.Binder?,
+    private val isCurrentBinder: () -> Boolean,
     private val builtInPlaylist: () -> BuiltInPlaylist,
     private val getSongs: () -> List<Song>,
     private val isSelectionActive: () -> Boolean,
-    private val onStreamingCacheCleared: () -> Unit,
-    private val pending: MutableState<CleanupSelection?>,
+    private val restartPlayer: SettingsPlayerRestart?,
+    private val scope: CoroutineScope,
+    private val pending: MutableState<Target?>,
     runningState: MutableState<Boolean>,
 ): MenuIcon, Descriptive, ConfirmDialog {
 
-    private data class CleanupSelection(
-        val owner: ProfileStorageIdentity,
-        val collection: BuiltInPlaylist,
-        val songs: List<Song>,
-        val selectionActive: Boolean,
-    )
+    private sealed interface Target {
+        val collection: BuiltInPlaylist
+
+        data class Songs(
+            val owner: ProfileStorageIdentity,
+            override val collection: BuiltInPlaylist,
+            val songs: List<Song>,
+            val selectionActive: Boolean,
+        ) : Target
+
+        data class EntireStreamingCache(val target: ActiveStreamingCleanup.Target) : Target {
+            override val collection = BuiltInPlaylist.Offline
+        }
+    }
 
     private var running by runningState
 
@@ -65,17 +84,24 @@ class SmartTrash private constructor(
             builtInPlaylist: () -> BuiltInPlaylist,
             getSongs: () -> List<Song>,
             isSelectionActive: () -> Boolean,
-            onStreamingCacheCleared: () -> Unit = {},
-        ) = SmartTrash(
-            remember { mutableStateOf(false) },
-            LocalPlayerServiceBinder.current,
-            builtInPlaylist,
-            getSongs,
-            isSelectionActive,
-            onStreamingCacheCleared,
-            remember { mutableStateOf(null) },
-            remember { mutableStateOf(false) },
-        )
+        ): SmartTrash {
+            val binder = LocalPlayerServiceBinder.current
+            val latestBinder by rememberUpdatedState(binder)
+            val latestPlaylist by rememberUpdatedState(builtInPlaylist)
+            val latestSelection by rememberUpdatedState(isSelectionActive)
+            return SmartTrash(
+                remember { mutableStateOf(false) },
+                binder,
+                { latestBinder === binder },
+                { latestPlaylist() },
+                getSongs,
+                { latestSelection() },
+                LocalSettingsPlayerRestart.current,
+                rememberCoroutineScope(),
+                remember { mutableStateOf(null) },
+                remember { mutableStateOf(false) },
+            )
+        }
     }
 
     override val iconId: Int = R.drawable.trash
@@ -89,7 +115,9 @@ class SmartTrash private constructor(
     override val confirmationTitle: String
         @Composable get() = stringResource(when (collectionAtOpen) {
             BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> R.string.library_favorites_remove_dialog_title
-            BuiltInPlaylist.Offline -> R.string.cache_clear_song_dialog_title
+            BuiltInPlaylist.Offline -> if (pending.value is Target.EntireStreamingCache) {
+                R.string.storage_cleanup_clear_streaming_cache
+            } else R.string.cache_clear_song_dialog_title
             BuiltInPlaylist.Downloaded -> R.string.downloads_delete_dialog_title
             BuiltInPlaylist.Top -> R.string.library_listening_history_reset_dialog_title
             else -> R.string.song_delete_dialog_title
@@ -105,8 +133,9 @@ class SmartTrash private constructor(
     override val dialogTitle: String
         @Composable
         get() {
-            val count = pending.value?.songs?.size ?: 0
-            val hasSelection = pending.value?.selectionActive == true
+            val songs = pending.value as? Target.Songs
+            val count = songs?.songs?.size ?: 0
+            val hasSelection = songs?.selectionActive == true
             return when( collectionAtOpen ) {
                 BuiltInPlaylist.All -> {
                     if( hasSelection )
@@ -121,10 +150,13 @@ class SmartTrash private constructor(
                         stringResource( R.string.library_cleanup_all_favorites_confirmation, count )
                 }
                 BuiltInPlaylist.Offline -> {
-                    if( hasSelection )
-                        stringResource( R.string.library_cleanup_selected_cache_confirmation, count )
-                    else
-                        stringResource( R.string.library_cleanup_entire_cache_confirmation, count )
+                    if (pending.value is Target.EntireStreamingCache) {
+                        val description = stringResource(R.string.storage_cleanup_streaming_action_description)
+                        if (restartPlayer == null) description else {
+                            val notice = stringResource(R.string.storage_cleanup_streaming_restart_notice)
+                            "$description\n\n$notice"
+                        }
+                    } else stringResource(R.string.library_cleanup_selected_cache_confirmation, count)
                 }
                 BuiltInPlaylist.Downloaded -> {
                     if( hasSelection )
@@ -154,8 +186,13 @@ class SmartTrash private constructor(
     override fun onShortClick() {
         if (isActive || running) return
         val collection = builtInPlaylist()
+        val selectionActive = isSelectionActive()
+        if (isGlobalStreamingCleanup(collection, selectionActive)) {
+            captureEntireStreamingCache()
+            return
+        }
         val songs = getSongs().distinctBy(Song::id)
-        if (songs.isEmpty() || collection == BuiltInPlaylist.OnDevice) return
+        if (!canUseSmartTrash(collection, selectionActive, songs.isNotEmpty(), hasStreamingData = false)) return
         val owner = try {
             checkNotNull(ProfileWorkOwner.capture(appContext())) { "The library profile is unavailable" }
         } catch (error: Exception) {
@@ -163,8 +200,39 @@ class SmartTrash private constructor(
             Toaster.e(R.string.storage_cleanup_failed)
             return
         }
-        pending.value = CleanupSelection(owner, collection, songs, isSelectionActive())
+        pending.value = Target.Songs(owner, collection, songs, selectionActive)
         super.onShortClick()
+    }
+
+    private fun captureEntireStreamingCache() {
+        running = true
+        scope.launch {
+            try {
+                val context = appContext()
+                val target = withContext(NzikDispatchers.DATA) {
+                    val owner = ProfileWorkOwner.capture(context) ?: return@withContext null
+                    captureLibraryStreamingCleanup(context, owner, binder?.streamingCleanupCache)
+                }
+                if (!isCurrentBinder() || !isGlobalStreamingCleanup(builtInPlaylist(), isSelectionActive())) {
+                    return@launch
+                }
+                when {
+                    target == null -> Toaster.e(R.string.storage_cleanup_unverified)
+                    target.spans.isEmpty() -> Toaster.e(R.string.storage_cleanup_no_files)
+                    else -> {
+                        pending.value = Target.EntireStreamingCache(target)
+                        isActive = true
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("SmartTrash").w(error, "Could not verify the live streaming cache")
+                Toaster.e(R.string.storage_cleanup_unverified)
+            } finally {
+                running = false
+            }
+        }
     }
 
     override fun onConfirm() {
@@ -175,9 +243,20 @@ class SmartTrash private constructor(
         val context = appContext()
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
-                withContext(NzikDispatchers.DATA) { executeCleanup(context, target) }
-                if (target.collection == BuiltInPlaylist.Offline) onStreamingCacheCleared()
-                Toaster.done()
+                when (target) {
+                    is Target.Songs -> {
+                        withContext(NzikDispatchers.DATA) { executeCleanup(context, target) }
+                        Toaster.done()
+                    }
+                    is Target.EntireStreamingCache -> when (
+                        cleanConfirmedStreamingFromLibrary(context, target.target, binder, restartPlayer)
+                    ) {
+                        CleanupResult.COMPLETED -> Toaster.done()
+                        CleanupResult.TARGET_CHANGED -> Toaster.e(R.string.storage_cleanup_target_changed)
+                        CleanupResult.SKIPPED -> Toaster.e(R.string.storage_cleanup_unverified)
+                        CleanupResult.FAILED, CleanupResult.SCHEDULED -> Toaster.e(R.string.storage_cleanup_failed)
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -189,7 +268,7 @@ class SmartTrash private constructor(
         }
     }
 
-    private suspend fun executeCleanup(context: Context, target: CleanupSelection) {
+    private suspend fun executeCleanup(context: Context, target: Target.Songs) {
         check(ProfileWorkOwner.isBound(context, target.owner)) { "The library profile changed" }
         val songs = if (target.collection == BuiltInPlaylist.All) {
             val currentId = withContext(NzikDispatchers.UI) { binder?.player?.currentMediaItem?.mediaId }
@@ -232,6 +311,20 @@ class SmartTrash private constructor(
             }
         }
     }
+}
+
+internal fun isGlobalStreamingCleanup(collection: BuiltInPlaylist, selectionActive: Boolean): Boolean =
+    collection == BuiltInPlaylist.Offline && !selectionActive
+
+internal fun canUseSmartTrash(
+    collection: BuiltInPlaylist,
+    selectionActive: Boolean,
+    hasRows: Boolean,
+    hasStreamingData: Boolean,
+): Boolean = when {
+    collection == BuiltInPlaylist.OnDevice -> false
+    isGlobalStreamingCleanup(collection, selectionActive) -> hasStreamingData
+    else -> hasRows
 }
 
 @UnstableApi

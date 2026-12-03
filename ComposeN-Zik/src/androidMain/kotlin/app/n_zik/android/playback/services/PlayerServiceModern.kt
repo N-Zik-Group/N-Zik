@@ -392,7 +392,8 @@ class PlayerServiceModern : MediaLibraryService(),
     private var shuffleOkFlashJob: Job? = null
 
     lateinit var cache: Cache
-    private var boundStreamingCache: ActiveStreamingCleanup.BoundCache? = null
+    private val streamingCacheChanges = StreamingCacheChanges()
+    @Volatile private var boundStreamingCache: ActiveStreamingCleanup.BoundCache? = null
     lateinit var downloadCache: Cache
     private lateinit var audioVolumeObserver: AudioVolumeObserver
     private lateinit var bitmapProvider: BitmapProvider
@@ -680,12 +681,18 @@ class PlayerServiceModern : MediaLibraryService(),
                 val cacheDir = location.dir ?: createTempDirectory(location.tempDirName).toFile()
                 cacheDir.mkdirs()
                 val privateRoot = location.dir?.let(ActiveStreamingCleanup::cacheRoot)
-                SimpleCache(cacheDir, cacheEvictor, cacheDatabaseProvider(applicationContext, location.indexDbName)).also {
+                SimpleCache(
+                    cacheDir, streamingCacheChanges.evictor(cacheEvictor),
+                    cacheDatabaseProvider(applicationContext, location.indexDbName),
+                ).also {
                     if (owner != null && privateRoot != null) {
-                        boundStreamingCache = ActiveStreamingCleanup.BoundCache(owner, privateRoot, it)
+                        boundStreamingCache = ActiveStreamingCleanup.BoundCache(
+                            owner, privateRoot, it, streamingCacheChanges::originOf,
+                        )
                     }
                 }
             }
+        streamingCacheChanges.observe(cache, coroutineScope)
         downloadCache = MyDownloadHelper.getDownloadCache(applicationContext)
 
         // Pre-load persisted stream client data into playbackDataCache
@@ -1348,7 +1355,10 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private fun releaseStreamingCache() {
         try {
-            if (::cache.isInitialized) cache.release()
+            if (::cache.isInitialized) synchronized(cache) {
+                streamingCacheChanges.close()
+                cache.release()
+            }
         } finally {
             destructionCompleted.complete(Unit)
         }
@@ -2623,6 +2633,9 @@ class PlayerServiceModern : MediaLibraryService(),
 
         val cache: Cache
             get() = this@PlayerServiceModern.cache
+
+        internal val streamingCacheTotals: StateFlow<StreamingCacheChanges.Snapshot?>
+            get() = streamingCacheChanges.state
 
         internal val streamingCleanupCache: ActiveStreamingCleanup.BoundCache?
             get() = this@PlayerServiceModern.boundStreamingCache

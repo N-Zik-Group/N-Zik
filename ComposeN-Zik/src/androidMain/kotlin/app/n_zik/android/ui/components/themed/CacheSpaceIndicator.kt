@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,12 +14,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
@@ -44,6 +42,11 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 @Composable
 private fun <T> SharedPreferences.observeCachePreference(key: String? = null, read: () -> T): T {
@@ -104,21 +107,21 @@ fun CacheSpaceIndicator(
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
 
-    var imageDiskCacheSize by remember { mutableStateOf(ImageCacheFactory.getCacheSize()) }
-    var cachedSongsDiskCacheSize by remember { mutableStateOf(0L) }
-    var downloadedSongsDiskCacheSize by remember { mutableStateOf(0L) }
-
-    LaunchedEffect(binder, refreshKey) {
-        if (binder != null) {
-            cachedSongsDiskCacheSize = binder.cache.cacheSpace
-            downloadedSongsDiskCacheSize = binder.downloadCache.cacheSpace
-        }
-    }
-
     val currentCacheSize = when (cacheType) {
-        CacheType.Images -> imageDiskCacheSize
-        CacheType.CachedSongs -> cachedSongsDiskCacheSize
-        CacheType.DownloadedSongs -> downloadedSongsDiskCacheSize
+        CacheType.Images -> remember { ImageCacheFactory.getCacheSize() }
+        CacheType.CachedSongs -> {
+            val bytes by remember(binder) {
+                binder?.streamingCacheTotals?.map { it?.bytes ?: 0L }?.distinctUntilChanged() ?: flowOf(0L)
+            }.collectAsStateWithLifecycle(initialValue = 0L, context = NzikDispatchers.DATA)
+            bytes
+        }
+        CacheType.DownloadedSongs -> {
+            val bytes = remember(binder) { mutableStateOf(0L) }
+            LaunchedEffect(binder, refreshKey) {
+                bytes.value = withContext(NzikDispatchers.DATA) { binder?.downloadCache?.cacheSpace ?: 0L }
+            }
+            bytes.value
+        }
     }
 
     val maxCacheSizeText = when (cacheType) {
@@ -146,7 +149,7 @@ fun CacheSpaceIndicator(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        
+
         if (showCacheInfo) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

@@ -2,17 +2,34 @@ package app.n_zik.android.components.tab
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
+import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @UnstableApi
 class SmartTrashCachedSongsTest {
     private val streamingCache = mockk<Cache>(relaxUnitFun = true)
     private val song = Song(id = "shared", title = "Cached and downloaded", durationText = null, thumbnailUrl = null)
+
+    @Test
+    fun `cached trash can clear streaming data when the visible rows are empty`() {
+        assertTrue(isGlobalStreamingCleanup(BuiltInPlaylist.Offline, selectionActive = false))
+        assertTrue(canUseSmartTrash(BuiltInPlaylist.Offline, selectionActive = false, hasRows = false, hasStreamingData = true))
+        assertFalse(canUseSmartTrash(BuiltInPlaylist.Offline, selectionActive = false, hasRows = true, hasStreamingData = false))
+    }
+
+    @Test
+    fun `selection uses only eligible selected rows even when streaming data exists`() {
+        assertFalse(isGlobalStreamingCleanup(BuiltInPlaylist.Offline, selectionActive = true))
+        assertFalse(canUseSmartTrash(BuiltInPlaylist.Offline, selectionActive = true, hasRows = false, hasStreamingData = true))
+        assertTrue(canUseSmartTrash(BuiltInPlaylist.Offline, selectionActive = true, hasRows = true, hasStreamingData = true))
+    }
 
     @Test
     fun `cached cleanup removes the selected streaming key once`() {
