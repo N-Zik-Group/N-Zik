@@ -186,6 +186,9 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(lyrics): update the Better-Lyrics test suite reference
+  - Point Mobile at the Better-Lyrics revision that restores 14 TTML fixtures and their timing, voice, and LRC assertions.
+  - Verify the library tests and the Mobile Debug build.
 - fix(playback): discard invalidated stream resolutions
   - Reject resolutions superseded by account changes or URL invalidation before handing off to Media3.
   - Publish playback metadata alongside the accepted URL and order both against the full cache reset.
