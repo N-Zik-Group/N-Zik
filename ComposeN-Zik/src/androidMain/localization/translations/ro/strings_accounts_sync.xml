@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Conectează GitHub</string>
+    <string name="github_account_background_checks">Verificare fundal GitHub</string>
+    <string name="github_account_background_checks_description">Verificați starea contului GitHub și examinați în mod automat.</string>
     <string name="github_account_logout">Deconectare GitHub</string>
     <string name="github_account_description">Utilizați contul GitHub în Magazinul Temelor.</string>
     <string name="github_account_offline">Mergeți online pentru a conecta GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Alegeți profilul sau contul de conectare care vă furnizează numele afișat.</string>
     <string name="profile_display_name_source_youtube">Cont YouTube</string>
     <string name="profile_error_dialog_title">Eroare de profil</string>
+    <string name="profile_save_failed">Nu s-a putut salva numele profilului</string>
+    <string name="profile_delete_failed">Nu s-a putut elimina profilul</string>
     <string name="profile_face">Față profil</string>
     <string name="profile_face_description">Numele și avatarul afișate în aplicație</string>
     <string name="profile_identity_source_discord">Cont Discord</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Elimină fotografia salvată din profilul local curent.</string>
     <string name="profile_photo_set">Setează</string>
     <string name="profile_remove_confirmation">Eliminați acest profil?</string>
+    <string name="profile_remove_named_confirmation">Eliminați profilul „%1$s”?</string>
     <string name="profile_rename">Redenumește</string>
-    <string name="profile_restart_required">Aceasta necesită o repornire a aplicației</string>
+    <string name="profile_restart_required">N-Zik se va închide. Redeschide-l pentru a utiliza profilul selectat.</string>
     <string name="profile_share_downloads">Partajează descărcări</string>
     <string name="profile_share_downloads_description">Folosiți directorul de descărcări și indexul profilului de bază în loc de cel al acestui profil. Aplică la următoarea repornire a aplicației; datele deja scrise în propriul dosar al acestui profil rămân acolo</string>
     <string name="profile_share_images">Distribuie imaginile</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importă melodiile pe care le-ai încărcat pe YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Sincronizare automată a listelor de redare importate</string>
     <string name="sync_likes">Sincronizare automată melodii plăcute</string>
+    <string name="sync_likes_import_disabled">Activează importul de pe YouTube în Direcția de sincronizare pentru a sincroniza melodiile preferate.</string>
+    <string name="sync_likes_remove_local_confirmation">Eliminați toate melodiile preferate pe YouTube Music din favoritele locale ale acestui profil?</string>
     <string name="sync_likes_description">Auto-importă melodiile preferate de pe muzica YouTube</string>
     <string name="sync_now">Sincronizează acum</string>
     <string name="sync_now_description">Forţează o sincronizare completă cu YouTube Music</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Împingeți urmărirea artistului pe YouTube</string>
     <string name="sync_push_artist_follow_description">Sincronizare artist urmează pe YouTube atunci când togled în aplicație</string>
     <string name="sync_push_episode">Episoade push pe YouTube</string>
-    <string name="sync_push_episode_description">Sincronizare salvări/eliminări episod pe YouTube Music</string>
+    <string name="sync_push_episode_description">Adaugă episoade salvate local la YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Nu a fost găsit niciun episod salvat în acest profil</string>
     <string name="sync_push_history">Împingeți Istoria Jocurilor pe YouTube</string>
     <string name="sync_push_history_description">Trimite istoricul de redare către muzica YouTube atunci când se redă melodii</string>
     <string name="sync_push_playlist">Modificări Push Playlist pe YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Detaliu stare sincronizare</string>
     <string name="sync_status_detail_description">Vezi starea fiecărei operațiuni de sincronizare</string>
     <string name="sync_status_last">Ultima sincronizare: %1$dmin în urmă</string>
+    <string name="sync_status_idle">Inactiv</string>
     <string name="sync_status_never">Niciodată sincronizat</string>
     <string name="sync_status_running">Sincronizare: %1$s</string>
     <!-- Sync Youtube -->
