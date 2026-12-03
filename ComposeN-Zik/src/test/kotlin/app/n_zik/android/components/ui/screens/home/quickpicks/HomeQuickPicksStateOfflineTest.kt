@@ -30,6 +30,7 @@ import app.n_zik.innertube.requests.chartsPageComplete
 import app.n_zik.innertube.requests.discoverPage
 import app.n_zik.innertube.requests.HomePage
 import app.n_zik.innertube.requests.relatedPage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeout
@@ -344,15 +345,39 @@ class HomeQuickPicksStateOfflineTest {
         settleSharedLoad()
     }
 
-    @Test
-    fun `a pull clears the loaded feed but reconnect keeps it`() {
-        settleSharedLoad()
+    private fun enableNetwork() {
         val manager = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val capabilities = ShadowNetworkCapabilities.newInstance()
         shadowOf(capabilities).addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
         shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         shadowOf(manager).setNetworkCapabilities(checkNotNull(manager.activeNetwork), capabilities)
+    }
+
+    @Test
+    fun `a cancelled discovery request does not leave Home loading`() {
+        enableNetwork()
+        coEvery { Innertube.discoverPage(forceRefresh = any()) } throws
+            CancellationException("YouTube Explore session changed")
+        val home = HomePage(sections = emptyList(), chips = emptyList())
+        coEvery { YtMusic.getHomePage(any(), any()) } returns Result.success(home)
+        val state = newState()
+        state.relatedPageResult.value = Result.failure(offlineError)
+
+        // runBlocking adapts the suspend loadData entry point to JUnit 4.
+        runBlocking { state.loadData() }
+
+        assertTrue(state.discoverPageResult.value?.exceptionOrNull() is CancellationException)
+        assertEquals(home, state.homePageResult.value?.getOrThrow())
+        assertEquals(home, state.homePageInit.value)
+        assertTrue(state.loadedData.value)
+        awaitLocalPhase(state)
+    }
+
+    @Test
+    fun `a pull clears the loaded feed but reconnect keeps it`() {
+        settleSharedLoad()
+        enableNetwork()
 
         val cachedHome = HomePage(sections = emptyList(), chips = null)
         val state = newState()

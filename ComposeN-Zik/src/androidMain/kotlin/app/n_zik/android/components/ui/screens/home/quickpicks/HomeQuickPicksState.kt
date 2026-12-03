@@ -34,6 +34,8 @@ import app.n_zik.android.playback.services.isLocal
 import kotlinx.coroutines.CancellationException
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -103,6 +105,13 @@ internal class HomeQuickPicksState(
         }
     }
 
+    private suspend fun propagateLoadCancellation(error: Throwable) {
+        if (error !is CancellationException) return
+        // The transport can cancel a single request while the shared Home load is still active.
+        currentCoroutineContext().ensureActive()
+        if (!isCurrentAccount()) throw error
+    }
+
     @SuppressLint("SuspiciousIndentation")
     suspend fun loadData(force: Boolean = false): Boolean {
         if (!isCurrentAccount()) return false
@@ -139,30 +148,30 @@ internal class HomeQuickPicksState(
 
                 runCatching { chartsDeferred.await() }
                     .onSuccess { result ->
+                        result?.exceptionOrNull()?.let { propagateLoadCancellation(it) }
                         chartsPageResult.value = result ?: Result.success(null)
-                        if (result?.isSuccess == true) chartsPageInit.value = result.getOrNull()
-                        result?.exceptionOrNull()?.let { error ->
-                            if (error is CancellationException) throw error
+                        if (result?.isSuccess == true) {
+                            chartsPageInit.value = result.getOrNull()
+                            Timber.tag("HomeQuickPicksState").d("Charts loaded")
                         }
-                        Timber.tag("HomeQuickPicksState").d("Charts loaded")
                     }
                     .onFailure { e ->
-                        if (e is CancellationException) throw e
+                        propagateLoadCancellation(e)
                         chartsPageResult.value = Result.failure(e)
                         Timber.tag("HomeQuickPicksState").w(e, "Charts load failed")
                     }
 
                 runCatching { discoverDeferred.await() }
                     .onSuccess { result ->
+                        result?.exceptionOrNull()?.let { propagateLoadCancellation(it) }
                         discoverPageResult.value = result ?: Result.success(null)
-                        if (result?.isSuccess == true) discoverPageInit.value = result.getOrNull()
-                        result?.exceptionOrNull()?.let { error ->
-                            if (error is CancellationException) throw error
+                        if (result?.isSuccess == true) {
+                            discoverPageInit.value = result.getOrNull()
+                            Timber.tag("HomeQuickPicksState").d("YouTube Discovery data loaded")
                         }
-                        Timber.tag("HomeQuickPicksState").d("YouTube Discovery data loaded")
                     }
                     .onFailure { e ->
-                        if (e is CancellationException) throw e
+                        propagateLoadCancellation(e)
                         discoverPageResult.value = Result.failure(e)
                         Timber.tag("HomeQuickPicksState").w(e, "Discover load failed")
                     }
@@ -177,7 +186,7 @@ internal class HomeQuickPicksState(
                         }
                     }
                     .onFailure { e ->
-                        if (e is CancellationException) throw e
+                        propagateLoadCancellation(e)
                         Timber.tag("HomeQuickPicksState").w(e, "Quick picks load failed")
                     }
             }
@@ -200,7 +209,7 @@ internal class HomeQuickPicksState(
                         firstPage = firstPage,
                     )
                     if (!isCurrentAccount()) throw CancellationException("YouTube account changed")
-                    result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                    result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
                     latestResult = result
                     result.getOrNull()?.let { page ->
                         if (useLogin && ytmQuickPicks.value.isEmpty()) {
@@ -254,6 +263,7 @@ internal class HomeQuickPicksState(
                 Timber.tag("HomeQuickPicksState").d("LoadData cancelled, flags reset")
                 loadedData.value = false
                 if (isCurrentAccount() && trendingList.value.isEmpty()) loadedQuickPicks.value = false
+                currentCoroutineContext().ensureActive()
             } else {
                 Timber.tag("HomeQuickPicksState").e(e, "Failed to load Quick Picks")
                 if (homePageInit.value == null) homePageResult.value = Result.failure(e)
