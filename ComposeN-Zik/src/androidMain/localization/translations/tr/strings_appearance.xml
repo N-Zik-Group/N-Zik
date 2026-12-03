@@ -134,6 +134,7 @@
     <string name="glass_effect_tint_source">Cam rengi kaynağı</string>
     <string name="glass_effect_tint_source_custom">Özel</string>
     <string name="glass_effect_tint_strength">Ton yoğunluğu</string>
+    <string name="glass_effect_tint_strength_requires_color">Renk tonunu ayarlamak için bir Cam renk kaynağı seçin.</string>
     <string name="glass_effect_unsupported">Bu telefonda donanım kaynaklı bulanıklık bulunmadığından, her yüzeyde renkli film kullanılmaktadır.</string>
     <string name="glass_effect_where_action_buttons">Eylem düğmeleri</string>
     <string name="glass_effect_where_action_buttons_description">Düğmeler ve araç çubukları için standart görünüm. Diğer gruplardaki seçenekler bunun yerine kullanılabilir.</string>
@@ -240,6 +241,7 @@
     <string name="thumbnail_action_reset">Küçük Resmi Sıfırla</string>
     <string name="thumbnail_empty">Küçük Resim Yok</string>
     <string name="thumbnail_layout_dialog_title">Küçük resim düzeni</string>
+    <string name="thumbnail_layout_spacing">Küçük resim aralığı</string>
     <string name="thumbnail_not_selected">Küçük Resim Seçilmedi</string>
     <string name="thumbnail_remove_failed">Küçük Resmi Kaldırma Başarısız</string>
     <string name="thumbnail_remove_success">Küçük Resim Kaldırıldı</string>
@@ -268,6 +270,8 @@
     <string name="theme_store_submission_minimum_version">Minimum N-Zik sürümü</string>
     <string name="theme_store_submission_minimum_description">Bu temayı uygulayabilen en eski sürüm. Yeni temalarda varsayılan sürüm kodu %3$d. Şu anda N-Zik %1$s (sürüm kodu %2$d) kullanıyorsunuz.</string>
     <string name="theme_store_submission_feature_requires_update">Bu temanın yayınlanabilmesi için N-Zik Android sürüm kodu %1$d gereklidir.</string>
+    <string name="theme_store_local_feature_requires_update">Bu temanın kaydedilebilmesi için N-Zik Android sürüm kodu %1$d gereklidir.</string>
+    <string name="theme_store_submission_appearance_unsupported">N-Zik\'in bu sürümü kaydedilmiş görünümü okuyamıyor. N-Zik\'i güncelleyin veya Mevcut görünümü kullan seçeneğini seçerek bunu değiştirin.</string>
     <string name="theme_store_submission_version_code_label">Minimum sürüm kodu</string>
     <string name="theme_store_submission_find_version_code">N-Zik sürümlerini ve kodlarını bulun</string>
     <string name="theme_store_submission_version_with_code">%1$s (kod %2$d)</string>
@@ -284,6 +288,8 @@
     <string name="theme_store_downloaded">İndirildi</string>
     <string name="theme_store_following">Takip ediliyor</string>
     <string name="theme_store_creator">Yaratıcı</string>
+    <string name="theme_store_group_publishing_access">Yayın erişimi</string>
+    <string name="theme_store_group_theme_publication">Tema yayını</string>
     <string name="theme_store_creator_profile">Yaratıcı profili</string>
     <string name="theme_store_creator_identity">Kamuoyunu bilgilendirme</string>
     <string name="theme_store_creator_images">Profil resimleri</string>
@@ -300,6 +306,7 @@
     <string name="theme_store_creator_submitting">Profil GitHub’a gönderiliyor…</string>
     <string name="theme_store_creator_authorizing">Yayınlamak için GitHub’a bağlanılıyor…</string>
     <string name="theme_store_creator_submissions">Gönderim takibi</string>
+    <string name="theme_store_group_review_status">İnceleme durumu</string>
     <string name="theme_store_submissions_in_progress">Devam ediyor</string>
     <string name="theme_store_submissions_history">Geçmiş</string>
     <string name="theme_store_creator_my_themes">Yayımladığım temalar</string>
@@ -332,6 +339,7 @@
     <string name="theme_store_creator_open_github">GitHub\'ı aç</string>
     <string name="theme_store_edit_creator">Profilimi düzenle</string>
     <string name="theme_store_creator_sign_in">Yaratıcı profilinizi düzenlemek için GitHub\'ı bağlayın.</string>
+    <string name="theme_store_creator_action_sign_in_required">Bu içerik oluşturucu eylemine erişmek için GitHub hesabınızı bağlayın.</string>
     <string name="theme_store_creator_draft">Değişiklikler bu cihazda taslak olarak kaydedilir.</string>
     <string name="theme_store_creator_display_name">Genel ad</string>
     <string name="theme_store_creator_bio">Hakkında</string>
@@ -379,6 +387,7 @@
     <string name="theme_store_review_rating">5 üzerinden %1$d</string>
     <string name="theme_store_support_pending">Uyumluluk durumu henüz belirlenmemiştir. Yine de bu temayı indirebilirsiniz.</string>
     <string name="theme_store_support_requires_update">Bu temayı kullanmak için N-Zik’i güncelleyin.</string>
+    <string name="theme_store_appearance_unreadable">N-Zik bu temaya ait görünümü okuyamadı.</string>
     <string name="theme_store_support_minimum">Kullandığınız N-Zik sürümüyle uyumludur</string>
     <string name="theme_store_preview_normal">Normal</string>
     <string name="theme_store_preview_glass">Cam</string>
@@ -466,6 +475,7 @@
     <string name="theme_store_local_use_current">Mevcut görünümü kullan</string>
     <string name="theme_store_local_use_current_description">Bu temanın ayarlarını mevcut N-Zik görünümünüzle değiştirin.</string>
     <string name="theme_store_local_themes">Yerel temalar</string>
+    <string name="theme_store_group_local_editing">Cihaz üzerinde düzenleme</string>
     <string name="theme_store_create_local">Yerel bir tema oluşturun</string>
     <string name="theme_store_create_local_description">Mevcut görünümü ve önizlemeleri İndirilenler klasörüne kaydedin.</string>
     <string name="theme_backup_choose_zip">Tema ZIP dosyasını seçin</string>
