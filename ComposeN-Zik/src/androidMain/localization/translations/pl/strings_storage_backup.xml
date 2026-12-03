@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Krótkożyciowe pliki powiązane z tym profilem.</string>
     <string name="storage_cleanup_unverified">Czyszczenie jest niedostępne, dopóki właściciel magazynu i pliki nie będą mogły zostać zweryfikowane.</string>
     <string name="storage_cleanup_active_files">Te pliki są niedostępne do czyszczenia podczas korzystania z profilu.</string>
+    <string name="storage_cleanup_download_playing">Dźwięk offline, którego odtwarzacz jest używany, zostanie zachowany.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Oddzielenie oczekujące · Uruchom ponownie, aby ponowić próbę</string>
     <string name="storage_separation_conflict">Miejsce docelowe już zawiera różne pliki.</string>
     <string name="storage_separation_quota">Limit miejsca przeznaczenia nie może zachować zweryfikowanego dźwięku offline.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Czyszczenie jest niedostępne dla tych plików.</string>
     <string name="storage_download_limit_preserves_audio">Twój obecny limit pozostaje w użyciu. Wybierz wyższy limit lub usuń pobieranie offline przed jego obniżeniem.</string>
     <string name="storage_cleanup_result_counts">Ukończone: %1$d · Pominięte: %2$d · Niepowodzenie: %3$d</string>
+    <string name="storage_cleanup_target_changed">Potwierdzony profil lub jego pamięć została zmieniona.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Odtwarzacz może ponownie uruchomić się, aby wyczyścić odtwarzanie dźwięku w użyciu. N-Zik przywróci kolejkę i pozycję odtwarzania.</string>
+    <string name="storage_cleanup_media_restart_notice">Odtwarzacz może ponownie uruchomić się, aby wyczyścić dźwięk. N-Zik przywróci kolejkę i pozycję odtwarzania.</string>
     <string name="settings_cache_location_change_pending">Bieżąca lokalizacja pozostaje w użyciu, dopóki nowa lokalizacja nie zostanie zweryfikowana. Uruchom aplikację ponownie, aby ponowić próbę.</string>
     <string name="storage_breakdown_info_title">O magazynie</string>
     <string name="storage_breakdown_nzik_total">Łącznie użyte przez N-Zik</string>
     <string name="storage_breakdown_subtitle">Podział pamięci</string>
+    <string name="storage_breakdown_inspect_category">Sprawdź kategorię przechowywania</string>
+    <string name="storage_breakdown_stop_inspection">Zatrzymaj sprawdzanie kategorii przechowywania</string>
     <string name="storage_breakdown_waiting">Pomiar pamięci zapasowej…</string>
     <string name="storage_breakdown_cached_images">Obrazy w pamięci podręcznej</string>
     <string name="storage_breakdown_streamed_audio">Streamowany dźwięk</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Pobierz wszystkie utwory</string>
     <string name="downloads_action_refresh_quality">Aktualizuj pobieranie</string>
+    <string name="downloads_action_remove">Usuń pobranie</string>
     <string name="downloads_action_remove_all">Usuń wszystkie pobrane utwory</string>
     <string name="downloads_action_resume">Wznów</string>
     <string name="downloads_audio_quality_description">Wybierz preferowany format i jakość dla nowych pobierań.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Wszystkie pobrane pliki już pasują do wybranej jakości</string>
     <string name="downloads_refresh_quality_confirmation">Pobrać ponownie %d pobrać?</string>
     <string name="downloads_refresh_quality_description">Pobierz ponownie utwory, które zostały pobrane o innej jakości</string>
+    <string name="downloads_refresh_quality_partial">Wysłano %1$d z %2$d próśb o ponowne pobranie.</string>
+    <string name="downloads_refresh_quality_submitted">Wysłano prośby o ponowne pobranie: %1$d</string>
+    <string name="downloads_state_downloaded">Pobrane</string>
+    <string name="downloads_state_downloading">Pobieranie</string>
+    <string name="downloads_state_paused">Pobieranie wstrzymane</string>
+    <string name="downloads_state_queued">Pobierz w kolejce</string>
+    <string name="downloads_state_removing">Usuwanie pobierania</string>
     <string name="downloads_stale_removed">Brak danych pobierania %1$s i został usunięty. Proszę pobrać je ponownie.</string>
     <string name="downloads_stale_startup_removed">%1$d pobranych piosenek brakuje ich plików i zostały usunięte. Proszę pobrać je ponownie.</string>
     <string name="downloads_title">Pobierz</string>
     <!-- Export -->
     <string name="export_cached_song_action">Eksportuj pamięć podręczną lub pobraną piosenkę</string>
     <string name="export_cached_songs_action">Eksportuj w pamięci podręcznej</string>
+    <string name="export_cached_songs_result">%1$d eksportowany, %2$d nie powiodło się</string>
+    <string name="export_cached_songs_player_unavailable">Nie można wyeksportować utworów, ponieważ usługa gracza jest niedostępna.</string>
+    <string name="export_cached_songs_prepare_failed">Nie można przygotować FFmpeg do eksportu utworów.</string>
     <string name="export_cached_songs_error">Błąd eksportu: %s</string>
     <string name="export_cached_songs_failed">Eksport nieudany: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Eksport tekstu?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Czy chcesz wyczyścić całą pamięć podręczną (%d utwory)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Czy chcesz usunąć te utwory %d z pamięci podręcznej?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Czy chcesz usunąć te pobrań %d?</string>
+    <string name="library_cleanup_download_removal_requested">Pobieranie żądane usunięcie.</string>
+    <string name="downloads_removal_request_failed">Nie można poprosić o usunięcie pobierania.</string>
+    <string name="downloads_removal_requests_partial">Android zaakceptował %1$d %2$d prośby o usunięcie pliku.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Czy chcesz usunąć te utwory %d z ulubionych?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Czy chcesz zresetować historię słuchania tych piosenek %d?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ OSTRZEŻENIE: OSTRZEŻENIEJ te utwory %d ORAZ usuń je z WSZYSTKICH list odtwarzania. Tej akcji nie można cofnąć!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Aktualnie masz %1$s pobrań i pamięci podręcznej w pamięci systemowej.</string>
     <string name="backup_export_database_failed">Eksport bazy danych nie powiódł się</string>
     <string name="backup_import_failed">Importowanie nie powiodło się</string>
+    <string name="backup_restore_credentials">Dane konta</string>
+    <string name="backup_restore_glass_settings">Ustawienia szkła</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Lista profili i zdjęcia</string>
+    <string name="backup_restore_themes">Motywy</string>
+    <string name="backup_restore_mixed_profile_tags">Baza danych jest otagowana dla profilu %1$s i ustawienia są otagowane dla profilu %2$s. Importować oba do %3$s?</string>
+    <string name="backup_restore_invalid_part">Nie można odczytać %1$s. Wybierz prawidłowy plik kopii zapasowej i spróbuj ponownie.</string>
+    <string name="backup_restore_write_failure">Nie można zakończyć przywracania %1$s. Sprawdź dostępną pamięć i spróbuj ponownie.</string>
+    <string name="backup_restore_partial_failure">Nie można zakończyć przywracania %1$s. Już przywrócono: %2$s. Spróbuj ponownie po sprawdzeniu dostępnej pamięci.</string>
     <string name="export_no_songs">Brak wyeksportowanych utworów</string>
     <string name="export_cached_songs_generic_error">Eksport nieudany</string>
+    <string name="export_selection_lost">Eksport anulowany, ponieważ wybór nie mógł zostać przywrócony. Wybierz elementy ponownie i spróbuj ponownie.</string>
     <string name="backup_startup_preparing_library">Przygotowywanie biblioteki…</string>
     <string name="backup_startup_recovery_failed">Nie można zakończyć przywracania twojej biblioteki.</string>
     <string name="storage_breakdown_lyrics">Tekst piosenki</string>
