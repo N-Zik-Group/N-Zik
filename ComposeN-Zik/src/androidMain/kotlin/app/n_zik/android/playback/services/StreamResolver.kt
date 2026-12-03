@@ -876,22 +876,40 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                     val current = Innertube.youtubeSessionSnapshot()
                     if (session.cookie != current.cookie || session.dataSyncId != current.dataSyncId ||
                         session.authUser != current.authUser
-                    ) return@fold null
-                    Timber.tag(STREAM_RESOLVER_TAG).d("InnerTubeX success for $videoId (client=${playbackData.streamClient})")
+                    ) throw StaleStreamResolutionException()
 
-                    // Cache PlaybackData for metadata access
-                    playbackDataCache[videoId] = PlaybackData(
-                        streamUrl = playbackData.streamUrl,
-                        format = playbackData.format,
-                        loudnessDb = playbackData.audioConfig?.loudnessDb,
-                        videoDetails = playbackData.videoDetails,
-                        playbackTracking = playbackData.playbackTracking,
-                        streamExpiresInSeconds = playbackData.streamExpiresInSeconds.toLong(),
-                        streamClient = playbackData.streamClient,
-                        clientPlaybackNonce = playbackData.clientPlaybackNonce,
-                    )
+                    val contentLength = playbackData.format.contentLength ?: 1_000_000L
+                    val streamUrl = "${playbackData.streamUrl}&range=0-$contentLength"
+                    synchronized(streamMetadataLock) {
+                        val accepted = streamUrlCache.put(
+                            mediaId = videoId,
+                            url = streamUrl,
+                            requestHeaders = playbackData.streamHeaders,
+                            clientName = playbackData.streamClient,
+                            expiresInSeconds = playbackData.streamExpiresInSeconds,
+                            requireBoundedRange = playbackData.requireBoundedRange,
+                            rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
+                            useRangeChunks = playbackData.useRangeChunks,
+                            quality = audioQuality,
+                            expectedGeneration = expectedGeneration,
+                        )
+                        if (!accepted) throw StaleStreamResolutionException()
+                        Timber.tag(STREAM_RESOLVER_TAG).d("InnerTubeX success for $videoId (client=${playbackData.streamClient})")
+
+                        // Cache PlaybackData for metadata access
+                        playbackDataCache[videoId] = PlaybackData(
+                            streamUrl = playbackData.streamUrl,
+                            format = playbackData.format,
+                            loudnessDb = playbackData.audioConfig?.loudnessDb,
+                            videoDetails = playbackData.videoDetails,
+                            playbackTracking = playbackData.playbackTracking,
+                            streamExpiresInSeconds = playbackData.streamExpiresInSeconds.toLong(),
+                            streamClient = playbackData.streamClient,
+                            clientPlaybackNonce = playbackData.clientPlaybackNonce,
+                        )
+                        PlaybackDataStore.saveStreamClient(appContext(), videoId, playbackData.streamClient)
+                    }
                     ResolvedSessionDuration.notifyResolved()
-                    PlaybackDataStore.saveStreamClient(appContext(), videoId, playbackData.streamClient)
 
                     // Upsert song format in background — skipped for Listen Together
                     // items: no Format row and no blank Song placeholder in the user's
@@ -900,6 +918,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                     // the in-memory StreamUrlCache still covers re-resolution).
                     if (!ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)) {
                         scope.launch(NzikDispatchers.PLAYBACK) {
+                            if (streamUrlCache.generation(videoId) != expectedGeneration) return@launch
                             upsertSongFormat(
                                 videoId,
                                 playbackData.format,
@@ -910,23 +929,9 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         }
                     }
 
-                    val contentLength = playbackData.format.contentLength ?: 1_000_000L
-                    val streamUrl = "${playbackData.streamUrl}&range=0-$contentLength"
-
-                    // Store in StreamUrlCache with headers from InnerTubeX
-                    streamUrlCache.put(
-                        mediaId = videoId,
-                        url = streamUrl,
-                        requestHeaders = playbackData.streamHeaders,
-                        clientName = playbackData.streamClient,
-                        expiresInSeconds = playbackData.streamExpiresInSeconds,
-                        requireBoundedRange = playbackData.requireBoundedRange,
-                        rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
-                        useRangeChunks = playbackData.useRangeChunks,
-                        quality = audioQuality,
-                        expectedGeneration = expectedGeneration,
-                    )
-
+                    if (streamUrlCache.generation(videoId) != expectedGeneration) {
+                        throw StaleStreamResolutionException()
+                    }
                     CachedStreamUrl(
                         url = streamUrl,
                         requestHeaders = playbackData.streamHeaders,
@@ -964,6 +969,8 @@ private suspend fun resolveStreamUriViaInnerTubeX(
             throw e
         } catch (e: PlaybackException) {
             throw e
+        } catch (e: StaleStreamResolutionException) {
+            throw e
         } catch (e: Exception) {
             Timber.tag(STREAM_RESOLVER_TAG).w(e, "InnerTubeX exception for $videoId")
             throw PlaybackException(
@@ -975,6 +982,8 @@ private suspend fun resolveStreamUriViaInnerTubeX(
     }
     throw lastCancellation ?: CancellationException("InnerTubeX stream resolution cancelled")
 }
+
+private class StaleStreamResolutionException : IOException("Stream was invalidated during resolution")
 
 /**
  * Core stream resolution logic (single attempt).
@@ -1004,6 +1013,7 @@ private suspend fun resolveStreamUriInternal(
  * Exposed internally so [PlayerServiceModern.onPlayerError] can invalidate stale entries.
  */
 internal val streamUrlCache = StreamUrlCache()
+private val streamMetadataLock = Any()
 
 /**
  * Cache of PlaybackData by videoId.
@@ -1017,12 +1027,14 @@ internal val playbackDataCache = ConcurrentHashMap<String, PlaybackData>()
  * WARNING: This will cause current playback to re-buffer.
  */
 fun clearStreamCaches() {
-    streamUrlCache.clear()
-    playbackDataCache.clear()
+    synchronized(streamMetadataLock) {
+        streamUrlCache.clear()
+        playbackDataCache.clear()
+        PlaybackDataStore.clearStreamClients(appContext())
+    }
     webRemixFailedIds.clear()
     formatFetchGate.clear()
     MyDownloadHelper.songUrlCache.clear()
-    PlaybackDataStore.clearStreamClients(appContext())
     Timber.tag("StreamResolver").d("All stream caches cleared (format + playback data + webRemix failures + URL cache)")
 }
 

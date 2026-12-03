@@ -186,6 +186,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playback): discard invalidated stream resolutions
+  - Reject resolutions superseded by account changes or URL invalidation before handing off to Media3.
+  - Publish playback metadata alongside the accepted URL and order both against the full cache reset.
+  - Verified streaming, connection recovery at the same playback position, and offline Cached and On device playback on the Pixel.
 - fix(downloads): refresh rejected CDN URLs at the pinned quality
   - Keep the selected quality in new Media3 requests while reading existing request labels and command tokens.
   - Refresh 403, 410 or 416 once before writing any audio. Keep partial spans and verify the upstream representation before appending.
