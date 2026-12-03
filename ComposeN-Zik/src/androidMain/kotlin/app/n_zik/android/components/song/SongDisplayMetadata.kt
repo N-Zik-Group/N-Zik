@@ -12,6 +12,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.artistLinksWithStoredFallback
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.utils.resolveTrackArtistName
@@ -47,10 +48,10 @@ internal fun songArtistDisplayLabel(
     val placeholder = stringResource(R.string.metadata_unknown_artist)
     val linked = (source?.artistLinksWithStoredFallback(storedCredits) {
         preferences.trackBrowseIdOrigin(song.id, it)
-    } ?: storedCredits).filter { isArtistIdForSong(it.id, song.isLocal) }
-    val storedName = usableTrackArtistName(song.artistsText, placeholder)
+    } ?: storedCredits).filter { isArtistIdForSong(it.id, song.isLocal) && (!song.isLocal || localTrackTag(it.name) != null) }
+    val storedName = usableTrackArtistName(song.artistsText, placeholder, song.isLocal)
     val sourceName = source?.mediaMetadata?.artist?.toString()?.takeIf {
-        usableTrackArtistName(it, placeholder).splitArtistNames().size > storedName.splitArtistNames().size
+        usableTrackArtistName(it, placeholder, song.isLocal).splitArtistNames().size > storedName.splitArtistNames().size
     }
-    return resolveTrackArtistName(sourceName, song.artistsText, linked, placeholder) ?: placeholder
+    return resolveTrackArtistName(sourceName, song.artistsText, linked, placeholder, song.isLocal) ?: placeholder
 }

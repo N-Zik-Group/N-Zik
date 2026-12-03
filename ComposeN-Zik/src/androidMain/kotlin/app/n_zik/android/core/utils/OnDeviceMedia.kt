@@ -1,50 +1,53 @@
 package app.n_zik.android.core.utils
 
+import java.io.File
+import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+
+import android.content.ContentUris
+import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import app.n_zik.android.modules.FfmpegModule
-import com.arthenica.ffmpegkit.FFprobeKit
-import android.content.ContentUris
-import android.content.Context
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import com.arthenica.ffmpegkit.FFprobeKit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
+import timber.log.Timber
+
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.components.ui.screens.home.onDevice.LocalFolderProfileContext
+import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibraryMediaObserver
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.IndexedDeviceTrack
 import app.n_zik.android.core.ondevice.deviceTag
-import app.n_zik.android.core.ondevice.indexDeviceTracks
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.hasDeviceAudioPermission
+import app.n_zik.android.core.ondevice.indexDeviceTracks
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
+import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.isAtLeastAndroid10
 import app.n_zik.android.utils.isAtLeastAndroid11
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import timber.log.Timber
-import java.io.File
-import java.io.IOException
-import kotlin.time.Duration.Companion.milliseconds
 
 private val PROJECTION by lazy {
     var projection = arrayOf(
@@ -90,7 +93,7 @@ internal val localAudioSelection = run {
 }
 
 internal fun localAudioTitle(title: String?, displayName: String?): String? =
-    title?.takeIf { it.isNotBlank() } ?: displayName?.takeIf { it.isNotBlank() }
+    title?.takeIf { deviceTag(it) != null } ?: displayName?.takeIf { deviceTag(it) != null }
 
 private fun Format.hasSameSourceAs(other: Format): Boolean =
     mimeType == other.mimeType && bitrate == other.bitrate &&
@@ -223,9 +226,9 @@ private suspend fun Context.readDeviceLibraryLocked(
                             "%02d:%02d".format( mins, secs )
                     }
             val id = cursor.getLong( idColumn )
-            val title = localAudioTitle(cursor.getString(titleColumn), cursor.getString(nameColumn))
-                ?: continue
-            val artist = cursor.getString( artistColumn )
+            val titleTag = cursor.getString(titleColumn)
+            val title = localAudioTitle(titleTag, cursor.getString(nameColumn)).orEmpty()
+            val artist = deviceTag(cursor.getString(artistColumn))
             val albumId = cursor.getLong(albumIdColumn)
             val albumUri = ContentUris.withAppendedId(ALBUM_URI, albumId)
             val song = Song( "$LOCAL_KEY_PREFIX$id", title, artist, durationText, albumUri.toString() )
@@ -254,6 +257,7 @@ private suspend fun Context.readDeviceLibraryLocked(
                 albumArtist = if (albumArtistColumn >= 0) deviceTag(cursor.getString(albumArtistColumn)) else null,
                 trackNumber = cursor.getInt(trackColumn).takeIf { it > 0 },
                 year = year,
+                hasTaggedTitle = deviceTag(titleTag) != null,
             )
 
             results[song] = relPath
@@ -304,7 +308,7 @@ private suspend fun Context.readDeviceLibraryLocked(
                 } catch (e: Exception) {
                     Timber.tag("OnDeviceMedia").d(e, "Failed to probe audio format for local:$id")
                 }
-                kotlinx.coroutines.yield() // allow cancellation and don't hog the thread
+                yield()
             }
         }
     }

@@ -43,6 +43,7 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,7 +65,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import timber.log.Timber
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
 import app.n_zik.android.models.Song
@@ -187,20 +187,32 @@ fun OnDeviceSong(
     val projectionScope = OnDeviceSongsProjectionScope(
         profile, odSort.sortBy, odSort.sortOrder, showFolder4LocalSongs, startFolder, parentalControlEnabled,
     )
+    val storedSongs by key(profile) {
+        remember {
+            Database.songTable.allOnDevice().map { songs -> songs.associateBy(Song::id) }
+        }.collectAsStateWithLifecycle<Map<String, Song>?>(null, context = NzikDispatchers.DATA)
+    }
+    val storedTitlesReady = !parentalControlEnabled || storedSongs != null
     val lastProjection = persist<OnDeviceSongsProjection>("home/device-songs/last-projection")
-    val restoredProjection = remember(projectionScope, isPermissionGranted) {
+    val cachedProjection = remember(projectionScope, isPermissionGranted) {
         lastProjection.value?.takeIf {
             it.canRestore(projectionScope, localSongRefreshRequests.current(profile), query, isPermissionGranted)
         }
     }
     var selectedFolder by remember(profile, isPermissionGranted) {
-        mutableStateOf(restoredProjection?.path)
+        mutableStateOf(cachedProjection?.path)
     }
     val currentPath = selectedFolder.orEmpty()
-    var displayed by remember(projectionScope, isPermissionGranted) { mutableStateOf(restoredProjection) }
-    LaunchedEffect(restoredProjection, isPermissionGranted) {
+    val restoredProjection = remember(cachedProjection, storedTitlesReady) {
+        cachedProjection?.takeIf { it.canRestoreSongs(storedSongs) }
+    }
+    var displayed by remember(projectionScope, isPermissionGranted, storedTitlesReady) {
+        mutableStateOf(restoredProjection)
+    }
+    LaunchedEffect(restoredProjection, isPermissionGranted, parentalControlEnabled) {
         if (!isPermissionGranted) lastProjection.value = null
-        restoredProjection?.songs?.let { songs ->
+        val restoredSongs = restoredProjection?.songs ?: emptyList<Song>().takeIf { parentalControlEnabled }
+        restoredSongs?.let { songs ->
             if (itemsOnDisplay != songs) Snapshot.withMutableSnapshot {
                 itemsOnDisplay.clear()
                 itemsOnDisplay.addAll(songs)
@@ -253,9 +265,6 @@ fun OnDeviceSong(
     val songEntries by remember(profile) {
         derivedStateOf { songsOnDevice.entries.toList() }
     }
-    val storedSongs by remember(profile) {
-        Database.songTable.allOnDevice().map { songs -> songs.associateBy(Song::id) }
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     var baseSongs by remember(profile) { mutableStateOf(emptyList<Song>()) }
     var baseReady by remember(songEntries, storedSongs, currentPath, projectionScope, isPermissionGranted, searchDataReady, scanRevision) {
         mutableStateOf(false)
@@ -265,16 +274,8 @@ fun OnDeviceSong(
         val entries = songEntries
         val stored = storedSongs
         baseSongs = if (!isPermissionGranted) emptyList() else withContext(NzikDispatchers.DATA) {
-            val coroutine = currentCoroutineContext()
-            entries.asSequence()
-                .filter {
-                    coroutine.ensureActive()
-                    !showFolder4LocalSongs || it.value == currentPath
-                }
-                .map { stored[it.key.id] ?: it.key }
-                .filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
-                .toList()
-        }
+            projectOnDeviceSongs(entries, stored, currentPath, projectionScope)
+        } ?: return@LaunchedEffect
         baseReady = true
     }
     val displayedSongs = displayed?.songs.orEmpty()

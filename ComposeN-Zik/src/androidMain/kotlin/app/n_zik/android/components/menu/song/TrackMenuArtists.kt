@@ -14,6 +14,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.alignInfosToDisplayOrder
 import app.n_zik.android.utils.artistLinksWithStoredFallback
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.readMediaItemArtistLinks
 import app.n_zik.android.utils.usableTrackArtistName
 
@@ -45,7 +46,7 @@ internal fun rememberTrackMenuArtists(
 }
 
 internal fun deviceTrackMenuArtists(storedArtists: List<Artist>): List<Info> =
-    storedArtists.filter { isDeviceArtistId(it.id) }.distinctBy(Artist::id).map { Info(it.id, it.name) }
+    storedArtists.filter { isDeviceArtistId(it.id) && localTrackTag(it.name) != null }.distinctBy(Artist::id).map { Info(it.id, it.name) }
 
 internal fun mergeTrackMenuArtistCredits(
     resolvedLinks: List<Info>,

@@ -9,9 +9,14 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.withPlaybackAlbum
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -68,6 +73,72 @@ class PlaybackTrackIdentityTest {
 
         assertEquals("MPRE-current", corrected.mediaMetadata.extras?.getString("albumId"))
         assertEquals("Current", corrected.mediaMetadata.albumTitle.toString())
+    }
+
+    @Test
+    fun `old local queued snapshots drop missing tags and keep explicit marking and the source`() {
+        val snapshot = MediaItem.Builder().setMediaId("local:42")
+            .setUri("content://media/external/audio/media/42").setCustomCacheKey("local:42")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(" <unknown> ").setArtist("<unknown>")
+                .setAlbumTitle("<unknown>").build())
+            .build()
+        val local = PlaybackTrackRow(
+            Song("local:42", "modified:e:<unknown>", "<unknown>", durationText = null, thumbnailUrl = null),
+            emptyList(),
+            emptyList(),
+        )
+
+        val normalized = snapshot.withCurrentTrackIdentity(local, "Unknown Artist") { null }
+        assertNull(normalized.mediaMetadata.title)
+        assertNull(normalized.mediaMetadata.artist)
+        assertNull(normalized.mediaMetadata.albumTitle)
+        assertNull(snapshot.asSong.artistsText)
+        assertTrue(normalized.isExplicit)
+        assertEquals(snapshot.localConfiguration, normalized.localConfiguration)
+
+        val repaired = local.copy(song = local.song.copy(title = "modified:e:File Name.wav"))
+        assertEquals("File Name.wav", snapshot.withCurrentTrackIdentity(repaired, "Unknown Artist") { null }.mediaMetadata.title)
+    }
+
+    @Test
+    fun `marker-only local titles keep the explicit extra without exposing a glyph as a title`() {
+        val marker = Song(
+            "local:42", "modified:e:", null, durationText = null, thumbnailUrl = "content://media/42",
+        )
+        val item = marker.asMediaItem
+        assertNull(item.mediaMetadata.title)
+        assertTrue(item.isExplicit)
+        val oldSnapshot = item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setTitle("\uD83C\uDD74").build()).build()
+        assertEquals("modified:e:", oldSnapshot.asSong.title)
+        val row = PlaybackTrackRow(marker, emptyList(), emptyList())
+        val repaired = oldSnapshot.withCurrentTrackIdentity(row, "Unknown Artist") { null }
+        assertNull(repaired.mediaMetadata.title)
+        assertTrue(repaired.isExplicit)
+
+        val named = marker.copy(title = "modified:e:File Name.wav").asMediaItem
+        assertEquals("\uD83C\uDD74 File Name.wav", named.mediaMetadata.title)
+        assertTrue(named.isExplicit)
+    }
+
+    @Test
+    fun `committed local marker changes ignore remote edits and local metadata edits`() {
+        fun row(id: String, title: String) = PlaybackTrackRow(
+            Song(id, title, null, durationText = null, thumbnailUrl = null), emptyList(), emptyList(),
+        )
+        val previous = listOf(
+            row("local:7", "Ordinary"),
+            row("local:8", "modified:e:Was marked"),
+            row("local:9", "modified:e:Unchanged marker"),
+            row("remote", "Remote"),
+        ).associateBy { it.song.id }
+        val latest = listOf(
+            row("local:7", "modified:e:Now marked"),
+            row("local:8", "Now clear"),
+            row("local:9", "e:Reworded title"),
+            row("remote", "modified:e:Remote"),
+        ).associateBy { it.song.id }
+
+        assertEquals(mapOf("local:7" to true, "local:8" to false), changedLocalPlaybackMarkers(previous, latest))
     }
 
     private val item = MediaItem.Builder().setMediaId("track").setUri("https://example.test/track")

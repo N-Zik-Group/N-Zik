@@ -155,6 +155,7 @@ import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.utils.playbackPositionClock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.emptyFlow
+import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.resolvePlayerTrackName
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.components.menu.lyrics.LyricsSettingsMenu
@@ -260,11 +261,12 @@ fun LyricsScreen(
         }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
         val unknownTitle = stringResource(R.string.metadata_unknown_title)
         val unknownArtist = stringResource(R.string.metadata_unknown_artist)
+        val local = mediaId.substringAfterLast('/').isCanonicalLocalPlaybackKey()
         val resolvedTitle = resolvePlayerTrackName(
-            mediaMetadata.title?.toString(), storedSong?.title, unknownTitle, "Unknown Title",
+            mediaMetadata.title?.toString(), storedSong?.title, unknownTitle, isLocal = local,
         )
         val resolvedArtist = resolveTrackArtistName(
-            mediaMetadata.artist?.toString(), storedSong?.artistsText, emptyList(), unknownArtist,
+            mediaMetadata.artist?.toString(), storedSong?.artistsText, emptyList(), unknownArtist, isLocal = local,
         )
         val editLyricsDialog = EditLyricsDialog(
             mediaId = mediaId,

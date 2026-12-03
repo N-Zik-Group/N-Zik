@@ -18,10 +18,12 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.localTrackTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,7 +59,9 @@ internal class GoToAlbum(
     private val currentLink: () -> TrackAlbumLink?,
     private val isOnline: () -> Boolean,
 ) : MenuIcon, Descriptive {
-    private val searchQuery = trackAlbumSearchQuery(albumTitle, song.title, song.artistsText)
+    private val searchQuery = if (song.isLocal) {
+        trackAlbumSearchQuery(localTrackTag(albumTitle), localTrackTag(song.title), localTrackTag(song.artistsText))
+    } else trackAlbumSearchQuery(albumTitle, song.title, song.artistsText)
 
     override val isEnabled: Boolean
         get() = canOpenTrackAlbum(currentLink() != null, searchQuery, isOnline())

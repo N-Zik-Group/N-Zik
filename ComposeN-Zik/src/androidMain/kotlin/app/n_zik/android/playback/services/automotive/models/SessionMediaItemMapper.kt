@@ -17,6 +17,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.withPodcastSource
@@ -79,11 +80,16 @@ object SessionMediaItemMapper {
 
     private fun baseMediaItem(song: Song, profile: String): MediaItem {
         val explicit = song.title.hasExplicitPrefix()
-        val title = (if (explicit) "\uD83C\uDD74 " else "") + cleanPrefix(song.title)
-        val artist = cleanPrefix(song.artistsText.orEmpty())
+        val local = song.isLocal
+        val titleTag = cleanPrefix(song.title)
+        val artistTag = cleanPrefix(song.artistsText.orEmpty())
+        fun decorateTitle(title: String) = if (explicit) "\uD83C\uDD74 $title" else title
+        val title = if (local) localTrackTag(titleTag)?.let(::decorateTitle)
+            else decorateTitle(titleTag).takeUnless { it == "null" }.orEmpty()
+        val artist = if (local) localTrackTag(artistTag) else artistTag.takeUnless { it == "null" }.orEmpty()
         val metadata = MediaMetadata.Builder()
-            .setTitle(title.takeUnless { it == "null" }.orEmpty())
-            .setArtist(artist.takeUnless { it == "null" }.orEmpty())
+            .setTitle(title)
+            .setArtist(artist)
             .setDurationMs(SessionDurationMetadata.fromDurationText(song.durationText))
             .setExtras(bundleOf(
                 "durationText" to song.durationText,
@@ -98,7 +104,7 @@ object SessionMediaItemMapper {
             .setIsPlayable(true).setIsBrowsable(false).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
         setArtworkUri(metadata, song, bestArtworkSource(song.thumbnailUrl), profile)
         val built = metadata.build()
-        applyMetadataFallbacks(metadata, built)
+        applyMetadataFallbacks(metadata, built, local)
         return MediaItem.Builder().setMediaId(song.id)
             .setUri(if (song.isLocal) ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 song.id.substringAfter(LOCAL_KEY_PREFIX).toLong()) else song.id.toUri())
@@ -152,13 +158,31 @@ object SessionMediaItemMapper {
     }
 
     /** Uses localized labels for missing title and artist tags. */
-    private fun applyMetadataFallbacks(metadataBuilder: MediaMetadata.Builder, metadata: MediaMetadata) {
+    private fun applyMetadataFallbacks(metadataBuilder: MediaMetadata.Builder, metadata: MediaMetadata, local: Boolean) {
         val needsTitle = SessionMetadataFallbacks.needsFallback(metadata.title)
         val needsArtist = SessionMetadataFallbacks.needsFallback(metadata.artist)
         if (!needsTitle && !needsArtist) return
         val labels = appTextResources()
         if (needsTitle) metadataBuilder.setTitle(labels.getString(R.string.metadata_unknown_title))
         if (needsArtist) metadataBuilder.setArtist(labels.getString(R.string.metadata_unknown_artist))
+        if (local) {
+            metadataBuilder.setExtras(Bundle(metadata.extras ?: Bundle()).apply {
+                if (needsTitle) putBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA, true)
+                if (needsArtist) putBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA, true)
+            })
+        }
+    }
+
+    /** Restores display labels after refreshing a local item's stored metadata. */
+    internal fun withLocalMetadataFallbacks(item: MediaItem): MediaItem {
+        if (!item.isLocal) return item
+        val metadata = item.mediaMetadata
+        if (!SessionMetadataFallbacks.needsFallback(metadata.title) &&
+            !SessionMetadataFallbacks.needsFallback(metadata.artist)
+        ) return item
+        val builder = metadata.buildUpon()
+        applyMetadataFallbacks(builder, metadata, local = true)
+        return item.buildUpon().setMediaMetadata(builder.build()).build()
     }
 
     /** Applies a profile's edited cover to a remote listing while preserving the published media ID. */

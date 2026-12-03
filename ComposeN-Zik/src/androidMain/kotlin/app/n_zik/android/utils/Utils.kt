@@ -72,6 +72,8 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.stripExplicitEmoji
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.ondevice.deviceTag
+import app.n_zik.android.playback.services.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import kotlinx.coroutines.CancellationException
@@ -279,20 +281,22 @@ val Innertube.VideoItem.asMediaItem: MediaItem
         .build()
 
 
+internal fun localTrackTag(value: String?): String? =
+    deviceTag(value)?.takeIf { deviceTag(cleanPrefix(it).stripExplicitEmoji()) != null }
+
 val Song.asMediaItem: MediaItem
     @UnstableApi
     get() {
-        val cleanedTitle = if (title.hasExplicitPrefix()) {
-            "\uD83C\uDD74 " + cleanPrefix(title)
-        } else {
-            cleanPrefix(title)
-        }
+        val explicit = title.hasExplicitPrefix()
+        val cleanedTitle = cleanPrefix(title)
+        fun decorateTitle(value: String) = if (explicit) "\uD83C\uDD74 $value" else value
         val cleanedArtist = cleanPrefix(artistsText ?: "")
         val cleanedThumbnail = thumbnailUrl?.let { cleanPrefix(it) }
         val artworkUri = cleanedThumbnail?.thumbnail(1200)?.toUri() ?: AutoMediaItemMapper.drawableUri(appContext(), R.drawable.ic_launcher_box)
 
-        val safeTitle = if (cleanedTitle == "null") "" else cleanedTitle
-        val safeArtist = if (cleanedArtist == "null") "" else cleanedArtist
+        val safeTitle = if (isLocal) localTrackTag(cleanedTitle)?.let(::decorateTitle)
+            else decorateTitle(cleanedTitle).takeUnless { it == "null" }.orEmpty()
+        val safeArtist = if (isLocal) localTrackTag(cleanedArtist) else cleanedArtist.takeUnless { it == "null" }.orEmpty()
 
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(safeTitle)
@@ -301,8 +305,8 @@ val Song.asMediaItem: MediaItem
             .setExtras(
                 bundleOf(
                     "durationText" to durationText,
-                    EXPLICIT_BUNDLE_TAG to title.hasExplicitPrefix(),
-                    EXTRAS_KEY_IS_EXPLICIT to title.hasExplicitPrefix(),
+                    EXPLICIT_BUNDLE_TAG to explicit,
+                    EXTRAS_KEY_IS_EXPLICIT to explicit,
                     "isCoverModified" to (thumbnailUrl?.startsWith(MODIFIED_PREFIX, true) == true),
                     "isTitleModified" to (title.startsWith(MODIFIED_PREFIX, true) == true),
                     "isArtistModified" to (artistsText?.startsWith(MODIFIED_PREFIX, true) == true)
@@ -343,20 +347,29 @@ internal val MediaItem.normalizedSongId: String
     get() = mediaId.substringAfterLast('/')
 
 val MediaItem.asSong: Song
-    get() = Song (
-        id = normalizedSongId,
-        title = (if (mediaMetadata.extras?.getBoolean("isTitleModified") == true) MODIFIED_PREFIX else "") + (if (isExplicit) EXPLICIT_PREFIX else "") + (mediaMetadata.title?.toString()?.let { if (it == "null") "" else it } ?: ""),
-        artistsText = (if (mediaMetadata.extras?.getBoolean("isArtistModified") == true) MODIFIED_PREFIX else "") + (mediaMetadata.artist?.toString()?.let { if (it == "null") "" else it }?.stripExplicitEmoji() ?: ""),
-        durationText = mediaMetadata.extras?.getString("durationText"),
-        thumbnailUrl = mediaMetadata.artworkUri?.toString()?.let { artworkStr ->
-            if (artworkStr != "null") {
-                (if (mediaMetadata.extras?.getBoolean("isCoverModified") == true) MODIFIED_PREFIX else "") + artworkStr
-            } else {
-                null
-            }
-        },
-        podcastBrowseId = podcastBrowseId,
-    )
+    get() {
+        val metadata = mediaMetadata
+        val extras = metadata.extras
+        val rawTitle = metadata.title?.toString()?.takeUnless { it == "null" }
+        val rawArtist = metadata.artist?.toString()?.takeUnless { it == "null" }?.stripExplicitEmoji()
+        val title = if (isLocal) {
+            localTrackTag(rawTitle).takeUnless { extras?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true }
+        } else rawTitle
+        val artist = if (isLocal) {
+            localTrackTag(rawArtist).takeUnless { extras?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true }
+        } else rawArtist.orEmpty()
+        return Song(
+            id = normalizedSongId,
+            title = (if (extras?.getBoolean("isTitleModified") == true) MODIFIED_PREFIX else "") +
+                (if (isExplicit) EXPLICIT_PREFIX else "") + title.orEmpty(),
+            artistsText = artist?.let { (if (extras?.getBoolean("isArtistModified") == true) MODIFIED_PREFIX else "") + it },
+            durationText = extras?.getString("durationText"),
+            thumbnailUrl = metadata.artworkUri?.toString()?.takeUnless { it == "null" }?.let {
+                (if (extras?.getBoolean("isCoverModified") == true) MODIFIED_PREFIX else "") + it
+            },
+            podcastBrowseId = podcastBrowseId,
+        )
+    }
 
 val MediaItem.cleaned: MediaItem
     get() {

@@ -26,7 +26,7 @@ internal data class SessionArtistCredit(val stored: String?, val artists: List<I
         } else embedded
         val links = item.artistLinksWithStoredFallback(artists, originalId)
             .filter { isArtistIdForSong(it.id, item.isLocal) }
-        return resolveTrackArtistName(artist, stored, links, unknownArtist)
+        return resolveTrackArtistName(artist, stored, links, unknownArtist, isLocal = item.isLocal)
     }
 }
 

@@ -644,6 +644,7 @@ class SongItemMenu private constructor(
                         song.artistsText,
                         artists,
                         stringResource(R.string.metadata_unknown_artist),
+                        isLocal = song.isLocal,
                     ),
                     backgroundColor = Color.Transparent,
                     modifier = Modifier.padding(

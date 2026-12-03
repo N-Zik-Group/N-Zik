@@ -56,6 +56,7 @@ internal suspend fun overlayAutoArtistCredits(
     return items.mapIndexed { index, item ->
         val row = rows[keys[index]] ?: return@mapIndexed item
         val credited = item.withCurrentTrackIdentity(row, unknownArtist, originalId)
-        SessionMediaItemMapper.withStoredCustomArtwork(credited, row.song, profile)
+        val withArtwork = SessionMediaItemMapper.withStoredCustomArtwork(credited, row.song, profile)
+        SessionMediaItemMapper.withLocalMetadataFallbacks(withArtwork)
     }
 }

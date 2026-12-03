@@ -1,15 +1,23 @@
 package app.n_zik.android.playback.services.automotive.models
 
 import android.app.Application
+import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
 import app.n_zik.android.R
 import app.n_zik.android.appContext
+import app.n_zik.android.core.database.PlaybackTrackRow
+import app.n_zik.android.playback.services.SessionMetadataFallbacks
+import app.n_zik.android.playback.services.withCurrentTrackIdentity
+import app.n_zik.android.utils.asSong
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -85,6 +93,51 @@ class SessionMediaItemMapperMetadataFallbackTest {
 
         assertEquals("Filename", item.mediaMetadata.title.toString())
         assertEquals(app.getString(R.string.metadata_unknown_artist), item.mediaMetadata.artist.toString())
+    }
+
+    @Test
+    fun `local Android Auto fallbacks are display-only and actual matching tags survive`() {
+        stubAppContext()
+        val titleLabel = app.getString(R.string.metadata_unknown_title)
+        val artistLabel = app.getString(R.string.metadata_unknown_artist)
+        val missing = Song(
+            id = "local:78",
+            title = "modified:e:" + MediaStore.UNKNOWN_STRING,
+            artistsText = MediaStore.UNKNOWN_STRING,
+            durationText = "3:00",
+            thumbnailUrl = null,
+        )
+        val generated = SessionMediaItemMapper.mapSongToMediaItem(missing, isFromPersistentQueue = true, loadArtwork = false)
+        val extras = checkNotNull(generated.mediaMetadata.extras)
+        assertEquals(titleLabel, generated.mediaMetadata.title.toString())
+        assertEquals(artistLabel, generated.mediaMetadata.artist.toString())
+        assertTrue(extras.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA))
+        assertTrue(extras.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA))
+        assertEquals("modified:e:", generated.asSong.title)
+        assertNull(generated.asSong.artistsText)
+
+        val missingRow = PlaybackTrackRow(missing, emptyList(), emptyList())
+        val reconciled = generated.withCurrentTrackIdentity(missingRow, artistLabel) { null }
+        assertNull(reconciled.mediaMetadata.title)
+        assertNull(reconciled.mediaMetadata.artist)
+        assertEquals(generated.localConfiguration, reconciled.localConfiguration)
+        val published = SessionMediaItemMapper.withLocalMetadataFallbacks(reconciled)
+        assertEquals(titleLabel, published.mediaMetadata.title.toString())
+        assertEquals(artistLabel, published.mediaMetadata.artist.toString())
+        assertEquals("modified:e:", published.asSong.title)
+        assertNull(published.asSong.artistsText)
+
+        val tagged = missing.copy(title = titleLabel, artistsText = artistLabel)
+        val taggedItem = SessionMediaItemMapper.mapSongToMediaItem(tagged, path = "album", loadArtwork = false)
+        assertEquals(titleLabel, taggedItem.asSong.title)
+        assertEquals(artistLabel, taggedItem.asSong.artistsText)
+        val taggedExtras = taggedItem.mediaMetadata.extras
+        assertFalse(taggedExtras?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true)
+        assertFalse(taggedExtras?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true)
+        val taggedRow = PlaybackTrackRow(tagged, emptyList(), emptyList())
+        val refreshed = generated.withCurrentTrackIdentity(taggedRow, artistLabel) { null }
+        assertEquals(titleLabel, refreshed.asSong.title)
+        assertEquals(artistLabel, refreshed.asSong.artistsText)
     }
 
     @Test

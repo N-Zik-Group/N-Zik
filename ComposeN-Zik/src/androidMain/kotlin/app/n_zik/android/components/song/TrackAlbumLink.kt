@@ -16,6 +16,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isUserEditedPlaybackAlbumId
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.selectOnlinePlaybackAlbumId
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
@@ -44,11 +45,13 @@ internal suspend fun resolveTrackAlbumLink(
         val album = Database.findEditedAlbumLink(song.id, explicit)
             ?: edited
             ?: Database.albumTable.findByIdDirect(explicit)
-            ?: Album(explicit, albumTitle)
-        return TrackAlbumLink(album)
+        if (!song.isLocal) return TrackAlbumLink(album ?: Album(explicit, albumTitle))
+        if (album != null && localTrackTag(album.title) != null) return TrackAlbumLink(album)
     }
 
-    if (song.isLocal) return albums.firstOrNull { isDeviceAlbumId(it.id) }?.let { TrackAlbumLink(it) }
+    if (song.isLocal) {
+        return albums.firstOrNull { isDeviceAlbumId(it.id) && localTrackTag(it.title) != null }?.let { TrackAlbumLink(it) }
+    }
     edited?.let { return TrackAlbumLink(it) }
 
     val exact = if (song.id.length == 11) {
@@ -86,7 +89,7 @@ internal fun rememberTrackAlbumLink(
     albumTitle: String? = null
 ): State<TrackAlbumLink?> = key(song.id, albumId, albumTitle) {
     val initial = albumId
-        ?.takeIf { it.isNotBlank() && isDeviceAlbumId(it) == song.isLocal }
+        ?.takeIf { it.isNotBlank() && !song.isLocal && !isDeviceAlbumId(it) }
         ?.let { TrackAlbumLink(Album(it, albumTitle)) }
     produceState(initial) {
         value = withContext(NzikDispatchers.DATA) {

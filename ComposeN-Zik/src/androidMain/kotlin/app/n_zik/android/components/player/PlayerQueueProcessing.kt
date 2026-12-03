@@ -150,7 +150,7 @@ private fun resolvePlayerQueueArtist(
 ): Song {
     if (artistLinks.isEmpty()) return song
     val links = artistLinks.filter { isArtistIdForSong(it.id, song.isLocal) }
-    val artist = resolveTrackArtistName(null, song.artistsText, links, unknownArtist)
+    val artist = resolveTrackArtistName(null, song.artistsText, links, unknownArtist, isLocal = song.isLocal)
     if (artist == null || artist == song.cleanArtistsText()) return song
     return song.copy(artistsText = artist).apply { playCount = song.playCount }
 }

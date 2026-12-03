@@ -9,6 +9,8 @@ import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.utils.PlayerTrackLinks
 import app.n_zik.android.utils.alignInfosToDisplayOrder
 import app.n_zik.android.utils.resolveTrackArtistName
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.resolvePlayerTrackName
 
 import android.annotation.SuppressLint
@@ -123,13 +125,16 @@ internal fun Controls(
     val metadata = mediaItem.mediaMetadata
     val unknownTitle = stringResource(R.string.metadata_unknown_title)
     val unknownArtist = stringResource(R.string.metadata_unknown_artist)
-    val title = resolvePlayerTrackName(metadata.title?.toString(), currentSong?.title, unknownTitle, "Unknown Title")
-        ?: unknownTitle
-    val artist = resolveTrackArtistName(metadata.artist?.toString(), currentSong?.artistsText, links.artists, unknownArtist)
-        ?: unknownArtist
-    val artistIds = remember(links.artists, artist) { alignInfosToDisplayOrder(links.artists, artist) }
+    val local = mediaItem.isLocal
+    fun String?.trackTag() = if (local) localTrackTag(this) else this
+    val knownTitle = resolvePlayerTrackName(metadata.title?.toString(), currentSong?.title, unknownTitle, isLocal = local)
+    val title = knownTitle ?: unknownTitle
+    val artistLinks = if (local) links.artists.filter { localTrackTag(it.name) != null } else links.artists
+    val knownArtist = resolveTrackArtistName(metadata.artist?.toString(), currentSong?.artistsText, artistLinks, unknownArtist, local)
+    val artist = knownArtist ?: unknownArtist
+    val artistIds = remember(artistLinks, artist) { alignInfosToDisplayOrder(artistLinks, artist) }
     val albumId = links.albumId
-    val albumTitle = metadata.albumTitle?.toString()
+    val albumTitle = metadata.albumTitle?.toString().trackTag()
     val media = mediaItem.toUiMedia(duration()).copy(title = title, artist = artist)
     val isExplicit = mediaItem.isExplicit
     val recommended = mediaItem.isSmartShuffleRecommendation
@@ -189,13 +194,13 @@ internal fun Controls(
                                 player = player,
                                 navController = navController,
                                 media = media,
-                                title = title,
+                                title = if (local) knownTitle else title,
                                 albumId = albumId,
                                 mediaId = mediaId,
                                 likedAt = currentSong?.likedAt,
                                 onCollapse = onCollapse,
                                 disableScrollingText = disableScrollingText,
-                                artist = artist,
+                                artist = if (local) knownArtist else artist,
                                 artistIds = artistIds,
                                 isExplicit = isExplicit,
                                 isRecommended = recommended,
@@ -298,13 +303,13 @@ internal fun Controls(
                             player = player,
                             navController = navController,
                             media = media,
-                            title = title,
+                            title = if (local) knownTitle else title,
                             albumId = albumId,
                             mediaId = mediaId,
                             likedAt = currentSong?.likedAt,
                             onCollapse = onCollapse,
                             disableScrollingText = disableScrollingText,
-                            artist = artist,
+                            artist = if (local) knownArtist else artist,
                             artistIds = artistIds,
                             isExplicit = isExplicit,
                             isRecommended = recommended,
@@ -420,13 +425,13 @@ internal fun Controls(
                         player = player,
                         navController = navController,
                         media = media,
-                        title = title,
+                        title = if (local) knownTitle else title,
                         albumId = albumId,
                         mediaId = mediaId,
                         likedAt = currentSong?.likedAt,
                         onCollapse = onCollapse,
                         disableScrollingText = disableScrollingText,
-                        artist = artist,
+                        artist = if (local) knownArtist else artist,
                         artistIds = artistIds,
                         isExplicit = isExplicit,
                         isRecommended = recommended,

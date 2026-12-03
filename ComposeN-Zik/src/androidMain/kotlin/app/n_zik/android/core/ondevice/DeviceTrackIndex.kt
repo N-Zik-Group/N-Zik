@@ -1,18 +1,24 @@
 package app.n_zik.android.core.ondevice
 
+import java.util.Locale
+import java.util.UUID
+
+import android.provider.MediaStore
+
+import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
+import app.n_zik.android.cleanPrefix
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.splitArtistNames
-import java.util.Locale
-import java.util.UUID
 
 internal data class IndexedDeviceTrack(
     val song: Song,
@@ -21,10 +27,11 @@ internal data class IndexedDeviceTrack(
     val albumArtist: String?,
     val trackNumber: Int?,
     val year: String? = null,
+    val hasTaggedTitle: Boolean = true,
 )
 
 internal fun deviceTag(value: String?): String? =
-    value?.trim()?.takeUnless { it.isEmpty() || it.equals("<unknown>", ignoreCase = true) }
+    value?.trim()?.takeUnless { it.isEmpty() || it == "null" || it.equals(MediaStore.UNKNOWN_STRING, ignoreCase = true) }
 
 internal fun rememberDeviceGroupOriginalName(id: String, name: String?) {
     if (name.isNullOrBlank()) return
@@ -41,6 +48,30 @@ private fun Format.hasSameSourceAs(other: Format): Boolean =
     mimeType == other.mimeType && bitrate == other.bitrate &&
         contentLength == other.contentLength && lastModified == other.lastModified
 
+private fun String.isManuallyModified(): Boolean = startsWith(MODIFIED_PREFIX, ignoreCase = true)
+
+private fun Song.mergeDeviceMetadata(scanned: Song, sourceChanged: Boolean, hasTaggedTitle: Boolean): Song {
+    val markedTitle = title.isManuallyModified() || title.startsWith(EXPLICIT_PREFIX, ignoreCase = true) || title.hasExplicitPrefix()
+    val unmarkedTitle = cleanPrefix(title)
+    val refreshedTitle = when {
+        markedTitle && deviceTag(unmarkedTitle) == null -> title.dropLast(unmarkedTitle.length) + scanned.title
+        markedTitle -> title
+        sourceChanged && hasTaggedTitle && scanned.title.isNotBlank() -> scanned.title
+        else -> title.takeIf { deviceTag(it) != null } ?: scanned.title
+    }
+    val refreshedArtist = when {
+        artistsText?.isManuallyModified() == true -> artistsText
+        sourceChanged && scanned.artistsText != null -> scanned.artistsText
+        else -> artistsText?.takeIf { deviceTag(it) != null } ?: scanned.artistsText
+    }
+    return copy(
+        title = refreshedTitle,
+        artistsText = refreshedArtist,
+        durationText = if (sourceChanged) scanned.durationText else durationText,
+        thumbnailUrl = if (sourceChanged && thumbnailUrl?.isManuallyModified() != true) scanned.thumbnailUrl else thumbnailUrl,
+    ).also { it.playCount = playCount }
+}
+
 internal suspend fun Database.indexDeviceTracks(
     tracks: List<IndexedDeviceTrack>,
     isCurrentOwner: () -> Boolean,
@@ -55,50 +86,77 @@ internal suspend fun Database.indexDeviceTracks(
         check(isCurrentOwner()) { "The storage profile changed during the on-device scan" }
         val originalNames by lazy { deviceGroupNamePreferences() }
         fun originalName(id: String, name: String?): String? =
-            if (name?.startsWith(MODIFIED_PREFIX) == true) {
+            if (name?.isManuallyModified() == true) {
                 originalNames.getString("deviceGroupOriginalName:$id", name)
             } else name
-        val albums = deviceAlbumLookup(albumTable.deviceAlbumsDirect(), ::originalName)
-        val artists = artistTable.deviceArtistsDirect().asReversed().associateByTo(mutableMapOf()) {
+        val storedAlbums = albumTable.deviceAlbumsDirect()
+        val albums = deviceAlbumLookup(storedAlbums, ::originalName)
+        val storedArtists = artistTable.deviceArtistsDirect()
+        val artists = storedArtists.asReversed().associateByTo(mutableMapOf()) {
             deviceGroupKey(originalName(it.id, it.name))
         }
-        val albumPairs = songAlbumMapTable.deviceAlbumPairsDirect()
-            .mapTo(hashSetOf()) { it.albumId to it.songId }
+        val knownAlbumIds = storedAlbums.asSequence()
+            .filter { deviceTag(it.title?.let(::cleanPrefix)) != null }
+            .mapTo(hashSetOf(), Album::id)
+        val knownArtistIds = storedArtists.asSequence()
+            .filter { deviceTag(it.name?.let(::cleanPrefix)) != null }
+            .mapTo(hashSetOf(), Artist::id)
+        val invalidAlbumIds = storedAlbums.asSequence()
+            .filter { it.id.startsWith(DEVICE_ALBUM_PREFIX) && it.id !in knownAlbumIds && it.title?.isManuallyModified() != true }
+            .mapTo(hashSetOf(), Album::id)
+        val storedAlbumLinks = songAlbumMapTable.deviceAlbumPairsDirect().filterNot {
+            if (it.songId in songs && it.albumId in invalidAlbumIds) {
+                songAlbumMapTable.deletePairDirect(it.songId, it.albumId)
+                true
+            } else false
+        }
+        val indexedAlbumLinksBySong = storedAlbumLinks.filter { it.albumId.startsWith(DEVICE_ALBUM_PREFIX) }
+            .groupBy { it.songId }
+        val albumPairs = storedAlbumLinks.mapTo(hashSetOf()) { it.albumId to it.songId }
         val artistPairs = songArtistMapTable.deviceArtistPairsDirect().toHashSet()
         val indexedArtistLinksBySong = artistPairs.filter { it.artistId.startsWith(DEVICE_ARTIST_PREFIX) }
             .groupBy(SongArtistMap::songId)
+        val storedSongs = buildMap {
+            for (batch in songs.chunked(500)) {
+                songTable.findByIdsDirect(batch).forEach { put(it.id, it) }
+            }
+        }
 
         for (track in tracks) {
-            val song = track.song
+            val song = track.song.copy(
+                title = track.song.title.takeIf { deviceTag(it) != null }.orEmpty(),
+                artistsText = deviceTag(track.song.artistsText),
+            )
+            val stored = storedSongs[song.id]
             val existing = formatTable.findBySongIdDirect(song.id)
-            if (existing == null || !existing.hasSameSourceAs(track.format)) {
-                val stored = songTable.findByIdDirect(song.id)
-                if (stored == null) {
-                    songTable.insertIgnore(song)
-                } else {
-                    songTable.upsert(stored.copy(
-                        title = stored.title.takeIf { it.startsWith(MODIFIED_PREFIX) } ?: song.title,
-                        artistsText = stored.artistsText?.takeIf { it.startsWith(MODIFIED_PREFIX) } ?: song.artistsText,
-                        durationText = song.durationText,
-                        thumbnailUrl = stored.thumbnailUrl?.takeIf { it.startsWith(MODIFIED_PREFIX) } ?: song.thumbnailUrl,
-                    ))
-                }
+            val sourceChanged = existing == null || !existing.hasSameSourceAs(track.format)
+            if (stored == null) {
+                songTable.insertIgnore(song)
+            } else {
+                val updated = stored.mergeDeviceMetadata(song, sourceChanged, track.hasTaggedTitle)
+                if (updated != stored) songTable.upsert(updated)
+            }
+            if (sourceChanged) {
                 formatTable.upsert(track.format)
                 toProbe.add(track.format)
             } else if (existing.codecs == null) {
                 toProbe.add(track.format)
             }
 
-            track.album?.let { title ->
-                val key = deviceGroupKey(title) to deviceGroupKey(track.albumArtist ?: song.artistsText)
+            val albumTitle = deviceTag(track.album)
+            val albumArtist = deviceTag(track.albumArtist)
+            if (albumTitle != null) {
+                val albumAuthors = albumArtist ?: song.artistsText
+                    ?: deviceTag(stored?.artistsText?.takeUnless { it.isManuallyModified() })
+                val key = deviceGroupKey(albumTitle) to deviceGroupKey(albumAuthors)
                 val existingAlbum = albums[key] ?: albums[key.first to null]?.takeUnless {
                     it.id.startsWith(DEVICE_ALBUM_PREFIX)
                 } ?: Album(
                     id = DEVICE_ALBUM_PREFIX + UUID.randomUUID(),
-                    title = title,
+                    title = albumTitle,
                     year = track.year,
                     thumbnailUrl = song.thumbnailUrl,
-                    authorsText = track.albumArtist ?: song.artistsText,
+                    authorsText = albumAuthors,
                     timestamp = System.currentTimeMillis(),
                 ).also { albumTable.insertIgnore(it) }
                 val album = if (existingAlbum.id.startsWith(DEVICE_ALBUM_PREFIX) &&
@@ -111,9 +169,14 @@ internal suspend fun Database.indexDeviceTracks(
                     songAlbumMapTable.map(song.id, album.id, track.trackNumber ?: -1)
                 }
                 albumSongs.getOrPut(album.id, ::linkedSetOf).add(song.id)
+            } else {
+                indexedAlbumLinksBySong[song.id].orEmpty().filter { it.albumId in knownAlbumIds }.forEach { link ->
+                    albumSongs.getOrPut(link.albumId, ::linkedSetOf).add(song.id)
+                }
             }
-            val artistNames = listOfNotNull(deviceTag(song.artistsText), deviceTag(track.albumArtist))
+            val artistNames = listOfNotNull(song.artistsText, albumArtist)
                 .flatMap { it.splitArtistNames() }
+                .mapNotNull(::deviceTag)
                 .distinctBy(::deviceGroupKey)
             val activeArtistIds = artistNames.mapTo(hashSetOf()) { name ->
                 val artist = artists.getOrPut(deviceGroupKey(name)) {
@@ -130,8 +193,11 @@ internal suspend fun Database.indexDeviceTracks(
                 artist.id
             }
             indexedArtistLinksBySong[song.id].orEmpty().forEach { link ->
-                if (link.artistId !in activeArtistIds) {
-                    songArtistMapTable.deletePairDirect(link.songId, link.artistId)
+                when {
+                    link.artistId in activeArtistIds -> Unit
+                    song.artistsText == null && link.artistId in knownArtistIds ->
+                        artistSongs.getOrPut(link.artistId, ::linkedSetOf).add(song.id)
+                    else -> songArtistMapTable.deletePairDirect(link.songId, link.artistId)
                 }
             }
         }

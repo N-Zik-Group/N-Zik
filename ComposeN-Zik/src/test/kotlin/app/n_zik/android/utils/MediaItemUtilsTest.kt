@@ -2,6 +2,7 @@ package app.n_zik.android.utils
 
 import android.app.Application
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.test.core.app.ApplicationProvider
@@ -61,6 +62,48 @@ class MediaItemUtilsTest {
         assertEquals("Skyla Reeze", resolveTrackArtistName("Unknown Artist", placeholder, links, placeholder))
         assertEquals("Custom credit", resolveTrackArtistName("Old credit", "modified:Custom credit", links, placeholder))
         assertNull(resolveTrackArtistName(placeholder, "null", links + Info("UC1111111111111111111111", null), placeholder))
+    }
+
+    @Test
+    fun `local playback preserves real tags that match English or localized fallback labels`() {
+        val unknownTitle = "Titre inconnu"
+        val unknownArtist = "Artiste inconnu"
+        val unknownAlbum = "Album inconnu"
+        val tagSets = listOf(
+            Triple("Unknown Title", "Unknown Artist", "Unknown Album"),
+            Triple(unknownTitle, unknownArtist, unknownAlbum),
+        )
+
+        for ((title, artist, album) in tagSets) {
+            val item = Song("local:42", title, artist, durationText = null, thumbnailUrl = "content://media/42")
+                .asMediaItem.withPlaybackAlbum("LOCAL_ALBUM_42", album)
+            val metadata = item.mediaMetadata
+            assertEquals(
+                title,
+                resolvePlayerTrackName(metadata.title?.toString(), "Other title", unknownTitle, isLocal = true),
+            )
+            assertEquals(
+                artist,
+                resolveTrackArtistName(null, "modified:$artist", emptyList(), unknownArtist, isLocal = true),
+            )
+            assertEquals(artist, usableTrackArtistName(metadata.artist?.toString(), unknownArtist, isLocal = true))
+            assertEquals(
+                album,
+                playerTrackName(metadata.albumTitle?.toString(), unknownAlbum, "Unknown Album", isLocal = true),
+            )
+        }
+    }
+
+    @Test
+    fun `local metadata still recognizes absent tags independently of the fallback label`() {
+        val placeholder = "Titre inconnu"
+        assertNull(resolvePlayerTrackName(MediaStore.UNKNOWN_STRING, " ", placeholder, isLocal = true))
+        assertEquals(
+            "filename.wav",
+            resolvePlayerTrackName(MediaStore.UNKNOWN_STRING, "filename.wav", placeholder, isLocal = true),
+        )
+        assertNull(usableTrackArtistName(" null ", "Artiste inconnu", isLocal = true))
+        assertNull(playerTrackName(null, "Album inconnu", "Unknown Album", isLocal = true))
     }
 
     @Test

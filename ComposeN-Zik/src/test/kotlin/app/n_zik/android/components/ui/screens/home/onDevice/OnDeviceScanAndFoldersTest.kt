@@ -30,6 +30,7 @@ import io.mockk.unmockkStatic
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -210,6 +211,44 @@ class OnDeviceScanAndFoldersTest {
             cached.copy(hasDeviceSongs = false, folders = emptyList(), songs = emptyList())
                 .canRestore(scope, 2L, "", permissionGranted = true),
         )
+    }
+
+    @Test
+    fun `parental projection waits for stored titles and filters both markers in folders and flat view`() = runTest {
+        val scope = OnDeviceSongsProjectionScope(
+            "default", OnDeviceSongSortBy.Title, SortOrder.Ascending, true, "/", true,
+        )
+        val manuallyMarked = Song.makePlaceholder("local:1").copy(title = "Scan title")
+        val bareMarker = Song.makePlaceholder("local:2").copy(title = "E:Marked")
+        val ordinary = Song.makePlaceholder("local:3").copy(title = "Ordinary")
+        val anotherFolder = Song.makePlaceholder("local:4").copy(title = "Another folder")
+        val rows = mapOf(
+            manuallyMarked to "Music", bareMarker to "Music", ordinary to "Music", anotherFolder to "Download",
+        ).entries.toList()
+        val edited = manuallyMarked.copy(title = "modified:e:Stored title")
+        val stored = mapOf(edited.id to edited)
+        val unfilteredScope = scope.copy(parentalControlEnabled = false)
+
+        assertNull(projectOnDeviceSongs(rows, null, "Music", scope))
+        assertEquals(listOf(ordinary), projectOnDeviceSongs(rows, stored, "Music", scope))
+        assertEquals(
+            listOf(ordinary, anotherFolder),
+            projectOnDeviceSongs(rows, stored, "Music", scope.copy(showFolders = false)),
+        )
+        assertEquals(
+            listOf(edited, bareMarker, ordinary),
+            projectOnDeviceSongs(rows, stored, "Music", unfilteredScope),
+        )
+        assertEquals(
+            listOf(manuallyMarked, bareMarker, ordinary),
+            projectOnDeviceSongs(rows, null, "Music", unfilteredScope),
+        )
+        assertEquals(listOf(manuallyMarked, ordinary), projectOnDeviceSongs(rows, emptyMap(), "Music", scope))
+
+        val cached = OnDeviceSongsProjection(scope, 2L, "", "Music", true, emptyList(), listOf(manuallyMarked))
+        assertFalse(cached.canRestoreSongs(null))
+        assertFalse(cached.canRestoreSongs(stored))
+        assertTrue(cached.copy(songs = listOf(ordinary)).canRestoreSongs(stored))
     }
 
     @Test

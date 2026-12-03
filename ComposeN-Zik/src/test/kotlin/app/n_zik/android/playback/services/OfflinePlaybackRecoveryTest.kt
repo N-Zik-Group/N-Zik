@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services
 
+import java.io.IOException
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -11,9 +13,11 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.playback.exceptions.ExplicitContentException
 
 @UnstableApi
 class OfflinePlaybackRecoveryTest {
@@ -23,6 +27,29 @@ class OfflinePlaybackRecoveryTest {
         assertFalse(playbackLoadBudgetExhausted(3, 10_000))
         assertTrue(playbackLoadBudgetExhausted(4, 10_000))
         assertTrue(playbackLoadBudgetExhausted(1, 30_000))
+    }
+
+    @Test
+    fun `local explicit source refusal pauses with a parental warning even when offline`() {
+        val player = mockk<Player>(relaxed = true)
+        val error = mockk<PlaybackException> {
+            every { cause } returns IOException(mockk<ExplicitContentException>(relaxed = true))
+        }
+        var warnings = 0
+
+        assertTrue(shouldWaitForNetwork(error, networkAvailable = false))
+        assertTrue(handleLocalExplicitPlaybackRefusal(error, player, isLocal = true) { warnings++ })
+        assertEquals(1, warnings)
+        verify(exactly = 1) { player.pause() }
+        verify(exactly = 0) { player.seekToNextMediaItem() }
+
+        val unrelatedError = mockk<PlaybackException> {
+            every { cause } returns IOException("Local file missing")
+        }
+        assertFalse(handleLocalExplicitPlaybackRefusal(unrelatedError, player, isLocal = true) { warnings++ })
+        assertFalse(handleLocalExplicitPlaybackRefusal(error, player, isLocal = false) { warnings++ })
+        assertEquals(1, warnings)
+        verify(exactly = 1) { player.pause() }
     }
 
     @Test

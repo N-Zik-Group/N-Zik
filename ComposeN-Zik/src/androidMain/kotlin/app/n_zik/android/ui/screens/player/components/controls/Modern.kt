@@ -116,6 +116,7 @@ import app.n_zik.android.components.song.TrackMetadataSearch
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.components.song.openTrackMetadataSearch
 import app.n_zik.android.components.song.trackAlbumSearchQuery
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.components.player.PlayerTransportRibbedSurface
 import app.n_zik.android.components.player.playerTransportPlayShape
 import app.n_zik.android.components.player.playerTransportNativeFill
@@ -181,7 +182,7 @@ fun InfoAlbumAndArtistModern(
     val (measureArtist, artistSurface) = rememberPlayerControlBackdrop(sampleNativeText, Color.Transparent, measureText = true)
     val linkedAlbumId = albumId?.takeIf(String::isNotBlank)
     val linkedArtists = remember(artistIds, media.isLocal) {
-        artistIds.orEmpty().filter { isArtistIdForSong(it.id, media.isLocal) }
+        artistIds.orEmpty().filter { isArtistIdForSong(it.id, media.isLocal) && (!media.isLocal || localTrackTag(it.name) != null) }
     }
     val titleColor = playerTrackLabelColor(linkedAlbumId != null, titleSurface)
     val artistColor = playerTrackLabelColor(linkedArtists.isNotEmpty(), artistSurface)
@@ -192,9 +193,11 @@ fun InfoAlbumAndArtistModern(
     val displayedArtistCount = remember(artist) { artist.splitArtistNames().size }
     val unknownArtist = stringResource(R.string.metadata_unknown_artist)
     val unknownTitle = stringResource(R.string.metadata_unknown_title)
-    val artistQuery = playerTrackName(artist, unknownArtist, "Unknown Artist")
-    val knownTitle = playerTrackName(title, unknownTitle, "Unknown Title")
-    val knownAlbum = playerTrackName(albumTitle, "Unknown Album", "Unknown Album")
+    val artistQuery = playerTrackName(artist, unknownArtist, "Unknown Artist", media.isLocal)
+    val knownTitle = playerTrackName(title, unknownTitle, isLocal = media.isLocal)
+    val knownAlbum = playerTrackName(albumTitle, "Unknown Album", "Unknown Album", media.isLocal)
+    val displayTitle = if (media.isLocal) knownTitle ?: unknownTitle else cleanPrefix(title.orEmpty())
+    val displayArtist = if (media.isLocal) artistQuery ?: unknownArtist else artist.orEmpty()
     val resolvedGlyphs = if (albumPending || artistsPending) null else PlayerInfoGlyphs(
         album = if (knownAlbum == null && knownTitle == null) R.drawable.unknown else R.drawable.album,
         artist = when {
@@ -272,7 +275,7 @@ fun InfoAlbumAndArtistModern(
                     interactionSource = remember { MutableInteractionSource() },
                     onClick = openAlbum,
                     onLongClick = {
-                        textCopyToClipboard(cleanPrefix(title ?: ""), context = appContext())
+                        textCopyToClipboard(displayTitle, context = appContext())
                     }
                 )
 
@@ -289,7 +292,7 @@ fun InfoAlbumAndArtistModern(
              // Capture text separately so the passive badge can deform beyond the title canvas.
              Box(modifier = titleBackdrop.then(if (glassTextFeedback) modifierTitle else Modifier).then(measureTitle)) {
                 BasicText(
-                    text = cleanPrefix(title ?: ""),
+                    text = displayTitle,
                     style = TextStyle(
                         color = titleColor,
                         fontStyle = typography().l.bold.fontStyle,
@@ -301,7 +304,7 @@ fun InfoAlbumAndArtistModern(
                     modifier = if (glassTextFeedback) Modifier else modifierTitle
                 )
                 BasicText(
-                    text = cleanPrefix(title ?: ""),
+                    text = displayTitle,
                     style = TextStyle(
                         drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                         color = if (!textoutline) Color.Transparent
@@ -394,7 +397,7 @@ fun InfoAlbumAndArtistModern(
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = openArtist,
                 onLongClick = {
-                    textCopyToClipboard(artist ?: "", context = appContext())
+                    textCopyToClipboard(displayArtist, context = appContext())
                 }
             )
 
@@ -402,7 +405,7 @@ fun InfoAlbumAndArtistModern(
         if (!disableScrollingText) modifierArtist = modifierArtist.basicMarquee()
         Box(modifier = (if (glassTextFeedback) modifierArtist else Modifier).then(measureArtist)) {
             BasicText(
-                text = artist ?: "",
+                text = displayArtist,
                 style = TextStyle(
                     color = artistColor,
                     fontStyle = typography().m.bold.fontStyle,
@@ -415,7 +418,7 @@ fun InfoAlbumAndArtistModern(
 
             )
             BasicText(
-                text = artist ?: "",
+                text = displayArtist,
                 style = TextStyle(
                     drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                     color = if (!textoutline) Color.Transparent

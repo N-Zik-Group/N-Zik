@@ -1,0 +1,168 @@
+package app.n_zik.android.playback.services
+
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import io.mockk.verifyOrder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+import app.n_zik.android.playback.exceptions.ExplicitContentException
+
+@UnstableApi
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class LocalPlaybackPolicyTest {
+    @Test
+    fun `automatic advance in shuffled order receives fresh upcoming local sources`() {
+        val current = localItem(1)
+        val repeated = localItem(7)
+        val remote = item("remote", "https://example.test/stream", "local:90")
+        val keyless = item("foreign", "file:///local:8.flac", null)
+        val outsidePreparedRun = localItem(9)
+        val opening = localItem(10)
+        val initialItems = listOf(repeated, remote, keyless, current, repeated, outsidePreparedRun, opening)
+        val preparedOrder = listOf(3, 4, 1, 0, 2, 6, 5)
+        val untouchedOrder = ShuffleOrder.DefaultShuffleOrder(preparedOrder.toIntArray(), 3L)
+        val sourceQueue = initialItems.map { BufferedSource(it, true) }.toMutableList()
+        val currentSource = sourceQueue[3]
+        val timeline = timeline(initialItems, preparedOrder, setOf(6, 5))
+        val player = mockk<ExoPlayer> {
+            every { currentTimeline } returns timeline
+            every { currentMediaItemIndex } returns 3
+            every { playbackState } returns Player.STATE_READY
+            every { repeatMode } returns Player.REPEAT_MODE_ALL
+            every { shuffleModeEnabled } returns true
+            every { shuffleOrder } returns untouchedOrder
+            every { shuffleOrder = untouchedOrder } returns Unit
+            every { getMediaItemAt(any()) } answers { sourceQueue[firstArg()].item }
+            every { removeMediaItems(any(), any()) } answers { sourceQueue.subList(firstArg(), secondArg()).clear() }
+            every { addMediaItems(any(), any()) } answers {
+                sourceQueue.addAll(firstArg(), secondArg<List<MediaItem>>().map { BufferedSource(it, false) })
+            }
+        }
+
+        assertTrue(player.refreshPendingLocalPlaybackSources())
+
+        assertEquals(initialItems, sourceQueue.map(BufferedSource::item))
+        assertSame(currentSource, sourceQueue[3])
+        assertSame(repeated, sourceQueue[4].item)
+        assertFalse(sourceQueue[preparedOrder[1]].openedBeforePolicyChange)
+        assertFalse(sourceQueue[0].openedBeforePolicyChange)
+        assertFalse(sourceQueue[6].openedBeforePolicyChange)
+        assertTrue(sourceQueue[1].openedBeforePolicyChange)
+        assertTrue(sourceQueue[2].openedBeforePolicyChange)
+        assertTrue(sourceQueue[5].openedBeforePolicyChange)
+        verify(exactly = 1) { player.shuffleOrder = untouchedOrder }
+        verify(exactly = 0) { player.seekTo(any(), any()); player.pause(); player.stop() }
+    }
+
+    @Test
+    fun `repeat one leaves its current window intact`() {
+        val items = listOf(localItem(1), localItem(7))
+        val player = mockk<ExoPlayer> {
+            every { playbackState } returns Player.STATE_READY
+            every { currentTimeline } returns timeline(items, listOf(0, 1), emptySet())
+            every { currentMediaItemIndex } returns 0
+            every { repeatMode } returns Player.REPEAT_MODE_ONE
+            every { shuffleModeEnabled } returns false
+        }
+
+        assertFalse(player.refreshPendingLocalPlaybackSources())
+        verify(exactly = 0) { player.removeMediaItems(any(), any()); player.addMediaItems(any(), any()) }
+    }
+
+    @Test
+    fun `policy toggle reloads a prepared paused local selection without playing or seeking`() {
+        val player = mockk<ExoPlayer>(relaxed = true) {
+            every { currentMediaItem } returns localItem(7)
+            every { playerError } returns null
+            every { playbackState } returns Player.STATE_READY
+            every { isPlaying } returns false
+        }
+
+        assertTrue(player.refreshLocalPlaybackPolicy(enabled = true))
+        verifyOrder { player.stop(); player.prepare() }
+        verify(exactly = 0) { player.play(); player.seekTo(any(), any()); player.removeMediaItems(any(), any()) }
+    }
+
+    @Test
+    fun `policy toggle clears a buffered repeat without stopping the current playing item`() {
+        val current = localItem(7)
+        val timeline = timeline(listOf(current), listOf(0), emptySet())
+        val player = mockk<ExoPlayer>(relaxed = true) {
+            every { currentMediaItem } returns current
+            every { currentTimeline } returns timeline
+            every { playerError } returns null
+            every { playbackState } returns Player.STATE_READY
+            every { isPlaying } returns true
+            every { repeatMode } returns Player.REPEAT_MODE_ONE
+            every { currentMediaItemIndex } returns 0
+            every { shuffleModeEnabled } returns false
+            every { timeline.getNextWindowIndex(0, Player.REPEAT_MODE_ONE, false) } returns 0
+        }
+
+        assertTrue(player.refreshLocalPlaybackPolicy(enabled = true))
+        verifyOrder { player.repeatMode = Player.REPEAT_MODE_OFF; player.repeatMode = Player.REPEAT_MODE_ONE }
+        verify(exactly = 0) { player.stop(); player.seekTo(any(), any()) }
+    }
+
+    @Test
+    fun `disabling policy retries only its local refusal and keeps playback paused`() {
+        val explicit = ExplicitContentException()
+        val refused = mockk<ExoPlaybackException> { every { cause } returns explicit }
+        val player = mockk<ExoPlayer>(relaxed = true) {
+            every { currentMediaItem } returns localItem(7)
+            every { playerError } returns refused
+            every { playbackState } returns Player.STATE_IDLE
+            every { playWhenReady } returns true
+        }
+
+        assertTrue(player.refreshLocalPlaybackPolicy(enabled = false))
+        verifyOrder { player.playWhenReady = false; player.prepare() }
+        verify(exactly = 0) { player.play(); player.stop() }
+
+        every { player.playerError } returns mockk { every { cause } returns null }
+        assertFalse(player.refreshLocalPlaybackPolicy(enabled = false))
+        every { player.playerError } returns refused
+        every { player.currentMediaItem } returns item("online", "https://example.test/stream", "local:7")
+        assertFalse(player.refreshLocalPlaybackPolicy(enabled = false))
+        verify(exactly = 1) { player.prepare() }
+    }
+
+    private fun timeline(items: List<MediaItem>, order: List<Int>, placeholders: Set<Int>): Timeline = mockk {
+        every { windowCount } returns items.size
+        every { getNextWindowIndex(any(), any(), any()) } answers {
+            val position = order.indexOf(firstArg<Int>()) + 1
+            order.getOrNull(position) ?: if (secondArg<Int>() == Player.REPEAT_MODE_ALL) order.first() else C.INDEX_UNSET
+        }
+        every { getWindow(any(), any()) } answers {
+            val index = firstArg<Int>()
+            secondArg<Timeline.Window>().apply {
+                mediaItem = items[index]
+                isPlaceholder = index in placeholders
+            }
+        }
+    }
+
+    private fun localItem(id: Int) = item("local:$id", "content://media/external/audio/media/$id", "local:$id")
+
+    private fun item(id: String, uri: String, key: String?): MediaItem =
+        MediaItem.Builder().setMediaId(id).setUri(uri).setCustomCacheKey(key).build()
+
+    private data class BufferedSource(val item: MediaItem, val openedBeforePolicyChange: Boolean)
+}

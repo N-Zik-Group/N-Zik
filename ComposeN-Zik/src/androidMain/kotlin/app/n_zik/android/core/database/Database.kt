@@ -527,6 +527,7 @@ object Database {
         reconcileExistingIdentity: Boolean = true,
     ) {
         val cleanSongId = mediaItem.mediaId.split("/").lastOrNull() ?: mediaItem.mediaId
+        val isLocal = cleanSongId.startsWith(LOCAL_KEY_PREFIX)
         val newSong = mediaItem.asSong
         val dbSong = songTable.findByIdDirect(cleanSongId)
         val artwork = LibraryInsertArtwork(mediaItem, cleanSongId, newSong.thumbnailUrl, preparedArtwork)
@@ -539,8 +540,8 @@ object Database {
             }
             val newArtistsText = newSong.artistsText
             val finalArtistsText = when {
-                usableTrackArtistName(dbSong.artistsText) != null -> dbSong.artistsText
-                else -> PropUtils.retainIfModified(dbSong.artistsText, usableTrackArtistName(newArtistsText))
+                usableTrackArtistName(dbSong.artistsText, isLocal = isLocal) != null -> dbSong.artistsText
+                else -> PropUtils.retainIfModified(dbSong.artistsText, usableTrackArtistName(newArtistsText, isLocal = isLocal))
             }
             val newDurationText = newSong.durationText
             val storedDuration = dbSong.durationText?.takeIf { durationTextToMillis(it) > 0 }
@@ -564,7 +565,7 @@ object Database {
             ).apply { playCount = dbSong.playCount }
         } else newSong.copy(thumbnailUrl = artwork.songThumbnail)
         songTable.upsert(mergedSong)
-        if (cleanSongId.startsWith(LOCAL_KEY_PREFIX)) return
+        if (isLocal) return
         // Playback snapshots may have been queued before a committed relink.
         if (!reconcileExistingIdentity && dbSong != null && dbSong.title.isNotBlank()) return
 

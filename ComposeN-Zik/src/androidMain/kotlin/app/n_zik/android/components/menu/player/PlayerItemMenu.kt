@@ -719,6 +719,7 @@ class PlayerItemMenu private constructor(
                         song.artistsText,
                         menuArtists,
                         stringResource(R.string.metadata_unknown_artist),
+                        isLocal = song.isLocal,
                     ),
                     backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
                     modifier = Modifier.padding(

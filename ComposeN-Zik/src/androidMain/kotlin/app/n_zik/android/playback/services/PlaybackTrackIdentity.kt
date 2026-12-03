@@ -23,6 +23,7 @@ import app.n_zik.android.utils.artistLinksWithStoredFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.displayTrackTitle
 import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.playbackAlbumId
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.utils.usableTrackArtistName
@@ -75,31 +76,41 @@ internal fun MediaItem.withCurrentTrackIdentity(
     val metadata = mediaMetadata
     val existing = metadata.extras
     val extras = Bundle(existing ?: Bundle()).apply { putBoolean(COMMITTED_TRACK_IDENTITY_EXTRA, true) }
-    val storedTitle = displayTrackTitle(row.song.title)
-    val title = storedTitle ?: metadata.title?.toString()
-    if (storedTitle != null) {
+    val local = isLocal
+    val hasTitleFallback = local && existing?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true
+    val hasArtistFallback = local && existing?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true
+    if (hasTitleFallback) extras.remove(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA)
+    if (hasArtistFallback) extras.remove(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA)
+    fun String?.trackTag() = if (local) localTrackTag(this) else this
+    val storedTitle = displayTrackTitle(row.song.title.trackTag())
+    val title = storedTitle ?: metadata.title?.toString().trackTag().takeUnless { hasTitleFallback }
+    if (storedTitle != null || local) {
         extras.putBoolean("isTitleModified", row.song.title.startsWith(MODIFIED_PREFIX, ignoreCase = true))
-        extras.putBoolean(EXPLICIT_BUNDLE_TAG, row.song.title.hasExplicitPrefix())
-        extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", row.song.title.hasExplicitPrefix())
+        val explicit = if (local) row.song.title.isExplicitPlaybackTitle() else row.song.title.hasExplicitPrefix()
+        extras.putBoolean(EXPLICIT_BUNDLE_TAG, explicit)
+        extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", explicit)
     }
 
-    val storedArtist = usableTrackArtistName(row.song.artistsText, unknownArtist)
+    val storedArtistTag = row.song.artistsText.trackTag()
+    val storedArtist = usableTrackArtistName(storedArtistTag, unknownArtist, local)
     val storedLinks = row.artists.map { Info(it.id, it.name) }.filter {
-        isArtistIdForSong(it.id, isLocal) && usableTrackArtistName(it.name, unknownArtist) != null
+        isArtistIdForSong(it.id, local) && usableTrackArtistName(it.name, unknownArtist, local) != null
     }
-    val fallbackArtist = metadata.artist?.toString()
-    val fallbackLinks = artistLinksWithStoredFallback(emptyList(), originalId)
+    val fallbackArtist = metadata.artist?.toString().trackTag().takeUnless { hasArtistFallback }
+    val fallbackLinks = artistLinksWithStoredFallback(emptyList(), originalId).filter {
+        !local || isArtistIdForSong(it.id, true) && it.name.trackTag() != null
+    }
     val links = if (storedLinks.isNotEmpty()) storedLinks else fallbackLinks.filter { link ->
         storedArtist == null || storedArtist.split(',').any {
             it.trim().equals(link.name?.let(::cleanPrefix)?.trim(), ignoreCase = true)
         }
     }
-    val richerFallback = usableTrackArtistName(fallbackArtist, unknownArtist)?.takeIf {
+    val richerFallback = usableTrackArtistName(fallbackArtist, unknownArtist, local)?.takeIf {
         !row.song.artistsText.orEmpty().startsWith(MODIFIED_PREFIX, ignoreCase = true) &&
             it.count { c -> c == ',' } > storedArtist.orEmpty().count { c -> c == ',' }
     }
-    val artist = resolveTrackArtistName(richerFallback, row.song.artistsText, links, unknownArtist)
-        ?: usableTrackArtistName(fallbackArtist, unknownArtist) ?: fallbackArtist
+    val artist = resolveTrackArtistName(richerFallback, storedArtistTag, links, unknownArtist, local)
+        ?: usableTrackArtistName(fallbackArtist, unknownArtist, local) ?: fallbackArtist
     val orderedLinks = alignInfosToDisplayOrder(links, artist)
     val ids = ArrayList(orderedLinks.map(Info::id))
     val linkedNames = ArrayList(orderedLinks.map { cleanPrefix(it.name.orEmpty()) })
@@ -113,8 +124,8 @@ internal fun MediaItem.withCurrentTrackIdentity(
 
     val previousAlbumId = existing?.getString("albumId")
     val albumId = playbackAlbumId(row.albums, null, originalId)
-    val albumTitle = row.albums.firstOrNull { it.id == albumId }?.title?.let(::displayTrackTitle)
-        ?: metadata.albumTitle?.toString().takeIf { albumId == previousAlbumId }
+    val albumTitle = displayTrackTitle(row.albums.firstOrNull { it.id == albumId }?.title.trackTag())
+        ?: metadata.albumTitle?.toString().trackTag().takeIf { albumId == previousAlbumId && (!local || albumId != null) }
     if (albumId != null && previousAlbumId == null) extras.putBoolean(DERIVED_PLAYBACK_ALBUM_EXTRA, true)
     extras.putString("albumId", albumId)
     val previousDuration = existing?.getString("durationText")
@@ -129,7 +140,7 @@ internal fun MediaItem.withCurrentTrackIdentity(
         metadata.artworkUri
     }
 
-    if (existing?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true &&
+    if (!hasTitleFallback && !hasArtistFallback && existing?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true &&
         title == metadata.title?.toString() && artist == metadata.artist?.toString() &&
         albumTitle == metadata.albumTitle?.toString() && albumId == previousAlbumId && artworkUri == metadata.artworkUri &&
         duration == previousDuration &&
@@ -154,9 +165,11 @@ internal fun Player.bindPlaybackIdentity(
     unknownArtist: () -> String,
     originalId: (String) -> String?,
     onCurrentItem: (MediaItem?) -> Unit,
+    onLocalMarkersChanged: (Map<String, Boolean>) -> Unit,
 ) = scope.launch(NzikDispatchers.UI) {
     var observedIds = emptyList<String>()
     var rows = emptyMap<String, PlaybackTrackRow>()
+    var committedRows = emptyMap<String, PlaybackTrackRow>()
     var projectingQueue = false
     var projectionPending = false
     var playlistRevision = 0L
@@ -234,9 +247,31 @@ internal fun Player.bindPlaybackIdentity(
             .flowOn(NzikDispatchers.DATA)
             .catch { error -> Timber.tag("PlaybackTrackIdentity").w(error, "Unable to observe playback identity") }
             .collectLatest { latest ->
+                val markers = changedLocalPlaybackMarkers(committedRows, latest)
+                committedRows = latest
                 rows = latest
+                if (markers.isNotEmpty() && ownsProfile()) {
+                    projectingQueue = true
+                    try {
+                        onLocalMarkersChanged(markers)
+                    } finally {
+                        projectingQueue = false
+                    }
+                }
                 projectQueue()
             }
+    }
+}
+
+internal fun changedLocalPlaybackMarkers(
+    previous: Map<String, PlaybackTrackRow>,
+    latest: Map<String, PlaybackTrackRow>,
+): Map<String, Boolean> = buildMap {
+    for ((id, row) in latest) {
+        if (!id.isCanonicalLocalPlaybackKey()) continue
+        val before = previous[id]?.song?.title ?: continue
+        val explicit = row.song.title.isExplicitPlaybackTitle()
+        if (explicit != before.isExplicitPlaybackTitle()) put(id, explicit)
     }
 }
 

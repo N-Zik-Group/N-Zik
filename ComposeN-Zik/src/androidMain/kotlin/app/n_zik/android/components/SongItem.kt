@@ -71,6 +71,7 @@ import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Icon
@@ -353,7 +354,9 @@ fun SongItem(
                         override val iconId: Int = R.drawable.explicit
                     }.ToolBarButton()
 
-                val safeTitle = if (displaySong.title.isBlank() || displaySong.title == "null") stringResource(R.string.metadata_unknown_title) else displaySong.title
+                val title = if (displaySong.isLocal) localTrackTag(displaySong.title)
+                    else displaySong.title.takeUnless { it.isBlank() || it == "null" }
+                val safeTitle = title ?: stringResource(R.string.metadata_unknown_title)
                 // Song's name
                 SongText(
                     text = cleanPrefix( safeTitle ),
@@ -367,8 +370,9 @@ fun SongItem(
             }
 
             Row( verticalAlignment = Alignment.CenterVertically ) {
-                val artistsText = displayArtist
-                val safeArtists = if (artistsText.isBlank() || artistsText == "null") stringResource(R.string.metadata_unknown_artist) else artistsText
+                val artistsText = if (displaySong.isLocal) localTrackTag(displayArtist)
+                    else displayArtist.takeUnless { it.isBlank() || it == "null" }
+                val safeArtists = artistsText ?: stringResource(R.string.metadata_unknown_artist)
                 // Song's author
                 SongText(
                     text = safeArtists,

@@ -31,42 +31,50 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun MediaItem.artistTextWithFallback(): String {
     val artist = cleanPrefix(mediaMetadata.artist?.toString() ?: "")
-    if (artist.isNotBlank() && artist != "null") return artist
+    if (artist.isNotBlank() && artist != "null" && (!isLocal || localTrackTag(artist) != null)) return artist
     val dbSong by remember(mediaId) {
         Database.songTable.findById(mediaId)
     }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
     val dbText = dbSong?.artistsText
-    if (!dbText.isNullOrBlank() && dbText != "null") return cleanPrefix(dbText)
+    if (!dbText.isNullOrBlank() && dbText != "null" && (!isLocal || localTrackTag(dbText) != null)) return cleanPrefix(dbText)
     return stringResource(R.string.metadata_unknown_artist)
 }
 
 @Composable
 fun MediaItem.titleWithFallback(): String {
-    displayTrackTitle(mediaMetadata.title?.toString())?.let { return it }
+    displayTrackTitle(mediaMetadata.title?.toString())?.takeIf { !isLocal || localTrackTag(it) != null }?.let { return it }
     val dbSong by remember(mediaId) {
         Database.songTable.findById(mediaId)
     }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
-    displayTrackTitle(dbSong?.title)?.let { return it }
+    displayTrackTitle(dbSong?.title)?.takeIf { !isLocal || localTrackTag(it) != null }?.let { return it }
     return stringResource(R.string.metadata_unknown_title)
 }
 
 internal fun displayTrackTitle(title: String?): String? =
     title?.let { cleanPrefix(cleanPrefix(it)) }?.takeIf { it.isNotBlank() && it != "null" }
 
-internal fun playerTrackName(value: String?, placeholder: String, englishPlaceholder: String): String? =
-    displayTrackTitle(value)?.trim()?.takeUnless {
+internal fun playerTrackName(
+    value: String?,
+    placeholder: String,
+    englishPlaceholder: String = "Unknown Title",
+    isLocal: Boolean = false,
+): String? {
+    if (isLocal) return displayTrackTitle(localTrackTag(value))?.trim()
+    return displayTrackTitle(value)?.trim()?.takeUnless {
         it.isBlank() || it.equals("null", ignoreCase = true) ||
             it.equals(placeholder, ignoreCase = true) || it.equals(englishPlaceholder, ignoreCase = true)
     }
+}
 
 internal fun resolvePlayerTrackName(
     embedded: String?,
     stored: String?,
     placeholder: String,
-    englishPlaceholder: String,
+    englishPlaceholder: String = "Unknown Title",
+    isLocal: Boolean = false,
 ): String? {
-    val embeddedName = playerTrackName(embedded, placeholder, englishPlaceholder)
-    val storedName = playerTrackName(stored, placeholder, englishPlaceholder)
+    val embeddedName = playerTrackName(embedded, placeholder, englishPlaceholder, isLocal)
+    val storedName = playerTrackName(stored, placeholder, englishPlaceholder, isLocal)
     return when {
         storedName != null && stored?.startsWith(MODIFIED_PREFIX) == true -> storedName
         else -> embeddedName ?: storedName
@@ -76,9 +84,13 @@ internal fun resolvePlayerTrackName(
 internal fun isGenericReleaseChannel(name: String?): Boolean =
     name?.trim()?.equals("Release - Topic", ignoreCase = true) == true
 
-internal fun usableTrackArtistName(credit: String?, placeholder: String = "Unknown Artist"): String? =
-    playerTrackName(credit, placeholder, "Unknown Artist")?.takeUnless {
-        credit?.startsWith(MODIFIED_PREFIX, ignoreCase = true) != true && isGenericReleaseChannel(it)
+internal fun usableTrackArtistName(
+    credit: String?,
+    placeholder: String = "Unknown Artist",
+    isLocal: Boolean = false,
+): String? =
+    playerTrackName(credit, placeholder, "Unknown Artist", isLocal)?.takeUnless {
+        !isLocal && credit?.startsWith(MODIFIED_PREFIX, ignoreCase = true) != true && isGenericReleaseChannel(it)
     }
 
 internal fun resolveTrackArtistName(
@@ -86,17 +98,18 @@ internal fun resolveTrackArtistName(
     stored: String?,
     linkedArtists: List<Info>,
     placeholder: String,
+    isLocal: Boolean = false,
 ): String? {
-    val storedName = usableTrackArtistName(stored, placeholder)
+    val storedName = usableTrackArtistName(stored, placeholder, isLocal)
     if (storedName != null && stored?.startsWith(MODIFIED_PREFIX, ignoreCase = true) == true) return storedName
-    val embeddedName = usableTrackArtistName(embedded, placeholder)
+    val embeddedName = usableTrackArtistName(embedded, placeholder, isLocal)
     if (embeddedName != null && embedded?.startsWith(MODIFIED_PREFIX, ignoreCase = true) == true) return embeddedName
 
     val embeddedCount = embeddedName.splitArtistNames().size
     val storedCount = storedName.splitArtistNames().size
     val displayedName = if (storedCount > embeddedCount) storedName else embeddedName ?: storedName
     val orderedLinks = alignInfosToDisplayOrder(linkedArtists, displayedName)
-    val linkedNames = orderedLinks.mapNotNull { usableTrackArtistName(it.name, placeholder) }
+    val linkedNames = orderedLinks.mapNotNull { usableTrackArtistName(it.name, placeholder, isLocal) }
     // An incomplete mapping cannot replace a richer track byline.
     if (linkedNames.isNotEmpty() && linkedNames.size == orderedLinks.size &&
         linkedNames.size >= maxOf(embeddedCount, storedCount)
@@ -176,7 +189,7 @@ private fun MediaItem.artistLinksWithStoredFallback(
     } else {
         storedArtists
     }
-    return infos.filter { isDeviceArtistId(it.id) == isLocal && !isGenericReleaseChannel(it.name) }
+    return infos.filter { isDeviceArtistId(it.id) == isLocal && (isLocal || !isGenericReleaseChannel(it.name)) }
 }
 
 /**
@@ -275,7 +288,7 @@ internal fun MediaItem.playbackAlbumId(
 ): String? {
     val explicitId = mediaMetadata.extras?.getString("albumId")?.takeIf(::isOnlinePlaybackAlbumId)
     val albums = storedAlbums ?: return explicitId.takeUnless { isLocal } ?: initialAlbumId
-    if (isLocal) return albums.firstOrNull { isDeviceAlbumId(it.id) }?.id
+    if (isLocal) return albums.firstOrNull { isDeviceAlbumId(it.id) && localTrackTag(it.title) != null }?.id
 
     if (mediaMetadata.extras?.getBoolean(DERIVED_PLAYBACK_ALBUM_EXTRA) == true) {
         return selectOnlinePlaybackAlbumId(null, null, albums.map(Album::id)) ?: explicitId
@@ -308,7 +321,7 @@ internal fun MediaItem.playerTrackLinks(cache: LruCache<String, PlayerTrackLinks
     val albumId = playbackAlbumId(storedAlbums, lastKnown?.albumId, originalId)
     val artists = artistLinksWithStoredFallback(
         storedArtists ?: lastKnown?.artists.orEmpty(),
-        { playerTrackName(it, unknownArtist, "Unknown Artist") == null },
+        { playerTrackName(it, unknownArtist, "Unknown Artist", isLocal) == null },
         originalId,
     ).filter { isArtistIdForSong(it.id, isLocal) }
     val links = PlayerTrackLinks(

@@ -46,7 +46,7 @@ class GoToArtist(
     private val artistId: String? = null,
     private val onNavigate: () -> Unit = {},
 ) : MenuIcon, Descriptive {
-    private val displayName = usableTrackArtistName(artistName ?: song.artistsText)
+    private val displayName = usableTrackArtistName(artistName ?: song.artistsText, isLocal = song.isLocal)
     private val hasKnownId = artistId?.let { isArtistIdForSong(it, song.isLocal) } == true
 
     override val isEnabled: Boolean
@@ -79,7 +79,7 @@ class GoToArtist(
                 if (route != null) {
                     navigate(route)
                 } else if (openTrackMetadataSearch(
-                    navController, artistName ?: song.cleanArtistsText(), TrackMetadataSearch.Artist, menuState,
+                    navController, if (song.isLocal) displayName else artistName ?: song.cleanArtistsText(), TrackMetadataSearch.Artist, menuState,
                     onNavigationFailure = {},
                 )) {
                     menuState.hide()
@@ -102,7 +102,10 @@ class GoToArtist(
     private suspend fun resolveArtistRoute(onOnlineLookup: suspend () -> Unit): String? {
         val name = artistName ?: song.cleanArtistsText().splitArtistNames().singleOrNull()
         val mappedArtists = Database.artistTable.findBySongIdDirect(song.id)
-            .filter { isArtistIdForSong(it.id, song.isLocal) && !isGenericReleaseChannel(it.name) }
+            .filter {
+                isArtistIdForSong(it.id, song.isLocal) &&
+                    if (song.isLocal) usableTrackArtistName(it.name, isLocal = true) != null else !isGenericReleaseChannel(it.name)
+            }
         val knownId = artistId?.takeIf { isArtistIdForSong(it, song.isLocal) }
         if (knownId != null) {
             return mappedArtists.singleOrNull { artist ->

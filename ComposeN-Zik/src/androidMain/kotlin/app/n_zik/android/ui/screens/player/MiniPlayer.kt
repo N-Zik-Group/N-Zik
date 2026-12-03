@@ -11,7 +11,9 @@ import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
 import app.n_zik.android.utils.asSong
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.displayTrackTitle
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.animation.core.LinearEasing
@@ -265,7 +267,8 @@ fun MiniPlayer(
     val storedSong = rememberSongRowMetadata(songIds).value[songId]
     val storedCredits = rememberSongRowArtistCredits(songIds).value[songId].orEmpty()
     val song = storedSong ?: remember(mediaItem, songId) { mediaItem.asSong.copy(id = songId) }
-    val displayTitle = displayTrackTitle(song.title) ?: displayTrackTitle(mediaItem.mediaMetadata.title?.toString())
+    fun String?.titleTag() = displayTrackTitle(this)?.takeIf { !song.isLocal || localTrackTag(it) != null }
+    val displayTitle = song.title.titleTag() ?: mediaItem.mediaMetadata.title?.toString().titleTag()
         ?: stringResource(R.string.metadata_unknown_title)
     val displayArtist = songArtistDisplayLabel(song, storedCredits, mediaItem)
     val artworkUrl = rememberGlassArtwork(player)?.takeIf { it.mediaId == mediaItem.mediaId }?.uri

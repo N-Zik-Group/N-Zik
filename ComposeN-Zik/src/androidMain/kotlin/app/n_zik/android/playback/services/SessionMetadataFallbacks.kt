@@ -1,21 +1,11 @@
 package app.n_zik.android.playback.services
 
-/**
- * Pure (Android-free) rules behind the unknown-metadata placeholders published through the
- * session ([SessionArtworkPlayer]) and the Android Auto item mappers
- * ([app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper]) — plain
- * string logic, unit-testable off device.
- *
- * Why: tracks whose title or artist is missing (untagged local files, streams whose metadata
- * did not resolve) carried the raw empty string into the session metadata, so the Android
- * Auto surfaces and the media notification rendered a blank label while the phone lists
- * already show the localized placeholders (`R.string.metadata_unknown_title` / `R.string.metadata_unknown_artist`).
- * The placeholder strings stay in the resource layer — this object only decides WHEN a field
- * counts as missing.
- */
+/** Identifies missing metadata and records when a session label was generated for a local song. */
 object SessionMetadataFallbacks {
+    internal const val LOCAL_TITLE_FALLBACK_EXTRA = "app.n_zik.android.session.LOCAL_TITLE_FALLBACK"
+    internal const val LOCAL_ARTIST_FALLBACK_EXTRA = "app.n_zik.android.session.LOCAL_ARTIST_FALLBACK"
 
-    /** True when [text] is missing enough that the surface would render a blank label: null, blank, or the literal "null" some persistence paths store for an absent tag (the same contract as the `*WithFallback` display helpers in `app.n_zik.android.utils.MediaItemUtils` and the legacy `asMediaItem`). */
+    /** Treats the legacy literal null as missing alongside absent and blank text. */
     fun needsFallback(text: CharSequence?): Boolean =
         text.isNullOrBlank() || text.toString() == "null"
 }

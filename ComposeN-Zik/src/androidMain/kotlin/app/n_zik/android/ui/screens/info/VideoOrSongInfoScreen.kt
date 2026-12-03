@@ -80,6 +80,7 @@ import timber.log.Timber
 import app.n_zik.android.models.Info
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.artistLinksWithStoredFallback
+import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.core.database.Database
@@ -117,11 +118,13 @@ internal suspend fun loadVideoOrSongInfo(
         source.artistLinksWithStoredFallback(stored) { preferences.trackBrowseIdOrigin(videoId, it) }
     }
     val linked = credits.mapNotNull { credit ->
-        val name = credit.name?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+        val name = (if (local) localTrackTag(credit.name)?.let(::cleanPrefix) else credit.name?.takeIf(String::isNotBlank))
+            ?: return@mapNotNull null
         if (!isArtistIdForSong(credit.id, local)) return@mapNotNull null
         credit.id to name
     }.distinctBy { it.first }
-    val sourceNames = source?.mediaMetadata?.extras?.getStringArrayList("artistNames").orEmpty()
+    val embeddedNames = source?.mediaMetadata?.extras?.getStringArrayList("artistNames").orEmpty()
+    val sourceNames = if (local) embeddedNames.mapNotNull(::localTrackTag) else embeddedNames
     val sourceLinkedNames = source?.mediaMetadata?.extras?.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA).orEmpty()
     val names = when {
         !editedArtist && sourceNames.isNotEmpty() -> sourceNames
@@ -129,7 +132,8 @@ internal suspend fun loadVideoOrSongInfo(
         linked.isEmpty() -> listOfNotNull(info?.author?.takeIf(String::isNotBlank))
         else -> emptyList()
     }
-    val unlinked = names.distinctBy { it.lowercase() }
+    val unlinked = (if (local) names.mapNotNull(::localTrackTag) else names)
+        .distinctBy { it.lowercase() }
         .filterNot { name ->
             (!editedArtist && linked.isNotEmpty() && sourceLinkedNames.any { it.equals(name, ignoreCase = true) }) ||
                 linked.any { (_, linkedName) -> cleanPrefix(linkedName).equals(name, ignoreCase = true) }
@@ -186,11 +190,19 @@ fun VideoOrSongInfoScreen(
     }
 
     val shimmer = isLoading || forceLoadingShimmerPreview()
+    val local = LOCAL_KEY_PREFIX in videoId
+    val artistTag = if (local) localTrackTag(songArtist).orEmpty() else songArtist
     val artists = if (isLoading) {
-        cleanPrefix(songArtist).splitArtistNames().distinctBy { it.lowercase() }.map { "" to it }
+        cleanPrefix(artistTag).splitArtistNames().distinctBy { it.lowercase() }.map { "" to it }
     } else finalArtists
-    val displayTitle = if (songTitle.startsWith(MODIFIED_PREFIX, ignoreCase = true)) cleanPrefix(songTitle)
-        else info?.title?.takeIf(String::isNotBlank) ?: songTitle
+    val displayTitle = when {
+        local -> (localTrackTag(songTitle) ?: localTrackTag(source?.mediaMetadata?.title?.toString()))
+            ?.let(::cleanPrefix) ?: stringResource(R.string.metadata_unknown_title)
+        songTitle.startsWith(MODIFIED_PREFIX, ignoreCase = true) -> cleanPrefix(songTitle)
+        else -> info?.title?.takeIf(String::isNotBlank) ?: songTitle
+    }
+    val localAlbum = if (local) localTrackTag(albumTitle)?.let(::cleanPrefix) else null
+    val albumAction = navController != null && albumId.isNotBlank() && (!local || localAlbum != null)
     val displayThumbnail = songThumbnailUrl.takeIf { it.isNotBlank() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -278,22 +290,23 @@ fun VideoOrSongInfoScreen(
                             )
                         }
 
-                        // Album + Flèche
-                        if (albumId.isNotBlank()) {
+                        if (local || albumId.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             InfoRow(
                                 label = stringResource(R.string.library_sort_album),
-                                value = if (!isLoading && cleanPrefix(albumTitle).isBlank()) {
-                                    stringResource(R.string.metadata_unknown_album)
-                                } else albumTitle,
-                                showArrow = navController != null,
-                                onClick = {
-                                    if (navController != null) {
+                                value = when {
+                                    local -> localAlbum ?: stringResource(R.string.metadata_unknown_album)
+                                    !isLoading && cleanPrefix(albumTitle).isBlank() -> stringResource(R.string.metadata_unknown_album)
+                                    else -> albumTitle
+                                },
+                                showArrow = albumAction,
+                                onClick = if (albumAction) {
+                                    {
                                         if (navigateToMenuEntity(navController, menuState, NavRoutes.album, albumId)) {
                                             onEntityNavigation()
                                         }
                                     }
-                                }
+                                } else null,
                             )
                         }
                     }
@@ -304,7 +317,7 @@ fun VideoOrSongInfoScreen(
 
             InformationMenuBand(film = informationMenuBodyColor(), modifier = Modifier.weight(1f)) {
                 // Only remote tracks require an online metadata lookup.
-                if (!isLoading && info == null && LOCAL_KEY_PREFIX !in videoId) {
+                if (!isLoading && info == null && !local) {
                     OfflineContent(
                         modifier = Modifier
                             .fillMaxWidth()

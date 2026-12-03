@@ -13,6 +13,7 @@ import androidx.media3.common.MediaMetadata
 import app.n_zik.android.R
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
+import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.playerTrackName
 import kotlinx.coroutines.CoroutineScope
 
@@ -76,7 +77,10 @@ internal fun LyricsFetcher(
     var previousLyricsType by remember { mutableStateOf(lyricsType) }
     var previousCheckLyrics by remember { mutableStateOf(checkLyrics) }
     var previousProviders by remember { mutableStateOf(enabledProviders) }
-    val lookupTitle = playerTrackName(title, context.getString(R.string.metadata_unknown_title), "Unknown Title")
+    val lookupTitle = playerTrackName(
+        title, context.getString(R.string.metadata_unknown_title),
+        isLocal = mediaId.substringAfterLast('/').isCanonicalLocalPlaybackKey(),
+    )
     LaunchedEffect(mediaId, lyricsType, checkLyrics, lookupTitle, artistName, mediaMetadata.albumTitle, enabledProviders) {
         val explicitlyRetried = checkLyrics != previousCheckLyrics
         if (explicitlyRetried) {

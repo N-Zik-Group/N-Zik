@@ -15,8 +15,18 @@ class TrackMenuArtistsTest {
         val importedArtist = Artist("UC1234567890", "Provider artist")
 
         assertEquals(
-            listOf(Info(trackArtist.id, "Alice, Bob"), Info(albumArtist.id, "Various Artists")),
-            deviceTrackMenuArtists(listOf(trackArtist, albumArtist, importedArtist, trackArtist)),
+            listOf(
+                Info(trackArtist.id, "Alice, Bob"),
+                Info(albumArtist.id, "Various Artists"),
+                Info("${DEVICE_ARTIST_PREFIX}named", "Unknown Artist"),
+            ),
+            deviceTrackMenuArtists(
+                listOf(
+                    trackArtist, albumArtist, importedArtist, trackArtist,
+                    Artist("${DEVICE_ARTIST_PREFIX}missing", "<unknown>"),
+                    Artist("${DEVICE_ARTIST_PREFIX}named", "Unknown Artist"),
+                ),
+            ),
         )
     }
 

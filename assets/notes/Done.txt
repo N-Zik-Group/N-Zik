@@ -2738,6 +2738,11 @@ Fixed:
   - Skip the animation when there is no previous track and the current track is already at the start.
 - fix(playlists): confirm title and author edits
   - Show the standard confirmation after the updated metadata is saved.
+- fix(on-device): enforce parental controls and handle missing tags
+  - Apply manual explicit markers to On Device lists and local playback. Refresh prepared sources and crossfade when the restriction or marker changes.
+  - Use the filename when the title tag is absent. Show existing fallback labels for missing fields and keep real tags that match those labels.
+  - Prevent missing tags from producing artist or album links. Keep valid links and allow searches from available metadata.
+  - Keep Android Auto display fallbacks out of stored metadata and preserve existing local queue identities.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

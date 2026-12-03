@@ -1,6 +1,5 @@
 package app.n_zik.android.playback.services
 
-import android.content.ContentResolver
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.core.net.toUri
@@ -75,11 +74,11 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
     val streaming = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(rangeSourceFactory)
     return DataSource.Factory {
         PlaybackAudioSource select@{ dataSpec, pin ->
+            selectLocalPlaybackAudio(dataSpec, upstreamFactory) {
+                appContext().preferences.getBoolean(parentalControlEnabledKey, false)
+            }?.let { return@select it }
             val pinned = pin?.identity
             val videoId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
-            if (dataSpec.uri.scheme == ContentResolver.SCHEME_CONTENT || dataSpec.uri.scheme == ContentResolver.SCHEME_FILE) {
-                return@select PlaybackAudioSource.Selection(upstreamFactory.createDataSource(), dataSpec, videoId, "local")
-            }
             if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
             val info: (PlaybackAudioSourceInfo) -> PlaybackAudioSourceInfo? = { it.takeIf { maintainMetadata } }
             val download = completedDownload(videoId)
@@ -161,6 +160,22 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
             )
         }
     }
+}
+
+@UnstableApi
+internal fun selectLocalPlaybackAudio(
+    dataSpec: DataSpec,
+    upstreamFactory: DataSource.Factory,
+    isParentalControlEnabled: () -> Boolean,
+): PlaybackAudioSource.Selection? {
+    if (!dataSpec.uri.isLocalPlaybackUri()) return null
+
+    val key = dataSpec.key
+    if (key != null && key.isCanonicalLocalPlaybackKey() && isParentalControlEnabled()) {
+        requireAllowedPlayback(key)
+    }
+    val songId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
+    return PlaybackAudioSource.Selection(upstreamFactory.createDataSource(), dataSpec, songId, "local")
 }
 
 internal fun canFallBackToCompleteStream(error: Exception): Boolean {
