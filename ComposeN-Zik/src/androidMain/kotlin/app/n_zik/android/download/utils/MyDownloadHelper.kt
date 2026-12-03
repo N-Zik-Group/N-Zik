@@ -28,9 +28,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
+import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -144,7 +147,7 @@ object MyDownloadHelper {
     lateinit var downloadCache: Cache
 
     private lateinit var downloadManager: DownloadManager
-    lateinit var downloadQualityFormat: DownloadQualityFormat
+    @Volatile lateinit var downloadQualityFormat: DownloadQualityFormat
 
     /** Non-null while the download-quality preferences listener is registered (registration guard). */
     private var downloadQualityPreferenceListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
@@ -313,12 +316,21 @@ object MyDownloadHelper {
             val active = getActiveProfile(context)
             val protected = LegacyMediaAccess.isProtected(context, active, ProfileDataItem.DOWNLOADS)
             val commandOwner = ProfileDownloadCommands.capture(context)
+            val cache = getDownloadCache(context)
+            val executor = NzikDispatchers.DATA.asExecutor()
             downloadManager = DownloadManager(
                 context,
-                getDatabaseProvider(context, LegacyMediaAccess.downloadIndex(context, active, downloadIndexDbName(context))),
-                getDownloadCache(context),
-                createDownloadDataSourceFactory(), // Use dedicated download resolver
-                NzikDispatchers.DATA.asExecutor()
+                DefaultDownloadIndex(
+                    getDatabaseProvider(context, LegacyMediaAccess.downloadIndex(context, active, downloadIndexDbName(context))),
+                ),
+                { request ->
+                    val quality = downloadRequestQuality(request.data) ?: downloadQualityFormat
+                    val upstream = createDownloadDataSourceFactory(request.id, quality, cache)
+                    val source = CacheDataSource.Factory()
+                        .setCache(cache)
+                        .setUpstreamDataSourceFactory(upstream)
+                    DefaultDownloaderFactory(source, executor).createDownloader(request)
+                },
             ).apply {
                 maxParallelDownloads = 3
                 minRetryCount = 2
@@ -343,7 +355,7 @@ object MyDownloadHelper {
                         ) = run {
                             syncDownloads(download, commandOwner)
 
-                            // Handle expired stream errors: invalidate URL cache and retry
+                            // Drop rejected URLs after Media3 exhausts this request.
                             if (download.state == Download.STATE_FAILED && isExpiredStreamError(finalException)) {
                                 Timber.tag("MyDownloadHelper").w("Download failed due to expired stream for ${download.request.id}, invalidating caches")
                                 songUrlCache.invalidate(download.request.id)
@@ -760,6 +772,8 @@ object MyDownloadHelper {
         val notificationTitle = "$artistText - $titleText"
 
         val token = UUID.randomUUID().toString()
+        val requestedQuality = replacementQuality
+            ?: context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
         val downloadRequest = DownloadRequest
             .Builder(
                 /* id      = */ mediaItem.mediaId,
@@ -767,7 +781,7 @@ object MyDownloadHelper {
                     ?: Uri.parse(ExternalUris.youtubeMusic(mediaItem.mediaId))
             )
             .setCustomCacheKey(mediaItem.mediaId)
-            .setData(encodeDownloadDisplayName(notificationTitle, token))
+            .setData(encodeDownloadDisplayName(notificationTitle, token, requestedQuality))
             .build()
 
         val reserved = if (replacementQuality == null) {

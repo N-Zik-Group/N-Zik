@@ -11,7 +11,11 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.downloadAddToken
+import app.n_zik.android.download.utils.downloadDisplayName
+import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
+import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import io.mockk.every
 import io.mockk.justRun
@@ -20,6 +24,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -97,5 +102,21 @@ class DownloadDisplayNamesTest {
             val notification = builder.build(listOf(download(encoded)), false, 1, 0)
             assertEquals(label, notification.extras.getString(Notification.EXTRA_TEXT))
         }
+    }
+
+    @Test
+    fun `new download requests carry selected quality without changing labels or ownership tokens`() {
+        val label = "Artist - Song"
+        val token = "12345678-1234-1234-1234-123456789abc"
+        DownloadQualityFormat.entries.forEach { quality ->
+            val data = encodeDownloadDisplayName(label, token, quality)
+
+            assertEquals(quality, downloadRequestQuality(data))
+            assertEquals(token, downloadAddToken(data))
+            assertEquals(label, downloadDisplayName(data.decodeToString()))
+        }
+        val legacy = encodeDownloadDisplayName(label, token)
+        assertNull(downloadRequestQuality(legacy))
+        assertEquals(token, downloadAddToken(legacy))
     }
 }

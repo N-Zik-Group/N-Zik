@@ -186,6 +186,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(downloads): refresh rejected CDN URLs at the pinned quality
+  - Keep the selected quality in new Media3 requests while reading existing request labels and command tokens.
+  - Refresh 403, 410 or 416 once before writing any audio. Keep partial spans and verify the upstream representation before appending.
+  - Publish the download format after the CDN accepts the open. On the Pixel, Update downloads moved mochimochi from itag 139 to 251 and both formats played offline.
 - fix(library): isolate cached song cleanup from downloads
   - Remove only streaming cache entries from Cached and refresh the list, badges, and storage usage. Preserve downloaded audio and the shared format record.
 - fix(playback): bound DNS and HTTP range recovery

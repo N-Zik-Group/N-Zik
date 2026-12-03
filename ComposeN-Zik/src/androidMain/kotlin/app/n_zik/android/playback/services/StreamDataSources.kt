@@ -1,12 +1,15 @@
 package app.n_zik.android.playback.services
 
 import android.content.ContentResolver
+import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
@@ -24,11 +27,15 @@ import app.n_zik.android.utils.okHttpDataSourceFactory
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import com.metrolist.innertubex.extraction.ContentHints
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
+
+private const val DOWNLOAD_REPRESENTATION_KEY = "nzik_download_representation"
 
 @UnstableApi
 fun PlayerServiceModern.createDataSourceFactory(): DataSource.Factory =
@@ -104,47 +111,84 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
  * This prevents session changes from affecting downloads (like Metrolist/Cubic).
  */
 @UnstableApi
-fun MyDownloadHelper.createDownloadDataSourceFactory(): DataSource.Factory {
+internal fun MyDownloadHelper.createDownloadDataSourceFactory(
+    videoId: String,
+    downloadQualityFormat: DownloadQualityFormat,
+    downloadCache: Cache,
+): DataSource.Factory {
     val upstreamFactory = appContext().okHttpDataSourceFactory
+    val audioQuality = downloadQualityToInnerTubeX(downloadQualityFormat, appContext().isConnectionMetered())
+    val cdnRetry = DownloadCdnRetry()
 
-    val resolvingDataSourceFactory = ResolvingDataSource.Factory(upstreamFactory) { dataSpec ->
-        val videoId = dataSpec.uri.toString().substringAfter("watch?v=")
-        val length = if (dataSpec.length >= 0) dataSpec.length else 1
-
-        // Cache-first: if download cache already has this range, skip resolution entirely
-        if (downloadCache.isCached(videoId, dataSpec.position, length)) {
-            return@Factory dataSpec
+    return DataSource.Factory {
+        var onAcceptedOpen: (() -> Unit)? = null
+        val source = ResolvingDataSource(upstreamFactory.createDataSource()) { dataSpec ->
+            fun resolve(): DataSpec {
+                onAcceptedOpen = null
+                return dataSpec.processForDownload(
+                    videoId, downloadQualityFormat, audioQuality, downloadCache,
+                ) { publish ->
+                    onAcceptedOpen = publish
+                }.buildUpon().setKey(videoId).build()
+            }
+            resolveDownloadWithRetry(
+                resolve = ::resolve,
+                beforeRetry = { firstError ->
+                    Timber.tag("StreamResolver").w(firstError, "Download resolve failed for $videoId, invalidating cache and retrying")
+                    songUrlCache.invalidate(videoId)
+                },
+                onFailure = { Timber.tag("StreamResolver").e(it, "Download resolve failed for $videoId after retry") },
+            )
         }
-
-        // Check the download URL cache first (populated by previous download resolves).
-        // The quality must match: a URL resolved at another download quality is not reusable.
-        val cachedStream = songUrlCache.get(videoId, downloadQualityToInnerTubeX(downloadQualityFormat, appContext().isConnectionMetered()))
-        if (cachedStream != null) {
-            return@Factory dataSpec.withResolvedStream(cachedStream).buildUpon().setKey(videoId).build()
-        }
-
-        // Direct resolution - no session changes, no fetchFormatIfMissing, no upsertSongInfo
-        fun resolve(): DataSpec =
-            dataSpec.processForDownload(videoId, downloadQualityFormat)
-                .buildUpon()
-                .setKey(videoId)
-                .build()
-        resolveDownloadWithRetry(
-            resolve = ::resolve,
-            beforeRetry = { firstError ->
-                // Retry once after invalidating URL cache (handles expired 403/410/416)
-                Timber.tag("StreamResolver").w(firstError, "Download resolve failed for $videoId, invalidating cache and retrying")
-                songUrlCache.invalidate(videoId)
-                try { downloadCache.removeResource(videoId) } catch (error: Exception) {
-                    Timber.tag("StreamResolver").w("Unable to evict failed download from cache (%s)", error.javaClass.simpleName)
+        object : DataSource by source {
+            override fun open(dataSpec: DataSpec): Long {
+                try {
+                    val length = cdnRetry.open(
+                        position = dataSpec.position,
+                        hasCachedSpans = { downloadCache.getCachedSpans(videoId).isNotEmpty() },
+                        open = { source.open(dataSpec) },
+                        beforeRefresh = {
+                            source.close()
+                            songUrlCache.invalidate(videoId)
+                        },
+                    )
+                    onAcceptedOpen?.invoke()
+                    return length
+                } finally {
+                    onAcceptedOpen = null
                 }
-            },
-            onFailure = { Timber.tag("StreamResolver").e(it, "Download resolve failed for $videoId after retry") },
-        )
+            }
+        }
     }
+}
 
-    // DownloadManager owns the writable download cache
-    return resolvingDataSourceFactory
+internal class DownloadCdnRetry {
+    private val refreshed = AtomicBoolean()
+    @Volatile private var terminalRejection: IOException? = null
+
+    fun <T> open(
+        position: Long,
+        hasCachedSpans: () -> Boolean,
+        open: () -> T,
+        beforeRefresh: () -> Unit,
+    ): T {
+        terminalRejection?.let { throw it }
+        return try {
+            open()
+        } catch (error: IOException) {
+            if (Thread.currentThread().isInterrupted || position != 0L ||
+                !MyDownloadHelper.isExpiredStreamError(error) || hasCachedSpans() ||
+                !refreshed.compareAndSet(false, true)
+            ) throw error
+            beforeRefresh()
+            try {
+                open()
+            } catch (retryError: IOException) {
+                if (MyDownloadHelper.isExpiredStreamError(retryError)) terminalRejection = retryError
+                throw retryError
+            }
+        }
+    }
 }
 
 internal fun <T> resolveDownloadWithRetry(
@@ -177,7 +221,10 @@ private fun Throwable.rethrowDownloadInterruption() {
 @UnstableApi
 private fun DataSpec.processForDownload(
     videoId: String,
-    downloadQualityFormat: DownloadQualityFormat
+    downloadQualityFormat: DownloadQualityFormat,
+    audioQuality: InnerTubeXAudioQuality,
+    downloadCache: Cache,
+    onResolved: (() -> Unit) -> Unit,
 ): DataSpec {
     // runBlocking is necessary because ExoPlayer's ResolvingDataSource expects a synchronous return
     // (same hard constraint as DataSpec.process above) - the download DataSpec callback cannot be suspend.
@@ -197,14 +244,20 @@ private fun DataSpec.processForDownload(
 
             // Direct call to InnerTubeXPlayer - NO session change retry
             val connectivityManager = appContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val audioQuality = downloadQualityToInnerTubeX(downloadQualityFormat, appContext().isConnectionMetered())
 
             // The download URL cache is only reusable at the same resolved quality
-            val urlGeneration = MyDownloadHelper.songUrlCache.generation(videoId)
-            val cachedStream = MyDownloadHelper.songUrlCache.get(videoId, audioQuality)
+            val urlCache = MyDownloadHelper.songUrlCache
+            val cachedStream = urlCache[videoId, audioQuality]
             if (cachedStream != null) {
                 Timber.tag(STREAM_RESOLVER_TAG).d("Download URL cache hit for $videoId (quality=$audioQuality)")
                 return@runBlocking withResolvedStream(cachedStream)
+            }
+            val urlGeneration = urlCache.generation(videoId)
+            val hasCachedSpans = downloadCache.getCachedSpans(videoId).isNotEmpty()
+            val storedRepresentation = downloadCache.getContentMetadata(videoId)
+                .get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+            if (hasCachedSpans && storedRepresentation == null) {
+                throw IOException("The saved audio has no download format to verify")
             }
 
             Timber.tag(STREAM_RESOLVER_TAG).d("Download resolving for $videoId (quality=$audioQuality)")
@@ -218,58 +271,66 @@ private fun DataSpec.processForDownload(
 
             result.fold(
                 onSuccess = { playbackData ->
-                    Timber.tag(STREAM_RESOLVER_TAG).d("Download success for $videoId (client=${playbackData.streamClient})")
-                    val contentLength = playbackData.format.contentLength ?: 1_000_000L
-                    val streamUrl = "${playbackData.streamUrl}&range=0-$contentLength"
-
-                    // Upsert song/artist/album info in background (fire-and-forget, like Cubic Music).
-                    // The tracked quality comes from the [downloadQualityFormat] parameter (a
-//
-                    // snapshot of the setting at resolution time), not from a later re-read:
-                    // upsertSongInfo does network work with retries (up to ~18 s), so reading the
-//
-                    // setting inside the coroutine could record a value the download did not use.
-                    val trackedDownloadQuality = downloadQualityFormat.name
-                    scope.launch(NzikDispatchers.PLAYBACK) {
-                        upsertSongInfo(videoId)
-                        upsertSongFormat(
-                            videoId,
-                            playbackData.format,
-                            playbackData.audioConfig?.perceptualLoudnessDb,
-                            playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
-                            playbackData.audioConfig?.loudnessDb,
-                            downloadQuality = trackedDownloadQuality
-                        )
-                        // Apply the selected quality after the queued Format write.
-                        Database.awaitWriteBatch {
-                            formatTable.updateDownloadQuality(videoId, trackedDownloadQuality)
-                        }
+                    val format = playbackData.format
+                    val revision = playbackData.streamUrl.toUri().getQueryParameter("lmt")
+                        ?.takeIf { it.isNotBlank() } ?: format.lastModified?.toString()
+                    val representation = format.contentLength?.takeIf { it > 0 && revision != null }?.let { length ->
+                        "${format.itag}|${format.mimeType}|$length|$revision"
                     }
-
-                    // Cache for future download use - in the download cache, never the player one
-                    MyDownloadHelper.songUrlCache.put(
-                        mediaId = videoId,
-                        url = streamUrl,
+                    requireMatchingDownloadRepresentation(
+                        hasCachedSpans = hasCachedSpans,
+                        stored = storedRepresentation,
+                        resolved = representation,
+                    )
+                    val stream = CachedStreamUrl(
+                        url = format.contentLength
+                            ?.let { "${playbackData.streamUrl}&range=0-$it" }
+                            ?: playbackData.streamUrl,
                         requestHeaders = playbackData.streamHeaders,
                         clientName = playbackData.streamClient,
-                        expiresInSeconds = playbackData.streamExpiresInSeconds,
                         requireBoundedRange = playbackData.requireBoundedRange,
                         rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
                         useRangeChunks = playbackData.useRangeChunks,
-                        quality = audioQuality,
-                        expectedGeneration = urlGeneration,
                     )
-
-                    withResolvedStream(
-                        CachedStreamUrl(
-                            url = streamUrl,
-                            requestHeaders = playbackData.streamHeaders,
-                            clientName = playbackData.streamClient,
-                            requireBoundedRange = playbackData.requireBoundedRange,
-                            rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
-                            useRangeChunks = playbackData.useRangeChunks,
+                    if (urlGeneration != urlCache.generation(videoId)) {
+                        throw IOException("Download URL was invalidated during resolution")
+                    }
+                    onResolved {
+                        if (representation != null) {
+                            downloadCache.applyContentMetadataMutations(
+                                videoId, ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, representation),
+                            )
+                        }
+                        urlCache.put(
+                            mediaId = videoId,
+                            url = stream.url,
+                            requestHeaders = stream.requestHeaders,
+                            clientName = stream.clientName,
+                            expiresInSeconds = playbackData.streamExpiresInSeconds,
+                            requireBoundedRange = stream.requireBoundedRange,
+                            rangeChunkSizeBytes = stream.rangeChunkSizeBytes,
+                            useRangeChunks = stream.useRangeChunks,
+                            quality = audioQuality,
+                            expectedGeneration = urlGeneration,
                         )
-                    )
+                        Timber.tag(STREAM_RESOLVER_TAG).d("Download stream opened for $videoId (client=${stream.clientName})")
+                        scope.launch(NzikDispatchers.PLAYBACK) {
+                            upsertSongInfo(videoId)
+                            val trackedQuality = downloadQualityFormat.name
+                            upsertSongFormat(
+                                videoId,
+                                playbackData.format,
+                                playbackData.audioConfig?.perceptualLoudnessDb,
+                                playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
+                                playbackData.audioConfig?.loudnessDb,
+                                downloadQuality = trackedQuality,
+                            )
+                            Database.awaitWriteBatch {
+                                formatTable.updateDownloadQuality(videoId, trackedQuality)
+                            }
+                        }
+                    }
+                    withResolvedStream(stream)
                 },
                 onFailure = { error ->
                     error.rethrowDownloadInterruption()
@@ -280,5 +341,11 @@ private fun DataSpec.processForDownload(
         }
     } catch (error: InterruptedException) {
         throw DownloadResolutionInterrupted(error)
+    }
+}
+
+internal fun requireMatchingDownloadRepresentation(hasCachedSpans: Boolean, stored: String?, resolved: String?) {
+    if (hasCachedSpans && (stored == null || stored != resolved)) {
+        throw IOException("The resolved download format does not match the saved audio")
     }
 }
