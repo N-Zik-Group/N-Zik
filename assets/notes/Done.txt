@@ -186,6 +186,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(downloads): protect saved audio from notification actions
+  - Keep Pause or Resume and Cancel in download progress notifications. Remove the action that could erase the completed offline library.
+  - Convert obsolete bulk-delete starts to a neutral Media3 initialization so existing notifications cannot erase audio and the service records their start IDs.
+  - Verify the notification and command lifecycle with 21 focused tests. On the Pixel, cancel a paused transfer and confirm the completed title retains its full byte count and plays offline.
 - fix(playback): preserve audio sources and bound recovery
   - Keep completed streaming audio when download admission or a CDN URL fails. Validate physical cache spans and keep a continuous rendition across seeks, Bridge requests, and exports.
   - Stage download retries and quality replacements under separate keys. Publish validated bytes and preserve the previous download on failure. Scope cleanup to the requested storage and respect active readers.

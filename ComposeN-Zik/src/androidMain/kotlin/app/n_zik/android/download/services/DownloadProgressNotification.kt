@@ -25,11 +25,9 @@ internal class DownloadProgressNotification(context: Context) {
     fun build(downloads: List<Download>, isPaused: Boolean, total: Int, completed: Int): Notification {
         val strings = ContextCompat.getContextForLanguage(context).resources
 
-        // Calculate progress for active downloads
         val activeDownload = downloads.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: downloads.firstOrNull()
         val currentDownloadName = activeDownload?.request?.data?.let { downloadDisplayName(Util.fromUtf8Bytes(it)) }
 
-        // Calculate overall progress from all active downloads
         val totalBytes = downloads.sumOf { it.contentLength }.coerceAtLeast(1)
         val downloadedBytes = downloads.sumOf { it.bytesDownloaded }
         val downloadProgress = if (totalBytes > 0) (downloadedBytes * 100 / totalBytes).toInt() else 0
@@ -64,12 +62,8 @@ internal class DownloadProgressNotification(context: Context) {
             val cancel = target.intent(context, MyDownloadService.ACTION_CANCEL_ONGOING)
             val cancelIntent = PendingIntent.getService(context, 1, cancel, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             notification.addAction(R.drawable.close, strings.getString(R.string.common_action_cancel), cancelIntent)
-            val delete = target.intent(context, DownloadService.ACTION_REMOVE_ALL_DOWNLOADS)
-            val deleteIntent = PendingIntent.getService(context, 2, delete, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            notification.addAction(R.drawable.trash, strings.getString(R.string.common_action_delete), deleteIntent)
         }
 
-        // Use batch progress if available, otherwise use download progress
         val progressMax = if (total > 0) total else 100
         val progressCurrent = if (total > 0) completed else downloadProgress
         val indeterminate = downloads.isEmpty()

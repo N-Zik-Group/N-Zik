@@ -87,8 +87,8 @@ class DownloadNotificationLifecycleTest {
         assertNotNull(notification)
         assertEquals(4, notification.extras.getInt(Notification.EXTRA_PROGRESS_MAX))
         assertFalse(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
-        assertEquals(DownloadService.ACTION_RESUME_DOWNLOADS,
-            shadowOf(notification.actions[0].actionIntent).savedIntent.action)
+        assertEquals(listOf(DownloadService.ACTION_RESUME_DOWNLOADS, MyDownloadService.ACTION_CANCEL_ONGOING),
+            notification.actions.map { shadowOf(it.actionIntent).savedIntent.action })
         assertNull(shadowOf(notifications).getNotification(8990))
     }
 
@@ -104,9 +104,9 @@ class DownloadNotificationLifecycleTest {
         assertEquals(2, notification.extras.getInt(Notification.EXTRA_PROGRESS))
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertEquals(listOf(DownloadService.ACTION_PAUSE_DOWNLOADS,
-            MyDownloadService.ACTION_CANCEL_ONGOING, DownloadService.ACTION_REMOVE_ALL_DOWNLOADS),
+            MyDownloadService.ACTION_CANCEL_ONGOING),
             notification.actions.map { shadowOf(it.actionIntent).savedIntent.action })
-        assertEquals(listOf(3, 1, 2), notification.actions.map { shadowOf(it.actionIntent).requestCode })
+        assertEquals(listOf(3, 1), notification.actions.map { shadowOf(it.actionIntent).requestCode })
         assertTrue(notification.actions.all {
             shadowOf(it.actionIntent).savedIntent.component?.className == MyDownloadService::class.java.name
         })
@@ -178,7 +178,7 @@ class DownloadNotificationLifecycleTest {
     }
 
     @Test
-    fun `cancel ongoing closes cursor after iteration and after removal failure`() {
+    fun `cancel ongoing preserves completed downloads and closes cursor after success or failure`() {
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         every { app.n_zik.android.appContext() } returns context
         mockkObject(MyDownloadHelper)
@@ -188,15 +188,20 @@ class DownloadNotificationLifecycleTest {
         }
         every { MyDownloadHelper.getDownloadManager(any()) } returns manager
         val service = Robolectric.buildService(MyDownloadService::class.java).get()
-        every { cursor.moveToNext() } returnsMany listOf(true, false)
-        every { cursor.download } returns download
+        val completedRequest = DownloadRequest.Builder("saved", Uri.parse("https://example.com/saved")).build()
+        val completed = Download(completedRequest, Download.STATE_COMPLETED, 0L, 0L, 100L,
+            Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+        every { cursor.moveToNext() } returnsMany listOf(true, true, false)
+        every { cursor.download } returnsMany listOf(completed, download)
         justRun { manager.removeDownload("track") }
 
         service.cancelOngoingDownloads()
 
         verify(exactly = 1) { cursor.close() }
         verify(exactly = 1) { manager.removeDownload("track") }
+        verify(exactly = 0) { manager.removeDownload("saved") }
         every { cursor.moveToNext() } returns true
+        every { cursor.download } returns download
         every { manager.removeDownload("track") } throws IllegalStateException("Removal failed")
 
         assertThrows(IllegalStateException::class.java) { service.cancelOngoingDownloads() }
@@ -205,7 +210,7 @@ class DownloadNotificationLifecycleTest {
     }
 
     @Test
-    fun `pending download command opens the manager and replays once recovery finishes`() {
+    fun `stale remove all preserves startup commands and updates Media3 start bookkeeping`() {
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         mockkStatic("app.n_zik.android.MainApplicationKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
@@ -223,12 +228,15 @@ class DownloadNotificationLifecycleTest {
         val controller = Robolectric.buildService(MyDownloadService::class.java).create()
         val service = controller.get()
         val mainLooper = shadowOf(Looper.getMainLooper())
-        val command = checkNotNull(ProfileDownloadCommands.capture(context))
-            .intent(context, MyDownloadService.ACTION_CANCEL_ONGOING)
+        val target = checkNotNull(ProfileDownloadCommands.capture(context))
+        val command = target.intent(context, MyDownloadService.ACTION_CANCEL_ONGOING)
+        val stale = target.intent(context, DownloadService.ACTION_REMOVE_ALL_DOWNLOADS)
+        val media3StartId = DownloadService::class.java.getDeclaredField("lastStartId").apply { isAccessible = true }
 
         try {
             mainLooper.idle()
             assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(command, 0, 1))
+            assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(stale, 0, 2))
             verify(exactly = 0) { MyDownloadHelper.getDownloadManager(any()) }
             verify(exactly = 0) { cursor.moveToNext() }
 
@@ -237,6 +245,12 @@ class DownloadNotificationLifecycleTest {
             verify(exactly = 1) { manager.resumeDownloads() }
             verify(exactly = 1) { cursor.moveToNext() }
             verify(exactly = 1) { cursor.close() }
+            assertEquals(2, media3StartId.getInt(service))
+
+            service.onStartCommand(stale, 0, 3)
+
+            assertEquals(3, media3StartId.getInt(service))
+            verify(exactly = 0) { manager.removeAllDownloads() }
         } finally {
             controller.destroy()
         }

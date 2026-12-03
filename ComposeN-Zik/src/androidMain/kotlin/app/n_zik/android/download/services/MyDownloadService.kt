@@ -115,7 +115,11 @@ class MyDownloadService : DownloadService(
         if (commands?.isPaused(this) == true) MyDownloadHelper.getDownloadManager(this).pauseDownloads()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(command: Intent?, flags: Int, startId: Int): Int {
+        // A stale notification must never delete audio, but Media3 still needs its start ID.
+        val intent = if (command?.action == ACTION_REMOVE_ALL_DOWNLOADS) {
+            Intent(command).setAction(ACTION_INIT)
+        } else command
         if (legacyStorageProtected) {
             releaseRejectedCommand(intent)
             stopSelfResult(startId)
@@ -148,7 +152,7 @@ class MyDownloadService : DownloadService(
         }
         var admittedIntent = intent
         when (intent?.action) {
-            ACTION_CANCEL_ONGOING, ACTION_PAUSE_DOWNLOADS, ACTION_RESUME_DOWNLOADS, ACTION_REMOVE_ALL_DOWNLOADS,
+            ACTION_CANCEL_ONGOING, ACTION_PAUSE_DOWNLOADS, ACTION_RESUME_DOWNLOADS,
             ACTION_ADD_DOWNLOAD, ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON, ACTION_SET_REQUIREMENTS -> {
                 val target = commands
                 if (target == null || !target.matches(intent) || target != ProfileDownloadCommands.capture(this)) {
@@ -244,7 +248,7 @@ class MyDownloadService : DownloadService(
                 StreamingCacheReaders.isReserved(cache, id) ||
                     cacheKey != null && StreamingCacheReaders.isReserved(cache, cacheKey)
             }
-            ACTION_CANCEL_ONGOING, ACTION_REMOVE_ALL_DOWNLOADS, ACTION_SET_REQUIREMENTS ->
+            ACTION_CANCEL_ONGOING, ACTION_SET_REQUIREMENTS ->
                 StreamingCacheReaders.isReserved(cache, null)
             else -> false
         }
