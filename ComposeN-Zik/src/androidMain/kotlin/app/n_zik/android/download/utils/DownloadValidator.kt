@@ -1,7 +1,9 @@
 package app.n_zik.android.download.utils
 
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadata
 
 /**
  * Download-cache validity checks (Phase 1 download fix, 2026-10-21).
@@ -19,9 +21,8 @@ import androidx.media3.datasource.cache.Cache
 object DownloadValidator {
 
     /**
-     * Returns whether the download [mediaId] is actually playable offline, i.e. every
-     * span recorded for it in the cache index still has its backing file on disk with
-     * the exact length the index claims.
+     * Checks that download spans are contiguous from zero, that each file still matches
+     * its indexed length, and that coverage reaches the expected end when known.
      *
      * The per-span file-length test is the same one the library itself applies when it
      * drops stale spans (`SimpleCache.getSpan` → `removeStaleSpans`); the index alone
@@ -35,14 +36,21 @@ object DownloadValidator {
      *
      * @param downloadCache the download cache (e.g. [MyDownloadHelper.downloadCache])
      * @param mediaId the cache key the download was stored under (the media item id)
-     * @return `false` when no span is indexed for [mediaId], or when any indexed span is
-     *   a hole, has no file, or its file length differs from the recorded length
+     * @param expectedLength length recorded by the download index, if available
      */
-    fun hasValidDownload(downloadCache: Cache, mediaId: String): Boolean {
+    fun hasValidDownload(downloadCache: Cache, mediaId: String, expectedLength: Long = C.LENGTH_UNSET.toLong()): Boolean {
         val spans = downloadCache.getCachedSpans(mediaId)
         if (spans.isEmpty()) return false
-        return spans.all { span ->
-            span.isCached && span.file?.length() == span.length
+
+        var end = 0L
+        for (span in spans) {
+            if (!span.isCached || span.position != end || span.length <= 0L ||
+                span.file?.length() != span.length
+            ) return false
+            end += span.length
         }
+        val length = expectedLength.takeIf { it > 0L }
+            ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
+        return length == C.LENGTH_UNSET.toLong() || length == end
     }
 }

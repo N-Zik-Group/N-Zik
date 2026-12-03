@@ -186,6 +186,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(downloads): detect gaps in completed audio cache
+  - Validate contiguous spans from byte zero and use the persisted download or cache length to reject incomplete files.
 - fix(playback): restore MediaStore URIs in saved queues
   - Reconstruct the MediaStore URI when restoring a local track from an older persisted media item bundle.
 - fix(downloads): report quality refresh request results

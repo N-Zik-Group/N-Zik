@@ -3,6 +3,7 @@ package app.n_zik.android.download.utils
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.test.core.app.ApplicationProvider
@@ -94,6 +95,30 @@ class DownloadValidatorTest {
         file.writeBytes(ByteArray(500))
 
         assertFalse(DownloadValidator.hasValidDownload(cache, "CUCLNPOjPZw"))
+    }
+
+    @Test
+    fun `intact spans with a leading or intermediate gap are incomplete`() {
+        newCache()
+        commitSpan("leading-gap", 500L, 500L)
+        commitSpan("middle-gap", 0L, 500L)
+        commitSpan("middle-gap", 750L, 250L)
+
+        assertFalse(DownloadValidator.hasValidDownload(cache, "leading-gap"))
+        assertFalse(DownloadValidator.hasValidDownload(cache, "middle-gap"))
+    }
+
+    @Test
+    fun `a continuous prefix is incomplete when the expected end is known`() {
+        newCache()
+        val mediaId = "short-prefix"
+        commitSpan(mediaId, 0L, 500L)
+        val metadata = ContentMetadataMutations()
+        ContentMetadataMutations.setContentLength(metadata, 1000L)
+        cache.applyContentMetadataMutations(mediaId, metadata)
+
+        assertFalse(DownloadValidator.hasValidDownload(cache, mediaId, expectedLength = 1000L))
+        assertFalse(DownloadValidator.hasValidDownload(cache, mediaId))
     }
 
     @Test

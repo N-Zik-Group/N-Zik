@@ -460,7 +460,7 @@ object MyDownloadHelper {
     internal fun revalidateCompletedDownloads(context: Context, downloadManager: DownloadManager) {
         val stale = downloads.value.values
             .filter { it.state == Download.STATE_COMPLETED }
-            .filterNot { DownloadValidator.hasValidDownload(downloadCache, it.request.id) }
+            .filterNot { DownloadValidator.hasValidDownload(downloadCache, it.request.id, it.contentLength) }
         val staleIds = stale.map { it.request.id }
         if (staleIds.isEmpty()) {
             Timber.tag("MyDownloadHelper").d("Download re-validation: completed library intact")
