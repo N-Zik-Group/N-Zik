@@ -488,6 +488,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(storage): separate cleanup action definitions
+  - Move the cleanup action catalog, category mapping and settings search labels into StorageCleanupActions.
+  - Preserve action identifiers used by deferred cleanup and keep storage mutations behind the existing profile safeguards.
 - refactor(playlists): separate online track projection
   - Move row projection, filtering, visible durations and playback selection into PlaylistTrackProjection.
   - Preserve parental filtering, recommendation visibility and clicked-track indexing. Update search wiring coverage for the shared toolbar action.
