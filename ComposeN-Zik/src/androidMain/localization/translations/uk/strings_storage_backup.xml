@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Файли короткого проживання, пов\'язані з цим профілем.</string>
     <string name="storage_cleanup_unverified">Видалення недоступне доти, доки власник і файли зберігання зможуть бути перевірені.</string>
     <string name="storage_cleanup_active_files">Ці файли недоступні для прибирання, поки профіль використовується.</string>
+    <string name="storage_cleanup_download_playing">Звук оффлайн використовується для збереження.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Відокремлення · Перезапустіть для повторної спроби</string>
     <string name="storage_separation_conflict">Місце призначення вже містить різні файли.</string>
     <string name="storage_separation_quota">Межі призначення не можна публікувати оффлайн аудіо.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Очищення недоступний для цих файлів.</string>
     <string name="storage_download_limit_preserves_audio">Ваш поточний ліміт залишається у використанні. Виберіть вищий ліміт або видаліть автономні завантаження, перш ніж їх зменшити.</string>
     <string name="storage_cleanup_result_counts">Completed: %1$d · Skipped: %2$d · Failed: %3$d</string>
+    <string name="storage_cleanup_target_changed">Підтверджений профіль або його сховище змінено.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Програвач може перезапустити для очищення трансляції аудіо у використанні. N-Zik відновить чергу і позицію відтворення.</string>
+    <string name="storage_cleanup_media_restart_notice">Програвач може перезапустити для очищення аудіо у використанні. N-Zik відновить чергу та позиції відтворення.</string>
     <string name="settings_cache_location_change_pending">Поточне місце розташування буде використано, поки не буде перевірено. Перезапустіть програму, щоб повторити передачу.</string>
     <string name="storage_breakdown_info_title">Про сховище</string>
     <string name="storage_breakdown_nzik_total">Всього використано N-Zik</string>
     <string name="storage_breakdown_subtitle">Робочий простір</string>
+    <string name="storage_breakdown_inspect_category">Дослідити категорію зберігання</string>
+    <string name="storage_breakdown_stop_inspection">Зупинити перевірку категорії сховища</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Кешовані зображення</string>
     <string name="storage_breakdown_streamed_audio">Потокове аудіо</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Завантажити всі пісні</string>
     <string name="downloads_action_refresh_quality">Оновлення завантажень</string>
+    <string name="downloads_action_remove">Видалити завантажене</string>
     <string name="downloads_action_remove_all">Видалити всі завантажені пісні</string>
     <string name="downloads_action_resume">Поновити</string>
     <string name="downloads_audio_quality_description">Виберіть бажаний формат аудіо і якість для нових завантажень.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Усі завантаження вже відповідають обраній якості</string>
     <string name="downloads_refresh_quality_confirmation">Повторно завантажити завантаження %d?</string>
     <string name="downloads_refresh_quality_description">Повторно завантажити пісні, які були завантажені з іншою якістю</string>
+    <string name="downloads_refresh_quality_partial">Надіслано %1$d з %2$d повторно завантажити запити.</string>
+    <string name="downloads_refresh_quality_submitted">Повторно завантажити запити надіслано: %1$d</string>
+    <string name="downloads_state_downloaded">Завантажено</string>
+    <string name="downloads_state_downloading">Завантажується</string>
+    <string name="downloads_state_paused">Завантаження призупинено</string>
+    <string name="downloads_state_queued">Завантаження в черзі</string>
+    <string name="downloads_state_removing">Видалення завантаження</string>
     <string name="downloads_stale_removed">Дані для завантаження %1$s відсутні і були видалені. Будь ласка, завантажте їх знову.</string>
     <string name="downloads_stale_startup_removed">%1$d завантажені пісні відсутні їх файли і були видалені. Будь ласка, завантажте їх знову.</string>
     <string name="downloads_title">Завантажити</string>
     <!-- Export -->
     <string name="export_cached_song_action">Експорт кешованої або завантаженої пісні</string>
     <string name="export_cached_songs_action">Експорт кешовано</string>
+    <string name="export_cached_songs_result">%1$d exported, %2$d failed</string>
+    <string name="export_cached_songs_player_unavailable">Не вдалося експортувати треки, оскільки служба гравця недоступна.</string>
+    <string name="export_cached_songs_prepare_failed">Не вдалося підготувати FFmpeg для експорту треків.</string>
     <string name="export_cached_songs_error">Помилка експорту: %s</string>
     <string name="export_cached_songs_failed">Помилка експортування: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Експортувати слова?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Ви хочете очистити весь кеш (%d пісні)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Ви хочете видалити ці композиції %d з кешу?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Ви бажаєте видалити ці завантаження %d?</string>
+    <string name="library_cleanup_download_removal_requested">Завантажити запит на видалення видалення.</string>
+    <string name="downloads_removal_request_failed">Не вдалося запросити видалення завантаження.</string>
+    <string name="downloads_removal_requests_partial">Android прийняв %1$d від %2$d запитів на видалення завантаження.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Чи бажаєте Ви видалити ці улюблені пісні %d з обраного?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Ви хочете скинути історію прослуховування цих %d пісень?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ УВАГА: Буде ОСТАТОЧНО ВИДАЛИТИ ці %d пісні і видалити їх з ВСІХ списків відтворення. Цю дію неможливо скасувати!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Зараз у вас %1$s завантажень та кеш на складі системи.</string>
     <string name="backup_export_database_failed">Не вдалося експортувати базу даних</string>
     <string name="backup_import_failed">Не вдалося виконати імпорт</string>
+    <string name="backup_restore_credentials">Облікові дані</string>
+    <string name="backup_restore_glass_settings">Параметри скла</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Список та фото профілю</string>
+    <string name="backup_restore_themes">Теми оформлення</string>
+    <string name="backup_restore_mixed_profile_tags">Базу даних помічено у профіль %1$s , а налаштування позначаються тегами для профілю %2$s. Імпортувати обидва до %3$s?</string>
+    <string name="backup_restore_invalid_part">Could not read %1$s. Choose a valid backup file and try again.</string>
+    <string name="backup_restore_write_failure">Неможливо завершити відновлення %1$s. Перевірте наявну пам\'ять і спробуйте ще раз.</string>
+    <string name="backup_restore_partial_failure">Відновлення %1$sне вдалося закінчити. Вже відновлено: %2$s. Спробуйте залишилися частини після перевірки доступної пам\'яті.</string>
     <string name="export_no_songs">Немає збережених пісень</string>
     <string name="export_cached_songs_generic_error">Експорт не вдався</string>
+    <string name="export_selection_lost">Експорт скасовано, оскільки вибір не може бути відновлений. Виберіть його ще раз і спробуйте ще раз.</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Не вдалося завершити відновлення бібліотеки.</string>
     <string name="storage_breakdown_lyrics">Тексти пісень</string>
