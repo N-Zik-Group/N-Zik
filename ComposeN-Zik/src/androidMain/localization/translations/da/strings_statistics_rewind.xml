@@ -206,12 +206,14 @@
     <string name="rewind_playlist_notification_title">Din %1$s spole tilbage spilleliste er klar</string>
     <string name="rewind_settings_enabled">Aktiver Rewind</string>
     <string name="rewind_settings_enabled_description">Enable or disable the menu item and the reminders.</string>
+    <string name="rewind_settings_disabled_message">Rewind er deaktiveret. Åbn indstillinger for beskyttelse af personlige oplysninger for at tænde den igen.</string>
     <string name="rewind_settings_global">Altid spole tilbage</string>
     <string name="rewind_settings_global_description">Vis all-time rekap på Rewind hjem.</string>
     <string name="rewind_settings_monthly">Månedlig tilbagebetaling</string>
     <string name="rewind_settings_monthly_description">Vis månedens gitter på Rewind hjem.</string>
     <string name="rewind_settings_monthly_notification">Månedlig tilbagebetaling notifikation</string>
     <string name="rewind_settings_monthly_notification_description">Få besked på den 1. om, at den foregående måneds tilbagevind er klar.</string>
+    <string name="rewind_settings_notification_permission_hint">Tillad meddelelser for N-Zik i Android-indstillinger at modtage Rewind advarsler.</string>
     <string name="rewind_settings_notifications">Nulstil notifikationer</string>
     <string name="rewind_settings_playlists_monthly">Månedlig afspilningsliste</string>
     <string name="rewind_settings_playlists_monthly_description">Opret den månedlige afspilningsliste.</string>
