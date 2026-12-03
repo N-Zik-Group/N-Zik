@@ -568,6 +568,9 @@ Artwork cache isolation:
   - Pass 125 focused tests and verify the installed Debug on the Pixel across two profiles and back.
 
 Other:
+- chore(ci): add Android build and test checks
+  - Run the Debug assembly, focused unit tests and repository script tests on relevant pull requests and on demand.
+  - Use read-only repository permissions and keep release signing and publication in their existing workflows.
 - chore(ci): use UTC workflow dates while preserving scheduled hours
   - Remove runner timezone overrides without changing cron expressions; normalize dev release-day checks to UTC.
   - Migrate metric timestamps using the verified 735-record original UTC prefix and legacy local records, preserving download values.

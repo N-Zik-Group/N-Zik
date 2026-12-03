@@ -1,6 +1,6 @@
 # Build & Test Rules
 
-**Version:** 1.16.0 | **Last updated:** 2026-11-23
+**Version:** 1.16.1 | **Last updated:** 2026-12-03
 
 ## Gradle Version Catalog
 
@@ -200,7 +200,7 @@ New features/bug fixes should include at least one test. If no test framework is
 ## CI Expectations
 
 - No pre-commit hooks are configured in this repo — do not wait for hook signals; run build with the commands in this file
-- **No CI workflow runs the unit test suite** — tests are local-only; always run them yourself before reporting
+- `android-checks.yml` assembles Debug and runs focused Android unit tests and repository script tests for relevant pull requests and manual runs. Run targeted local tests before reporting. Release signing and publication remain in their separate workflows.
 - CI signs the unsigned APKs in GitHub Actions via `secrets.RELEASE_KEYSTORE*` - the 4 build workflows: `build-beta-flavor.yaml` (beta manual), `build-all-flavors-weekly.yml` (weekly all-flavors), `build-dev.yml` (dev nightly + maintainer-only manual, no push trigger), `build-test.yaml` (test manual full-only)
 - Stable CI keeps one job per flavor and shares compilation, APK verification, and upload through `.github/actions/build-stable-flavor`. Preserve the canonical checkout, `unsigned-<variant>` artifacts, and signing job dependencies.
 - **Dev eligibility:** `.github/scripts/dev_build_guard.py` checks the complete paginated last-day commit history for actual GitHub author `NEVARLeVrai`, rejects bot authors/committers and merge-only commits, and compares application/build inputs with each commit's first parent. Kotlin, runtime resources/modules, packaging and meaningful build/dependency changes qualify. Localization (including sources), store metadata, documentation, changelogs/notes, generated contributor/translator lists, metrics, automation-only and tests-only changes do not. Version catalog edits confined to `nzikVersionCode`/`nzikVersionName`, comments or formatting do not qualify; dependency edits still can. Renames/deletions are evaluated, and excluded changes do not suppress qualifying work in the same range. Manual dispatch is restricted to `NEVARLeVrai` and bypasses this substantive-work requirement. The daily release limit still applies to both triggers. API/Git failures fail the guard and block builds; an ordinary ineligible result skips them successfully. Regression tests: `.github/tests/test_dev_build_guard.py`.
