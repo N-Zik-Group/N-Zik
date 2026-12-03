@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Zurück</string>
     <string name="common_answer_no">Nein</string>
     <string name="common_artist_conjunction_and">und</string>
     <string name="common_clipboard_copy_failed">Fehler beim Kopieren des Textes in die Zwischenablage, erneut versuchen</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Aktiviert</string>
     <string name="common_state_off">Aus</string>
     <string name="common_state_on">An</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" verwendet"</string>
     <string name="common_validation_empty_value">Wert darf nicht leer sein</string>
     <string name="common_validation_invalid_input">Ungültige Eingabe!</string>
     <string name="common_validation_minimum_value">"Der Wert muss größer sein als "</string>
     <string name="common_validation_minimum_value_format">Wert muss mindestens %1$d sein</string>
+    <string name="common_validation_maximum_value_format">Wert darf höchstens %1$d sein</string>
     <string name="common_validation_name_in_use">Name wird bereits verwendet</string>
     <string name="common_value_input_hint">Gib den Wert ein</string>
     <string name="common_unknown">Unbekannt</string>
