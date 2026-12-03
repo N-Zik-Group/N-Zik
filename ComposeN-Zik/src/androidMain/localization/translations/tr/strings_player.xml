@@ -158,8 +158,8 @@
     <string name="common_action_stop">Durdur</string>
     <string name="player_action_bar_buttons">Düğmenin görünürlüğü</string>
     <string name="player_action_bar_buttons_description">Oynatıcı eylem çubuğunda hangi düğmelerin görüneceğini ayarlayın</string>
-    <string name="player_sparse_bottom_action_spacing_description">Space one to three bottom action buttons evenly. A single button moves to the center.</string>
-    <string name="player_action_bar_width_description">Set the width of the bottom actions and upcoming songs.</string>
+    <string name="player_sparse_bottom_action_spacing_description">Bir ile üç arasındaki alt eylem düğmelerini eşit aralıklarla yerleştirin. Tek bir düğme merkeze kayar.</string>
+    <string name="player_action_bar_width_description">Alt kısımdaki eylemlerin ve sıradaki şarkıların genişliğini ayarlayın.</string>
     <string name="player_action_bar_queue_preview_tap_description">Oynatıcı önizlemesine dokunduğunuzda oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Oynatıcıda parmağınızı yukarı doğru kaydırarak oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_transparent_background_description">Oyuncu eylem düğmelerinin arkasındaki düz arka planı kaldırın.</string>
