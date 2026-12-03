@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Воспроизведение с %1$d песней в очереди.</item>
+        <item quantity="few">Воспроизведение с %1$d песнями в очереди.</item>
+        <item quantity="many">Воспроизведение с %1$d песнями в очереди.</item>
+        <item quantity="other">Воспроизведение с %1$d песнями в очереди.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">Системе %d требуется внимание</item>
@@ -43,6 +49,18 @@
         <item quantity="many">%1$d songs</item>
         <item quantity="other">%1$d songs</item>
     </plurals>
+    <plurals name="library_collection_favorites_add_queue_tracks">
+        <item quantity="one">Добавить %d выбранную песню в избранное?</item>
+        <item quantity="few">Добавить %d выбранных песен в избранное?</item>
+        <item quantity="many">Добавить %d выбранных песен в избранное?</item>
+        <item quantity="other">Добавить %d выбранных песен в избранное?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_queue_tracks">
+        <item quantity="one">Удалить %d выбранную песню из избранного?</item>
+        <item quantity="few">Удалить %d выбранных песен из избранного?</item>
+        <item quantity="many">Удалить %d выбранных песен из избранного?</item>
+        <item quantity="other">Удалить %d выбранных песен из избранного?</item>
+    </plurals>
     <plurals name="library_collection_favorites_add_playlist_tracks">
         <item quantity="one">Добавить %1$d трек из этого списка воспроизведения в избранное?</item>
         <item quantity="few">Добавить %1$d треков из этого плейлиста в избранное?</item>
@@ -54,6 +72,18 @@
         <item quantity="few">Удалить %1$d треков в этом плейлисте из избранного?</item>
         <item quantity="many">Удалить %1$d треков в этом плейлисте из избранного?</item>
         <item quantity="other">Удалить %1$d треков в этом плейлисте из избранного?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_add_artist_tracks">
+        <item quantity="one">Добавить %1$d песню в избранное?</item>
+        <item quantity="few">Добавить в избранное %1$d песен?</item>
+        <item quantity="many">Добавить в избранное %1$d песен?</item>
+        <item quantity="other">Добавить в избранное %1$d песен?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_artist_tracks">
+        <item quantity="one">Удалить %1$d трек из избранного?</item>
+        <item quantity="few">Удалить %1$d песен из избранного?</item>
+        <item quantity="many">Удалить %1$d песен из избранного?</item>
+        <item quantity="other">Удалить %1$d песен из избранного?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_album_tracks">
         <item quantity="one">Добавить %1$d трек из этого альбома в избранное?</item>
@@ -144,6 +174,12 @@
         <item quantity="few">%1$d downloaded songs are missing their files and were removed. Please download them again.</item>
         <item quantity="many">%1$d downloaded songs are missing their files and were removed. Please download them again.</item>
         <item quantity="other">%1$d downloaded songs are missing their files and were removed. Please download them again.</item>
+    </plurals>
+    <plurals name="recommendations_smart_shuffle_added">
+        <item quantity="one">Смарт-перемешивание добавлено трек %d.</item>
+        <item quantity="few">Смарт-перемешивание добавлено треков %d.</item>
+        <item quantity="many">Смарт-перемешивание добавлено треков %d.</item>
+        <item quantity="other">Смарт-перемешивание добавлено треков %d.</item>
     </plurals>
     <plurals name="recommendations_quick_picks_song_count">
         <item quantity="one">%1$d рекомендуемая песня</item>
