@@ -206,12 +206,14 @@
     <string name="rewind_playlist_notification_title">Ваш плейлист %1$s готов</string>
     <string name="rewind_settings_enabled">Включить перемотку</string>
     <string name="rewind_settings_enabled_description">Enable or disable the menu item and the reminders.</string>
+    <string name="rewind_settings_disabled_message">Отключено восстановление. Чтобы вернуться назад, откройте настройки конфиденциальности.</string>
     <string name="rewind_settings_global">Перемотка на все время</string>
     <string name="rewind_settings_global_description">Покажите всплывающее окно на перемотке домой.</string>
     <string name="rewind_settings_monthly">Перемотка на месяц</string>
     <string name="rewind_settings_monthly_description">Показать сетку месяца в доме Перемотка.</string>
     <string name="rewind_settings_monthly_notification">Уведомление о перемотке на месяц</string>
     <string name="rewind_settings_monthly_notification_description">Получайте уведомления на первом месте о готовности перемотки предыдущего месяца.</string>
+    <string name="rewind_settings_notification_permission_hint">Разрешить уведомления для N-Zik в настройках Android, чтобы получать оповещения Rewind.</string>
     <string name="rewind_settings_notifications">Перемотка уведомлений</string>
     <string name="rewind_settings_playlists_monthly">Ежемесячно перемотать плейлист</string>
     <string name="rewind_settings_playlists_monthly_description">Создать ежемесячный плейлист для перемотки.</string>
