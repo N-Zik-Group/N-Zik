@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Назад</string>
     <string name="common_answer_no">Нет</string>
     <string name="common_artist_conjunction_and">и</string>
     <string name="common_clipboard_copy_failed">Не удалось скопировать текст в буфер обмена, попробуйте еще раз</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Включено</string>
     <string name="common_state_off">Выкл</string>
     <string name="common_state_on">На</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" используется"</string>
     <string name="common_validation_empty_value">Значение не может быть пустым</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Значение должно быть больше 0"</string>
     <string name="common_validation_minimum_value_format">Значение должно быть по крайней мере %1$d</string>
+    <string name="common_validation_maximum_value_format">Значение должно быть не более %1$d</string>
     <string name="common_validation_name_in_use">Имя уже используется</string>
     <string name="common_value_input_hint">Введите значение</string>
     <string name="common_unknown">Неизвестен</string>
