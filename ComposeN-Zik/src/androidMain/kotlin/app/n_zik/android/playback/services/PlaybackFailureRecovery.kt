@@ -17,6 +17,7 @@ import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.PlayableFormatNonSupported
@@ -49,7 +50,7 @@ internal fun getHttpResponseCode(error: Throwable): Int? {
     return (rootCause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
 }
 
-internal fun isExpiredUrlError(error: PlaybackException): Boolean {
+internal fun isExpiredUrlError(error: Throwable): Boolean {
     val code = getHttpResponseCode(error)
     return code == 401 || code == 403 || code == 410
 }
@@ -243,4 +244,6 @@ internal fun selfHealStaleDownloadEntry(context: Context, item: MediaItem, downl
  * [PlayerServiceModern] (same pattern as [isDnsFailure]).
  */
 internal fun isStaleDownloadEntry(mediaId: String, downloadCache: Cache): Boolean =
-    MyDownloadHelper.isSongDownloaded(mediaId) && !DownloadValidator.hasValidDownload(downloadCache, mediaId)
+    completedDownload(mediaId)?.let {
+        !DownloadValidator.hasValidDownload(downloadCache, it.request.cacheKey, it.contentLength)
+    } ?: false

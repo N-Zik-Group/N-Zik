@@ -85,6 +85,22 @@ internal object ActiveDownloadCleanup {
     suspend fun execute(context: Context, target: Target, currentMediaId: () -> String?): Outcome =
         execute(context, target, target.eligibleEntries, currentMediaId)
 
+    /** Removes only the confirmed song IDs after revalidating their manager entries and cache spans. */
+    suspend fun executeSelected(
+        context: Context,
+        commands: ProfileDownloadCommands,
+        ids: Set<String>,
+        currentMediaId: () -> String?,
+    ): Outcome {
+        val playing = withContext(NzikDispatchers.UI) { currentMediaId() }
+        val target = capture(context, commands.consumer, playing)
+            ?.takeIf { it.commands == commands } ?: return Outcome.SKIPPED
+        val selected = target.entries.filter { (it.request.replacementSongId() ?: it.request.id) in ids }
+        val protectedKeys = target.entries.asSequence().filterNot(selected::contains).map { it.cacheKey }.toSet()
+        if (selected.any { it !in target.eligibleEntries || it.cacheKey in protectedKeys }) return Outcome.SKIPPED
+        return execute(context, target, selected, currentMediaId)
+    }
+
     suspend fun executeAfterPlayerDestruction(context: Context, target: Target): Outcome =
         execute(context, target, target.confirmedEntries(includesPlaying = true)) { null }
 

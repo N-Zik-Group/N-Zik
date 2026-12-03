@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,8 +58,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.CacheSpan
+import androidx.media3.datasource.cache.ContentMetadata
+import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.downloadRequestQuality
+import app.n_zik.android.playback.services.completedDownload
+import app.n_zik.android.playback.services.playbackAudioSourceInfo
+import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -114,29 +117,56 @@ fun StatsForNerds(
         val cleanMediaId = remember(mediaId) { mediaId.split("/").lastOrNull() ?: mediaId }
 
         var playbackData by remember(cleanMediaId) { mutableStateOf(playbackDataCache[cleanMediaId]) }
-        var cachedBytes by remember(cleanMediaId) {
-            mutableStateOf(binder.cache.getCachedBytes(cleanMediaId, 0, -1))
-        }
-
-        var downloadCachedBytes by remember(cleanMediaId) {
-            mutableStateOf(binder.downloadCache.getCachedBytes(cleanMediaId, 0, -1))
-        }
+        var cachedBytes by remember(cleanMediaId) { mutableStateOf(0L) }
+        var downloadCachedBytes by remember(cleanMediaId) { mutableStateOf(0L) }
 
         var format by remember(cleanMediaId) { mutableStateOf<Format?>(null) }
         var formatPending by remember(cleanMediaId) { mutableStateOf(true) }
         val forceShimmer = forceLoadingShimmerPreview()
         val showFormatShimmer = formatPending || forceShimmer
-        val formatIsLocal = if (formatPending) cleanMediaId.startsWith(LOCAL_KEY_PREFIX)
-            else format?.songId?.startsWith(LOCAL_KEY_PREFIX)
+        val formatIsLocal = cleanMediaId.startsWith(LOCAL_KEY_PREFIX)
         LaunchedEffect(cleanMediaId) {
             while (true) {
                 playbackDataCache[cleanMediaId]?.let { if (it != playbackData) playbackData = it }
-                cachedBytes = binder.cache.getCachedBytes(cleanMediaId, 0, -1)
-                downloadCachedBytes = binder.downloadCache.getCachedBytes(cleanMediaId, 0, -1)
                 try {
-                    format = withContext(NzikDispatchers.DATA) {
-                        Database.formatTable.findBySongIdDirect(cleanMediaId)
+                    val snapshot = withContext(NzikDispatchers.DATA) {
+                        val source = playbackAudioSourceInfo(cleanMediaId)
+                        val stored = Database.formatTable.findBySongIdDirect(cleanMediaId)
+                        val download = completedDownload(cleanMediaId)
+                        val matchingDownload = download?.takeIf { source == null || it.request.cacheKey == source.cacheKey }
+                        val downloadLength = when {
+                            source?.downloaded == true ->
+                                source.format?.contentLength ?: matchingDownload?.let(binder.downloadCache::playbackDownloadLength)
+                                    ?: ContentMetadata.getContentLength(binder.downloadCache.getContentMetadata(source.cacheKey))
+                                        .takeIf { it > 0 }
+                            source == null -> matchingDownload?.let(binder.downloadCache::playbackDownloadLength)
+                            else -> null
+                        }
+                        val actual = source?.format
+                        val matchingStored = stored?.takeIf {
+                            actual != null && it.itag == actual.itag && it.contentLength == actual.contentLength &&
+                                it.lastModified == actual.lastModified
+                        }
+                        val displayed = if (downloadLength != null) {
+                            val known = when {
+                                matchingStored != null -> matchingStored
+                                actual != null -> actual
+                                stored?.contentLength == downloadLength -> stored
+                                else -> Format(cleanMediaId, contentLength = downloadLength)
+                            }
+                            val quality = matchingDownload?.request?.let { downloadRequestQuality(it.data)?.name }
+                            known.copy(downloadQuality = quality ?: known.downloadQuality)
+                        } else if (source != null) {
+                            matchingStored ?: actual
+                        } else stored
+                        val streamBytes = if (source?.usesCache != false && source?.downloaded != true) {
+                            binder.cache.getCachedBytes(cleanMediaId, 0, -1)
+                        } else 0L
+                        Triple(displayed, streamBytes, downloadLength ?: 0L)
                     }
+                    format = snapshot.first
+                    cachedBytes = snapshot.second
+                    downloadCachedBytes = snapshot.third
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -163,27 +193,6 @@ fun StatsForNerds(
             targetValue = if (statsfornerdsfull) 180f else 0f,
             animationSpec = tween(durationMillis = 500)
         )
-
-        DisposableEffect(mediaId) {
-            val listener = object : Cache.Listener {
-                override fun onSpanAdded(cache: Cache, span: CacheSpan) {
-                    cachedBytes += span.length
-                }
-
-                override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
-                    cachedBytes -= span.length
-                }
-
-                override fun onSpanTouched(cache: Cache, oldSpan: CacheSpan, newSpan: CacheSpan) =
-                    Unit
-            }
-
-            binder.cache.addListener(mediaId, listener)
-
-            onDispose {
-                binder.cache.removeListener(mediaId, listener)
-            }
-        }
 
     if (showThumbnail && (!statsForNerds || playerType == PlayerType.Essential)) {
         val scrollConnection = remember {
@@ -885,7 +894,7 @@ private fun MediaFormatStatText(
 private fun cacheSizeText(bytes: Long, totalBytes: Long?): String {
     val size = Formatter.formatShortFileSize(LocalContext.current, bytes)
     if (totalBytes == null || totalBytes <= 0) return size
-    val percentage = percentLabel((bytes.toDouble() / totalBytes * 100).roundToInt())
+    val percentage = percentLabel((bytes.toDouble() / totalBytes * 100).roundToInt().coerceIn(0, 100))
     return stringResource(R.string.player_statistics_cache_size_progress, size, percentage)
 }
 

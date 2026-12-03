@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.provider.MediaStore
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import android.content.Context
+import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -12,6 +13,12 @@ import android.net.Uri
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadata
+import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.playback.services.completedDownload
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.streamingRendition
 import androidx.media3.datasource.cache.CacheDataSource
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import com.google.gson.Gson
@@ -30,14 +37,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.media3.common.C
+import androidx.media3.common.Player
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import timber.log.Timber
-import kotlin.math.abs
 import java.io.IOException
 import java.util.UUID
+import kotlin.math.sqrt
 
 object WaveformExtractor {
+    private data class CachedAudio(val cache: Cache, val key: String, val length: Long)
 
     val refreshSignal = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     private val gson = Gson()
@@ -101,6 +115,7 @@ object WaveformExtractor {
      * function so the classification logic is unit-testable without mocking media3 internals.
      */
     internal fun classifyExtractionFailure(e: Exception): WaveformResult {
+        if (e is CancellationException) throw e
         return if (e is IOException && e.message?.contains("PlaceholderDataSource") == true) {
             Timber.tag(TAG).d("EXTRACT [classifier] PlaceholderDataSource -> NotReady")
             WaveformResult.NotReady
@@ -114,16 +129,19 @@ object WaveformExtractor {
         context: Context,
         mediaId: String,
         caches: List<Cache>,
-    ): WaveformResult = extractWaveform(context, mediaId, caches, refreshFor = null)
+        durationHintMs: Long = 0L,
+    ): WaveformResult = extractWaveform(context, mediaId, caches, refreshFor = null, durationHintMs = durationHintMs)
 
     private suspend fun extractWaveform(
         context: Context,
         mediaId: String,
         caches: List<Cache>,
         refreshFor: ProfileStorageIdentity?,
+        durationHintMs: Long = 0L,
     ): WaveformResult {
         Timber.tag(TAG).d("EXTRACT [$mediaId] getOrExtractWaveform called, caches=${caches.size}")
         return withContext(NzikDispatchers.DATA) {
+            val extractionContext = currentCoroutineContext()
             // We use filesDir instead of cacheDir so it survives a "Clear Cache" by the user —
             // the ACTIVE profile's waveforms folder (spec-profile-data-separation).
             if (refreshFor != null && !isCurrentProcessStorageProfile(context, refreshFor)) {
@@ -154,11 +172,14 @@ object WaveformExtractor {
                 Timber.tag(TAG).d("EXTRACT [$mediaId] No JSON file found, will extract from cache")
             }
 
-            fun publish(amplitudes: List<Int>): WaveformResult {
+            fun publish(amplitudes: List<Int>, isCurrentAudio: () -> Boolean = { true }): WaveformResult {
+                extractionContext.ensureActive()
+                if (!isCurrentAudio()) return WaveformResult.NotReady
                 if (amplitudes.size < TARGET_SAMPLES - 2) {
                     return WaveformResult.Failed("Only ${amplitudes.size} samples extracted")
                 }
                 val saved = target != null && DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                    if (!isCurrentAudio()) return@withProfileStorageMutation false
                     if (target == profileStorageIdentity(context, profileId) &&
                         (refreshFor == null || isCurrentProcessStorageProfile(context, refreshFor)) &&
                         !isLegacyStorageShared(context, profileId, ProfileDataItem.WAVEFORMS)
@@ -174,6 +195,7 @@ object WaveformExtractor {
                         true
                     } else false
                 }
+                if (!saved && !isCurrentAudio()) return WaveformResult.NotReady
                 if (!saved && refreshFor != null) return WaveformResult.Failed("Waveform storage is unavailable")
                 return WaveformResult.Success(amplitudes)
             }
@@ -183,27 +205,33 @@ object WaveformExtractor {
                     ?: return@withContext WaveformResult.Failed("Invalid local audio ID")
                 return@withContext try {
                     val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    publish(extractAmplitudesNative { setDataSource(context, uri, null) })
+                    publish(extractAmplitudesNative(durationHintMs) { setDataSource(context, uri, null) })
                 } catch (error: Exception) {
                     classifyExtractionFailure(error)
                 }
             }
 
             // Check if the audio file is fully cached
-            var validCache: Cache? = null
-            for ((index, cache) in caches.withIndex()) {
-                val spans = cache.getCachedSpans(mediaId)
-                Timber.tag(TAG).d("EXTRACT [$mediaId] Cache[$index] has ${spans.size} spans")
-                if (spans.isNotEmpty()) {
-                    validCache = cache
-                    break
+            val download = completedDownload(mediaId)
+            val downloaded = download?.let { item ->
+                caches.firstNotNullOfOrNull { cache ->
+                    cache.playbackDownloadLength(item)?.let { CachedAudio(cache, item.request.cacheKey, it) }
                 }
             }
-
-            if (validCache == null) {
+            var hasPartialCache = download != null
+            val source = downloaded ?: caches.firstNotNullOfOrNull { cache ->
+                if (cache.getCachedSpans(mediaId).isEmpty()) return@firstNotNullOfOrNull null
+                hasPartialCache = true
+                val length = cache.streamingRendition(mediaId)?.format?.contentLength
+                    ?: ContentMetadata.getContentLength(cache.getContentMetadata(mediaId))
+                if (cache.hasCachedStream(mediaId, length)) CachedAudio(cache, mediaId, length) else null
+            }
+            if (source == null) {
+                if (hasPartialCache) return@withContext WaveformResult.NotReady
                 Timber.tag(TAG).w("EXTRACT [$mediaId] No valid cache found -> NoCache")
                 return@withContext WaveformResult.NoCache
             }
+            val (validCache, cacheKey, contentLength) = source
 
             Timber.tag(TAG).d("EXTRACT [$mediaId] Found valid cache, starting extraction...")
             // Unique per-attempt filename: two near-simultaneous extractions for the same
@@ -218,7 +246,8 @@ object WaveformExtractor {
                 // Copy cached stream to a single temp file for fast native access
                 val spec = DataSpec.Builder()
                     .setUri(Uri.parse("https://fake.uri"))
-                    .setKey(mediaId)
+                    .setKey(cacheKey)
+                    .setLength(contentLength)
                     .build()
 
                 val size = ds.open(spec)
@@ -232,6 +261,7 @@ object WaveformExtractor {
                 val buffer = ByteArray(64 * 1024)
                 FileOutputStream(tempFile).use { output ->
                     while (true) {
+                        extractionContext.ensureActive()
                         val read = ds.read(buffer, 0, buffer.size)
                         if (read <= 0) break
                         output.write(buffer, 0, read)
@@ -241,7 +271,9 @@ object WaveformExtractor {
                 val copyTime = System.currentTimeMillis() - startTime
                 Timber.tag(TAG).d("EXTRACT [$mediaId] Copied ${tempFile.length()} bytes to temp file in ${copyTime}ms")
 
-                return@withContext publish(extractAmplitudesNative { setDataSource(tempFile.absolutePath) })
+                return@withContext publish(extractAmplitudesNative(durationHintMs) { setDataSource(tempFile.absolutePath) }) {
+                    completedDownload(mediaId)?.request?.cacheKey == download?.request?.cacheKey
+                }
             } catch (e: Exception) {
                 return@withContext classifyExtractionFailure(e)
             } finally {
@@ -266,12 +298,13 @@ object WaveformExtractor {
         mediaId: String,
         caches: List<Cache>,
         maxAttempts: Int = DEFAULT_RETRY_ATTEMPTS,
-        retryDelayMs: Long = DEFAULT_RETRY_DELAY_MS
+        retryDelayMs: Long = DEFAULT_RETRY_DELAY_MS,
+        durationHintMs: Long = 0L,
     ): WaveformResult {
         val profileId = getActiveProfile(context)
         val target = profileStorageIdentity(context, profileId) ?: return WaveformResult.Failed("Profile unavailable")
         val result = retryUntilReady(maxAttempts, retryDelayMs) {
-            extractWaveform(context, mediaId, caches, refreshFor = target)
+            extractWaveform(context, mediaId, caches, refreshFor = target, durationHintMs = durationHintMs)
         }
         if (result is WaveformResult.Success) refreshSignal.tryEmit(System.currentTimeMillis())
         return result
@@ -288,10 +321,11 @@ object WaveformExtractor {
         context: Context,
         mediaId: String,
         caches: List<Cache>,
+        durationHintMs: Long = 0L,
         onResult: (WaveformResult) -> Unit
     ) {
         scope.launch {
-            val result = updateWaveform(context, mediaId, caches)
+            val result = updateWaveform(context, mediaId, caches, durationHintMs = durationHintMs)
             withContext(NzikDispatchers.UI) {
                 onResult(result)
             }
@@ -317,7 +351,8 @@ object WaveformExtractor {
         return WaveformResult.NotReady
     }
 
-    private fun extractAmplitudesNative(setSource: MediaExtractor.() -> Unit): MutableList<Int> {
+    private suspend fun extractAmplitudesNative(durationHintMs: Long, setSource: MediaExtractor.() -> Unit): MutableList<Int> {
+        val extractionContext = currentCoroutineContext()
         val amplitudes = mutableListOf<Int>()
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -342,17 +377,22 @@ object WaveformExtractor {
             if (audioTrackIndex == -1 || mime == null) return mutableListOf()
 
             extractor.selectTrack(audioTrackIndex)
-            val durationUs = format?.getLong(MediaFormat.KEY_DURATION) ?: 0L
-            if (durationUs <= 0) return mutableListOf()
+            val audioFormat = format ?: return mutableListOf()
+            val containerDuration = if (audioFormat.containsKey(MediaFormat.KEY_DURATION)) {
+                audioFormat.getLong(MediaFormat.KEY_DURATION)
+            } else 0L
+            val durationUs = waveformDurationUs(containerDuration, durationHintMs) ?: return mutableListOf()
 
             codec = MediaCodec.createDecoderByType(mime)
-            codec.configure(format, null, null, 0)
+            codec.configure(audioFormat, null, null, 0)
             codec.start()
 
             val windowDurationUs = durationUs / TARGET_SAMPLES
             val bufferInfo = MediaCodec.BufferInfo()
+            var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
 
             for (step in 0 until TARGET_SAMPLES) {
+                extractionContext.ensureActive()
                 // Seek to the target point
                 val targetTimeUs = step * windowDurationUs
                 extractor.seekTo(targetTimeUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
@@ -376,32 +416,22 @@ object WaveformExtractor {
                     }
 
                     var outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                    while (outIndex >= 0) {
+                    while (outIndex >= 0 || outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                            val outputFormat = codec.outputFormat
+                            if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                                pcmEncoding = outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                            }
+                            outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
+                            continue
+                        }
                         if (bufferInfo.size > 0) {
                             val outBuffer = codec.getOutputBuffer(outIndex)
                             if (outBuffer != null) {
                                 outBuffer.position(bufferInfo.offset)
                                 outBuffer.limit(bufferInfo.offset + bufferInfo.size)
                                 
-                                var sumSquares = 0.0
-                                var count = 0
-                                while (outBuffer.remaining() >= 2) {
-                                    val low = outBuffer.get().toInt() and 0xFF
-                                    val high = outBuffer.get().toInt()
-                                    val sample = (high shl 8) or low
-                                    val shortSample = sample.toShort().toFloat()
-                                    sumSquares += (shortSample * shortSample)
-                                    count++
-                                }
-                                
-                                if (count > 0) {
-                                    // Gnome Decibels uses Linear RMS. It gets dB from GStreamer and converts it BACK
-                                    // to linear amplitude (10^(dB/20)). So we just calculate the Linear RMS directly!
-                                    val rms = kotlin.math.sqrt(sumSquares / count)
-                                    val scaledAmp = rms.toInt()
-                                    
-                                    if (scaledAmp > maxAmplitude) maxAmplitude = scaledAmp
-                                }
+                                maxAmplitude = maxOf(maxAmplitude, waveformPcmRms(outBuffer, pcmEncoding))
                                 foundFrame = true
                             }
                         }
@@ -418,7 +448,9 @@ object WaveformExtractor {
                 amplitudes.add(maxAmplitude)
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Timber.tag("NZik_AudioBar").e(e, "Error during native waveform extraction")
+            return mutableListOf()
         } finally {
             try {
                 codec?.stop()
@@ -502,4 +534,33 @@ object WaveformExtractor {
             dataSource = null
         }
     }
+}
+
+internal fun Player.waveformDurationHint(mediaId: String): Long =
+    if (currentMediaItem?.mediaId == mediaId && duration > 0) duration else 0L
+
+internal fun waveformDurationUs(containerDurationUs: Long, playbackDurationMs: Long): Long? =
+    containerDurationUs.takeIf { it > 0L }
+        ?: playbackDurationMs.takeIf { it in 1..Long.MAX_VALUE / 1_000 }?.times(1_000L)
+
+internal fun waveformPcmRms(pcm: ByteBuffer, encoding: Int): Int {
+    val audio = pcm.slice().order(ByteOrder.nativeOrder())
+    val sampleBytes = when (encoding) {
+        AudioFormat.ENCODING_PCM_16BIT -> Short.SIZE_BYTES
+        AudioFormat.ENCODING_PCM_FLOAT -> Float.SIZE_BYTES
+        AudioFormat.ENCODING_PCM_8BIT -> 1
+        else -> throw IOException("Unsupported waveform PCM encoding $encoding")
+    }
+    val count = audio.remaining() / sampleBytes
+    if (count == 0) return 0
+    var sumSquares = 0.0
+    repeat(count) {
+        val sample = when (encoding) {
+            AudioFormat.ENCODING_PCM_FLOAT -> audio.float.toDouble().coerceIn(-1.0, 1.0) * 32_768.0
+            AudioFormat.ENCODING_PCM_8BIT -> ((audio.get().toInt() and 0xFF) - 128) * 256.0
+            else -> audio.short.toDouble()
+        }
+        sumSquares += sample * sample
+    }
+    return sqrt(sumSquares / count).toInt()
 }

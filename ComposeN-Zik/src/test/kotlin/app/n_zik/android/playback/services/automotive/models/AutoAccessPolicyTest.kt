@@ -3,6 +3,10 @@ package app.n_zik.android.playback.services.automotive.models
 import android.app.Application
 import androidx.media3.common.MediaItem
 import android.net.Uri
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.core.database.FormatTable
@@ -24,7 +28,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -33,6 +39,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class AutoAccessPolicyTest {
+    @get:Rule val files = TemporaryFolder()
+
     @After fun cleanup() = unmockkAll()
 
     private fun item(id: String, key: String = id) = MediaItem.Builder().setMediaId(id)
@@ -99,17 +107,33 @@ class AutoAccessPolicyTest {
             StreamingCacheEntry("full", 100L), StreamingCacheEntry("partial", 100L), StreamingCacheEntry("zero", 0L),
         )
         val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-        every { binder.cache.isCached("full", 0L, 100L) } returns true
-        every { binder.cache.isCached("partial", 0L, 100L) } returns false
+        val cache = SimpleCache(files.newFolder(), NoOpCacheEvictor(), StandaloneDatabaseProvider(RuntimeEnvironment.getApplication()))
+        every { binder.cache } returns cache
         val downloads = MyDownloadHelper
         val original = downloads.downloads
         downloads.downloads = MutableStateFlow(emptyMap())
         try {
+            for ((id, bytes) in listOf("full" to 100, "partial" to 50)) {
+                val metadata = ContentMetadataMutations()
+                ContentMetadataMutations.setContentLength(metadata, 100L)
+                cache.applyContentMetadataMutations(id, metadata)
+                val hole = requireNotNull(cache.startReadWriteNonBlocking(id, 0L, 100L))
+                try {
+                    val span = cache.startFile(id, 0L, bytes.toLong())
+                    span.writeBytes(ByteArray(bytes))
+                    cache.commitFile(span, bytes.toLong())
+                } finally {
+                    cache.releaseHoleSpan(hole)
+                }
+            }
             val policy = AutoAccessPolicy(RuntimeEnvironment.getApplication(), Database, downloads, binder)
             assertEquals(listOf(0, 4), policy.eligible(listOf(
                 item("context/full", "full"), item("partial"), item("unknown"), item("zero"), item("full")
             )).map { it.index })
-        } finally { downloads.downloads = original }
+        } finally {
+            downloads.downloads = original
+            cache.release()
+        }
     }
 
     // JUnit is synchronous; bridge the suspend access-policy query.

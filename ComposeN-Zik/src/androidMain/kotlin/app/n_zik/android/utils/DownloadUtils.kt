@@ -15,8 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
+import app.n_zik.android.playback.services.hasCachedStream
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.enums.DownloadedStateMedia
@@ -54,18 +54,14 @@ fun downloadedStateMedia(mediaId: String): DownloadedStateMedia {
     if (LocalThemePreview.current != null) return DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
     val binder = LocalPlayerServiceBinder.current
 
-    val cachedBytes = remember(mediaId) {
-        binder?.cache?.getCachedBytes(mediaId, 0, -1)
-    }
-
     val isDownloaded by remember(mediaId) {
         MyDownloadHelper.getDownload(mediaId).map { download ->
             download?.state == Download.STATE_COMPLETED
         }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-    val isCached by remember {
+    val isCached by remember(binder, mediaId) {
         Database.formatTable.findBySongId( mediaId ).map {
-            it?.contentLength == cachedBytes
+            binder?.cache?.hasCachedStream(mediaId, it?.contentLength) == true
         }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
 
@@ -93,11 +89,7 @@ fun getDownloadStateMedia(
     val isCached by remember(binder, songId) {
         Database.formatTable
             .findBySongId( songId )
-            .map {
-                if( it?.contentLength == null )
-                    return@map false
-                binder.cache.isCached( it.songId, 0, it.contentLength )
-            }
+            .map { binder.cache.hasCachedStream(songId, it?.contentLength) }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
 
     return when {
@@ -114,40 +106,19 @@ fun manageDownload(
     context: Context,
     mediaItem: MediaItem,
     downloadState: Boolean = false
-) = manageDownload(context, mediaItem, downloadState, beforeEnqueue = null)
-
-@UnstableApi
-internal fun manageDownload(
-    context: Context,
-    mediaItem: MediaItem,
-    downloadState: Boolean,
-    beforeEnqueue: (() -> Unit)?,
 ) {
-
     if (mediaItem.isLocal) return
-
     if (downloadState) {
-        MyDownloadHelper.removeDownload(context = context, mediaItem = mediaItem)
+        MyDownloadHelper.removeDownload(context, mediaItem)
+    } else if (context.isNetworkAvailable) {
+        MyDownloadHelper.addDownload(context, mediaItem)
     }
-    else {
-        if (context.isNetworkAvailable) {
-            if (beforeEnqueue == null) MyDownloadHelper.addDownload(context, mediaItem)
-            else MyDownloadHelper.addDownload(context, mediaItem, beforeEnqueue)
-        }
-    }
-
 }
 
-
-/** Prepares a swiped playlist row only after the download passes queue eligibility. */
+/** Enqueues audio in the download cache while keeping the existing playback cache available. */
 @UnstableApi
-internal fun startPlaylistRowDownload(context: Context, mediaItem: MediaItem, cache: Cache?) {
-    MyDownloadHelper.addDownload(context, mediaItem) {
-        cache?.removeResource(mediaItem.mediaId)
-        Database.asyncTransaction {
-            formatTable.updateContentLengthOf(mediaItem.mediaId)
-        }
-    }
+internal fun startPlaylistRowDownload(context: Context, mediaItem: MediaItem) {
+    MyDownloadHelper.addDownload(context, mediaItem)
 }
 
 @UnstableApi

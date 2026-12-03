@@ -1,0 +1,137 @@
+package app.n_zik.android.playback.services
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
+import java.io.EOFException
+import java.io.IOException
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@UnstableApi
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class PlaybackRangeDataSourceTest {
+    @Test
+    fun `unknown length is resolved from the full resource and reads through the final short block`() {
+        val remote = RangeFixture()
+        val source = PlaybackRangeDataSource(remote)
+        try {
+            assertEquals(11L, source.open(request()))
+            assertArrayEquals(remote.audio, readAll(source))
+            assertEquals(listOf(0L, 4L, 8L), remote.positions)
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
+    fun `seek preserves the offset and caller requested length`() {
+        val remote = RangeFixture()
+        val source = PlaybackRangeDataSource(remote)
+        try {
+            assertEquals(6L, source.open(request(position = 3, length = 6)))
+            assertArrayEquals(remote.audio.copyOfRange(3, 9), readAll(source))
+            assertEquals(listOf(3L, 7L), remote.positions)
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
+    fun `an exact end discovered through 416 completes even when open returns its requested length`() {
+        val remote = RangeFixture(unknownTotal = true)
+        val source = PlaybackRangeDataSource(remote)
+        try {
+            assertEquals(C.LENGTH_UNSET.toLong(), source.open(request()))
+            assertArrayEquals(remote.audio, readAll(source))
+            assertEquals(listOf(0L, 4L, 8L, 11L), remote.positions)
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
+    fun `wrong offsets and truncation fail instead of completing the file`() {
+        val wrong = PlaybackRangeDataSource(RangeFixture(wrongStart = true))
+        try {
+            assertThrows(IOException::class.java) { wrong.open(request()) }
+        } finally {
+            wrong.close()
+        }
+        val truncated = PlaybackRangeDataSource(RangeFixture(truncated = true))
+        try {
+            truncated.open(request())
+            assertThrows(EOFException::class.java) { readAll(truncated) }
+        } finally {
+            truncated.close()
+        }
+    }
+
+    private fun request(position: Long = 0, length: Long = C.LENGTH_UNSET.toLong()): DataSpec =
+        DataSpec.Builder()
+            .setUri("https://media.example/audio")
+            .setPosition(position)
+            .setLength(length)
+            .setCustomData(BoundedStreamRange(chunkSize = 4, contentLength = null))
+            .build()
+
+    private fun readAll(source: DataSource): ByteArray {
+        val buffer = ByteArray(16)
+        var size = 0
+        while (true) {
+            val read = source.read(buffer, size, buffer.size - size)
+            if (read == C.RESULT_END_OF_INPUT) return buffer.copyOf(size)
+            check(read > 0) { "Expected audio bytes or EOF" }
+            size += read
+        }
+    }
+
+    private class RangeFixture(
+        private val wrongStart: Boolean = false,
+        private val truncated: Boolean = false,
+        private val unknownTotal: Boolean = false,
+    ) : DataSource {
+        val audio = ByteArray(11) { it.toByte() }
+        val positions = mutableListOf<Long>()
+        private var headers = emptyMap<String, List<String>>()
+        private var cursor = 0
+        private var limit = 0
+
+        override fun open(dataSpec: DataSpec): Long {
+            positions.add(dataSpec.position)
+            val start = dataSpec.position.toInt()
+            if (start == audio.size) {
+                headers = mapOf("Content-Range" to listOf("bytes */${audio.size}"))
+                return dataSpec.length
+            }
+            val endExclusive = minOf(start + dataSpec.length.toInt(), audio.size)
+            val total = if (unknownTotal) "*" else audio.size.toString()
+            headers = mapOf("Content-Range" to listOf("bytes ${if (wrongStart) start + 1 else start}-${endExclusive - 1}/$total"))
+            cursor = start
+            limit = if (truncated) endExclusive - 1 else endExclusive
+            return (endExclusive - start).toLong()
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            if (cursor >= limit) return C.RESULT_END_OF_INPUT
+            val count = minOf(length, limit - cursor)
+            audio.copyInto(buffer, offset, cursor, cursor + count)
+            cursor += count
+            return count
+        }
+
+        override fun getUri(): Uri? = null
+        override fun getResponseHeaders(): Map<String, List<String>> = headers
+        override fun addTransferListener(transferListener: TransferListener) = Unit
+        override fun close() = Unit
+    }
+}

@@ -7,6 +7,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val ONLINE_RETRY_DELAYS_MS = longArrayOf(0L, 750L, 1_500L, 3_000L)
 
 /** Source errors can arrive after Media3 publishes a seek to another window. */
 @MainThread
@@ -24,30 +30,46 @@ internal fun matchesPlaybackErrorPeriod(player: Player, periodUid: Any?): Boolea
 @UnstableApi
 internal class OfflinePlaybackRecovery {
     private var pending: PlaybackRecoveryTarget? = null
-    private var retriedWhileOnline = false
+    private var onlineAttempts = 0
+    private var onlineRetry: Job? = null
 
     fun park(owner: ExoPlayer, error: PlaybackException) {
         pending = if (owner.playWhenReady) PlaybackRecoveryTarget.capture(owner, error) else null
     }
 
     fun recover(currentPlayer: ExoPlayer) {
+        onlineRetry?.cancel()
+        onlineRetry = null
         val request = pending ?: return
         pending = null
         if (currentPlayer.playWhenReady) request.retry(currentPlayer)
     }
 
-    fun recoverWhileAlreadyOnline(currentPlayer: ExoPlayer): Boolean {
-        if (retriedWhileOnline || pending == null) return false
-        retriedWhileOnline = true
-        recover(currentPlayer)
+    fun scheduleOnlineRetry(
+        scope: CoroutineScope,
+        currentPlayer: () -> ExoPlayer,
+        isOnline: () -> Boolean,
+    ): Boolean {
+        val request = pending ?: return false
+        if (onlineRetry?.isActive == true) return true
+        val delayMillis = ONLINE_RETRY_DELAYS_MS.getOrNull(onlineAttempts) ?: return false
+        onlineRetry = scope.launch {
+            delay(delayMillis)
+            onlineRetry = null
+            if (pending !== request || !isOnline()) return@launch
+            onlineAttempts++
+            recover(currentPlayer())
+        }
         return true
     }
 
     fun resetOnlineRetry() {
-        retriedWhileOnline = false
+        onlineAttempts = 0
     }
 
     fun cancel() {
+        onlineRetry?.cancel()
+        onlineRetry = null
         pending = null
     }
 }

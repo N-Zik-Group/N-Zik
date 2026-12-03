@@ -3,6 +3,7 @@ package app.n_zik.android.download.utils
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.enums.DownloadQualityFormat
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 private const val LABEL_SEPARATOR = " - "
 // A trailing NUL marks a display-ready label in the Media3 request's opaque data bytes.
@@ -12,13 +13,16 @@ private const val DISPLAY_LABEL_V1 = "\u0000"
 private const val ADD_TOKEN_LENGTH = 36
 private const val DOWNLOAD_ADD_MARKER = "\u0000nzik-add:"
 private const val DOWNLOAD_QUALITY_MARKER = "\u0000nzik-quality:"
+private const val DOWNLOAD_EFFECTIVE_QUALITY_MARKER = "\u0000nzik-effective-quality:"
 
 internal fun encodeDownloadDisplayName(
     label: String,
     addToken: String? = null,
     quality: DownloadQualityFormat? = null,
+    effectiveQuality: InnerTubeXAudioQuality? = null,
 ): ByteArray =
     (label + (quality?.let { DOWNLOAD_QUALITY_MARKER + it.name } ?: "") +
+        (effectiveQuality?.let { DOWNLOAD_EFFECTIVE_QUALITY_MARKER + it.name } ?: "") +
         (addToken?.let { DOWNLOAD_ADD_MARKER + it } ?: DISPLAY_LABEL_V1)).encodeToByteArray()
 
 internal fun downloadAddToken(data: ByteArray): String? =
@@ -26,6 +30,11 @@ internal fun downloadAddToken(data: ByteArray): String? =
 
 internal fun downloadRequestQuality(data: ByteArray): DownloadQualityFormat? =
     requestQuality(data.decodeToString())
+
+internal fun downloadRequestEffectiveQuality(data: ByteArray): InnerTubeXAudioQuality? {
+    val value = data.decodeToString().substringAfterLast(DOWNLOAD_EFFECTIVE_QUALITY_MARKER, "").substringBefore('\u0000')
+    return InnerTubeXAudioQuality.entries.firstOrNull { it.name == value }
+}
 
 private fun requestQuality(label: String): DownloadQualityFormat? {
     val value = label.substringAfterLast(DOWNLOAD_QUALITY_MARKER, "").substringBefore('\u0000')

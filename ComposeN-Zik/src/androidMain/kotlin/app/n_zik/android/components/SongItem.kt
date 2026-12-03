@@ -92,9 +92,7 @@ import app.n_zik.android.utils.playlistindicatorKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.dialog.media.runDownloadBatch
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.launch
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.tab.ItemSelector
@@ -423,11 +421,7 @@ fun SongItem(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(uiRoundnessShape()).clickable {
-                                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                        runDownloadBatch(listOf(song), binder?.cache) {
-                                            MyDownloadHelper.handleDownload(context, displaySong, true)
-                                        }
-                                    }
+                                    MyDownloadHelper.handleDownload(context, displaySong, true)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -463,11 +457,7 @@ fun SongItem(
                             color = color,
                             modifier = Modifier.size( 20.dp ),
                             onClick = {
-                                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                    runDownloadBatch(listOf(song), binder?.cache) {
-                                        MyDownloadHelper.handleDownload(context, displaySong, true)
-                                    }
-                                }
+                                MyDownloadHelper.handleDownload(context, displaySong, true)
                             }
                         )
                     }

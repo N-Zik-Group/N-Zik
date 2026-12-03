@@ -186,6 +186,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playback): preserve audio sources and bound recovery
+  - Keep completed streaming audio when download admission or a CDN URL fails. Validate physical cache spans and keep a continuous rendition across seeks, Bridge requests, and exports.
+  - Stage download retries and quality replacements under separate keys. Publish validated bytes and preserve the previous download on failure. Scope cleanup to the requested storage and respect active readers.
+  - Resume interrupted playback within a bounded retry budget, cancel it on pause, and distinguish CDN errors from authenticated requests. Keep Nerds and Room consistent with the opened rendition.
 - fix(lyrics): update the Better-Lyrics test suite reference
   - Point Mobile at the Better-Lyrics revision that restores 14 TTML fixtures and their timing, voice, and LRC assertions.
   - Verify the library tests and the Mobile Debug build.

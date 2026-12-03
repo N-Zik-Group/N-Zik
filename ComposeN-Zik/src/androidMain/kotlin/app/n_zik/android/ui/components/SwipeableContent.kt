@@ -378,6 +378,7 @@ internal fun toggleSwipeDownload(
     val removable = downloadState == Download.STATE_DOWNLOADING ||
         downloadState == Download.STATE_QUEUED ||
         downloadState == Download.STATE_RESTARTING ||
+        downloadState == Download.STATE_COMPLETED ||
         downloadedState == DownloadedStateMedia.DOWNLOADED ||
         downloadedState == DownloadedStateMedia.CACHED_AND_DOWNLOADED
     if (removable) MyDownloadHelper.removeDownload(context, mediaItem) else start()

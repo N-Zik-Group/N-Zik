@@ -104,7 +104,6 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
@@ -169,7 +168,6 @@ import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.dialog.media.prepareSongDownload
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -657,7 +655,6 @@ internal fun PlaylistSongList(
                 NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                     processPlaylistBatch(
                         songs = songs,
-                        binder = binder,
                         context = context,
                         downloadState = false,
                         requestAllowed = ::ownsBrowse,
@@ -682,7 +679,6 @@ internal fun PlaylistSongList(
                     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                         processPlaylistBatch(
                             songs = songs,
-                            binder = binder,
                             context = context,
                             downloadState = true,
                             requestAllowed = ::ownsBrowse,
@@ -1135,7 +1131,7 @@ internal fun PlaylistSongList(
                         modifier = Modifier.animateItem(),
                         onPlayNext = { queueRow(ytSong, playNext = true) },
                         onDownload = {
-                            if (ownsBrowse()) startPlaylistRowDownload(context, ytSong.asMediaItem, binder?.cache)
+                            if (ownsBrowse()) startPlaylistRowDownload(context, ytSong.asMediaItem)
                         },
                         onEnqueue = { queueRow(ytSong, playNext = false) },
                         downloadStateParam = downloadsMapState[ytSong.key]?.state ?: Download.STATE_STOPPED,
@@ -1243,7 +1239,6 @@ internal fun PlaylistSwipeAction.withQueueAvailability(available: Boolean): Play
 @UnstableApi
 internal suspend fun processPlaylistBatch(
     songs: List<Innertube.SongItem>?,
-    binder: PlayerServiceModern.Binder?,
     context: Context,
     downloadState: Boolean,
     requestAllowed: () -> Boolean = { true },
@@ -1273,9 +1268,7 @@ internal suspend fun processPlaylistBatch(
                     break
                 }
                 val mediaItem = songItem.asMediaItem
-                val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner) {
-                    prepareSongDownload(mediaItem.mediaId, binder?.cache)
-                }
+                val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner)
                 if (scheduled) submitted += songItem.key
             }
         }

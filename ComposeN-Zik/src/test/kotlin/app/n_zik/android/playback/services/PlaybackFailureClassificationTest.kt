@@ -97,11 +97,23 @@ class PlaybackFailureClassificationTest {
     }
 
     @Test
-    fun `load policy hands CDN range failures to player recovery with either skip setting`() {
+    fun `load policy hands CDN range failures to player recovery`() {
         val exception = IOException("Loader", httpResponse(416))
 
-        assertEquals(C.TIME_UNSET, loadRetryDelay(exception, skipOnError = false))
-        assertEquals(C.TIME_UNSET, loadRetryDelay(exception, skipOnError = true))
+        assertEquals(C.TIME_UNSET, loadRetryDelay(exception))
+    }
+
+    @Test
+    fun `a changed representation is reopened by player recovery instead of retried on the old loader`() {
+        assertEquals(C.TIME_UNSET, loadRetryDelay(PlaybackRepresentationChangedException()))
+    }
+
+    @Test
+    fun `wrapped resolution network failure can use complete cache but interruption cannot`() {
+        val unreachable = toStreamResolutionPlaybackException("testVideoId", IOException("Connection failed"))
+        assertTrue(canFallBackToCompleteStream(unreachable))
+        assertFalse(canFallBackToCompleteStream(IOException("Cancelled", InterruptedException())))
+        assertFalse(canFallBackToCompleteStream(playbackError(PlaybackException.ERROR_CODE_REMOTE_ERROR)))
     }
 
     @Test
@@ -109,10 +121,10 @@ class PlaybackFailureClassificationTest {
         val requestError = InnerTubeHttpException("player:WEB_REMIX", HttpStatusCode.RequestedRangeNotSatisfiable)
         val exception = IOException("Loader", toStreamResolutionPlaybackException("testVideoId", requestError))
 
-        assertEquals(2_000L, loadRetryDelay(exception, skipOnError = false))
+        assertEquals(2_000L, loadRetryDelay(exception))
     }
 
-    private fun loadRetryDelay(error: IOException, skipOnError: Boolean): Long {
+    private fun loadRetryDelay(error: IOException): Long {
         val dataSpec = DataSpec.Builder().setUri("https://example.com/audio").build()
         val loadError = LoadErrorHandlingPolicy.LoadErrorInfo(
             LoadEventInfo(1L, dataSpec, 0L),
@@ -121,8 +133,8 @@ class PlaybackFailureClassificationTest {
             1,
         )
         return PlaybackLoadErrorPolicy(
-            shouldSkipOnError = { skipOnError },
             onRetryCount = {},
+            onRetryExhausted = { throw AssertionError("This failure should not exhaust the retry budget") },
             isNetworkAvailable = { true },
             isStaleMonitorOfflineFailure = { false },
         ).getRetryDelayMsFor(loadError)

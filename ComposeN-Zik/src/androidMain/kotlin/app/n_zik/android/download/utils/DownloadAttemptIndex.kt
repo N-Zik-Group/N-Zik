@@ -1,0 +1,120 @@
+package app.n_zik.android.download.utils
+
+import android.database.sqlite.SQLiteException
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.DatabaseProvider
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadata
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadProgress
+import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.media3.exoplayer.offline.WritableDownloadIndex
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.formatFromRepresentation
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import timber.log.Timber
+
+internal const val RETIRED_DOWNLOAD_KEY = "nzik_download_retired"
+
+/** A new physical key can be admitted only when cleanup of the previous key remains recoverable. */
+@UnstableApi
+internal fun Cache.markDownloadRetired(key: String): Boolean = try {
+    applyContentMetadataMutations(key, ContentMetadataMutations().set(RETIRED_DOWNLOAD_KEY, 1L))
+    true
+} catch (error: Exception) {
+    Timber.tag("DownloadAttemptIndex").w(error, "Unable to mark the old download cache entry for cleanup")
+    false
+}
+
+/** Publishes completed replacements on the same Media3 thread that updates the download index. */
+@UnstableApi
+internal class DownloadAttemptIndex(
+    private val index: WritableDownloadIndex,
+    private val databaseProvider: DatabaseProvider,
+    private val cache: Cache,
+) : WritableDownloadIndex by index {
+    data class Admission(val previous: DownloadRequest, val isOwnerCurrent: () -> Boolean)
+    data class Promotion(val previousCacheKey: String, val download: Download)
+
+    private val admissions = ConcurrentHashMap<String, Admission>()
+    private val promotions = ConcurrentHashMap<String, Promotion>()
+
+    fun admit(request: DownloadRequest, previous: DownloadRequest, isOwnerCurrent: () -> Boolean) {
+        check(request.replacementSongId() == previous.id)
+        admissions[request.id] = Admission(previous, isOwnerCurrent)
+    }
+
+    fun finish(stageId: String): Promotion? {
+        admissions.remove(stageId)
+        return promotions.remove(stageId)
+    }
+
+    fun cancelStagesFor(songId: String): List<String> =
+        admissions.entries.mapNotNull { (stageId, admission) ->
+            stageId.takeIf { admission.previous.id == songId && admissions.remove(stageId, admission) }
+        }
+
+    override fun putDownload(download: Download) {
+        val request = download.request
+        val songId = request.replacementSongId()
+        if (songId == null || download.state != Download.STATE_COMPLETED) {
+            index.putDownload(download)
+            return
+        }
+
+        val admission = admissions[request.id]
+        val previous = index.getDownload(songId)
+        val metadata = cache.getContentMetadata(request.cacheKey)
+        val expected = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+            ?.let { formatFromRepresentation(songId, it)?.contentLength }
+        val reported = download.contentLength.takeIf { it > 0L } ?: ContentMetadata.getContentLength(metadata)
+        val length = expected ?: reported
+        if (admission == null || !admission.isOwnerCurrent() || previous == null || previous.state != Download.STATE_COMPLETED ||
+            previous.request != admission.previous || length <= 0L || (reported > 0L && reported != length) ||
+            !DownloadValidator.hasValidDownload(cache, request.cacheKey, length)
+        ) {
+            index.putDownload(download.asFailed())
+            return
+        }
+
+        val published = Download(
+            request.copyWithId(songId), Download.STATE_COMPLETED, previous.startTimeMs, download.updateTimeMs,
+            length, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
+            DownloadProgress().apply {
+                bytesDownloaded = length
+                percentDownloaded = 100f
+            },
+        )
+
+        val previousKey = previous.request.cacheKey
+        // The marker makes cleanup retryable after a process exit. Referenced keys are never deleted.
+        if (!cache.markDownloadRetired(previousKey)) {
+            index.putDownload(download.asFailed())
+            return
+        }
+        try {
+            val database = databaseProvider.writableDatabase
+            database.beginTransaction()
+            try {
+                if (admissions[request.id] !== admission || !admission.isOwnerCurrent()) {
+                    throw IOException("The replacement is no longer admitted by the current download owner")
+                }
+                index.putDownload(published)
+                index.removeDownload(request.id)
+                database.setTransactionSuccessful()
+            } finally {
+                database.endTransaction()
+            }
+        } catch (error: SQLiteException) {
+            throw IOException("Unable to publish the completed replacement", error)
+        }
+        promotions[request.id] = Promotion(previousKey, published)
+    }
+
+    private fun Download.asFailed(): Download = Download(
+        request, Download.STATE_FAILED, startTimeMs, updateTimeMs, contentLength,
+        stopReason, Download.FAILURE_REASON_UNKNOWN,
+    )
+}

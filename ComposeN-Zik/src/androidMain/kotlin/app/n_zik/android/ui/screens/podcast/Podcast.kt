@@ -621,7 +621,7 @@ fun Podcast(
                             binder?.player.playNextFromSwipe(episodeMedia)
                         },
                         onDownload = {
-                            startPlaylistRowDownload(context, episodeMedia, binder?.cache)
+                            startPlaylistRowDownload(context, episodeMedia)
                         },
                         onEnqueue = {
                             binder?.player?.enqueue(episodeMedia)

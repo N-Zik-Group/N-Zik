@@ -43,7 +43,9 @@ class SwipeDownloadActionTest {
         toggleSwipeDownload(context, media, Download.STATE_COMPLETED, DownloadedStateMedia.DOWNLOADED, start)
         toggleSwipeDownload(context, media, Download.STATE_COMPLETED, DownloadedStateMedia.CACHED_AND_DOWNLOADED, start)
 
-        verify(exactly = 5) { MyDownloadHelper.removeDownload(context, media) }
+        toggleSwipeDownload(context, media, Download.STATE_COMPLETED, DownloadedStateMedia.CACHED, start)
+
+        verify(exactly = 6) { MyDownloadHelper.removeDownload(context, media) }
         verify(exactly = 0) { start() }
     }
 

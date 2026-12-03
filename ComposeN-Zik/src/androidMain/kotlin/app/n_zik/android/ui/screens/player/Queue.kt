@@ -118,7 +118,7 @@ import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.isDownloadedSong
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.normalizedSongId
 import app.n_zik.android.utils.queueTypeKey
 import app.n_zik.android.utils.rememberPreference
@@ -640,15 +640,7 @@ fun Queue(
                                         reportQueueEdit(applied = true, playNext = true)
                                     }
                                 },
-                                onDownload = {
-                                    binder?.cache?.removeResource(song.id)
-                                    if (!isLocal)
-                                        manageDownload(
-                                            context = context,
-                                            mediaItem = mediaItem,
-                                            downloadState = isDownloaded
-                                        )
-                                },
+                                onDownload = { startPlaylistRowDownload(context, mediaItem) },
                                 onRemoveFromQueue = {
                                     /*
                                          Compose gotcha here, variables passed into this

@@ -34,7 +34,6 @@ import app.n_zik.innertube.requests.searchPageContinuation
 import app.n_zik.innertube.utils.from
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.enums.ContentType
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
@@ -42,8 +41,7 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.isDownloadedSong
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.colorPalette
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.enums.DownloadedStateMedia
@@ -161,17 +159,10 @@ fun OnlineSearchGrid(
         ) {
             when (item) {
                 is Innertube.SongItem -> {
-                    val isDownloaded = !preview && isDownloadedSong(item.asMediaItem.mediaId)
                     SwipeablePlaylistItem(
                         mediaItem = item.asMediaItem,
                         onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
-                        onDownload = {
-                            binder?.cache?.removeResource(item.asMediaItem.mediaId ?: "")
-                            Database.asyncTransaction {
-                                Database.formatTable.updateContentLengthOf(item.key ?: "")
-                            }
-                            manageDownload(context, item.asMediaItem, isDownloaded)
-                        },
+                        onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
                         onEnqueue = { binder?.player?.enqueue(item.asMediaItem) }
                     ) {
                         SongItem(

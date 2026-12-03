@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services
 
 import androidx.core.net.toUri
-import androidx.media3.common.C
 import androidx.media3.datasource.DataSpec
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
@@ -12,6 +11,9 @@ internal data class CachedStreamUrl(
     val requireBoundedRange: Boolean = false,
     val rangeChunkSizeBytes: Long = 0L,
     val useRangeChunks: Boolean = false,
+    val contentLength: Long? = null,
+    val downloadFormat: DownloadStreamFormat? = null,
+    val playbackRendition: PlaybackRendition? = null,
 )
 
 internal fun DataSpec.withResolvedStream(stream: CachedStreamUrl): DataSpec {
@@ -21,13 +23,9 @@ internal fun DataSpec.withResolvedStream(stream: CachedStreamUrl): DataSpec {
     if ((!stream.requireBoundedRange && !stream.useRangeChunks) || stream.rangeChunkSizeBytes <= 0L) {
         return resolved
     }
-    val boundedLength =
-        if (length == C.LENGTH_UNSET.toLong()) {
-            stream.rangeChunkSizeBytes
-        } else {
-            minOf(length, stream.rangeChunkSizeBytes)
-        }
-    return resolved.subrange(0, boundedLength)
+    return resolved.buildUpon()
+        .setCustomData(BoundedStreamRange(stream.rangeChunkSizeBytes, stream.contentLength))
+        .build()
 }
 
 internal class StreamUrlCache(
@@ -82,8 +80,11 @@ internal class StreamUrlCache(
         requireBoundedRange: Boolean = false,
         rangeChunkSizeBytes: Long = 0L,
         useRangeChunks: Boolean = false,
+        contentLength: Long? = null,
         quality: InnerTubeXAudioQuality,
         expectedGeneration: Long = generation(mediaId),
+        downloadFormat: DownloadStreamFormat? = null,
+        playbackRendition: PlaybackRendition? = null,
     ): Boolean {
         val now = currentTimeMillis()
         val ttlMillis = expiresInSeconds.coerceAtLeast(0).toLong() * 1_000L
@@ -103,6 +104,9 @@ internal class StreamUrlCache(
                             requireBoundedRange = requireBoundedRange,
                             rangeChunkSizeBytes = rangeChunkSizeBytes,
                             useRangeChunks = useRangeChunks,
+                            contentLength = contentLength,
+                            downloadFormat = downloadFormat,
+                            playbackRendition = playbackRendition,
                         ),
                     quality = quality,
                     expiresAtMillis = expiresAtMillis,

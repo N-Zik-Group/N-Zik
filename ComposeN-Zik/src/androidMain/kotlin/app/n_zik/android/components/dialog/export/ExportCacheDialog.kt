@@ -1,78 +1,89 @@
 package app.n_zik.android.components.dialog.export
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.FfmpegPreparation
-import app.n_zik.android.components.dialog.common.InProgressDialog
-import app.n_zik.android.components.dialog.common.DialogActionList
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.player.lyrics.KaraokeLine
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
-import app.n_zik.android.components.player.lyrics.parseKaraokeLrc
-import app.n_zik.android.components.player.lyrics.parseSyncedSentences
-import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.models.Lyrics
-import com.metrolist.music.betterlyrics.BetterLyrics
-import app.n_zik.lrclib.LrcLib
-import app.n_zik.kugou.KuGou
-import app.n_zik.innertube.requests.lyrics
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
-import android.net.Uri
+
 import android.content.ContentResolver
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.Base64
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.CacheSpan
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.appContext
-import app.n_zik.android.models.Song
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import kotlinx.coroutines.CoroutineScope
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadata
+import com.arthenica.ffmpegkit.FFmpegKit
+import com.arthenica.ffmpegkit.FFprobeKit
+import com.arthenica.ffmpegkit.ReturnCode
+import com.metrolist.music.betterlyrics.BetterLyrics
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.ToastRelay
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+import app.n_zik.android.appContext
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.dialog.common.DialogActionList
+import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.FfmpegPreparation
+import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.components.player.lyrics.KaraokeLine
+import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.parseKaraokeLrc
+import app.n_zik.android.components.player.lyrics.parseSyncedSentences
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.DownloadValidator
+import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.models.Lyrics
+import app.n_zik.android.models.Song
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleState
-import app.n_zik.android.core.utils.Toaster
-import timber.log.Timber
-import com.arthenica.ffmpegkit.FFmpegKit
-import com.arthenica.ffmpegkit.ReturnCode
-import java.io.File
-import app.n_zik.android.core.coil.ImageCacheFactory
-import android.graphics.Bitmap
-import java.io.ByteArrayOutputStream
-import app.n_zik.innertube.requests.songInfo
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.requests.nextPage
+import app.n_zik.android.playback.services.completedDownload
+import app.n_zik.android.playback.services.playbackDownloadFormat
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.streamingRendition
+import app.n_zik.android.R
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkConnected
-import com.arthenica.ffmpegkit.FFprobeKit
-import java.nio.ByteOrder
-import java.nio.ByteBuffer
-import android.graphics.BitmapFactory
-import android.util.Base64
-import java.util.Locale
+import app.n_zik.android.utils.ToastRelay
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.lyrics
+import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.songInfo
+import app.n_zik.innertube.YtMusic
+import app.n_zik.kugou.KuGou
+import app.n_zik.lrclib.LrcLib
 
 /** Lyrics sidecar to accompany the cached audio. */
 internal enum class CachedLyricsExport(val label: Int, val legacyType: LyricsType? = null) {
@@ -126,67 +137,39 @@ class ExportCacheDialog private constructor(
         // Batch exports outlive the picker and a failed batch does not cancel later ones.
         internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
+        private enum class ExportResult { Success, Unavailable, Failed, PreparationCancelled }
+
         @UnstableApi
         private suspend fun exportAudio(
-            uri: Uri,
+            resolver: ContentResolver,
+            parentUri: Uri,
+            baseName: String,
             binder: PlayerServiceModern.Binder,
             song: Song,
-        ): Boolean {
+            prepareFfmpeg: suspend () -> ModuleState? = { ModuleState.READY },
+        ): ExportResult {
+            var uri: Uri? = null
             var complete = false
             return try {
                 Timber.tag("ExportCache").i("Exporting audio for song: ${song.title}")
-                val format = Database.formatTable.findBySongId( song.id ).first()
-                val contentLength = format?.contentLength ?: 0L
-                val isOpus = format?.mimeType?.contains("webm", ignoreCase = true) == true || 
-                             format?.mimeType?.contains("ogg", ignoreCase = true) == true ||
-                             format?.mimeType?.contains("opus", ignoreCase = true) == true
-
-                val isCached = binder.cache.isCached( song.id, 0, contentLength )
-                val isDownloaded = binder.downloadCache.isCached( song.id, 0, contentLength )
-                Timber.tag("ExportCache").i("isCached: $isCached, isDownloaded: $isDownloaded, contentLength: $contentLength")
-
-                if( !isCached && !isDownloaded ) {
-                    return false
-                }
-
                 val cacheDir = appContext().cacheDir
-                val rawFile = File(cacheDir, "temp_raw_${System.currentTimeMillis()}.m4a")
-                var outFile = File(cacheDir, "temp_out_${System.currentTimeMillis()}.m4a")
+                val rawFile = File.createTempFile("export_", ".input", cacheDir)
+                var outFile: File? = null
                 var coverFile: File? = null
 
                 try {
-                    Timber.tag("ExportCache").i("Creating raw file...")
-                    val cache = if (isCached) binder.cache else binder.downloadCache
-                    StreamingCacheReaders.acquire(cache, song.id).use {
-                        val spans = cache.getCachedSpans(song.id)
-                        rawFile.outputStream().use { outStream ->
-                            spans.mapNotNull(CacheSpan::file).forEach { fileSpan ->
-                                fileSpan.inputStream().use { it.copyTo(outStream) }
-                            }
-                        }
-                    }
-                    Timber.tag("ExportCache").i("Raw file created. Size: ${rawFile.length()} bytes")
-
-                    // Detect actual codec from raw file to handle mismatched DB mimeType
-                    var actualIsOpus = isOpus
-                    if (!isOpus) {
-                        try {
-                            val probeSession = FFprobeKit.getMediaInformation(rawFile.absolutePath)
-                            val codec = probeSession.mediaInformation?.streams?.firstOrNull()?.codec
-                            Timber.tag("ExportCache").i("Detected codec from raw file: $codec")
-                            if (codec?.contains("opus", ignoreCase = true) == true) {
-                                actualIsOpus = true
-                                Timber.tag("ExportCache").w("DB mimeType mismatch: raw file contains opus but format table says non-opus. Overriding.")
-                            }
-                        } catch (e: Exception) {
-                            Timber.tag("ExportCache").w(e, "Failed to probe raw file codec, using DB mimeType")
-                        }
-                    }
-
-                    // Always set correct output extension based on actual codec
-                    if (actualIsOpus) {
-                        outFile = File(cacheDir, "temp_out_${System.currentTimeMillis()}.ogg")
-                    }
+                    val declaredFormat = copyCachedAudio(binder, song.id, rawFile) ?: return ExportResult.Unavailable
+                    val moduleState = prepareFfmpeg() ?: return ExportResult.PreparationCancelled
+                    if (moduleState !is ModuleState.READY) return ExportResult.Failed
+                    val outputFormat = rawFile.exportFormat(declaredFormat)
+                    val isOgg = outputFormat == ExportAudioFormat.Ogg
+                    currentCoroutineContext().ensureActive()
+                    val destination = DocumentsContract.createDocument(
+                        resolver, parentUri, outputFormat.mimeType, "$baseName.${outputFormat.extension}"
+                    ) ?: return ExportResult.Failed
+                    uri = destination
+                    val taggedFile = File(cacheDir, "${rawFile.nameWithoutExtension}.${outputFormat.extension}")
+                    outFile = taggedFile
 
                     val album = Database.songAlbumMapTable.findAlbumOf(song.id).first()
                     val mappedAlbums = Database.songAlbumMapTable.findAlbumsOfDirect(song.id)
@@ -204,11 +187,11 @@ class ExportCacheDialog private constructor(
                     }
 
                     val parsed = parseDescription(description)
-                    val embedded = android.media.MediaMetadataRetriever()
+                    val embedded = MediaMetadataRetriever()
                     val (embeddedAlbum, embeddedYear) = try {
                         embedded.setDataSource(rawFile.absolutePath)
-                        embedded.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) to
-                            embedded.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)
+                        embedded.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM) to
+                            embedded.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
                     } catch (error: RuntimeException) {
                         Timber.tag("ExportCache").d(error, "Cached audio has no readable tags")
                         null to null
@@ -259,7 +242,7 @@ class ExportCacheDialog private constructor(
                     val commandBuilder = StringBuilder()
                     commandBuilder.append("-y -nostdin -i \"${rawFile.absolutePath}\" ")
                     
-                    if (artworkData != null && !actualIsOpus) {
+                    if (artworkData != null && !isOgg) {
                         val imgOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         BitmapFactory.decodeByteArray(artworkData, 0, artworkData.size, imgOpts)
                         val imgCodec = when {
@@ -267,7 +250,7 @@ class ExportCacheDialog private constructor(
                             imgOpts.outMimeType?.contains("webp") == true -> "webp"
                             else -> "mjpeg"
                         }
-                        coverFile = File(cacheDir, "temp_cover_${System.currentTimeMillis()}.jpg")
+                        coverFile = File(cacheDir, "${rawFile.nameWithoutExtension}.jpg")
                         coverFile.writeBytes(artworkData)
                         commandBuilder.append("-i \"${coverFile.absolutePath}\" -map 0:a -map 1:v ")
                         commandBuilder.append("-c:v $imgCodec -disposition:v attached_pic ")
@@ -299,7 +282,7 @@ class ExportCacheDialog private constructor(
                     }
                     commandBuilder.append("-metadata EXPORTED=\"N-Zik\" ")
 
-                    if (actualIsOpus && artworkData != null) {
+                    if (isOgg && artworkData != null) {
                         try {
                             artworkData?.let { data ->
                                 val flacPicBase64 = generateFlacPictureBase64(data)
@@ -310,42 +293,44 @@ class ExportCacheDialog private constructor(
                         }
                     }
 
-                    commandBuilder.append("\"${outFile.absolutePath}\"")
+                    commandBuilder.append("\"${taggedFile.absolutePath}\"")
 
                     val command = commandBuilder.toString()
                     Timber.tag("ExportCache").i("Executing FFmpeg: $command")
 
+                    currentCoroutineContext().ensureActive()
                     val session = FFmpegKit.execute(command)
+                    currentCoroutineContext().ensureActive()
                     val returnCode = session.returnCode
 
                     if (ReturnCode.isSuccess(returnCode)) {
                         Timber.tag("ExportCache").i("FFmpeg success! Transmuxed and tagged successfully.")
 
-                        if (!outFile.exists() || outFile.length() == 0L) {
+                        if (!taggedFile.exists() || taggedFile.length() == 0L) {
                             throw Exception("FFmpeg returned success but output file is missing or empty")
                         }
 
                         // Copy the tagged file to the destination SAF URI
-                        val outputStream = appContext().contentResolver.openOutputStream(uri)
+                        val outputStream = resolver.openOutputStream(destination)
                         if (outputStream == null) {
                             Timber.tag("ExportCache").e("Failed to open output stream for URI")
                             throw Exception("Failed to open output stream for destination URI")
                         }
                         outputStream.use { outStream ->
-                            outFile.inputStream().use { inStream ->
+                            taggedFile.inputStream().use { inStream ->
                                 inStream.copyTo(outStream)
                             }
                         }
                         complete = true
-                        true
+                        ExportResult.Success
                     } else {
                         val logs = session.allLogsAsString
                         Timber.tag("ExportCache").e("FFmpeg failed with return code $returnCode. Logs: $logs")
-                        false
+                        ExportResult.Failed
                     }
                 } finally {
                     rawFile.delete()
-                    outFile.delete()
+                    outFile?.delete()
                     coverFile?.delete()
                 }
 
@@ -353,11 +338,11 @@ class ExportCacheDialog private constructor(
                 throw cancelled
             } catch (error: Exception) {
                 Timber.tag("ExportCache").e(error, "Unable to write exported audio")
-                false
+                ExportResult.Failed
             } finally {
-                if (!complete) {
+                if (!complete && uri != null) {
                     try {
-                        DocumentsContract.deleteDocument(appContext().contentResolver, uri)
+                        DocumentsContract.deleteDocument(resolver, uri)
                     } catch (error: Exception) {
                         Timber.tag("ExportCacheDialog").w(error, "Unable to delete incomplete export")
                     }
@@ -381,9 +366,7 @@ class ExportCacheDialog private constructor(
             LaunchedEffect(song.id) {
                 fileExtension = withContext(NzikDispatchers.DATA) {
                     val format = Database.formatTable.findBySongId(song.id).first()
-                    if (format?.mimeType?.contains("webm", ignoreCase = true) == true || 
-                        format?.mimeType?.contains("ogg", ignoreCase = true) == true ||
-                        format?.mimeType?.contains("opus", ignoreCase = true) == true) "ogg" else "m4a"
+                    ExportAudioFormat.fromMimeType(format?.mimeType).extension
                 }
             }
             
@@ -396,8 +379,7 @@ class ExportCacheDialog private constructor(
                 val selectedLyrics = lyricsChoiceState.value
 
                 try {
-                    val takeFlags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     appContext().contentResolver.takePersistableUriPermission(folderUri, takeFlags)
                 } catch (error: Exception) {
                     Timber.tag("ExportCacheDialog").w("Unable to persist export folder permission (%s)", error.javaClass.simpleName)
@@ -407,51 +389,28 @@ class ExportCacheDialog private constructor(
                 val parentUri = DocumentsContract.buildDocumentUriUsingTree(folderUri, treeDocId)
 
                 coroutineScope.launch(NzikDispatchers.DATA) {
-                    kotlinx.coroutines.withContext(NzikDispatchers.UI) { isExporting.value = true }
+                    withContext(NzikDispatchers.UI) { isExporting.value = true }
                     try {
-                        val format = Database.formatTable.findBySongId(currentSong.id).first()
-                        val contentLength = format?.contentLength ?: 0L
-                        val isOpus = format?.mimeType?.contains("webm", ignoreCase = true) == true ||
-                                format?.mimeType?.contains("ogg", ignoreCase = true) == true ||
-                                format?.mimeType?.contains("opus", ignoreCase = true) == true
-                        val isCached = currentBinder.cache.isCached(currentSong.id, 0, contentLength)
-                        val isDownloaded = currentBinder.downloadCache.isCached(currentSong.id, 0, contentLength)
-                        if (!isCached && !isDownloaded) {
-                            kotlinx.coroutines.withContext(NzikDispatchers.UI) {
-                                isExporting.value = false
-                                Toaster.i(R.string.export_song_unavailable_message)
-                            }
-                            return@launch
-                        }
-
-                        val moduleState = ffmpegPreparation.awaitReady() ?: return@launch
-                        if (moduleState !is ModuleState.READY) {
-                            withContext(NzikDispatchers.UI) {
-                                Toaster.e(R.string.export_cached_songs_generic_error)
-                            }
-                            return@launch
-                        }
-
-                        val ext = if (isOpus) "ogg" else "m4a"
-                        val mimeType = if (isOpus) "audio/ogg" else "audio/mp4"
                         val baseName = "${currentSong.cleanTitle()} - ${currentSong.cleanArtistsText()}"
                             .replace(Regex("[\\\\/:*?\"<>|]"), "_")
-
-                        val audioUri = DocumentsContract.createDocument(
-                            appContext().contentResolver, parentUri, mimeType, "$baseName.$ext"
+                        val resolver = appContext().contentResolver
+                        val result = exportAudio(
+                            resolver, parentUri, baseName, currentBinder, currentSong, ffmpegPreparation::awaitReady
                         )
-                        if (audioUri == null || !exportAudio(audioUri, currentBinder, currentSong)) {
+                        if (result != ExportResult.Success) {
                             withContext(NzikDispatchers.UI) {
-                                Toaster.e(R.string.export_cached_songs_generic_error)
+                                when (result) {
+                                    ExportResult.Unavailable -> Toaster.i(R.string.export_song_unavailable_message)
+                                    ExportResult.Failed -> Toaster.e(R.string.export_cached_songs_generic_error)
+                                    ExportResult.Success, ExportResult.PreparationCancelled -> Unit
+                                }
                             }
                             return@launch
                         }
 
-                        writeLyricsSidecar(
-                            appContext().contentResolver, parentUri, baseName, currentSong, selectedLyrics
-                        )
+                        writeLyricsSidecar(resolver, parentUri, baseName, currentSong, selectedLyrics)
 
-                        kotlinx.coroutines.withContext(NzikDispatchers.UI) {
+                        withContext(NzikDispatchers.UI) {
                             isExporting.value = false
                             Toaster.done()
                         }
@@ -459,7 +418,7 @@ class ExportCacheDialog private constructor(
                         throw e
                     } catch (e: Exception) {
                         Timber.tag("ExportCache").e(e, "Single export failed")
-                        kotlinx.coroutines.withContext(NzikDispatchers.UI) {
+                        withContext(NzikDispatchers.UI) {
                             isExporting.value = false
                             Toaster.e(R.string.export_cached_songs_generic_error)
                         }
@@ -526,8 +485,7 @@ class ExportCacheDialog private constructor(
             var failCount = 0
 
             try {
-                val takeFlags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 cr.takePersistableUriPermission(folderUri, takeFlags)
             } catch (e: Exception) {
                 Timber.tag("ExportCache").w(e, "batchExport: Failed to take persistable URI permission")
@@ -537,59 +495,14 @@ class ExportCacheDialog private constructor(
             val parentUri = DocumentsContract.buildDocumentUriUsingTree(folderUri, treeDocId)
 
             songs.forEachIndexed { index, song ->
-                kotlinx.coroutines.withContext(NzikDispatchers.UI) {
+                withContext(NzikDispatchers.UI) {
                     onProgress(index + 1, songs.size, song.cleanTitle())
                 }
                 Timber.tag("ExportCache").i("batchExport: [${index + 1}/${songs.size}] ${song.title}")
                 try {
-                    val format = Database.formatTable.findBySongId(song.id).first()
-                    val contentLength = format?.contentLength ?: 0L
-                    val isOpus = format?.mimeType?.contains("webm", ignoreCase = true) == true ||
-                            format?.mimeType?.contains("ogg", ignoreCase = true) == true ||
-                            format?.mimeType?.contains("opus", ignoreCase = true) == true
-                    val isCached = binder.cache.isCached(song.id, 0, contentLength)
-                    val isDownloaded = binder.downloadCache.isCached(song.id, 0, contentLength)
-                    if (!isCached && !isDownloaded) {
-                        Timber.tag("ExportCache").w("batchExport: Song not cached/downloaded: ${song.id}")
-                        failCount++
-                        return@forEachIndexed
-                    }
-                    var actualIsOpus = isOpus
-                    if (!isOpus) {
-                        val cacheDir = appContext().cacheDir
-                        val probeFile = File(cacheDir, "temp_probe_${song.id}_${System.currentTimeMillis()}.m4a")
-                        try {
-                            val cache = binder.cache
-                            StreamingCacheReaders.acquire(cache, song.id).use {
-                                val spans = cache.getCachedSpans(song.id)
-                                probeFile.outputStream().use { out ->
-                                    spans.mapNotNull(CacheSpan::file).forEach { fileSpan ->
-                                        fileSpan.inputStream().use { it.copyTo(out) }
-                                    }
-                                }
-                            }
-                            val probeSession = FFprobeKit.getMediaInformation(probeFile.absolutePath)
-                            val codec = probeSession.mediaInformation?.streams?.firstOrNull()?.codec
-                            if (codec?.contains("opus", ignoreCase = true) == true) {
-                                actualIsOpus = true
-                            }
-                        } catch (error: Exception) {
-                            Timber.tag("ExportCacheDialog").w("Unable to inspect cached audio codec (%s)", error.javaClass.simpleName)
-                        }
-                        finally { probeFile.delete() }
-                    }
-                    val ext = if (actualIsOpus) "ogg" else "m4a"
-                    val mimeType = if (actualIsOpus) "audio/ogg" else "audio/mp4"
                     val baseName = "${song.cleanTitle()} - ${song.cleanArtistsText()}"
                         .replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                    val fileName = "$baseName.$ext"
-                    val docUri = DocumentsContract.createDocument(cr, parentUri, mimeType, fileName)
-                    if (docUri == null) {
-                        Timber.tag("ExportCache").e("batchExport: Failed to create doc for ${song.title}")
-                        failCount++
-                        return@forEachIndexed
-                    }
-                    if (!exportAudio(docUri, binder, song)) {
+                    if (exportAudio(cr, parentUri, baseName, binder, song) != ExportResult.Success) {
                         failCount++
                         return@forEachIndexed
                     }
@@ -610,7 +523,7 @@ class ExportCacheDialog private constructor(
                     failCount++
                 }
             }
-            kotlinx.coroutines.withContext(NzikDispatchers.UI) {
+            withContext(NzikDispatchers.UI) {
                 onComplete(successCount, failCount)
             }
         }
@@ -940,6 +853,84 @@ class ExportCacheDialog private constructor(
 }
 
 
+
+private enum class ExportAudioFormat(val extension: String, val mimeType: String) {
+    Ogg("ogg", "audio/ogg"),
+    M4a("m4a", "audio/mp4");
+
+    companion object {
+        fun fromMimeType(mimeType: String?): ExportAudioFormat =
+            if (listOf("webm", "ogg", "opus").any { mimeType?.contains(it, ignoreCase = true) == true }) Ogg else M4a
+    }
+}
+
+@UnstableApi
+private suspend fun copyCachedAudio(
+    binder: PlayerServiceModern.Binder,
+    songId: String,
+    rawFile: File,
+): ExportAudioFormat? {
+    val stored = Database.formatTable.findBySongId(songId).first()
+    val streaming = binder.cache
+    try {
+        StreamingCacheReaders.acquire(streaming, songId).use {
+            val rendition = streaming.streamingRendition(songId)?.format
+            val length = rendition?.contentLength ?: stored?.contentLength?.takeIf {
+                it == ContentMetadata.getContentLength(streaming.getContentMetadata(songId))
+            }
+            if (length != null && length > 0L && DownloadValidator.hasValidDownload(streaming, songId, length)) {
+                streaming.copyAudioSpans(songId, length, rawFile)
+                return ExportAudioFormat.fromMimeType((rendition ?: stored)?.mimeType)
+            }
+        }
+    } catch (failure: IOException) {
+        Timber.tag("ExportCache").w(failure, "Could not copy the streaming cache entry")
+    }
+
+    val download = completedDownload(songId) ?: return null
+    val cache = binder.downloadCache
+    val key = download.request.cacheKey
+    StreamingCacheReaders.acquire(cache, key).use {
+        val length = cache.playbackDownloadLength(download) ?: return null
+        val format = cache.playbackDownloadFormat(songId, key, length) ?: stored?.takeIf { it.contentLength == length }
+        cache.copyAudioSpans(key, length, rawFile)
+        return ExportAudioFormat.fromMimeType(format?.mimeType)
+    }
+}
+
+@UnstableApi
+private suspend fun Cache.copyAudioSpans(key: String, length: Long, rawFile: File) {
+    val context = currentCoroutineContext()
+    var copied = 0L
+    rawFile.outputStream().use { output ->
+        for (span in getCachedSpans(key)) {
+            context.ensureActive()
+            val file = span.file ?: throw IOException("The cached audio span is missing")
+            if (span.position != copied) throw IOException("The cached audio spans changed during export")
+            val count = file.inputStream().use { it.copyTo(output) }
+            if (count != span.length) throw IOException("The cached audio span changed during export")
+            copied += count
+        }
+    }
+    if (copied != length) throw IOException("The cached audio is incomplete")
+}
+
+private fun File.exportFormat(fallback: ExportAudioFormat): ExportAudioFormat {
+    val codec = try {
+        FFprobeKit.getMediaInformation(absolutePath).mediaInformation?.streams
+            ?.firstOrNull { it.type == "audio" }?.codec
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Timber.tag("ExportCache").w(failure, "Could not probe the cached audio codec")
+        null
+    }
+    return when (codec?.lowercase(Locale.ROOT)) {
+        null -> fallback
+        "opus", "vorbis" -> ExportAudioFormat.Ogg
+        else -> ExportAudioFormat.M4a
+    }
+}
 
 private val exportReleaseDatePattern = Regex("""^([1-9][0-9]{3})(?:[-/][0-9]{1,2}(?:[-/][0-9]{1,2})?(?:[T ].*)?)?$""")
 

@@ -45,7 +45,6 @@ import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -55,8 +54,7 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.isDownloadedSong
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.colorPalette
 import app.n_zik.android.LocalDownloadStatesMap
@@ -180,17 +178,10 @@ fun OnlineSearchList(
     val itemContent: @Composable LazyItemScope.(Innertube.Item) -> Unit = { item ->
         when (item) {
             is Innertube.SongItem -> {
-                val isDownloaded = !preview && isDownloadedSong(item.asMediaItem.mediaId)
                 SwipeablePlaylistItem(
                     mediaItem = item.asMediaItem,
                     onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
-                    onDownload = {
-                        binder?.cache?.removeResource(item.asMediaItem.mediaId ?: "")
-                        Database.asyncTransaction {
-                            Database.formatTable.updateContentLengthOf(item.key ?: "")
-                        }
-                        manageDownload(context, item.asMediaItem, isDownloaded)
-                    },
+                    onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
                     onEnqueue = { binder?.player?.enqueue(item.asMediaItem) },
                     downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
                     downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

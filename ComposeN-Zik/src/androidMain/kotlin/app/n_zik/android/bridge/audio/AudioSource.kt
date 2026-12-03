@@ -13,10 +13,11 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.getEnum
@@ -33,8 +34,11 @@ import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.playback.services.InnerTubeXPlayer
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.audioQualityToInnerTubeX
+import app.n_zik.android.playback.services.completedDownload
 import app.n_zik.android.playback.services.isInnerTubeSessionChangeCancellation
+import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -43,7 +47,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -232,21 +239,22 @@ internal class SequentialStream(
 /**
  * Sources opened for the PC, remembered per (track, quality) so that its successive range
  * requests read the same bytes: same length, same type, same upstream format. An entry idle
- * for [idleTtlMs] is dropped, the least recently used beyond [maxEntries] too, and a source
- * whose stream fails is forgotten so the next request opens the track afresh.
+ * for [idleTtlMs] is dropped, the least recently used beyond [maxEntries] too. A failed
+ * download stays associated with its original bytes so a seek cannot switch representations.
  */
 internal class AudioSourceMemo(
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
     private val idleTtlMs: Long = BridgeContract.AUDIO_URL_MAX_TTL_MS,
     private val maxEntries: Int = 8,
+    private val expirationScope: CoroutineScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA),
 ) {
     private data class Key(val trackId: String, val quality: AudioQuality)
 
-    private class Entry(val source: AudioByteSource, var lastUsedMs: Long)
-
-    private val entries = object : LinkedHashMap<Key, Entry>(0, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Entry>): Boolean = size > maxEntries
+    private class Entry(val source: MemoizedSource, var lastUsedMs: Long, val retirementPin: Closeable?) {
+        var expiration: Job? = null
     }
+
+    private val entries = LinkedHashMap<Key, Entry>(0, 0.75f, true)
 
     /** One opening at a time per key: a `HEAD` and a `GET` sent together share one source. */
     private val keyLocks = ConcurrentHashMap<Key, Mutex>()
@@ -255,36 +263,74 @@ internal class AudioSourceMemo(
     suspend fun getOrOpen(trackId: String, quality: AudioQuality, open: suspend () -> AudioOpenResult): AudioOpenResult {
         val key = Key(trackId, quality)
         return keyLocks.computeIfAbsent(key) { Mutex() }.withLock {
-            cached(key)?.let { return@withLock AudioOpenResult.Ready(it) }
+            cached(key)?.let { return@withLock it }
             when (val result = open()) {
-                is AudioOpenResult.Ready -> AudioOpenResult.Ready(MemoizedSource(key, result.source).also { store(key, it) })
+                is AudioOpenResult.Ready -> {
+                    val download = result.source as? DownloadAudioSource
+                    val pin = try {
+                        download?.pinUntilRetirement()
+                    } catch (e: IOException) {
+                        // Retirement or explicit cleanup can win between the head read and memo insertion.
+                        return@withLock AudioOpenResult.UpstreamFailed
+                    }
+                    val source = MemoizedSource(key, result.source)
+                    store(key, Entry(source, clock(), pin))
+                    AudioOpenResult.Ready(source)
+                }
                 else -> result
             }
         }
     }
 
-    private fun cached(key: Key): AudioByteSource? = synchronized(entries) {
-        val entry = entries[key] ?: return null
-        val now = clock()
-        if (now - entry.lastUsedMs > idleTtlMs) {
-            entries.remove(key)
-            return null
+    private fun cached(key: Key): AudioOpenResult? {
+        val source = synchronized(entries) {
+            val entry = entries[key] ?: return null
+            val now = clock()
+            if (now - entry.lastUsedMs > idleTtlMs) {
+                remove(key)
+                return null
+            }
+            entry.lastUsedMs = now
+            entry.source
         }
-        entry.lastUsedMs = now
-        entry.source
+        return if (source.isAvailable()) AudioOpenResult.Ready(source) else AudioOpenResult.UpstreamFailed
     }
 
-    private fun store(key: Key, source: AudioByteSource) = synchronized(entries) {
-        entries[key] = Entry(source, clock())
+    private fun store(key: Key, entry: Entry) = synchronized(entries) {
+        entries[key] = entry
+        if (entry.retirementPin != null) {
+            entry.expiration = expirationScope.launch { expire(key, entry) }
+        }
+        if (entries.size > maxEntries) remove(entries.keys.first())
     }
 
     private fun forget(key: Key, source: AudioByteSource) = synchronized(entries) {
-        if (entries[key]?.source === source) entries.remove(key)
+        if (entries[key]?.source === source) remove(key)
+    }
+
+    private fun remove(key: Key) {
+        val entry = entries.remove(key) ?: return
+        entry.expiration?.cancel()
+        entry.retirementPin?.close()
+    }
+
+    private suspend fun expire(key: Key, entry: Entry) {
+        while (true) {
+            val remaining = synchronized(entries) {
+                val remaining = idleTtlMs - (clock() - entry.lastUsedMs)
+                if (remaining < 0 && entries[key] === entry) remove(key)
+                remaining
+            }
+            if (remaining < 0) return
+            delay(remaining + 1)
+        }
     }
 
     private inner class MemoizedSource(private val key: Key, private val delegate: AudioByteSource) : AudioByteSource {
         override val length: Long get() = delegate.length
         override val contentType: String get() = delegate.contentType
+
+        fun isAvailable(): Boolean = (delegate as? DownloadAudioSource)?.isAvailable() ?: true
 
         override suspend fun openStream(position: Long, length: Long): AudioStream {
             val stream = try {
@@ -292,7 +338,7 @@ internal class AudioSourceMemo(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                forget(key, this)
+                if (delegate !is DownloadAudioSource) forget(key, this)
                 throw e
             }
             return object : AudioStream {
@@ -302,7 +348,7 @@ internal class AudioSourceMemo(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        forget(key, this@MemoizedSource)
+                        if (delegate !is DownloadAudioSource) forget(key, this@MemoizedSource)
                         throw e
                     }
 
@@ -332,6 +378,82 @@ private fun DataSource.openConnection(spec: DataSpec): UpstreamConnection {
         throw e
     }
     return DataSourceConnection(this)
+}
+
+/** A completed download bound to one physical cache key for all of its byte ranges. */
+@OptIn(UnstableApi::class)
+internal class DownloadAudioSource private constructor(
+    private val cache: Cache,
+    private val key: String,
+    private val uri: Uri,
+    private val factory: DataSource.Factory,
+    override val length: Long,
+    override val contentType: String,
+) : AudioByteSource {
+    fun isAvailable(): Boolean = cache.isCached(key, 0, length)
+
+    fun pinUntilRetirement(): Closeable {
+        val pin = StreamingCacheReaders.pinUntilRetirement(cache, key)
+        try {
+            if (!isAvailable()) throw IOException("The completed download is no longer available")
+            return pin
+        } catch (failure: Throwable) {
+            pin.close()
+            throw failure
+        }
+    }
+
+    override suspend fun openStream(position: Long, length: Long): AudioStream =
+        openDownloadRange(cache, key, uri, factory, position, length)
+
+    companion object {
+        suspend fun open(
+            cache: Cache,
+            download: Download,
+            uri: Uri,
+            declaredMimeType: suspend () -> String?,
+            factory: DataSource.Factory = CacheDataSource.Factory().setCache(cache).setCacheWriteDataSinkFactory(null),
+        ): DownloadAudioSource? {
+            val length = cache.playbackDownloadLength(download) ?: return null
+            val key = download.request.cacheKey
+            val head = openDownloadRange(cache, key, uri, factory, 0, minOf(SNIFF_BYTES.toLong(), length))
+                .use { it.readFully() }
+            // The stored format may describe a later stream at another quality.
+            val type = AudioTypes.sniff(head) ?: AudioTypes.resolve(declaredMimeType(), null)
+            return DownloadAudioSource(cache, key, uri, factory, length, type)
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+private fun openDownloadRange(
+    cache: Cache,
+    key: String,
+    uri: Uri,
+    factory: DataSource.Factory,
+    position: Long,
+    length: Long,
+): AudioStream {
+    // Keep the key across every inner connection, including the gaps between cache spans.
+    val lease = StreamingCacheReaders.acquire(cache, key)
+    val stream = try {
+        SequentialStream(position, length) { start, remaining ->
+            val spec = DataSpec.Builder().setUri(uri).setKey(key).setPosition(start).setLength(remaining).build()
+            factory.createDataSource().openConnection(spec)
+        }
+    } catch (failure: Throwable) {
+        lease.close()
+        throw failure
+    }
+    return object : AudioStream by stream {
+        override fun close() {
+            try {
+                stream.close()
+            } finally {
+                lease.close()
+            }
+        }
+    }
 }
 
 /**
@@ -368,18 +490,18 @@ internal class PhoneAudioLibrary(context: Context) : AudioLibrary {
     }
 
     override suspend fun open(trackId: String, quality: AudioQuality): AudioOpenResult =
-        memo.getOrOpen(trackId, quality) {
-            withContext(NzikDispatchers.DATA) {
-                try {
-                    if (trackId.startsWith(LOCAL_KEY_PREFIX)) return@withContext openLocal(trackId)
-                    downloaded(trackId)?.let { return@withContext AudioOpenResult.Ready(it) }
+        withContext(NzikDispatchers.DATA) {
+            try {
+                memo.getOrOpen(trackId, quality) {
+                    if (trackId.startsWith(LOCAL_KEY_PREFIX)) return@getOrOpen openLocal(trackId)
+                    downloaded(trackId)?.let { return@getOrOpen AudioOpenResult.Ready(it) }
                     openOnline(trackId, quality)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.tag(TAG).w(e, "Could not open the audio of $trackId")
-                    AudioOpenResult.UpstreamFailed
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).w(e, "Could not open the audio of $trackId")
+                AudioOpenResult.UpstreamFailed
             }
         }
 
@@ -434,29 +556,15 @@ internal class PhoneAudioLibrary(context: Context) : AudioLibrary {
         null
     }
 
-    private suspend fun openDownload(videoId: String): AudioByteSource? {
+    private suspend fun openDownload(videoId: String): DownloadAudioSource? {
         // The downloads map is only filled once the download manager exists
         MyDownloadHelper.getDownloadManager(appContext)
-        if (MyDownloadHelper.downloads.value[videoId]?.state != Download.STATE_COMPLETED) return null
+        val download = completedDownload(videoId) ?: return null
         val cache = MyDownloadHelper.getDownloadCache(appContext)
-        val length = ContentMetadata.getContentLength(cache.getContentMetadata(videoId))
-        if (length <= 0 || !cache.isCached(videoId, 0, length)) return null
-        // No upstream and no write sink: the download cache is only ever read
-        val factory = CacheDataSource.Factory().setCache(cache).setCacheWriteDataSinkFactory(null)
         val uri = "$DOWNLOAD_URI_PREFIX$videoId".toUri()
-        val openAt = { position: Long, remaining: Long ->
-            val spec = DataSpec.Builder().setUri(uri).setKey(videoId).setPosition(position).setLength(remaining).build()
-            factory.createDataSource().openConnection(spec)
-        }
-        val head = SequentialStream(0, minOf(SNIFF_BYTES.toLong(), length), openAt).use { it.readFully() }
-        val declared = Database.formatTable.findBySongIdDirect(videoId)?.mimeType
-        // Sniffed first: the stored format may describe a later stream at another quality
-        val type = AudioTypes.sniff(head) ?: AudioTypes.resolve(declared, null)
-        return object : AudioByteSource {
-            override val length: Long = length
-            override val contentType: String = type
-            override suspend fun openStream(position: Long, length: Long): AudioStream = SequentialStream(position, length, openAt)
-        }
+        return DownloadAudioSource.open(cache, download, uri, declaredMimeType = {
+            Database.formatTable.findBySongIdDirect(videoId)?.mimeType
+        })
     }
 
     // --- Online track, relayed at the requested quality ---

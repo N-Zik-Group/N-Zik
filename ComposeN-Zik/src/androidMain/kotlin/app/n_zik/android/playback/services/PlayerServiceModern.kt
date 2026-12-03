@@ -84,6 +84,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -121,10 +122,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.utils.isGenericReleaseChannel
-import app.n_zik.android.core.network.client.Store
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.hasYouTubeAuthCookie
 import io.ktor.client.call.body
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.MainActivity
@@ -214,7 +212,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.syncPushHistoryKey
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
@@ -248,6 +245,8 @@ import androidx.compose.runtime.snapshotFlow
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import java.util.IdentityHashMap
 import kotlin.io.path.createTempDirectory
 import kotlin.system.exitProcess
@@ -1070,7 +1069,23 @@ class PlayerServiceModern : MediaLibraryService(),
         return mediaSession
     }
 
+    private var stoppedWhileBuffering: ExoPlayer? = null
+
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (!playWhenReady) {
+            offlinePlaybackRecovery.cancel()
+            cancelDelayedPlaybackRetry()
+            if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                player.playbackState == Player.STATE_BUFFERING && !currentMediaIsLocal &&
+                !listenTogetherGuestLock.value
+            ) {
+                stoppedWhileBuffering = player
+                player.stop()
+            }
+        } else if (stoppedWhileBuffering === player) {
+            stoppedWhileBuffering = null
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
+        }
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
             if (!sleepTimer.isArmedForTrackEnd || !sleepTimer.reachedTrackEnd(currentSleepTimerWindow())) {
                 scheduleTrackBoundaryResume()
@@ -1225,6 +1240,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
     @UnstableApi
     override fun onDestroy() {
+        markCurrentPlaybackSong(null)
         if (isDestroying) return
         isDestroying = true
         carConnection?.removeObserver(carConnectionObserver)
@@ -1535,6 +1551,7 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        markCurrentPlaybackSong(mediaItem?.mediaId?.substringAfterLast('/'))
         offlinePlaybackRecovery.resetOnlineRetry()
         if (sleepTimer.isArmedForTrackEnd && sleepTimer.trackChanged(currentSleepTimerWindow(),
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
@@ -1785,6 +1802,7 @@ class PlayerServiceModern : MediaLibraryService(),
      * Key = mediaId, Value = number of recovery attempts already made.
      */
     private val recoveryAttempts = mutableMapOf<String, Int>()
+    private val exhaustedPlaybackLoad = AtomicReference<IOException?>()
     private val MAX_RECOVERY_ATTEMPTS = 3
     private val MAX_RETRY_PER_SONG = 3
     private val RETRY_DELAY_MS = 1000L
@@ -1804,8 +1822,13 @@ class PlayerServiceModern : MediaLibraryService(),
         Timber.tag("PlayerServiceModern").d("Performing aggressive cache clear for $mediaId")
         streamUrlCache.invalidate(mediaId)
         try {
-            cache.removeResource(mediaId)
-            Timber.tag("PlayerServiceModern").d("Cleared player cache for $mediaId")
+            StreamingCacheReaders.ifIdle(cache, setOf(mediaId)) {
+                val length = ContentMetadata.getContentLength(cache.getContentMetadata(mediaId))
+                if (!cache.hasCachedStream(mediaId, length)) {
+                    cache.removeResource(mediaId)
+                    Timber.tag("PlayerServiceModern").d("Cleared incomplete player cache for $mediaId")
+                }
+            }
         } catch (e: Exception) {
             Timber.tag("PlayerServiceModern").w(e, "Failed to clear player cache for $mediaId")
         }
@@ -1833,6 +1856,7 @@ class PlayerServiceModern : MediaLibraryService(),
             !isNetworkConnected(applicationContext)
 
     override fun onPlayerError(error: PlaybackException) {
+        if (!player.playWhenReady && stoppedWhileBuffering === player) return
         val errorPeriodUid = (error as? ExoPlaybackException)?.mediaPeriodId?.periodUid
         if (!matchesPlaybackErrorPeriod(player, errorPeriodUid)) return
 
@@ -1872,7 +1896,14 @@ class PlayerServiceModern : MediaLibraryService(),
                 // A transient DNS error can occur without a new connectivity callback.
                 if ((dnsFailure || isStreamResolutionOffline(error)) &&
                     isNetworkAvailable.value && isNetworkConnected(applicationContext) &&
-                    offlinePlaybackRecovery.recoverWhileAlreadyOnline(player)
+                    offlinePlaybackRecovery.scheduleOnlineRetry(
+                        scope = CoroutineScope(coroutineScope.coroutineContext + NzikDispatchers.UI),
+                        currentPlayer = { player },
+                        isOnline = {
+                            !isDestroying && !listenTogetherGuestLock.value &&
+                                isNetworkAvailable.value && isNetworkConnected(applicationContext)
+                        },
+                    )
                 ) {
                     return
                 }
@@ -1920,6 +1951,11 @@ class PlayerServiceModern : MediaLibraryService(),
             return
         }
 
+        val exhaustedLoad = exhaustedPlaybackLoad.get()?.let { failure ->
+            generateSequence<Throwable>(error) { it.cause }.take(16).any { it === failure } &&
+                exhaustedPlaybackLoad.compareAndSet(failure, null)
+        } == true
+
         // Recoverable errors: specialized handling per error type
         val recoverableErrors = listOf(
             PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
@@ -1931,7 +1967,7 @@ class PlayerServiceModern : MediaLibraryService(),
             PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
         )
 
-        if (error.errorCode in recoverableErrors && currentMediaId != null) {
+        if (!exhaustedLoad && error.errorCode in recoverableErrors && currentMediaId != null) {
             val attempts = recoveryAttempts.getOrDefault(currentMediaId, 0)
 
             if (attempts < MAX_RECOVERY_ATTEMPTS) {
@@ -1941,26 +1977,11 @@ class PlayerServiceModern : MediaLibraryService(),
                 // --- Specialized error handling (mirrors Metrolist) ---
 
                 when {
-                    // 403 Forbidden — expired/forbidden stream URL
+                    // A media response only describes the signed stream request.
                     isExpiredUrlError(error) -> {
                         val httpCode = getHttpResponseCode(error)
                         Timber.tag("PlayerServiceModern").d("Handling $httpCode expired URL error for $currentMediaId")
-                        // 401 = cookie expired server-side, not just stream URL
-                        if (httpCode == 401 && hasYouTubeAuthCookie(Innertube.cookie)) {
-                            MainApplication.cookieStatus = MainApplication.CookieStatus.EXPIRED
-                            preferences.edit().putBoolean(ytCookieExpiredKey, true).apply()
-                            Innertube.useLoginForBrowse = false
-                            Innertube.useLoginForSearch = false
-                            Store.setSession(YouTubeSession(null, null, null, null))
-                            Timber.tag("PlayerServiceModern").w("Cookie expired (401) — marking session as EXPIRED")
-                            Toaster.w(R.string.account_youtube_session_expired)
-                        }
                         streamUrlCache.invalidate(currentMediaId)
-                        try {
-                            cache.removeResource(currentMediaId)
-                        } catch (error: Exception) {
-                            Timber.tag("PlayerServiceModern").w("Unable to evict cached audio during recovery (%s)", error.javaClass.simpleName)
-                        }
                         val streamClient = playbackDataCache[currentMediaId]?.streamClient ?: "WEB_REMIX"
                         markClientFailed(streamClient, currentMediaId)
                         coroutineScope.launch {
@@ -1987,9 +2008,6 @@ class PlayerServiceModern : MediaLibraryService(),
                     isRemotePlaybackError(error) -> {
                         Timber.tag("PlayerServiceModern").d("Handling remote playback error for $currentMediaId — treating as expired URL")
                         streamUrlCache.invalidate(currentMediaId)
-                        try { cache.removeResource(currentMediaId) } catch (error: Exception) {
-                            Timber.tag("PlayerServiceModern").w("Unable to evict cached audio during recovery (%s)", error.javaClass.simpleName)
-                        }
                         val streamClient = playbackDataCache[currentMediaId]?.streamClient ?: "WEB_REMIX"
                         markClientFailed(streamClient, currentMediaId)
                         coroutineScope.launch {
@@ -2004,9 +2022,6 @@ class PlayerServiceModern : MediaLibraryService(),
                     isAudioRendererError(error) -> {
                         Timber.tag("PlayerServiceModern").d("Handling audio renderer error for $currentMediaId — extra delay")
                         streamUrlCache.invalidate(currentMediaId)
-                        try { cache.removeResource(currentMediaId) } catch (error: Exception) {
-                            Timber.tag("PlayerServiceModern").w("Unable to evict cached audio during recovery (%s)", error.javaClass.simpleName)
-                        }
                     }
 
                     // File not found — cache eviction or corruption
@@ -2048,6 +2063,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         // Non-recoverable, non-network error: only skip if the option is ON
         if (!preferences.getBoolean(skipMediaOnErrorKey, false) || !player.hasNextMediaItem()) {
+            if (exhaustedLoad) player.pause()
             Toaster.e(R.string.player_error_unknown)
             return
         }
@@ -2233,8 +2249,8 @@ class PlayerServiceModern : MediaLibraryService(),
         DefaultExtractorsFactory()
     ).setLoadErrorHandlingPolicy(
         PlaybackLoadErrorPolicy(
-            shouldSkipOnError = { preferences.getBoolean(skipMediaOnErrorKey, false) },
             onRetryCount = { playbackDiagnosticsListener.diagnosticRetryCount = it },
+            onRetryExhausted = { exhaustedPlaybackLoad.set(it) },
             isNetworkAvailable = { isNetworkAvailable.value },
             isStaleMonitorOfflineFailure = { isStaleMonitorOfflineFailure(it, !currentMediaIsLocal) },
         )

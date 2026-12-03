@@ -97,7 +97,7 @@ import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.playlistindicatorKey
@@ -645,19 +645,7 @@ fun HomeSongs(
                                     if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
                                     else binder?.player.playNextFromSwipe(mediaItem)
                                 },
-                                onDownload = {
-                                    if (!isLocal) {
-                                        binder?.cache?.removeResource(mediaItem.mediaId)
-                                        Database.asyncTransaction {
-                                            formatTable.updateContentLengthOf( mediaItem.mediaId )
-                                        }
-                                        manageDownload(
-                                            context = context,
-                                            mediaItem = mediaItem,
-                                            downloadState = isDownloaded
-                                        )
-                                    }
-                                },
+                                onDownload = { startPlaylistRowDownload(context, mediaItem) },
                                 onEnqueue = {
                                     if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
                                     else binder?.player?.enqueue(mediaItem)

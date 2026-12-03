@@ -80,7 +80,6 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.core.database.BookmarkStateManager
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
@@ -92,8 +91,7 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.isDownloadedSong
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.enums.DownloadedStateMedia
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -334,17 +332,10 @@ fun MoodList(
                                     )
 
                                     is Innertube.SongItem -> {
-                                        val isDownloaded = isDownloadedSong(childItem.asMediaItem.mediaId)
                                         SwipeablePlaylistItem(
                                             mediaItem = childItem.asMediaItem,
                                             onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
-                                            onDownload = {
-                                                binder?.cache?.removeResource(childItem.asMediaItem.mediaId ?: "")
-                                                Database.asyncTransaction {
-                                                    Database.formatTable.updateContentLengthOf(childItem.key ?: "")
-                                                }
-                                                manageDownload(context, childItem.asMediaItem, isDownloaded)
-                                            },
+                                            onDownload = { startPlaylistRowDownload(context, childItem.asMediaItem) },
                                             onEnqueue = { binder?.player?.enqueue(childItem.asMediaItem) },
                                             downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
                                             downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

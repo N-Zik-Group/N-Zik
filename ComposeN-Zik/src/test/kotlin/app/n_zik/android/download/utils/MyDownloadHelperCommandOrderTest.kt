@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -15,6 +16,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.isNetworkConnected
@@ -33,6 +35,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -174,6 +177,50 @@ class MyDownloadHelperCommandOrderTest {
             MyDownloadHelper.scheduleDownloadRequest = originalSchedule
             unmockkStatic("app.n_zik.android.utils.UtilsKt", "app.n_zik.android.utils.MediaItemUtilsKt")
             unmockkObject(ImageCacheFactory)
+        }
+    }
+
+    @Test
+    fun `logical removal is acknowledged while a different add token stages a quality replacement`() {
+        var removal: Intent? = null
+        val context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Context>()) {
+            override fun startService(service: Intent): ComponentName? {
+                removal = service
+                return service.component
+            }
+        }
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val item = MediaItem.Builder().setMediaId("remove-with-staged-quality").build()
+        val uri = Uri.parse("https://example.test/track")
+        val low = DownloadRequest.Builder(item.mediaId, uri)
+            .setData(encodeDownloadDisplayName("Track", "12345678-1234-1234-1234-123456789abc", DownloadQualityFormat.Low))
+            .build()
+        val high = DownloadRequest.Builder(item.mediaId, uri)
+            .setData(encodeDownloadDisplayName("Track", "87654321-4321-4321-4321-123456789abc", DownloadQualityFormat.High))
+            .build()
+        val completed = Download(low, Download.STATE_COMPLETED, 0L, 0L, 8L,
+            Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+
+        try {
+            MyDownloadHelper.syncDownloads(completed, owner)
+            assertTrue(MyDownloadHelper.reserveQualityReplacement(owner, high))
+            assertTrue(MyDownloadHelper.admitQualityReplacement(owner, high))
+
+            // JUnit 4 needs a synchronous entry point to submit the serialized removal.
+            runBlocking { MyDownloadHelper.requestDownloadRemoval(context, item, owner) }
+
+            MyDownloadHelper.releaseDownloadAdd(high)
+            MyDownloadHelper.syncDownloads(completed, owner, removed = true)
+            // A later completed logical row may once again be selected for a quality refresh.
+            MyDownloadHelper.syncDownloads(completed, owner)
+            assertTrue(MyDownloadHelper.reserveQualityReplacement(owner, high))
+        } finally {
+            MyDownloadHelper.releaseRejectedQualityReplacement(high)
+            MyDownloadHelper.releaseDownloadAdd(high)
+            removal?.getStringExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA)?.let { token ->
+                MyDownloadHelper.releaseDownloadRemoval(item.mediaId, token)
+            }
+            MyDownloadHelper.syncDownloads(completed, owner, removed = true)
         }
     }
 

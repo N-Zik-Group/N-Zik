@@ -8,12 +8,23 @@ import androidx.media3.exoplayer.ExoPlayer
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @UnstableApi
 class OfflinePlaybackRecoveryTest {
+    @Test
+    fun `automatic loading ends after repeated failures or a long extraction`() {
+        assertFalse(playbackLoadBudgetExhausted(1, 200))
+        assertFalse(playbackLoadBudgetExhausted(3, 10_000))
+        assertTrue(playbackLoadBudgetExhausted(4, 10_000))
+        assertTrue(playbackLoadBudgetExhausted(1, 30_000))
+    }
+
     @Test
     fun `a source error reported after a seek cannot target the new window`() {
         val timeline = mockk<Timeline> {
@@ -35,18 +46,25 @@ class OfflinePlaybackRecoveryTest {
     }
 
     @Test
-    fun `an already online error retries once until playback recovers or changes items`() {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `DNS retries on the same connection are bounded and cancel on pause`() = runTest {
         val recovery = OfflinePlaybackRecovery()
         val fixture = FailedPlayback()
-        recovery.park(fixture.player, fixture.error)
-        assertTrue(recovery.recoverWhileAlreadyOnline(fixture.player))
+        repeat(4) {
+            recovery.park(fixture.player, fixture.error)
+            assertTrue(recovery.scheduleOnlineRetry(this, { fixture.player }, { true }))
+            advanceUntilIdle()
+        }
 
         recovery.park(fixture.player, fixture.error)
-        assertFalse(recovery.recoverWhileAlreadyOnline(fixture.player))
+        assertFalse(recovery.scheduleOnlineRetry(this, { fixture.player }, { true }))
 
         recovery.resetOnlineRetry()
-        assertTrue(recovery.recoverWhileAlreadyOnline(fixture.player))
-        verify(exactly = 2) { fixture.player.prepare() }
+        assertTrue(recovery.scheduleOnlineRetry(this, { fixture.player }, { true }))
+        every { fixture.player.playWhenReady } returns false
+        recovery.cancel()
+        advanceUntilIdle()
+        verify(exactly = 4) { fixture.player.prepare() }
     }
 
     @Test

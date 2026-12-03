@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSpec
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -21,7 +20,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * S5 (offline gate, 2026-10-22): call-site pin for the offline fast-fail in
- * [DataSpec.process] — while offline, a network-only stream id (11 chars) throws
+ * [resolvePlaybackStream] — while offline, a network-only stream id (11 chars) throws
  * [StreamResolutionOfflineException] BEFORE the first Innertube call. The pure predicate
  * is pinned in its own tests; this pins the wiring at the call site (appContext +
  * NetworkQualityHelper, no device context — appContext is stubbed).
@@ -42,12 +41,8 @@ class StreamResolutionFastFailCallSiteTest {
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns false
         mockkStatic("app.n_zik.innertube.requests.NextPageKt")
 
-        // A bare mock receiver: the offline fast-fail path throws before it dereferences
-        // the DataSpec, so no Uri/URL construction is needed (Uri.parse is unmocked on the JVM).
-        val dataSpec = mockk<DataSpec>()
-
         assertThrows(StreamResolutionOfflineException::class.java) {
-            dataSpec.process("abcdefghijk", AudioQualityFormat.High, connectionMetered = false)
+            resolvePlaybackStream("abcdefghijk", AudioQualityFormat.High, connectionMetered = false)
         }
 
         coVerify(exactly = 0) { Innertube.nextPage(videoId = "abcdefghijk") }

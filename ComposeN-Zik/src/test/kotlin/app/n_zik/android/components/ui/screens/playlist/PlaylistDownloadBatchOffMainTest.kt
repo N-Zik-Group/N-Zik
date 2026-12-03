@@ -17,7 +17,6 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -74,12 +73,6 @@ class PlaylistDownloadBatchOffMainTest {
         return Download(request, state, 0L, 0L, 0L, Download.STOP_REASON_NONE, failure)
     }
 
-    private fun binderWithCache(cache: Cache): PlayerServiceModern.Binder {
-        val binder = mockk<PlayerServiceModern.Binder>()
-        every { binder.cache } returns cache
-        return binder
-    }
-
     private fun removalOwner(context: Context): ProfileDownloadCommands {
         val profile = ProfileStorageIdentity("profile", "generation")
         val owner = ProfileDownloadCommands(profile, profile)
@@ -101,7 +94,6 @@ class PlaylistDownloadBatchOffMainTest {
         val steps = CopyOnWriteArrayList<String>()
         val cache = mockk<Cache>()
         every { cache.removeResource(any()) } answers { steps += "cache" }
-        val binder = binderWithCache(cache)
         val context = mockk<Context>(relaxed = true)
 
         val threads = CopyOnWriteArrayList<Thread>()
@@ -116,7 +108,7 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(songs(3), binder, context, downloadState = true)
+            processPlaylistBatch(songs(3), context, downloadState = true)
         }
 
         assertEquals(listOf("remove:id_1", "remove:id_3"), steps)
@@ -128,10 +120,8 @@ class PlaylistDownloadBatchOffMainTest {
     }
 
     @Test
-    fun `online playlist skips completed and in-flight downloads and only evicts cache after admission`() = runBlocking {
+    fun `online playlist skips completed and in-flight downloads and preserves the streaming cache`() = runBlocking {
         val cache = mockk<Cache>()
-        every { cache.removeResource(any()) } just Runs
-        val binder = binderWithCache(cache)
         val context = mockk<Context>(relaxed = true)
 
         mockkObject(NetworkQualityHelper)
@@ -146,14 +136,11 @@ class PlaylistDownloadBatchOffMainTest {
         mockkObject(MyDownloadHelper)
         every { MyDownloadHelper.downloads } returns MutableStateFlow(states.mapValues { (id, state) -> download(id, state) })
         val owner = removalOwner(context)
-        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner, any()) } coAnswers {
+        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner) } coAnswers {
             threads += Thread.currentThread()
             val id = secondArg<MediaItem>().mediaId
             requested += id
-            if (id == "id_2") false else {
-                arg<suspend () -> Unit>(3).invoke()
-                true
-            }
+            id != "id_2"
         }
         stubWriteBatch()
         val formats = mockk<FormatTable>(relaxed = true)
@@ -163,7 +150,7 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(songs(8), binder, context, downloadState = false)
+            processPlaylistBatch(songs(8), context, downloadState = false)
         }
 
         assertEquals(listOf("id_1", "id_2", "id_4"), requested)
@@ -171,18 +158,13 @@ class PlaylistDownloadBatchOffMainTest {
         verify(exactly = 1) { MyDownloadHelper.skipBatchCompleted(1) }
         assertEquals(3, threads.size)
         threads.forEach { assertNotEquals(callerThread, it) }
-        verify(exactly = 1) { cache.removeResource("id_1") }
-        verify(exactly = 0) { cache.removeResource("id_2") }
-        verify(exactly = 0) { cache.removeResource("id_3") }
-        verify(exactly = 1) { cache.removeResource("id_4") }
-        coVerify(exactly = 1) { formats.deleteBySongId("id_1") }
-        coVerify(exactly = 0) { formats.deleteBySongId("id_2") }
+        verify(exactly = 0) { cache.removeResource(any()) }
+        coVerify(exactly = 0) { formats.deleteBySongId(any()) }
     }
 
     @Test
     fun `an offline download preserves the streaming cache`() = runBlocking {
         val cache = mockk<Cache>()
-        val binder = binderWithCache(cache)
         val context = mockk<Context>(relaxed = true)
         mockkObject(NetworkQualityHelper, MyDownloadHelper, Toaster)
         every { MyDownloadHelper.downloads } returns MutableStateFlow(emptyMap())
@@ -191,11 +173,11 @@ class PlaylistDownloadBatchOffMainTest {
         stubWriteBatch()
 
         withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(songs(2), binder, context, downloadState = false)
+            processPlaylistBatch(songs(2), context, downloadState = false)
         }
 
         verify(exactly = 0) { cache.removeResource(any()) }
-        coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any()) }
         verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
         verify(exactly = 1) { Toaster.noInternet() }
     }
@@ -213,11 +195,8 @@ class PlaylistDownloadBatchOffMainTest {
         mockkObject(MyDownloadHelper)
         val profile = ProfileStorageIdentity("profile", "generation")
         val owner = ProfileDownloadCommands(profile, profile)
-        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner, any()) } coAnswers {
-            if (secondArg<MediaItem>().mediaId != "id_1") false else {
-                arg<suspend () -> Unit>(3).invoke()
-                true
-            }
+        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner) } coAnswers {
+            secondArg<MediaItem>().mediaId == "id_1"
         }
         val tracks = (1..2).map {
             Song(
@@ -229,13 +208,11 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         withContext(NzikDispatchers.DATA) {
-            runAdmittedDownloadBatch(context, tracks, cache, owner)
+            runAdmittedDownloadBatch(context, tracks, owner)
         }
 
-        verify(exactly = 1) { cache.removeResource("id_1") }
-        verify(exactly = 0) { cache.removeResource("id_2") }
-        coVerify(exactly = 1) { formats.deleteBySongId("id_1") }
-        coVerify(exactly = 0) { formats.deleteBySongId("id_2") }
+        verify(exactly = 0) { cache.removeResource(any()) }
+        coVerify(exactly = 0) { formats.deleteBySongId(any()) }
     }
 
     @Test
@@ -255,7 +232,7 @@ class PlaylistDownloadBatchOffMainTest {
         every { Toaster.w(R.string.downloads_removal_requests_partial, 2, 3) } just Runs
 
         withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(songs(4) + songs(1), binder = null, context, downloadState = true)
+            processPlaylistBatch(songs(4) + songs(1), context, downloadState = true)
         }
 
         assertEquals(listOf("id_1", "id_2", "id_3"), requested)
@@ -266,13 +243,12 @@ class PlaylistDownloadBatchOffMainTest {
     @Test
     fun `an empty batch is a no-op`() = runBlocking {
         val cache = mockk<Cache>()
-        val binder = binderWithCache(cache)
         val context = mockk<Context>(relaxed = true)
         mockkObject(MyDownloadHelper)
         stubWriteBatch()
 
         withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(emptyList(), binder, context, downloadState = true)
+            processPlaylistBatch(emptyList(), context, downloadState = true)
         }
 
         coVerify(exactly = 0) { MyDownloadHelper.requestDownloadRemoval(any(), any(), any()) }

@@ -11,13 +11,15 @@ import app.n_zik.android.utils.usableTrackArtistName
 
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.ProxyInfo
 import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.PlaybackException
-import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.ResolvingDataSource
 
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.network.client.Store
@@ -154,7 +156,11 @@ private const val SESSION_CHANGE_RETRY_DELAY_MS = 200L
  * Next resolve will skip that client for this videoId for CLIENT_FAILURE_TTL_MS.
  */
 fun markClientFailed(clientName: String, videoId: String) {
-    clientFailedIds.getOrPut(clientName) { mutableMapOf() }[videoId] = System.currentTimeMillis()
+    synchronized(streamMetadataLock) {
+        updateStreamNetworkScope()
+        if (playbackDataCache[videoId]?.networkEpoch != streamNetworkEpoch) return
+        clientFailedIds.getOrPut(clientName) { ConcurrentHashMap() }[videoId] = System.currentTimeMillis()
+    }
     Timber.tag(STREAM_RESOLVER_TAG).d("Marked $clientName failed for $videoId")
 }
 
@@ -522,24 +528,38 @@ private suspend fun fetchAndSaveAlbumSongs(albumId: String, owner: ProfileStorag
  * (song not yet committed when format arrives) and retrying after 5 s.
  * Mirrors [saveLyricsSafe] in LyricsFetcher.
  */
-private fun saveFormatSafe(format: Format) {
-    Database.asyncTransaction {
+private suspend fun saveFormatSafe(
+    format: Format,
+    isCurrent: () -> Boolean,
+    acceptsPrevious: (Format?) -> Boolean = { true },
+    createPlaceholder: Boolean = false,
+) {
+    val owner = boundProcessStorageIdentity()
+    fun canWrite() = boundProcessStorageIdentity() == owner && isCurrent()
+    for (attempt in 0..1) {
         try {
-            formatTable.upsert(format)
-        } catch (e: SQLiteConstraintException) {
-            Timber.tag(STREAM_RESOLVER_TAG).w("Foreign key constraint failed for songId ${format.songId}. Retrying in 5 s...")
-            scope.launch(NzikDispatchers.PLAYBACK) {
-                delay(5000)
-                try {
-                    Database.asyncTransaction {
-                        formatTable.upsert(format)
+            Database.awaitWriteBatch(retries = 1) {
+                transaction {
+                    if (!canWrite()) return@transaction
+                    val previous = formatTable.findBySongIdDirect(format.songId)
+                    if (!acceptsPrevious(previous) || !canWrite()) return@transaction
+                    if (createPlaceholder && songTable.countById(format.songId) == 0) {
+                        songTable.insertIgnore(Song.makePlaceholder(format.songId))
                     }
-                } catch (e2: Exception) {
-                    Timber.tag(STREAM_RESOLVER_TAG).e("Failed to save format even after delay for ${format.songId}: ${e2.message}")
+                    formatTable.upsert(format.copy(downloadQuality = format.downloadQuality ?: previous?.downloadQuality))
+                    if (!canWrite()) throw CancellationException("The audio format is no longer current")
                 }
             }
+            return
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: SQLiteConstraintException) {
+            if (attempt != 0 || !canWrite()) throw e
+            Timber.tag(STREAM_RESOLVER_TAG).w("Foreign key constraint failed for songId ${format.songId}. Retrying in 5 s...")
+            delay(5_000)
         } catch (e: Exception) {
-            Timber.tag(STREAM_RESOLVER_TAG).e("Error saving format for ${format.songId}: ${e.message}")
+            Timber.tag(STREAM_RESOLVER_TAG).e(e, "Error saving format for ${format.songId}")
+            return
         }
     }
 }
@@ -557,7 +577,7 @@ internal fun fetchFormatIfMissing(videoId: String) {
     if (videoId.startsWith(LOCAL_KEY_PREFIX)) return
     if (videoId.length != 11) return
     // S5 (offline gate, 2026-10-22): pure network enrichment — offline it can only
-    // DNS-fail, so skip it (the load itself is already fast-failed in [DataSpec.process]).
+    // DNS-fail, so skip it (the load itself is already fast-failed in [resolvePlaybackStream]).
 //
     // Seam (not an inline call): the plain-JVM gate test forces it online.
     if (!fetchFormatIfMissingNetworkCheck()) {
@@ -572,6 +592,8 @@ internal fun fetchFormatIfMissing(videoId: String) {
 //
     // re-fetched the same videoId, up to two fetches in parallel).
     if (!formatFetchGate.tryMark(videoId)) return
+    val generation = streamUrlCache.generation(videoId)
+    val owner = boundProcessStorageIdentity()
     scope.launch(NzikDispatchers.PLAYBACK) {
         try {
             val existing = Database.formatTable.findBySongIdDirect(videoId)
@@ -654,9 +676,13 @@ internal fun fetchFormatIfMissing(videoId: String) {
                 perceptualLoudnessDb = finalPerceptual,
                 audioChannels = finalChannels,
                 playbackUrl = existing?.playbackUrl,
-                downloadQuality = existing?.downloadQuality
+                downloadQuality = null
             )
-            saveFormatSafe(formatToSave)
+            saveFormatSafe(
+                formatToSave,
+                isCurrent = { streamUrlCache.generation(videoId) == generation && boundProcessStorageIdentity() == owner },
+                acceptsPrevious = { it == existing },
+            )
             // The id stays marked (in-flight marking happened at entry) — no re-fetch for the
             // process lifetime unless a hard failure released it.
             Timber.tag(STREAM_RESOLVER_TAG).d("fetchFormatIfMissing: videoId=$videoId" +
@@ -669,6 +695,8 @@ internal fun fetchFormatIfMissing(videoId: String) {
                 " sampleRate=$finalSampleRate" +
                 " channels=$finalChannels" +
                 " codecs=$finalCodecs")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Timber.tag(STREAM_RESOLVER_TAG).w(e, "Failed to fetch missing format for $videoId")
             // Hard failure: release the gate so the next re-open may retry.
@@ -712,9 +740,9 @@ internal suspend fun upsertSongFormat(
     perceptualLoudnessDb: Float? = null,
     playbackUrl: String? = null,
     audioConfigLoudnessDb: Float? = null,
-    downloadQuality: String? = null
+    downloadQuality: String? = null,
+    isCurrent: () -> Boolean = { true },
 ) {
-    if (downloadQuality == null && videoId == justInserted) return
     try {
         // Extract codecs from mimeType (e.g. "audio/webm; codecs=opus" -> "opus")
         val codecs = format.mimeType
@@ -724,11 +752,6 @@ internal suspend fun upsertSongFormat(
 
         // Prefer audioConfig.loudnessDb (player-level, more reliable) over format-level loudnessDb
         val loudnessDb = audioConfigLoudnessDb ?: format.loudnessDb?.toFloat()
-
-        // The download quality tracking value is set by the download path; the streaming path
-        // must preserve whatever value a previous download already stored.
-        val existingFormat = Database.formatTable.findBySongIdDirect(videoId)
-        if (downloadQuality == null && videoId == justInserted) return
 
         val formatToSave = Format(
             songId = videoId,
@@ -743,36 +766,9 @@ internal suspend fun upsertSongFormat(
             perceptualLoudnessDb = perceptualLoudnessDb,
             audioChannels = format.audioChannels,
             playbackUrl = playbackUrl,
-            downloadQuality = downloadQuality ?: existingFormat?.downloadQuality
+            downloadQuality = downloadQuality
         )
-        // Ensure the Song row exists for the Format FK constraint.
-        // Only insert a placeholder if the song is NOT already in the DB
-//
-        // (e.g., already seeded by onMediaItemTransition with full metadata).
-        // This avoids creating a blank row that would propagate empty data
-//
-        // to the UI via reactive Flows.
-        val songExists = Database.songTable.countById(videoId) > 0
-        if (!songExists) {
-            Database.asyncTransaction {
-                try {
-                    songTable.insertIgnore(Song.makePlaceholder(videoId))
-                } catch (e: SQLiteConstraintException) {
-                    Timber.tag(STREAM_RESOLVER_TAG).w("Foreign key constraint failed for song placeholder $videoId. Retrying in 5s...")
-                    scope.launch(NzikDispatchers.DATA) {
-                        kotlinx.coroutines.delay(5000)
-                        try {
-                            Database.asyncTransaction {
-                                songTable.insertIgnore(Song.makePlaceholder(videoId))
-                            }
-                        } catch (e2: Exception) {
-                            Timber.tag(STREAM_RESOLVER_TAG).e("Failed to save song placeholder even after delay: ${e2.message}")
-                        }
-                    }
-                }
-            }
-        }
-        saveFormatSafe(formatToSave)
+        saveFormatSafe(formatToSave, isCurrent, createPlaceholder = true)
         justInserted = videoId
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -878,9 +874,26 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         session.authUser != current.authUser
                     ) throw StaleStreamResolutionException()
 
-                    val contentLength = playbackData.format.contentLength ?: 1_000_000L
-                    val streamUrl = "${playbackData.streamUrl}&range=0-$contentLength"
-                    synchronized(streamMetadataLock) {
+                    val contentLength = playbackData.format.contentLength?.takeIf { it > 0L }
+                    val bounded = (playbackData.requireBoundedRange || playbackData.useRangeChunks) &&
+                        playbackData.rangeChunkSizeBytes > 0
+                    val streamUrl = if (bounded || contentLength == null) playbackData.streamUrl
+                    else "${playbackData.streamUrl}&range=0-$contentLength"
+                    val format = playbackData.format
+                    val revision = playbackData.streamUrl.toUri().getQueryParameter("lmt")?.takeIf(String::isNotBlank)
+                        ?: format.lastModified?.toString()
+                    val rendition = if (contentLength != null && revision != null) {
+                        val identity = "${format.itag}|${format.mimeType}|$contentLength|$revision"
+                        formatFromRepresentation(videoId, identity)?.let {
+                            PlaybackRendition(
+                                identity,
+                                audioQuality.name,
+                                it.copy(bitrate = format.bitrate.toLong(), sampleRate = format.audioSampleRate),
+                            )
+                        }
+                    } else null
+                    val published = synchronized(streamMetadataLock) {
+                        updateStreamNetworkScope()
                         val accepted = streamUrlCache.put(
                             mediaId = videoId,
                             url = streamUrl,
@@ -890,6 +903,8 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                             requireBoundedRange = playbackData.requireBoundedRange,
                             rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
                             useRangeChunks = playbackData.useRangeChunks,
+                            contentLength = contentLength,
+                            playbackRendition = rendition,
                             quality = audioQuality,
                             expectedGeneration = expectedGeneration,
                         )
@@ -897,7 +912,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         Timber.tag(STREAM_RESOLVER_TAG).d("InnerTubeX success for $videoId (client=${playbackData.streamClient})")
 
                         // Cache PlaybackData for metadata access
-                        playbackDataCache[videoId] = PlaybackData(
+                        val metadata = PlaybackData(
                             streamUrl = playbackData.streamUrl,
                             format = playbackData.format,
                             loudnessDb = playbackData.audioConfig?.loudnessDb,
@@ -906,8 +921,11 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                             streamExpiresInSeconds = playbackData.streamExpiresInSeconds.toLong(),
                             streamClient = playbackData.streamClient,
                             clientPlaybackNonce = playbackData.clientPlaybackNonce,
+                            networkEpoch = streamNetworkEpoch,
                         )
+                        playbackDataCache[videoId] = metadata
                         PlaybackDataStore.saveStreamClient(appContext(), videoId, playbackData.streamClient)
+                        metadata
                     }
                     ResolvedSessionDuration.notifyResolved()
 
@@ -917,6 +935,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                     // library (the item's library rows must not be created by playback;
                     // the in-memory StreamUrlCache still covers re-resolution).
                     if (!ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)) {
+                        val owner = boundProcessStorageIdentity()
                         scope.launch(NzikDispatchers.PLAYBACK) {
                             if (streamUrlCache.generation(videoId) != expectedGeneration) return@launch
                             upsertSongFormat(
@@ -924,7 +943,12 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                                 playbackData.format,
                                 playbackData.audioConfig?.perceptualLoudnessDb,
                                 playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
-                                playbackData.audioConfig?.loudnessDb
+                                playbackData.audioConfig?.loudnessDb,
+                                isCurrent = {
+                                    streamUrlCache.generation(videoId) == expectedGeneration &&
+                                        playbackDataCache[videoId] === published &&
+                                        boundProcessStorageIdentity() == owner
+                                },
                             )
                         }
                     }
@@ -939,6 +963,8 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         requireBoundedRange = playbackData.requireBoundedRange,
                         rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
                         useRangeChunks = playbackData.useRangeChunks,
+                        contentLength = contentLength,
+                        playbackRendition = rendition,
                     )
                 },
                 onFailure = { error ->
@@ -1014,6 +1040,24 @@ private suspend fun resolveStreamUriInternal(
  */
 internal val streamUrlCache = StreamUrlCache()
 private val streamMetadataLock = Any()
+private data class StreamNetworkScope(val network: Network?, val proxy: ProxyInfo?, val transportGeneration: Long)
+private var streamNetworkScope: StreamNetworkScope? = null
+private var streamNetworkEpoch = 0L
+
+/** Call under [streamMetadataLock] before looking up or publishing a network URL. */
+private fun updateStreamNetworkScope(): StreamNetworkScope {
+    val manager = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val current = StreamNetworkScope(manager?.activeNetwork, manager?.defaultProxy, Innertube.extractionTransport().generation)
+    if (streamNetworkScope != current) {
+        if (streamNetworkScope != null) {
+            streamUrlCache.clear()
+            clearAllFailures()
+        }
+        streamNetworkScope = current
+        streamNetworkEpoch++
+    }
+    return current
+}
 
 /**
  * Cache of PlaybackData by videoId.
@@ -1032,7 +1076,7 @@ fun clearStreamCaches() {
         playbackDataCache.clear()
         PlaybackDataStore.clearStreamClients(appContext())
     }
-    webRemixFailedIds.clear()
+    clearAllFailures()
     formatFetchGate.clear()
     MyDownloadHelper.songUrlCache.clear()
     Timber.tag("StreamResolver").d("All stream caches cleared (format + playback data + webRemix failures + URL cache)")
@@ -1076,7 +1120,7 @@ suspend fun playerResponseForMetadata(
  * S5 (offline gate, 2026-10-22): true when [videoId] is a network-only stream id
  * (11 chars — local files carry the [LOCAL_KEY_PREFIX] and a longer id, so they are
  * never fast-failed) and the network is unavailable: the stream URL can never
- * resolve, so [DataSpec.process] fails fast before the first Innertube call and the
+ * resolve, so [resolvePlaybackStream] fails fast before the first Innertube call and the
  * load-error policy (isOfflineLoadFailure) defers to the onPlayerError gate.
  *
  * Pure so the decision is unit-testable (same pattern as isOfflineLoadFailure).
@@ -1085,13 +1129,13 @@ internal fun shouldFastFailOffline(videoId: String, networkConnected: Boolean): 
     videoId.length == 11 && !networkConnected
 
 @UnstableApi
-fun DataSpec.process(
+internal fun resolvePlaybackStream(
     videoId: String,
     audioQualityFormat: AudioQualityFormat,
     connectionMetered: Boolean,
     allowBoundedRange: Boolean = true
-): DataSpec {
-    // runBlocking is necessary because ExoPlayer's ResolvingDataSource expects a synchronous return.
+): CachedStreamUrl {
+    // Media3's synchronous DataSource.open requires resolution before it can read audio.
     // We catch CancellationException (caused by thread interruption during media item transitions)
 //
     // and re-throw as IOException so ExoPlayer treats it as a recoverable error.
@@ -1136,24 +1180,22 @@ fun DataSpec.process(
                 throw UnmatchedSongException()
             }
 
-            val cachedStream = streamUrlCache.get(videoId, audioQualityToInnerTubeX(audioQualityFormat, connectionMetered))
+            val quality = audioQualityToInnerTubeX(audioQualityFormat, connectionMetered)
+            val cachedStream = synchronized(streamMetadataLock) {
+                updateStreamNetworkScope()
+                streamUrlCache[videoId, quality]
+            }
 
             if (cachedStream != null) {
                 Timber.tag(STREAM_RESOLVER_TAG).d("StreamUrlCache hit for $videoId (client=${cachedStream.clientName})")
-                // Issue #881 (gh-881): the outcome line is written AFTER withResolvedStream
-                // succeeded — a malformed URL would otherwise log OK next to the FAILED line
-//
-                // raised by the same resolution (review gh-881).
-                val dataSpec = withResolvedStream(cachedStream)
                 logResolutionOutcome(videoId, "CACHE_HIT", elapsedMs())
-                return@runBlocking dataSpec
+                return@runBlocking cachedStream
             }
 
             Timber.tag(STREAM_RESOLVER_TAG).d("StreamUrlCache miss for $videoId, resolving...")
             val resolvedStream = resolveStreamUriInternal(videoId, audioQualityFormat, connectionMetered, allowBoundedRange)
-            val dataSpec = withResolvedStream(resolvedStream)
             logResolutionOutcome(videoId, "OK", elapsedMs())
-            dataSpec
+            resolvedStream
         }
     } catch (e: CancellationException) {
         if (e.cause is InterruptedException) {

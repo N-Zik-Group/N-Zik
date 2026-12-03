@@ -348,7 +348,7 @@ class ConfirmationDialogTitleTest {
             every { Toaster.noInternet() } just Runs
             every { Toaster.e(R.string.common_error_title) } just Runs
             every { MyDownloadHelper.startBatchDownload(any()) } just Runs
-            coEvery { runAdmittedDownloadBatch(context, listOf(original), binder.cache, owner) } coAnswers {
+            coEvery { runAdmittedDownloadBatch(context, listOf(original), owner) } coAnswers {
                 admitted.set(true)
             }
             composeRule.setContent {
@@ -377,7 +377,7 @@ class ConfirmationDialogTitleTest {
             confirm.performClick()
             composeRule.runOnIdle { assertTrue(!dialog.isActive) }
             io.mockk.verify(exactly = 1) { MyDownloadHelper.startBatchDownload(1) }
-            coVerify(exactly = 1) { runAdmittedDownloadBatch(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(any(), any(), any()) }
         } finally {
             unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
             unmockkStatic(::appContext, ::runAdmittedDownloadBatch)
@@ -410,7 +410,7 @@ class ConfirmationDialogTitleTest {
             every { NetworkQualityHelper.isNetworkConnected(context) } answers { online }
             every { Toaster.noInternet() } just Runs
             every { MyDownloadHelper.startBatchDownload(2) } just Runs
-            coEvery { runAdmittedDownloadBatch(context, listOf(failed, stopped), null, owner) } coAnswers {
+            coEvery { runAdmittedDownloadBatch(context, listOf(failed, stopped), owner) } coAnswers {
                 admitted.set(true)
             }
             composeRule.setContent {
@@ -429,12 +429,12 @@ class ConfirmationDialogTitleTest {
             confirm.assertIsDisplayed()
             io.mockk.verify(exactly = 1) { Toaster.noInternet() }
             io.mockk.verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
-            coVerify(exactly = 0) { runAdmittedDownloadBatch(any(), any(), null, any()) }
+            coVerify(exactly = 0) { runAdmittedDownloadBatch(any(), any(), any()) }
 
             online = true
             confirm.performClick()
             composeRule.waitUntil(5_000) { admitted.get() }
-            coVerify(exactly = 1) { runAdmittedDownloadBatch(context, listOf(failed, stopped), null, owner) }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(context, listOf(failed, stopped), owner) }
         } finally {
             unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
             unmockkStatic(::appContext, ::runAdmittedDownloadBatch)

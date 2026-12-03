@@ -1,22 +1,34 @@
 package app.n_zik.android.playback.services
 
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import timber.log.Timber
-import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
+
+private const val AUTOMATIC_LOAD_MAX_FAILURES = 4
+private const val AUTOMATIC_LOAD_MAX_MS = 25_000L
+
+internal fun playbackLoadBudgetExhausted(failures: Int, elapsedMs: Long): Boolean =
+    failures >= AUTOMATIC_LOAD_MAX_FAILURES || elapsedMs >= AUTOMATIC_LOAD_MAX_MS
 
 @UnstableApi
 internal class PlaybackLoadErrorPolicy(
-    private val shouldSkipOnError: () -> Boolean,
     private val onRetryCount: (Int) -> Unit,
+    private val onRetryExhausted: (IOException) -> Unit,
     private val isNetworkAvailable: () -> Boolean,
     private val isStaleMonitorOfflineFailure: (Throwable) -> Boolean,
 ) : DefaultLoadErrorHandlingPolicy() {
+    private val firstFailureByTask = ConcurrentHashMap<Long, Long>()
+
+    override fun onLoadTaskConcluded(loadTaskId: Long) {
+        firstFailureByTask.remove(loadTaskId)
+        super.onLoadTaskConcluded(loadTaskId)
+    }
+
     // Let the service handle exhausted retries instead of asking Media3 for a nonexistent fallback.
     override fun isEligibleForFallback(exception: IOException) = false
 
@@ -32,8 +44,12 @@ internal class PlaybackLoadErrorPolicy(
             streamUrlCache.invalidate(mediaId)
         }
 
-        val skipOnError = shouldSkipOnError()
         val count = loadErrorInfo.errorCount
+        val event = loadErrorInfo.loadEventInfo
+        val firstFailure = firstFailureByTask.putIfAbsent(event.loadTaskId, event.elapsedRealtimeMs)
+            ?: event.elapsedRealtimeMs
+        val retryElapsed = event.elapsedRealtimeMs - firstFailure
+        val nextRetryDelay = count * 2_000L
 
         // Issue #881 (gh-881): the stall watchdog report includes this counter
         onRetryCount(count)
@@ -57,18 +73,16 @@ internal class PlaybackLoadErrorPolicy(
                 mediaId,
             )
             return C.TIME_UNSET
-        } else if (isRangeNotSatisfiableError(loadErrorInfo.exception)) {
-            // The service clears cached audio and retries from the start.
+        } else if (isRangeNotSatisfiableError(loadErrorInfo.exception) || isExpiredUrlError(loadErrorInfo.exception) ||
+            loadErrorInfo.exception is PlaybackRepresentationChangedException
+        ) {
+            // These failures need a fresh source under the service's per-item budget.
             delayMs = C.TIME_UNSET
-        } else if (count <= 7) {
-            // Normal exponential backoff up to 7 retries
-            delayMs = (count * 2000L).coerceAtMost(10_000L)
-        } else if (!skipOnError) {
-            // A positive delay prevents Media3 from skipping the item.
-            Toaster.w(R.string.network_stream_still_retrying, formatArgs = arrayOf(count.toString()))
-            delayMs = 15_000L
+        } else if (playbackLoadBudgetExhausted(count, retryElapsed + nextRetryDelay)) {
+            onRetryExhausted(loadErrorInfo.exception)
+            delayMs = C.TIME_UNSET
         } else {
-            delayMs = C.TIME_UNSET // skipOnError is ON - let ExoPlayer give up and trigger onPlayerError
+            delayMs = nextRetryDelay
         }
 
         Timber.tag(PLAYBACK_DIAG_TAG).w(

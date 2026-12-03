@@ -5,14 +5,12 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.media3.common.MediaItem
-import androidx.media3.datasource.cache.Cache
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.utils.Toaster
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
-import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
@@ -27,7 +25,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 @Config(sdk = [33], application = Application::class)
 class PlaylistRowDownloadTest {
     @Test
-    fun `swiping to download in full offline mode preserves the playback cache`() {
+    fun `swiping to download in full offline mode is rejected by the download helper`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val connectivity = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val activeNetwork = checkNotNull(connectivity.activeNetwork)
@@ -39,14 +37,12 @@ class PlaylistRowDownloadTest {
         shadowOf(connectivity).setNetworkCapabilities(activeNetwork, capabilities)
 
         val song = MediaItem.Builder().setMediaId("abc123def45").build()
-        val cache = mockk<Cache>(relaxed = true)
         mockkObject(Toaster)
         try {
             every { Toaster.noInternet() } just Runs
             app.preferences.edit().putBoolean(fullOfflineModeKey, true).commit()
-            startPlaylistRowDownload(app, song, cache)
+            startPlaylistRowDownload(app, song)
             verify(exactly = 1) { Toaster.noInternet() }
-            verify(exactly = 0) { cache.removeResource(song.mediaId) }
         } finally {
             app.preferences.edit().remove(fullOfflineModeKey).commit()
             unmockkObject(Toaster)

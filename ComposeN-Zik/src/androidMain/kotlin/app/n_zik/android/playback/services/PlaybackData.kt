@@ -16,4 +16,5 @@ data class PlaybackData(
     val streamExpiresInSeconds: Long?,
     val streamClient: String,
     val clientPlaybackNonce: String = "",
+    val networkEpoch: Long? = null,
 )

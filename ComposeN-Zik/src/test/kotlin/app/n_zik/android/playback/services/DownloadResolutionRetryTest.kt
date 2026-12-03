@@ -18,8 +18,6 @@ class DownloadResolutionRetryTest {
         val rejected = httpResponse(403)
         val events = mutableListOf<String>()
         val result = retry.open(
-            position = 0L,
-            hasCachedSpans = { false },
             open = {
                 if (events.isEmpty()) {
                     events += "old URL"
@@ -35,8 +33,6 @@ class DownloadResolutionRetryTest {
 
         assertSame(rejected, assertThrows(IOException::class.java) {
             retry.open(
-                position = 0L,
-                hasCachedSpans = { false },
                 open = { throw rejected },
                 beforeRefresh = { throw AssertionError("A download can refresh once") },
             )
@@ -44,32 +40,49 @@ class DownloadResolutionRetryTest {
     }
 
     @Test
-    fun `the CDN refresh skips a blocked retry and propagates cancellation`() {
+    fun `only expired CDN responses refresh and cancellation propagates`() {
         val retry = DownloadCdnRetry()
-        val blocked = listOf(
-            Triple(httpResponse(410), 0L, true),
-            Triple(httpResponse(416), 32L, false),
-            Triple(httpResponse(404), 0L, false),
-        )
-        for ((rejected, position, hasSpans) in blocked) {
-            assertSame(rejected, assertThrows(IOException::class.java) {
-                retry.open(
-                    position = position,
-                    hasCachedSpans = { hasSpans },
-                    open = { throw rejected },
-                    beforeRefresh = { throw AssertionError("The rejected open cannot be retried") },
-                )
-            })
-        }
+        val rejected = httpResponse(404)
+        assertSame(rejected, assertThrows(IOException::class.java) {
+            retry.open(
+                open = { throw rejected },
+                beforeRefresh = { throw AssertionError("This status cannot refresh a URL") },
+            )
+        })
         val cancellation = CancellationException("Worker cancelled")
         assertSame(cancellation, assertThrows(CancellationException::class.java) {
             retry.open(
-                position = 0L,
-                hasCachedSpans = { throw AssertionError("Cancellation cannot refresh a URL") },
                 open = { throw cancellation },
                 beforeRefresh = { throw AssertionError("Cancellation cannot refresh a URL") },
             )
         })
+    }
+
+    @Test
+    fun `a rejected partial open reads only a matching replacement representation`() {
+        for (replacement in listOf("low", "high")) {
+            val retry = DownloadCdnRetry()
+            var opens = 0
+            var refreshes = 0
+            val attempt = {
+                retry.open(
+                    open = {
+                        if (++opens == 1) throw httpResponse(416)
+                        requireMatchingDownloadRepresentation(true, "low", replacement)
+                        123L
+                    },
+                    beforeRefresh = { refreshes++ },
+                )
+            }
+            if (replacement == "low") {
+                assertEquals(123L, attempt())
+            } else {
+                assertThrows(IOException::class.java) { attempt() }
+                assertThrows(IOException::class.java) { attempt() }
+            }
+            assertEquals(2, opens)
+            assertEquals(1, refreshes)
+        }
     }
 
     @Test
@@ -79,8 +92,6 @@ class DownloadResolutionRetryTest {
         val retry = DownloadCdnRetry()
         val failure = assertThrows(IOException::class.java) {
             retry.open(
-                position = 0L,
-                hasCachedSpans = { false },
                 open = { throw if (++opens == 1) httpResponse(410) else terminal },
                 beforeRefresh = {},
             )
@@ -89,8 +100,6 @@ class DownloadResolutionRetryTest {
         assertEquals(2, opens)
         assertSame(terminal, assertThrows(IOException::class.java) {
             retry.open(
-                position = 0L,
-                hasCachedSpans = { false },
                 open = { throw AssertionError("A Media3 retry cannot resolve a third URL") },
                 beforeRefresh = {},
             )

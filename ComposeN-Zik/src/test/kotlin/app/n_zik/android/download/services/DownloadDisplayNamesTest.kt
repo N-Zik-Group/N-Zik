@@ -14,6 +14,8 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.downloadAddToken
 import app.n_zik.android.download.utils.downloadDisplayName
 import app.n_zik.android.download.utils.downloadRequestQuality
+import app.n_zik.android.download.utils.downloadRequestEffectiveQuality
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
@@ -102,6 +104,19 @@ class DownloadDisplayNamesTest {
             val notification = builder.build(listOf(download(encoded)), false, 1, 0)
             assertEquals(label, notification.extras.getString(Notification.EXTRA_TEXT))
         }
+    }
+
+    @Test
+    fun `Auto keeps the selected effective quality in the admitted request`() {
+        val label = "Artist - Song"
+        val token = "12345678-1234-1234-1234-123456789abc"
+        val data = encodeDownloadDisplayName(label, token, DownloadQualityFormat.Auto, InnerTubeXAudioQuality.LOW)
+
+        assertEquals(DownloadQualityFormat.Auto, downloadRequestQuality(data))
+        assertEquals(InnerTubeXAudioQuality.LOW, downloadRequestEffectiveQuality(data))
+        assertEquals(label, downloadDisplayName(data.decodeToString()))
+        assertEquals(token, downloadAddToken(data))
+        assertNull(downloadRequestEffectiveQuality(encodeDownloadDisplayName(label, token, DownloadQualityFormat.Auto)))
     }
 
     @Test

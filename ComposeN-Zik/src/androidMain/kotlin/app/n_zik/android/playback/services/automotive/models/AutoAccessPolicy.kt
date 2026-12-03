@@ -15,10 +15,13 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.autoOrigin
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.cachedStreamingIds
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
+import kotlinx.coroutines.withContext
 
 /** Effective connectivity and click-time eligibility shared by automotive entry points. */
 class AutoAccessPolicy(
@@ -39,8 +42,14 @@ class AutoAccessPolicy(
 
     /** Local files, completed downloads and known-length complete cache spans need no network. */
     private suspend fun offlineIds(candidates: List<String>): Set<String> {
-        val completed = downloadHelper.downloads.value.filterValues { it.state == Download.STATE_COMPLETED }.keys
-        if (binder == null) return completed
+        val downloads = downloadHelper.downloads.value
+        if (binder == null) return downloads.filterValues { it.state == Download.STATE_COMPLETED }.keys
+        val completed = withContext(NzikDispatchers.DATA) {
+            candidates.asSequence().distinct().filter { id ->
+                val download = downloads[id] ?: return@filter false
+                download.state == Download.STATE_COMPLETED && binder.downloadCache.playbackDownloadLength(download) != null
+            }.toSet()
+        }
         val cached = database.formatTable.cachedStreamingIds(
             binder.cache, candidates.filterNot(completed::contains), requirePositiveLength = true,
         )

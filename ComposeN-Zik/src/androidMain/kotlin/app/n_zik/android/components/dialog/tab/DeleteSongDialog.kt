@@ -101,7 +101,6 @@ open class DeleteSongDialog(
                         }
                         deleteSongFiles(s)
                         evictSongCache { binder?.cache?.removeResource(s.id) }
-                        evictSongCache { binder?.downloadCache?.removeResource(s.id) }
                         awaitWriteBatch {
                             transaction {
                                 songPlaylistMapTable.deleteBySongId(s.id)

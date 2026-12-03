@@ -14,12 +14,18 @@ import java.util.IdentityHashMap
 internal object StreamingCacheReaders {
     private val lock = Any()
     private val readers = IdentityHashMap<Cache, MutableMap<String, Int>>()
+    private val retirementPins = IdentityHashMap<Cache, MutableMap<String, Int>>()
     private val reservations = IdentityHashMap<Cache, MutableSet<String>>()
 
-    fun acquire(cache: Cache, key: String): Closeable {
+    fun acquire(cache: Cache, key: String): Closeable = acquire(cache, key, readers)
+
+    /** Keeps a replaced download available between requests without blocking explicit cleanup. */
+    fun pinUntilRetirement(cache: Cache, key: String): Closeable = acquire(cache, key, retirementPins)
+
+    private fun acquire(cache: Cache, key: String, leases: IdentityHashMap<Cache, MutableMap<String, Int>>): Closeable {
         synchronized(lock) {
             if (reservations[cache]?.contains(key) == true) throw IOException("The cache entry is being cleaned")
-            val keys = readers.getOrPut(cache) { mutableMapOf() }
+            val keys = leases.getOrPut(cache) { mutableMapOf() }
             keys[key] = keys.getOrDefault(key, 0) + 1
         }
         return object : Closeable {
@@ -29,13 +35,18 @@ internal object StreamingCacheReaders {
                 synchronized(lock) {
                     if (closed) return@synchronized
                     closed = true
-                    val keys = checkNotNull(readers[cache])
+                    val keys = checkNotNull(leases[cache])
                     val remaining = keys.getValue(key) - 1
                     if (remaining == 0) keys.remove(key) else keys[key] = remaining
-                    if (keys.isEmpty()) readers.remove(cache)
+                    if (keys.isEmpty()) leases.remove(cache)
                 }
             }
         }
+    }
+
+    /** Reserves a replaced key only after active reads and remembered Bridge sources release it. */
+    fun reserveRetiredIdle(cache: Cache, key: String): Closeable? = synchronized(lock) {
+        if (retirementPins[cache]?.containsKey(key) == true) null else reserveIdle(cache, setOf(key))
     }
 
     fun isReading(cache: Cache, key: String): Boolean = synchronized(lock) { readers[cache]?.containsKey(key) == true }

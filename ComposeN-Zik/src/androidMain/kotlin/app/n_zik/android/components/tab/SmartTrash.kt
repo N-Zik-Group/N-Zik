@@ -21,7 +21,7 @@ import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.ActiveDownloadCleanup
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
@@ -30,7 +30,6 @@ import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -178,11 +177,7 @@ class SmartTrash private constructor(
             try {
                 withContext(NzikDispatchers.DATA) { executeCleanup(context, target) }
                 if (target.collection == BuiltInPlaylist.Offline) onStreamingCacheCleared()
-                if (target.collection == BuiltInPlaylist.Downloaded) {
-                    Toaster.i(R.string.library_cleanup_download_removal_requested)
-                } else {
-                    Toaster.done()
-                }
+                Toaster.done()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -195,19 +190,35 @@ class SmartTrash private constructor(
     }
 
     private suspend fun executeCleanup(context: Context, target: CleanupSelection) {
+        check(ProfileWorkOwner.isBound(context, target.owner)) { "The library profile changed" }
+        val songs = if (target.collection == BuiltInPlaylist.All) {
+            val currentId = withContext(NzikDispatchers.UI) { binder?.player?.currentMediaItem?.mediaId }
+            target.songs.filterNot { it.id == currentId }
+        } else target.songs
+        if (target.collection == BuiltInPlaylist.Downloaded || target.collection == BuiltInPlaylist.All) {
+            val downloadOwner = checkNotNull(ProfileDownloadCommands.capture(context)?.takeIf {
+                it.consumer == target.owner
+            }) { "The download profile changed" }
+            if (downloadOwner.owner == target.owner || target.collection == BuiltInPlaylist.Downloaded) {
+                deleteDownloadsOffMain(songs, context, downloadOwner) {
+                    binder?.player?.currentMediaItem?.mediaId
+                }
+            }
+            if (target.collection == BuiltInPlaylist.Downloaded) return
+        }
         Database.awaitWriteBatch(retries = 1) {
             check(ProfileWorkOwner.isBound(context, target.owner)) { "The library profile changed" }
             val cache = binder?.cache
-            val downloadCache = binder?.downloadCache
             when (target.collection) {
                 BuiltInPlaylist.All -> {
                     val clearWaveforms = !isLegacyStorageShared(context, target.owner.id, ProfileDataItem.WAVEFORMS)
-                    target.songs.forEach { song ->
-                        cache?.removeResource(song.id)
-                        downloadCache?.removeResource(song.id)
+                    songs.forEach { song ->
+                        if (cache != null && cache !is ReadOnlyProfileCache) {
+                            StreamingCacheReaders.ifIdle(cache, setOf(song.id)) { cache.removeResource(song.id) }
+                        }
                         if (clearWaveforms) WaveformExtractor.deleteWaveformOrThrow(context, song.id, target.owner.id)
                     }
-                    deleteSmartTrashSongRows(target.songs)
+                    deleteSmartTrashSongRows(songs)
                 }
                 BuiltInPlaylist.Offline -> removeCachedSongs(cache, target.songs)
                 BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> transaction {
@@ -216,12 +227,7 @@ class SmartTrash private constructor(
                 BuiltInPlaylist.Top -> transaction {
                     target.songs.chunked(SONG_ID_BATCH_SIZE).forEach { eventTable.deleteBySongIds(it.map(Song::id)) }
                 }
-                BuiltInPlaylist.Downloaded -> {
-                    val downloadOwner = ProfileDownloadCommands.capture(context)
-                        ?.takeIf { it.consumer == target.owner }
-                    checkNotNull(downloadOwner) { "The download profile changed" }
-                    deleteDownloadsOffMain(target.songs, cache, downloadCache, context, downloadOwner)
-                }
+                BuiltInPlaylist.Downloaded -> Unit
                 BuiltInPlaylist.OnDevice -> error("Device songs cannot be cleaned from the library toolbar")
             }
         }
@@ -250,25 +256,16 @@ internal suspend fun Database.deleteSmartTrashSongRows(songs: List<Song>) {
     }
 }
 
-/** Evicts cached audio and submits download removals from the caller's data dispatcher. */
+/** Waits for Media3 to remove audio owned by the selected download profile. */
 @UnstableApi
 internal suspend fun deleteDownloadsOffMain(
     songs: List<Song>,
-    cache: Cache?,
-    downloadCache: Cache?,
     context: Context,
     owner: ProfileDownloadCommands,
+    currentMediaId: () -> String? = { null },
 ) {
-    if (songs.isEmpty()) return
-    Database.awaitWriteBatch(retries = 1) {
-        songs.forEach { song ->
-            cache?.removeResource(song.id)
-            downloadCache?.removeResource(song.id)
-            awaitWriteBatch {
-                formatTable.deleteBySongId(song.id)
-            }
-            MyDownloadHelper.songUrlCache.invalidate(song.id)
-            MyDownloadHelper.requestDownloadRemoval(context, song.asMediaItem, owner)
-        }
-    }
+    val ids = songs.mapTo(mutableSetOf(), Song::id)
+    if (ids.isEmpty()) return
+    val outcome = ActiveDownloadCleanup.executeSelected(context, owner, ids, currentMediaId)
+    check(outcome == ActiveDownloadCleanup.Outcome.COMPLETED) { "Download removal did not finish" }
 }

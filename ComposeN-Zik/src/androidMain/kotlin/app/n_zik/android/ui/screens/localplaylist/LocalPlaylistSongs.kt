@@ -1210,7 +1210,7 @@ fun LocalPlaylistSongs(
                             }
                         },
                         onDownload = {
-                            startPlaylistRowDownload(context, song.asMediaItem, binder?.cache)
+                            startPlaylistRowDownload(context, song.asMediaItem)
                         },
                         onEnqueue = {
                             if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)

@@ -5,7 +5,6 @@ import kotlinx.coroutines.launch
 
 import androidx.compose.runtime.MutableState
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
@@ -61,55 +60,25 @@ abstract class MediaDownloadDialog(
             return
         }
 
-        val cache = binder?.cache
         onBatchStart(songsToDownload.size)
         onDismiss()
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            runAdmittedDownloadBatch(appContext(), songsToDownload, cache, owner)
+            runAdmittedDownloadBatch(appContext(), songsToDownload, owner)
         }
     }
 }
 
-/** Runs song-row download toggles with their existing cache preparation. */
-@UnstableApi
-internal suspend fun runDownloadBatch(
-    songs: List<Song>,
-    cache: Cache?,
-    onAction: ( Song ) -> Unit
-) {
-    if (songs.isEmpty()) return
-    Database.awaitWriteBatch(retries = 1) {
-        songs.forEach { song ->
-            prepareSongDownload(song.id, cache)
-            onAction(song)
-        }
-    }
-}
-
-/** Prepares each track only when the download helper has admitted it. */
+/** Queues tracks after the download helper checks each request. */
 @UnstableApi
 internal suspend fun runAdmittedDownloadBatch(
     context: Context,
     songs: List<Song>,
-    cache: Cache?,
     owner: ProfileDownloadCommands,
 ) {
     if (songs.isEmpty()) return
     Database.awaitWriteBatch(retries = 1) {
         songs.forEach { song ->
-            MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner) {
-                prepareSongDownload(song.id, cache)
-            }
+            MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner)
         }
     }
 }
-
-@UnstableApi
-internal suspend fun prepareSongDownload(songId: String, cache: Cache?) {
-    cache?.removeResource(songId)
-    Database.awaitWriteBatch {
-        formatTable.deleteBySongId(songId)
-    }
-    MyDownloadHelper.songUrlCache.invalidate(songId)
-}
-
