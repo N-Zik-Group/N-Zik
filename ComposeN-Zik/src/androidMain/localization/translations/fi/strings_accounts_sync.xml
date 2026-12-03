@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Yhdistä GitHub</string>
+    <string name="github_account_background_checks">GitHub taustatarkistukset</string>
+    <string name="github_account_background_checks_description">Tarkista GitHub tilisi ja tarkista tila automaattisesti.</string>
     <string name="github_account_logout">Katkaise GitHub-yhteys</string>
     <string name="github_account_description">Käytä GitHub tiliäsi teemakaupassa.</string>
     <string name="github_account_offline">Mene online-tilaan yhdistääksesi GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Valitse, mikä profiili tai yhdistetty tili toimittaa näytetyn nimesi.</string>
     <string name="profile_display_name_source_youtube">YouTube-tili</string>
     <string name="profile_error_dialog_title">Profiilin virhe</string>
+    <string name="profile_save_failed">Profiilin nimeä ei voitu tallentaa</string>
+    <string name="profile_delete_failed">Profiilia ei voitu poistaa</string>
     <string name="profile_face">Profiilin kasvot</string>
     <string name="profile_face_description">Sovelluksen nimi ja avatar</string>
     <string name="profile_identity_source_discord">Discord-tili</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Poista tallennettu kuva nykyisestä paikallisesta profiilista.</string>
     <string name="profile_photo_set">Aseta</string>
     <string name="profile_remove_confirmation">Poistetaanko profiili?</string>
+    <string name="profile_remove_named_confirmation">Poistetaanko profiili “%1$s”?</string>
     <string name="profile_rename">Nimeä uudelleen</string>
-    <string name="profile_restart_required">Tämä vaatii sovelluksen uudelleenkäynnistyksen</string>
+    <string name="profile_restart_required">N-Zik sulkeutuu. Avaa se uudelleen käyttääksesi valittua profiilia.</string>
     <string name="profile_share_downloads">Jaa lataukset</string>
     <string name="profile_share_downloads_description">Käytä perusprofiilin lataushakemistoa ja indeksointia tämän profiilin oman sijaan. Sovelletaan seuraavan sovelluksen uudelleenkäynnistyksessä; profiilin omassa kansiossa jo kirjoitetut tiedot pysyvät siellä.</string>
     <string name="profile_share_images">Jaa kuvia</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Tuo YouTube-musiikkiin ladatut kappaleet</string>
     <string name="sync_imported_playlists_automatic_title">Synkronoi tuodut soittolistat automaattisesti</string>
     <string name="sync_likes">Automaattinen Synkronointi Tykkätyt Kappaleet</string>
+    <string name="sync_likes_import_disabled">Ota käyttöön tuonti YouTubesta synkronoinnin suunnassa tykkäiden kappaleiden synkronoimiseksi.</string>
+    <string name="sync_likes_remove_local_confirmation">Poistetaanko kaikki YouTube-musiikissa pidetyt kappaleet tämän profiilin paikallisista suosikeista?</string>
     <string name="sync_likes_description">Tykkien kappaleiden tuonti YouTube-musiikista automaattisesti</string>
     <string name="sync_now">Synkronoi Nyt</string>
     <string name="sync_now_description">Pakota täysi synkronointi YouTube Musicin kanssa</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Push Artist Folles to YouTubeen</string>
     <string name="sync_push_artist_follow_description">Synkronoi artisti seuraa YouTubessa, kun sovellus otetaan käyttöön</string>
     <string name="sync_push_episode">Paina jaksot YouTubeen</string>
-    <string name="sync_push_episode_description">Synkronoi jaksojen tallennukset/poistumat YouTube-musiikkiin</string>
+    <string name="sync_push_episode_description">Lisää paikallisesti tallennetut jaksot YouTube-musiikkiin</string>
+    <string name="sync_saved_episodes_playlist_missing">Tässä profiilissa ei löytynyt tallennettuja soittolistoja</string>
     <string name="sync_push_history">Työnnä toistohistoriaa YouTubessa</string>
     <string name="sync_push_history_description">Lähetä soittohistoria YouTube Music soitettaessa kappaleita</string>
     <string name="sync_push_playlist">Push-soittolistan muutokset YouTubessa</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Synkronoinnin Tilan Tiedot</string>
     <string name="sync_status_detail_description">Näytä jokaisen synkronointitoimenpiteen tila</string>
     <string name="sync_status_last">Viimeisin synkronointi: %1$dminuuttia sitten</string>
+    <string name="sync_status_idle">Jouten</string>
     <string name="sync_status_never">Ei koskaan synkronoitu</string>
     <string name="sync_status_running">Synkronointi: %1$s</string>
     <!-- Sync Youtube -->
