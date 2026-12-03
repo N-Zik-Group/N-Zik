@@ -46,6 +46,8 @@ internal class StreamUrlCache(
                 size > maxEntries
         }
     private val generations = HashMap<String, Long>()
+    private var generationClock = 0L
+    private var defaultGeneration = 0L
 
     init {
         require(maxEntries > 0) { "maxEntries must be greater than zero" }
@@ -69,7 +71,7 @@ internal class StreamUrlCache(
         synchronized(entries) { entries[mediaId]?.stream?.clientName }
 
     fun generation(mediaId: String): Long =
-        synchronized(entries) { generations[mediaId] ?: 0L }
+        synchronized(entries) { generations[mediaId] ?: defaultGeneration }
 
     fun put(
         mediaId: String,
@@ -90,7 +92,7 @@ internal class StreamUrlCache(
                 .getOrDefault(Long.MAX_VALUE)
 
         synchronized(entries) {
-            if ((generations[mediaId] ?: 0L) != expectedGeneration) return false
+            if ((generations[mediaId] ?: defaultGeneration) != expectedGeneration) return false
             entries[mediaId] =
                 Entry(
                     stream =
@@ -120,10 +122,12 @@ internal class StreamUrlCache(
         synchronized(entries) {
             entries.clear()
             generations.clear()
+            // A clear invalidates in-flight resolutions even for IDs with no entry yet.
+            defaultGeneration = ++generationClock
         }
     }
 
     private fun advanceGeneration(mediaId: String) {
-        generations[mediaId] = (generations[mediaId] ?: 0L) + 1L
+        generations[mediaId] = ++generationClock
     }
 }

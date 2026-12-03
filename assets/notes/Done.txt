@@ -186,6 +186,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playback): fence stream URL writes across cache clears
+  - Reject results resolved before a global clear while keeping per-song invalidation and new results independent.
 - fix(home): finish Quick Picks after a shelf cancellation
   - Finish the current Home load if an individual Explore shelf is cancelled. Preserve cancellation when the whole load or account changes.
 - fix(home): stop repeated Home continuation requests

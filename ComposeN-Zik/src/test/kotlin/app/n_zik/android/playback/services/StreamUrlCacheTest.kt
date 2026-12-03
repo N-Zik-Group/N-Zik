@@ -149,6 +149,31 @@ class StreamUrlCacheTest {
     }
 
     @Test
+    fun `clear rejects in-flight writes for both untouched and invalidated media`() {
+        val cache = StreamUrlCache(currentTimeMillis = { 1_000L })
+        val untouchedBeforeClear = cache.generation("untouched")
+        cache.invalidate("invalidated")
+        val invalidatedBeforeClear = cache.generation("invalidated")
+
+        fun put(id: String, generation: Long) = cache.put(
+            mediaId = id,
+            url = "https://example.com/$id",
+            requestHeaders = emptyMap(),
+            clientName = "WEB_REMIX",
+            expiresInSeconds = 10,
+            quality = InnerTubeXAudioQuality.AUTO,
+            expectedGeneration = generation,
+        )
+
+        cache.clear()
+        assertEquals(false, put("untouched", untouchedBeforeClear))
+        cache.invalidate("invalidated")
+        assertEquals(false, put("invalidated", invalidatedBeforeClear))
+        assertEquals(true, put("untouched", cache.generation("untouched")))
+        assertEquals(true, put("invalidated", cache.generation("invalidated")))
+    }
+
+    @Test
     fun `cache preserves bounded range policy`() {
         val cache = StreamUrlCache(currentTimeMillis = { 1_000L })
         cache.put(
