@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Choisir une langue de traduction</string>
     <!-- Album -->
     <string name="album_action_bookmark">Marquer l\'album</string>
     <string name="album_action_open">Aller à l\'album</string>
+    <string name="playlist_action_open">Accéder à la playlist</string>
+    <string name="podcast_action_open">Accéder au podcast</string>
     <string name="album_alternative_versions">Versions alternatives</string>
     <string name="album_art">Pochette d\'album</string>
     <string name="album_left_swipe">Balayage vers la gauche de l\'album</string>
@@ -13,7 +16,15 @@
     <string name="album_right_swipe">Balayage vers la droite de l\'album</string>
     <!-- Artist -->
     <string name="artist_action_follow">Suivre</string>
+    <string name="artist_action_unfollow">Ne plus suivre</string>
+    <string name="artist_action_open">Aller à la page de l\'artiste</string>
     <string name="artist_action_play_local_songs">Jouer toutes les chansons locales</string>
+    <string name="artist_action_play_library_songs">Lire tous les titres de la bibliothèque</string>
+    <string name="artist_play_local_songs_help">Remplacer la file d\'attente par les titres éligibles de cet artiste provenant de cet appareil et les lire dans l\'ordre.</string>
+    <string name="artist_play_library_songs_help">Remplacez la file d\'attente par les titres éligibles de cet artiste présents dans votre bibliothèque et écoutez-les dans l\'ordre.</string>
+    <string name="artist_play_songs_failed">Impossible de lancer la lecture des titres de cet artiste.</string>
+    <string name="library_sorted_ascending">Classés par ordre croissant.</string>
+    <string name="library_sorted_descending">Classés par ordre décroissant.</string>
     <string name="artist_deduplication_result">%d artistes en double ont été fusionnés avec le bon artiste</string>
     <string name="artist_following_status">Suit</string>
     <string name="artist_link_cleanup_result">Suppression de %d lien(s) d\'artiste incorrect(s)</string>
@@ -27,6 +38,7 @@
     <string name="artist_title">Artiste</string>
     <!-- History -->
     <string name="history_clear_listen_history_description">Supprimer les événements de lecture enregistrés de l\'historique d\'écoute.</string>
+    <string name="history_clear_listen_history_failed">Impossible de terminer la suppression de l\'historique d\'écoute.</string>
     <string name="history_clear_search_history_description">Supprimer les recherches enregistrées de chaque page d’historique de recherche sans modifier les préférences de l’historique.</string>
     <!-- Home -->
     <string name="home_albums_settings">Accueil Albums</string>
@@ -54,6 +66,7 @@
     <string name="home_easter_egg_number_one">Vous êtes numéro un, cliquez et profitez de la surprise</string>
     <!-- Library -->
     <string name="library_action_bookmark">Signet</string>
+    <string name="library_action_remove_bookmark">Supprimer le favori</string>
     <string name="library_action_randomize">Générateur aléatoire</string>
     <string name="library_albums_title">Albums</string>
     <string name="library_artists_title">Artistes</string>
@@ -63,6 +76,7 @@
     <string name="library_export_cached_songs_confirmation_format">Exporter %d titres mis en cache/téléchargés ?</string>
     <string name="library_favorites_title">Favoris</string>
     <string name="library_filter_by_title">Filtrer par</string>
+    <string name="library_filter_nzik_origin_label">N-Zik seulement</string>
     <string name="library_filter_online_songs_label">Titres en ligne</string>
     <string name="library_filter_unmatched_songs_label">Titres incomparables</string>
     <string name="library_history_title">Historique</string>
@@ -88,18 +102,27 @@
     <string name="library_youtube_music_title">Bibliothèque YouTube Music</string>
     <string name="library_youtube_playlists_label">YouTube / YouTube Music</string>
     <!-- Library Favorites -->
+    <string name="library_dislikes_action_add">Je n\'aime pas</string>
+    <string name="library_dislikes_action_remove">Retirer des « Je n\'aime pas »</string>
     <string name="library_dislikes_added">N\'a pas aimé %s</string>
     <string name="library_dislikes_removed">Suppression de %s des « Je n\'aime pas »</string>
+    <string name="library_dislikes_added_generic">Ajouté aux « Je n\'aime pas »</string>
+    <string name="library_dislikes_removed_generic">Retiré des « Je n\'aime pas »</string>
     <string name="library_favorites_action_add">Ajouter aux favoris</string>
+    <string name="library_favorites_action_remove">Supprimer des favoris</string>
+    <string name="library_favorites_already_added">Déjà dans les favoris.</string>
+    <string name="library_collection_favorites_action_manage">Gérer les favoris</string>
     <string name="library_favorites_added">Ajouté aux favoris</string>
     <string name="library_favorites_removed">Retiré des favoris</string>
     <string name="library_collection_favorites_action_remove">Supprimer des favoris</string>
     <string name="library_collection_favorites_update_failed">Impossible de mettre à jour les favoris.</string>
     <string name="library_collection_favorites_sync_failed">Impossible de synchroniser certains favoris avec YouTube.</string>
     <!-- Library Sort -->
+    <string name="library_sort_action_choose_criterion">Choisissez un critère de tri</string>
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Année de l\'album</string>
     <string name="library_sort_artist">Artiste</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Ordre personnalisée</string>
     <string name="library_sort_date_added">Date d’ajout</string>
     <string name="library_sort_date_liked">Date de mise en favoris</string>
@@ -114,6 +137,9 @@
     <string name="library_sort_title">Titre</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Mettre à jour les auteurs</string>
+    <string name="metadata_title_reserved_prefix">Ce préfixe est réservé. Commencez le titre autrement.</string>
+    <string name="metadata_rename_failed">Impossible d\'enregistrer vos modifications. Veuillez réessayer.</string>
+    <string name="metadata_validation_single_artist_name">Entrez un nom d\'artiste sans virgule.</string>
     <string name="metadata_action_change_cover">Mettre à jour la pochette</string>
     <string name="metadata_action_change_title">Mettre à jour le titre</string>
     <string name="metadata_action_edit">Modifier les métadonnées</string>
@@ -143,6 +169,8 @@
     <string name="metadata_isrc">ISRC</string>
     <string name="metadata_keywords_title">Mots-clés</string>
     <string name="metadata_loading">Chargement en cours…</string>
+    <string name="metadata_link_searching">Recherche en cours…</string>
+    <string name="metadata_link_manual_required">Identifiant non confirmé. Veuillez l\'associer manuellement.</string>
     <string name="metadata_lyricist">Parolier</string>
     <string name="metadata_musicbrainz_rating_votes_attribution">%1$d votes sur MusicBrainz</string>
     <string name="metadata_playlist_action_change_browse_id">Modifier l\'identifiant de navigation de la playlist</string>
@@ -150,8 +178,13 @@
     <string name="metadata_remixer">Remixeur</string>
     <string name="metadata_title">Titre</string>
     <string name="metadata_track">Piste</string>
+    <string name="metadata_unknown_album">Album inconnu</string>
     <string name="metadata_unknown_artist">Artiste inconnu</string>
+    <string name="metadata_unknown_author">Auteur inconnu</string>
+    <string name="metadata_unknown_playlist">Playlist inconnue</string>
+    <string name="metadata_unknown_podcast">Podcast inconnu</string>
     <string name="metadata_unknown_title">Titre inconnu</string>
+    <string name="metadata_unknown_year">Année inconnue</string>
     <string name="metadata_video_dislikes_label">Dislikes</string>
     <string name="metadata_video_likes_label">J\'aime</string>
     <string name="metadata_video_subscribers_label">Abonnés</string>
@@ -191,10 +224,15 @@
     <!-- Playlist -->
     <string name="playlist_action_add">Ajouter à la playlist</string>
     <string name="playlist_action_add_hint">Ajouter à la playlist</string>
+    <string name="playlist_add_destination_locked">Vous ne pouvez pas ajouter de titres à cette playlist.</string>
+    <string name="playlist_add_destination_unavailable">Cette playlist ne permet plus d\'ajouter des morceaux depuis votre appareil. Choisissez une autre playlist.</string>
     <string name="playlist_action_create">Nouvelle playlist</string>
     <string name="playlist_action_delete_selected">Supprimer des playlists</string>
     <string name="playlist_action_export">Exporter la playlist</string>
     <string name="playlist_action_import">Importer une playlist</string>
+    <string name="playlist_actions_title">Actions de la playlist</string>
+    <string name="playlist_action_import_collection">Importer cette collection</string>
+    <string name="playlist_action_import_from_source">Importer depuis un fichier ou un lien</string>
     <string name="playlist_action_import_favorites">Importer les favoris</string>
     <string name="playlist_action_like_favorites_on_youtube">Ajouter les titres favoris de N-Zik aux titres aimés sur YouTube</string>
     <string name="playlist_action_remove_songs">Supprimer de la playlist </string>
@@ -207,14 +245,23 @@
     <string name="playlist_action_unlink_youtube_library">Supprimer le lien de la bibliothèque YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Impossible d\'ajouter à ses favoris la playlist « Titres ou épisodes appréciés »</string>
     <string name="playlist_create_dialog_title">Créer une nouvelle playlist</string>
+    <string name="playlist_saved_locally_publication_pending">La playlist a été enregistrée localement. La publication sur YouTube n\'a pas pu être validée.</string>
     <string name="playlist_delete_all_confirmation_count_format">Êtes-vous sûr de vouloir supprimer TOUTES les %d playlists ?</string>
     <string name="playlist_delete_confirmation">Voulez-vous vraiment supprimer cette playlist ?</string>
     <string name="playlist_delete_dialog_title">Supprimer la playlist</string>
+    <string name="playlist_deletion_failed">Impossible de supprimer la playlist de cet appareil.</string>
+    <string name="playlist_add_source_incomplete">Seuls les titres disponibles jusqu\'à présent peuvent être ajoutés.</string>
+    <string name="playlist_deletion_partial">Certaines playlists ont été supprimées de cet appareil.</string>
+    <string name="playlist_deletion_local_success">Supprimé de cet appareil.</string>
+    <string name="playlist_deletion_remote_success">Supprimé de YouTube Music.</string>
+    <string name="playlist_deletion_remote_failed">Impossible de supprimer certaines playlists de YouTube Music.</string>
+    <string name="playlist_deletion_youtube_confirmation">Les playlists associées peuvent également être supprimées de YouTube Music.</string>
     <string name="playlist_delete_multiple_dialog_title">Supprimer des playlists</string>
     <string name="playlist_delete_selected_confirmation_count_format">Êtes-vous sûr de vouloir supprimer ces %d playlists ?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Impossible d\'effectuer cette action lorsque tous les titres sont soit détestés, soit sans correspondance</string>
     <string name="playlist_error_action_on_disliked_song">Impossible d\'effectuer cette action lorsque tous les titres ne sont pas appréciés</string>
     <string name="playlist_import_default_name">Playlist importée</string>
+    <string name="playlist_import_youtube_incomplete">YouTube n\'a pas renvoyé la playlist complète. Veuillez réessayer.</string>
     <string name="playlist_import_failed">Erreur lors de l\'importation de la playlist locale</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Format non pris en charge</string>
@@ -223,10 +270,12 @@
     <string name="playlist_insertion_description">Choisissez l\'emplacement où les nouveaux titres seront ajoutés dans l\'ordre personnalisé de la playlist. Les titres existants et l\'ordre d\'affichage restent inchangés.</string>
     <string name="playlist_insertion_end">Fin</string>
     <string name="playlist_insertion_position">Classement des nouveaux titres</string>
-    <string name="playlist_left_swipe">Balayage vers la gauche de la playlist</string>
+    <string name="playlist_left_swipe">Playlist en ligne : balayer vers la gauche</string>
     <string name="playlist_like_all_dialog_title">Aimer toutes les chansons</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(temps estimé) est nécessaire pour aimer tous les titres. Vous devez fermer l\'application pour annuler ce processus. Voulez-vous continuer ?</string>
     <string name="playlist_name_input_hint">Entrez le nom de la playlist</string>
+    <string name="playlist_name_reserved">Ce nom est réservé aux playlists « Rétrospective ».</string>
+    <string name="playlist_name_reserved_prefix">Ce préfixe est réservé. Choisissez un autre début pour le nom de la playlist.</string>
     <string name="playlist_operation_wait_message">Attendez, cela peut prendre quelques minutes...</string>
     <string name="playlist_pinned_title">Playlists Épinglées</string>
     <string name="playlist_positions_shuffled">%d positions ont été mélangées</string>
@@ -236,12 +285,14 @@
     <string name="playlist_remove_selected_confirmation">Souhaitez-vous supprimer les morceaux sélectionnés de cette playlist ?</string>
     <string name="playlist_remove_songs_confirmation">Retirer la sélection de la playlist ? Nombre de titres : %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Certains titres n\'ont pas pu être supprimés. Veuillez réessayer de les supprimer.</string>
     <string name="playlist_rename_dialog_title">Renommer la playlist</string>
     <string name="playlist_reorder_ascending_sort_required_message">La réorganisation est possible uniquement dans le tri ascendant</string>
     <string name="playlist_reorder_lock_toggle_label">Verrouiller / Déverrouiller la réorganisation des titres</string>
-    <string name="playlist_right_swipe">Balayage vers la droite de la playlist</string>
+    <string name="playlist_right_swipe">Playlist en ligne : balayer vers la droite</string>
     <string name="playlist_selection_action_deselect">Désélectionner</string>
     <string name="playlist_shuffle_positions_confirmation">Voulez-vous vraiment renuméroter les positions dans cette playlist ?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Au moins deux morceaux sont nécessaires pour activer la lecture aléatoire.</string>
     <string name="playlist_contains_song">Déjà dans cette playlist</string>
     <string name="playlist_song_already_present">Le titre est présent dans une des playlists</string>
     <string name="playlist_top">Top de la playlist</string>
@@ -308,7 +359,9 @@
     <string name="recommendations_personal_top_title">Mon Top</string>
     <string name="recommendations_playlists_title">Playlists que vous pourriez aimer</string>
     <string name="recommendations_reset_complete">La « Sélection Rapide » a été effacée avec succès</string>
+    <string name="recommendations_reset_content_description">Actualisez la section « Sélection Rapide » avec de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
     <string name="recommendations_section_other_youtube_title">Autres rubriques</string>
+    <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle n\'a pas pu ajouter de titres.</string>
     <string name="recommendations_section_visibility_description">Désactiver si vous ne souhaitez pas voir</string>
     <string name="recommendations_show_section_label">Afficher</string>
     <string name="recommendations_smart_song_count_description">Définissez le nombre de recommandations intelligentes, ou laissez l\'application l\'ajuster automatiquement.</string>
@@ -344,10 +397,12 @@
     <string name="search_online">En ligne</string>
     <string name="search_queries">" requêtes de recherche"</string>
     <string name="search_results_for">Résultats de la recherche pour :</string>
+    <string name="search_history_clear_all_button">Tout effacer</string>
     <string name="search_saved_history_title">Recherches sauvegardées</string>
     <string name="search_suggestions_empty_message">Aucune suggestion</string>
     <string name="search_suggestions_title">Suggestions</string>
     <string name="search_title">Rechercher</string>
+    <string name="search_action_edit_query">Modifier la requête de recherche</string>
     <string name="search_video_download_unsupported_message">Le téléchargement de vidéos n\'est pas pris en charge</string>
     <string name="search_videos_title">Vidéos</string>
     <string name="search_voice_action_start">Recherche vocale</string>
@@ -361,7 +416,11 @@
     <string name="voice_search_speak_now">Parlez maintenant</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Voulez-vous vraiment supprimer ce titre ? Il sera supprimé de la base de données.\nCette action est irréversible.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Souhaitez-vous supprimer « %1$s » de la bibliothèque et effacer son fichier audio de cet appareil ? Cette action est irréversible.</string>
     <string name="song_delete_dialog_title">Supprimer des morceaux</string>
+    <string name="song_delete_local_file_failed">Impossible de vérifier la suppression du fichier audio. Le morceau se trouve toujours dans votre bibliothèque.</string>
+    <string name="song_delete_local_permission_required">Android n\'a pas autorisé la suppression du fichier audio. Le morceau se trouve toujours dans votre bibliothèque.</string>
     <string name="song_metadata_update_action_open">Ouvrir la boîte de dialogue de mise à jour</string>
     <string name="song_metadata_updated_count">Mise à jour de %1$d titres</string>
     <string name="song_play_time_action_reset">Réinitialiser le temps de lecture total</string>
@@ -385,6 +444,8 @@
     <string name="song_update_error_cover_reset">Impossible de terminer la réinitialisation de la couverture.</string>
     <string name="song_update_error_playback_refresh">Les modifications ont été enregistrées, mais le lecteur n\'a pas pu actualiser la page.</string>
     <string name="song_update_batch_result">Mise à jour : %1$d · Mise à jour partielle : %2$d · Pas de mise à jour : %3$d</string>
+    <string name="song_update_batch_stopping">Arrêt après le titre en cours…</string>
+    <string name="song_update_batch_stopped">Arrêté. Mis à jour : %1$d · Partiellement mis à jour : %2$d · Échec : %3$d · Non lancé : %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Version de l\'album/de l\'audio</string>
@@ -421,4 +482,5 @@
     <string name="search_home_online_action">Rechercher en ligne</string>
     <string name="search_home_library_action">Rechercher dans la bibliothèque</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Aucun titre</string>
 </resources>
