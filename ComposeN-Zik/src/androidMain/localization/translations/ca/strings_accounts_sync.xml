@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Connect GitHub</string>
+    <string name="github_account_background_checks">GitHub background checks</string>
+    <string name="github_account_background_checks_description">Check your GitHub account and review status automatically.</string>
     <string name="github_account_logout">Disconnect GitHub</string>
     <string name="github_account_description">Use your GitHub account in the Theme Store.</string>
     <string name="github_account_offline">Go online to connect GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Choose which profile or connected account supplies your displayed name.</string>
     <string name="profile_display_name_source_youtube">YouTube account</string>
     <string name="profile_error_dialog_title">Profile error</string>
+    <string name="profile_save_failed">Could not save the profile name</string>
+    <string name="profile_delete_failed">Could not remove the profile</string>
     <string name="profile_face">Profile face</string>
     <string name="profile_face_description">The name and avatar shown in the app</string>
     <string name="profile_identity_source_discord">Discord account</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Remove the saved photo from the current local profile.</string>
     <string name="profile_photo_set">Set</string>
     <string name="profile_remove_confirmation">Remove this profile?</string>
+    <string name="profile_remove_named_confirmation">Remove the profile “%1$s”?</string>
     <string name="profile_rename">Reanomena</string>
-    <string name="profile_restart_required">This required a restart of the app</string>
+    <string name="profile_restart_required">N-Zik will close. Reopen it to use the selected profile.</string>
     <string name="profile_share_downloads">Share downloads</string>
     <string name="profile_share_downloads_description">Use the base profile\'s downloads folder and index instead of this profile\'s own. Applies at the next app restart; data already written in this profile\'s own folder stays there</string>
     <string name="profile_share_images">Share images</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Import songs you uploaded to YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Sincronització automàtica de llistes de reproducció importades</string>
     <string name="sync_likes">Auto Sync Liked Songs</string>
+    <string name="sync_likes_import_disabled">Enable importing from YouTube in Sync Direction to sync liked songs.</string>
+    <string name="sync_likes_remove_local_confirmation">Remove all songs liked on YouTube Music from this profile’s local favorites?</string>
     <string name="sync_likes_description">Auto-import liked songs from YouTube Music</string>
     <string name="sync_now">Sync Now</string>
     <string name="sync_now_description">Force a full sync with YouTube Music</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Push Artist Follows to YouTube</string>
     <string name="sync_push_artist_follow_description">Sync artist follows to YouTube when toggled in app</string>
     <string name="sync_push_episode">Push Episodes to YouTube</string>
-    <string name="sync_push_episode_description">Sync episode saves/removals to YouTube Music</string>
+    <string name="sync_push_episode_description">Add locally saved episodes to YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">No saved episodes playlist was found in this profile</string>
     <string name="sync_push_history">Push Play History to YouTube</string>
     <string name="sync_push_history_description">Send playback history to YouTube Music when playing songs</string>
     <string name="sync_push_playlist">Push Playlist Changes to YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Sync Status Detail</string>
     <string name="sync_status_detail_description">View status of each sync operation</string>
     <string name="sync_status_last">Last sync: %1$dmin ago</string>
+    <string name="sync_status_idle">Idle</string>
     <string name="sync_status_never">Never synced</string>
     <string name="sync_status_running">Syncing: %1$s</string>
     <!-- Sync Youtube -->
