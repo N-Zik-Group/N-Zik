@@ -15,6 +15,7 @@
     <string name="audio_output_this_phone_label">هذا الهاتف</string>
     <string name="audio_output_title">إخراج الصوت</string>
     <string name="audio_output_wired_headphones_label">سماعات الرأس المترابطة</string>
+    <string name="audio_quality_auto_effective_fmt">تلقائي (%1$s)</string>
     <string name="audio_quality_auto_fmt">تلقائي (تم اكتشافه: %1$s)</string>
     <string name="audio_quality_automatic">تلقائي</string>
     <string name="audio_quality_format">جودة الصوت</string>
@@ -40,6 +41,7 @@
     <string name="audio_reverb_plate">صفيحة</string>
     <string name="audio_reverb_small_room">غرفة صغيرة</string>
     <!-- Listen -->
+    <string name="listen_together_auto_approval_guest_hint">فقط المضيف يمكنه تغيير الموافقات التلقائية في هذه الغرفة. اترك الغرفة لتحرير الإعدادات الخاصة بك.</string>
     <string name="listen_together_auto_approval_joins_description">الموافقة تلقائياً على طلبات الانضمام دون مراجعتها يدوياً</string>
     <string name="listen_together_auto_approval_suggestions_description">الموافقة تلقائياً على اقتراحات الأغاني من الضيوف و قائمة الانتظار</string>
     <string name="listen_together_blocked_users_description">عرض وإدارة المشاركين المحظورين من غرف الاستماع الخاصة بك.</string>
@@ -68,6 +70,9 @@
     <string name="lyrics_alignment_left_label">اليسار</string>
     <string name="lyrics_alignment_right_label">يمين</string>
     <string name="lyrics_artwork_overlay_description">عرض كلمات الأغاني على العمل الفني للاعب.</string>
+    <string name="lyrics_cover_dimming_title">غلاف غلاف خلف كلمات الأغاني</string>
+    <string name="lyrics_cover_dimming_description">قم بعمل اللاعب الفني عندما يتم عرض كلمات الأغاني عليها.</string>
+    <string name="lyrics_cover_dimming_opacity">غطاء أغاني غطاء تتقلص كثافة</string>
     <string name="lyrics_background_enabled_description">ارسم خلفية خلف كلمات الأغاني لتحسين القدرة على قراءتها.</string>
     <string name="lyrics_background_label">Lyrics Background</string>
     <string name="lyrics_behavior_section_title">السلوك</string>
@@ -87,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">استيراد محفوظ ك %1$s. حدد هذا الخيار في إعدادات وضع الكلمات لعرضه.</string>
     <string name="lyrics_editor_export_file">تصدير الكلمات</string>
     <string name="lyrics_editor_import_error">تعذر قراءة هذه الكلمات.</string>
+    <string name="lyrics_editor_save_error">تعذر حفظ هذه الكلمات. تحريراتك لا تزال هنا. حاول مرة أخرى.</string>
     <string name="lyrics_editor_export_error">تعذر تصدير كلمات الأغنية.</string>
     <string name="lyrics_empty">لا توجد كلمات</string>
     <string name="lyrics_fetch_error_message">حدث خطأ أثناء جلب الكلمات</string>
@@ -107,8 +113,10 @@
     <string name="lyrics_karaoke">كاراوكي (مستوى الكلام)</string>
     <string name="lyrics_karaoke_respect_agent_position_label">احترام وضع الوكيل</string>
     <string name="lyrics_karaoke_unavailable_synced_fallback_format">لم يتم العثور على كاراوكي في %1$s، يظهر المزامنة من %2$s</string>
+    <string name="lyrics_karaoke_upgrade_hint">سيحل كاراوكي محله إذا وجد.</string>
     <string name="lyrics_mode_automatic_label">Auto</string>
     <string name="lyrics_mode_karaoke_label">كلمات الكراوكي</string>
+    <string name="lyrics_mode_label">وضع الكلمات</string>
     <string name="lyrics_mode_synchronized_label">كلمات متزامنة</string>
     <string name="lyrics_mode_unsynchronized_label">كلمات غير متزامنة</string>
     <string name="lyrics_not_available">لا توجد كلمات متاحة. الرجاء المحاولة مرة أخرى أو إدخالها يدويا.</string>
@@ -150,6 +158,8 @@
     <string name="common_action_stop">توقف</string>
     <string name="player_action_bar_buttons">رؤية الزر</string>
     <string name="player_action_bar_buttons_description">تهيئة الأزرار التي تظهر في شريط إجراءات اللاعب</string>
+    <string name="player_sparse_bottom_action_spacing_description">مسافة واحدة إلى ثلاثة أزرار إجراءات أسفل بالتساوي. زر واحد ينتقل إلى المركز.</string>
+    <string name="player_action_bar_width_description">تعيين عرض الإجراءات السفلية والأغاني القادمة.</string>
     <string name="player_action_bar_queue_preview_tap_description">افتح قائمة انتظار التشغيل عند النقر على معاينة اللاعب.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">افتح قائمة الانتظار مع التمرير صعودا في اللاعب.</string>
     <string name="player_action_bar_transparent_background_description">إزالة الخلفية الصلبة خلف أزرار إجراء اللاعب.</string>
@@ -164,6 +174,9 @@
     <string name="player_action_play_next">تشغيل التالي</string>
     <string name="player_action_previous">السابق</string>
     <string name="player_action_repeat">كرر</string>
+    <string name="player_repeat_mode_off">متوقف</string>
+    <string name="player_repeat_mode_one">كرر واحدة</string>
+    <string name="player_repeat_mode_all">كرر الكل</string>
     <string name="player_action_seek_forward">إعادة</string>
     <string name="player_action_seek_forward_30_seconds">إعادة توجيه 30 ثانية</string>
     <string name="player_action_seek_forward_5_seconds">إعادة توجيه 5 ثوان</string>
@@ -278,6 +291,7 @@
     <string name="player_pause_listen_history_info">لا تحفظ أحداث التشغيل المستخدمة للإحصائيات، التاريخ والاقتراحات في صور سريعة</string>
     <string name="player_pause_on_volume_zero">إيقاف عند مستوى الصوت صفر</string>
     <string name="player_picture_in_picture_content_description">اختر المحتوى المعروض في نافذة الصورة في الصورة.</string>
+    <string name="player_picture_in_picture_fixed_content_description">وتعرض نافذة الصورة في الصورة غلاف المسار.</string>
     <string name="player_picture_in_picture_enabled_description">السماح للاعب بأن يظهر في نافذة صورة صغيرة في الصورة.</string>
     <string name="player_play_button_rectangular_label">مستطيل</string>
     <string name="player_play_button_square_label">مربع</string>
@@ -289,15 +303,20 @@
     <string name="player_previous_track_threshold_description">تعيين عتبة موضع التشغيل للعودة إلى المسار السابق. (Automatic Translation)</string>
     <string name="player_queue_action_remove">إزالة من قائمة الانتظار</string>
     <string name="player_queue_added_next_message">تمت الإضافة للتشغيل التالي</string>
+    <string name="player_queue_added_message">تمت الإضافة إلى قائمة الانتظار</string>
     <string name="player_queue_clear_confirmation">هل تريد حقاً تنظيف قائمة الانتظار؟</string>
     <string name="player_queue_deleted_item_format">تم حذف %1$s</string>
     <string name="player_queue_duration_visible_description">عرض المدة المجمعة للمسارات في قائمة انتظار اللعب.</string>
     <string name="player_queue_preview_artwork_description">تضمين الأعمال الفنية الألبوم إلى جانب المسارات القادمة في معاينة اللاعب.</string>
     <string name="player_queue_preview_song_count_description">اختر عدد المسارات القادمة التي تظهر في معاينة اللاعب.</string>
+    <string name="player_queue_removal_failed">لا يمكن إزالة المسارات من قائمة الانتظار.</string>
+    <string name="player_queue_removal_stale">تم تغيير قائمة الانتظار. تحقق من المسارات وحاول مرة أخرى.</string>
     <string name="player_queue_remove_selected_confirmation_format">إزالة التحديد من قائمة الانتظار؟ المسارات المحددة: %d</string>
     <string name="player_queue_shuffled_count_format">قائمة الانتظار تملأ ( أغاني%d)</string>
     <string name="player_remaining_time_visible_description">إظهار الوقت المتبقي في المسار الحالي.</string>
     <string name="player_restart_required_message">Player has to be restarted for the changes to be effective!</string>
+    <string name="player_restart_service_unavailable_message">اللاعب غير متوفر. التغييرات تطبق في المرة القادمة التي يبدأ فيها.</string>
+    <string name="player_restart_disconnect_android_auto_message">قطع اتصال Android تلقائياً لإعادة تشغيل المشغل.</string>
     <string name="player_rotating_buttons">أزرار الدوران</string>
     <string name="player_seek_backward_five_seconds">إرجاع 5 ثوان</string>
     <string name="player_seek_backward_thirty_seconds">إعادة الرياح 30 ثانية</string>
@@ -353,6 +372,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">ضبط مؤقت النوم</string>
     <string name="player_sleep_timer_end_of_song">end of song</string>
+    <string name="player_sleep_timer_use_buttons">استخدام الأزرار زائد وناقص</string>
     <string name="player_sleep_timer_remaining">متبقي %1$s</string>
     <string name="player_sleep_timer_set_to">تعيين إلى</string>
     <string name="player_sleep_timer_stop_confirmation">هل تريد إيقاف مؤقت النوم؟</string>
@@ -378,10 +398,12 @@
     <string name="visualizer_custom_color_description">اختر اللون المخصص المستخدم من قبل هذا العنصر.</string>
     <string name="visualizer_dark_background_description">استخدام خلفية سوداء خلف التصوير الصوتي.</string>
     <string name="visualizer_dark_background_title">خلفية داكنة للمتصور</string>
+    <string name="visualizer_cover_dimming_opacity">كثافة الغطاء المرئي</string>
     <string name="visualizer_debug_background">الخلفية المرئية</string>
     <string name="visualizer_enabled_description">عرض صورة مرئية متحركة تستجيب للصوت.</string>
     <string name="visualizer_line_thickness">سماكة الخط المرئي</string>
     <string name="visualizer_line_thickness_description">ضبط عرض الأسطر في التصوير الصوتي.</string>
+    <string name="visualizer_line_thickness_requires_style">اختر نمط يدعم سماكة الخط القابل للضبط في قائمة المرئيين.</string>
     <string name="visualizer_microphone_permission_message">التأثير المرئي يتطلب إذنًا من الميكروفون، امنح من فضلك.</string>
     <string name="visualizer_title">المؤثرات المرئية</string>
     <!-- Widget -->
@@ -396,6 +418,7 @@
     <string name="audio_output_bluetooth_device_label">جهاز البلوتوث</string>
     <string name="audio_output_usb_audio_label">صوت USB</string>
     <string name="audio_output_external_speaker_label">المتحدث الخارجي</string>
+    <string name="audio_output_device_unavailable">إخراج الصوت هذا لم يعد متوفراً.</string>
     <string name="audio_output_load_failed">فشل تحميل الأجهزة: %1$s</string>
     <string name="player_audio_mode">الصوت</string>
     <string name="player_video_mode">فيديو</string>
