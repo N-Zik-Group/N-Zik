@@ -15,6 +15,7 @@
     <string name="audio_output_this_phone_label">Bu telefon</string>
     <string name="audio_output_title">Ses çıkışı</string>
     <string name="audio_output_wired_headphones_label">Kablolu kulaklıklar</string>
+    <string name="audio_quality_auto_effective_fmt">Otomatik (%1$s)</string>
     <string name="audio_quality_auto_fmt">Otomatik (Algılandı: %1$s)</string>
     <string name="audio_quality_automatic">Otomatik</string>
     <string name="audio_quality_format">Ses Kalitesi</string>
@@ -40,6 +41,7 @@
     <string name="audio_reverb_plate">Plaka</string>
     <string name="audio_reverb_small_room">Küçük Oda</string>
     <!-- Listen -->
+    <string name="listen_together_auto_approval_guest_hint">Bu odada otomatik onay ayarlarını yalnızca oda sahibi değiştirebilir. Kendi ayarlarınızı düzenlemek için odadan çıkın.</string>
     <string name="listen_together_auto_approval_joins_description">Katılma isteklerini manuel olarak incelemeden otomatik olarak onayla</string>
     <string name="listen_together_auto_approval_suggestions_description">Misafirlerden gelen şarkı önerilerini otomatik onayla ve sıraya al</string>
     <string name="listen_together_blocked_users_description">Dinleme odalarınızdan engellenen katılımcıları görüntüleyin ve yönetin.</string>
@@ -68,6 +70,9 @@
     <string name="lyrics_alignment_left_label">Sol</string>
     <string name="lyrics_alignment_right_label">Sağ</string>
     <string name="lyrics_artwork_overlay_description">Şarkı sözlerini oynatıcı resminin üzerine göster.</string>
+    <string name="lyrics_cover_dimming_title">Şarkı sözlerinin arkasındaki loş kapak</string>
+    <string name="lyrics_cover_dimming_description">Şarkı sözleri oynatıcı resminin üzerine görüntülendiğinde bu resmi koyulaştır.</string>
+    <string name="lyrics_cover_dimming_opacity">Şarkı sözlerinin parlaklık ayarı</string>
     <string name="lyrics_background_enabled_description">Şarkı sözlerinin okunabilirliğini artırmak için arka plana bir desen çizin.</string>
     <string name="lyrics_background_label">Şarkı sözü arka planı</string>
     <string name="lyrics_behavior_section_title">Davranış</string>
@@ -87,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">%1$s olarak kaydedildi. Görüntülemek için şarkı sözü modu ayarlarından bu seçeneği seçin.</string>
     <string name="lyrics_editor_export_file">Şarkı sözleri dosyasını dışa aktar</string>
     <string name="lyrics_editor_import_error">Bu şarkı sözü dosyası okunamadı.</string>
+    <string name="lyrics_editor_save_error">Bu şarkı sözlerini kaydedilemedi. Yaptığınız düzenlemeler hala burada. Lütfen tekrar deneyin.</string>
     <string name="lyrics_editor_export_error">Şarkı sözü dosyası dışa aktarılamadı.</string>
     <string name="lyrics_empty">Şarkı sözü yok</string>
     <string name="lyrics_fetch_error_message">Şarkı sözleri getirilirken bir hata oluştu</string>
@@ -107,8 +113,10 @@
     <string name="lyrics_karaoke">Karaoke (kelime düzeyinde)</string>
     <string name="lyrics_karaoke_respect_agent_position_label">Temsilcinin konumuna saygı gösterin</string>
     <string name="lyrics_karaoke_unavailable_synced_fallback_format">%1$s\'de karaoke bulunamadı, %2$s\'den senkronize edilmiş olarak gösteriliyor</string>
+    <string name="lyrics_karaoke_upgrade_hint">Karaoke bulunursa onun yerini alacak.</string>
     <string name="lyrics_mode_automatic_label">otomatik şarkı sözleri</string>
     <string name="lyrics_mode_karaoke_label">karaoke şarkı sözleri</string>
+    <string name="lyrics_mode_label">Şarkı sözleri modu</string>
     <string name="lyrics_mode_synchronized_label">senkronize edilmiş şarkı sözleri</string>
     <string name="lyrics_mode_unsynchronized_label">senkronize edilmemiş şarkı sözleri</string>
     <string name="lyrics_not_available">Şarkı sözleri mevcut değil. Lütfen tekrar deneyin veya şarkı sözlerini elle girin.</string>
@@ -150,6 +158,8 @@
     <string name="common_action_stop">Durdur</string>
     <string name="player_action_bar_buttons">Düğmenin görünürlüğü</string>
     <string name="player_action_bar_buttons_description">Oynatıcı eylem çubuğunda hangi düğmelerin görüneceğini ayarlayın</string>
+    <string name="player_sparse_bottom_action_spacing_description">Space one to three bottom action buttons evenly. A single button moves to the center.</string>
+    <string name="player_action_bar_width_description">Set the width of the bottom actions and upcoming songs.</string>
     <string name="player_action_bar_queue_preview_tap_description">Oynatıcı önizlemesine dokunduğunuzda oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Oynatıcıda parmağınızı yukarı doğru kaydırarak oynatma kuyruğunu açın.</string>
     <string name="player_action_bar_transparent_background_description">Oyuncu eylem düğmelerinin arkasındaki düz arka planı kaldırın.</string>
@@ -164,6 +174,9 @@
     <string name="player_action_play_next">Sonrakini çal</string>
     <string name="player_action_previous">Önceki</string>
     <string name="player_action_repeat">Tekrarla</string>
+    <string name="player_repeat_mode_off">Kapat</string>
+    <string name="player_repeat_mode_one">Birini tekrarla</string>
+    <string name="player_repeat_mode_all">Tümünü tekrarla</string>
     <string name="player_action_seek_forward">İleri</string>
     <string name="player_action_seek_forward_30_seconds">30 saniye ileri sar</string>
     <string name="player_action_seek_forward_5_seconds">5 saniye ileri sar</string>
@@ -278,6 +291,7 @@
     <string name="player_pause_listen_history_info">İstatistikler, geçmiş ve hızlı resimlerdeki öneriler için kullanılan çalma olaylarını kaydetmez</string>
     <string name="player_pause_on_volume_zero">Ses seviyesi sıfırda duraklat</string>
     <string name="player_picture_in_picture_content_description">Resim içinde resim penceresinde görüntülenecek içeriği seçin.</string>
+    <string name="player_picture_in_picture_fixed_content_description">Resim içinde resim penceresi parça kapağını gösterir.</string>
     <string name="player_picture_in_picture_enabled_description">Oynatıcının küçük bir resim içinde resim penceresinde görüntülenmesine izin verin.</string>
     <string name="player_play_button_rectangular_label">Dikdörtgen</string>
     <string name="player_play_button_square_label">Kare</string>
@@ -289,15 +303,20 @@
     <string name="player_previous_track_threshold_description">Bir önceki parçaya dönmek için oynatma konumu eşiğini ayarlayın.</string>
     <string name="player_queue_action_remove">Sıradan kaldır</string>
     <string name="player_queue_added_next_message">Sonrakine eklendi</string>
+    <string name="player_queue_added_message">Kuyruğa eklendi</string>
     <string name="player_queue_clear_confirmation">Önbelleği gerçekten silmek istiyor musunuz?</string>
     <string name="player_queue_deleted_item_format">%1$s silindi</string>
     <string name="player_queue_duration_visible_description">Çalma kuyruğundaki parçaların toplam süresini göster.</string>
     <string name="player_queue_preview_artwork_description">Oynatıcı önizlemesinde çalınacak parçaların yanına albüm kapak resimlerini ekleyin.</string>
     <string name="player_queue_preview_song_count_description">Oynatıcı önizlemesinde kaç tane gelecek parça gösterileceğini seçin.</string>
+    <string name="player_queue_removal_failed">Kuyruktan parçalar silinemedi.</string>
+    <string name="player_queue_removal_stale">Kuyruk değişti. Parçaları kontrol edin ve tekrar deneyin.</string>
     <string name="player_queue_remove_selected_confirmation_format">%d şarkıyı kuyruktan silmek istiyor musunuz?</string>
     <string name="player_queue_shuffled_count_format">Kuyruk karıştırıldı (%d şarkı)</string>
     <string name="player_remaining_time_visible_description">Mevcut parçada kalan süreyi göster.</string>
     <string name="player_restart_required_message">Değişikliklerin etkili olması için oynatıcının yeniden başlatılması gerekiyor!</string>
+    <string name="player_restart_service_unavailable_message">Oynatıcı şu anda kullanılamıyor. Değişiklikler oynatıcı bir sonraki başlatıldığında geçerli olacak.</string>
+    <string name="player_restart_disconnect_android_auto_message">Oynatıcıyı yeniden başlatmak için Android Auto bağlantısını kesin.</string>
     <string name="player_rotating_buttons">Döner düğmeler</string>
     <string name="player_seek_backward_five_seconds">5 saniye geri sar</string>
     <string name="player_seek_backward_thirty_seconds">30 saniye geri sar</string>
@@ -353,6 +372,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Uyku zamanlayıcısını ayarla</string>
     <string name="player_sleep_timer_end_of_song">(şarkı sonu)</string>
+    <string name="player_sleep_timer_use_buttons">Artı ve eksi düğmelerini kullanın</string>
     <string name="player_sleep_timer_remaining">%1$s kaldı</string>
     <string name="player_sleep_timer_set_to">Ayarla</string>
     <string name="player_sleep_timer_stop_confirmation">Uyku zamanlayıcısını durdurmak istiyor musunuz?</string>
@@ -378,10 +398,12 @@
     <string name="visualizer_custom_color_description">Bu bileşenin kullandığı özel rengi seçin.</string>
     <string name="visualizer_dark_background_description">Ses görselleştirmesinin arkasına siyah bir arka plan kullanın.</string>
     <string name="visualizer_dark_background_title">Görselleştirici için koyu arka plan</string>
+    <string name="visualizer_cover_dimming_opacity">Görselleştirici kapağının karartma yoğunluğu</string>
     <string name="visualizer_debug_background">Görselleştirici Arka Planı</string>
     <string name="visualizer_enabled_description">Sese tepki veren hareketli bir görselleştirme gösterin.</string>
     <string name="visualizer_line_thickness">Görselleştirici Çizgi Kalınlığı</string>
     <string name="visualizer_line_thickness_description">Ses görselleştirmesindeki çizgilerin genişliğini ayarlayın.</string>
+    <string name="visualizer_line_thickness_requires_style">Görselleştirici menüsünden çizgi kalınlığının ayarlanabilmesini destekleyen bir stil seçin.</string>
     <string name="visualizer_microphone_permission_message">Görselleştirici efekti mikrofon izni gerektirir, lütfen izin ver.</string>
     <string name="visualizer_title">Görselleştirme</string>
     <!-- Widget -->
@@ -396,6 +418,7 @@
     <string name="audio_output_bluetooth_device_label">Bluetooth cihazı</string>
     <string name="audio_output_usb_audio_label">USB ses</string>
     <string name="audio_output_external_speaker_label">Harici hoparlör</string>
+    <string name="audio_output_device_unavailable">Bu ses çıkışı artık kullanılamıyor.</string>
     <string name="audio_output_load_failed">Aygıtlar yüklenemedi: %1$s</string>
     <string name="player_audio_mode">Ses</string>
     <string name="player_video_mode">Video</string>
