@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Kortlevde filer forbundet med denne profilen.</string>
     <string name="storage_cleanup_unverified">Cleanup er utilgjengelig inntil eier og filer kan verifiseres.</string>
     <string name="storage_cleanup_active_files">Disse filene er ikke tilgjengelige for opprydding mens profilen er i bruk.</string>
+    <string name="storage_cleanup_download_playing">Spilleren som er frakoblet bruker vil bli spart.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separasjon venter · Start på nytt forsøk</string>
     <string name="storage_separation_conflict">Målet inneholder allerede forskjellige filer.</string>
     <string name="storage_separation_quota">Målgrensen kan ikke beholde verifisert lyd fra Internett.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Opprydding er ikke tilgjengelig for disse filene.</string>
     <string name="storage_download_limit_preserves_audio">Den gjeldende grensen er fortsatt i bruk. Velg en høyere grense eller fjern nedlastinger som er frakoblet før du senker den.</string>
     <string name="storage_cleanup_result_counts">Fullført: %1$d · Skippet: %2$d · Feilet: %3$d</string>
+    <string name="storage_cleanup_target_changed">Den bekreftede profilen eller lagringen av den endret seg.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Spilleren kan starte på nytt for å tømme strømmen i bruk. N-Zik vil gjenopprette køen og avspillingsposisjon.</string>
+    <string name="storage_cleanup_media_restart_notice">Spilleren kan starte på nytt for å slette lyd i bruk. N-Zik vil gjenopprette køen og avspillingsposisjon.</string>
     <string name="settings_cache_location_change_pending">Den gjeldende plasseringen forblir i bruk inntil den nye plasseringen blir verifisert. Start appen på nytt for å prøve overføringen.</string>
     <string name="storage_breakdown_info_title">Om lagring</string>
     <string name="storage_breakdown_nzik_total">Total brukt av N-Zik</string>
     <string name="storage_breakdown_subtitle">Lagringsdetaljer for lagring</string>
+    <string name="storage_breakdown_inspect_category">Undersøk lagringskategori</string>
+    <string name="storage_breakdown_stop_inspection">Slutt å inspisere lagringskategori</string>
     <string name="storage_breakdown_waiting">Måler lagring…</string>
     <string name="storage_breakdown_cached_images">Bufrede bilder</string>
     <string name="storage_breakdown_streamed_audio">Strøm lyd</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Last ned alle sanger</string>
     <string name="downloads_action_refresh_quality">Oppdater nedlastinger</string>
+    <string name="downloads_action_remove">Fjern nedlasting</string>
     <string name="downloads_action_remove_all">Fjern alle nedlastede sanger</string>
     <string name="downloads_action_resume">Fortsett</string>
     <string name="downloads_audio_quality_description">Velg foretrukket lydformat og kvalitet for nye nedlastinger.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Alle nedlastinger stemmer allerede med den valgte kvaliteten</string>
     <string name="downloads_refresh_quality_confirmation">Laster ned %d nedlastninger?</string>
     <string name="downloads_refresh_quality_description">Last ned sangene som ble lastet ned på nytt med forskjellig kvalitet</string>
+    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
+    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
+    <string name="downloads_state_downloaded">Nedlastet</string>
+    <string name="downloads_state_downloading">Laster ned</string>
+    <string name="downloads_state_paused">Nedlasting pauset</string>
+    <string name="downloads_state_queued">Last ned i kø</string>
+    <string name="downloads_state_removing">Fjerner nedlasting</string>
     <string name="downloads_stale_removed">%1$s nedlastingsdata mangler og ble fjernet. Vennligst last den ned på nytt.</string>
     <string name="downloads_stale_startup_removed">%1$d nedlastede sang(er) mangler sine filer og ble fjernet. Vennligst last dem ned på nytt.</string>
     <string name="downloads_title">Last ned</string>
     <!-- Export -->
     <string name="export_cached_song_action">Eksporter bufrede eller nedlastede sanger</string>
     <string name="export_cached_songs_action">Eksport mellomlagret</string>
+    <string name="export_cached_songs_result">%1$d eksportert, %2$d mislyktes</string>
+    <string name="export_cached_songs_player_unavailable">Kunne ikke eksportere sporene fordi spillerens tjeneste er utilgjengelig.</string>
+    <string name="export_cached_songs_prepare_failed">Kunne ikke forberede FFmpeg for å eksportere spor.</string>
     <string name="export_cached_songs_error">Eksportfeil: %s</string>
     <string name="export_cached_songs_failed">Eksporten mislyktes: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Eksporter tekster?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Vil du slette hele cachen (%d sanger)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vil du fjerne disse %d sangene fra cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vil du slette disse %d nedlastninger?</string>
+    <string name="library_cleanup_download_removal_requested">Nedlastingen er forespurt.</string>
+    <string name="downloads_removal_request_failed">Kunne ikke be om fjerning av nedlastinger.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vil du fjerne disse %d sangene fra favorittene?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vil du tilbakestille lytteloggen for disse %d sangene?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ADVARSEL: Dette vil PERMANENT SLETTE disse %d sanger OG fjern dem fra ALLE spillelister. Denne handlingen kan ikke angres!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Du har for tiden %1$s nedlastinger og hurtigbuffer på systemlagring.</string>
     <string name="backup_export_database_failed">Databaseeksporten mislyktes</string>
     <string name="backup_import_failed">Import feilet</string>
+    <string name="backup_restore_credentials">Konto legitimasjon</string>
+    <string name="backup_restore_glass_settings">Innstillinger for Glass</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profilliste og bilder</string>
+    <string name="backup_restore_themes">Temaer</string>
+    <string name="backup_restore_mixed_profile_tags">Databasen er merket for profil %1$s og innstillingene er merket for profil %2$s. Importere både til %3$s-?</string>
+    <string name="backup_restore_invalid_part">Kunne ikke lese %1$s. Velg en gyldig sikkerhetskopifil og prøv igjen.</string>
+    <string name="backup_restore_write_failure">Kunne ikke fullføre gjenopprettingen av %1$s. Sjekk tilgjengelig lagringsplass og prøv igjen.</string>
+    <string name="backup_restore_partial_failure">Kunne ikke fullføre gjenopprettingen av %1$s. Allerede gjenopprettet: %2$s. Prøv de resterende delene på nytt når du sjekker tilgjengelig lagringsplass.</string>
     <string name="export_no_songs">Ingen sanger eksportert</string>
     <string name="export_cached_songs_generic_error">Eksportering feilet</string>
+    <string name="export_selection_lost">Eksport avbrutt fordi valget ikke kunne gjenopprettes. Velg elementer igjen og prøv på nytt.</string>
     <string name="backup_startup_preparing_library">Forbereder ditt bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunne ikke fullføre gjenopprettingen av biblioteket ditt.</string>
     <string name="storage_breakdown_lyrics">Tekster</string>
