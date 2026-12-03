@@ -15,6 +15,7 @@
     <string name="audio_output_this_phone_label">Цей телефон</string>
     <string name="audio_output_title">Вивід звуку</string>
     <string name="audio_output_wired_headphones_label">Гарнітура</string>
+    <string name="audio_quality_auto_effective_fmt">Автоматично (%1$s)</string>
     <string name="audio_quality_auto_fmt">Авто (виявлено: %1$s)</string>
     <string name="audio_quality_automatic">Автоматично</string>
     <string name="audio_quality_format">Якість звуку</string>
@@ -40,6 +41,7 @@
     <string name="audio_reverb_plate">Тарілка</string>
     <string name="audio_reverb_small_room">Мала кімната</string>
     <!-- Listen -->
+    <string name="listen_together_auto_approval_guest_hint">Лише хост може змінити автоматичні схвалення в цій кімнаті. Залиште кімнату, щоб редагувати власні налаштування.</string>
     <string name="listen_together_auto_approval_joins_description">Автоматично затверджувати запити на приєднання, не перевіряючи їх вручну</string>
     <string name="listen_together_auto_approval_suggestions_description">Автоматично затверджувати пропозиції щодо пісень від гостей</string>
     <string name="listen_together_blocked_users_description">Перегляд та керування учасниками заблоковані з ваших кімнат, що прослуховують.</string>
@@ -68,6 +70,9 @@
     <string name="lyrics_alignment_left_label">Ліворуч</string>
     <string name="lyrics_alignment_right_label">Праворуч</string>
     <string name="lyrics_artwork_overlay_description">Відображати текст пісні над мистецтвом.</string>
+    <string name="lyrics_cover_dimming_title">Зменшувати обкладинку за текстами</string>
+    <string name="lyrics_cover_dimming_description">Затінені обкладинки гравця, коли тексти пісень з\'являються над нею.</string>
+    <string name="lyrics_cover_dimming_opacity">інтенсивність затемнення тексту</string>
     <string name="lyrics_background_enabled_description">Намалюйте фон за текстами пісень, щоб поліпшити їх зручність.</string>
     <string name="lyrics_background_label">Тло текстів</string>
     <string name="lyrics_behavior_section_title">Поведінка</string>
@@ -87,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Імпорт збережено як %1$s. Виберіть цю опцію в налаштуваннях режиму текстів пісень, щоб переглянути її.</string>
     <string name="lyrics_editor_export_file">Експорт файлу Lyricsfile</string>
     <string name="lyrics_editor_import_error">Не вдалося прочитати цей Lyricsfile.</string>
+    <string name="lyrics_editor_save_error">Неможливо зберегти ці тексти пісень. Ваші зміни поки що відсутні. Спробуйте ще раз.</string>
     <string name="lyrics_editor_export_error">Не вдалося експортувати файл Lyricsfile.</string>
     <string name="lyrics_empty">Немає текстів пісень</string>
     <string name="lyrics_fetch_error_message">Виникла помилка при завантаженні текстів пісень</string>
@@ -107,8 +113,10 @@
     <string name="lyrics_karaoke">Караоке (рівень словників)</string>
     <string name="lyrics_karaoke_respect_agent_position_label">Повага отримати позицію агента</string>
     <string name="lyrics_karaoke_unavailable_synced_fallback_format">Караоке не знайдено в %1$s, показ синхронізованого з %2$s</string>
+    <string name="lyrics_karaoke_upgrade_hint">Караоке замінить його якщо знайде.</string>
     <string name="lyrics_mode_automatic_label">Auto</string>
     <string name="lyrics_mode_karaoke_label">караоке тексти</string>
+    <string name="lyrics_mode_label">Режим текстів</string>
     <string name="lyrics_mode_synchronized_label">синхронізовані тексти пісень</string>
     <string name="lyrics_mode_unsynchronized_label">несинхронізовані тексти</string>
     <string name="lyrics_not_available">Немає доступних текстів. Будь ласка, спробуйте ще раз або введіть їх вручну.</string>
@@ -150,6 +158,8 @@
     <string name="common_action_stop">Стоп</string>
     <string name="player_action_bar_buttons">Видимість кнопок</string>
     <string name="player_action_bar_buttons_description">Настроювання кнопок на панелі дій гравця</string>
+    <string name="player_sparse_bottom_action_spacing_description">Простір від 1 до 3 кнопок дії рівномірно. Одинарна кнопка рухається до центру.</string>
+    <string name="player_action_bar_width_description">Встановіть ширину дій внизу та наступних пісень.</string>
     <string name="player_action_bar_queue_preview_tap_description">Відкривати чергу відтворення при натисканні на попередній перегляд плеєра.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Відкрийте чергу відтворення за допомогою свайпу вгору в плеєрі.</string>
     <string name="player_action_bar_transparent_background_description">Видалити суцільний фон за кнопками дії гравця.</string>
@@ -164,6 +174,9 @@
     <string name="player_action_play_next">Грати далі</string>
     <string name="player_action_previous">Попереднє</string>
     <string name="player_action_repeat">Повторити</string>
+    <string name="player_repeat_mode_off">Вимкнено</string>
+    <string name="player_repeat_mode_one">Повторити один раз</string>
+    <string name="player_repeat_mode_all">Повторити все</string>
     <string name="player_action_seek_forward">Переслати</string>
     <string name="player_action_seek_forward_30_seconds">Переслати 30 секунд</string>
     <string name="player_action_seek_forward_5_seconds">Переслати 5 секунд</string>
@@ -278,6 +291,7 @@
     <string name="player_pause_listen_history_info">Не показувати та не зберігати нову історію відтворення</string>
     <string name="player_pause_on_volume_zero">Пауза при нульовій гучності</string>
     <string name="player_picture_in_picture_content_description">Виберіть вміст, відображений у вікні зображення всередині зображення.</string>
+    <string name="player_picture_in_picture_fixed_content_description">У вікні \"Картинку\" відображається обкладинка треку.</string>
     <string name="player_picture_in_picture_enabled_description">Дозволити гравцю з\'являтися в невеликому вікні зображення.</string>
     <string name="player_play_button_rectangular_label">Прямокутний</string>
     <string name="player_play_button_square_label">Площа</string>
@@ -289,15 +303,20 @@
     <string name="player_previous_track_threshold_description">Встановити поріг позиції відтворення для повернення до попередньої композиції.</string>
     <string name="player_queue_action_remove">Видалити з черги</string>
     <string name="player_queue_added_next_message">Додано, щоб грати далі</string>
+    <string name="player_queue_added_message">Додано до черги</string>
     <string name="player_queue_clear_confirmation">Ви дійсно хочете очистити чергу?</string>
     <string name="player_queue_deleted_item_format">%1$s видалено</string>
     <string name="player_queue_duration_visible_description">Показувати комбіновану тривалість треків у черзі відтворення.</string>
     <string name="player_queue_preview_artwork_description">Додати обкладинку альбому поруч із майбутніми треками у попередній перегляд гравця.</string>
     <string name="player_queue_preview_song_count_description">Виберіть кількість треків у попередньому перегляді гравця.</string>
+    <string name="player_queue_removal_failed">Не вдається видалити треки з черги.</string>
+    <string name="player_queue_removal_stale">Черга змінена. Перевірте пісні та повторіть спробу.</string>
     <string name="player_queue_remove_selected_confirmation_format">Видалити виділення з черги? Вибрані треки: %d</string>
     <string name="player_queue_shuffled_count_format">Queue shuffled (%d songs)</string>
     <string name="player_remaining_time_visible_description">Показувати час, що залишився в поточній композиції.</string>
     <string name="player_restart_required_message">Гравець повинен бути перезапущений для ефективних змін!</string>
+    <string name="player_restart_service_unavailable_message">Плеєр недоступний. Зміни застосовуються наступного разу при старті.</string>
+    <string name="player_restart_disconnect_android_auto_message">Відключіть Android автоматично, щоб перезапустити плеєр.</string>
     <string name="player_rotating_buttons">Поворотні кнопки</string>
     <string name="player_seek_backward_five_seconds">Перемотати 5 секунд</string>
     <string name="player_seek_backward_thirty_seconds">Розморозити 30 секунд</string>
@@ -353,6 +372,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Встановити таймер сну</string>
     <string name="player_sleep_timer_end_of_song">(кінець пісні)</string>
+    <string name="player_sleep_timer_use_buttons">Використовуйте кнопки плюс і мінус</string>
     <string name="player_sleep_timer_remaining">%1$s залишилося</string>
     <string name="player_sleep_timer_set_to">Встановити на</string>
     <string name="player_sleep_timer_stop_confirmation">Ви хочете зупинити таймер сну?</string>
@@ -378,10 +398,12 @@
     <string name="visualizer_custom_color_description">Виберіть користувацький колір, який використовує цей компонент.</string>
     <string name="visualizer_dark_background_description">Використовувати чорний фон за візуалізацією аудіо.</string>
     <string name="visualizer_dark_background_title">Темне тло для візуалізатора</string>
+    <string name="visualizer_cover_dimming_opacity">Інтенсивність візуалізатора</string>
     <string name="visualizer_debug_background">Тло візуалізації</string>
     <string name="visualizer_enabled_description">Відображати анімовану візуалізацію, яка реагує на звук.</string>
     <string name="visualizer_line_thickness">Товщина лінії візуалізатора</string>
     <string name="visualizer_line_thickness_description">Налаштування ширини ліній в аудіо візуалізації.</string>
+    <string name="visualizer_line_thickness_requires_style">Виберіть стиль, який підтримує змінювати товщину лінії у меню візуалізації.</string>
     <string name="visualizer_microphone_permission_message">Ефект візуалізатора вимагає дозволу на мікрофон, надайте його, будь ласка.</string>
     <string name="visualizer_title">Візуалізатор</string>
     <!-- Widget -->
@@ -396,6 +418,7 @@
     <string name="audio_output_bluetooth_device_label">Пристрій Bluetooth</string>
     <string name="audio_output_usb_audio_label">Звук USB</string>
     <string name="audio_output_external_speaker_label">Зовнішній динамік</string>
+    <string name="audio_output_device_unavailable">Цей вивід аудіо більше не доступний.</string>
     <string name="audio_output_load_failed">Не вдалося завантажити пристрої: %1$s</string>
     <string name="player_audio_mode">Аудіо</string>
     <string name="player_video_mode">Відео</string>

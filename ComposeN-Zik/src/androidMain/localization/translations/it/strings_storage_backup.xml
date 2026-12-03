@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">File di breve durata associati a questo profilo.</string>
     <string name="storage_cleanup_unverified">La pulizia non è disponibile fino a quando il proprietario dell\'archivio e i file possono essere verificati.</string>
     <string name="storage_cleanup_active_files">Questi file non sono disponibili per la pulizia mentre il profilo è in uso.</string>
+    <string name="storage_cleanup_download_playing">L\'audio offline che il lettore sta usando verrà mantenuto.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separazione in attesa · Riavvia per riprovare</string>
     <string name="storage_separation_conflict">La destinazione contiene già file diversi.</string>
     <string name="storage_separation_quota">Il limite di destinazione non può mantenere l\'audio verificato fuori rete.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Pulizia non è disponibile per questi file.</string>
     <string name="storage_download_limit_preserves_audio">Il tuo limite attuale rimane in uso. Scegli un limite più alto o rimuovi i download offline prima di abbassarlo.</string>
     <string name="storage_cleanup_result_counts">Completato: %1$d · Saltato: %2$d · Fallito: %3$d</string>
+    <string name="storage_cleanup_target_changed">Il profilo confermato o il suo storage è cambiato.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Il lettore può riavviare per cancellare l\'audio in streaming in uso. N-Zik ripristinerà la coda e la posizione di riproduzione.</string>
+    <string name="storage_cleanup_media_restart_notice">Il lettore può riavviare per cancellare l\'audio in uso. N-Zik ripristinerà la coda e la posizione di riproduzione.</string>
     <string name="settings_cache_location_change_pending">La posizione corrente rimane in uso fino alla verifica della nuova posizione. Riavviare l\'app per riprovare il trasferimento.</string>
     <string name="storage_breakdown_info_title">Informazioni sulla memoria</string>
     <string name="storage_breakdown_nzik_total">Totale utilizzato da N-Zik</string>
     <string name="storage_breakdown_subtitle">Ripartizione dello stoccaggio</string>
+    <string name="storage_breakdown_inspect_category">Ispeziona la categoria di archiviazione</string>
+    <string name="storage_breakdown_stop_inspection">Ferma l\'ispezione della categoria di archiviazione</string>
     <string name="storage_breakdown_waiting">Misurazione dello stoccaggio…</string>
     <string name="storage_breakdown_cached_images">Immagini in cache</string>
     <string name="storage_breakdown_streamed_audio">Audio in streaming</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Scarica tutti i brani</string>
     <string name="downloads_action_refresh_quality">Aggiorna download</string>
+    <string name="downloads_action_remove">Rimuovi download</string>
     <string name="downloads_action_remove_all">Rimuovi tutti i brani scaricati</string>
     <string name="downloads_action_resume">Riprendi</string>
     <string name="downloads_audio_quality_description">Scegli il formato audio preferito e la qualità per i nuovi download.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Tutti i download corrispondono già alla qualità selezionata</string>
     <string name="downloads_refresh_quality_confirmation">Ricarica i download di %d?</string>
     <string name="downloads_refresh_quality_description">Ricarica i brani scaricati con una qualità diversa</string>
+    <string name="downloads_refresh_quality_partial">Inviato %1$d di %2$d richieste di ri-download.</string>
+    <string name="downloads_refresh_quality_submitted">Ricarica le richieste inviate: %1$d</string>
+    <string name="downloads_state_downloaded">Scaricati</string>
+    <string name="downloads_state_downloading">Scaricamento</string>
+    <string name="downloads_state_paused">Download in pausa</string>
+    <string name="downloads_state_queued">Download in coda</string>
+    <string name="downloads_state_removing">Rimozione download</string>
     <string name="downloads_stale_removed">%1$s download dati mancanti ed è stato rimosso. Si prega di scaricarli di nuovo.</string>
     <string name="downloads_stale_startup_removed">%1$d i brani scaricati mancano dei loro file e sono stati rimossi. Si prega di scaricarli di nuovo.</string>
     <string name="downloads_title">Scarica</string>
     <!-- Export -->
     <string name="export_cached_song_action">Esporta brano memorizzato nella cache o scaricato</string>
     <string name="export_cached_songs_action">Esportazione memorizzata nella cache</string>
+    <string name="export_cached_songs_result">%1$d esportato, %2$d fallito</string>
+    <string name="export_cached_songs_player_unavailable">Impossibile esportare le tracce perché il servizio player non è disponibile.</string>
+    <string name="export_cached_songs_prepare_failed">Non prepara FFmpeg per esportare le tracce.</string>
     <string name="export_cached_songs_error">Errore di esportazione: %s</string>
     <string name="export_cached_songs_failed">Esportazione fallita: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Esportare i testi?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Vuoi cancellare l\'intera cache ( canzoni di%d)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vuoi rimuovere questi brani %d dalla cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vuoi eliminare questi download di %d?</string>
+    <string name="library_cleanup_download_removal_requested">Rimozione download richiesta.</string>
+    <string name="downloads_removal_request_failed">Impossibile richiedere la rimozione del download.</string>
+    <string name="downloads_removal_requests_partial">Android accettato %1$d di %2$d scaricare richieste di rimozione.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vuoi rimuovere queste canzoni di %d dai preferiti?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vuoi ripristinare la cronologia di ascolto per queste canzoni di %d?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ATTENZIONE: Questo renderà PERMANENTE DELETE queste canzoni %d e li rimuoverà da TUTTE le playlist. Questa azione non può essere annullata!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Al momento hai %1$s di download e cache nell\'archivio di sistema.</string>
     <string name="backup_export_database_failed">Esportazione database fallita</string>
     <string name="backup_import_failed">Importazione fallita</string>
+    <string name="backup_restore_credentials">Credenziali account</string>
+    <string name="backup_restore_glass_settings">Impostazioni vetro</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Elenco profili e foto</string>
+    <string name="backup_restore_themes">Temi</string>
+    <string name="backup_restore_mixed_profile_tags">Il database è etichettato per il profilo %1$s e le impostazioni sono etichettate per il profilo %2$s. Importare entrambi in %3$s?</string>
+    <string name="backup_restore_invalid_part">Impossibile leggere %1$s. Scegliere un file di backup valido e riprovare.</string>
+    <string name="backup_restore_write_failure">Impossibile completare il ripristino di %1$s. Controlla la memoria disponibile e riprova.</string>
+    <string name="backup_restore_partial_failure">Impossibile completare il ripristino di %1$s. Già ripristinato: %2$s. Riprova le parti rimanenti dopo aver controllato l\'archivio disponibile.</string>
     <string name="export_no_songs">Nessun brano esportato</string>
     <string name="export_cached_songs_generic_error">Esportazione fallita</string>
+    <string name="export_selection_lost">Esportazione annullata perché la selezione non può essere ripristinata. Selezionare nuovamente gli elementi e riprovare.</string>
     <string name="backup_startup_preparing_library">Preparazione della libreria…</string>
     <string name="backup_startup_recovery_failed">Impossibile completare il ripristino della libreria.</string>
     <string name="storage_breakdown_lyrics">Testi</string>

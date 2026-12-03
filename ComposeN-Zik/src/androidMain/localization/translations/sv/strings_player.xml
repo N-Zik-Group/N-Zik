@@ -15,6 +15,7 @@
     <string name="audio_output_this_phone_label">Denna telefon</string>
     <string name="audio_output_title">Ljud utdata</string>
     <string name="audio_output_wired_headphones_label">Trådbunden hörlurar</string>
+    <string name="audio_quality_auto_effective_fmt">Automatisk (%1$s)</string>
     <string name="audio_quality_auto_fmt">Auto (upptäckt: %1$s)</string>
     <string name="audio_quality_automatic">Automatisk</string>
     <string name="audio_quality_format">Ljudkvalitet</string>
@@ -40,6 +41,7 @@
     <string name="audio_reverb_plate">Tallrik</string>
     <string name="audio_reverb_small_room">Litet rum</string>
     <!-- Listen -->
+    <string name="listen_together_auto_approval_guest_hint">Endast värden kan ändra automatiska godkännanden i det här rummet. Lämna rummet för att redigera dina egna inställningar.</string>
     <string name="listen_together_auto_approval_joins_description">Godkänn automatiskt anslutningsförfrågningar utan att granska dem manuellt</string>
     <string name="listen_together_auto_approval_suggestions_description">Godkänn automatiskt och köförslag från gäster</string>
     <string name="listen_together_blocked_users_description">Visa och hantera deltagarna blockerade från dina hörsalar.</string>
@@ -68,6 +70,9 @@
     <string name="lyrics_alignment_left_label">Vänster</string>
     <string name="lyrics_alignment_right_label">Höger</string>
     <string name="lyrics_artwork_overlay_description">Visa låttexter över spelarens tryckfil.</string>
+    <string name="lyrics_cover_dimming_title">Dämpa omslaget bakom låttexter</string>
+    <string name="lyrics_cover_dimming_description">Mörka spelaren konstverk när texter visas över den.</string>
+    <string name="lyrics_cover_dimming_opacity">Låttexts omslag ljusstyrka</string>
     <string name="lyrics_background_enabled_description">Rita en bakgrund bakom låttexter för att förbättra deras läsbarhet.</string>
     <string name="lyrics_background_label">Låttext bakgrund</string>
     <string name="lyrics_behavior_section_title">Beteende</string>
@@ -87,6 +92,7 @@
     <string name="lyrics_editor_import_saved_other_mode">Importera sparad som %1$s. Välj det alternativet i låttext-inställningarna för att visa det.</string>
     <string name="lyrics_editor_export_file">Exportera låttexter</string>
     <string name="lyrics_editor_import_error">Kunde inte läsa denna låttext.</string>
+    <string name="lyrics_editor_save_error">Kunde inte spara dessa texter. Dina ändringar är fortfarande här. Försök igen.</string>
     <string name="lyrics_editor_export_error">Kunde inte exportera textfilen.</string>
     <string name="lyrics_empty">Ingen låttext</string>
     <string name="lyrics_fetch_error_message">Ett fel uppstod när låttexten hämtades</string>
@@ -107,8 +113,10 @@
     <string name="lyrics_karaoke">Karaoke (ordnivå)</string>
     <string name="lyrics_karaoke_respect_agent_position_label">Respektera agentposition</string>
     <string name="lyrics_karaoke_unavailable_synced_fallback_format">Karaoke hittades inte på %1$s, visar synkroniserad från %2$s</string>
+    <string name="lyrics_karaoke_upgrade_hint">Karaoke kommer att ersätta den om den hittas.</string>
     <string name="lyrics_mode_automatic_label">Auto</string>
     <string name="lyrics_mode_karaoke_label">karaoke-låttext</string>
+    <string name="lyrics_mode_label">Låttexter läge</string>
     <string name="lyrics_mode_synchronized_label">synkroniserade låttexter</string>
     <string name="lyrics_mode_unsynchronized_label">osynkroniserade låttexter</string>
     <string name="lyrics_not_available">Inga texter tillgängliga. Försök igen eller ange dem manuellt.</string>
@@ -150,6 +158,8 @@
     <string name="common_action_stop">Stoppa</string>
     <string name="player_action_bar_buttons">Knapp synlighet</string>
     <string name="player_action_bar_buttons_description">Konfigurera vilka knappar som visas i spelarens åtgärdsfält</string>
+    <string name="player_sparse_bottom_action_spacing_description">Utrymme en till tre nedersta åtgärdsknappar jämnt. En enda knapp flyttar till mitten.</string>
+    <string name="player_action_bar_width_description">Ställ in bredden på botten åtgärder och kommande låtar.</string>
     <string name="player_action_bar_queue_preview_tap_description">Öppna uppspelningskön när du trycker på dess spelarförhandsgranskning.</string>
     <string name="player_action_bar_swipe_up_to_open_the_queue_description">Öppna uppspelningskön med ett uppåtsvep i spelaren.</string>
     <string name="player_action_bar_transparent_background_description">Ta bort den fasta bakgrunden bakom spelarens actionknappar.</string>
@@ -164,6 +174,9 @@
     <string name="player_action_play_next">Spela nästa</string>
     <string name="player_action_previous">Föregående</string>
     <string name="player_action_repeat">Upprepa</string>
+    <string name="player_repeat_mode_off">Av</string>
+    <string name="player_repeat_mode_one">Upprepa en</string>
+    <string name="player_repeat_mode_all">Upprepa alla</string>
     <string name="player_action_seek_forward">Framåt</string>
     <string name="player_action_seek_forward_30_seconds">Framåt 30 sekunder</string>
     <string name="player_action_seek_forward_5_seconds">Vidarebefordra 5 sekunder</string>
@@ -278,6 +291,7 @@
     <string name="player_pause_listen_history_info">Sparar inte uppspelningshändelser som används för statistik, historik och förslag i snabba bilder</string>
     <string name="player_pause_on_volume_zero">Pausa vid volymnoll</string>
     <string name="player_picture_in_picture_content_description">Välj det innehåll som visas i fönstret bild-i-bild.</string>
+    <string name="player_picture_in_picture_fixed_content_description">I fönstret bild-i-bild visas spår omslaget.</string>
     <string name="player_picture_in_picture_enabled_description">Tillåt spelaren att visas i ett litet bild-i-bild-fönster.</string>
     <string name="player_play_button_rectangular_label">Rektangulär</string>
     <string name="player_play_button_square_label">Kvadrat</string>
@@ -289,15 +303,20 @@
     <string name="player_previous_track_threshold_description">Ställ in tröskeln för uppspelningsposition för att återvända till föregående spår.</string>
     <string name="player_queue_action_remove">Ta bort från kön</string>
     <string name="player_queue_added_next_message">Lades till att spela nästa</string>
+    <string name="player_queue_added_message">Lades till i kö</string>
     <string name="player_queue_clear_confirmation">Vill du verkligen rensa kön?</string>
     <string name="player_queue_deleted_item_format">%1$s raderad</string>
     <string name="player_queue_duration_visible_description">Visa den kombinerade varaktigheten av spår i spelkön.</string>
     <string name="player_queue_preview_artwork_description">Inkludera album konstverk bredvid kommande spår i förhandsgranskningen.</string>
     <string name="player_queue_preview_song_count_description">Välj hur många kommande låtar som visas i förhandsgranskningen.</string>
+    <string name="player_queue_removal_failed">Det gick inte att ta bort låtarna från kön.</string>
+    <string name="player_queue_removal_stale">Kön har ändrats. Kontrollera låtarna och försök igen.</string>
     <string name="player_queue_remove_selected_confirmation_format">Ta bort valet från kön? Valda låtar: %d</string>
     <string name="player_queue_shuffled_count_format">Kön blandas (%d låtar)</string>
     <string name="player_remaining_time_visible_description">Visa den tid som återstår i det aktuella spåret.</string>
     <string name="player_restart_required_message">Spelaren måste startas om för effektiva förändringar!</string>
+    <string name="player_restart_service_unavailable_message">Spelaren är inte tillgänglig. Ändringar gäller nästa gång den startar.</string>
+    <string name="player_restart_disconnect_android_auto_message">Koppla från Android Auto för att starta om spelaren.</string>
     <string name="player_rotating_buttons">Roterande knappar</string>
     <string name="player_seek_backward_five_seconds">Spola tillbaka 5 sekunder</string>
     <string name="player_seek_backward_thirty_seconds">Spolar tillbaka 30 sekunder</string>
@@ -353,6 +372,7 @@
     <!-- Player Sleep Timer -->
     <string name="player_sleep_timer_action_set">Ställ in viloläge</string>
     <string name="player_sleep_timer_end_of_song">(slutet av låten)</string>
+    <string name="player_sleep_timer_use_buttons">Använd plus och minus knappar</string>
     <string name="player_sleep_timer_remaining">%1$s kvar</string>
     <string name="player_sleep_timer_set_to">Sätt till</string>
     <string name="player_sleep_timer_stop_confirmation">Vill du stoppa sömntimern?</string>
@@ -378,10 +398,12 @@
     <string name="visualizer_custom_color_description">Välj den anpassade färg som används av denna komponent.</string>
     <string name="visualizer_dark_background_description">Använd en svart bakgrund bakom ljud visualisering.</string>
     <string name="visualizer_dark_background_title">Mörk bakgrund för visualiserare</string>
+    <string name="visualizer_cover_dimming_opacity">Visualizer täcka ljusreglering intensitet</string>
     <string name="visualizer_debug_background">VisualizerBakgrund</string>
     <string name="visualizer_enabled_description">Visa en animerad visualisering som svarar på ljudet.</string>
     <string name="visualizer_line_thickness">Tjocklek på Visualizer Linje</string>
     <string name="visualizer_line_thickness_description">Justera bredden på linjerna i ljud visualisering.</string>
+    <string name="visualizer_line_thickness_requires_style">Välj en stil som stöder justerbar linjetjocklek i visualiseringsmenyn.</string>
     <string name="visualizer_microphone_permission_message">Visualizer effekt kräver mikrofontillstånd, bevilja tack.</string>
     <string name="visualizer_title">Visualizer</string>
     <!-- Widget -->
@@ -396,6 +418,7 @@
     <string name="audio_output_bluetooth_device_label">Bluetooth-enhet</string>
     <string name="audio_output_usb_audio_label">USB ljud</string>
     <string name="audio_output_external_speaker_label">Extern högtalare</string>
+    <string name="audio_output_device_unavailable">Denna ljudutgång är inte längre tillgänglig.</string>
     <string name="audio_output_load_failed">Det gick inte att ladda enheter: %1$s</string>
     <string name="player_audio_mode">Ljud</string>
     <string name="player_video_mode">Video</string>

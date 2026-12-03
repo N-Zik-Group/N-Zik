@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">与此配置文件相关联的短期文件。</string>
     <string name="storage_cleanup_unverified">清理不可用，直到存储所有者和文件能够被验证。</string>
     <string name="storage_cleanup_active_files">在使用配置文件时这些文件不可用。</string>
+    <string name="storage_cleanup_download_playing">播放器使用的离线音频将被保存。</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">正在挂起的 · 重启重试</string>
     <string name="storage_separation_conflict">目标已经包含不同的文件。</string>
     <string name="storage_separation_quota">目标限制不能保持已验证的离线音频。</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">这些文件不可用。</string>
     <string name="storage_download_limit_preserves_audio">您当前的限制仍在使用中。请选择一个较高的限制或在降低之前移除离线下载。</string>
     <string name="storage_cleanup_result_counts">完成: %1$d ·跳过: %2$d ·失败: %3$d</string>
+    <string name="storage_cleanup_target_changed">确认的配置文件或存储文件已更改。</string>
+    <string name="storage_cleanup_streaming_restart_notice">播放器可能重启以清除正在使用的流媒体音频。N-Zik将恢复队列和播放位置。</string>
+    <string name="storage_cleanup_media_restart_notice">播放器可能重启以清除正在使用的音频。N-Zik将恢复队列和播放位置。</string>
     <string name="settings_cache_location_change_pending">当前位置一直在使用，直到新位置得到验证。重启应用重试传输。</string>
     <string name="storage_breakdown_info_title">关于存储</string>
     <string name="storage_breakdown_nzik_total">N-Zik使用总数</string>
     <string name="storage_breakdown_subtitle">存储分解</string>
+    <string name="storage_breakdown_inspect_category">检查存储类别</string>
+    <string name="storage_breakdown_stop_inspection">停止检查存储类别</string>
     <string name="storage_breakdown_waiting">测量存储…</string>
     <string name="storage_breakdown_cached_images">缓存图像</string>
     <string name="storage_breakdown_streamed_audio">串流音频</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">下载所有歌曲</string>
     <string name="downloads_action_refresh_quality">更新下载</string>
+    <string name="downloads_action_remove">删除下载</string>
     <string name="downloads_action_remove_all">删除所有已下载的歌曲</string>
     <string name="downloads_action_resume">恢复</string>
     <string name="downloads_audio_quality_description">选择新下载的首选音频格式和质量。</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">所有下载已经符合选定的质量</string>
     <string name="downloads_refresh_quality_confirmation">重新下载 %d 下载吗？</string>
     <string name="downloads_refresh_quality_description">重新下载以不同质量下载的歌曲</string>
+    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
+    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
+    <string name="downloads_state_downloaded">已下载</string>
+    <string name="downloads_state_downloading">正在下载</string>
+    <string name="downloads_state_paused">下载已暂停</string>
+    <string name="downloads_state_queued">下载队列</string>
+    <string name="downloads_state_removing">正在删除下载</string>
     <string name="downloads_stale_removed">%1$s 下载数据丢失并被删除。请重新下载。</string>
     <string name="downloads_stale_startup_removed">%1$d 下载的歌曲丢失并被删除。请再次下载。</string>
     <string name="downloads_title">下载</string>
     <!-- Export -->
     <string name="export_cached_song_action">导出缓存或下载的歌曲</string>
     <string name="export_cached_songs_action">导出缓存</string>
+    <string name="export_cached_songs_result">%1$d 导出, %2$d 失败</string>
+    <string name="export_cached_songs_player_unavailable">无法导出曲目，因为玩家服务不可用。</string>
+    <string name="export_cached_songs_prepare_failed">无法准备 FFmpeg 导出曲目。</string>
     <string name="export_cached_songs_error">导出错误： %s</string>
     <string name="export_cached_songs_failed">导出失败: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">导出歌词？</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">您想要清理整个缓存 (%d 歌曲)吗？</string>
     <string name="library_cleanup_selected_cache_confirmation">您想要从缓存中删除这些 %d 歌曲吗？</string>
     <string name="library_cleanup_selected_downloads_confirmation">您想要删除这些 %d 下载吗？</string>
+    <string name="library_cleanup_download_removal_requested">请求下载移除。</string>
+    <string name="downloads_removal_request_failed">无法请求下载移除。</string>
+    <string name="downloads_removal_requests_partial">Android 接受 %1$d 的 %2$d 下载移除请求。</string>
     <string name="library_cleanup_selected_favorites_confirmation">您想要从收藏夹中删除这些 %d 歌曲吗？</string>
     <string name="library_cleanup_selected_listening_history_confirmation">您想要重置 %d 歌曲的侦听历史吗？</string>
     <string name="library_cleanup_selected_songs_confirmation">:警告：这将永久删除这些 %d 歌曲并从所有播放列表中删除它们。此操作不能撤消！</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">您目前有系统存储的 %1$s 下载和缓存。</string>
     <string name="backup_export_database_failed">数据库导出失败</string>
     <string name="backup_import_failed">导入失败</string>
+    <string name="backup_restore_credentials">帐户凭据</string>
+    <string name="backup_restore_glass_settings">玻璃设置</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">个人资料列表和照片</string>
+    <string name="backup_restore_themes">主题</string>
+    <string name="backup_restore_mixed_profile_tags">数据库已标记为配置文件 %1$s ，设置标记为配置文件 %2$s。同时导入到 %3$s 吗？</string>
+    <string name="backup_restore_invalid_part">无法读取 %1$s。选择一个有效的备份文件，然后重试。</string>
+    <string name="backup_restore_write_failure">无法恢复 %1$s。请检查可用存储设备并重试。</string>
+    <string name="backup_restore_partial_failure">无法恢复 %1$s。已经恢复： %2$s。在检查可用存储后重试其余部件。</string>
     <string name="export_no_songs">未导出歌曲</string>
     <string name="export_cached_songs_generic_error">导出失败</string>
+    <string name="export_selection_lost">导出已取消，因为选择无法恢复。请再次选择项目并重试。</string>
     <string name="backup_startup_preparing_library">正在准备您的库…</string>
     <string name="backup_startup_recovery_failed">无法完成还原您的库。</string>
     <string name="storage_breakdown_lyrics">歌词</string>

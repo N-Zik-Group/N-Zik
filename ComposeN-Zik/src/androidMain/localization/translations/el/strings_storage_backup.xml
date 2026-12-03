@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Σύντομα αρχεία που σχετίζονται με αυτό το προφίλ.</string>
     <string name="storage_cleanup_unverified">Ο καθαρισμός δεν είναι διαθέσιμος μέχρι την επαλήθευση του ιδιοκτήτη και των αρχείων.</string>
     <string name="storage_cleanup_active_files">Αυτά τα αρχεία δεν είναι διαθέσιμα για καθαρισμό, ενώ το προφίλ είναι σε χρήση.</string>
+    <string name="storage_cleanup_download_playing">Ο εκτός σύνδεσης ήχος που χρησιμοποιεί η συσκευή αναπαραγωγής θα διατηρηθεί.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Εκκρεμεί διαχωρισμός · Επανεκκίνηση για επανάληψη</string>
     <string name="storage_separation_conflict">Ο προορισμός περιέχει ήδη διαφορετικά αρχεία.</string>
     <string name="storage_separation_quota">Το όριο προορισμού δεν μπορεί να κρατήσει τον επαληθευμένο ήχο εκτός σύνδεσης.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Ο καθαρισμός δεν είναι διαθέσιμος για αυτά τα αρχεία.</string>
     <string name="storage_download_limit_preserves_audio">Το τρέχον όριο παραμένει σε χρήση. Επιλέξτε ένα υψηλότερο όριο ή αφαιρέστε λήψεις χωρίς σύνδεση πριν το μειώσετε.</string>
     <string name="storage_cleanup_result_counts">Ολοκληρώθηκε: %1$d · Παραλείφθηκε: %2$d · Απέτυχε: %3$d</string>
+    <string name="storage_cleanup_target_changed">Το επιβεβαιωμένο προφίλ ή ο αποθηκευτικός χώρος άλλαξε.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Ο παίκτης μπορεί να κάνει επανεκκίνηση για να καθαρίσει τον ήχο ροής κατά τη χρήση. Το N-Zik θα αποκαταστήσει τη θέση της ουράς και της αναπαραγωγής.</string>
+    <string name="storage_cleanup_media_restart_notice">Ο παίκτης μπορεί να κάνει επανεκκίνηση για να καθαρίσει τον ήχο σε χρήση. Το N-Zik θα αποκαταστήσει τη θέση της ουράς και της αναπαραγωγής.</string>
     <string name="settings_cache_location_change_pending">Η τρέχουσα τοποθεσία παραμένει σε χρήση μέχρι να επαληθευτεί η νέα τοποθεσία. Επανεκκινήστε την εφαρμογή για να ξαναδοκιμάσετε τη μεταφορά.</string>
     <string name="storage_breakdown_info_title">Σχετικά με τον αποθηκευτικό χώρο</string>
     <string name="storage_breakdown_nzik_total">Σύνολο που χρησιμοποιείται από N-Zik</string>
     <string name="storage_breakdown_subtitle">Ανάλυση αποθηκευτικού χώρου</string>
+    <string name="storage_breakdown_inspect_category">Επιθεώρηση κατηγορίας αποθήκευσης</string>
+    <string name="storage_breakdown_stop_inspection">Διακοπή επιθεώρησης κατηγορίας αποθήκευσης</string>
     <string name="storage_breakdown_waiting">Αποθήκευση μέτρησης…</string>
     <string name="storage_breakdown_cached_images">Προσωρινές εικόνες</string>
     <string name="storage_breakdown_streamed_audio">Ροή ήχου</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Λήψη όλων των τραγουδιών</string>
     <string name="downloads_action_refresh_quality">Ενημέρωση λήψεων</string>
+    <string name="downloads_action_remove">Κατάργηση λήψης</string>
     <string name="downloads_action_remove_all">Αφαίρεση όλων των ληφθέντων τραγουδιών</string>
     <string name="downloads_action_resume">Συνέχιση</string>
     <string name="downloads_audio_quality_description">Επιλέξτε την προτιμώμενη μορφή και ποιότητα ήχου για νέες λήψεις.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Όλες οι λήψεις ταιριάζουν ήδη με την επιλεγμένη ποιότητα</string>
     <string name="downloads_refresh_quality_confirmation">Επαν-λήψη %d λήψεις?</string>
     <string name="downloads_refresh_quality_description">Επαν-κατεβάστε τα τραγούδια που μεταφορτώθηκαν με διαφορετική ποιότητα</string>
+    <string name="downloads_refresh_quality_partial">Στάλθηκε %1$d από %2$d αιτήματα εκ νέου λήψης.</string>
+    <string name="downloads_refresh_quality_submitted">Εστάλησαν ξανά αιτήματα λήψης: %1$d</string>
+    <string name="downloads_state_downloaded">Ληφθέντα</string>
+    <string name="downloads_state_downloading">Λήψη</string>
+    <string name="downloads_state_paused">Λήψη σε παύση</string>
+    <string name="downloads_state_queued">Λήψη στην ουρά</string>
+    <string name="downloads_state_removing">Αφαίρεση λήψης</string>
     <string name="downloads_stale_removed">Τα δεδομένα λήψης %1$s λείπουν και αφαιρέθηκαν. Παρακαλώ κατεβάστε τα ξανά.</string>
     <string name="downloads_stale_startup_removed">%1$d τα ληφθέντα τραγούδια λείπουν από τα αρχεία τους και αφαιρέθηκαν. Παρακαλώ κατεβάστε τα ξανά.</string>
     <string name="downloads_title">Λήψη</string>
     <!-- Export -->
     <string name="export_cached_song_action">Εξαγωγή προσωρινά αποθηκευμένου ή ληφθέντος τραγουδιού</string>
     <string name="export_cached_songs_action">Εξαγωγή προσωρινής μνήμης</string>
+    <string name="export_cached_songs_result">Το %1$d εξήχθησε, το %2$d απέτυχε</string>
+    <string name="export_cached_songs_player_unavailable">Δεν ήταν δυνατή η εξαγωγή των κομματιών επειδή η υπηρεσία παικτών δεν είναι διαθέσιμη.</string>
+    <string name="export_cached_songs_prepare_failed">Δεν ήταν δυνατή η προετοιμασία FFmpeg για την εξαγωγή των κομματιών.</string>
     <string name="export_cached_songs_error">Σφάλμα εξαγωγής: %s</string>
     <string name="export_cached_songs_failed">Η εξαγωγή απέτυχε: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Εξαγωγή στίχων?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Θέλετε να καθαρίσετε ολόκληρη τη μνήμη cache (%d τραγούδια)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Θέλετε να αφαιρέσετε αυτά τα %d τραγούδια από την μνήμη cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Θέλετε να διαγράψετε αυτές τις λήψειςchar@@0 %d λήψεις?</string>
+    <string name="library_cleanup_download_removal_requested">Αιτήθηκε αφαίρεση λήψης.</string>
+    <string name="downloads_removal_request_failed">Δεν ήταν δυνατή η αίτηση αφαίρεσης λήψης.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Θέλετε να αφαιρέσετε αυτά τα %d τραγούδια από τα αγαπημένα?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Θέλετε να επαναφέρετε το ιστορικό ακρόασης για αυτά τα τραγούδια %d της?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ ΠΡΟΕΙΔΟΠΟΙΗΣΗ: Αυτό θα τελειώσει τα τραγούδια %d και θα τα αφαιρέσει από όλες τις λίστες αναπαραγωγής. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Αυτή τη στιγμή έχετε %1$s λήψεις και cache στον χώρο αποθήκευσης του συστήματος.</string>
     <string name="backup_export_database_failed">Η εξαγωγή βάσης δεδομένων απέτυχε</string>
     <string name="backup_import_failed">Η εισαγωγή απέτυχε</string>
+    <string name="backup_restore_credentials">Πιστοποιητικά λογαριασμού</string>
+    <string name="backup_restore_glass_settings">Ρυθμίσεις γυαλιού</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Λίστα προφίλ και φωτογραφίες</string>
+    <string name="backup_restore_themes">Θέματα</string>
+    <string name="backup_restore_mixed_profile_tags">Η βάση δεδομένων είναι ετικέτα για το προφίλ %1$s και οι ρυθμίσεις επισημαίνονται με ετικέτα για το προφίλ %2$s. Εισαγωγή και των δύο στο %3$s?</string>
+    <string name="backup_restore_invalid_part">Δεν ήταν δυνατή η ανάγνωση %1$s. Επιλέξτε ένα έγκυρο αρχείο αντιγράφου ασφαλείας και προσπαθήστε ξανά.</string>
+    <string name="backup_restore_write_failure">Δεν ήταν δυνατή η ολοκλήρωση της επαναφοράς %1$s. Ελέγξτε τον διαθέσιμο χώρο αποθήκευσης και προσπαθήστε ξανά.</string>
+    <string name="backup_restore_partial_failure">Δεν ήταν δυνατή η ολοκλήρωση της επαναφοράς %1$s. Ήδη επαναφέρθηκε: %2$s. Δοκιμάστε ξανά τα υπόλοιπα μέρη μετά τον έλεγχο του διαθέσιμου χώρου αποθήκευσης.</string>
     <string name="export_no_songs">Δεν εξήχθησαν τραγούδια</string>
     <string name="export_cached_songs_generic_error">Η εξαγωγή απέτυχε</string>
+    <string name="export_selection_lost">Η εξαγωγή ακυρώθηκε επειδή δεν ήταν δυνατή η επαναφορά της επιλογής. Επιλέξτε ξανά τα στοιχεία και προσπαθήστε ξανά.</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Αδυναμία ολοκλήρωσης της επαναφοράς της βιβλιοθήκης σας.</string>
     <string name="storage_breakdown_lyrics">Στίχοι</string>

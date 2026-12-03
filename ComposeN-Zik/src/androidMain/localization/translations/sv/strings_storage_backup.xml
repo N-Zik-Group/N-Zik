@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Kortlivade filer som är associerade med denna profil.</string>
     <string name="storage_cleanup_unverified">Rensning är inte tillgänglig tills lagringsinnehavaren och filer kan verifieras.</string>
     <string name="storage_cleanup_active_files">Dessa filer är inte tillgängliga för sanering medan profilen används.</string>
+    <string name="storage_cleanup_download_playing">Det offline ljud spelaren använder kommer att behållas.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separation väntande · Starta om för att försöka igen</string>
     <string name="storage_separation_conflict">Destinationen innehåller redan olika filer.</string>
     <string name="storage_separation_quota">Målgränsen kan inte behålla det verifierade offline-ljudet.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Rensning är inte tillgänglig för dessa filer.</string>
     <string name="storage_download_limit_preserves_audio">Din nuvarande gräns används fortfarande. Välj en högre gräns eller ta bort offline nedladdningar innan du sänker den.</string>
     <string name="storage_cleanup_result_counts">Färdig: %1$d · Skippad: %2$d · misslyckades: %3$d</string>
+    <string name="storage_cleanup_target_changed">Den bekräftade profilen eller dess lagring ändrades.</string>
+    <string name="storage_cleanup_streaming_restart_notice">Spelaren kan starta om för att rensa strömmande ljud i bruk. N-Zik kommer att återställa kön och uppspelningsposition.</string>
+    <string name="storage_cleanup_media_restart_notice">Spelaren kan starta om för att rensa ljud i bruk. N-Zik kommer att återställa kön och uppspelningsposition.</string>
     <string name="settings_cache_location_change_pending">Den aktuella platsen används tills den nya platsen är verifierad. Starta om appen för att försöka igen.</string>
     <string name="storage_breakdown_info_title">Om lagring</string>
     <string name="storage_breakdown_nzik_total">Totalt använt av N-Zik</string>
     <string name="storage_breakdown_subtitle">Förvaring av lagring</string>
+    <string name="storage_breakdown_inspect_category">Inspektera lagringskategori</string>
+    <string name="storage_breakdown_stop_inspection">Sluta inspektera lagringskategori</string>
     <string name="storage_breakdown_waiting">Mäter lagring…</string>
     <string name="storage_breakdown_cached_images">Cachade bilder</string>
     <string name="storage_breakdown_streamed_audio">Strömmat ljud</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Ladda ner alla låtar</string>
     <string name="downloads_action_refresh_quality">Uppdatera nedladdningar</string>
+    <string name="downloads_action_remove">Ta bort nedladdning</string>
     <string name="downloads_action_remove_all">Ta bort alla nedladdade låtar</string>
     <string name="downloads_action_resume">Fortsätt</string>
     <string name="downloads_audio_quality_description">Välj önskat ljudformat och kvalitet för nya nedladdningar.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Alla nedladdningar matchar redan den valda kvaliteten</string>
     <string name="downloads_refresh_quality_confirmation">Ladda ner %d på nytt?</string>
     <string name="downloads_refresh_quality_description">Ladda ner låtarna igen som laddats ner med en annan kvalitet</string>
+    <string name="downloads_refresh_quality_partial">Skickat %1$d av %2$d åter hämta förfrågningar.</string>
+    <string name="downloads_refresh_quality_submitted">Återhämtningsförfrågningar skickade: %1$d</string>
+    <string name="downloads_state_downloaded">Nedladdad</string>
+    <string name="downloads_state_downloading">Hämtar</string>
+    <string name="downloads_state_paused">Nedladdning pausad</string>
+    <string name="downloads_state_queued">Ladda ner köad</string>
+    <string name="downloads_state_removing">Tar bort nedladdning</string>
     <string name="downloads_stale_removed">%1$s nedladdningsdata saknas och togs bort. Ladda ner den igen.</string>
     <string name="downloads_stale_startup_removed">%1$d hämtade låtar saknar sina filer och togs bort. Ladda ner dem igen.</string>
     <string name="downloads_title">Hämta</string>
     <!-- Export -->
     <string name="export_cached_song_action">Exportera cachad eller hämtad låt</string>
     <string name="export_cached_songs_action">Exportera cachade</string>
+    <string name="export_cached_songs_result">%1$d exporterad, %2$d misslyckades</string>
+    <string name="export_cached_songs_player_unavailable">Det gick inte att exportera spåren eftersom spelartjänsten inte är tillgänglig.</string>
+    <string name="export_cached_songs_prepare_failed">Det gick inte att förbereda FFmpeg för att exportera spåren.</string>
     <string name="export_cached_songs_error">Exportera fel: %s</string>
     <string name="export_cached_songs_failed">Export misslyckades: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Exportera texter?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Vill du rensa hela cachen (%d låtar)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Vill du ta bort dessa %d låtar från cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Vill du ta bort dessa %d nedladdningar?</string>
+    <string name="library_cleanup_download_removal_requested">Hämtning begärd.</string>
+    <string name="downloads_removal_request_failed">Kunde inte begära hämtning borttagning.</string>
+    <string name="downloads_removal_requests_partial">Android accepterade %1$d av %2$d hämta borttagning förfrågningar.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Vill du ta bort dessa %d låtar från favoriter?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Vill du återställa lyssningshistoriken för dessa %d låtar?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ VARNING: Detta kommer PERMANENTLY RADERA dessa %d låtar och ta bort dem från ALLA spellistor. Denna åtgärd kan inte ångras!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Du har för närvarande %1$s hämtningar och cache på systemlagring.</string>
     <string name="backup_export_database_failed">Databasexport misslyckades</string>
     <string name="backup_import_failed">Importen misslyckades</string>
+    <string name="backup_restore_credentials">Kontouppgifter</string>
+    <string name="backup_restore_glass_settings">Inställningar för glas</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profillista och foton</string>
+    <string name="backup_restore_themes">Teman</string>
+    <string name="backup_restore_mixed_profile_tags">Databasen är taggad för profil %1$s och inställningarna är taggade för profil %2$s. Importera både till %3$s?</string>
+    <string name="backup_restore_invalid_part">Kunde inte läsa %1$s. Välj en giltig säkerhetskopieringsfil och försök igen.</string>
+    <string name="backup_restore_write_failure">Kunde inte slutföra återställningen av %1$s. Kontrollera det tillgängliga lagringsutrymmet och försök igen.</string>
+    <string name="backup_restore_partial_failure">Kunde inte slutföra återställning av %1$s. Redan återställd: %2$s. Försök igen de återstående delarna efter kontroll av tillgänglig lagring.</string>
     <string name="export_no_songs">Inga låtar exporterade</string>
     <string name="export_cached_songs_generic_error">Exporten misslyckades</string>
+    <string name="export_selection_lost">Export avbruten eftersom valet inte kunde återställas. Välj objekt igen och försök igen.</string>
     <string name="backup_startup_preparing_library">Förbereder ditt bibliotek…</string>
     <string name="backup_startup_recovery_failed">Kunde inte slutföra återställningen av ditt bibliotek.</string>
     <string name="storage_breakdown_lyrics">Låttext</string>

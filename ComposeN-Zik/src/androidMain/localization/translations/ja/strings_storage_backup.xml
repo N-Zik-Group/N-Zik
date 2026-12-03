@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">このプロファイルに関連付けられた短命なファイル。</string>
     <string name="storage_cleanup_unverified">ストレージの所有者とファイルが検証されるまでクリーンアップは利用できません。</string>
     <string name="storage_cleanup_active_files">プロファイルの使用中は、これらのファイルはクリーンアップできません。</string>
+    <string name="storage_cleanup_download_playing">プレーヤーが使用しているオフラインオーディオは保持されます。</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">分離保留中・再試行する</string>
     <string name="storage_separation_conflict">宛先にはすでに異なるファイルが含まれています。</string>
     <string name="storage_separation_quota">宛先の制限は、検証済みオフラインオーディオを維持できません。</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">これらのファイルではクリーンアップは使用できません。</string>
     <string name="storage_download_limit_preserves_audio">現在の制限は使用中です。上限を選択するか、下げる前にオフラインダウンロードを削除してください。</string>
     <string name="storage_cleanup_result_counts">完了: %1$d · スキップ済み: %2$d · 失敗: %3$d</string>
+    <string name="storage_cleanup_target_changed">確認されたプロファイルまたはそのストレージが変更されました。</string>
+    <string name="storage_cleanup_streaming_restart_notice">プレイヤーは使用中のストリーミングオーディオをクリアするために再起動する可能性があります。N-Zikはキューと再生位置を復元します。</string>
+    <string name="storage_cleanup_media_restart_notice">プレイヤーは使用中のオーディオを消去するために再起動する可能性があります。N-Zikはキューと再生位置を復元します。</string>
     <string name="settings_cache_location_change_pending">現在の場所は新しい場所が確認されるまで使用され続けます。転送を再試行するにはアプリを再起動してください。</string>
     <string name="storage_breakdown_info_title">ストレージについて</string>
     <string name="storage_breakdown_nzik_total">N-Zik が使用する合計</string>
     <string name="storage_breakdown_subtitle">ストレージの内訳：</string>
+    <string name="storage_breakdown_inspect_category">ストレージカテゴリを調査する</string>
+    <string name="storage_breakdown_stop_inspection">ストレージカテゴリの検査を停止する</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">キャッシュされた画像</string>
     <string name="storage_breakdown_streamed_audio">ストリーミングオーディオ</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">すべての曲をダウンロード</string>
     <string name="downloads_action_refresh_quality">ダウンロードを更新</string>
+    <string name="downloads_action_remove">ダウンロードを削除</string>
     <string name="downloads_action_remove_all">すべてのダウンロード済みの曲を削除</string>
     <string name="downloads_action_resume">再開</string>
     <string name="downloads_audio_quality_description">新しいダウンロードに最適なオーディオ形式と品質を選択します。</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">すべてのダウンロードはすでに選択された画質に一致します</string>
     <string name="downloads_refresh_quality_confirmation">%d ダウンロードを再ダウンロードしますか？</string>
     <string name="downloads_refresh_quality_description">別の品質でダウンロードされた曲を再度ダウンロードする</string>
+    <string name="downloads_refresh_quality_partial">%1$d の再ダウンロードリクエストの %2$d を送信しました。</string>
+    <string name="downloads_refresh_quality_submitted">再ダウンロードのリクエストが送信されました: %1$d</string>
+    <string name="downloads_state_downloaded">ダウンロード済み</string>
+    <string name="downloads_state_downloading">ダウンロード中</string>
+    <string name="downloads_state_paused">ダウンロードを一時停止中</string>
+    <string name="downloads_state_queued">ダウンロードキューに入っています</string>
+    <string name="downloads_state_removing">ダウンロードを削除中</string>
     <string name="downloads_stale_removed">%1$s のダウンロードデータがありません。もう一度ダウンロードしてください。</string>
     <string name="downloads_stale_startup_removed">%1$d ダウンロードされた曲はファイルがないため削除されました。もう一度ダウンロードしてください。</string>
     <string name="downloads_title">ダウンロード</string>
     <!-- Export -->
     <string name="export_cached_song_action">キャッシュまたはダウンロードした曲をエクスポートする</string>
     <string name="export_cached_songs_action">キャッシュをエクスポート</string>
+    <string name="export_cached_songs_result">%1$d のエクスポート、 %2$d に失敗しました</string>
+    <string name="export_cached_songs_player_unavailable">プレイヤーサービスが利用できないため、トラックをエクスポートできませんでした。</string>
+    <string name="export_cached_songs_prepare_failed">トラックをエクスポートするためにFFmpegを準備できませんでした。</string>
     <string name="export_cached_songs_error">エクスポートエラー: %s</string>
     <string name="export_cached_songs_failed">エクスポート失敗: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">歌詞を書き出しますか？</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">キャッシュ全体(%d 曲)を消去しますか？</string>
     <string name="library_cleanup_selected_cache_confirmation">これらの %d 曲をキャッシュから削除しますか？</string>
     <string name="library_cleanup_selected_downloads_confirmation">%d のダウンロードを削除しますか？</string>
+    <string name="library_cleanup_download_removal_requested">ダウンロードの削除が要求されました。</string>
+    <string name="downloads_removal_request_failed">ダウンロードの削除を要求できませんでした。</string>
+    <string name="downloads_removal_requests_partial">Android は %1$d の %2$d ダウンロード削除リクエストを承認しました。</string>
     <string name="library_cleanup_selected_favorites_confirmation">%d 曲をお気に入りから削除しますか？</string>
     <string name="library_cleanup_selected_listening_history_confirmation">これらの %d 曲のリスニング履歴をリセットしますか？</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ 警告: これらの %d 曲を完全に削除し、すべてのプレイリストから削除します。この操作は元に戻すことはできません！</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">現在、システムストレージのダウンロードとキャッシュの %1$s があります。</string>
     <string name="backup_export_database_failed">データベースのエクスポートに失敗しました</string>
     <string name="backup_import_failed">インポートに失敗しました</string>
+    <string name="backup_restore_credentials">アカウントの資格情報</string>
+    <string name="backup_restore_glass_settings">ガラスの設定</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">プロフィールリストと写真</string>
+    <string name="backup_restore_themes">テーマ</string>
+    <string name="backup_restore_mixed_profile_tags">データベースはプロファイル %1$s にタグ付けされ、設定はプロファイル %2$sにタグ付けされます。両方とも %3$s にインポートしますか？</string>
+    <string name="backup_restore_invalid_part">%1$sを読み取れませんでした。有効なバックアップファイルを選択して再度お試し下さい。</string>
+    <string name="backup_restore_write_failure">%1$sの復元を完了できませんでした。利用可能なストレージを確認して再度お試し下さい。</string>
+    <string name="backup_restore_partial_failure">%1$sの復元を完了できませんでした。既に復元済み: %2$s. 利用可能なストレージを確認した後、残りの部品を試してください。</string>
     <string name="export_no_songs">曲がエクスポートされていません</string>
     <string name="export_cached_songs_generic_error">エクスポートに失敗しました</string>
+    <string name="export_selection_lost">選択を復元できなかったため、エクスポートはキャンセルされました。もう一度アイテムを選択して再試行してください。</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">ライブラリの復元を完了できませんでした。</string>
     <string name="storage_breakdown_lyrics">歌詞</string>
