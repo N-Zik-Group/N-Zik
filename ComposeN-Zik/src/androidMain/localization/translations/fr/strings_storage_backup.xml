@@ -226,8 +226,8 @@
     <string name="downloads_refresh_quality_already_current">Tous les téléchargements correspondent déjà à la qualité sélectionnée</string>
     <string name="downloads_refresh_quality_confirmation">Télécharger à nouveau %d téléchargements ?</string>
     <string name="downloads_refresh_quality_description">Téléchargez à nouveau les morceaux qui avaient été téléchargés dans une qualité différente</string>
-    <string name="downloads_refresh_quality_partial">Envoyé %1$d des demandes de re-téléchargement %2$d.</string>
-    <string name="downloads_refresh_quality_submitted">Demandes de re-téléchargement envoyées : %1$d</string>
+    <string name="downloads_refresh_quality_partial">%1$d demandes de téléchargement à nouveau sur %2$d ont été envoyées.</string>
+    <string name="downloads_refresh_quality_submitted">Demandes de téléchargement à nouveau envoyées : %1$d</string>
     <string name="downloads_state_downloaded">Téléchargés</string>
     <string name="downloads_state_downloading">Téléchargement en cours</string>
     <string name="downloads_state_paused">Téléchargement en pause</string>
