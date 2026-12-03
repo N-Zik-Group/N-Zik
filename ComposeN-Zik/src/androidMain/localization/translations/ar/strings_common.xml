@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">الرجوع</string>
     <string name="common_answer_no">لا</string>
     <string name="common_artist_conjunction_and">و</string>
     <string name="common_clipboard_copy_failed">فشل نسخ النص إلى الحافظة، حاول مرة أخرى</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">تمكين</string>
     <string name="common_state_off">متوقف</string>
     <string name="common_state_on">تشغيل</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" مستعمل"</string>
     <string name="common_validation_empty_value">القيمة لا يمكن أن تكون فارغة</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"القيمة يجب أن تكون أكبر من "</string>
     <string name="common_validation_minimum_value_format">يجب أن تكون القيمة على الأقل %1$d</string>
+    <string name="common_validation_maximum_value_format">يجب أن تكون القيمة على الأكثر %1$d</string>
     <string name="common_validation_name_in_use">الاسم قيد الاستخدام بالفعل</string>
     <string name="common_value_input_hint">Enter The Value</string>
     <string name="common_unknown">غير معروف</string>
