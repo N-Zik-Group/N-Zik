@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Se connecter à GitHub</string>
+    <string name="github_account_background_checks">Vérifications en arrière-plan GitHub</string>
+    <string name="github_account_background_checks_description">Vérifiez automatiquement votre compte GitHub et votre statut.</string>
     <string name="github_account_logout">Se déconnecter de GitHub</string>
     <string name="github_account_description">Utilisez votre compte GitHub dans la boutique de thèmes.</string>
     <string name="github_account_offline">Rendez-vous sur le site pour connecter GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Choisissez quel profil ou compte connecté fournit votre nom affiché.</string>
     <string name="profile_display_name_source_youtube">Compte YouTube</string>
     <string name="profile_error_dialog_title">Erreur de profil</string>
+    <string name="profile_save_failed">Impossible d\'enregistrer le nom du profil</string>
+    <string name="profile_delete_failed">Impossible de supprimer le profil</string>
     <string name="profile_face">Face de profil</string>
     <string name="profile_face_description">Le nom et l\'avatar affichés dans l\'application</string>
     <string name="profile_identity_source_discord">Compte Discord</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Retirer la photo enregistrée du profil local actuel.</string>
     <string name="profile_photo_set">Définir</string>
     <string name="profile_remove_confirmation">Supprimer ce profil ?</string>
+    <string name="profile_remove_named_confirmation">Supprimer le profil « %1$s » ?</string>
     <string name="profile_rename">Renommer</string>
-    <string name="profile_restart_required">Cela a nécessité un redémarrage de l\'application</string>
+    <string name="profile_restart_required">N-Zik va se fermer. Rouvrez-le pour utiliser le profil sélectionné.</string>
     <string name="profile_share_downloads">Partager les téléchargements</string>
     <string name="profile_share_downloads_description">Utiliser le dossier « téléchargements » et l\'index du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier de ce profil y restent.</string>
     <string name="profile_share_images">Partager des images</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importez des morceaux que vous avez mis en ligne sur YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Synchronisation automatique des playlists importées</string>
     <string name="sync_likes">Synchronisation automatique des morceaux aimés</string>
+    <string name="sync_likes_import_disabled">Activez l\'importation depuis YouTube dans « Sens de synchronisation » pour synchroniser les morceaux que vous avez aimés.</string>
+    <string name="sync_likes_remove_local_confirmation">Supprimer tous les titres ajoutés aux favoris sur YouTube Music de la liste des favoris locaux de ce profil ?</string>
     <string name="sync_likes_description">Importez automatiquement les morceaux que vous avez aimés depuis YouTube Music</string>
     <string name="sync_now">Synchroniser maintenant</string>
     <string name="sync_now_description">Forcer une synchronisation complète avec YouTube Music</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Ajouter l\'artiste à vos abonnements sur YouTube</string>
     <string name="sync_push_artist_follow_description">Synchroniser les abonnements aux artistes sur YouTube lorsque l\'option est activée dans l\'application</string>
     <string name="sync_push_episode">Envoyer les épisodes vers YouTube</string>
-    <string name="sync_push_episode_description">Synchronisez les enregistrements et les suppressions d\'épisodes avec YouTube Music</string>
+    <string name="sync_push_episode_description">Ajouter des épisodes enregistrés localement à YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Aucune playlist d\'épisodes enregistrés n\'a été trouvée dans ce profil</string>
     <string name="sync_push_history">Importer l\'historique de lecture sur YouTube</string>
     <string name="sync_push_history_description">Envoyer l\'historique d\'écoute à YouTube Music lors de la lecture de morceaux</string>
     <string name="sync_push_playlist">Envoyer les modifications apportées à la playlist vers YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Détails de l\'état de la synchronisation</string>
     <string name="sync_status_detail_description">Afficher l\'état de chaque opération de synchronisation</string>
     <string name="sync_status_last">Dernière synchronisation : il y a %1$d minutes</string>
+    <string name="sync_status_idle">Inactif</string>
     <string name="sync_status_never">Jamais synchronisé</string>
     <string name="sync_status_running">Synchronisation : %1$s</string>
     <!-- Sync Youtube -->
