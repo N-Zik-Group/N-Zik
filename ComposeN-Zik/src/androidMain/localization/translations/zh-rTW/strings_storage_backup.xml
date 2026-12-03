@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Short-lived files associated with this profile.</string>
     <string name="storage_cleanup_unverified">Cleanup is unavailable until the storage owner and files can be verified.</string>
     <string name="storage_cleanup_active_files">These files are unavailable for cleanup while the profile is in use.</string>
+    <string name="storage_cleanup_download_playing">The offline audio the player is using will be kept.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Separation pending · Restart to retry</string>
     <string name="storage_separation_conflict">The destination already contains different files.</string>
     <string name="storage_separation_quota">The destination limit cannot keep the verified offline audio.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Cleanup is unavailable for these files.</string>
     <string name="storage_download_limit_preserves_audio">Your current limit remains in use. Choose a higher limit or remove offline downloads before lowering it.</string>
     <string name="storage_cleanup_result_counts">Completed: %1$d · Skipped: %2$d · Failed: %3$d</string>
+    <string name="storage_cleanup_target_changed">The confirmed profile or its storage changed.</string>
+    <string name="storage_cleanup_streaming_restart_notice">The player may restart to clear streaming audio in use. N-Zik will restore the queue and playback position.</string>
+    <string name="storage_cleanup_media_restart_notice">The player may restart to clear audio in use. N-Zik will restore the queue and playback position.</string>
     <string name="settings_cache_location_change_pending">The current location stays in use until the new location is verified. Restart the app to retry the transfer.</string>
     <string name="storage_breakdown_info_title">About storage</string>
     <string name="storage_breakdown_nzik_total">Total used by N-Zik</string>
     <string name="storage_breakdown_subtitle">Storage breakdown</string>
+    <string name="storage_breakdown_inspect_category">Inspect storage category</string>
+    <string name="storage_breakdown_stop_inspection">Stop inspecting storage category</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Cached images</string>
     <string name="storage_breakdown_streamed_audio">Streamed audio</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">下載所有歌曲</string>
     <string name="downloads_action_refresh_quality">Update downloads</string>
+    <string name="downloads_action_remove">Remove download</string>
     <string name="downloads_action_remove_all">移除所有已下載的歌曲</string>
     <string name="downloads_action_resume">Resume</string>
     <string name="downloads_audio_quality_description">Choose the preferred audio format and quality for new downloads.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">All downloads already match the selected quality</string>
     <string name="downloads_refresh_quality_confirmation">Re-download %d downloads?</string>
     <string name="downloads_refresh_quality_description">Re-download the songs that were downloaded with a different quality</string>
+    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
+    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
+    <string name="downloads_state_downloaded">已下載</string>
+    <string name="downloads_state_downloading">Downloading</string>
+    <string name="downloads_state_paused">Download paused</string>
+    <string name="downloads_state_queued">Download queued</string>
+    <string name="downloads_state_removing">Removing download</string>
     <string name="downloads_stale_removed">%1$s download data is missing and was removed. Please download it again.</string>
     <string name="downloads_stale_startup_removed">%1$d downloaded song(s) are missing their files and were removed. Please download them again.</string>
     <string name="downloads_title">下載</string>
     <!-- Export -->
     <string name="export_cached_song_action">Export cached or downloaded song</string>
     <string name="export_cached_songs_action">Export cached</string>
+    <string name="export_cached_songs_result">%1$d exported, %2$d failed</string>
+    <string name="export_cached_songs_player_unavailable">Couldn’t export the tracks because the player service is unavailable.</string>
+    <string name="export_cached_songs_prepare_failed">Couldn’t prepare FFmpeg to export the tracks.</string>
     <string name="export_cached_songs_error">Export error: %s</string>
     <string name="export_cached_songs_failed">Export failed: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Export lyrics?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Do you want to clear the entire cache (%d songs)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Do you want to remove these %d songs from cache?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Do you want to delete these %d downloads?</string>
+    <string name="library_cleanup_download_removal_requested">Download removal requested.</string>
+    <string name="downloads_removal_request_failed">Could not request download removal.</string>
+    <string name="downloads_removal_requests_partial">Android accepted %1$d of %2$d download removal requests.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Do you want to remove these %d songs from favorites?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Do you want to reset listening history for these %d songs?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ WARNING: This will PERMANENTLY DELETE these %d songs AND remove them from ALL playlists. This action cannot be undone!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">You currently have %1$s of downloads and cache on system storage.</string>
     <string name="backup_export_database_failed">Database export failed</string>
     <string name="backup_import_failed">Import failed</string>
+    <string name="backup_restore_credentials">Account credentials</string>
+    <string name="backup_restore_glass_settings">Glass settings</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profile list and photos</string>
+    <string name="backup_restore_themes">Themes</string>
+    <string name="backup_restore_mixed_profile_tags">The database is tagged for profile %1$s and the settings are tagged for profile %2$s. Import both into %3$s?</string>
+    <string name="backup_restore_invalid_part">Could not read %1$s. Choose a valid backup file and try again.</string>
+    <string name="backup_restore_write_failure">Could not finish restoring %1$s. Check the available storage and try again.</string>
+    <string name="backup_restore_partial_failure">Could not finish restoring %1$s. Already restored: %2$s. Retry the remaining parts after checking the available storage.</string>
     <string name="export_no_songs">No songs exported</string>
     <string name="export_cached_songs_generic_error">Export failed</string>
+    <string name="export_selection_lost">Export canceled because the selection could not be restored. Select the items again and retry.</string>
     <string name="backup_startup_preparing_library">Preparing your library…</string>
     <string name="backup_startup_recovery_failed">Could not finish restoring your library.</string>
     <string name="storage_breakdown_lyrics">Lyrics</string>
