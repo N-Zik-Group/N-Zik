@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Renk seçin</string>
+    <string name="common_color_picker_hue">Renk tonu</string>
+    <string name="common_color_picker_hue_state">%1$d derece</string>
+    <string name="common_color_picker_sat_val">Doygunluk ve parlaklık</string>
+    <string name="common_color_picker_sat_val_state">Doygunluk %1$d%%, parlaklık %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Doygunluğu artır</string>
+    <string name="common_color_picker_decrease_saturation">Doygunluğu azalt</string>
+    <string name="common_color_picker_increase_brightness">Parlaklığı artır</string>
+    <string name="common_color_picker_decrease_brightness">Parlaklığı azalt</string>
     <string name="common_content_explicit_label">Açık</string>
     <string name="common_debug_title">Hata ayıklama</string>
     <string name="common_information_title">Bilgi</string>
