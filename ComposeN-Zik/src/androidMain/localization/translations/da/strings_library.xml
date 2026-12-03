@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Vælg et oversættelsessprog</string>
     <!-- Album -->
     <string name="album_action_bookmark">Bogmærk album</string>
     <string name="album_action_open">Gå til album</string>
+    <string name="playlist_action_open">Gå til afspilningsliste</string>
+    <string name="podcast_action_open">Gå til podcast</string>
     <string name="album_alternative_versions">Alternative versioner</string>
     <string name="album_art">Albumillustrationer</string>
     <string name="album_left_swipe">Venstre stryg for album</string>
@@ -13,7 +16,15 @@
     <string name="album_right_swipe">Højre stryg for album</string>
     <!-- Artist -->
     <string name="artist_action_follow">Følg</string>
+    <string name="artist_action_unfollow">Affølg</string>
+    <string name="artist_action_open">Gå til kunstner</string>
     <string name="artist_action_play_local_songs">Afspil alle lokale sange</string>
+    <string name="artist_action_play_library_songs">Afspil alle sange i biblioteket</string>
+    <string name="artist_play_local_songs_help">Erstat køen med denne kunstners kvalificerede sange fra denne enhed og afspil dem i rækkefølge.</string>
+    <string name="artist_play_library_songs_help">Erstat køen med denne kunstners kvalificerede sange fra dit bibliotek og afspil dem i rækkefølge.</string>
+    <string name="artist_play_songs_failed">Kunne ikke starte afspilning af denne kunstners sange.</string>
+    <string name="library_sorted_ascending">Sorteret i stigende rækkefølge.</string>
+    <string name="library_sorted_descending">Sorteret i faldende rækkefølge.</string>
     <string name="artist_deduplication_result">Fusionerede %d duplikerede kunstnere med højre kunstner</string>
     <string name="artist_following_status">Følger</string>
     <string name="artist_link_cleanup_result">Fjernede %d forkerte kunstnerlink</string>
@@ -27,6 +38,7 @@
     <string name="artist_title">Kunstner</string>
     <!-- History -->
     <string name="history_clear_listen_history_description">Slet gemte afspilningsbegivenheder fra lyttehistorik.</string>
+    <string name="history_clear_listen_history_failed">Kunne ikke afslutte rydning af lyttehistorik.</string>
     <string name="history_clear_search_history_description">Slet gemte søgninger fra hver søgehistorik side uden at ændre historik indstillinger.</string>
     <!-- Home -->
     <string name="home_albums_settings">Hjem Albums</string>
@@ -54,6 +66,7 @@
     <string name="home_easter_egg_number_one">Du er et nummer én, klik og nyd overraskelsen</string>
     <!-- Library -->
     <string name="library_action_bookmark">Bogmærk</string>
+    <string name="library_action_remove_bookmark">Fjern bogmærke</string>
     <string name="library_action_randomize">Randomizer</string>
     <string name="library_albums_title">Album</string>
     <string name="library_artists_title">Kunstnere</string>
@@ -63,6 +76,7 @@
     <string name="library_export_cached_songs_confirmation_format">Eksporter %d cached/downloadede sange?</string>
     <string name="library_favorites_title">Favoritter</string>
     <string name="library_filter_by_title">Filtrér efter</string>
+    <string name="library_filter_nzik_origin_label">Kun N-Zik</string>
     <string name="library_filter_online_songs_label">Online sange</string>
     <string name="library_filter_unmatched_songs_label">Ikke-matchede sange</string>
     <string name="library_history_title">Historik</string>
@@ -88,18 +102,27 @@
     <string name="library_youtube_music_title">YTM-bibliotek</string>
     <string name="library_youtube_playlists_label">YT/YTM</string>
     <!-- Library Favorites -->
+    <string name="library_dislikes_action_add">Dislike</string>
+    <string name="library_dislikes_action_remove">Fjern fra dislikes</string>
     <string name="library_dislikes_added">Kan ikke lide %s</string>
     <string name="library_dislikes_removed">Fjernede %s fra dislikes</string>
+    <string name="library_dislikes_added_generic">Tilføjet til dislikes</string>
+    <string name="library_dislikes_removed_generic">Fjernet fra dislikes</string>
     <string name="library_favorites_action_add">Føj til favoritter</string>
+    <string name="library_favorites_action_remove">Fjern fra favoritter</string>
+    <string name="library_favorites_already_added">Allerede i favoritter.</string>
+    <string name="library_collection_favorites_action_manage">Administrer favoritter</string>
     <string name="library_favorites_added">Føjet til favoritter</string>
     <string name="library_favorites_removed">Fjernet fra favoritter</string>
     <string name="library_collection_favorites_action_remove">Fjern fra favoritter</string>
     <string name="library_collection_favorites_update_failed">Kunne ikke opdatere favoritter.</string>
     <string name="library_collection_favorites_sync_failed">Kunne ikke synkronisere nogle favoritter med YouTube.</string>
     <!-- Library Sort -->
+    <string name="library_sort_action_choose_criterion">Vælg sorteringskriterium</string>
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Albumår</string>
     <string name="library_sort_artist">Kunstner</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Tilpasset ordre</string>
     <string name="library_sort_date_added">Dato tilføjet</string>
     <string name="library_sort_date_liked">\'Kan lide\'-dato</string>
@@ -114,6 +137,9 @@
     <string name="library_sort_title">Titel</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Skift Forfattere</string>
+    <string name="metadata_title_reserved_prefix">Dette præfiks er reserveret. Start titlen anderledes.</string>
+    <string name="metadata_rename_failed">Kunne ikke gemme dine ændringer. Prøv igen.</string>
+    <string name="metadata_validation_single_artist_name">Indtast et kunstnernavn uden kommaer.</string>
     <string name="metadata_action_change_cover">Opdater cover</string>
     <string name="metadata_action_change_title">Opdater titel</string>
     <string name="metadata_action_edit">Rediger Metadata</string>
@@ -143,6 +169,8 @@
     <string name="metadata_isrc">ISRC</string>
     <string name="metadata_keywords_title">Nøgleord</string>
     <string name="metadata_loading">Indlæser…</string>
+    <string name="metadata_link_searching">Søger…</string>
+    <string name="metadata_link_manual_required">ID ikke bekræftet. Link manuelt.</string>
     <string name="metadata_lyricist">Lyricist</string>
     <string name="metadata_musicbrainz_rating_votes_attribution">%1$d stemmer på MusicBrainz</string>
     <string name="metadata_playlist_action_change_browse_id">Skift Spilleliste Gennemse ID</string>
@@ -150,8 +178,13 @@
     <string name="metadata_remixer">Remixer</string>
     <string name="metadata_title">Titel</string>
     <string name="metadata_track">Spor</string>
+    <string name="metadata_unknown_album">Ukendt Album</string>
     <string name="metadata_unknown_artist">Ukendt Kunstner</string>
+    <string name="metadata_unknown_author">Ukendt Forfatter</string>
+    <string name="metadata_unknown_playlist">Ukendt Spilleliste</string>
+    <string name="metadata_unknown_podcast">Ukendt Podcast</string>
     <string name="metadata_unknown_title">Ukendt Titel</string>
+    <string name="metadata_unknown_year">Ukendt År</string>
     <string name="metadata_video_dislikes_label">Dislikes</string>
     <string name="metadata_video_likes_label">Likes</string>
     <string name="metadata_video_subscribers_label">Abonnenter</string>
@@ -191,10 +224,15 @@
     <!-- Playlist -->
     <string name="playlist_action_add">Føj til playliste</string>
     <string name="playlist_action_add_hint">Tilføj i playliste</string>
+    <string name="playlist_add_destination_locked">Du kan ikke tilføje sange til denne afspilningsliste.</string>
+    <string name="playlist_add_destination_unavailable">Denne afspilningsliste er ikke længere tilgængelig for at tilføje enhedssange. Vælg en anden spilleliste.</string>
     <string name="playlist_action_create">Ny playliste</string>
     <string name="playlist_action_delete_selected">Slet afspilningslister</string>
     <string name="playlist_action_export">Eksportér playliste</string>
     <string name="playlist_action_import">Importér playliste</string>
+    <string name="playlist_actions_title">Spillelistens handlinger</string>
+    <string name="playlist_action_import_collection">Importer denne samling</string>
+    <string name="playlist_action_import_from_source">Importer fra en fil eller et link</string>
     <string name="playlist_action_import_favorites">Importér favoritter</string>
     <string name="playlist_action_like_favorites_on_youtube">Like N-Zik\'s \'Kan lide\'-sange på YouTube</string>
     <string name="playlist_action_remove_songs">Fjern fra playliste</string>
@@ -207,14 +245,23 @@
     <string name="playlist_action_unlink_youtube_library">Fjern tilknytning til Youtube-bibliotek</string>
     <string name="playlist_bookmark_unsupported_message">Kan ikke bogmærke Liked Sange eller Episodes afspilningsliste</string>
     <string name="playlist_create_dialog_title">Opret ny playliste</string>
+    <string name="playlist_saved_locally_publication_pending">Afspilningsliste gemt lokalt. YouTube-publikation kunne ikke bekræftes.</string>
     <string name="playlist_delete_all_confirmation_count_format">Er du sikker på du vil slette alle %d afspilningslister?</string>
     <string name="playlist_delete_confirmation">Vil du virkelig slette denne playliste?</string>
     <string name="playlist_delete_dialog_title">Slet afspilningsliste</string>
+    <string name="playlist_deletion_failed">Kunne ikke slette spillelisten fra denne enhed.</string>
+    <string name="playlist_add_source_incomplete">Kun de spor, der er tilgængelige indtil videre, kan tilføjes.</string>
+    <string name="playlist_deletion_partial">Nogle afspilningslister blev slettet fra denne enhed.</string>
+    <string name="playlist_deletion_local_success">Slettet fra denne enhed.</string>
+    <string name="playlist_deletion_remote_success">Slettet fra YouTube Music.</string>
+    <string name="playlist_deletion_remote_failed">Kunne ikke slette nogle afspilningslister fra YouTube Music.</string>
+    <string name="playlist_deletion_youtube_confirmation">Linkede afspilningslister kan også slettes fra YouTube Music.</string>
     <string name="playlist_delete_multiple_dialog_title">Slet afspilningslister</string>
     <string name="playlist_delete_selected_confirmation_count_format">Er du sikker på, at du vil slette disse %d afspilningslister?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Kan ikke udføre denne handling med \'Kan ikke lide\'-sange</string>
     <string name="playlist_error_action_on_disliked_song">Kan ikke udføre denne handling med \'Kan ikke lide\'-sange</string>
     <string name="playlist_import_default_name">Importeret Spilleliste</string>
+    <string name="playlist_import_youtube_incomplete">YouTube returnerede ikke hele spillelisten. Prøv igen.</string>
     <string name="playlist_import_failed">Der opstod en fejl under import af lokal spilleliste</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Formatet understøttes ikke</string>
@@ -223,10 +270,12 @@
     <string name="playlist_insertion_description">Vælg, hvor nye sange er tilføjet i spillelistens brugerdefinerede rækkefølge. Eksisterende sange og display sortering forbliver uændret.</string>
     <string name="playlist_insertion_end">Slut</string>
     <string name="playlist_insertion_position">Ny sange position</string>
-    <string name="playlist_left_swipe">Venstre stryg for playlister</string>
+    <string name="playlist_left_swipe">Online Spilleliste Venstre Swipe</string>
     <string name="playlist_like_all_dialog_title">Ligesom alle sange</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(Estimeret tid) er påkrævet for at like alle sangene. Du skal lukke appen for at annullere processen. Vil du fortsætte?</string>
     <string name="playlist_name_input_hint">Indtast playlistens navn</string>
+    <string name="playlist_name_reserved">Dette navn er reserveret til Rewind playlister.</string>
+    <string name="playlist_name_reserved_prefix">Dette præfiks er reserveret. Start spillelistens navn anderledes.</string>
     <string name="playlist_operation_wait_message">Vent, det kan tage et par minutter...</string>
     <string name="playlist_pinned_title">Fastgjorte playlister</string>
     <string name="playlist_positions_shuffled">%d positioner blandet</string>
@@ -236,12 +285,14 @@
     <string name="playlist_remove_selected_confirmation">Fjern de valgte sange fra denne afspilningsliste?</string>
     <string name="playlist_remove_songs_confirmation">Fjern markeringen fra spillelisten? Valgte spor: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Nogle spor kunne ikke fjernes. Prøv at fjerne igen.</string>
     <string name="playlist_rename_dialog_title">Omdøb playliste</string>
     <string name="playlist_reorder_ascending_sort_required_message">Omarrangering er kun muligt i stigende sortering</string>
     <string name="playlist_reorder_lock_toggle_label">Lås/oplås omarrangering af sange</string>
-    <string name="playlist_right_swipe">Højre stryg for playlister</string>
+    <string name="playlist_right_swipe">Online Spilleliste Højre Swipe</string>
     <string name="playlist_selection_action_deselect">Fravælg</string>
     <string name="playlist_shuffle_positions_confirmation">Vil du virkelig omnummerere positioner i denne playliste?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Mindst to sange er nødvendige for at blande positioner.</string>
     <string name="playlist_contains_song">Allerede i denne afspilningsliste</string>
     <string name="playlist_song_already_present">Sangen er i en af playlisterne</string>
     <string name="playlist_top">Top playliste</string>
@@ -308,7 +359,9 @@
     <string name="recommendations_personal_top_title">Min Top</string>
     <string name="recommendations_playlists_title">Playlister, du måske kan lide</string>
     <string name="recommendations_reset_complete">Hurtige valg ryddes</string>
+    <string name="recommendations_reset_content_description">Genindlæs Quick Picks med friske anbefalinger. Din lyttehistorik bevares.</string>
     <string name="recommendations_section_other_youtube_title">Andre sektioner</string>
+    <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle kunne ikke tilføje spor.</string>
     <string name="recommendations_section_visibility_description">Deaktivér, hvis du ikke vil se</string>
     <string name="recommendations_show_section_label">Vis</string>
     <string name="recommendations_smart_song_count_description">Indstil antallet af smarte anbefalinger, eller lad appen justere det automatisk.</string>
@@ -344,10 +397,12 @@
     <string name="search_online">Online</string>
     <string name="search_queries">" søgninger"</string>
     <string name="search_results_for">Søgeresultater for:</string>
+    <string name="search_history_clear_all_button">Ryd alle</string>
     <string name="search_saved_history_title">Gemte søgninger</string>
     <string name="search_suggestions_empty_message">Ingen forslag</string>
     <string name="search_suggestions_title">Forslag</string>
     <string name="search_title">Søg...</string>
+    <string name="search_action_edit_query">Rediger søgeforespørgsel</string>
     <string name="search_video_download_unsupported_message">Hentning af videoer understøttes ikke</string>
     <string name="search_videos_title">Videoer</string>
     <string name="search_voice_action_start">Stemme søgning</string>
@@ -361,7 +416,11 @@
     <string name="voice_search_speak_now">Tal nu</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Sikker på, at du vil slette denne sang? Den vil blive slettet fra databasen.\nDenne handling er irreversibel.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Slet “%1$s” fra biblioteket og fjern dens lydfil fra denne enhed? Denne handling er irreversibel.</string>
     <string name="song_delete_dialog_title">Slet sange</string>
+    <string name="song_delete_local_file_failed">Kunne ikke bekræfte sletning af lydfilen. Sangen er stadig i dit bibliotek.</string>
+    <string name="song_delete_local_permission_required">Android tillader ikke sletning af lydfilen. Sangen er stadig i dit bibliotek.</string>
     <string name="song_metadata_update_action_open">Åbn opdateringsdialog</string>
     <string name="song_metadata_updated_count">Opdateret %1$d sange</string>
     <string name="song_play_time_action_reset">Nulstil samlet afspilningstid</string>
@@ -385,6 +444,8 @@
     <string name="song_update_error_cover_reset">Kunne ikke afslutte nulstilling af coveret.</string>
     <string name="song_update_error_playback_refresh">Ændringer gemt, men spilleren kunne ikke opdateres.</string>
     <string name="song_update_batch_result">Opdateret: %1$d · Delvist opdateret: %2$d · Ikke opdateret: %3$d</string>
+    <string name="song_update_batch_stopping">Stopper efter den aktuelle sang…</string>
+    <string name="song_update_batch_stopped">Stoppet. Opdateret: %1$d · Delvist opdateret: %2$d · Mislykkedes: %3$d · Ikke startet: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Match album/lyd version</string>
@@ -421,4 +482,5 @@
     <string name="search_home_online_action">Søg Online</string>
     <string name="search_home_library_action">Søg I Bibliotek</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Ingen sange</string>
 </resources>
