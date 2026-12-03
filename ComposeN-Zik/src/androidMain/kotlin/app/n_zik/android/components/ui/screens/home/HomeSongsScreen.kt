@@ -243,7 +243,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val songMatch = if (isThemePreview) null else {
         currentSongMatch?.takeIf { it.scopeKey == matchScopeKey } ?: matchResults[matchScopeKey]
     }
-    var matchRefreshKey by remember { mutableIntStateOf(0) }
+    var songsRefreshKey by remember { mutableIntStateOf(0) }
 
     val itemsOnDisplayState = remember { mutableStateListOf<Song>() }
     val recommendationsOnDisplay = remember(builtInPlaylist) { mutableStateOf(emptySet<String>()) }
@@ -416,7 +416,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             (it.status == SongMatchStatus.Failed && it.failedIds.isNotEmpty())
     }
     LaunchedEffect(matchResult?.requestId) {
-        if (matchResult != null) matchRefreshKey++
+        if (matchResult != null) songsRefreshKey++
     }
     AboveMenuDialogPresence(queueMenuState, target = matchResult) { result ->
         key(result.requestId) {
@@ -519,7 +519,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val smartTrash = SmartTrash(
         builtInPlaylist = { builtInPlaylist },
         getSongs = ::getRemoteSongs,
-        isSelectionActive = { itemSelector.isActive }
+        isSelectionActive = { itemSelector.isActive },
+        onStreamingCacheCleared = { songsRefreshKey++ },
     )
 
     val sortMenuIds = HomeSongsSortSettingsDialog.tabAvailableIds.getValue(builtInPlaylist)
@@ -839,6 +840,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                                         else -> CacheType.CachedSongs
                                     },
                                     downloadCacheLimit = downloadCacheLimit,
+                                    refreshKey = songsRefreshKey,
                                 )
                             }
                         }
@@ -889,7 +891,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                                         showSmartShuffleResult(count)
                                     }
                                 },
-                                refreshKey = matchRefreshKey,
+                                refreshKey = songsRefreshKey,
                                 onMatchClick = openMatch,
                                 headerPadding = headerPadding,
                                 topContentInsetProvider = scrollContentInsetProvider,

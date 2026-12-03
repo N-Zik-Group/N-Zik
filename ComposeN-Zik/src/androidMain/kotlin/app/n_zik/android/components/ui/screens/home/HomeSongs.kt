@@ -585,7 +585,7 @@ fun HomeSongs(
 
     val songIds = remember(baseSongs) { baseSongs.map(Song::id) }
     val artistCredits by rememberSongRowArtistCredits(songIds)
-    val cachedSongIds by rememberSongRowCache(songIds)
+    val cachedSongIds by rememberSongRowCache(songIds, refreshKey)
     val showPlaylistIndicator by rememberPreference(playlistindicatorKey, false)
     val playlistStatesMap by remember(songIds, preview, showPlaylistIndicator) {
         if (preview != null || !showPlaylistIndicator) flowOf(emptyMap())

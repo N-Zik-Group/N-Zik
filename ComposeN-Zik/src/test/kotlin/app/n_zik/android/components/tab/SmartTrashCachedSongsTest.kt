@@ -1,0 +1,34 @@
+package app.n_zik.android.components.tab
+
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import io.mockk.mockk
+import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+@UnstableApi
+class SmartTrashCachedSongsTest {
+    private val streamingCache = mockk<Cache>(relaxUnitFun = true)
+    private val song = Song(id = "shared", title = "Cached and downloaded", durationText = null, thumbnailUrl = null)
+
+    @Test
+    fun `cached cleanup removes the selected streaming key once`() {
+        removeCachedSongs(streamingCache, listOf(song, song))
+
+        verify(exactly = 1) { streamingCache.removeResource(song.id) }
+    }
+
+    @Test
+    fun `cached cleanup leaves the entire selection alone while one song is being read`() {
+        StreamingCacheReaders.acquire(streamingCache, song.id).use {
+            assertThrows(IllegalStateException::class.java) {
+                removeCachedSongs(streamingCache, listOf(song, song.copy(id = "other")))
+            }
+        }
+
+        verify(exactly = 0) { streamingCache.removeResource(any()) }
+    }
+}

@@ -186,6 +186,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(library): isolate cached song cleanup from downloads
+  - Remove only streaming cache entries from Cached and refresh the list, badges, and storage usage. Preserve downloaded audio and the shared format record.
 - fix(playback): bound DNS and HTTP range recovery
   - Retry a transient DNS failure once when already online. Route CDN 416 to the existing range recovery and honor the skip setting when recovery is exhausted.
 - fix(downloads): detect gaps in completed audio cache

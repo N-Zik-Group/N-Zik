@@ -17,6 +17,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
@@ -25,6 +26,7 @@ import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -42,6 +44,7 @@ class SmartTrash private constructor(
     private val builtInPlaylist: () -> BuiltInPlaylist,
     private val getSongs: () -> List<Song>,
     private val isSelectionActive: () -> Boolean,
+    private val onStreamingCacheCleared: () -> Unit,
     private val pending: MutableState<CleanupSelection?>,
     runningState: MutableState<Boolean>,
 ): MenuIcon, Descriptive, ConfirmDialog {
@@ -63,12 +66,14 @@ class SmartTrash private constructor(
             builtInPlaylist: () -> BuiltInPlaylist,
             getSongs: () -> List<Song>,
             isSelectionActive: () -> Boolean,
+            onStreamingCacheCleared: () -> Unit = {},
         ) = SmartTrash(
             remember { mutableStateOf(false) },
             LocalPlayerServiceBinder.current,
             builtInPlaylist,
             getSongs,
             isSelectionActive,
+            onStreamingCacheCleared,
             remember { mutableStateOf(null) },
             remember { mutableStateOf(false) },
         )
@@ -172,6 +177,7 @@ class SmartTrash private constructor(
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
                 withContext(NzikDispatchers.DATA) { executeCleanup(context, target) }
+                if (target.collection == BuiltInPlaylist.Offline) onStreamingCacheCleared()
                 if (target.collection == BuiltInPlaylist.Downloaded) {
                     Toaster.i(R.string.library_cleanup_download_removal_requested)
                 } else {
@@ -194,21 +200,16 @@ class SmartTrash private constructor(
             val cache = binder?.cache
             val downloadCache = binder?.downloadCache
             when (target.collection) {
-                BuiltInPlaylist.All, BuiltInPlaylist.Offline -> {
+                BuiltInPlaylist.All -> {
                     val clearWaveforms = !isLegacyStorageShared(context, target.owner.id, ProfileDataItem.WAVEFORMS)
                     target.songs.forEach { song ->
                         cache?.removeResource(song.id)
                         downloadCache?.removeResource(song.id)
                         if (clearWaveforms) WaveformExtractor.deleteWaveformOrThrow(context, song.id, target.owner.id)
                     }
-                    if (target.collection == BuiltInPlaylist.All) {
-                        deleteSmartTrashSongRows(target.songs)
-                    } else {
-                        transaction {
-                            target.songs.forEach { formatTable.deleteBySongId(it.id) }
-                        }
-                    }
+                    deleteSmartTrashSongRows(target.songs)
                 }
+                BuiltInPlaylist.Offline -> removeCachedSongs(cache, target.songs)
                 BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> transaction {
                     target.songs.chunked(SONG_ID_BATCH_SIZE).forEach { songTable.unlikeByIds(it.map(Song::id)) }
                 }
@@ -225,6 +226,16 @@ class SmartTrash private constructor(
             }
         }
     }
+}
+
+@UnstableApi
+internal fun removeCachedSongs(cache: Cache?, songs: List<Song>) {
+    val streamingCache = checkNotNull(cache) { "The streaming cache is unavailable" }
+    check(streamingCache !is ReadOnlyProfileCache) { "The streaming cache is read-only" }
+    val keys = songs.mapTo(mutableSetOf(), Song::id)
+    checkNotNull(StreamingCacheReaders.ifIdle(streamingCache, keys) {
+        keys.forEach(streamingCache::removeResource)
+    }) { "The streaming cache selection is in use" }
 }
 
 internal suspend fun Database.deleteSmartTrashSongRows(songs: List<Song>) {

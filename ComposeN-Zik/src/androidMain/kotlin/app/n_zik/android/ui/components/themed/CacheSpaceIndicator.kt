@@ -80,6 +80,7 @@ fun CacheSpaceIndicator(
     horizontalPadding: Dp = 12.dp,
     showCacheInfo: Boolean = true,
     downloadCacheLimit: ExoPlayerDiskDownloadCacheMaxSize = rememberDownloadCacheLimit(),
+    refreshKey: Int = 0,
 ) {
 
     val coilDiskCacheMaxSize by rememberPreference(
@@ -107,7 +108,7 @@ fun CacheSpaceIndicator(
     var cachedSongsDiskCacheSize by remember { mutableStateOf(0L) }
     var downloadedSongsDiskCacheSize by remember { mutableStateOf(0L) }
 
-    LaunchedEffect(binder) {
+    LaunchedEffect(binder, refreshKey) {
         if (binder != null) {
             cachedSongsDiskCacheSize = binder.cache.cacheSpace
             downloadedSongsDiskCacheSize = binder.downloadCache.cacheSpace

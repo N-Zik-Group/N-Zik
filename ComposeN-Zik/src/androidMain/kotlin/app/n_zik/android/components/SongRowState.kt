@@ -76,9 +76,9 @@ internal fun rememberSongRowDownloads(): SongRowDownloads {
 
 @Composable
 @UnstableApi
-internal fun rememberSongRowCache(ids: List<String>): State<Set<String>> {
+internal fun rememberSongRowCache(ids: List<String>, refreshKey: Int = 0): State<Set<String>> {
     val cache = LocalPlayerServiceBinder.current?.cache.takeIf { LocalThemePreview.current == null }
-    return remember(cache, ids) {
+    return remember(cache, ids, refreshKey) {
         if (cache == null || ids.isEmpty()) flowOf(emptySet())
         else combine(ids.chunked(500).map { Database.formatTable.observeSongRowCacheEntries(it) }) { chunks ->
             buildSet {
