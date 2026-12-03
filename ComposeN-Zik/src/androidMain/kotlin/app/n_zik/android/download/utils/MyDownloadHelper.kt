@@ -787,7 +787,7 @@ object MyDownloadHelper {
             if (error is CancellationException) throw error
             if (error != null) {
                 Timber.tag("MyDownloadHelper").e(error, "Unable to schedule download")
-                Toaster.e(R.string.downloads_failed)
+                if (replacementQuality == null) Toaster.e(R.string.downloads_failed)
                 return@withPermit false
             }
             accepted = true
@@ -907,49 +907,75 @@ object MyDownloadHelper {
     /**
      * Submits only the confirmed tracks. The service admits removal and re-add together
      * after checking that the profile, quality and network are still valid.
+     * Returns the number of submitted requests, or null after reporting a guard failure before any submission.
      */
-    internal suspend fun updateDownloads(context: Context, refresh: QualityRefresh) {
+    internal suspend fun updateDownloads(context: Context, refresh: QualityRefresh): Int? {
         if (!isNetworkConnected(context)) {
             Toaster.noInternet()
-            return
+            return null
         }
         val (owner, quality, targets) = refresh
         if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat || owner.isPaused(context)) {
             Toaster.e(R.string.downloads_failed)
-            return
+            return null
         }
-        if (targets.isEmpty()) return
+        if (targets.isEmpty()) return null
 
         Timber.tag("MyDownloadHelper").i("updateDownloads: re-downloading ${targets.size} downloads with $quality")
         startBatchDownload(targets.size)
 
-        var submitted = 0
+        val submitted = mutableListOf<MediaItem>()
         try {
-            targets.forEach { songId ->
+            for (songId in targets) {
                 if (!isNetworkConnected(context)) {
+                    if (submitted.isNotEmpty()) break
                     Toaster.noInternet()
-                    return
+                    return null
                 }
                 if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat) {
+                    if (submitted.isNotEmpty()) break
                     Toaster.e(R.string.downloads_failed)
-                    return
+                    return null
                 }
-                val mediaItem = withDownloadCommand(owner, songId) {
-                    if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
-                    val item = Database.songTable.findByIdDirect(songId)?.asMediaItem
-                        ?: MediaItem.Builder()
-                            .setMediaId(songId)
-                            .setUri(Uri.parse(ExternalUris.youtubeMusic(songId)))
-                            .build()
-                    songUrlCache.invalidate(songId)
-                    item.takeIf { prepareAndScheduleDownload(context, item, owner, replacementQuality = quality) }
-                } ?: return@forEach
-                submitted++
-                preloadDownloadMetadata(context, mediaItem, owner)
+                val mediaItem = try {
+                    withDownloadCommand(owner, songId) {
+                        if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
+                        val item = Database.songTable.findByIdDirect(songId)?.asMediaItem
+                            ?: MediaItem.Builder()
+                                .setMediaId(songId)
+                                .setUri(Uri.parse(ExternalUris.youtubeMusic(songId)))
+                                .build()
+                        songUrlCache.invalidate(songId)
+                        item.takeIf { prepareAndScheduleDownload(context, item, owner, replacementQuality = quality) }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
+                    null
+                }
+                if (mediaItem == null) continue
+                submitted += mediaItem
             }
         } finally {
-            if (submitted == 0) resetBatch() else skipBatchCompleted(targets.size - submitted)
+            if (submitted.isEmpty()) {
+                resetBatch()
+            } else {
+                skipBatchCompleted(targets.size - submitted.size)
+                coroutineScope.launch {
+                    for (mediaItem in submitted) {
+                        try {
+                            preloadDownloadMetadata(context, mediaItem, owner)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            Timber.tag("MyDownloadHelper").w(error, "Unable to preload re-download metadata")
+                        }
+                    }
+                }
+            }
         }
+        return submitted.size
     }
 
     fun resumeDownloads(context: Context) {

@@ -233,6 +233,8 @@
     <string name="downloads_refresh_quality_already_current">All downloads already match the selected quality</string>
     <string name="downloads_refresh_quality_confirmation">Re-download %d downloads?</string>
     <string name="downloads_refresh_quality_description">Re-download the songs that were downloaded with a different quality</string>
+    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
+    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
     <string name="downloads_state_downloaded">Downloaded</string>
     <string name="downloads_state_downloading">Downloading</string>
     <string name="downloads_state_paused">Download paused</string>

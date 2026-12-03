@@ -93,6 +93,19 @@ class ProfileDownloadCommandsTest {
     }
 
     @Test
+    fun `a missing service does not count as a sent replacement request`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setActiveProfile(DEFAULT_PROFILE_ID, context)
+        val unavailable = object : ContextWrapper(context) {
+            override fun startForegroundService(service: Intent): ComponentName? = null
+        }
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val request = DownloadRequest.Builder("track", Uri.parse("https://example.test/track")).build()
+
+        assertTrue(owner.sendReplacement(unavailable, request, DownloadQualityFormat.High).isFailure)
+    }
+
+    @Test
     fun `a stamped legacy item command keeps its original generation on redispatch`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         setActiveProfile(DEFAULT_PROFILE_ID, context)

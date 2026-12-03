@@ -125,7 +125,8 @@ fun UpdateDownloadsButton() {
                 onConfirmAction = {
                     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                         try {
-                            MyDownloadHelper.updateDownloads(context, refresh)
+                            val submitted = MyDownloadHelper.updateDownloads(context, refresh)
+                            if (submitted != null) showQualityRefreshFeedback(submitted, refresh.songIds.size)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Exception) {
@@ -137,6 +138,14 @@ fun UpdateDownloadsButton() {
             )
         }
         dialog.Render()
+    }
+}
+
+internal fun showQualityRefreshFeedback(submitted: Int, requested: Int) {
+    when {
+        submitted == 0 -> Toaster.e(R.string.downloads_failed)
+        submitted < requested -> Toaster.w(R.string.downloads_refresh_quality_partial, submitted, requested)
+        else -> Toaster.s(R.string.downloads_refresh_quality_submitted, formatArgs = arrayOf(submitted))
     }
 }
 

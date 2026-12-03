@@ -3,8 +3,8 @@ package app.n_zik.android.download.services
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.edit
-import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
@@ -55,11 +55,13 @@ internal data class ProfileDownloadCommands(
         val intent = DownloadService.buildAddDownloadIntent(context, MyDownloadService::class.java, request, true)
             .setData(identityUri())
         if (replacementQuality != null) intent.putExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA, replacementQuality)
-        try {
-            ContextCompat.startForegroundService(context, intent)
+        val service = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+            else context.startService(intent)
         } catch (_: IllegalStateException) {
             context.startService(intent.putExtra(DownloadService.KEY_FOREGROUND, false))
         }
+        checkNotNull(service) { "The download service could not be started" }
         Unit
     }
 
