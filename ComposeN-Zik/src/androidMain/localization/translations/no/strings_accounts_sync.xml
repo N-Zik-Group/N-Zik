@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Koble til GitHub</string>
+    <string name="github_account_background_checks">Bakgrunnssjekk til GitHub</string>
+    <string name="github_account_background_checks_description">Kontroller din GitHub-konto og gjennomgå status automatisk.</string>
     <string name="github_account_logout">Koble fra GitHub</string>
     <string name="github_account_description">Bruk GitHub-kontoen din i Tema Store.</string>
     <string name="github_account_offline">Gå på nettet for å koble til GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Velg hvilken profil eller koblet kontonavn du viser.</string>
     <string name="profile_display_name_source_youtube">YouTube konto</string>
     <string name="profile_error_dialog_title">Feil profil</string>
+    <string name="profile_save_failed">Kunne ikke lagre profilnavnet</string>
+    <string name="profile_delete_failed">Kunne ikke fjerne profilen</string>
     <string name="profile_face">Profil ansikt</string>
     <string name="profile_face_description">Navnet og avataren vises i appen</string>
     <string name="profile_identity_source_discord">Discord konto</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Fjern det lagrede bildet fra gjeldende lokale profil.</string>
     <string name="profile_photo_set">Angi</string>
     <string name="profile_remove_confirmation">Fjern denne profilen?</string>
+    <string name="profile_remove_named_confirmation">Fjerne profilen “%1$s?</string>
     <string name="profile_rename">Gi nytt navn</string>
-    <string name="profile_restart_required">Dette krevde en omstart av appen</string>
+    <string name="profile_restart_required">N-Zik vil lukkes. Åpne den igjen for å bruke den valgte profilen.</string>
     <string name="profile_share_downloads">Del nedlastinger</string>
     <string name="profile_share_downloads_description">Bruk grunnprofilens nedlastingsmappe og indeks i stedet for selve denne profilen. Gjelder på neste app omstart; data allerede skrevet i dette profilets egen mappe forblir der</string>
     <string name="profile_share_images">Del bilder</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importer sanger du har lastet opp til YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Synkroniser importerte spillelister automatisk</string>
     <string name="sync_likes">Synkroniser automatisk like sanger</string>
+    <string name="sync_likes_import_disabled">Aktiver import fra YouTube i Synkroniseringsretning for å synkronisere likte sanger.</string>
+    <string name="sync_likes_remove_local_confirmation">Fjern alle sanger som er likt på YouTube Music fra denne profilens lokale favoritter?</string>
     <string name="sync_likes_description">Automatisk import av likte sanger fra YouTube Music</string>
     <string name="sync_now">Synkroniser nå</string>
     <string name="sync_now_description">Tving en full synkronisering med YouTube musikk</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Skyv Artistens Følger til YouTube</string>
     <string name="sync_push_artist_follow_description">Synkroniser artisten følger YouTube når aktivert i app</string>
     <string name="sync_push_episode">Push-episoder til YouTube</string>
-    <string name="sync_push_episode_description">Synkroniser episode lagre/fjerninger til YouTube Musikk</string>
+    <string name="sync_push_episode_description">Legg til lokalt lagrede episoder på YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Ingen lagrede episoder spilleliste ble funnet i denne profilen</string>
     <string name="sync_push_history">Push Play Logg for YouTube</string>
     <string name="sync_push_history_description">Send avspillingshistorie til YouTube Music når du spiller sanger</string>
     <string name="sync_push_playlist">Send spilleliste endringer til YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Synk status detaljer</string>
     <string name="sync_status_detail_description">Vis status for hver synkroniseringsoperasjon</string>
     <string name="sync_status_last">Siste synkronisering: %1$dmin siden</string>
+    <string name="sync_status_idle">Inaktiv</string>
     <string name="sync_status_never">Aldri synkronisert</string>
     <string name="sync_status_running">Synkroniserer: %1$s</string>
     <!-- Sync Youtube -->
