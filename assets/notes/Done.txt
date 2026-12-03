@@ -64,6 +64,8 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(auto): extract playlist playback source selection
+  - Keep playlist source selection with the Android Auto session and preserve device, downloaded, cached, podcast, and queue-limit handling.
 - improve(playback): update InnerTubeX to v0.13.2
   - Update the shared version catalog pin and verify the Android runtime resolves QuackJS transitively.
   - Verify online playback and the completed download after relaunch with no network on the Pixel emulator.
