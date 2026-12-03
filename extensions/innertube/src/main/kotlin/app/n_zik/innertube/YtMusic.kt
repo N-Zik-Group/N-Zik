@@ -241,8 +241,9 @@ object YtMusic {
         val scope = Innertube.homeBrowseScope(setLogin)
         val page = firstPage?.takeIf { it.scope == scope && it.sections != null } ?: fetchHomeFirstPage(scope)
         val sections = checkNotNull(page.sections) { "YouTube Home sections are missing" }.toMutableList()
+        val seenContinuations = mutableSetOf<String>()
         var continuation = page.continuation
-        while (continuation != null) {
+        while (continuation != null && seenContinuations.add(continuation)) {
             val next = Innertube.browseHome(scope, continuation).continuationContents?.sectionListContinuation
             continuation = next?.continuations?.getContinuation()
             sections += next?.contents?.homeSections().orEmpty()

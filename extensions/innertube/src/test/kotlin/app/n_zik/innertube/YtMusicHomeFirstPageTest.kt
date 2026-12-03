@@ -1,6 +1,7 @@
 package app.n_zik.innertube
 
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.Continuation
 import com.metrolist.innertubex.InnerTube
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -46,6 +47,28 @@ class YtMusicHomeFirstPageTest {
         YtMusic.getHomePage(setLogin = true).getOrThrow()
         coVerify(exactly = 2) { Innertube.browseHome(scope, null) }
         coVerify(exactly = 2) { Innertube.browseHome(scope, "next-page") }
+    }
+
+    @Test
+    fun `Home keeps loaded sections and stops when the continuation repeats`() = runTest {
+        val contents = requireNotNull(continuation.continuationContents)
+        val sectionList = requireNotNull(contents.sectionListContinuation)
+        val repeatedPage = continuation.copy(
+            continuationContents = contents.copy(
+                sectionListContinuation = sectionList.copy(
+                    continuations = listOf(Continuation(Continuation.Data("next-page"))),
+                ),
+            ),
+        )
+        coEvery { Innertube.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseHome(scope, null) } returns firstPage
+        coEvery { Innertube.browseHome(scope, "next-page") } returns repeatedPage andThenThrows
+            IllegalStateException("Home requested the repeated continuation again")
+
+        val home = YtMusic.getHomePage(setLogin = true).getOrThrow()
+
+        assertEquals(listOf("Quick picks", "More music"), home.sections.map { it.title })
+        coVerify(exactly = 1) { Innertube.browseHome(scope, "next-page") }
     }
 
     @Test

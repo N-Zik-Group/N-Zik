@@ -184,6 +184,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(home): stop repeated Home continuation requests
+  - Keep loaded Home sections when YouTube repeats a token. The Home, playlist continuation, and playlist browse session tests cover the separate routes.
 - fix(playback): preserve typed resolver HTTP failures
   - Classify InnerTubeX request failures by their HTTP status and keep the original cause in the Media3 wrapper.
   - Keep resolver responses separate from CDN handling, including account expiration on 401 and seeking to the beginning on 416.
