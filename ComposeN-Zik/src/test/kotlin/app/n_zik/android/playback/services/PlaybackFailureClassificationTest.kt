@@ -1,10 +1,14 @@
 package app.n_zik.android.playback.services
 
 import java.io.IOException
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import com.metrolist.innertubex.InnerTubeHttpException
 import io.ktor.http.HttpStatusCode
 import io.mockk.mockk
@@ -90,6 +94,38 @@ class PlaybackFailureClassificationTest {
             assertEquals(expectedCode, error.errorCode)
             assertSame(requestError, error.cause)
         }
+    }
+
+    @Test
+    fun `load policy hands CDN range failures to player recovery with either skip setting`() {
+        val exception = IOException("Loader", httpResponse(416))
+
+        assertEquals(C.TIME_UNSET, loadRetryDelay(exception, skipOnError = false))
+        assertEquals(C.TIME_UNSET, loadRetryDelay(exception, skipOnError = true))
+    }
+
+    @Test
+    fun `load policy keeps normal retry delay for resolver range failures`() {
+        val requestError = InnerTubeHttpException("player:WEB_REMIX", HttpStatusCode.RequestedRangeNotSatisfiable)
+        val exception = IOException("Loader", toStreamResolutionPlaybackException("testVideoId", requestError))
+
+        assertEquals(2_000L, loadRetryDelay(exception, skipOnError = false))
+    }
+
+    private fun loadRetryDelay(error: IOException, skipOnError: Boolean): Long {
+        val dataSpec = DataSpec.Builder().setUri("https://example.com/audio").build()
+        val loadError = LoadErrorHandlingPolicy.LoadErrorInfo(
+            LoadEventInfo(1L, dataSpec, 0L),
+            MediaLoadData(C.DATA_TYPE_MEDIA),
+            error,
+            1,
+        )
+        return PlaybackLoadErrorPolicy(
+            shouldSkipOnError = { skipOnError },
+            onRetryCount = {},
+            isNetworkAvailable = { true },
+            isStaleMonitorOfflineFailure = { false },
+        ).getRetryDelayMsFor(loadError)
     }
 
     private fun playbackError(

@@ -42,7 +42,7 @@ internal fun toStreamResolutionPlaybackException(videoId: String, error: Throwab
 
 // Classification rules originally adapted from Metrolist's MusicService.
 
-internal fun getHttpResponseCode(error: PlaybackException): Int? {
+internal fun getHttpResponseCode(error: Throwable): Int? {
     val rootCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull {
         it is HttpDataSource.InvalidResponseCodeException
     }
@@ -54,7 +54,7 @@ internal fun isExpiredUrlError(error: PlaybackException): Boolean {
     return code == 401 || code == 403 || code == 410
 }
 
-internal fun isRangeNotSatisfiableError(error: PlaybackException): Boolean = getHttpResponseCode(error) == 416
+internal fun isRangeNotSatisfiableError(error: Throwable): Boolean = getHttpResponseCode(error) == 416
 
 internal fun isPageReloadError(error: PlaybackException): Boolean {
     val reloadKeywords = listOf(

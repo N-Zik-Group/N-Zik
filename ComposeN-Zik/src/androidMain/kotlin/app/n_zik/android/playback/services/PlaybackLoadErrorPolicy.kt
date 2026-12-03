@@ -57,6 +57,9 @@ internal class PlaybackLoadErrorPolicy(
                 mediaId,
             )
             return C.TIME_UNSET
+        } else if (isRangeNotSatisfiableError(loadErrorInfo.exception)) {
+            // The service clears cached audio and retries from the start.
+            delayMs = C.TIME_UNSET
         } else if (count <= 7) {
             // Normal exponential backoff up to 7 retries
             delayMs = (count * 2000L).coerceAtMost(10_000L)

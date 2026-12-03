@@ -24,6 +24,7 @@ internal fun matchesPlaybackErrorPeriod(player: Player, periodUid: Any?): Boolea
 @UnstableApi
 internal class OfflinePlaybackRecovery {
     private var pending: PlaybackRecoveryTarget? = null
+    private var retriedWhileOnline = false
 
     fun park(owner: ExoPlayer, error: PlaybackException) {
         pending = if (owner.playWhenReady) PlaybackRecoveryTarget.capture(owner, error) else null
@@ -33,6 +34,17 @@ internal class OfflinePlaybackRecovery {
         val request = pending ?: return
         pending = null
         if (currentPlayer.playWhenReady) request.retry(currentPlayer)
+    }
+
+    fun recoverWhileAlreadyOnline(currentPlayer: ExoPlayer): Boolean {
+        if (retriedWhileOnline || pending == null) return false
+        retriedWhileOnline = true
+        recover(currentPlayer)
+        return true
+    }
+
+    fun resetOnlineRetry() {
+        retriedWhileOnline = false
     }
 
     fun cancel() {

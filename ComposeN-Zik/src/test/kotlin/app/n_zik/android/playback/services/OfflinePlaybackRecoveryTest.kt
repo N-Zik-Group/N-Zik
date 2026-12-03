@@ -35,6 +35,21 @@ class OfflinePlaybackRecoveryTest {
     }
 
     @Test
+    fun `an already online error retries once until playback recovers or changes items`() {
+        val recovery = OfflinePlaybackRecovery()
+        val fixture = FailedPlayback()
+        recovery.park(fixture.player, fixture.error)
+        assertTrue(recovery.recoverWhileAlreadyOnline(fixture.player))
+
+        recovery.park(fixture.player, fixture.error)
+        assertFalse(recovery.recoverWhileAlreadyOnline(fixture.player))
+
+        recovery.resetOnlineRetry()
+        assertTrue(recovery.recoverWhileAlreadyOnline(fixture.player))
+        verify(exactly = 2) { fixture.player.prepare() }
+    }
+
+    @Test
     fun `network restoration prepares the idle failed occurrence only once`() {
         val recovery = OfflinePlaybackRecovery()
         val fixture = FailedPlayback()

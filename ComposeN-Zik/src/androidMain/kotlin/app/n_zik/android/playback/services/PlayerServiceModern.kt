@@ -1535,6 +1535,7 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        offlinePlaybackRecovery.resetOnlineRetry()
         if (sleepTimer.isArmedForTrackEnd && sleepTimer.trackChanged(currentSleepTimerWindow(),
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
             player.pause()
@@ -1713,6 +1714,7 @@ class PlayerServiceModern : MediaLibraryService(),
      */
     @UnstableApi
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) offlinePlaybackRecovery.resetOnlineRetry()
         if (isPlaying) {
             scheduleCrossfade()
             widgetUpdates.startWidgetUpdates()
@@ -1867,13 +1869,11 @@ class PlayerServiceModern : MediaLibraryService(),
             )
             if (!listenTogetherGuestLock.value && !currentMediaIsLocal) {
                 offlinePlaybackRecovery.park(player, error)
-                // A resolver error can reach the player after the connectivity callback already ran.
-                if (currentMediaId != null && isStreamResolutionOffline(error) &&
+                // A transient DNS error can occur without a new connectivity callback.
+                if ((dnsFailure || isStreamResolutionOffline(error)) &&
                     isNetworkAvailable.value && isNetworkConnected(applicationContext) &&
-                    !hasExceededRetryLimit(currentMediaId) && player.playWhenReady
+                    offlinePlaybackRecovery.recoverWhileAlreadyOnline(player)
                 ) {
-                    recoveryAttempts[currentMediaId] = recoveryAttempts.getOrDefault(currentMediaId, 0) + 1
-                    offlinePlaybackRecovery.recover(player)
                     return
                 }
             }
@@ -1883,9 +1883,9 @@ class PlayerServiceModern : MediaLibraryService(),
 
         // Per-song retry limit — prevents infinite loops on permanently broken streams
         if (currentMediaId != null && hasExceededRetryLimit(currentMediaId)) {
-            Timber.tag("PlayerServiceModern").w("Song $currentMediaId exceeded retry limit, skipping")
+            Timber.tag("PlayerServiceModern").w("Song $currentMediaId exceeded retry limit")
             markSongAsFailed(currentMediaId)
-            if (player.hasNextMediaItem()) {
+            if (preferences.getBoolean(skipMediaOnErrorKey, false) && player.hasNextMediaItem()) {
                 player.playNext()
             } else {
                 player.pause()
