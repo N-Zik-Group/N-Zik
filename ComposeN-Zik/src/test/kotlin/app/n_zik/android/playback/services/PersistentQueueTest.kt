@@ -2,12 +2,14 @@ package app.n_zik.android.playback.services
 
 import android.content.Context
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContextWrapper
 import android.database.sqlite.SQLiteConstraintException
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
+import android.provider.MediaStore
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
@@ -85,6 +87,20 @@ class PersistentQueueTest {
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun `a local track restored from the queue uses its MediaStore URI`() = runBlocking {
+        val trackId = "local:42"
+        val localUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, 42L)
+        val item = MediaItem.Builder().setMediaId(trackId).setUri(localUri).build()
+        val oldQueueItem = MediaItem.fromBundle(item.toBundle())
+
+        assertNull(oldQueueItem.localConfiguration)
+        val restored = PersistentQueueArtwork.restore(context, "default", oldQueueItem) { null }
+
+        assertEquals(localUri, restored.localConfiguration?.uri)
+        assertEquals(trackId, restored.localConfiguration?.customCacheKey)
+    }
 
     @Test
     fun `failed replacement leaves the old queue with its duplicates and position`() = runBlocking {

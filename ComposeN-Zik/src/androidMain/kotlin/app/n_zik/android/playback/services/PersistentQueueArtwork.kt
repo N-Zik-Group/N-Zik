@@ -1,10 +1,12 @@
 package app.n_zik.android.playback.services
 
 import android.content.Context
+import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.MODIFIED_PREFIX
@@ -178,7 +180,13 @@ internal object PersistentQueueArtwork {
             }
             else remove(ORIGINAL_ARTWORK_SOURCE_EXTRA)
         }
-        return item.buildUpon().setUri(item.mediaId).setCustomCacheKey(item.mediaId)
+        // The persisted MediaItem bundle omits its local configuration.
+        val localMediaId = item.mediaId.takeIf { it.startsWith(LOCAL_KEY_PREFIX) }
+            ?.removePrefix(LOCAL_KEY_PREFIX)?.toLongOrNull()
+        val playbackUri = localMediaId?.let {
+            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it)
+        } ?: Uri.parse(item.mediaId)
+        return item.buildUpon().setUri(playbackUri).setCustomCacheKey(item.mediaId)
             .setMediaMetadata(metadata.buildUpon().setArtworkUri(artwork).setExtras(extras).build())
             .build()
     }

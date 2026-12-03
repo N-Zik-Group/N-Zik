@@ -186,6 +186,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playback): restore MediaStore URIs in saved queues
+  - Reconstruct the MediaStore URI when restoring a local track from an older persisted media item bundle.
 - fix(downloads): report quality refresh request results
   - Show sent, partially sent, or failed re-download requests. Keep optional metadata work separate and retain the transfer completion notification.
 - fix(downloads): preserve partial data on resolver interruption
