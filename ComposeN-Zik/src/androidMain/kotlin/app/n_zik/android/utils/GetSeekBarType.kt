@@ -48,6 +48,7 @@ import app.n_zik.android.components.player.rememberCurrentSeekValueCallback
 import app.n_zik.android.components.player.rememberPlayerSeekIsPlaying
 import app.n_zik.android.components.player.shouldReleasePendingSeekPosition
 import app.n_zik.android.components.player.skipBasePosition
+import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
 import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
 import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
@@ -343,6 +344,7 @@ fun GetSeekBar(
                             uiMedia = media,
                             position = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             duration = duration(),
+                            durationHintMs = player.waveformDurationHint(media.id),
                             isPlaying = isActuallyPlaying,
                             onPositionChange = rememberCurrentSeekValueCallback(isCurrentGesture) {
                                 if (ltGuestLocked) {

@@ -56,6 +56,7 @@ fun SeekBarStaticAudioWaves(
     audioSessionId: () -> Int = { -1 },
     unplayedColor: Color = Color.Unspecified,
     glassThumb: PlayerSeekGlassThumb? = null,
+    durationHintMs: Long = 0L,
 ) {
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -89,7 +90,7 @@ fun SeekBarStaticAudioWaves(
 
     val refreshSignal by WaveformExtractor.refreshSignal.collectAsStateWithLifecycle(initialValue = 0L)
 
-    LaunchedEffect(uiMedia?.id, currentSongStateDownload, refreshSignal) {
+    LaunchedEffect(uiMedia?.id, durationHintMs, currentSongStateDownload, refreshSignal) {
         if (uiMedia != null) {
             amplitudes = null
             isExtracting = true
@@ -99,7 +100,7 @@ fun SeekBarStaticAudioWaves(
                 retryRound++
                 var extracted: List<Int>? = null
                 for (i in 0..5) {
-                    val result = WaveformExtractor.getOrExtractWaveform(context, uiMedia.id, caches)
+                    val result = WaveformExtractor.getOrExtractWaveform(context, uiMedia.id, caches, durationHintMs = durationHintMs)
                     if (result is WaveformResult.Success) {
                         extracted = result.amplitudes
                         break

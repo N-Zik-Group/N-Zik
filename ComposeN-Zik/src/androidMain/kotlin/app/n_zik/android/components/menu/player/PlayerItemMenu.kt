@@ -111,6 +111,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
+import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
 import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
@@ -461,7 +462,8 @@ class PlayerItemMenu private constructor(
                     Toaster.i(R.string.audio_waveform_updating_message)
 
                     val caches = listOfNotNull(binder.cache, binder.downloadCache)
-                    WaveformExtractor.requestUpdateWaveform(appContext(), audioMediaId, caches) { result ->
+                    val durationHintMs = binder.player.waveformDurationHint(audioMediaId)
+                    WaveformExtractor.requestUpdateWaveform(appContext(), audioMediaId, caches, durationHintMs) { result ->
                         when (result) {
                             is WaveformResult.Success -> Toaster.s(R.string.audio_waveform_updated_message)
                             is WaveformResult.NotReady -> Toaster.i(R.string.audio_waveform_waiting_for_download_message)
