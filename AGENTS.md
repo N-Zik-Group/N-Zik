@@ -1,6 +1,6 @@
 # AGENTS.md — NZik
 
-**Version:** 1.18.4 | **Last updated:** 2026-12-02
+**Version:** 1.19.1 | **Last updated:** 2026-12-03
 
 **MANDATORY: Read this file + rules/*.md before any task.**
 
@@ -9,8 +9,8 @@
 1. Read this file entirely
 2. Read ALL `rules/*.md` files
 3. Match the user's language and announce the critical rules (see rules/WORKFLOW.md "Session Startup Sequence" + "Announcement Template")
-4. Ask user via question tool: "Bug, feature, or something else?"
-5. If bug or feature → ASK which IDE/tool (ONE at a time) AND which skill to use before loading anything (see rules/WORKFLOW.md Step 3a)
+4. Classify the request from the conversation; ask whether it is a bug, feature or other task only when unclear.
+5. For a bug or feature, identify the active IDE from session evidence; ask only when unknown. Propose the installed skill and obtain the workflow choice under rules/WORKFLOW.md Step 3a.
 
 ---
 
@@ -42,12 +42,12 @@
 - Adding new dependencies not in `libs.versions.toml`
 - Committing code (NEVER without human testing + approval)
 - Commit mode at end of workflow: (1) Bump+commit = bump version + write fastlane/Updater changelogs + empty Done.txt, (2) Done+commit = Done.txt only, (3) Wait = nothing — ASK before editing ANY file (see rules/WORKFLOW.md Step 8d)
-- Which IDE/tool to use (ask ONE at a time — see BMAD-TOOLS.md for preferred list)
+- Which IDE/tool to use when the active environment is unknown (ask one at a time; see BMAD-TOOLS.md)
 
 ## 🚫 Never Do
 
 - Edit translation values by hand (source: `ComposeN-Zik/src/androidMain/localization/source/`). Structural migration without value changes and removal of deleted source keys are allowed in the corresponding localized XML files (a dead key in a locale degrades translator context) - see rules/CODE.md "Translations"
-- Write code before completing full BMAD workflow
+- Write code before the selected BMad workflow reaches its implementation phase and the user approves the plan (Step 4)
 - Skip BMAD workflow steps
 - Skip the Step 8b code-review gate, or edit `fastlane/`/`Updater/`/`Done.txt` before the user chose a commit mode (Step 8d) — exception: doc-only edits (rules/WORKFLOW.md "Doc-Only Exception") follow their own commit-approval flow and are NOT subject to the Step 8d mode question
 - Commit without human approval
@@ -61,35 +61,21 @@
 
 ## Skill Discovery
 
-**`{project-root}`** = the directory containing both `_bmad/` and `.agents/` folders (if only one exists, prefer `_bmad/`). This is the **workspace root** — the directory containing `_bmad/` — NOT the `N-Zik/` subdirectory where this AGENTS.md lives. Go **up one level** from `N-Zik/` to find it.
+Resolve `{project-root}` using the loaded skill's instructions: nearest ancestor containing `_bmad/`, with its linked-worktree fallback. The shared workspace is normally the parent `N-Zik-Workspace/`; the Android Git/Gradle root remains `N-Zik/`. Before setup, discover `bmad` in the active skill roots without pretending `_bmad/` already exists.
 
-> **OpenCode path resolution:** Scripts are at `{project-root}/_bmad/scripts/`. If you're running from `N-Zik/`, use `../_bmad/scripts/` or resolve to workspace root first.
+Load the full installed `SKILL.md` using the host's discovery mechanism. Do not assume IDE-specific copies, slash commands, skill counts or fixed versions exist. See `rules/BMAD-TOOLS.md` for multiple IDEs and `rules/BMAD.md` for configuration.
 
-**Skills location** (depends on your IDE):
+| Situation | Installed entry point | Project gate |
+| --- | --- | --- |
+| Bug fix or feature | `bmad-build` | Plan approval, verification and Step 8b review gate |
+| Architecture | `bmad-agent-architect` | Follow its installed workflow |
+| PRD/requirements | `bmad-agent-pm` | Follow its installed workflow |
+| UX design | `bmad-agent-ux-designer` | Follow its installed workflow |
+| Tickets, slicing or planning | `bmad-agent-po` | Follow its installed workflow |
+| Code review | `bmad-code-review` | Explicit user request or Step 8b approval |
+| Installation, configuration or routing | `bmad` | Confirm pending setup answers |
 
-> This table lists only the 3 preferred tools plus common alternatives. It is NOT the authoritative full list — if the user's IDE isn't shown here, **BMAD-TOOLS.md is the source of truth** for all 45 supported tools and their skills/global/commands directories. Never assume a tool is unsupported just because it's absent from this shorter table.
-
-| IDE                  | Skills Path                                           | How to Load                     |
-| -------------------- | ----------------------------------------------------- | ------------------------------- |
-| OpenCode ⭐           | `{project-root}/.agents/skills/{skill-name}/SKILL.md` | `@skills/{skill-name}`          |
-| GitHub Copilot ⭐     | `{project-root}/.agents/skills/{skill-name}/SKILL.md` | `LOAD the FULL {path}/SKILL.md` |
-| Google Antigravity ⭐ | `{project-root}/.agent/skills/{skill-name}/SKILL.md`  | Direct read                     |
-| Claude Code          | `{project-root}/.claude/skills/{skill-name}/SKILL.md` | Direct read                     |
-| Cursor               | `{project-root}/.agents/skills/{skill-name}/SKILL.md` | Direct read                     |
-| Codex                | `{project-root}/.agents/skills/{skill-name}/SKILL.md` | Direct read                     |
-| Other tools (42 total) | See `rules/BMAD-TOOLS.md`                          | See `rules/BMAD-TOOLS.md`       |
-
-**When to use which skill:**
-
-| Situation        | Skill                      | Then                 |
-| ---------------- | -------------------------- | -------------------- |
-| Bug fix          | `bmad-cis-problem-solving` | → `bmad-code-review` |
-| New feature      | `bmad-build`               | → `bmad-code-review` |
-| Architecture     | `bmad-architecture`        |                      |
-| PRD/Requirements | `bmad-prd`                 |                      |
-| UX Design        | `bmad-ux`                  |                      |
-| Code Review      | `bmad-code-review`         |                      |
-| Sprint Planning  | `bmad-sprint-planning`     |                      |
+BMad metadata skills named `bmod-*` describe modules; never invoke them. Discover additional entry points from the installed `bmad` help instead of guessing old skill names.
 
 ---
 
@@ -141,7 +127,7 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 
 > **Build types:** 10 types (`debug`, `release64`, `release32`, `minified64`, `minified32`, `beta64`, `beta32`, `foss`, `dev64`, `dev32`) — `release` is disabled, so `assembleRelease` does NOT exist. No build bundles FFmpeg; it ships as a downloadable extension module (the `app.n_zik.android.modules/` system, Extensions page in Settings). ABI: `64` types ship only arm64-v8a + x86_64, `32` types only armeabi-v7a + x86, `foss` + `debug` are universal; `foss` also gets a `.foss` applicationId + no auto-update, `dev` builds get a dated version-name suffix — see rules/BUILD.md "Build Types".
 
-> **Windows:** run `gradlew.bat …` from the repo root `N-Zik/` (e.g. `gradlew.bat :ComposeN-Zik:assembleDebug`). The workspace root (the parent of `N-Zik/`, where `_bmad/` lives) is **not** a git/gradle project — all `git` and `gradlew` commands run from `N-Zik/`.
+> **Windows:** run `gradlew.bat …` from the repo root `N-Zik/` (e.g. `gradlew.bat :ComposeN-Zik:assembleDebug`). The parent workspace has its own Git history and hosts `_bmad/` — all `git` and `gradlew` commands run from `N-Zik/`.
 
 > **Parallel work (worktrees):** when a new task starts while `N-Zik/` holds in-progress (uncommitted) work, do NOT work in the dirty tree — propose a git worktree per rules/BUILD.md "Git Worktrees — Parallel Work": a DETACHED worktree on `origin/main` (no feature branch — work commits straight on main, then push `HEAD:main` after approval); a code task's setup = the README fresh clone (submodules + `release_notes.txt`).
 >

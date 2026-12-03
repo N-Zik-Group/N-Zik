@@ -1,6 +1,6 @@
 # Error Recovery & Rollback Rules
 
-**Version:** 1.5.1 | **Last updated:** 2026-10-26
+**Version:** 1.6.0 | **Last updated:** 2026-12-03
 
 **HALT semantics (applies to every HALT in every rule file):** HALT = stop ALL autonomous work (no edits, no builds, no commits, no skills). Present the required report, then wait for an explicit user instruction before resuming. The only exception is when the HALT rule itself prescribes follow-up actions — run them, then HALT again.
 
@@ -23,8 +23,8 @@ Attempt 3 → HALT → Report to user with error log
 If a BMAD skill fails or gets stuck:
 
 1. **Skill not found** → Search the IDE-specific skills directory for the user's IDE (see `rules/BMAD-TOOLS.md` table — most IDEs use `{project-root}/.agents/skills/`). Remember: `{project-root}` is the parent of `N-Zik/` where `_bmad/` and `.agents/` live.
-2. If still not found → HALT, inform user, and ask how to re-run the BMAD installer (no installer command is defined in these rules — see BMAD.md "Installation Location")
-3. **SKILL.md malformed** → HALT, report error, suggest `bmad-module-builder` to rebuild
+2. If still not found, HALT and report the missing entry point. Use the installed `bmad` setup flow to diagnose installation and offer its supported repair; do not invent installer commands or reinstall automatically.
+3. **SKILL.md malformed**: HALT and report the error. Use `bmad` to diagnose the installation; use `bmad-toolsmith` only for an explicitly requested skill repair.
 4. **Skill execution error** → HALT, report the error, then ask the user via question tool: (1) retry the skill, (2) switch to `bmad-build` (implementation tasks only — user's explicit choice), (3) stop. Never switch skills without the user's answer.
 5. **Agent stuck in loop** → HALT after 5 iterations, ask user
 
@@ -93,9 +93,10 @@ If `./gradlew` fails or is corrupted:
 
 ## Corrupted \_bmad/ Directory
 
-1. **NEVER** manually edit `_bmad/` internals
-2. Before deleting: back up `_bmad/custom/` (human-authored overrides) to a temp folder, then delete `_bmad/`, ask the user for the re-installation procedure (no installer command is defined in these rules — see BMAD.md "Installation Location"), and restore `_bmad/custom/` after
-3. Verify with `bmad-bmb-setup` skill
+1. Never manually edit shipped `_bmad/` internals or render snapshots.
+2. Load `bmad` and follow its setup/status diagnostics. An absent runtime can mean setup has not run yet; it is not proof of corruption.
+3. For stale or missing runtime scripts, follow the setup flow and confirm any pending answers. If `uv` or an action fails, report its output and HALT as prescribed by the skill.
+4. Do not delete or migrate `_bmad/` without explicit approval. Before an approved destructive repair, preserve `_bmad/custom/` and required artifacts outside the affected directory; follow the supported repair procedure and verify restored customizations.
 
 ## Loop Detection
 

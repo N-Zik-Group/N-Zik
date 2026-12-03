@@ -1,6 +1,6 @@
 # Build & Test Rules
 
-**Version:** 1.16.1 | **Last updated:** 2026-12-03
+**Version:** 1.16.2 | **Last updated:** 2026-12-03
 
 ## Gradle Version Catalog
 
@@ -29,7 +29,7 @@ If a needed library isn't in the catalog → HALT and ask user before adding to 
 ```
 
 > **Windows:** use `gradlew.bat` instead of `./gradlew` (e.g. `gradlew.bat :ComposeN-Zik:assembleDebug`).
-> **CWD:** all `gradlew` and `git` commands run from the repo root `N-Zik/` — the workspace root (the parent of `N-Zik/`) is **not** a git repo (BMAD files live there, outside the repo).
+> **CWD:** all `gradlew` and `git` commands run from the repo root `N-Zik/` — the parent workspace has its own Git history and hosts the shared BMad files.
 
 ## Java Process Cleanup
 
