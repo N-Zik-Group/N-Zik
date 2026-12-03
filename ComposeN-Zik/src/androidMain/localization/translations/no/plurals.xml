@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Startet avspillingen med %1$d sang i avspillingskøen.</item>
+        <item quantity="other">Startet avspillingen med %1$d sanger i køen.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d systemet trenger oppmerksomhet</item>
@@ -29,6 +33,14 @@
         <item quantity="one">%1$d sang</item>
         <item quantity="other">%1$d sanger</item>
     </plurals>
+    <plurals name="library_collection_favorites_add_queue_tracks">
+        <item quantity="one">Legge til %d valgt sang i køen til favoritter?</item>
+        <item quantity="other">Legge til %d valgte sanger i køen til favoritter?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_queue_tracks">
+        <item quantity="one">Fjerne %d valgt sang i køen fra favoritter?</item>
+        <item quantity="other">Fjern %d valgte sanger i køen fra favoritter?</item>
+    </plurals>
     <plurals name="library_collection_favorites_add_playlist_tracks">
         <item quantity="one">Legge til %1$d spor fra denne spillelisten til favoritter?</item>
         <item quantity="other">Legge til %1$d spor fra denne spillelisten til favoritter?</item>
@@ -36,6 +48,14 @@
     <plurals name="library_collection_favorites_remove_playlist_tracks">
         <item quantity="one">Fjern %1$d spor i denne spillelisten fra favoritter?</item>
         <item quantity="other">Fjerne %1$d spor i denne spillelisten fra favoritter?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_add_artist_tracks">
+        <item quantity="one">Legge til %1$d sang til favoritter?</item>
+        <item quantity="other">Legge til %1$d sanger til favoritter?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_artist_tracks">
+        <item quantity="one">Fjerne %1$d sang fra favoritter?</item>
+        <item quantity="other">Fjerne %1$d sanger fra favoritter?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_album_tracks">
         <item quantity="one">Legge til %1$d spor fra dette albumet til favoritter?</item>
@@ -96,6 +116,10 @@
     <plurals name="downloads_stale_startup_removed_count">
         <item quantity="one">%1$d nedlastet sang mangler filen og ble fjernet. Vennligst last den ned på nytt.</item>
         <item quantity="other">%1$d nedlastede sanger mangler sine filer og ble fjernet. Vennligst last dem ned på nytt.</item>
+    </plurals>
+    <plurals name="recommendations_smart_shuffle_added">
+        <item quantity="one">Smart Shuffle har lagt til %d spor.</item>
+        <item quantity="other">Smart Shuffle har lagt til %d spor.</item>
     </plurals>
     <plurals name="recommendations_quick_picks_song_count">
         <item quantity="one">%1$d anbefalt sang</item>
