@@ -482,6 +482,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playlists): separate online track projection
+  - Move row projection, filtering, visible durations and playback selection into PlaylistTrackProjection.
+  - Preserve parental filtering, recommendation visibility and clicked-track indexing. Update search wiring coverage for the shared toolbar action.
 - refactor(settings): separate search prerequisite policies
   - Move the settings prerequisite checks into SettingsSearchPrerequisites, including local music permission, backup, account and Rewind requirements.
   - Preserve search target identifiers, visibility and the page's navigation, dialog and scroll effects.

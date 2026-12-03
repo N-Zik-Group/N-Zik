@@ -344,6 +344,7 @@ class SearchBackConsumptionTest {
 
     @Test
     fun `playlist and podcast use the same expandable search host`() {
+        val searchToolbarBinding = Regex("ToolbarControl\\.SEARCH to if \\(toolbarLoading\\)[^\\r\\n]*\\s+else search,")
         listOf("playlist/PlaylistSongList.kt", "podcast/Podcast.kt").forEach { relativePath ->
             val sourcePath = "src/androidMain/kotlin/app/n_zik/android/ui/screens/$relativePath"
             val source = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
@@ -351,7 +352,7 @@ class SearchBackConsumptionTest {
                 .first { it.isFile }.readText()
             assertTrue(relativePath, source.contains("Search.detail()"))
             assertTrue(relativePath, source.contains("search.SearchBar("))
-            assertTrue(relativePath, source.contains("onClick = search::onShortClick"))
+            assertTrue(relativePath, searchToolbarBinding.containsMatchIn(source))
         }
     }
 
