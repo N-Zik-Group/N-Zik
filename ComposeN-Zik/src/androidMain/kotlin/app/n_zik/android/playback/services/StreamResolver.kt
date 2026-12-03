@@ -938,34 +938,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                 },
                 onFailure = { error ->
                     Timber.tag(STREAM_RESOLVER_TAG).w(error, "InnerTubeX failed for $videoId")
-                    val playbackError = when {
-                        error is IOException -> PlaybackException(
-                            "Stream resolution IO error for $videoId: ${error.message}",
-                            error,
-                            PlaybackException.ERROR_CODE_IO_UNSPECIFIED
-                        )
-                        error.message?.contains("403") == true || error.message?.contains("forbidden", ignoreCase = true) == true -> PlaybackException(
-                            "Stream forbidden (403) for $videoId: ${error.message}",
-                            error,
-                            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-                        )
-                        error.message?.contains("410") == true || error.message?.contains("expired", ignoreCase = true) == true -> PlaybackException(
-                            "Stream expired (410) for $videoId: ${error.message}",
-                            error,
-                            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-                        )
-                        error.message?.contains("unplayable", ignoreCase = true) == true -> PlaybackException(
-                            "Stream unplayable for $videoId: ${error.message}",
-                            error,
-                            PlaybackException.ERROR_CODE_REMOTE_ERROR
-                        )
-                        else -> PlaybackException(
-                            "Stream resolution failed for $videoId: ${error.message}",
-                            error,
-                            PlaybackException.ERROR_CODE_IO_UNSPECIFIED
-                        )
-                    }
-                    throw playbackError
+                    throw toStreamResolutionPlaybackException(videoId, error)
                 }
             )
         } catch (e: CancellationException) {

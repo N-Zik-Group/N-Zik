@@ -184,6 +184,9 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playback): preserve typed resolver HTTP failures
+  - Classify InnerTubeX request failures by their HTTP status and keep the original cause in the Media3 wrapper.
+  - Keep resolver responses separate from CDN handling, including account expiration on 401 and seeking to the beginning on 416.
 - fix(player): restore toolbar placement and landscape spacing
   - Keep the bottom action surface full-width within the selected preset and share its width with the upcoming songs panel. Align Follow timeline with the landscape information panel and contain Glass title and timing text within its outline.
   - Restore the lower toolbar baseline and symmetrical Native padding. Preserve scrolling and Glass press effects, and keep spacing continuous when a fourth ordinary action exits.

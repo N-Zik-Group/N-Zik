@@ -1,19 +1,22 @@
 package app.n_zik.android.playback.services
 
+import java.io.IOException
+import java.net.UnknownHostException
+import java.nio.channels.UnresolvedAddressException
 import android.content.Context
 import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.Cache
+import com.metrolist.innertubex.InnerTubeHttpException
+import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.core.utils.Toaster
-import timber.log.Timber
-import java.io.IOException
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.PlayableFormatNonSupported
@@ -21,8 +24,21 @@ import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.exceptions.VideoIdMismatchException
-import java.net.UnknownHostException
-import java.nio.channels.UnresolvedAddressException
+
+internal fun toStreamResolutionPlaybackException(videoId: String, error: Throwable): PlaybackException {
+    // InnerTubeXPlayer unwraps request failures before the resolver receives them.
+    val httpStatus = (error as? InnerTubeHttpException)?.status?.value
+    val (message, code) = when {
+        error is IOException ->
+            "Stream resolution IO error" to PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+        httpStatus != null ->
+            "Stream resolution HTTP error ($httpStatus)" to PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+        error.message?.contains("unplayable", ignoreCase = true) == true ->
+            "Stream unplayable" to PlaybackException.ERROR_CODE_REMOTE_ERROR
+        else -> "Stream resolution failed" to PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+    }
+    return PlaybackException("$message for $videoId: ${error.message}", error, code)
+}
 
 // Classification rules originally adapted from Metrolist's MusicService.
 

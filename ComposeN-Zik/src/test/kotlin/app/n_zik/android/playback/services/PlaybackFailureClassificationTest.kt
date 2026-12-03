@@ -1,12 +1,17 @@
 package app.n_zik.android.playback.services
 
+import java.io.IOException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import com.metrolist.innertubex.InnerTubeHttpException
+import io.ktor.http.HttpStatusCode
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +53,43 @@ class PlaybackFailureClassificationTest {
         assertFalse(isAudioRendererError(playbackError(cause = IllegalStateException("Loader", rendererError))))
         assertTrue(isRemotePlaybackError(playbackError(code = PlaybackException.ERROR_CODE_REMOTE_ERROR)))
         assertTrue(isFileNotFoundError(playbackError(code = PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)))
+    }
+
+    @Test
+    fun `stream resolution preserves typed forbidden and gone responses`() {
+        for (status in listOf(HttpStatusCode.Forbidden, HttpStatusCode.Gone)) {
+            val requestError = InnerTubeHttpException("player:WEB_REMIX", status)
+            val error = toStreamResolutionPlaybackException("testVideoId", requestError)
+            assertEquals(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, error.errorCode)
+            assertSame(requestError, error.cause)
+            assertNull(getHttpResponseCode(error))
+        }
+    }
+
+    @Test
+    fun `resolver authentication and range responses stay off the CDN recovery paths`() {
+        for (status in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.RequestedRangeNotSatisfiable)) {
+            val requestError = InnerTubeHttpException("player:WEB_REMIX", status)
+            val error = toStreamResolutionPlaybackException("testVideoId", requestError)
+            assertEquals(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, error.errorCode)
+            assertSame(requestError, error.cause)
+            assertFalse(isExpiredUrlError(error))
+            assertFalse(isRangeNotSatisfiableError(error))
+        }
+    }
+
+    @Test
+    fun `untyped errors keep IO and unplayable handling without interpreting HTTP from text`() {
+        val scenarios = listOf(
+            IllegalStateException("Request 403 was queued") to PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            IOException("Connection failed (403)") to PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            IllegalStateException("This track is unplayable") to PlaybackException.ERROR_CODE_REMOTE_ERROR,
+        )
+        for ((requestError, expectedCode) in scenarios) {
+            val error = toStreamResolutionPlaybackException("testVideoId", requestError)
+            assertEquals(expectedCode, error.errorCode)
+            assertSame(requestError, error.cause)
+        }
     }
 
     private fun playbackError(
