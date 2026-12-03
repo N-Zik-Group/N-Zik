@@ -42,6 +42,14 @@
 
 </div>
 
+> [!WARNING]
+> <details>
+>   <summary>Using N-Zik to access YouTube Music may violate YouTube's Terms of Service.</summary>
+>   <p>Review <a href="https://www.youtube.com/t/terms">YouTube's Terms of Service</a> before using N-Zik with YouTube Music.</p>
+> </details>
+>
+> YouTube Music is available in [supported countries and regions](https://support.google.com/youtubemusic/answer/6313540). If it is unavailable in your region, a [VPN or proxy](https://one.one.one.one/) in a supported region may help. [Changing your DNS](https://developers.cloudflare.com/1.1.1.1/setup/) may help with DNS-based blocking.
+
 # 📲 Installation
 
 [![GitHub](./assets/get-it-on/GitHub.png)](https://github.com/N-Zik-Group/N-Zik/releases/latest)
@@ -418,8 +426,9 @@ Made with ❤️ by the N-Zik Group community · Project license: GPLv3 - see [L
 
 In the app, open **Settings > About > Credits**.
 
-# ⚠️ Disclaimer
-
-N-Zik and its contents are not affiliated with, funded, authorized, endorsed by, or in any way associated with YouTube, Google LLC, or any of its affiliates or subsidiaries.
-
-Any trademarks, service marks, trade names, or other intellectual property rights used in this project remain the property of their respective owners.
+> [!WARNING]
+> ## Legal disclaimer
+>
+> N-Zik is an independent project with no affiliation with, funding from, authorization from, or endorsement by YouTube, Google LLC, or their affiliates and subsidiaries.
+>
+> All trademarks, service marks, trade names, and other intellectual property referenced in this project belong to their respective owners.
