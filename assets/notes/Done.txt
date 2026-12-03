@@ -186,6 +186,11 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(downloads): restore the download queue after restart
+  - Restore eligible Media3 requests for the owning profile. Keep explicit Pause until Resume and retry temporary foreground service start refusals.
+  - Reuse verified spans at the pinned quality. Validate HTTP ranges and response lengths, restart once when the rendition changes, and keep completed downloads away from startup cleanup.
+  - Publish the verified download quality when a cached transfer completes without a network open. Enforce parental controls before reading saved spans.
+  - Verify with 75 focused tests and a Pixel cold restart that resumes at the saved offset and plays the completed download offline.
 - fix(library): clear confirmed streaming cache from Cached
   - Enable Smart trash for the current profile when only partial audio remains or a search hides all Cached songs. Keep explicit selection scoped to selected tracks.
   - Reuse the confirmed Storage target and player guards. Preserve downloaded audio and streaming spans added after confirmation.

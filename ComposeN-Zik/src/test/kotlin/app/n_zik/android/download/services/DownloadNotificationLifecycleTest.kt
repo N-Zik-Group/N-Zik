@@ -22,6 +22,7 @@ import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.core.notifications.channelId
+import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
 import io.mockk.coEvery
 import io.mockk.every
@@ -149,6 +150,109 @@ class DownloadNotificationLifecycleTest {
         assertNull(shadowOf(notifications).getNotification(8991))
         assertEquals(0, MyDownloadHelper.batchTotal)
         assertTrue(target.isPaused(context))
+    }
+
+    @Test
+    fun `startup rebuilds paused controls from the retained queue and withdraws obsolete controls`() {
+        val target = checkNotNull(ProfileDownloadCommands.capture(context))
+        val progress = DownloadProgressNotification(context)
+        val held = Download(download.request, Download.STATE_STOPPED, 0L, 0L, 100L,
+            DOWNLOAD_STARTUP_HOLD, Download.FAILURE_REASON_NONE)
+        val removing = Download(download.request, Download.STATE_REMOVING, 0L, 0L, 100L,
+            Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+
+        progress.reconcilePaused(listOf(held), isPaused = true, total = 0, completed = 0)
+
+        val notification = shadowOf(notifications).getNotification(PAUSED_DOWNLOAD_NOTIFICATION_ID)
+        val action = shadowOf(notification.actions.first().actionIntent)
+        assertEquals(0, action.requestCode)
+        assertEquals(DownloadService.ACTION_RESUME_DOWNLOADS, action.savedIntent.action)
+        assertTrue(target.matches(action.savedIntent))
+
+        val independentlyStopped = Download(download.request.copyWithId("stopped"), Download.STATE_STOPPED,
+            0L, 0L, 100L, 11, Download.FAILURE_REASON_NONE)
+        progress.reconcilePaused(listOf(removing, independentlyStopped), isPaused = true, total = 0, completed = 0)
+
+        assertNull(shadowOf(notifications).getNotification(PAUSED_DOWNLOAD_NOTIFICATION_ID))
+    }
+
+    @Test
+    fun `automatic restore respects pause and explicit resume releases only the startup hold`() {
+        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        every { app.n_zik.android.appContext() } returns context
+        every { any<Context>().isLibraryReady() } returns true
+        mockkObject(MyDownloadHelper)
+        val target = checkNotNull(ProfileDownloadCommands.capture(context))
+        target.setPaused(context, true)
+        val held = Download(download.request, Download.STATE_STOPPED, 0L, 0L, 100L,
+            DOWNLOAD_STARTUP_HOLD, Download.FAILURE_REASON_NONE)
+        val stopped = Download(download.request.copyWithId("stopped"), Download.STATE_STOPPED, 0L, 0L, 100L,
+            11, Download.FAILURE_REASON_NONE)
+        val manager = mockk<DownloadManager>(relaxed = true) {
+            every { isInitialized } returns true
+            every { currentDownloads } returns listOf(held, stopped)
+        }
+        every { MyDownloadHelper.getDownloadManager(any()) } returns manager
+        every { MyDownloadHelper.isBoundDownloadOwner(target) } returns true
+        val controller = Robolectric.buildService(MyDownloadService::class.java).create()
+        try {
+            val service = controller.get()
+            service.onStartCommand(target.intent(context, MyDownloadService.ACTION_RESTORE_QUEUE), 0, 1)
+            verify(exactly = 1) { manager.pauseDownloads() }
+            verify(exactly = 0) { manager.setStopReason(any(), any()) }
+            assertTrue(target.isPaused(context))
+
+            service.onStartCommand(target.intent(context, DownloadService.ACTION_RESUME_DOWNLOADS), 0, 2)
+
+            verify(exactly = 1) { manager.setStopReason("track", Download.STOP_REASON_NONE) }
+            verify(exactly = 0) { manager.setStopReason("stopped", any()) }
+            assertFalse(target.isPaused(context))
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `service-only restart releases eligible work for its bound unpaused owner`() {
+        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        every { app.n_zik.android.appContext() } returns context
+        every { any<Context>().isLibraryReady() } returns true
+        mockkObject(MyDownloadHelper)
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val held = Download(download.request, Download.STATE_STOPPED, 0L, 0L, 100L,
+            DOWNLOAD_STARTUP_HOLD, Download.FAILURE_REASON_NONE)
+        val stopped = Download(download.request.copyWithId("stopped"), Download.STATE_STOPPED, 0L, 0L, 100L,
+            11, Download.FAILURE_REASON_NONE)
+        val manager = mockk<DownloadManager>(relaxed = true) {
+            every { isInitialized } returns true
+            every { currentDownloads } returns listOf(held, stopped)
+        }
+        every { MyDownloadHelper.getDownloadManager(any()) } returns manager
+        every { MyDownloadHelper.isBoundDownloadOwner(owner) } returns false
+        val controller = Robolectric.buildService(MyDownloadService::class.java).create()
+        try {
+            val service = controller.get()
+            val restart = Intent("androidx.media3.exoplayer.downloadService.action.RESTART")
+            service.onStartCommand(restart, 0, 1)
+            verify(exactly = 0) { manager.setStopReason(any(), any()) }
+
+            every { MyDownloadHelper.isBoundDownloadOwner(owner) } returns true
+            owner.setPaused(context, true)
+            service.onStartCommand(null, 0, 2)
+            verify(exactly = 0) { manager.setStopReason(any(), any()) }
+
+            owner.setPaused(context, false)
+            service.onStartCommand(owner.intent(context, DownloadService.ACTION_REMOVE_ALL_DOWNLOADS), 0, 3)
+            verify(exactly = 0) { manager.setStopReason(any(), any()) }
+
+            service.onStartCommand(restart, 0, 4)
+            verify(exactly = 1) { manager.setStopReason("track", Download.STOP_REASON_NONE) }
+            verify(exactly = 0) { manager.setStopReason("stopped", any()) }
+        } finally {
+            controller.destroy()
+        }
     }
 
     @Test

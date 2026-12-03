@@ -6,7 +6,9 @@ import androidx.media3.common.PlaybackException
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
@@ -28,6 +30,7 @@ import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isConnectionMetered
 import app.n_zik.android.utils.okHttpDataSourceFactory
+import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import com.metrolist.innertubex.extraction.ContentHints
@@ -35,6 +38,7 @@ import app.n_zik.innertube.models.PlayerResponse
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import java.io.Closeable
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -57,17 +61,7 @@ internal data class DownloadStreamFormat(
 fun PlayerServiceModern.createDataSourceFactory(): DataSource.Factory =
     createPlaybackDataSourceFactory(maintainMetadata = true)
 
-/**
- * Data source factory dedicated to the Rewind deck's hidden background-music players
- * (spec "Deck Rewind — musique de fond"): pure stream resolution only — resolve the stream
- * URL, serve it from the stream LRU cache, fall back to the download cache,
- * parental-control gate included.
- *
- * Unlike [createDataSourceFactory], it launches **no metadata maintenance**: no
- * [upsertSongInfo] (no Innertube `nextPage` call, no artist/album page pre-caching) and no
- * [fetchFormatIfMissing] (no format row upserts) — the background players must only read
- * the music, never feed the library caches (spec: the deck's stats stay untouched).
- */
+/** Resolves the Rewind deck's audio without running library metadata maintenance. */
 @UnstableApi
 fun PlayerServiceModern.createBackgroundMusicDataSourceFactory(): DataSource.Factory =
     createPlaybackDataSourceFactory(maintainMetadata = false)
@@ -223,29 +217,31 @@ private fun prepareStreamingSlot(cache: Cache, videoId: String, rendition: Playb
     }
 }
 
-/**
- * Dedicated download data source factory - separated from streaming resolver.
- * This prevents session changes from affecting downloads (like Metrolist/Cubic).
- */
+/** Uses a resolution cache and retry budget separate from playback. */
 @UnstableApi
 internal fun MyDownloadHelper.createDownloadDataSourceFactory(
     videoId: String,
     audioQuality: InnerTubeXAudioQuality,
     downloadCache: Cache,
     cacheKey: String,
+    verifyResumedRanges: Boolean = false,
     onFormat: (DownloadStreamFormat) -> Unit,
 ): DataSource.Factory {
-    val upstreamFactory = appContext().okHttpDataSourceFactory
+    val upstreamFactory = okHttpUpstreamDataSourceFactory()
     val cdnRetry = DownloadCdnRetry()
 
     return DataSource.Factory {
         var onAcceptedOpen: (() -> Unit)? = null
-        val source = ResolvingDataSource(upstreamFactory.createDataSource()) { dataSpec ->
+        var resolvedLength: Long? = null
+        val upstream = upstreamFactory.createDataSource()
+        val resolving = ResolvingDataSource(upstream) { dataSpec ->
             fun resolve(): DataSpec {
                 onAcceptedOpen = null
+                resolvedLength = null
                 return dataSpec.processForDownload(
                     videoId, audioQuality, downloadCache, cacheKey, onFormat,
-                ) { publish ->
+                ) { length, publish ->
+                    resolvedLength = length?.takeIf { it > 0L }
                     onAcceptedOpen = publish
                 }.buildUpon().setKey(cacheKey).build()
             }
@@ -258,6 +254,9 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
                 onFailure = { Timber.tag("StreamResolver").e(it, "Download resolve failed for $videoId after retry") },
             )
         }
+        val source = if (verifyResumedRanges) {
+            RestoredDownloadRangeDataSource(resolving, upstream) { resolvedLength }
+        } else resolving
         object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long {
                 try {
@@ -329,11 +328,6 @@ private fun Throwable.rethrowDownloadInterruption() {
     if (this is CancellationException) throw this
 }
 
-/**
- * Simplified process function for downloads - NO session change retry.
- * Calls InnerTubeXPlayer.playerResponseForPlayback() directly like Metrolist.
- * This prevents session changes from affecting downloads.
- */
 @UnstableApi
 private fun DataSpec.processForDownload(
     videoId: String,
@@ -341,7 +335,7 @@ private fun DataSpec.processForDownload(
     downloadCache: Cache,
     cacheKey: String,
     onFormat: (DownloadStreamFormat) -> Unit,
-    onResolved: (() -> Unit) -> Unit,
+    onResolved: (Long?, () -> Unit) -> Unit,
 ): DataSpec {
     // runBlocking is necessary because ExoPlayer's ResolvingDataSource expects a synchronous return
     // (same hard constraint as DataSpec.process above) - the download DataSpec callback cannot be suspend.
@@ -371,7 +365,7 @@ private fun DataSpec.processForDownload(
             if (cachedStream != null && (!hasCachedSpans ||
                     storedRepresentation != null && storedRepresentation == cachedStream.downloadFormat?.representation)
             ) {
-                onResolved {
+                onResolved(cachedStream.contentLength) {
                     storeDownloadRepresentation(downloadCache, cacheKey, cachedStream.downloadFormat?.representation)
                     cachedStream.downloadFormat?.let(onFormat)
                 }
@@ -426,7 +420,7 @@ private fun DataSpec.processForDownload(
                     if (urlGeneration != urlCache.generation(videoId)) {
                         throw IOException("Download URL was invalidated during resolution")
                     }
-                    onResolved {
+                    onResolved(format.contentLength) {
                         storeDownloadRepresentation(downloadCache, cacheKey, representation)
                         urlCache.put(
                             mediaId = videoId,
@@ -459,12 +453,114 @@ private fun DataSpec.processForDownload(
     }
 }
 
-private class DownloadRepresentationMismatch : IOException("The resolved download format does not match the saved audio")
+internal class DownloadRepresentationMismatch(cause: Throwable? = null) :
+    IOException("The resolved download format does not match the saved audio", cause)
 
 internal fun requireMatchingDownloadRepresentation(hasCachedSpans: Boolean, stored: String?, resolved: String?) {
     if (hasCachedSpans && (stored == null || stored != resolved)) {
         throw DownloadRepresentationMismatch()
     }
+}
+
+@UnstableApi
+internal fun verifyRestoredDownload(videoId: String, cache: Cache, key: String) {
+    if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
+    val spans = cache.getCachedSpans(key)
+    if (spans.isEmpty()) return
+    val metadata = cache.getContentMetadata(key)
+    val identity = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+    val expectedLength = identity?.let { formatFromRepresentation(videoId, it)?.contentLength }
+        ?: throw DownloadRepresentationMismatch()
+    val cacheLength = ContentMetadata.getContentLength(metadata)
+    if (cacheLength > 0L && cacheLength != expectedLength || spans.any {
+            it.position < 0L || it.length <= 0L || it.length > expectedLength - it.position ||
+                it.file?.length() != it.length
+        }
+    ) throw DownloadRepresentationMismatch()
+}
+
+@UnstableApi
+internal fun verifyCompletedRestoredDownload(videoId: String, cache: Cache, key: String) {
+    val identity = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+    val expectedLength = identity?.let { formatFromRepresentation(videoId, it)?.contentLength }
+        ?: C.LENGTH_UNSET.toLong()
+    if (!DownloadValidator.hasValidDownload(cache, key, expectedLength)) throw DownloadRepresentationMismatch()
+}
+
+private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+private val DOWNLOAD_CONTENT_RANGE = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", RegexOption.IGNORE_CASE)
+
+@UnstableApi
+internal class RestoredDownloadRangeDataSource(
+    private val source: DataSource,
+    private val upstream: HttpDataSource,
+    private val expectedLength: () -> Long?,
+) : DataSource by source {
+    private var remaining = C.LENGTH_UNSET.toLong()
+
+    override fun open(dataSpec: DataSpec): Long {
+        remaining = C.LENGTH_UNSET.toLong()
+        val opened = try {
+            source.open(dataSpec)
+        } catch (error: IOException) {
+            if (dataSpec.position > 0L && (DataSourceException.isCausedByPositionOutOfRange(error) ||
+                    generateSequence<Throwable>(error) { it.cause }.any {
+                        it is HttpDataSource.InvalidResponseCodeException && it.responseCode == HTTP_RANGE_NOT_SATISFIABLE
+                    })
+            ) throw DownloadRepresentationMismatch(error)
+            throw error
+        }
+        val headers = source.responseHeaders
+        fun header(name: String): String? =
+            headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+
+        val total = expectedLength()
+        val rangeLength = verifyDownloadRange(upstream.responseCode, header("Content-Range"), dataSpec, total)
+        val rawContentLength = header("Content-Length")
+        val contentLength = rawContentLength?.trim()?.toLongOrNull()?.takeIf { it >= 0L }
+        if (rawContentLength != null && contentLength == null) throw DownloadRepresentationMismatch()
+        if (rangeLength != null) {
+            if (contentLength != null && contentLength != rangeLength) throw DownloadRepresentationMismatch()
+            remaining = rangeLength
+            return rangeLength
+        }
+
+        // OkHttp advances inside the full body but reports the requested length for bounded reads.
+        if (total != null && contentLength != null && total != contentLength) throw DownloadRepresentationMismatch()
+        val fullLength = total ?: contentLength ?: return opened
+        val available = fullLength - dataSpec.position
+        if (available <= 0L) throw DownloadRepresentationMismatch()
+        remaining = if (dataSpec.length == C.LENGTH_UNSET.toLong()) available else minOf(dataSpec.length, available)
+        return remaining
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (remaining == C.LENGTH_UNSET.toLong() || length == 0) return source.read(buffer, offset, length)
+        if (remaining == 0L) return C.RESULT_END_OF_INPUT
+        val count = source.read(buffer, offset, minOf(length.toLong(), remaining).toInt())
+        // Chunked responses may close before the advertised range is complete.
+        if (count == C.RESULT_END_OF_INPUT) throw DownloadRepresentationMismatch()
+        remaining -= count
+        return count
+    }
+}
+
+@UnstableApi
+internal fun verifyDownloadRange(status: Int, range: String?, spec: DataSpec, total: Long?): Long? {
+    if (status == HttpURLConnection.HTTP_OK && range == null) return null
+    if (status != HttpURLConnection.HTTP_PARTIAL || range == null) throw DownloadRepresentationMismatch()
+    val parsed = DOWNLOAD_CONTENT_RANGE.matchEntire(range.trim()) ?: throw DownloadRepresentationMismatch()
+    val start = parsed.groupValues[1].toLongOrNull() ?: throw DownloadRepresentationMismatch()
+    val end = parsed.groupValues[2].toLongOrNull() ?: throw DownloadRepresentationMismatch()
+    val resourceLength = parsed.groupValues[3].toLongOrNull() ?: throw DownloadRepresentationMismatch()
+    if (start != spec.position || end !in start until resourceLength ||
+        (total != null && total != resourceLength)
+    ) throw DownloadRepresentationMismatch()
+    val rangeLength = end - start + 1L
+    val available = resourceLength - start
+    val expectedRangeLength = if (spec.length == C.LENGTH_UNSET.toLong()) available else minOf(spec.length, available)
+    if (rangeLength != expectedRangeLength) throw DownloadRepresentationMismatch()
+    return rangeLength
 }
 
 @UnstableApi

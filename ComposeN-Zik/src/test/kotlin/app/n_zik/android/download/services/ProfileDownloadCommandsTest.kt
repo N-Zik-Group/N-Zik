@@ -1,5 +1,6 @@
 package app.n_zik.android.download.services
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.ComponentName
 import android.content.ContextWrapper
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.test.core.app.ApplicationProvider
@@ -14,9 +16,15 @@ import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.enums.DownloadQualityFormat
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -90,6 +98,37 @@ class ProfileDownloadCommandsTest {
         assertEquals(DownloadService.ACTION_ADD_DOWNLOAD, attempt.action)
         assertEquals(DownloadQualityFormat.High.name, attempt.getStringExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA))
         assertTrue(owner.matches(attempt))
+    }
+
+    @Test
+    fun `a refused foreground start retries the same held queue during the same foreground session`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setActiveProfile(DEFAULT_PROFILE_ID, context)
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val request = DownloadRequest.Builder("track", Uri.parse("https://example.test/track")).build()
+        val held = Download(request, Download.STATE_STOPPED, 0L, 0L, 100L,
+            DOWNLOAD_STARTUP_HOLD, Download.FAILURE_REASON_NONE)
+        val manager = mockk<DownloadManager> { every { currentDownloads } returns listOf(held) }
+        val starts = mutableListOf<Intent>()
+        val foregroundContext = object : ContextWrapper(context) {
+            override fun startForegroundService(service: Intent): ComponentName {
+                starts += service
+                if (starts.size == 1) throw ForegroundServiceStartNotAllowedException("Launch refused")
+                return checkNotNull(service.component)
+            }
+        }
+        mockkObject(MyDownloadHelper)
+        try {
+            every { MyDownloadHelper.isBoundDownloadOwner(owner) } returns true
+
+            MyDownloadHelper.startRestoredDownloads(foregroundContext, owner, manager)
+
+            assertEquals(2, starts.size)
+            assertTrue(starts.all { it.action == MyDownloadService.ACTION_RESTORE_QUEUE && owner.matches(it) })
+            assertEquals(DOWNLOAD_STARTUP_HOLD, manager.currentDownloads.single().stopReason)
+        } finally {
+            unmockkObject(MyDownloadHelper)
+        }
     }
 
     @Test

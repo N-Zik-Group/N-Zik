@@ -2,6 +2,8 @@ package app.n_zik.android.download.utils
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.media3.exoplayer.offline.Downloader
+import app.n_zik.android.playback.services.DownloadRepresentationMismatch
 
 @get:UnstableApi
 internal val DownloadRequest.cacheKey: String
@@ -36,4 +38,50 @@ internal fun DownloadRequest.replacementSongId(): String? {
     val prefix = "$REPLACEMENT_STAGE_PREFIX$token:"
     return id.takeIf { it.startsWith(prefix) && customCacheKey == it }
         ?.removePrefix(prefix)?.takeIf(String::isNotEmpty)
+}
+
+@UnstableApi
+internal class RestoredDownloader(
+    private val createDownloader: () -> Downloader,
+    private val verifyPartial: () -> Unit,
+    private val verifyComplete: () -> Unit,
+    private val discardPartial: () -> Unit,
+) : Downloader {
+    private val lock = Any()
+    @Volatile private var delegate = createDownloader()
+    private var cancelled = false
+    private var restarted = false
+
+    override fun download(progressListener: Downloader.ProgressListener?) {
+        try {
+            verifyPartial()
+            val current = synchronized(lock) {
+                ensureActive()
+                delegate
+            }
+            current.download(progressListener)
+            verifyComplete()
+        } catch (error: DownloadRepresentationMismatch) {
+            val next = synchronized(lock) {
+                ensureActive()
+                if (restarted) throw error
+                discardPartial()
+                restarted = true
+                createDownloader().also { delegate = it }
+            }
+            next.download(progressListener)
+            verifyComplete()
+        }
+    }
+
+    private fun ensureActive() {
+        if (cancelled || Thread.currentThread().isInterrupted) throw InterruptedException()
+    }
+
+    override fun cancel() = synchronized(lock) {
+        cancelled = true
+        delegate.cancel()
+    }
+
+    override fun remove() = delegate.remove()
 }

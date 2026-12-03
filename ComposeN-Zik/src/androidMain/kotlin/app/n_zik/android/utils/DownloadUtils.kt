@@ -8,7 +8,10 @@ import app.n_zik.android.core.network.utils.isNetworkAvailable
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -40,9 +43,13 @@ internal const val DOWNLOAD_STATE_ABSENT = -1
 @Composable
 fun InitDownloader() {
     val context = LocalContext.current
-    LaunchedEffect(Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(context, lifecycle) {
         withContext(NzikDispatchers.DATA) {
-            initDownloadManagerOffMain(context)
+            initDownloadManagerOffMain(context.applicationContext)
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            MyDownloadHelper.restoreDownloadsOnForeground(context.applicationContext)
         }
     }
 }

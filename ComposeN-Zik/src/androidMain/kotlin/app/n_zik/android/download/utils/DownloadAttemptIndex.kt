@@ -1,12 +1,15 @@
 package app.n_zik.android.download.utils
 
 import android.database.sqlite.SQLiteException
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadCursor
 import androidx.media3.exoplayer.offline.DownloadProgress
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.WritableDownloadIndex
@@ -34,12 +37,114 @@ internal class DownloadAttemptIndex(
     private val index: WritableDownloadIndex,
     private val databaseProvider: DatabaseProvider,
     private val cache: Cache,
+    private val mayRestore: (() -> Boolean)? = null,
 ) : WritableDownloadIndex by index {
     data class Admission(val previous: DownloadRequest, val isOwnerCurrent: () -> Boolean)
     data class Promotion(val previousCacheKey: String, val download: Download)
 
     private val admissions = ConcurrentHashMap<String, Admission>()
     private val promotions = ConcurrentHashMap<String, Promotion>()
+
+    private val restored = ConcurrentHashMap.newKeySet<DownloadRequest>()
+    private var startupReconciled = false
+    @Volatile private var startupOwnerDenied = false
+
+    fun wasRestored(request: DownloadRequest): Boolean = request in restored
+
+    override fun setDownloadingStatesToQueued() {
+        val allowed = mayRestore?.invoke()
+        if (allowed == false) startupOwnerDenied = true
+        if (startupOwnerDenied) return
+        if (!startupReconciled && allowed == true) {
+            reconcileStartup()
+            startupReconciled = true
+        }
+        index.setDownloadingStatesToQueued()
+    }
+
+    override fun getDownloads(vararg states: Int): DownloadCursor {
+        if (!startupOwnerDenied) return index.getDownloads(*states)
+        // Media3 must not load active rows when this process cannot normalize or remove them.
+        if (states.isEmpty()) return index.getDownloads(Download.STATE_COMPLETED, Download.STATE_FAILED)
+        val terminal = states.filter { it == Download.STATE_COMPLETED || it == Download.STATE_FAILED }
+        return if (terminal.isEmpty()) EmptyDownloadCursor() else index.getDownloads(*terminal.toIntArray())
+    }
+
+    private fun reconcileStartup() {
+        val rows = index.getDownloads().use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.download) }
+        }
+        val completedKeys = rows.asSequence()
+            .filter { it.state == Download.STATE_COMPLETED && it.request.replacementSongId() == null }
+            .map { it.request.cacheKey }.toHashSet()
+        for ((key, group) in rows.groupBy { it.request.progressiveCacheKey }) {
+            val protected = key in completedKeys
+            val exclusive = group.size == 1 && !protected
+            val removalFallback = if (group.size > 1 && !protected) fallbackRemovalForRejectedKey(key, group) else null
+            for (row in group) {
+                val request = row.request
+                val staged = request.replacementSongId() != null
+                if (row.isTerminalState && !staged) continue
+
+                val ownsAttempt = request.hasOwnedAttemptKey()
+                val progressive = request.isProgressive()
+                val eligible = exclusive && ownsAttempt && progressive && request.id.matches(VIDEO_ID) &&
+                    downloadRequestQuality(request.data) != null && downloadRequestEffectiveQuality(request.data) != null &&
+                    cache.getContentMetadata(key).get(RETIRED_DOWNLOAD_KEY, 0L) != 1L
+                when {
+                    !staged && eligible && row.state in STARTUP_PENDING_STATES -> {
+                        restored += request
+                        if (row.state != Download.STATE_STOPPED) {
+                            // DownloadService resumes its manager on first attach, before app commands are admitted.
+                            index.putDownload(row.withStartupState(Download.STATE_STOPPED, DOWNLOAD_STARTUP_HOLD))
+                        }
+                    }
+                    row.request.id == removalFallback?.request?.id || exclusive && progressive &&
+                        (staged || ownsAttempt || request.customCacheKey == request.id) -> markRemoving(row)
+                    else -> index.removeDownload(request.id)
+                }
+            }
+        }
+    }
+
+    private fun fallbackRemovalForRejectedKey(key: String, rows: List<Download>): Download? {
+        if (rows.any { !it.request.isProgressive() || it.isTerminalState && it.request.replacementSongId() == null }) {
+            return null
+        }
+        val owner = rows.firstOrNull {
+            it.request.hasOwnedAttemptKey() || it.request.replacementSongId() != null
+        } ?: return null
+        if (cache.getCachedSpans(key).isEmpty()) return null
+        // Persist cleanup before dropping every reference. Keep one removal row if marking fails.
+        return owner.takeUnless { cache.markDownloadRetired(key) }
+    }
+
+    private fun markRemoving(row: Download) {
+        if (row.state != Download.STATE_REMOVING) {
+            index.putDownload(row.withStartupState(Download.STATE_REMOVING, Download.STOP_REASON_NONE))
+        }
+    }
+
+    private fun DownloadRequest.isProgressive(): Boolean =
+        Util.inferContentTypeForUriAndMimeType(uri, mimeType) == C.CONTENT_TYPE_OTHER
+
+    private val DownloadRequest.progressiveCacheKey: String
+        get() = customCacheKey ?: uri.toString()
+
+    private class EmptyDownloadCursor : DownloadCursor {
+        private var position = -1
+        private var closed = false
+
+        override fun getDownload(): Download = error("No download at the current position")
+        override fun getCount(): Int = 0
+        override fun getPosition(): Int = position
+        override fun moveToPosition(position: Int): Boolean {
+            this.position = position.coerceIn(-1, 0)
+            return false
+        }
+        override fun isClosed(): Boolean = closed
+        override fun close() { closed = true }
+    }
 
     fun admit(request: DownloadRequest, previous: DownloadRequest, isOwnerCurrent: () -> Boolean) {
         check(request.replacementSongId() == previous.id)
@@ -117,4 +222,9 @@ internal class DownloadAttemptIndex(
         request, Download.STATE_FAILED, startTimeMs, updateTimeMs, contentLength,
         stopReason, Download.FAILURE_REASON_UNKNOWN,
     )
+
+    private companion object {
+        val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+        val STARTUP_PENDING_STATES = setOf(Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_STOPPED)
+    }
 }

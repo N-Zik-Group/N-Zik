@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.NotificationUtil
 import androidx.media3.common.util.UnstableApi
@@ -30,7 +31,9 @@ import app.n_zik.android.download.utils.MyDownloadHelper.incrementBatchCompleted
 import app.n_zik.android.download.utils.MyDownloadHelper.resetBatch
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.download.utils.downloadDisplayName
+import app.n_zik.android.download.utils.isPendingStartupTransfer
 import app.n_zik.android.download.utils.replacementSongId
+import app.n_zik.android.download.utils.whenInitialized
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isNetworkConnected
@@ -65,6 +68,7 @@ class MyDownloadService : DownloadService(
 ) {
 
     companion object {
+        internal const val ACTION_RESTORE_QUEUE = "app.n_zik.android.download.action.RESTORE_QUEUE"
         const val ACTION_CANCEL_ONGOING = "app.n_zik.android.download.action.CANCEL_ONGOING"
         // Media3's scheduler uses this private action without setting KEY_FOREGROUND.
         private const val SCHEDULED_RESTART = "androidx.media3.exoplayer.downloadService.action.RESTART"
@@ -105,7 +109,8 @@ class MyDownloadService : DownloadService(
 
     private fun initializeDownloadManager() {
         commands = ProfileDownloadCommands.capture(this)
-        legacyStorageProtected = LegacyMediaAccess.isProtected(this, getActiveProfile(this), ProfileDataItem.DOWNLOADS)
+        legacyStorageProtected = commands == null ||
+            LegacyMediaAccess.isProtected(this, getActiveProfile(this), ProfileDataItem.DOWNLOADS)
         if (legacyStorageProtected) {
             stopSelf()
             return
@@ -147,11 +152,24 @@ class MyDownloadService : DownloadService(
                 )
                 waitingForeground = true
             }
-            pendingStarts.addLast(PendingStart(intent, flags, startId))
+            pendingStarts.addLast(PendingStart(command, flags, startId))
             return if (intent == null) START_STICKY else START_REDELIVER_INTENT
+        }
+        if (command == null || command.action == SCHEDULED_RESTART || command.action == ACTION_INIT) {
+            commands?.takeIf { command == null || command.data == null || it.matches(command) }?.let(::releaseStartupTransfers)
         }
         var admittedIntent = intent
         when (intent?.action) {
+            ACTION_RESTORE_QUEUE -> {
+                val target = commands
+                if (target != null && target.matches(intent) && target == ProfileDownloadCommands.capture(this) &&
+                    !target.isPaused(this)
+                ) {
+                    releaseStartupTransfers(target)
+                }
+                // A foreground request still needs Media3's start bookkeeping if Pause raced it.
+                admittedIntent = Intent(intent).setAction(ACTION_INIT)
+            }
             ACTION_CANCEL_ONGOING, ACTION_PAUSE_DOWNLOADS, ACTION_RESUME_DOWNLOADS,
             ACTION_ADD_DOWNLOAD, ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON, ACTION_SET_REQUIREMENTS -> {
                 val target = commands
@@ -162,10 +180,13 @@ class MyDownloadService : DownloadService(
                 when (intent.action) {
                     ACTION_CANCEL_ONGOING -> {
                         cancelOngoingDownloads()
-                        return START_STICKY
+                        admittedIntent = Intent(intent).setAction(ACTION_INIT)
                     }
                     ACTION_PAUSE_DOWNLOADS -> target.setPaused(this, true)
-                    ACTION_RESUME_DOWNLOADS -> target.setPaused(this, false)
+                    ACTION_RESUME_DOWNLOADS -> {
+                        target.setPaused(this, false)
+                        releaseStartupTransfers(target)
+                    }
                     ACTION_ADD_DOWNLOAD -> {
                         @Suppress("DEPRECATION")
                         val request = intent.getParcelableExtra<DownloadRequest>(KEY_DOWNLOAD_REQUEST)
@@ -188,6 +209,19 @@ class MyDownloadService : DownloadService(
         }
         dispatchedStart = true
         return super.onStartCommand(admittedIntent, flags, startId)
+    }
+
+    private fun releaseStartupTransfers(target: ProfileDownloadCommands) {
+        val manager = MyDownloadHelper.getDownloadManager(this)
+        val context = applicationContext
+        manager.whenInitialized {
+            if (target != ProfileDownloadCommands.capture(context) || target.isPaused(context) ||
+                !MyDownloadHelper.isBoundDownloadOwner(target)
+            ) return@whenInitialized
+            manager.currentDownloads.filter(Download::isPendingStartupTransfer).forEach {
+                manager.setStopReason(it.request.id, Download.STOP_REASON_NONE)
+            }
+        }
     }
 
     private fun rejectStart(intent: Intent?, startId: Int): Int {
@@ -276,8 +310,7 @@ class MyDownloadService : DownloadService(
 
     override fun getDownloadManager(): DownloadManager {
 
-        // This will only happen once, because getDownloadManager is guaranteed to be called only once
-        // in the life cycle of the process.
+        // Media3 caches the helper per service class.
         val downloadManager: DownloadManager = MyDownloadHelper.getDownloadManager(this)
         downloadManager.addListener(
             TerminalStateNotificationHelper(
@@ -304,12 +337,7 @@ class MyDownloadService : DownloadService(
         )
     }
 
-    /**
-     * Creates and displays notifications for downloads when they complete or fail.
-     *
-     * This helper will outlive the lifespan of a single instance of [MyDownloadService].
-     * It is static to avoid leaking the first [MyDownloadService] instance.
-     */
+    /** Retains only the application context because Media3 keeps this listener after service destruction. */
     internal class TerminalStateNotificationHelper(
         context: Context,
         private val notificationId: Int
@@ -390,25 +418,16 @@ class MyDownloadService : DownloadService(
                 lastName = ""
             }
 
-            if (hasPaused && downloads.isNotEmpty()) {
-                val notification = progressNotification.build(downloads, true, batchTotal, batchCompleted)
-                NotificationUtil.setNotification(context, FOREGROUND_NOTIFICATION_ID + 2, notification)
-            } else {
-                androidx.core.app.NotificationManagerCompat.from(context).cancel(FOREGROUND_NOTIFICATION_ID + 2)
-                androidx.core.app.NotificationManagerCompat.from(context).cancel(FOREGROUND_NOTIFICATION_ID)
-
-                if (downloads.isEmpty()) resetBatch()
+            progressNotification.reconcilePaused(downloads, hasPaused, batchTotal, batchCompleted)
+            if (hasPaused || downloads.isEmpty()) {
+                NotificationManagerCompat.from(context).cancel(FOREGROUND_NOTIFICATION_ID)
             }
+            if (downloads.isEmpty()) resetBatch()
         }
     }
 
 }
 
-/**
- * S5/A5b (offline gate, 2026-10-22): the first "known" exception in [finalException]'s
- * cause chain at any depth that determines a failed download's toast — incl. the offline
- * fast-fail marker and the raw network failures (socket timeouts/resets) of A5b.
- */
 internal fun findSpecificDownloadCause(finalException: Exception?): Throwable? =
     generateSequence<Throwable>(finalException) { it.cause }.firstOrNull {
         it is ExplicitContentException ||
@@ -427,7 +446,6 @@ internal fun findSpecificDownloadCause(finalException: Exception?): Throwable? =
         it is SocketException
     }
 
-/** S5/A5b (offline gate, 2026-10-22): the toast resource for a failed download — network-down causes (offline fast-fail marker, raw socket timeouts/resets, DNS) map to their specific string; the fallback is download-domain (`download_failed`, P11 review 2026-10-23). */
 internal fun downloadFailureToastRes(httpCode: Int?, specificCause: Throwable?): Int =
     if (httpCode == 403) R.string.downloads_error_server_restriction
     else when (specificCause) {
@@ -440,7 +458,5 @@ internal fun downloadFailureToastRes(httpCode: Int?, specificCause: Throwable?):
         is NoInternetException, is StreamResolutionOfflineException -> R.string.common_error_no_internet
         is TimeoutException -> R.string.common_error_connection_timeout
         is InterruptedIOException, is SocketException -> R.string.downloads_error_network
-        // P11 (review, 2026-10-23): download-domain fallback — the playback-domain
-        // unknown-error string was misleading for a failed download.
         else -> R.string.downloads_failed
     }

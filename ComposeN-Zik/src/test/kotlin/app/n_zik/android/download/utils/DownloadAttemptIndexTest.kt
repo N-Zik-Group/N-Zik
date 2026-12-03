@@ -1,27 +1,34 @@
 package app.n_zik.android.download.utils
 
+import java.io.IOException
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
+import com.metrolist.innertubex.extraction.AudioQuality
 import app.n_zik.android.enums.DownloadQualityFormat
-import io.mockk.every
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.DownloadRepresentationMismatch
+import app.n_zik.android.playback.services.requireMatchingDownloadRepresentation
+import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
+import app.n_zik.android.playback.services.verifyDownloadRange
 import io.mockk.mockk
-import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +46,7 @@ class DownloadAttemptIndexTest {
     val temp = TemporaryFolder()
 
     private lateinit var cache: SimpleCache
+    private lateinit var provider: StandaloneDatabaseProvider
     private lateinit var index: DownloadAttemptIndex
     private var failRetirement = false
     private val id = "ABXtWqmArUU"
@@ -50,7 +58,7 @@ class DownloadAttemptIndexTest {
 
     @Before
     fun initialize() {
-        val provider = StandaloneDatabaseProvider(ApplicationProvider.getApplicationContext<Context>())
+        provider = StandaloneDatabaseProvider(ApplicationProvider.getApplicationContext<Context>())
         cache = SimpleCache(temp.root, NoOpCacheEvictor(), provider)
         val wrappedCache = object : Cache by cache {
             override fun applyContentMetadataMutations(key: String, mutations: ContentMetadataMutations) {
@@ -123,21 +131,268 @@ class DownloadAttemptIndexTest {
     }
 
     @Test
-    fun `both queued and stopped replacement stages are discarded by startup cleanup`() {
-        val stopped = DownloadRequest.Builder("another-track", uri).setData(stage.data).build().stageReplacement()
-        val manager = mockk<DownloadManager>(relaxed = true)
-        every { manager.currentDownloads } returns listOf(
-            Download(stage, Download.STATE_QUEUED, 0L, 0L, 12L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE),
-            Download(stopped, Download.STATE_STOPPED, 0L, 0L, 12L, 1, Download.FAILURE_REASON_NONE),
-        )
+    fun `legacy rows and interrupted stages preserve the completed witness and never resume`() {
+        val disk = DefaultDownloadIndex(provider)
+        val legacy = DownloadRequest.Builder("legacy-track", uri).setCustomCacheKey(old.cacheKey).build()
+        val cancelled = DownloadRequest.Builder("cancelled-track", uri).setCustomCacheKey("cancelled-track").build()
+        val restarting = DownloadRequest.Builder("restarting-track", uri).setCustomCacheKey("restarting-track").build()
+        write(stage.cacheKey, 7)
+        disk.putDownload(pending(legacy, Download.STATE_QUEUED))
+        disk.putDownload(pending(stage, Download.STATE_STOPPED, reason = 1))
+        disk.putDownload(pending(cancelled, Download.STATE_REMOVING))
+        disk.putDownload(pending(restarting, Download.STATE_RESTARTING))
 
-        MyDownloadHelper.wipeStuckDownloadsOnStart(manager)
+        DownloadAttemptIndex(disk, provider, cache) { true }.setDownloadingStatesToQueued()
 
-        verify(exactly = 1) { manager.removeDownload(stage.id) }
-        verify(exactly = 1) { manager.removeDownload(stopped.id) }
-        verify(exactly = 0) { manager.removeDownload(id) }
+        assertNull(disk.getDownload(legacy.id))
+        assertEquals(Download.STATE_REMOVING, disk.getDownload(stage.id)?.state)
+        assertEquals(Download.STATE_REMOVING, disk.getDownload(cancelled.id)?.state)
+        assertEquals(Download.STATE_REMOVING, disk.getDownload(restarting.id)?.state)
+        assertEquals(old, disk.getDownload(id)?.request)
         assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
     }
+
+    @Test
+    fun `a legacy URI fallback cannot schedule removal of a completed physical key`() {
+        val disk = DefaultDownloadIndex(provider)
+        val witness = DownloadRequest.Builder("witness", uri).setCustomCacheKey(uri.toString()).build()
+        val legacy = DownloadRequest.Builder("legacy-track", uri).build()
+        write(witness.cacheKey, 8)
+        disk.putDownload(completed(witness, 8))
+        disk.putDownload(pending(legacy, Download.STATE_REMOVING))
+
+        DownloadAttemptIndex(disk, provider, cache) { true }.setDownloadingStatesToQueued()
+
+        assertNull(disk.getDownload(legacy.id))
+        assertEquals(witness, disk.getDownload(witness.id)?.request)
+        assertTrue(DownloadValidator.hasValidDownload(cache, witness.cacheKey, 8))
+    }
+
+    @Test
+    fun `denied ownership leaves active rows intact and exposes terminal rows`() {
+        val disk = DefaultDownloadIndex(provider)
+        val active = pending(stage, Download.STATE_DOWNLOADING)
+        disk.putDownload(active)
+        val guarded = DownloadAttemptIndex(disk, provider, cache) { false }
+
+        guarded.setDownloadingStatesToQueued()
+
+        assertEquals(Download.STATE_DOWNLOADING, disk.getDownload(active.request.id)?.state)
+        guarded.getDownloads(Download.STATE_QUEUED, Download.STATE_DOWNLOADING,
+            Download.STATE_STOPPED, Download.STATE_REMOVING, Download.STATE_RESTARTING
+        ).use { assertFalse(it.moveToNext()) }
+        guarded.getDownloads().use {
+            assertTrue(it.moveToNext())
+            assertEquals(old, it.download.request)
+            assertFalse(it.moveToNext())
+        }
+    }
+
+    @Test
+    fun `rejected aliases retire an owned key and preserve unproven keys`() {
+        val disk = DefaultDownloadIndex(provider)
+        val shared = DownloadRequest.Builder("alias", uri).setCustomCacheKey(stage.cacheKey).build()
+        val unknownKey = "unknown-key"
+        val unknown = DownloadRequest.Builder("unknown", uri).setCustomCacheKey(unknownKey).build()
+        for (request in listOf(stage, shared, unknown)) {
+            disk.putDownload(pending(request, Download.STATE_QUEUED))
+        }
+        write(stage.cacheKey, 7)
+        write(unknownKey, 7)
+
+        DownloadAttemptIndex(disk, provider, cache) { true }.setDownloadingStatesToQueued()
+
+        for (request in listOf(stage, shared, unknown)) assertNull(disk.getDownload(request.id))
+        assertEquals(1L, cache.getContentMetadata(stage.cacheKey).get(RETIRED_DOWNLOAD_KEY, 0L))
+        assertEquals(0L, cache.getContentMetadata(unknownKey).get(RETIRED_DOWNLOAD_KEY, 0L))
+        assertEquals(0L, cache.getContentMetadata(old.cacheKey).get(RETIRED_DOWNLOAD_KEY, 0L))
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
+    @Test
+    fun `startup finishes retirement when the canonical pending row survived an interrupted cleanup`() {
+        val disk = DefaultDownloadIndex(provider)
+        val songId = "ABXtWqmArUV"
+        val token = "12345678-1234-1234-1234-123456789abc"
+        val request = DownloadRequest.Builder(songId, uri)
+            .setCustomCacheKey(downloadAttemptCacheKey(songId, token))
+            .setData(encodeDownloadDisplayName("Track", token, DownloadQualityFormat.High, AudioQuality.HIGH))
+            .build()
+        disk.putDownload(pending(request, Download.STATE_QUEUED))
+        write(request.cacheKey, 7)
+        assertTrue(cache.markDownloadRetired(request.cacheKey))
+        assertTrue(cache.markDownloadRetired(old.cacheKey))
+
+        val startup = DownloadAttemptIndex(disk, provider, cache) { true }
+        startup.setDownloadingStatesToQueued()
+
+        assertEquals(Download.STATE_REMOVING, disk.getDownload(songId)?.state)
+        assertFalse(startup.wasRestored(request))
+        assertEquals(Download.STATE_COMPLETED, disk.getDownload(id)?.state)
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
+    @Test
+    fun `a failed orphan marker keeps one row for Media3 removal`() {
+        val disk = DefaultDownloadIndex(provider)
+        val shared = DownloadRequest.Builder("alias", uri).setCustomCacheKey(stage.cacheKey).build()
+        disk.putDownload(pending(stage, Download.STATE_QUEUED))
+        disk.putDownload(pending(shared, Download.STATE_QUEUED))
+        write(stage.cacheKey, 7)
+        val failingCache = object : Cache by cache {
+            override fun applyContentMetadataMutations(key: String, mutations: ContentMetadataMutations) {
+                throw Cache.CacheException("Storage write failed")
+            }
+        }
+
+        DownloadAttemptIndex(disk, provider, failingCache) { true }.setDownloadingStatesToQueued()
+
+        assertEquals(Download.STATE_REMOVING, disk.getDownload(stage.id)?.state)
+        assertNull(disk.getDownload(shared.id))
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
+    @Test
+    fun `matching resumed bytes survive and mismatching bytes are discarded once`() {
+        val key = "interrupted"
+        write(key, 7)
+        fun transfer(resolved: String) = object : Downloader by mockk<Downloader>() {
+            override fun download(progressListener: Downloader.ProgressListener?) {
+                requireMatchingDownloadRepresentation(cache.getCachedSpans(key).isNotEmpty(), "first", resolved)
+            }
+        }
+        var discarded = 0
+        fun download(resolved: String) = RestoredDownloader(
+            createDownloader = { transfer(resolved) },
+            verifyPartial = {},
+            verifyComplete = {},
+            discardPartial = {
+                discarded++
+                cache.removeResource(key)
+            },
+        )
+
+        download("first").download(null)
+        assertEquals(7L, cache.getCachedBytes(key, 0, 7))
+        assertEquals(0, discarded)
+
+        download("second").download(null)
+        assertEquals(0L, cache.getCachedBytes(key, 0, 7))
+        assertEquals(1, discarded)
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
+    @Test
+    fun `cancellation before mismatch recovery preserves the partial cache`() {
+        val key = "interrupted"
+        write(key, 7)
+        lateinit var attempt: RestoredDownloader
+        attempt = RestoredDownloader(
+            createDownloader = { mockk<Downloader>(relaxed = true) },
+            verifyPartial = {
+                attempt.cancel()
+                throw DownloadRepresentationMismatch()
+            },
+            verifyComplete = {},
+            discardPartial = { cache.removeResource(key) },
+        )
+
+        assertThrows(InterruptedException::class.java) { attempt.download(null) }
+        assertEquals(7L, cache.getCachedBytes(key, 0, 7))
+    }
+
+    @Test
+    fun `a busy cache leaves mismatch recovery available for a later retry`() {
+        val key = "interrupted"
+        write(key, 7)
+        var busy = true
+        val attempt = RestoredDownloader(
+            createDownloader = {
+                object : Downloader by mockk<Downloader>() {
+                    override fun download(progressListener: Downloader.ProgressListener?) {
+                        requireMatchingDownloadRepresentation(cache.getCachedSpans(key).isNotEmpty(), "first", "second")
+                    }
+                }
+            },
+            verifyPartial = {},
+            verifyComplete = {},
+            discardPartial = {
+                if (busy) throw IOException("The interrupted download is in use")
+                cache.removeResource(key)
+            },
+        )
+
+        assertThrows(IOException::class.java) { attempt.download(null) }
+        assertEquals(7L, cache.getCachedBytes(key, 0, 7))
+        busy = false
+        attempt.download(null)
+        assertEquals(0L, cache.getCachedBytes(key, 0, 7))
+    }
+
+    @Test
+    fun `a second representation change requires explicit retry`() {
+        var discarded = 0
+        val attempt = RestoredDownloader(
+            createDownloader = {
+                object : Downloader by mockk<Downloader>() {
+                    override fun download(progressListener: Downloader.ProgressListener?) {
+                        throw DownloadRepresentationMismatch()
+                    }
+                }
+            },
+            verifyPartial = {},
+            verifyComplete = {},
+            discardPartial = { discarded++ },
+        )
+
+        repeat(2) {
+            assertThrows(DownloadRepresentationMismatch::class.java) { attempt.download(null) }
+        }
+        assertEquals(1, discarded)
+    }
+
+    @Test
+    fun `a restored transfer can complete only with the verified rendition length`() {
+        val key = "interrupted"
+        write(key, 7)
+        cache.applyContentMetadataMutations(key, ContentMetadataMutations()
+            .set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|12|123456789"))
+
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyCompletedRestoredDownload(id, cache, key)
+        }
+        val spec = DataSpec.Builder().setUri(uri).setPosition(7).setLength(5).build()
+        verifyDownloadRange(200, null, spec, 12L)
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyDownloadRange(206, null, spec, 12L)
+        }
+        verifyDownloadRange(206, "bytes 7-11/12", spec, 12L)
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyDownloadRange(206, "bytes 6-10/12", spec, 12L)
+        }
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyDownloadRange(206, "bytes 7-11/13", spec, 12L)
+        }
+    }
+
+    @Test
+    fun `a restored zero-offset hole accepts full HTTP responses but requires an exact partial range`() {
+        val spec = DataSpec.Builder().setUri(uri).setLength(5).build()
+        verifyDownloadRange(200, null, spec, 12L)
+        verifyDownloadRange(206, "bytes 0-4/12", spec, 12L)
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyDownloadRange(206, null, spec, 12L)
+        }
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyDownloadRange(206, "bytes 1-5/12", spec, 12L)
+        }
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            verifyDownloadRange(206, "bytes 0-5/12", spec, 12L)
+        }
+    }
+
+    private fun pending(request: DownloadRequest, state: Int, reason: Int = Download.STOP_REASON_NONE) =
+        Download(request, state, 0L, 0L, 12L, reason, Download.FAILURE_REASON_NONE)
 
     private fun completed(request: DownloadRequest, length: Long) = Download(
         request, Download.STATE_COMPLETED, 0L, 0L, length, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,

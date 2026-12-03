@@ -65,6 +65,16 @@ internal data class ProfileDownloadCommands(
         Unit
     }
 
+    fun sendRestore(context: Context): Result<Unit> = runCatching {
+        check(this == capture(context) && !isPaused(context)) { "The download queue cannot start" }
+        val intent = intent(context, MyDownloadService.ACTION_RESTORE_QUEUE)
+            .putExtra(DownloadService.KEY_FOREGROUND, true)
+        val service = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+        else context.startService(intent)
+        checkNotNull(service) { "The download service could not be started" }
+        Unit
+    }
+
     fun sendRemove(context: Context, mediaId: String, commandToken: String? = null): Result<Unit> = runCatching {
         check(this == capture(context)) { "The download profile changed" }
         val intent = DownloadService.buildRemoveDownloadIntent(context, MyDownloadService::class.java, mediaId, false)

@@ -15,10 +15,12 @@ import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.settingsProfileFor
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 
+import app.n_zik.android.download.services.DownloadProgressNotification
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.download.services.ProfileDownloadCommands
 
@@ -26,6 +28,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import android.os.Handler
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
@@ -41,6 +44,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.scheduler.Requirements
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
@@ -49,6 +53,10 @@ import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.createDownloadDataSourceFactory
 import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
+import app.n_zik.android.playback.services.playbackDownloadFormat
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
+import app.n_zik.android.playback.services.verifyRestoredDownload
 import app.n_zik.android.playback.services.upsertSongFormat
 import app.n_zik.android.playback.services.upsertSongInfo
 
@@ -77,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -170,6 +179,8 @@ object MyDownloadHelper {
 
     private lateinit var downloadManager: DownloadManager
     private lateinit var attemptIndex: DownloadAttemptIndex
+    private val startupManager = MutableStateFlow<DownloadManager?>(null)
+    @Volatile private var downloadManagerOwner: ProfileDownloadCommands? = null
     @Volatile lateinit var downloadQualityFormat: DownloadQualityFormat
 
     /** Non-null while the download-quality preferences listener is registered (registration guard). */
@@ -199,13 +210,13 @@ object MyDownloadHelper {
 
     var downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
 
-    /** Session-scoped view for the maintenance sheet's Downloads row: populated ONLY by the download-manager events ([syncDownloads]), never by the [getDownloads] index seed at init — so the row resets to empty on every process start, while [downloads] keeps the full persistent library for the badges and the download manager UI. This invariant relies on media3 1.10.1 firing no per-download events at manager init (only `onInitialized`, terminal states excluded from the init list) — re-verify on any media3 upgrade. */
+    /** The maintenance row starts empty and tracks manager events for this process. */
     var sessionDownloads = MutableStateFlow<Map<String, Download>>(emptyMap())
 
     private val mutableProgresses = MutableStateFlow<Map<String, Float>>(emptyMap())
     val progresses = mutableProgresses.asStateFlow()
 
-    /** S1 (Phase 1 download fix, 2026-10-22): the removed count parked by [revalidateCompletedDownloads] — the re-validation runs before the app window is visible (a few seconds after process start, before MainActivity reaches onStart), where the system silently drops toasts; [MainActivity] consumes this once the window has focus (shows the toast + resets it to 0). */
+    /** Defers the stale-download toast until the app window has focus. */
     internal val pendingStaleStartupCount = MutableStateFlow(0)
 
     // Batch download tracking for "download all" progress notification
@@ -262,7 +273,9 @@ object MyDownloadHelper {
         downloadManager.downloadIndex.getDownloads().use { cursor ->
             while (cursor.moveToNext()) {
                 val download = cursor.download
-                if (download.request.replacementSongId() == null) result[download.request.id] = download
+                if (download.request.replacementSongId() == null && download.state != Download.STATE_REMOVING) {
+                    result[download.request.id] = download.forDownloadQueue()
+                }
             }
         }
         downloads.value = result
@@ -340,10 +353,13 @@ object MyDownloadHelper {
             val active = getActiveProfile(context)
             val protected = LegacyMediaAccess.isProtected(context, active, ProfileDataItem.DOWNLOADS)
             val commandOwner = ProfileDownloadCommands.capture(context)
+            downloadManagerOwner = commandOwner
             val cache = getDownloadCache(context)
             val executor = NzikDispatchers.DATA.asExecutor()
             val provider = getDatabaseProvider(context, LegacyMediaAccess.downloadIndex(context, active, downloadIndexDbName(context)))
-            attemptIndex = DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache)
+            attemptIndex = DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache) {
+                !protected && commandOwner != null && commandOwner == ProfileDownloadCommands.capture(context)
+            }
             downloadManager = DownloadManager(
                 context,
                 attemptIndex,
@@ -352,13 +368,32 @@ object MyDownloadHelper {
                     val effectiveQuality = downloadRequestEffectiveQuality(request.data)
                         ?: downloadQualityToInnerTubeX(requestedQuality, context.isConnectionMetered())
                     val videoId = request.replacementSongId() ?: request.id
-                    val upstream = createDownloadDataSourceFactory(videoId, effectiveQuality, cache, request.cacheKey) {
-                        resolvedDownloadFormats[request] = it
+                    val restored = attemptIndex.wasRestored(request)
+                    fun createDownloader(): Downloader {
+                        val upstream = createDownloadDataSourceFactory(
+                            videoId, effectiveQuality, cache, request.cacheKey, verifyResumedRanges = restored,
+                        ) { resolvedDownloadFormats[request] = it }
+                        val source = CacheDataSource.Factory()
+                            .setCache(cache)
+                            .setUpstreamDataSourceFactory(upstream)
+                        return DefaultDownloaderFactory(source, executor).createDownloader(request)
                     }
-                    val source = CacheDataSource.Factory()
-                        .setCache(cache)
-                        .setUpstreamDataSourceFactory(upstream)
-                    DefaultDownloaderFactory(source, executor).createDownloader(request)
+                    if (restored) RestoredDownloader(
+                        createDownloader = ::createDownloader,
+                        verifyPartial = { verifyRestoredDownload(videoId, cache, request.cacheKey) },
+                        verifyComplete = { verifyCompletedRestoredDownload(videoId, cache, request.cacheKey) },
+                        discardPartial = {
+                            if (commandOwner != ProfileDownloadCommands.capture(context)) {
+                                throw IOException("The download owner changed")
+                            }
+                            val key = request.cacheKey
+                            val lease = StreamingCacheReaders.reserveIdle(cache, setOf(key))
+                                ?: throw IOException("The interrupted download is in use")
+                            lease.use { cache.removeResource(key) }
+                            songUrlCache.invalidate(videoId)
+                            resolvedDownloadFormats.remove(request)
+                        },
+                    ) else createDownloader()
                 },
             ).apply {
                 maxParallelDownloads = 3
@@ -372,15 +407,6 @@ object MyDownloadHelper {
 
                 addListener(
                     object : DownloadManager.Listener {
-
-                        override fun onInitialized(downloadManager: DownloadManager) {
-                            if (!protected) {
-                                wipeStuckDownloadsOnStart(downloadManager)
-                                if (commandOwner != null) coroutineScope.launch {
-                                    recoverAbandonedReplacements(context, commandOwner, downloadManager, cache)
-                                }
-                            }
-                        }
 
                         override fun onDownloadChanged(
                             downloadManager: DownloadManager,
@@ -456,61 +482,65 @@ object MyDownloadHelper {
                         }
                     }
 
-                    // Battery optimization: slower polling if nothing is active
-                    // Actually, we could potentially stop and restart based on onDownloadChanged,
-//
-                    // but a 2s delay when idle is much better than 1s constantly.
+                    // Back off while the queue is idle to reduce wakeups.
                     val delayTime = if (currentDownloads.isNotEmpty()) 1000L else 5000L
                     delay(delayTime)
                 }
             }
-            getDownloads()
-            // S1 (Phase 1 download fix, 2026-10-21): the OS/OEM can wipe the span files
-            // while the DownloadIndex survives (documented on Samsung) — re-validate the
-//
-            // completed library against the real files, off the main-Looper callback
-            // that `onInitialized` above runs on (one file stat per span).
-            if (!protected) coroutineScope.launch { revalidateCompletedDownloads(context, downloadManager) }
+            try {
+                getDownloads()
+                // File checks cost one stat per span and must stay off Media3's application looper.
+                if (!protected) coroutineScope.launch { revalidateCompletedDownloads(context, downloadManager) }
+            } catch (error: Exception) {
+                Timber.tag("MyDownloadHelper").w(error, "Unable to seed the download library from the index")
+            }
+            val manager = downloadManager
+            Handler(manager.applicationLooper).post {
+                manager.whenInitialized {
+                    // A cleanup callback cannot arrive for rejected rows removed directly from the index.
+                    val pending = manager.currentDownloads.asSequence()
+                        .filter { it.request.replacementSongId() == null && it.state != Download.STATE_REMOVING }
+                        .associate { it.request.id to it.forDownloadQueue() }
+                    downloads.update { rows -> rows.filterValues { it.isTerminalState } + pending }
+                    startupManager.value = manager
+                    if (!protected && commandOwner != null) coroutineScope.launch {
+                        recoverRetiredDownloads(context, commandOwner, manager.downloadIndex, cache)
+                    }
+                }
+            }
         }
     }
 
-    /**
-     * The startup download cleanup (run from the DownloadManager `onInitialized`
-     * listener): the stuck (non-terminal) records are removed one by one — queued,
-     * in progress or canceled downloads can never resume across a restart because
-     * the stream URLs they were built from are expired. The completed (offline)
-     * library is NEVER touched: [DownloadManager.getCurrentDownloads] excludes the
-     * terminal states (completed / failed) by contract, and a full
-     * `removeAllDownloads()` would destroy the downloaded data with them.
-     */
-    internal fun wipeStuckDownloadsOnStart(downloadManager: DownloadManager) {
-        val ids = downloadManager.currentDownloads.map { it.request.id }
-        if (ids.isEmpty()) return
-        Timber.tag("MyDownloadHelper").d("Removing the ${ids.size} stuck download record(s) on app start")
-        ids.forEach { id -> downloadManager.removeDownload(id) }
+    internal fun isBoundDownloadOwner(owner: ProfileDownloadCommands): Boolean = downloadManagerOwner == owner
+
+    internal suspend fun restoreDownloadsOnForeground(context: Context) {
+        val manager = startupManager.first { it != null } ?: return
+        val owner = ProfileDownloadCommands.capture(context)
+        val protected = LegacyMediaAccess.isProtected(context, getActiveProfile(context), ProfileDataItem.DOWNLOADS)
+        val paused = owner?.isPaused(context) == true
+        val queue = if (protected || owner == null || !isBoundDownloadOwner(owner)) emptyList()
+        else manager.currentDownloads
+        DownloadProgressNotification(context).reconcilePaused(queue, paused, batchTotal, batchCompleted)
+        if (!paused && owner != null && queue.any(Download::isPendingStartupTransfer)) {
+            startRestoredDownloads(context, owner, manager)
+        }
     }
 
-    /**
-     * S1 (Phase 1 download fix, 2026-10-21): the startup re-validation of the completed
-     * (offline) library — the complement of [wipeStuckDownloadsOnStart], which only
-     * clears the stuck (non-terminal) records. The OS / OEM storage management
-     * (documented on Samsung) can wipe the span files under the download cache
-     * directory while the DownloadIndex survives, leaving `STATE_COMPLETED` rows that
-     * [isSongDownloaded] then reports forever. Each completed entry is re-checked
-     * against the real files with [DownloadValidator.hasValidDownload]; the stale
-     * ones are removed so the download badge is honest again and the track can be
-     * re-downloaded.
-     *
-     * Called (on [NzikDispatchers.DATA]) from [ensureDownloadManagerInitialized] right
-     * after [getDownloads] has populated [downloads] — once per process.
-     *
-     * The run is persisted on EVERY branch (even 0 removed → "Nothing to clean") through
-     * [MaintenanceStateStore], guarded so a failed write never breaks the cleanup — and
-     * so is the S2 startup clean state ([saveSelfHealCleanRun]), keeping all five
-     * maintenance rows on the same "date · status" shape; the stale ids are also purged
-     * from [downloads] immediately so the live Downloads row is clean from startup
-     * (idempotent with [syncDownloads]' STATE_REMOVING removal).
-     */
+    internal suspend fun startRestoredDownloads(context: Context, owner: ProfileDownloadCommands, manager: DownloadManager) {
+        repeat(3) { attempt ->
+            if (!isBoundDownloadOwner(owner) || owner != ProfileDownloadCommands.capture(context) ||
+                owner.isPaused(context) || manager.currentDownloads.none(Download::isPendingStartupTransfer)
+            ) return
+            val error = owner.sendRestore(context).exceptionOrNull() ?: return
+            if (error !is IllegalStateException || attempt == 2) {
+                Timber.tag("MyDownloadHelper").w(error, "The pending download queue could not be started")
+                return
+            }
+            delay(1_000L)
+        }
+    }
+
+    /** Revalidates offline audio against the span files and records the maintenance result. */
     internal fun revalidateCompletedDownloads(context: Context, downloadManager: DownloadManager) {
         val stale = downloads.value.values
             .filter { it.state == Download.STATE_COMPLETED }
@@ -550,14 +580,6 @@ object MyDownloadHelper {
         }.onFailure { Timber.tag("MyDownloadHelper").w(it, "Failed to save the download re-validation state") }
         // The dated S2 startup state on a removing run too (nothing to heal at startup)
         saveSelfHealCleanRun(context)
-        // The per-track S2 toast is unreachable here — the index entries are already gone, so
-        // the startup cleanup is the ONLY user-visible notification of the wipe. This runs a
-//
-        // few seconds after process start, before the app window is visible — the system
-        // silently drops toasts shown by a not-yet-visible app (device-verified 2026-10-22:
-//
-        // toast.show() called, no toast window ever added) — so the count is parked here and
-        // MainActivity shows the toast once the window has focus.
         pendingStaleStartupCount.value = staleIds.size
     }
 
@@ -583,7 +605,7 @@ object MyDownloadHelper {
                 if (removed || download.state == Download.STATE_REMOVING) {
                     remove(download.request.id)
                 } else {
-                    set(download.request.id, download)
+                    set(download.request.id, download.forDownloadQueue())
                 }
             }
         }
@@ -821,16 +843,23 @@ object MyDownloadHelper {
         sourceRequest: DownloadRequest = download.request,
     ) {
         val id = download.request.id
-        val resolved = resolvedDownloadFormats.remove(sourceRequest) ?: return
+        val resolved = resolvedDownloadFormats.remove(sourceRequest)
         fun isPublished(): Boolean = downloads.value[id]?.let {
             it.state == Download.STATE_COMPLETED && it.request == download.request
         } == true && owner != null && owner == ProfileDownloadCommands.capture(context)
+        val quality = downloadRequestQuality(download.request.data)?.name
+        if (resolved == null) {
+            if (attemptIndex.wasRestored(sourceRequest)) {
+                coroutineScope.launch { publishCachedDownloadFormat(downloadCache, download, ::isPublished) }
+            }
+            return
+        }
         coroutineScope.launch(NzikDispatchers.PLAYBACK) {
             if (!isPublished()) return@launch
             upsertSongInfo(id)
             upsertSongFormat(
                 id, resolved.format, resolved.perceptualLoudnessDb, resolved.playbackUrl, resolved.loudnessDb,
-                downloadQuality = downloadRequestQuality(download.request.data)?.name,
+                downloadQuality = quality,
                 isCurrent = ::isPublished,
             )
         }
@@ -878,26 +907,15 @@ object MyDownloadHelper {
         }
     }
 
-    private suspend fun recoverAbandonedReplacements(
+    private fun recoverRetiredDownloads(
         context: Context,
         owner: ProfileDownloadCommands,
-        manager: DownloadManager,
+        index: DownloadIndex,
         cache: Cache,
     ) {
-        val abandoned = manager.downloadIndex.getDownloads(Download.STATE_COMPLETED, Download.STATE_FAILED).use { rows ->
-            buildList {
-                while (rows.moveToNext()) {
-                    val request = rows.download.request
-                    if (request.replacementSongId() != null) add(request.id)
-                }
-            }
-        }
-        withContext(NzikDispatchers.UI) {
-            if (owner == ProfileDownloadCommands.capture(context)) abandoned.forEach(manager::removeDownload)
-        }
         for (key in cache.keys) {
             if (cache.getContentMetadata(key).get(RETIRED_DOWNLOAD_KEY, 0L) == 1L) {
-                coroutineScope.launch { removeRetiredDownloadKey(context, owner, manager.downloadIndex, cache, key) }
+                coroutineScope.launch { removeRetiredDownloadKey(context, owner, index, cache, key) }
             }
         }
     }
@@ -1331,6 +1349,25 @@ internal suspend fun initDownloadManagerOffMain(context: Context) {
 
 
 
+
+@UnstableApi
+internal suspend fun publishCachedDownloadFormat(cache: Cache, download: Download, isPublished: () -> Boolean) {
+    val quality = downloadRequestQuality(download.request.data)?.name ?: return
+    if (!isPublished()) return
+    val id = download.request.id
+    val length = cache.playbackDownloadLength(download) ?: return
+    val format = cache.playbackDownloadFormat(id, download.request.cacheKey, length) ?: return
+    Database.awaitWriteBatch {
+        transaction {
+            if (!isPublished()) return@transaction
+            if (formatTable.updateDownloadQuality(id, quality) == 0) {
+                songTable.insertIgnore(Song.makePlaceholder(id))
+                formatTable.upsert(format.copy(downloadQuality = quality))
+            }
+            if (!isPublished()) throw CancellationException("The restored download is no longer current")
+        }
+    }
+}
 
 internal fun isFavoriteAutoDownloadEnabled(preferences: SharedPreferences, categoryKey: String): Boolean =
     preferences.getBoolean(autoDownloadSongKey, false) && preferences.getBoolean(categoryKey, false)

@@ -1,36 +1,47 @@
 package app.n_zik.android.database
 
 import android.content.Context
+import android.net.Uri
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.download.utils.encodeDownloadDisplayName
+import app.n_zik.android.download.utils.publishCachedDownloadFormat
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Tests the Format download-quality non-compliance queries backing the "Update downloads"
- * feature, using Robolectric (JUnit 4 runner) with an in-memory database:
- *
- * - a download tracked with the currently selected setting is compliant (never re-downloaded)
- * - a download tracked with a different setting is non-compliant (re-downloaded)
- * - a NULL tracking value (download made before quality tracking existed) is non-compliant
- * - "Auto" tracked against an "Auto" setting is compliant
- * - songs without a Format row are not part of the tracked set
- * - the COUNT query and the list query always agree
- */
+@UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class FormatDownloadQualityTest {
+
+    @Rule
+    @JvmField
+    val temp = TemporaryFolder()
 
     private lateinit var db: DatabaseInitializer
     private lateinit var formatDao: FormatTable
@@ -122,5 +133,47 @@ class FormatDownloadQualityTest {
         assertEquals(listOf("tracked"), formatDao.findSongIdsWithFormat(listOf("tracked", "untracked")))
         assertEquals(emptyList<String>(), formatDao.findNonCompliantSongIds(listOf("untracked"), "High"))
         assertEquals(0, formatDao.countNonCompliantDownloaded(listOf("untracked"), "High"))
+    }
+
+    @Test
+    fun `a verified cache-only completion publishes the pinned quality without replacing streaming fields`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val cache = SimpleCache(temp.root, NoOpCacheEvictor(), StandaloneDatabaseProvider(context))
+        mockkObject(DatabaseInitializer.Companion)
+        try {
+            every { DatabaseInitializer.Instance } returns db
+            val existing = Format(songId = "streamed", itag = 140, mimeType = "audio/mp4",
+                contentLength = 21L, bitrate = 111L, lastModified = 987L, downloadQuality = "Low")
+            insertSong(existing.songId)
+            formatDao.upsert(existing)
+            val reports = listOf(existing.songId, "first-download").map { id ->
+                val key = "attempt-$id"
+                val request = DownloadRequest.Builder(id, Uri.parse("https://example.test/$id"))
+                    .setCustomCacheKey(key)
+                    .setData(encodeDownloadDisplayName("Track", quality = DownloadQualityFormat.High))
+                    .build()
+                val hole = cache.startReadWrite(key, 0L, 8L)
+                try {
+                    val file = cache.startFile(key, 0L, 8L)
+                    file.writeBytes(ByteArray(8))
+                    cache.commitFile(file, 8L)
+                } finally {
+                    cache.releaseHoleSpan(hole)
+                }
+                cache.applyContentMetadataMutations(key, ContentMetadataMutations()
+                    .set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|8|123456789"))
+                Download(request, Download.STATE_COMPLETED, 0L, 0L, 8L,
+                    Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+            }
+            reports.forEach { publishCachedDownloadFormat(cache, it) { true } }
+
+            assertEquals(existing.copy(downloadQuality = "High"), formatDao.findBySongIdDirect(existing.songId))
+            val fromCache = Format(songId = "first-download", itag = 251, mimeType = "audio/webm",
+                contentLength = 8L, lastModified = 123456789L, downloadQuality = "High")
+            assertEquals(fromCache, formatDao.findBySongIdDirect(fromCache.songId))
+        } finally {
+            unmockkObject(DatabaseInitializer.Companion)
+            cache.release()
+        }
     }
 }

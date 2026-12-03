@@ -4,7 +4,9 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.media3.common.util.NotificationUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.offline.Download
@@ -14,13 +16,27 @@ import app.n_zik.android.R
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.download.utils.downloadDisplayName
+import app.n_zik.android.download.utils.isPendingStartupTransfer
 import java.text.NumberFormat
+
+internal const val PAUSED_DOWNLOAD_NOTIFICATION_ID = FOREGROUND_NOTIFICATION_ID + 2
 
 /** Builds both service and paused notifications without retaining a service instance. */
 @UnstableApi
 internal class DownloadProgressNotification(context: Context) {
     private val context = context.applicationContext
     private val commands = ProfileDownloadCommands.capture(this.context)
+
+    fun reconcilePaused(downloads: List<Download>, isPaused: Boolean, total: Int, completed: Int) {
+        val pending = downloads.filter {
+            it.state == Download.STATE_QUEUED || it.state == Download.STATE_DOWNLOADING || it.isPendingStartupTransfer()
+        }
+        if (isPaused && pending.isNotEmpty() && commands != null) {
+            NotificationUtil.setNotification(context, PAUSED_DOWNLOAD_NOTIFICATION_ID, build(pending, true, total, completed))
+        } else {
+            NotificationManagerCompat.from(context).cancel(PAUSED_DOWNLOAD_NOTIFICATION_ID)
+        }
+    }
 
     fun build(downloads: List<Download>, isPaused: Boolean, total: Int, completed: Int): Notification {
         val strings = ContextCompat.getContextForLanguage(context).resources
@@ -43,7 +59,7 @@ internal class DownloadProgressNotification(context: Context) {
         }
 
         if (!isPaused) {
-            androidx.core.app.NotificationManagerCompat.from(context).cancel(FOREGROUND_NOTIFICATION_ID + 2)
+            NotificationManagerCompat.from(context).cancel(PAUSED_DOWNLOAD_NOTIFICATION_ID)
         }
 
         val notification = NotificationCompat.Builder(context, channelId(DOWNLOAD_NOTIFICATION_CHANNEL_ID, getActiveProfile(context)))
