@@ -179,7 +179,7 @@ class MyDownloadService : DownloadService(
                 if (intent.intersectsCleanup()) return rejectStart(intent, startId)
                 when (intent.action) {
                     ACTION_CANCEL_ONGOING -> {
-                        cancelOngoingDownloads()
+                        MyDownloadHelper.cancelNotificationDownloads(applicationContext, target)
                         admittedIntent = Intent(intent).setAction(ACTION_INIT)
                     }
                     ACTION_PAUSE_DOWNLOADS -> target.setPaused(this, true)
@@ -218,8 +218,11 @@ class MyDownloadService : DownloadService(
             if (target != ProfileDownloadCommands.capture(context) || target.isPaused(context) ||
                 !MyDownloadHelper.isBoundDownloadOwner(target)
             ) return@whenInitialized
-            manager.currentDownloads.filter(Download::isPendingStartupTransfer).forEach {
-                manager.setStopReason(it.request.id, Download.STOP_REASON_NONE)
+            for (row in manager.currentDownloads) {
+                val id = row.request.id
+                if (row.isPendingStartupTransfer() && !MyDownloadHelper.isNotificationCancellationPending(id)) {
+                    manager.setStopReason(id, Download.STOP_REASON_NONE)
+                }
             }
         }
     }
@@ -278,25 +281,16 @@ class MyDownloadService : DownloadService(
             }
             ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON -> {
                 val id = getStringExtra(KEY_CONTENT_ID)
+                if (action == ACTION_REMOVE_DOWNLOAD && id != null &&
+                    MyDownloadHelper.isNotificationCancellationPending(id)
+                ) return false
                 val cacheKey = MyDownloadHelper.downloads.value[id]?.request?.cacheKey
                 StreamingCacheReaders.isReserved(cache, id) ||
                     cacheKey != null && StreamingCacheReaders.isReserved(cache, cacheKey)
             }
-            ACTION_CANCEL_ONGOING, ACTION_SET_REQUIREMENTS ->
+            ACTION_SET_REQUIREMENTS ->
                 StreamingCacheReaders.isReserved(cache, null)
             else -> false
-        }
-    }
-
-    internal fun cancelOngoingDownloads() {
-        val downloadManager = MyDownloadHelper.getDownloadManager(this)
-        downloadManager.downloadIndex.getDownloads().use { cursor ->
-            while (cursor.moveToNext()) {
-                val state = cursor.download.state
-                if (state == Download.STATE_DOWNLOADING || state == Download.STATE_QUEUED || state == Download.STATE_RESTARTING || state == Download.STATE_STOPPED) {
-                    downloadManager.removeDownload(cursor.download.request.id)
-                }
-            }
         }
     }
 

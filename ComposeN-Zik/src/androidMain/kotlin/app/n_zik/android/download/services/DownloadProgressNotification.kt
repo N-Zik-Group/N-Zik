@@ -16,6 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.download.utils.downloadDisplayName
+import app.n_zik.android.download.utils.hasNotificationCancellation
 import app.n_zik.android.download.utils.isPendingStartupTransfer
 import java.text.NumberFormat
 
@@ -41,22 +42,17 @@ internal class DownloadProgressNotification(context: Context) {
     fun build(downloads: List<Download>, isPaused: Boolean, total: Int, completed: Int): Notification {
         val strings = ContextCompat.getContextForLanguage(context).resources
 
-        val activeDownload = downloads.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: downloads.firstOrNull()
+        val outstanding = downloads.filterNot { it.state == Download.STATE_REMOVING || it.hasNotificationCancellation() }
+        val activeDownload = outstanding.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: outstanding.firstOrNull()
         val currentDownloadName = activeDownload?.request?.data?.let { downloadDisplayName(Util.fromUtf8Bytes(it)) }
 
-        val totalBytes = downloads.sumOf { it.contentLength }.coerceAtLeast(1)
-        val downloadedBytes = downloads.sumOf { it.bytesDownloaded }
-        val downloadProgress = if (totalBytes > 0) (downloadedBytes * 100 / totalBytes).toInt() else 0
-
-        val message = if (total > 0) {
-            strings.getString(R.string.downloads_progress, completed, total)
-        } else if (downloads.isNotEmpty()) {
+        val downloadProgress = byteProgress(outstanding)
+        val status = if (total > 0) strings.getString(R.string.downloads_progress, completed, total)
+        else strings.getString(R.string.downloads_in_progress, outstanding.size)
+        val message = if (downloadProgress != null) {
             val percent = NumberFormat.getPercentInstance(strings.configuration.locales[0]).format(downloadProgress / 100.0)
-            val status = strings.getString(R.string.downloads_in_progress, downloads.size)
             "$status ($percent)"
-        } else {
-            strings.getString(R.string.downloads_in_progress, downloads.size)
-        }
+        } else status
 
         if (!isPaused) {
             NotificationManagerCompat.from(context).cancel(PAUSED_DOWNLOAD_NOTIFICATION_ID)
@@ -80,19 +76,27 @@ internal class DownloadProgressNotification(context: Context) {
             notification.addAction(R.drawable.close, strings.getString(R.string.common_action_cancel), cancelIntent)
         }
 
-        val progressMax = if (total > 0) total else 100
-        val progressCurrent = if (total > 0) completed else downloadProgress
-        val indeterminate = downloads.isEmpty()
-
         return notification
             .setSmallIcon(R.drawable.download_progress)
             .setContentTitle(strings.getString(R.string.downloads_title))
             .setContentText(currentDownloadName ?: message)
             .setSubText(message)
-            .setProgress(progressMax, progressCurrent, indeterminate)
+            .setProgress(100, downloadProgress ?: 0, downloadProgress == null)
             .setOngoing(!isPaused)
             .setShowWhen(false)
             .build()
     }
 
+    private fun byteProgress(downloads: List<Download>): Int? {
+        var totalBytes = 0.0
+        var downloadedBytes = 0.0
+        for (row in downloads) {
+            val length = row.contentLength
+            if (length < 0L) return null
+            totalBytes += length
+            downloadedBytes += row.bytesDownloaded.coerceIn(0L, length)
+        }
+        if (totalBytes == 0.0) return null
+        return (downloadedBytes / totalBytes * 100).toInt().coerceIn(0, 100)
+    }
 }

@@ -78,6 +78,33 @@ class DownloadAttemptIndexTest {
     }
 
     @Test
+    fun `late cancellation leaves completed metadata and bytes untouched`() {
+        index.setStopReason(id, DOWNLOAD_NOTIFICATION_CANCEL)
+
+        val saved = checkNotNull(index.getDownload(id))
+        assertEquals(Download.STATE_COMPLETED, saved.state)
+        assertEquals(Download.STOP_REASON_NONE, saved.stopReason)
+        assertEquals(old, saved.request)
+        assertEquals(8L, saved.contentLength)
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
+    @Test
+    fun `restart discards only the cancellation row when another attempt owns the bytes`() {
+        val disk = DefaultDownloadIndex(provider)
+        val cancelled = DownloadRequest.Builder("cancelled", uri).setCustomCacheKey(old.cacheKey).build()
+        disk.putDownload(pending(cancelled, Download.STATE_REMOVING, DOWNLOAD_NOTIFICATION_CANCEL))
+
+        DownloadAttemptIndex(disk, provider, cache) { false }.setDownloadingStatesToQueued()
+        assertEquals(DOWNLOAD_NOTIFICATION_CANCEL, disk.getDownload(cancelled.id)?.stopReason)
+
+        DownloadAttemptIndex(disk, provider, cache) { true }.setDownloadingStatesToQueued()
+        assertNull(disk.getDownload(cancelled.id))
+        assertEquals(old, disk.getDownload(id)?.request)
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
+    @Test
     fun `incomplete High keeps Low playable and indexed`() {
         write(stage.cacheKey, 7)
         index.putDownload(completed(stage, 12))

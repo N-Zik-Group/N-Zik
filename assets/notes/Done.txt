@@ -2747,6 +2747,10 @@ Fixed:
   - Reuse the playback title predicate in HomeSongsProjection and Bridge library mappings so manually marked tracks are filtered and ordinary title edits remain visible.
   - Check the current restriction before issuing a Bridge audio URL or picking an audio source. Fresh GET and HEAD requests through existing URLs return the existing not-found response.
   - Preserve cached and downloaded bytes and their storage totals when a track is hidden.
+- fix(downloads): protect completed transfers from notification cancellation
+  - Use the Media3 stop acknowledgement to remove only the intended attempt. Keep completed downloads and newer attempts of the same track available.
+  - Recover confirmed cancellations after restart without removing bytes shared by another attempt.
+  - Show bounded byte progress for a known length and an indeterminate bar otherwise. Keep the existing batch count when available.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

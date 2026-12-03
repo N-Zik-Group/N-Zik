@@ -179,6 +179,7 @@ object MyDownloadHelper {
 
     private lateinit var downloadManager: DownloadManager
     private lateinit var attemptIndex: DownloadAttemptIndex
+    private lateinit var notificationCancellation: DownloadNotificationCancellation
     private val startupManager = MutableStateFlow<DownloadManager?>(null)
     @Volatile private var downloadManagerOwner: ProfileDownloadCommands? = null
     @Volatile lateinit var downloadQualityFormat: DownloadQualityFormat
@@ -357,9 +358,13 @@ object MyDownloadHelper {
             val cache = getDownloadCache(context)
             val executor = NzikDispatchers.DATA.asExecutor()
             val provider = getDatabaseProvider(context, LegacyMediaAccess.downloadIndex(context, active, downloadIndexDbName(context)))
-            attemptIndex = DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache) {
+            val isOwnerCurrent = {
                 !protected && commandOwner != null && commandOwner == ProfileDownloadCommands.capture(context)
             }
+            notificationCancellation = DownloadNotificationCancellation(isOwnerCurrent)
+            attemptIndex = DownloadAttemptIndex(
+                DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
+            )
             downloadManager = DownloadManager(
                 context,
                 attemptIndex,
@@ -405,6 +410,7 @@ object MyDownloadHelper {
                     pauseDownloads()
                 }
 
+                addListener(notificationCancellation)
                 addListener(
                     object : DownloadManager.Listener {
 
@@ -512,6 +518,43 @@ object MyDownloadHelper {
     }
 
     internal fun isBoundDownloadOwner(owner: ProfileDownloadCommands): Boolean = downloadManagerOwner == owner
+
+    internal fun isNotificationCancellationPending(id: String): Boolean =
+        ::notificationCancellation.isInitialized && notificationCancellation.isPending(id)
+
+    internal fun cancelNotificationDownloads(context: Context, owner: ProfileDownloadCommands) {
+        if (!isBoundDownloadOwner(owner)) return
+        val manager = getDownloadManager(context)
+        val cache = boundDownloadCache() ?: return
+        manager.whenInitialized {
+            val keysInUse = (manager.currentDownloads + downloads.value.values)
+                .groupBy { it.request.progressiveCacheKey }
+            notificationCancellation.cancelOngoing(manager) { row ->
+                val request = row.request
+                val key = request.progressiveCacheKey
+                if (keysInUse[key].orEmpty().any { it.request.id != request.id }) null
+                else reserveNotificationCancellation(owner, request, cache)
+            }
+        }
+    }
+
+    @Synchronized
+    private fun reserveNotificationCancellation(
+        owner: ProfileDownloadCommands,
+        request: DownloadRequest,
+        cache: Cache,
+    ): Closeable? {
+        val id = request.id
+        val commandKey = owner to id
+        if (commandKey in pendingDownloadAdds || commandKey in pendingDownloadRemovals) return null
+        val restart = restartReservations[id]
+        if (restart != null && restart.token == downloadAddToken(request.data).orEmpty()) {
+            // The restart's worker still holds these keys. Transfer its lease to the cancellation.
+            restartReservations.remove(id)
+            return restart.lease
+        }
+        return StreamingCacheReaders.reserveIdle(cache, setOf(id, request.progressiveCacheKey))
+    }
 
     internal suspend fun restoreDownloadsOnForeground(context: Context) {
         val manager = startupManager.first { it != null } ?: return
@@ -879,7 +922,11 @@ object MyDownloadHelper {
 
     /** Cancels any uncommitted replacement before removing the logical download. */
     internal fun cancelQualityReplacements(manager: DownloadManager, id: String) {
-        attemptIndex.cancelStagesFor(id).forEach(manager::removeDownload)
+        notificationCancellation.markExplicitRemoval(id)
+        for (stage in attemptIndex.cancelStagesFor(id)) {
+            notificationCancellation.markExplicitRemoval(stage)
+            manager.removeDownload(stage)
+        }
     }
 
     private fun onReplacementChanged(

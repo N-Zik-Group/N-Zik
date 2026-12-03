@@ -11,7 +11,7 @@ import android.os.Looper
 import androidx.core.app.AppLocalesStorageHelper
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadCursor
+import androidx.media3.exoplayer.offline.DownloadProgress
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
@@ -40,7 +40,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -86,7 +85,9 @@ class DownloadNotificationLifecycleTest {
 
         val notification = shadowOf(notifications).getNotification(8991)
         assertNotNull(notification)
-        assertEquals(4, notification.extras.getInt(Notification.EXTRA_PROGRESS_MAX))
+        assertEquals(100, notification.extras.getInt(Notification.EXTRA_PROGRESS_MAX))
+        assertTrue(notification.extras.getString(Notification.EXTRA_SUB_TEXT).orEmpty()
+            .startsWith(context.getString(R.string.downloads_progress, 0, 4)))
         assertFalse(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertEquals(listOf(DownloadService.ACTION_RESUME_DOWNLOADS, MyDownloadService.ACTION_CANCEL_ONGOING),
             notification.actions.map { shadowOf(it.actionIntent).savedIntent.action })
@@ -102,7 +103,9 @@ class DownloadNotificationLifecycleTest {
         assertNull(shadowOf(notifications).getNotification(8991))
         assertEquals(channelId(MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID, getActiveProfile(context)), notification.channelId)
         assertEquals("Track title", notification.extras.getString(Notification.EXTRA_TEXT))
-        assertEquals(2, notification.extras.getInt(Notification.EXTRA_PROGRESS))
+        assertEquals(0, notification.extras.getInt(Notification.EXTRA_PROGRESS))
+        assertTrue(notification.extras.getString(Notification.EXTRA_SUB_TEXT).orEmpty()
+            .startsWith(context.getString(R.string.downloads_progress, 2, 4)))
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertEquals(listOf(DownloadService.ACTION_PAUSE_DOWNLOADS,
             MyDownloadService.ACTION_CANCEL_ONGOING),
@@ -282,36 +285,65 @@ class DownloadNotificationLifecycleTest {
     }
 
     @Test
-    fun `cancel ongoing preserves completed downloads and closes cursor after success or failure`() {
+    fun `cancel is routed through the bound profile and legacy remove all cannot dispatch it`() {
         mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
         every { app.n_zik.android.appContext() } returns context
+        every { any<Context>().isLibraryReady() } returns true
         mockkObject(MyDownloadHelper)
-        val cursor = mockk<DownloadCursor>(relaxed = true)
-        val manager = mockk<DownloadManager> {
-            every { downloadIndex.getDownloads() } returns cursor
-        }
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val manager = mockk<DownloadManager>(relaxed = true)
         every { MyDownloadHelper.getDownloadManager(any()) } returns manager
-        val service = Robolectric.buildService(MyDownloadService::class.java).get()
-        val completedRequest = DownloadRequest.Builder("saved", Uri.parse("https://example.com/saved")).build()
-        val completed = Download(completedRequest, Download.STATE_COMPLETED, 0L, 0L, 100L,
-            Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
-        every { cursor.moveToNext() } returnsMany listOf(true, true, false)
-        every { cursor.download } returnsMany listOf(completed, download)
-        justRun { manager.removeDownload("track") }
+        justRun { MyDownloadHelper.cancelNotificationDownloads(context, owner) }
 
-        service.cancelOngoingDownloads()
+        val controller = Robolectric.buildService(MyDownloadService::class.java).create()
+        try {
+            val service = controller.get()
+            val valid = owner.intent(context, MyDownloadService.ACTION_CANCEL_ONGOING)
+            service.onStartCommand(valid, 0, 1)
+            service.onStartCommand(Intent(valid).setData(Uri.parse("nzik-download://profile/stale")), 0, 2)
+            service.onStartCommand(owner.intent(context, DownloadService.ACTION_REMOVE_ALL_DOWNLOADS), 0, 3)
 
-        verify(exactly = 1) { cursor.close() }
-        verify(exactly = 1) { manager.removeDownload("track") }
-        verify(exactly = 0) { manager.removeDownload("saved") }
-        every { cursor.moveToNext() } returns true
-        every { cursor.download } returns download
-        every { manager.removeDownload("track") } throws IllegalStateException("Removal failed")
-
-        assertThrows(IllegalStateException::class.java) { service.cancelOngoingDownloads() }
-
-        verify(exactly = 2) { cursor.close() }
+            verify(exactly = 1) { MyDownloadHelper.cancelNotificationDownloads(context, owner) }
+            verify(exactly = 0) { manager.removeDownload(any()) }
+            verify(exactly = 0) { manager.removeAllDownloads() }
+        } finally {
+            controller.destroy()
+        }
     }
+
+    @Test
+    fun `unknown length leaves byte progress indeterminate with or without a batch count`() {
+        val builder = DownloadProgressNotification(context)
+        val outstanding = listOf(download, withBytes(-1L, 4_000_000L))
+        val unknown = builder.build(outstanding, false, 0, 0).extras
+        val batch = builder.build(outstanding, true, 5, 2).extras
+        val zero = builder.build(listOf(withBytes(0L, 4L)), false, 0, 0).extras
+
+        assertEquals(context.getString(R.string.downloads_in_progress, 2), unknown.getString(Notification.EXTRA_SUB_TEXT))
+        assertEquals(context.getString(R.string.downloads_progress, 2, 5), batch.getString(Notification.EXTRA_SUB_TEXT))
+        for (extras in listOf(unknown, batch, zero)) {
+            assertTrue(extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE))
+            assertEquals(0, extras.getInt(Notification.EXTRA_PROGRESS))
+        }
+    }
+
+    @Test
+    fun `known byte progress bounds invalid per-track totals and handles Long sums`() {
+        val builder = DownloadProgressNotification(context)
+        val outstanding = listOf(withBytes(Long.MAX_VALUE, Long.MIN_VALUE), withBytes(Long.MAX_VALUE, Long.MAX_VALUE))
+        val progress = builder.build(outstanding, false, 0, 0).extras
+        val clamped = builder.build(listOf(withBytes(40L, 90L)), false, 0, 0).extras
+
+        assertFalse(progress.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE))
+        assertEquals(100, progress.getInt(Notification.EXTRA_PROGRESS_MAX))
+        assertEquals(50, progress.getInt(Notification.EXTRA_PROGRESS))
+        assertEquals(100, clamped.getInt(Notification.EXTRA_PROGRESS))
+    }
+
+    private fun withBytes(length: Long, bytes: Long): Download =
+        Download(download.request, Download.STATE_QUEUED, 0L, 0L, length, Download.STOP_REASON_NONE,
+            Download.FAILURE_REASON_NONE, DownloadProgress().apply { bytesDownloaded = bytes })
 
     @Test
     fun `stale remove all preserves startup commands and updates Media3 start bookkeeping`() {
@@ -325,8 +357,7 @@ class DownloadNotificationLifecycleTest {
 
         mockkObject(MyDownloadHelper)
         val manager = mockk<DownloadManager>(relaxed = true)
-        val cursor = mockk<DownloadCursor>(relaxed = true)
-        every { manager.downloadIndex.getDownloads() } returns cursor
+        justRun { MyDownloadHelper.cancelNotificationDownloads(context, any()) }
         every { MyDownloadHelper.getDownloadManager(any()) } returns manager
 
         val controller = Robolectric.buildService(MyDownloadService::class.java).create()
@@ -342,13 +373,12 @@ class DownloadNotificationLifecycleTest {
             assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(command, 0, 1))
             assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(stale, 0, 2))
             verify(exactly = 0) { MyDownloadHelper.getDownloadManager(any()) }
-            verify(exactly = 0) { cursor.moveToNext() }
+            verify(exactly = 0) { MyDownloadHelper.cancelNotificationDownloads(context, target) }
 
             readiness.complete(Unit)
             mainLooper.idle()
             verify(exactly = 1) { manager.resumeDownloads() }
-            verify(exactly = 1) { cursor.moveToNext() }
-            verify(exactly = 1) { cursor.close() }
+            verify(exactly = 1) { MyDownloadHelper.cancelNotificationDownloads(context, target) }
             assertEquals(2, media3StartId.getInt(service))
 
             service.onStartCommand(stale, 0, 3)

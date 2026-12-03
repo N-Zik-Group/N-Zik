@@ -37,6 +37,7 @@ internal class DownloadAttemptIndex(
     private val index: WritableDownloadIndex,
     private val databaseProvider: DatabaseProvider,
     private val cache: Cache,
+    private val cancellation: DownloadNotificationCancellation? = null,
     private val mayRestore: (() -> Boolean)? = null,
 ) : WritableDownloadIndex by index {
     data class Admission(val previous: DownloadRequest, val isOwnerCurrent: () -> Boolean)
@@ -70,14 +71,32 @@ internal class DownloadAttemptIndex(
         return if (terminal.isEmpty()) EmptyDownloadCursor() else index.getDownloads(*terminal.toIntArray())
     }
 
+    override fun setStopReason(id: String, stopReason: Int) {
+        // Media3 falls back to this terminal-row update when completion won on its worker.
+        if (stopReason != DOWNLOAD_NOTIFICATION_CANCEL) index.setStopReason(id, stopReason)
+    }
+
     private fun reconcileStartup() {
         val rows = index.getDownloads().use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.download) }
         }
-        val completedKeys = rows.asSequence()
+        val (cancelled, retained) = rows.partition(Download::hasNotificationCancellation)
+        val retainedKeys = retained.mapTo(mutableSetOf()) { it.request.progressiveCacheKey }
+        val removingKeys = mutableSetOf<String>()
+        for (row in cancelled) {
+            val request = row.request
+            val key = request.progressiveCacheKey
+            if (key !in retainedKeys && request.isProgressive() && removingKeys.add(key)) {
+                markRemoving(row, DOWNLOAD_NOTIFICATION_CANCEL)
+            } else {
+                index.removeDownload(request.id)
+            }
+        }
+
+        val completedKeys = retained.asSequence()
             .filter { it.state == Download.STATE_COMPLETED && it.request.replacementSongId() == null }
             .map { it.request.cacheKey }.toHashSet()
-        for ((key, group) in rows.groupBy { it.request.progressiveCacheKey }) {
+        for ((key, group) in retained.groupBy { it.request.progressiveCacheKey }) {
             val protected = key in completedKeys
             val exclusive = group.size == 1 && !protected
             val removalFallback = if (group.size > 1 && !protected) fallbackRemovalForRejectedKey(key, group) else null
@@ -119,17 +138,14 @@ internal class DownloadAttemptIndex(
         return owner.takeUnless { cache.markDownloadRetired(key) }
     }
 
-    private fun markRemoving(row: Download) {
+    private fun markRemoving(row: Download, reason: Int = Download.STOP_REASON_NONE) {
         if (row.state != Download.STATE_REMOVING) {
-            index.putDownload(row.withStartupState(Download.STATE_REMOVING, Download.STOP_REASON_NONE))
+            index.putDownload(row.withStartupState(Download.STATE_REMOVING, reason))
         }
     }
 
     private fun DownloadRequest.isProgressive(): Boolean =
         Util.inferContentTypeForUriAndMimeType(uri, mimeType) == C.CONTENT_TYPE_OTHER
-
-    private val DownloadRequest.progressiveCacheKey: String
-        get() = customCacheKey ?: uri.toString()
 
     private class EmptyDownloadCursor : DownloadCursor {
         private var position = -1
@@ -163,6 +179,19 @@ internal class DownloadAttemptIndex(
 
     override fun putDownload(download: Download) {
         val request = download.request
+        if (download.hasNotificationCancellation() &&
+            (mayRestore?.invoke() == false || cancellation?.mayPersist(download) { index.getDownload(request.id) } == false)
+        ) return
+        if (download.state == Download.STATE_REMOVING) {
+            val previous = index.getDownload(request.id)
+            if (previous?.request == request && previous.startTimeMs == download.startTimeMs &&
+                previous.hasNotificationCancellation()
+            ) {
+                // Keep the claim durable if the process exits before physical removal finishes.
+                index.putDownload(download.withStartupState(Download.STATE_REMOVING, DOWNLOAD_NOTIFICATION_CANCEL))
+                return
+            }
+        }
         val songId = request.replacementSongId()
         if (songId == null || download.state != Download.STATE_COMPLETED) {
             index.putDownload(download)
