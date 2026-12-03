@@ -47,6 +47,8 @@
     <string name="storage_info_temporary">Korte levende bestanden die zijn gekoppeld aan dit profiel.</string>
     <string name="storage_cleanup_unverified">Opschonen is niet beschikbaar totdat de eigenaar van de opslag en bestanden kunnen worden geverifieerd.</string>
     <string name="storage_cleanup_active_files">Deze bestanden zijn niet beschikbaar voor opruimen terwijl het profiel in gebruik is.</string>
+    <string name="storage_cleanup_download_playing">De offline-audio die de speler gebruikt zal bewaard worden.</string>
+    <string name="storage_cleanup_target_detail">%1$s · %2$s: %3$s</string>
     <string name="storage_separation_retry">Afzondering in behandeling · Opnieuw opstarten om te proberen</string>
     <string name="storage_separation_conflict">De bestemming bevat al verschillende bestanden.</string>
     <string name="storage_separation_quota">De bestemmingslimiet kan de geverifieerde offline-audio niet houden.</string>
@@ -63,10 +65,15 @@
     <string name="storage_cleanup_dialog_unavailable">Opschonen is niet beschikbaar voor deze bestanden.</string>
     <string name="storage_download_limit_preserves_audio">Uw huidige limiet blijft in gebruik. Kies een hogere limiet of verwijder offline downloads voordat u deze verlaagt.</string>
     <string name="storage_cleanup_result_counts">Voltooid: %1$d · Overgeslagen: %2$d · Mislukt: %3$d</string>
+    <string name="storage_cleanup_target_changed">Het bevestigde profiel of de opslag is gewijzigd.</string>
+    <string name="storage_cleanup_streaming_restart_notice">De speler kan opnieuw opstarten om streaming audio in gebruik te wissen. N-Zik herstelt de wachtrij en afspeelpositie.</string>
+    <string name="storage_cleanup_media_restart_notice">De speler kan herstarten om de audio in gebruik te wissen. N-Zik herstelt de wachtrij en afspeelpositie.</string>
     <string name="settings_cache_location_change_pending">De huidige locatie blijft in gebruik totdat de nieuwe locatie is geverifieerd. Herstart de app om de overdracht opnieuw te proberen.</string>
     <string name="storage_breakdown_info_title">Over opslag</string>
     <string name="storage_breakdown_nzik_total">Totaal gebruikt door N-Zik</string>
     <string name="storage_breakdown_subtitle">Uitsplitsing van opslag</string>
+    <string name="storage_breakdown_inspect_category">Opslagcategorie inspecteren</string>
+    <string name="storage_breakdown_stop_inspection">Stop met het inspecteren van opslagcategorie</string>
     <string name="storage_breakdown_waiting">Measuring storage…</string>
     <string name="storage_breakdown_cached_images">Gebufferde afbeeldingen</string>
     <string name="storage_breakdown_streamed_audio">Gestroomde audio</string>
@@ -194,6 +201,7 @@
     <!-- Downloads -->
     <string name="downloads_action_download_all">Alle nummers downloaden</string>
     <string name="downloads_action_refresh_quality">Downloads bijwerken</string>
+    <string name="downloads_action_remove">Verwijder download</string>
     <string name="downloads_action_remove_all">Wis alle gedownloade nummers</string>
     <string name="downloads_action_resume">Hervatten</string>
     <string name="downloads_audio_quality_description">Kies de gewenste audioopmaak en -kwaliteit voor nieuwe downloads.</string>
@@ -218,12 +226,22 @@
     <string name="downloads_refresh_quality_already_current">Alle downloads komen al overeen met de geselecteerde kwaliteit</string>
     <string name="downloads_refresh_quality_confirmation">Opnieuw downloaden %d downloads?</string>
     <string name="downloads_refresh_quality_description">Herdownload de nummers die zijn gedownload met een andere kwaliteit</string>
+    <string name="downloads_refresh_quality_partial">Verzonden %1$d van %2$d herdownload verzoeken.</string>
+    <string name="downloads_refresh_quality_submitted">Verzonden verzoeken herdownloaden: %1$d</string>
+    <string name="downloads_state_downloaded">Gedownload</string>
+    <string name="downloads_state_downloading">Downloaden</string>
+    <string name="downloads_state_paused">Download gepauzeerd</string>
+    <string name="downloads_state_queued">Download in wachtrij</string>
+    <string name="downloads_state_removing">Download wordt verwijderd</string>
     <string name="downloads_stale_removed">%1$s download data ontbreekt en is verwijderd. Download het opnieuw.</string>
     <string name="downloads_stale_startup_removed">%1$d gedownloade nummer(s) missen bestanden en zijn verwijderd. Download ze opnieuw.</string>
     <string name="downloads_title">Downloaden</string>
     <!-- Export -->
     <string name="export_cached_song_action">Exporteer gecached of gedownloade nummer</string>
     <string name="export_cached_songs_action">Export gecached</string>
+    <string name="export_cached_songs_result">%1$d geëxporteerd, %2$d is mislukt</string>
+    <string name="export_cached_songs_player_unavailable">Nummers konden niet exporteren omdat de spelerservice niet beschikbaar is.</string>
+    <string name="export_cached_songs_prepare_failed">Kan FFmpeg niet voorbereiden om de tracks te exporteren.</string>
     <string name="export_cached_songs_error">Exportfout: %s</string>
     <string name="export_cached_songs_failed">Exporteren mislukt: %s</string>
     <string name="export_cached_songs_lyrics_confirmation">Songtekst exporteren?</string>
@@ -239,6 +257,9 @@
     <string name="library_cleanup_entire_cache_confirmation">Wil je de volledige cache verwijderen (%d nummers)?</string>
     <string name="library_cleanup_selected_cache_confirmation">Wil je deze %d nummers uit de cache verwijderen?</string>
     <string name="library_cleanup_selected_downloads_confirmation">Wilt u deze %d downloads verwijderen?</string>
+    <string name="library_cleanup_download_removal_requested">Download verwijdering aangevraagd.</string>
+    <string name="downloads_removal_request_failed">Kan geen download verwijdering aanvragen.</string>
+    <string name="downloads_removal_requests_partial">Android accepteerde %1$d van %2$d download verzoeken.</string>
     <string name="library_cleanup_selected_favorites_confirmation">Wil je deze %d nummers uit je favorieten verwijderen?</string>
     <string name="library_cleanup_selected_listening_history_confirmation">Wil je de luistergeschiedenis van deze %d nummers resetten?</string>
     <string name="library_cleanup_selected_songs_confirmation">⚠️ WAARSCHUWING: Dit zal PERMANENTLIJK deze %d nummers VERWIJDEREN EN ze verwijderen uit ALLE afspeellijsten. Deze actie kan niet ongedaan worden gemaakt!</string>
@@ -253,8 +274,18 @@
     <string name="storage_samsung_system_usage_message">Je hebt momenteel %1$s downloads en cache op systeemopslag.</string>
     <string name="backup_export_database_failed">Database export mislukt</string>
     <string name="backup_import_failed">Importeren mislukt</string>
+    <string name="backup_restore_credentials">Account inloggegevens</string>
+    <string name="backup_restore_glass_settings">Glazen instellingen</string>
+    <string name="backup_restore_github_identity">GitHub identity</string>
+    <string name="backup_restore_profile_state">Profiellijst en foto\'s</string>
+    <string name="backup_restore_themes">Thema’s</string>
+    <string name="backup_restore_mixed_profile_tags">De database is gelabeld voor profiel %1$s en de instellingen zijn gelabeld voor profiel %2$s. Beide importeren in %3$s?</string>
+    <string name="backup_restore_invalid_part">Kan %1$sniet lezen. Kies een geldig back-upbestand en probeer het opnieuw.</string>
+    <string name="backup_restore_write_failure">Kan herstellen %1$sniet voltooien. Controleer de beschikbare opslag en probeer het opnieuw.</string>
+    <string name="backup_restore_partial_failure">Herstel van %1$skon niet worden voltooid. Reeds hersteld: %2$s. Probeer de resterende onderdelen opnieuw na het controleren van de beschikbare opslag.</string>
     <string name="export_no_songs">Geen nummers geëxporteerd</string>
     <string name="export_cached_songs_generic_error">Exporteren mislukt</string>
+    <string name="export_selection_lost">Exporteren geannuleerd omdat de selectie niet hersteld kon worden. Selecteer de items opnieuw en probeer opnieuw.</string>
     <string name="backup_startup_preparing_library">Je bibliotheek voorbereiden…</string>
     <string name="backup_startup_recovery_failed">Kan het herstellen van je bibliotheek niet voltooien.</string>
     <string name="storage_breakdown_lyrics">Songteksten</string>
