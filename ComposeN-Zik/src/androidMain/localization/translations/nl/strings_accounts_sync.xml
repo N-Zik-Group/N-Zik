@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Verbind GitHub</string>
+    <string name="github_account_background_checks">GitHub achtergrondcontroles</string>
+    <string name="github_account_background_checks_description">Controleer uw GitHub account en bekijk de status automatisch.</string>
     <string name="github_account_logout">GitHub loskoppelen</string>
     <string name="github_account_description">Gebruik uw GitHub account in de Theme Store.</string>
     <string name="github_account_offline">Ga online om verbinding te maken met GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Kies welk profiel of verbonden account uw weergegeven naam bevat.</string>
     <string name="profile_display_name_source_youtube">YouTube account</string>
     <string name="profile_error_dialog_title">Profiel fout</string>
+    <string name="profile_save_failed">Kan de profielnaam niet opslaan</string>
+    <string name="profile_delete_failed">Kon profiel niet verwijderen</string>
     <string name="profile_face">Gewicht profiel</string>
     <string name="profile_face_description">De naam en avatar weergegeven in de app</string>
     <string name="profile_identity_source_discord">Discord account</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Verwijder de opgeslagen foto van het huidige lokale profiel.</string>
     <string name="profile_photo_set">Instellen</string>
     <string name="profile_remove_confirmation">Dit profiel verwijderen?</string>
+    <string name="profile_remove_named_confirmation">Verwijder profiel \"%1$s\"?</string>
     <string name="profile_rename">Hernoem</string>
-    <string name="profile_restart_required">Dit vereist een herstart van de app</string>
+    <string name="profile_restart_required">N-Zik zal sluiten. Heropen het om het geselecteerde profiel te gebruiken.</string>
     <string name="profile_share_downloads">Deel downloads</string>
     <string name="profile_share_downloads_description">Gebruik de downloadmap en index van het basisprofiel in plaats van de eigen map van het profiel. Geldt bij de volgende app herstart; de gegevens die al in dit profiel zijn opgeslagen blijven daar</string>
     <string name="profile_share_images">Afbeeldingen delen</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importeer nummers die u heeft geüpload naar YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Geïmporteerde afspeellijsten automatisch synchroniseren</string>
     <string name="sync_likes">Auto Sync Liked Nummers</string>
+    <string name="sync_likes_import_disabled">Importeren van YouTube in Sync Direction inschakelen om favoriete nummers te synchroniseren.</string>
+    <string name="sync_likes_remove_local_confirmation">Alle favoriete nummers op YouTube muziek uit de lokale favorieten van dit profiel verwijderen?</string>
     <string name="sync_likes_description">Auto-importeer leuk liedjes van YouTube Music</string>
     <string name="sync_now">Nu synchroniseren</string>
     <string name="sync_now_description">Forceer volledige synchronisatie met YouTube Music</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Push Artiest Volgt naar YouTube</string>
     <string name="sync_push_artist_follow_description">Synchroniseer artiest volgt op YouTube wanneer ingeschakeld in de app</string>
     <string name="sync_push_episode">Stuur afleveringen naar YouTube</string>
-    <string name="sync_push_episode_description">Synchroniseer aflevering saves/verwijderingen naar YouTube muziek</string>
+    <string name="sync_push_episode_description">Voeg lokaal opgeslagen afleveringen toe aan YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Geen opgeslagen afleveringen afspeellijst gevonden in dit profiel</string>
     <string name="sync_push_history">Push Afspeelgeschiedenis naar YouTube</string>
     <string name="sync_push_history_description">Afspeelgeschiedenis verzenden naar YouTube Muziek tijdens het afspelen van liedjes</string>
     <string name="sync_push_playlist">Veranderingen in de afspeellijst naar YouTube versturen</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Status details synchroniseren</string>
     <string name="sync_status_detail_description">Status van elke synchronisatieactie weergeven</string>
     <string name="sync_status_last">Laatste synchronisatie: %1$dmin geleden</string>
+    <string name="sync_status_idle">Inactief</string>
     <string name="sync_status_never">Nooit gesynchroniseerd</string>
     <string name="sync_status_running">Synchroniseren: %1$s</string>
     <!-- Sync Youtube -->
