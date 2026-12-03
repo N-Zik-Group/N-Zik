@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Vyberte jazyk překladu</string>
     <!-- Album -->
     <string name="album_action_bookmark">Záložka album</string>
     <string name="album_action_open">Přejít do alba</string>
+    <string name="playlist_action_open">Přejít na seznam skladeb</string>
+    <string name="podcast_action_open">Přejít na podkanál</string>
     <string name="album_alternative_versions">Alternativní verze</string>
     <string name="album_art">Obal alba</string>
     <string name="album_left_swipe">Album přejetím vlevo</string>
@@ -13,7 +16,15 @@
     <string name="album_right_swipe">Album přejetím vpravo</string>
     <!-- Artist -->
     <string name="artist_action_follow">Sledovat</string>
+    <string name="artist_action_unfollow">Přestat sledovat</string>
+    <string name="artist_action_open">Přejít na umělce</string>
     <string name="artist_action_play_local_songs">Přehrát všechny lokální skladby</string>
+    <string name="artist_action_play_library_songs">Přehrát všechny skladby v knihovně</string>
+    <string name="artist_play_local_songs_help">Nahradit frontu způsobilými skladbami tohoto umělce z tohoto zařízení a hrát je v pořadí.</string>
+    <string name="artist_play_library_songs_help">Nahraďte frontu způsobilými skladbami tohoto umělce z vaší knihovny a přehrajte je v pořadí.</string>
+    <string name="artist_play_songs_failed">Nelze začít přehrávat písně tohoto umělce.</string>
+    <string name="library_sorted_ascending">Seřazeno vzestupně.</string>
+    <string name="library_sorted_descending">Seřazeno sestupně.</string>
     <string name="artist_deduplication_result">Sloučený %d duplicitní umělci s pravým umělcem</string>
     <string name="artist_following_status">Sledovaní</string>
     <string name="artist_link_cleanup_result">Removed %d incorrect artist link(s)</string>
@@ -27,6 +38,7 @@
     <string name="artist_title">Interpret</string>
     <!-- History -->
     <string name="history_clear_listen_history_description">Odstranit uložené události přehrávání z historie poslechu.</string>
+    <string name="history_clear_listen_history_failed">Nelze dokončit čištění historie poslechu.</string>
     <string name="history_clear_search_history_description">Odstranit uložená vyhledávání z každé stránky vyhledávací historie bez změny předvolby historie.</string>
     <!-- Home -->
     <string name="home_albums_settings">Domácí alba</string>
@@ -54,6 +66,7 @@
     <string name="home_easter_egg_number_one">Jste číslo jedna, klikněte a užijte si překvapení</string>
     <!-- Library -->
     <string name="library_action_bookmark">Záložka</string>
+    <string name="library_action_remove_bookmark">Odstranit záložku</string>
     <string name="library_action_randomize">Nárazník</string>
     <string name="library_albums_title">Alba</string>
     <string name="library_artists_title">Interpreti</string>
@@ -63,6 +76,7 @@
     <string name="library_export_cached_songs_confirmation_format">Export %d cached/downloaded songs?</string>
     <string name="library_favorites_title">Oblíbené</string>
     <string name="library_filter_by_title">Filtrovat podle</string>
+    <string name="library_filter_nzik_origin_label">Pouze N-Zik</string>
     <string name="library_filter_online_songs_label">Online skladby</string>
     <string name="library_filter_unmatched_songs_label">Neporovnané skladby</string>
     <string name="library_history_title">Historie</string>
@@ -88,18 +102,27 @@
     <string name="library_youtube_music_title">Knihovna YTM</string>
     <string name="library_youtube_playlists_label">YT/YTM</string>
     <!-- Library Favorites -->
+    <string name="library_dislikes_action_add">Dislike</string>
+    <string name="library_dislikes_action_remove">Odstranit z nelíbí se mi</string>
     <string name="library_dislikes_added">Nelíbí se mi %s</string>
     <string name="library_dislikes_removed">Odebráno %s z nelíbí se</string>
+    <string name="library_dislikes_added_generic">Přidáno k nelíbí se</string>
+    <string name="library_dislikes_removed_generic">Odstraněno z neoblíbených</string>
     <string name="library_favorites_action_add">Přidat do oblíbených</string>
+    <string name="library_favorites_action_remove">Odebrat z oblíbených</string>
+    <string name="library_favorites_already_added">Již v oblíbených.</string>
+    <string name="library_collection_favorites_action_manage">Spravovat oblíbené</string>
     <string name="library_favorites_added">Přidáno do oblíbených</string>
     <string name="library_favorites_removed">Odstraněno z oblíbených</string>
     <string name="library_collection_favorites_action_remove">Odebrat z oblíbených</string>
     <string name="library_collection_favorites_update_failed">Nelze aktualizovat oblíbené položky.</string>
     <string name="library_collection_favorites_sync_failed">Nelze synchronizovat některé oblíbené s YouTube.</string>
     <!-- Library Sort -->
+    <string name="library_sort_action_choose_criterion">Zvolte kritérium řazení</string>
     <string name="library_sort_album">Album</string>
     <string name="library_sort_album_year">Rok vydání alba</string>
     <string name="library_sort_artist">Interpret</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Vlastní objednávka</string>
     <string name="library_sort_date_added">Datum přidání</string>
     <string name="library_sort_date_liked">Datum oblíbení</string>
@@ -114,6 +137,9 @@
     <string name="library_sort_title">Název</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Změnit autory</string>
+    <string name="metadata_title_reserved_prefix">Tato předpona je vyhrazena. Spustit název jinak.</string>
+    <string name="metadata_rename_failed">Změny se nepodařilo uložit. Zkuste to znovu.</string>
+    <string name="metadata_validation_single_artist_name">Zadejte jedno jméno umělce bez čárky.</string>
     <string name="metadata_action_change_cover">Aktualizovat Obal</string>
     <string name="metadata_action_change_title">Aktualizovat Název</string>
     <string name="metadata_action_edit">Upravit metadata</string>
@@ -143,6 +169,8 @@
     <string name="metadata_isrc">ISRC</string>
     <string name="metadata_keywords_title">Klíčová slova</string>
     <string name="metadata_loading">Načítání…</string>
+    <string name="metadata_link_searching">Vyhledávání…</string>
+    <string name="metadata_link_manual_required">ID nebylo potvrzeno. Propojte jej ručně.</string>
     <string name="metadata_lyricist">Texikátor</string>
     <string name="metadata_musicbrainz_rating_votes_attribution">%1$d hlasů o MusicBrainz</string>
     <string name="metadata_playlist_action_change_browse_id">Změnit ID prohlížení playlistu</string>
@@ -150,8 +178,13 @@
     <string name="metadata_remixer">Remixer</string>
     <string name="metadata_title">Název</string>
     <string name="metadata_track">Stopa</string>
+    <string name="metadata_unknown_album">Neznámé album</string>
     <string name="metadata_unknown_artist">Neznámý interpret</string>
+    <string name="metadata_unknown_author">Neznámý autor</string>
+    <string name="metadata_unknown_playlist">Neznámý playlist</string>
+    <string name="metadata_unknown_podcast">Neznámý Podcast</string>
     <string name="metadata_unknown_title">Neznámý název</string>
+    <string name="metadata_unknown_year">Neznámý rok</string>
     <string name="metadata_video_dislikes_label">Dislikes</string>
     <string name="metadata_video_likes_label">Líbí se mi</string>
     <string name="metadata_video_subscribers_label">Odběratelé</string>
@@ -191,10 +224,15 @@
     <!-- Playlist -->
     <string name="playlist_action_add">Přidat do playlistu</string>
     <string name="playlist_action_add_hint">Přidat do playlistu</string>
+    <string name="playlist_add_destination_locked">Nemůžete přidat skladby do tohoto seznamu skladeb.</string>
+    <string name="playlist_add_destination_unavailable">Tento seznam skladeb již není k dispozici pro přidání skladeb zařízení. Vyberte jiný seznam skladeb.</string>
     <string name="playlist_action_create">Nový playlist</string>
     <string name="playlist_action_delete_selected">Odstranit playlisty</string>
     <string name="playlist_action_export">Exportovat playlist</string>
     <string name="playlist_action_import">Importovat playlist</string>
+    <string name="playlist_actions_title">Akce playlistu</string>
+    <string name="playlist_action_import_collection">Importovat tuto kolekci</string>
+    <string name="playlist_action_import_from_source">Importovat ze souboru nebo odkazu</string>
     <string name="playlist_action_import_favorites">Importovat oblíbené</string>
     <string name="playlist_action_like_favorites_on_youtube">Jako N-Zik oblíbené na YouTube</string>
     <string name="playlist_action_remove_songs">Odstranit z playlistu</string>
@@ -207,14 +245,23 @@
     <string name="playlist_action_unlink_youtube_library">Odpojit od knihovny YouTube</string>
     <string name="playlist_bookmark_unsupported_message">Nelze přidat oblíbené skladby nebo epizody playlistu</string>
     <string name="playlist_create_dialog_title">Vytvořit nový playlist</string>
+    <string name="playlist_saved_locally_publication_pending">Playlist byl uložen lokálně. Publikace YouTube nemohla být potvrzena.</string>
     <string name="playlist_delete_all_confirmation_count_format">Opravdu chcete odstranit VŠECHNY %d seznamů skladeb?</string>
     <string name="playlist_delete_confirmation">Opravdu chcete tento playlist smazat?</string>
     <string name="playlist_delete_dialog_title">Odstranit seznam skladeb</string>
+    <string name="playlist_deletion_failed">Nelze odstranit seznam skladeb z tohoto zařízení.</string>
+    <string name="playlist_add_source_incomplete">Lze přidat pouze dosud dostupné skladby.</string>
+    <string name="playlist_deletion_partial">Některé seznamy skladeb byly z tohoto zařízení odstraněny.</string>
+    <string name="playlist_deletion_local_success">Z tohoto zařízení bylo smazáno.</string>
+    <string name="playlist_deletion_remote_success">Odstraněno z YouTube Music.</string>
+    <string name="playlist_deletion_remote_failed">Nelze odstranit některé seznamy skladeb z YouTube Music.</string>
+    <string name="playlist_deletion_youtube_confirmation">Propojené seznamy skladeb mohou být také odstraněny z YouTube Music.</string>
     <string name="playlist_delete_multiple_dialog_title">Odstranit playlisty</string>
     <string name="playlist_delete_selected_confirmation_count_format">Opravdu chcete odstranit tyto %d playlistů?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tuto akci nelze provést, pokud se nelíbí všechny skladby</string>
     <string name="playlist_error_action_on_disliked_song">Nelze provést tuto akci s neoblíbenými skladbami</string>
     <string name="playlist_import_default_name">Importovaný playlist</string>
+    <string name="playlist_import_youtube_incomplete">YouTube nevrátil kompletní seznam skladeb. Zkuste to znovu.</string>
     <string name="playlist_import_failed">Došlo k chybě při importu místního seznamu skladeb</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Nepodporovaný formát</string>
@@ -223,10 +270,12 @@
     <string name="playlist_insertion_description">Zvolte, kde jsou do seznamu skladeb přidány nové skladby. Existující skladby a zobrazení řazení se nezmění.</string>
     <string name="playlist_insertion_end">Ukončit</string>
     <string name="playlist_insertion_position">Pozice nových skladeb</string>
-    <string name="playlist_left_swipe">Playlist přejetím vlevo</string>
+    <string name="playlist_left_swipe">Přejeďte vlevo online playlist</string>
     <string name="playlist_like_all_dialog_title">Líbí se vám všechny skladby</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(odhadovaný čas) je vyžadován pro všechny skladby. Pro zrušení tohoto procesu musíte aplikaci zavřít. Chcete pokračovat?</string>
     <string name="playlist_name_input_hint">Zadejte název playlistu</string>
+    <string name="playlist_name_reserved">Tento název je vyhrazen pro přepsání playlistů.</string>
+    <string name="playlist_name_reserved_prefix">Tento prefix je rezervován. Spustit seznam skladeb jinak.</string>
     <string name="playlist_operation_wait_message">Počkejte, může to trvat několik minut...</string>
     <string name="playlist_pinned_title">Připnuté playlisty</string>
     <string name="playlist_positions_shuffled">%d pozic zamícháno</string>
@@ -236,12 +285,14 @@
     <string name="playlist_remove_selected_confirmation">Odstranit vybrané skladby z tohoto playlistu?</string>
     <string name="playlist_remove_songs_confirmation">Odstranit výběr ze seznamu skladeb? Vybrané skladby: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Některé skladby nemohly být odstraněny. Zkuste to znovu.</string>
     <string name="playlist_rename_dialog_title">Přejmenovat seznam skladeb</string>
     <string name="playlist_reorder_ascending_sort_required_message">Změna pořadí je možná pouze při vzestupném řazení</string>
     <string name="playlist_reorder_lock_toggle_label">Zamknout/odemknout přeřazené skladby</string>
-    <string name="playlist_right_swipe">Playlist přejetím vpravo</string>
+    <string name="playlist_right_swipe">Přejeďte vpravo do online playlistu</string>
     <string name="playlist_selection_action_deselect">Odznačit</string>
     <string name="playlist_shuffle_positions_confirmation">Opravdu chcete přečíslovat pozice v tomto playlistu?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Alespoň dvě skladby jsou potřeba pro zamíchání pozic.</string>
     <string name="playlist_contains_song">Již v tomto seznamu skladeb</string>
     <string name="playlist_song_already_present">Skladba je přítomna v jednom z playlistů</string>
     <string name="playlist_top">Top playlist</string>
@@ -308,7 +359,9 @@
     <string name="recommendations_personal_top_title">Můj vrchol</string>
     <string name="recommendations_playlists_title">Playlisty, které by se vám mohly líbit</string>
     <string name="recommendations_reset_complete">Rychlý výběr je vymazán</string>
+    <string name="recommendations_reset_content_description">Znovu načtěte rychlý výběr s novými doporučeními. Vaše historie poslechu je zachována.</string>
     <string name="recommendations_section_other_youtube_title">S kruhovým příčným průřezem</string>
+    <string name="recommendations_smart_shuffle_add_failed">Inteligentní Zamíchání nelze přidat žádné stopy.</string>
     <string name="recommendations_section_visibility_description">Zakázat, pokud nechcete vidět</string>
     <string name="recommendations_show_section_label">Zobrazit</string>
     <string name="recommendations_smart_song_count_description">Nastavte počet chytrých doporučení, nebo nechte aplikaci automaticky upravovat.</string>
@@ -344,10 +397,12 @@
     <string name="search_online">Online</string>
     <string name="search_queries">" vyhledávací dotazy"</string>
     <string name="search_results_for">Vyhledat výsledky pro:</string>
+    <string name="search_history_clear_all_button">Vymazat vše</string>
     <string name="search_saved_history_title">Uložená hledání</string>
     <string name="search_suggestions_empty_message">Žádné návrhy</string>
     <string name="search_suggestions_title">Návrhy</string>
     <string name="search_title">Vyhledávání</string>
+    <string name="search_action_edit_query">Upravit vyhledávací dotaz</string>
     <string name="search_video_download_unsupported_message">Stahování videí není podporováno</string>
     <string name="search_videos_title">Videa</string>
     <string name="search_voice_action_start">Hlasové vyhledávání</string>
@@ -361,7 +416,11 @@
     <string name="voice_search_speak_now">Mluvte nyní</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Opravdu chcete odstranit tuto skladbu? Bude odstraněna z databáze.\nTato akce je nevratná.</string>
+    <string name="song_delete_target_confirmation">„%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Odstranit „%1$s“ z knihovny a odstranit jeho zvukový soubor z tohoto zařízení? Tato akce je nevratná.</string>
     <string name="song_delete_dialog_title">Odstranit skladby</string>
+    <string name="song_delete_local_file_failed">Nepodařilo se ověřit odstranění zvukového souboru. Skladba je stále ve vaší knihovně.</string>
+    <string name="song_delete_local_permission_required">Android nepovolil smazání zvukového souboru. Skladba je stále ve vaší knihovně.</string>
     <string name="song_metadata_update_action_open">Otevřít dialog aktualizace</string>
     <string name="song_metadata_updated_count">Aktualizováno %1$d skladeb</string>
     <string name="song_play_time_action_reset">Resetovat celkový čas přehrávání</string>
@@ -385,6 +444,8 @@
     <string name="song_update_error_cover_reset">Nelze dokončit resetování obalu.</string>
     <string name="song_update_error_playback_refresh">Změny uloženy, ale hráč se nepodařilo aktualizovat.</string>
     <string name="song_update_batch_result">Aktualizováno: %1$d · Částečně aktualizováno: %2$d · Neaktualizováno: %3$d</string>
+    <string name="song_update_batch_stopping">Zastavuji po aktuální skladbě…</string>
+    <string name="song_update_batch_stopped">Zastaveno. Aktualizováno: %1$d · Částečně aktualizováno: %2$d · Chyba: %3$d · Nespuštěno: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Odpovídat verzi alba/zvuku</string>
@@ -421,4 +482,5 @@
     <string name="search_home_online_action">Hledat online</string>
     <string name="search_home_library_action">Hledat knihovnu</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Žádné skladby</string>
 </resources>
