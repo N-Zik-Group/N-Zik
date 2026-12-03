@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">アイテムを削除</string>
+    <string name="common_reorder_item_button">%1$sの順序変更</string>
+    <string name="common_reorder_move_up">上へ移動</string>
+    <string name="common_reorder_move_down">下に移動</string>
 </resources>
