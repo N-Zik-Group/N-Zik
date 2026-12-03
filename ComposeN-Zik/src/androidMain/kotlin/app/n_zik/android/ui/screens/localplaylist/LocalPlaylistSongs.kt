@@ -1,8 +1,6 @@
 package app.n_zik.android.ui.screens.localplaylist
 
-import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.playlist.importPlaylistLink
-import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 import app.n_zik.android.utils.enqueue
 
 import android.annotation.SuppressLint
@@ -57,7 +55,6 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -93,7 +90,6 @@ import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
@@ -174,7 +170,6 @@ import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
@@ -505,14 +500,8 @@ fun LocalPlaylistSongs(
         onImportYoutubeLink = { showYouTubeLinkDialog = true },
         networkOptionsEnabled = { !offlineMode }
     ) }
-    data class PlaylistDeletion(
-        val playlist: Playlist,
-        val songIds: List<String>?,
-        val owner: ProfileStorageIdentity,
-        val completeSelection: () -> Unit,
-    )
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var deleteTarget by remember(playlistId) { mutableStateOf<PlaylistDeletion?>(null) }
+    var deleteTarget by remember(playlistId) { mutableStateOf<LocalPlaylistDeletionTarget?>(null) }
     val mappedSongIds = remember(items) { items.mapTo(HashSet(), Song::id) }
     fun selectedStoredSongs() = getSongs().filter { it.id in mappedSongIds }
     val deleteDialog =
@@ -528,7 +517,7 @@ fun LocalPlaylistSongs(
                 val selectionActive = itemSelector.isActive
                 val ids = if (selectionActive) selectedStoredSongs().map(Song::id) else null
                 if (!canOfferPlaylistDeleteAction(target, selectionActive, !ids.isNullOrEmpty())) return
-                deleteTarget = PlaylistDeletion(target, ids, owner, itemSelector.captureSelectionCompletion())
+                deleteTarget = LocalPlaylistDeletionTarget(target, ids, owner, itemSelector.captureSelectionCompletion())
                 showDeleteConfirmDialog = true
             }
             override var isActive: Boolean
@@ -539,50 +528,12 @@ fun LocalPlaylistSongs(
             override fun Render() {
                 AboveMenuDialogPresence(queueMenuState, visible = showDeleteConfirmDialog) {
                     val target = deleteTarget ?: return@AboveMenuDialogPresence
-                    val songIds = target.songIds
-                    val hasSelection = songIds != null
-                    val text = if (songIds != null) {
-                        stringResource(R.string.playlist_remove_songs_confirmation, songIds.size)
-                    } else {
-                        playlistDeletionConfirmationText(
-                            stringResource(R.string.playlist_delete_confirmation), listOf(target.playlist),
-                        )
-                    }
-                    ConfirmationDialog(
-                        title = stringResource(if (hasSelection) R.string.playlist_action_remove_songs else R.string.playlist_delete_dialog_title),
-                        confirmText = stringResource(if (hasSelection) R.string.common_action_remove else R.string.common_action_delete),
-                        text = text,
+                    LocalPlaylistDeletionConfirmation(
+                        target = target,
+                        membershipEditable = membershipEditableState,
+                        coroutineScope = coroutineScope,
+                        navController = navController,
                         onDismiss = { showDeleteConfirmDialog = false },
-                        onConfirm = {
-                            showDeleteConfirmDialog = false
-                            val owner = target.owner
-                            if (!ProfileWorkOwner.isBound(context, owner)) return@ConfirmationDialog
-                            if (songIds != null) {
-                                if (!membershipEditable) return@ConfirmationDialog
-                                coroutineScope.launch(NzikDispatchers.DATA) {
-                                    val result = removeStoredPlaylistSongs(target.playlist, songIds, owner)
-                                    withContext(NzikDispatchers.UI) {
-                                        if (!ProfileWorkOwner.isBound(context, owner)) return@withContext
-                                        if (result.removed > 0) {
-                                            Toaster.s(context.getString(
-                                                R.string.playlist_remove_songs_success_format,
-                                                context.getString(R.string.common_delete_success),
-                                                result.removed,
-                                            ))
-                                        }
-                                        if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
-                                        else if (result.removed > 0) target.completeSelection()
-                                    }
-                                }
-                            } else {
-                                val origin = navController.currentBackStackEntry
-                                launchLocalPlaylistDeletion(context, listOf(target.playlist)) {
-                                    if (navController.currentBackStackEntry === origin &&
-                                        origin?.lifecycle?.currentState == Lifecycle.State.RESUMED
-                                    ) navController.popBackStack()
-                                }
-                            }
-                        }
                     )
                 }
             }
