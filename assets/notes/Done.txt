@@ -186,6 +186,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(downloads): preserve partial data on resolver interruption
+  - Propagate Media3 worker interruption and coroutine cancellation without invalidating the URL, evicting cached bytes, or resolving the stream again.
 - fix(playback): scope recovery to the failed queue occurrence
   - Resume idle remote playback after reconnection. Match the Media3 period and the exact queue occurrence, preserve pause and seek intent, and handle a reconnect that arrives before the offline resolver error.
 - fix(playback): fence stream URL writes across cache clears

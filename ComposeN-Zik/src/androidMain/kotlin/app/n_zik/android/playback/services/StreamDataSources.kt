@@ -124,29 +124,49 @@ fun MyDownloadHelper.createDownloadDataSourceFactory(): DataSource.Factory {
         }
 
         // Direct resolution - no session changes, no fetchFormatIfMissing, no upsertSongInfo
-        runCatching {
+        fun resolve(): DataSpec =
             dataSpec.processForDownload(videoId, downloadQualityFormat)
                 .buildUpon()
                 .setKey(videoId)
                 .build()
-        }.recoverCatching { firstError ->
-            // Retry once after invalidating URL cache (handles expired 403/410/416)
-            Timber.tag("StreamResolver").w(firstError, "Download resolve failed for $videoId, invalidating cache and retrying")
-            songUrlCache.invalidate(videoId)
-            try { downloadCache.removeResource(videoId) } catch (error: Exception) {
-                Timber.tag("StreamResolver").w("Unable to evict failed download from cache (%s)", error.javaClass.simpleName)
-            }
-            dataSpec.processForDownload(videoId, downloadQualityFormat)
-                .buildUpon()
-                .setKey(videoId)
-                .build()
-        }.onFailure {
-            Timber.tag("StreamResolver").e(it, "Download resolve failed for $videoId after retry")
-        }.getOrThrow()
+        resolveDownloadWithRetry(
+            resolve = ::resolve,
+            beforeRetry = { firstError ->
+                // Retry once after invalidating URL cache (handles expired 403/410/416)
+                Timber.tag("StreamResolver").w(firstError, "Download resolve failed for $videoId, invalidating cache and retrying")
+                songUrlCache.invalidate(videoId)
+                try { downloadCache.removeResource(videoId) } catch (error: Exception) {
+                    Timber.tag("StreamResolver").w("Unable to evict failed download from cache (%s)", error.javaClass.simpleName)
+                }
+            },
+            onFailure = { Timber.tag("StreamResolver").e(it, "Download resolve failed for $videoId after retry") },
+        )
     }
 
     // DownloadManager owns the writable download cache
     return resolvingDataSourceFactory
+}
+
+internal fun <T> resolveDownloadWithRetry(
+    resolve: () -> T,
+    beforeRetry: (Throwable) -> Unit,
+    onFailure: (Throwable) -> Unit,
+): T = runCatching(resolve).recoverCatching { error ->
+    error.rethrowDownloadInterruption()
+    beforeRetry(error)
+    resolve()
+}.getOrElse { error ->
+    error.rethrowDownloadInterruption()
+    onFailure(error)
+    throw error
+}
+
+private class DownloadResolutionInterrupted(cause: Throwable) : IOException("Download stream resolution interrupted", cause)
+
+private fun Throwable.rethrowDownloadInterruption() {
+    if (this is DownloadResolutionInterrupted) throw this
+    if (this is InterruptedException || cause is InterruptedException) throw DownloadResolutionInterrupted(this)
+    if (this is CancellationException) throw this
 }
 
 /**
@@ -252,15 +272,13 @@ private fun DataSpec.processForDownload(
                     )
                 },
                 onFailure = { error ->
+                    error.rethrowDownloadInterruption()
                     Timber.tag(STREAM_RESOLVER_TAG).e(error, "Download failed for $videoId")
                     throw error
                 }
             )
         }
-    } catch (e: CancellationException) {
-        if (e.cause is InterruptedException) {
-            throw IOException("Download stream resolution interrupted for $videoId", e)
-        }
-        throw e
+    } catch (error: InterruptedException) {
+        throw DownloadResolutionInterrupted(error)
     }
 }
