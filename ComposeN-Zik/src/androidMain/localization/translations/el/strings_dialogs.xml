@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">Αφαίρεση αντικειμένου</string>
+    <string name="common_reorder_item_button">Αναδιάταξη %1$s</string>
+    <string name="common_reorder_move_up">Μετακίνηση πάνω</string>
+    <string name="common_reorder_move_down">Μετακίνηση κάτω</string>
 </resources>
