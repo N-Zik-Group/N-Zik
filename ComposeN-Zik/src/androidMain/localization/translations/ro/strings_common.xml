@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Înapoi</string>
     <string name="common_answer_no">Nu</string>
     <string name="common_artist_conjunction_and">şi</string>
     <string name="common_clipboard_copy_failed">Copierea textului în clipboard a eșuat, încercați din nou</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Activat</string>
     <string name="common_state_off">Dezactivat</string>
     <string name="common_state_on">Activat</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" folosit"</string>
     <string name="common_validation_empty_value">Valoarea nu poate fi goală</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Valoarea trebuie să fie mai mare decât "</string>
     <string name="common_validation_minimum_value_format">Valoarea trebuie să fie cel puțin %1$d</string>
+    <string name="common_validation_maximum_value_format">Valoarea trebuie să fie de cel mult %1$d</string>
     <string name="common_validation_name_in_use">Numele este deja în uz</string>
     <string name="common_value_input_hint">Introdu valoarea</string>
     <string name="common_unknown">Necunoscut</string>
