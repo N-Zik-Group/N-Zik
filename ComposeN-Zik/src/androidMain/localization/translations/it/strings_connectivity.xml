@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Password (opzionale)</string>
     <string name="network_proxy_region_placeholder">es. USA, FR, DE (vuoto = auto)</string>
     <string name="listen_together_server_request_failed">Il server Ascolta insieme non può completare la richiesta.</string>
+    <string name="listen_together_command_send_failed">Impossibile inviare il comando stanza. Riprova.</string>
+    <string name="listen_together_blocked_kick_send_failed">Utente bloccato localmente. Impossibile inviare la richiesta di rimozione.</string>
     <string name="network_stream_retrying_playback">Tentativo di riprendere la riproduzione…</string>
     <string name="listen_together_invite_link">Ascolta il link di invito Insieme</string>
     <string name="listen_together_server_location_poland">Polonia</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Connessione al server</string>
     <string name="listen_together_log_event_connection_closed">Connessione chiusa</string>
     <string name="listen_together_log_event_connection_failure">Errore di connessione</string>
+    <string name="listen_together_invalid_server_address">L\'indirizzo del server Ascolta insieme non è valido. Aggiornarlo nelle impostazioni e riprovare.</string>
+    <string name="listen_together_session_server_changed">Il server ha reindirizzato la sessione Ascolta insieme a un indirizzo diverso.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Errore di connessione, in attesa della rete</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Connessione persa, tenterà di riconnettersi</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Eliminare l\'evento di riproduzione stabile</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Utente ricollegato</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Utente temporaneamente disconnesso</string>
     <string name="listen_together_log_event_user_unblocked">Utente sbloccato</string>
+    <string name="listen_together_user_unblocked_message">Sbloccato %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Eliminato i registri Ascolta insieme.</string>
     <string name="listen_together_log_event_waiting_for_buffering">In attesa del buffer</string>
     <string name="listen_together_log_event_wake_lock_acquired">Blocco di risveglio acquisito</string>
     <string name="listen_together_log_event_wake_lock_released">Wake lock rilasciato</string>
