@@ -71,6 +71,24 @@ class HomeSongsProjectionTest {
     }
 
     @Test
+    fun `parental control removes marked source rows from list and search`() = runTest {
+        val songs = listOf(
+            song("plain", "e:Example"),
+            song("uppercase", "E:Example"),
+            song("marked-edit", "modified:e:Example"),
+            song("ordinary-edit", "modified:Example"),
+        )
+        val input = HomeSongsBaseInput(
+            songs, recommendationsEnabled = false, recommendations = emptyMap(), parentalControlEnabled = true,
+        )
+
+        val projected = projectHomeSongsBase(input)
+        assertEquals(listOf("ordinary-edit"), projected.map(Song::id))
+        assertEquals(projected, searchHomeSongs(projected, "example"))
+        assertEquals(songs, projectHomeSongsBase(input.copy(parentalControlEnabled = false)))
+    }
+
+    @Test
     fun `recommendations stay outside the device group in the displayed and playback order`() = runTest {
         val scanned = setOf("local:1", "local:2")
         val library = projectHomeLibrarySongs(

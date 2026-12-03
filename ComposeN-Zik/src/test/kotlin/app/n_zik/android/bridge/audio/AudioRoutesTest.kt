@@ -1,11 +1,26 @@
 package app.n_zik.android.bridge.audio
 
+import android.content.Context
+import android.content.SharedPreferences
 import app.n_zik.android.bridge.AudioQuality
 import app.n_zik.android.bridge.BridgeJson
 import app.n_zik.android.bridge.BridgeServerCore
 import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
 import app.n_zik.android.bridge.pairing.IssuedDevice
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.head
@@ -28,6 +43,7 @@ import kotlinx.serialization.json.long
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -97,7 +113,8 @@ class AudioRoutesTest {
     private val device: IssuedDevice = store.issue("PC-TEST")
     private val audio = FakeAudioLibrary()
 
-    private fun newCore() = BridgeServerCore(serverName = "Pixel test", deviceStore = store, clock = clock::get, audioLibrary = audio)
+    private fun newCore(audioLibrary: AudioLibrary = audio) =
+        BridgeServerCore(serverName = "Pixel test", deviceStore = store, clock = clock::get, audioLibrary = audioLibrary)
 
     private fun ApplicationTestBuilder.mount(core: BridgeServerCore = newCore()): BridgeServerCore =
         core.also { c -> application { c.install(this) } }
@@ -182,6 +199,66 @@ class AudioRoutesTest {
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertEquals("UNAUTHORIZED", errorCode(response.bodyAsText()))
+    }
+
+    @Test
+    fun `parental control blocks signing and fresh GET and HEAD before source selection`() = testApplication {
+        val context = mockk<Context>()
+        val preferences = mockk<SharedPreferences>()
+        val songTable = mockk<SongTable>()
+        val memo = mockk<AudioSourceMemo>()
+        val parental = AtomicBoolean(false)
+        val song = Song.makePlaceholder(ONLINE).copy(title = "modified:e:Marked")
+        val source = object : AudioByteSource {
+            override val length = FILE.size.toLong()
+            override val contentType = "audio/webm"
+
+            override suspend fun openStream(position: Long, length: Long): AudioStream =
+                ByteArrayInputStream(FILE, position.toInt(), length.toInt()).asAudioStream()
+        }
+
+        val preferencesFile = "app.n_zik.android.utils.PreferencesKt"
+        mockkStatic(preferencesFile)
+        mockkObject(Database)
+        try {
+            every { context.applicationContext } returns context
+            every { context.preferences } returns preferences
+            every { preferences.getBoolean(parentalControlEnabledKey, false) } answers { parental.get() }
+            every { Database.songTable } returns songTable
+            coEvery { songTable.findByIdDirect(ONLINE) } returns song
+            coEvery { memo.getOrOpen(ONLINE, AudioQuality.HIGH, any()) } returns AudioOpenResult.Ready(source)
+
+            mount(newCore(PhoneAudioLibrary(context, memo)))
+            val remembered = forgedPath(ONLINE)
+            val cold = forgedPath(ONLINE, quality = "low")
+            assertArrayEquals(FILE, client.get(remembered).readRawBytes())
+
+            parental.set(true)
+            val deniedForge = forge(ONLINE)
+            assertEquals(HttpStatusCode.NotFound, deniedForge.status)
+            assertEquals("NOT_FOUND", errorCode(deniedForge.bodyAsText()))
+            for (path in listOf(remembered, cold)) {
+                val deniedGet = client.get(path)
+                assertEquals(HttpStatusCode.NotFound, deniedGet.status)
+                assertEquals("NOT_FOUND", errorCode(deniedGet.bodyAsText()))
+                val deniedHead = client.head(path)
+                assertEquals(HttpStatusCode.NotFound, deniedHead.status)
+                assertTrue(deniedHead.readRawBytes().isEmpty())
+            }
+            coVerify(exactly = 1) { memo.getOrOpen(any(), any(), any()) }
+
+            coEvery { songTable.findByIdDirect(ONLINE) } returns song.copy(title = "modified:Ordinary")
+            assertEquals(HttpStatusCode.OK, forge(ONLINE).status)
+            assertArrayEquals(FILE, client.get(remembered).readRawBytes())
+            coEvery { songTable.findByIdDirect(ONLINE) } returns song
+
+            parental.set(false)
+            assertEquals(HttpStatusCode.OK, forge(ONLINE).status)
+            assertArrayEquals(FILE, client.get(remembered).readRawBytes())
+        } finally {
+            unmockkObject(Database)
+            unmockkStatic(preferencesFile)
+        }
     }
 
     // --- Delivery (contract §8.2) ---

@@ -2743,6 +2743,10 @@ Fixed:
   - Use the filename when the title tag is absent. Show existing fallback labels for missing fields and keep real tags that match those labels.
   - Prevent missing tags from producing artist or album links. Keep valid links and allow searches from available metadata.
   - Keep Android Auto display fallbacks out of stored metadata and preserve existing local queue identities.
+- fix(parental): enforce explicit restrictions in Cached, Downloaded and Bridge audio
+  - Reuse the playback title predicate in HomeSongsProjection and Bridge library mappings so manually marked tracks are filtered and ordinary title edits remain visible.
+  - Check the current restriction before issuing a Bridge audio URL or picking an audio source. Fresh GET and HEAD requests through existing URLs return the existing not-found response.
+  - Preserve cached and downloaded bytes and their storage totals when a track is hidden.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

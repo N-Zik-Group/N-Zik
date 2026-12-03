@@ -16,7 +16,6 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.utils.audioQualityFormatKey
@@ -37,6 +36,7 @@ import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.audioQualityToInnerTubeX
 import app.n_zik.android.playback.services.completedDownload
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isInnerTubeSessionChangeCancellation
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -102,19 +102,14 @@ internal interface AudioByteSource {
     /** Real type without parameters (`audio/webm`, `audio/mp4`…). */
     val contentType: String
 
-    /**
-     * Opens the bytes [position] until [position] + [length] − 1, on [NzikDispatchers.DATA].
-     * The underlying source is opened before this returns, so a failure is known before any
-     * header is sent ([AudioSourceGoneException] when the file vanished); the stream then
-     * yields exactly [length] bytes or throws an [IOException].
-     */
+    /** Opens the range before headers are sent, so a vanished file can return 404. */
     suspend fun openStream(position: Long, length: Long): AudioStream
 }
 
 internal sealed interface AudioOpenResult {
     class Ready(val source: AudioByteSource) : AudioOpenResult
 
-    /** Unknown track, or local file gone: `404`. */
+    /** Unknown or restricted track, or local file gone: `404`. */
     data object NotFound : AudioOpenResult
 
     /** The stream could not be obtained upstream: `502 AUDIO_UPSTREAM_FAILED`. */
@@ -123,7 +118,7 @@ internal sealed interface AudioOpenResult {
 
 /** Audio side of the phone for the PC bridge (contract §8). */
 internal interface AudioLibrary {
-    /** The track when it is in the phone's library, else `null` (forge `404`). */
+    /** A track the phone can expose to the paired client, or `null` (forge `404`). */
     suspend fun track(trackId: String): AudioTrackInfo?
 
     /** Resolves the track to its bytes at [quality] (ignored for local and downloaded tracks). */
@@ -192,12 +187,7 @@ internal class BoundedInputStream(private val input: InputStream, private var re
     override fun close() = input.close()
 }
 
-/**
- * Bytes [position] until [position] + [remaining] − 1 over successive requests opened by
- * [openAt]: a request that ends before them (a cache span, a bounded request) is followed by
- * a new one at the next position; one that yields nothing at all is a premature end. The
- * first request is opened on construction. Blocking, like [openAt].
- */
+/** Reads successive bounded requests across a range and treats an empty request as premature EOF. */
 internal class SequentialStream(
     private var position: Long,
     private var remaining: Long,
@@ -236,12 +226,7 @@ internal class SequentialStream(
     override fun close() = closeCurrent()
 }
 
-/**
- * Sources opened for the PC, remembered per (track, quality) so that its successive range
- * requests read the same bytes: same length, same type, same upstream format. An entry idle
- * for [idleTtlMs] is dropped, the least recently used beyond [maxEntries] too. A failed
- * download stays associated with its original bytes so a seek cannot switch representations.
- */
+/** Pins one audio representation per track and quality so successive ranges read the same bytes. */
 internal class AudioSourceMemo(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
     private val idleTtlMs: Long = BridgeContract.AUDIO_URL_MAX_TTL_MS,
@@ -456,19 +441,13 @@ private fun openDownloadRange(
     }
 }
 
-/**
- * [AudioLibrary] of the phone. Strictly read-only towards the phone's player: a local track
- * is read through the ContentResolver, a completed download from the download cache
- * singleton without any write sink, and any other track is resolved by the bridge's own
- * [OnlineAudioResolver] (InnerTubeX directly, never `DataSpec.process`) then relayed from
- * upstream: no playback cache, stream cache, `PlaybackDataStore` or `Format` row is written.
- * Opened sources are remembered per (track, quality) by [AudioSourceMemo]. Every call runs on
- * [NzikDispatchers.DATA]. Neither tokens nor URLs are ever logged.
- */
+/** Read-only phone audio relay with a pinned source per track and quality. */
 @OptIn(UnstableApi::class)
-internal class PhoneAudioLibrary(context: Context) : AudioLibrary {
+internal class PhoneAudioLibrary(
+    context: Context,
+    private val memo: AudioSourceMemo = AudioSourceMemo(),
+) : AudioLibrary {
     private val appContext = context.applicationContext
-    private val memo = AudioSourceMemo()
     private val resolver = OnlineAudioResolver(
         resolveUpstream = ::resolveFromInnerTube,
         refreshAfterRejection = { InnerTubeXPlayer.refreshAfterStreamRejection() },
@@ -486,17 +465,22 @@ internal class PhoneAudioLibrary(context: Context) : AudioLibrary {
     }
 
     override suspend fun track(trackId: String): AudioTrackInfo? = withContext(NzikDispatchers.DATA) {
-        Database.songTable.findByIdDirect(trackId)?.let { AudioTrackInfo(TrackMapping.durationTextToMs(it.durationText)) }
+        val song = Database.songTable.findByIdDirect(trackId) ?: return@withContext null
+        if (parentalControlEnabled() && song.title.isExplicitPlaybackTitle()) return@withContext null
+        AudioTrackInfo(TrackMapping.durationTextToMs(song.durationText))
     }
 
     override suspend fun open(trackId: String, quality: AudioQuality): AudioOpenResult =
         withContext(NzikDispatchers.DATA) {
             try {
+                if (isRestricted(trackId)) return@withContext AudioOpenResult.NotFound
                 memo.getOrOpen(trackId, quality) {
                     if (trackId.startsWith(LOCAL_KEY_PREFIX)) return@getOrOpen openLocal(trackId)
                     downloaded(trackId)?.let { return@getOrOpen AudioOpenResult.Ready(it) }
                     openOnline(trackId, quality)
                 }
+            } catch (_: ExplicitContentException) {
+                AudioOpenResult.NotFound
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -504,6 +488,13 @@ internal class PhoneAudioLibrary(context: Context) : AudioLibrary {
                 AudioOpenResult.UpstreamFailed
             }
         }
+
+    private fun parentalControlEnabled(): Boolean =
+        appContext.preferences.getBoolean(parentalControlEnabledKey, false)
+
+    private suspend fun isRestricted(trackId: String): Boolean =
+        parentalControlEnabled() &&
+            Database.songTable.findByIdDirect(trackId)?.title?.isExplicitPlaybackTitle() == true
 
     // --- Local file (contract §1.1: quality ignored) ---
 
@@ -579,13 +570,8 @@ internal class PhoneAudioLibrary(context: Context) : AudioLibrary {
 
     /** InnerTubeX resolution for the bridge only: nothing of the result is stored for the player. */
     private suspend fun resolveFromInnerTube(videoId: String, quality: InnerTubeXAudioQuality): ResolvedStream {
-        // The player's own gates (read-only): unmatched id, parental control
         if (videoId.length != YOUTUBE_VIDEO_ID_LENGTH) throw UnmatchedSongException()
-        if (appContext.preferences.getBoolean(parentalControlEnabledKey, false) &&
-            Database.songTable.findByIdDirect(videoId)?.title?.startsWith(EXPLICIT_PREFIX, true) == true
-        ) {
-            throw ExplicitContentException()
-        }
+        if (isRestricted(videoId)) throw ExplicitContentException()
         val connectivity = appContext.getSystemService(ConnectivityManager::class.java)
         val data = playbackData(videoId, quality, connectivity)
         val length = data.format.contentLength?.takeIf { it > 0 }

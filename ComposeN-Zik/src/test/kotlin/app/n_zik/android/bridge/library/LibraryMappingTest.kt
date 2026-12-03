@@ -101,7 +101,10 @@ class LibraryMappingTest {
         assertTrue(LibraryMapping.track(song("a"), TrackSupport()).isExplicit)
         assertTrue(LibraryMapping.track(song("b").copy(title = "pinned:e:Title b"), TrackSupport()).isExplicit)
 
-        val plain = song("c").copy(title = "Title c")
+        assertTrue(LibraryMapping.track(song("upper").copy(title = "E:Upper"), TrackSupport()).isExplicit)
+        assertTrue(LibraryMapping.track(song("edited").copy(title = "modified:e:Edited"), TrackSupport()).isExplicit)
+
+        val plain = song("c").copy(title = "modified:Title c")
         assertFalse(LibraryMapping.track(plain, TrackSupport()).isExplicit)
         assertEquals("Title c", LibraryMapping.track(plain, TrackSupport()).title)
     }
@@ -395,6 +398,22 @@ class LibraryMappingTest {
             listOf("x", "y"),
             LibraryMapping.homeTabSongs(listOf(explicit, plain), SongFilter.ALL, includeLocal = true, durationLimit = DurationInMinutes.Disabled, parentalControl = false).map { it.id },
         )
+    }
+
+    @Test
+    fun `cached and downloaded hide all marked titles and keep ordinary edits`() {
+        val songs = listOf(
+            song("explicit").copy(title = "e:Explicit"),
+            song("upper").copy(title = "E:Upper"),
+            song("marked-edit").copy(title = "modified:e:Marked"),
+            song("ordinary-edit").copy(title = "modified:Ordinary"),
+        )
+        for (filter in listOf(SongFilter.OFFLINE, SongFilter.DOWNLOADED)) {
+            val controlled = LibraryMapping.homeTabSongs(songs, filter, true, DurationInMinutes.Disabled, true)
+            val unrestricted = LibraryMapping.homeTabSongs(songs, filter, true, DurationInMinutes.Disabled, false)
+            assertEquals(listOf("ordinary-edit"), controlled.map(Song::id))
+            assertEquals(songs, unrestricted)
+        }
     }
 
     @Test

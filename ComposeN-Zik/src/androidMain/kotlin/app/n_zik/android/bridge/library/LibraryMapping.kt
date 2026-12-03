@@ -1,7 +1,5 @@
 package app.n_zik.android.bridge.library
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -24,24 +22,17 @@ import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.PINNED_PREFIX
 
-/**
- * Pure visibility and mapping rules of the library routes (contract §1.1, §10): what the
- * phone's tabs show, and how database rows become wire objects. No database access here.
- */
+/** Phone library visibility and wire mapping rules (contract §1.1 and §10). */
 internal object LibraryMapping {
 
     /** The phone's home tabs hide their disliked rows in every chip but the Disliked tab itself (`HomeSongs.kt` 342-344, `HomeAlbum.kt` 333-335, `HomeArtist.kt` 334-336). */
     fun isListedSong(song: Song): Boolean = (song.likedAt ?: 0L) >= 0L
 
-    /**
-     * The phone's home-tab display filters on top of its raw tab lists (`HomeSongs.kt` 240, 254,
-     * 300-302, 319-321, 456): the "All" chip keeps its local rows only when [includeLocal] includes
-     * them, the Top chip hides its rows over [durationLimit], and [parentalControl] hides the
-     * explicit `e:` rows of every tab. [filter] selects which of the two per-tab filters apply.
-     */
+    /** Applies the phone's local inclusion, Top duration and parental filters to the selected tab. */
     fun homeTabSongs(
         shown: List<Song>,
         filter: SongFilter,
@@ -52,18 +43,18 @@ internal object LibraryMapping {
         .filter { filter != SongFilter.ALL || includeLocal || !it.id.startsWith(LOCAL_KEY_PREFIX, true) }
         .filter { filter != SongFilter.TOP || durationLimit == DurationInMinutes.Disabled
             || it.durationText?.let { text -> durationTextToMillis(text) < durationLimit.asMillis } == true }
-        .filter { !parentalControl || !it.title.startsWith(EXPLICIT_PREFIX, true) }
+        .filter { !parentalControl || !it.title.isExplicitPlaybackTitle() }
 
-    /** The phone's detail screens' display filter: the parental control hides the explicit `e:` rows of an album / artist / playlist (`AlbumScreen.kt` 453-455, `ArtistScreen.kt` 345, `LocalPlaylistSongs.kt` 1058). */
+    /** Applies parental visibility to album, artist and playlist rows. */
     fun detailSongs(shown: List<Song>, parentalControl: Boolean): List<Song> =
-        shown.filter { !parentalControl || !it.title.hasExplicitPrefix() }
+        shown.filter { !parentalControl || !it.title.isExplicitPlaybackTitle() }
 
     /** `Track` of a database song: cleaned title and artists, the like tri-state from `likedAt`, and the phone's row states from [support] (contract §1.1, since 1.7.1). */
     fun track(song: Song, support: TrackSupport): TrackDto =
         TrackMapping.track(
             mediaId = song.id,
             title = song.cleanTitle(),
-            isExplicit = song.title.hasExplicitPrefix(),
+            isExplicit = song.title.isExplicitPlaybackTitle(),
             artist = song.artistsText?.let { song.cleanArtistsText() },
             hasArtwork = ArtworkUrls.hasArtwork(song.thumbnailUrl),
             durationText = song.durationText,
@@ -177,8 +168,7 @@ internal object LibraryMapping {
         RewindPlaylists.isMonthly(name) -> PlaylistOrigin.REWIND_MONTHLY
         RewindPlaylists.isYearly(name) -> PlaylistOrigin.REWIND_YEARLY
         RewindPlaylists.isAlltime(name) -> PlaylistOrigin.REWIND_ALLTIME
-        // Since 1.10.0 the legacy (pre-kind) `monthly:` prefix has its own kind (the phone's `stat_month`
-        // icon, not a rewind playlist for its screens); any other rewind name keeps the plain kind
+        // The legacy monthly prefix retains its own kind for the phone's stat_month icon.
         name.startsWith(MONTHLY_PREFIX, ignoreCase = true) -> PlaylistOrigin.MONTHLY
         RewindPlaylists.isRewind(name) -> PlaylistOrigin.REWIND
         browseId?.startsWith("SPOTIFY_IMPORT") == true -> PlaylistOrigin.SPOTIFY

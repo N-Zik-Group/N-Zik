@@ -1,10 +1,10 @@
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -46,7 +46,7 @@ internal suspend fun projectHomeSongsBase(input: HomeSongsBaseInput): List<Song>
         val seenIds = HashSet<String>()
         val visible = ordered.filter { song ->
             context.ensureActive()
-            seenIds.add(song.id) && (!input.parentalControlEnabled || !song.title.startsWith(EXPLICIT_PREFIX, true))
+            seenIds.add(song.id) && (!input.parentalControlEnabled || !song.title.isExplicitPlaybackTitle())
         }
         val order = input.deviceSortOrder ?: return@withContext visible
         // The library input has already been reconciled with the current device scan.
