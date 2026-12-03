@@ -186,6 +186,8 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(playback): scope recovery to the failed queue occurrence
+  - Resume idle remote playback after reconnection. Match the Media3 period and the exact queue occurrence, preserve pause and seek intent, and handle a reconnect that arrives before the offline resolver error.
 - fix(playback): fence stream URL writes across cache clears
   - Reject results resolved before a global clear while keeping per-song invalidation and new results independent.
 - fix(home): finish Quick Picks after a shelf cancellation

@@ -20,6 +20,7 @@ import timber.log.Timber
 class DiagExoPlayer(
     private val delegate: ExoPlayer,
     private val onTransportRequested: (ExoPlayer) -> Unit = {},
+    private val onPlaybackInterrupted: (ExoPlayer) -> Unit = {},
 ) : ExoPlayer by delegate {
 
     // Player's inherited Java default bypasses Kotlin delegation and otherwise returns session 0.
@@ -31,22 +32,26 @@ class DiagExoPlayer(
     }
 
     override fun pause() {
+        onPlaybackInterrupted(this)
         onTransportRequested(this)
         delegate.pause()
     }
 
     override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (!playWhenReady) onPlaybackInterrupted(this)
         onTransportRequested(this)
         delegate.playWhenReady = playWhenReady
     }
 
     override fun stop() {
+        onPlaybackInterrupted(this)
         onTransportRequested(this)
         delegate.stop()
     }
 
     /** One `SEEK_CALL` line; [details] is a `k=v` fragment (may be empty). */
     private fun logSeek(op: String, details: String = "") {
+        onPlaybackInterrupted(this)
         val detailPart = details.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
         Timber.tag(PLAYBACK_DIAG_TAG).d(
             "SEEK_CALL op=%s playerIdentity=%d%s stack=%s",

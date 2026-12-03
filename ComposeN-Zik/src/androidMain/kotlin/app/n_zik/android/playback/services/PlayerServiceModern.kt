@@ -88,6 +88,7 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
@@ -471,7 +472,8 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private var connectivityJob: Job? = null
     private val isNetworkAvailable = MutableStateFlow(true)
-    private val waitingForNetwork = MutableStateFlow(false)
+    private val offlinePlaybackRecovery = OfflinePlaybackRecovery()
+    private var delayedPlaybackRetryJob: Job? = null
 
     var preferredDeviceId: Int? = null
 
@@ -613,11 +615,10 @@ class PlayerServiceModern : MediaLibraryService(),
                 // Issue #881 (gh-881): network markers correlate the stall with connectivity loss
                 // after the screen off→on cycle (spec S5).
                 Timber.tag(PLAYBACK_DIAG_TAG).i("NETWORK_%s", if (isAvailable) "AVAILABLE" else "LOST")
-                if (isAvailable && waitingForNetwork.value) {
-                    waitingForNetwork.value = false
-                    if (player.playWhenReady && player.playbackState != Player.STATE_IDLE) {
-                        withContext(NzikDispatchers.UI) {
-                            binder.gracefulPlay()
+                if (isAvailable) {
+                    withContext(NzikDispatchers.UI) {
+                        if (!isDestroying && ::player.isInitialized && !listenTogetherGuestLock.value) {
+                            offlinePlaybackRecovery.recover(player)
                         }
                     }
                 }
@@ -721,7 +722,8 @@ class PlayerServiceModern : MediaLibraryService(),
                     addListener(this@PlayerServiceModern)
                     addAnalyticsListener(PlaybackStatsListener(false, this@PlayerServiceModern))
                 },
-            onTransportRequested = ::cancelTrackBoundaryPauseFor,
+            onTransportRequested = ::cancelPendingPlaybackFor,
+            onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
         )
         attachCrossfadeAudioDiagnostics(player)
         audioEffects.bindAudioEffectPlayer(player)
@@ -812,7 +814,11 @@ class PlayerServiceModern : MediaLibraryService(),
             snapshotFlow { listenTogetherGuestLock.value }
                 .distinctUntilChanged()
                 .collect { guestLocked ->
-                    if (guestLocked) trackBoundaryPause.cancel()
+                    if (guestLocked) {
+                        trackBoundaryPause.cancel()
+                        offlinePlaybackRecovery.cancel()
+                        cancelDelayedPlaybackRetry()
+                    }
                     refreshTrackBoundaryPause()
                     scheduleCrossfade()
                     updateDefaultNotification()
@@ -1224,6 +1230,8 @@ class PlayerServiceModern : MediaLibraryService(),
         carConnection?.removeObserver(carConnectionObserver)
         carConnection = null
         trackBoundaryPause.cancel()
+        offlinePlaybackRecovery.cancel()
+        cancelDelayedPlaybackRetry()
         medleyJob?.cancel()
         unregisterPlaybackDeviceCallback()
         pendingPlaybackStarts.clear()
@@ -1532,6 +1540,8 @@ class PlayerServiceModern : MediaLibraryService(),
             player.pause()
         }
         trackBoundaryPause.cancel()
+        offlinePlaybackRecovery.cancel()
+        cancelDelayedPlaybackRetry()
         refreshTrackBoundaryPause()
         // P16 (2026-10-23): refresh the main-thread locality snapshot read by the load gate.
         val wasLocal = currentMediaIsLocal
@@ -1821,7 +1831,12 @@ class PlayerServiceModern : MediaLibraryService(),
             !isNetworkConnected(applicationContext)
 
     override fun onPlayerError(error: PlaybackException) {
+        val errorPeriodUid = (error as? ExoPlaybackException)?.mediaPeriodId?.periodUid
+        if (!matchesPlaybackErrorPeriod(player, errorPeriodUid)) return
+
         trackBoundaryPause.cancel()
+        offlinePlaybackRecovery.cancel()
+        cancelDelayedPlaybackRetry()
         super.onPlayerError(error)
 
         // Extract meaningful error detail from the exception chain
@@ -1850,7 +1865,18 @@ class PlayerServiceModern : MediaLibraryService(),
                     "connectionCode=${(error.cause?.cause as? PlaybackException)?.errorCode} " +
                     "summary=${diagnosticExceptionSummary(error)} -> waiting for network"
             )
-            waitingForNetwork.value = true
+            if (!listenTogetherGuestLock.value && !currentMediaIsLocal) {
+                offlinePlaybackRecovery.park(player, error)
+                // A resolver error can reach the player after the connectivity callback already ran.
+                if (currentMediaId != null && isStreamResolutionOffline(error) &&
+                    isNetworkAvailable.value && isNetworkConnected(applicationContext) &&
+                    !hasExceededRetryLimit(currentMediaId) && player.playWhenReady
+                ) {
+                    recoveryAttempts[currentMediaId] = recoveryAttempts.getOrDefault(currentMediaId, 0) + 1
+                    offlinePlaybackRecovery.recover(player)
+                    return
+                }
+            }
             Toaster.noInternet()
             return
         }
@@ -2005,22 +2031,15 @@ class PlayerServiceModern : MediaLibraryService(),
                 // 416 and file-not-found: seek to 0 to avoid range issues
                 val seekToZero = isRangeNotSatisfiableError(error) || isFileNotFoundError(error)
 
-                // Save playWhenReady BEFORE pausing - pause() clears it
-                val wasPlaying = player.playWhenReady
-                player.pause()
-                coroutineScope.launch(NzikDispatchers.UI) {
-                    delay(retryDelay)
-                    val currentIndex = player.currentMediaItemIndex
-                    if (currentIndex != C.INDEX_UNSET) {
-                        player.seekTo(currentIndex, if (seekToZero) 0 else player.currentPosition)
+                PlaybackRecoveryTarget.capture(player, error)?.let { target ->
+                    delayedPlaybackRetryJob = coroutineScope.launch(NzikDispatchers.UI) {
+                        delay(retryDelay)
+                        delayedPlaybackRetryJob = null
+                        target.retry(player, seekToStart = seekToZero)
                     }
-                    player.prepare()
-                    if (wasPlaying) {
-                        player.play()
-                    }
+                    Toaster.w(R.string.network_stream_retrying_playback)
+                    return
                 }
-                Toaster.w(R.string.network_stream_retrying_playback)
-                return
             } else {
                 Timber.tag("PlayerServiceModern").e("onPlayerError recovery exhausted ($MAX_RECOVERY_ATTEMPTS attempts) for $currentMediaId")
                 recoveryAttempts.remove(currentMediaId)
@@ -2061,9 +2080,7 @@ class PlayerServiceModern : MediaLibraryService(),
             if (player.playbackState == Player.STATE_READY && player.playWhenReady && events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED)) {
                 Timber.tag("PlayerServiceModern").i("PLAYBACK OK - Streaming successfully [${player.currentMediaItem?.mediaMetadata?.title}]")
             }
-            if (!player.playWhenReady) {
-                waitingForNetwork.value = false
-            }
+            if (!player.playWhenReady) offlinePlaybackRecovery.cancel()
         }
         if (player.playbackState == Player.STATE_READY && events.containsAny(
                 Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
@@ -2961,8 +2978,20 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    private fun cancelTrackBoundaryPauseFor(owner: ExoPlayer) {
-        if (::player.isInitialized && player === owner) trackBoundaryPause.cancel()
+    private fun cancelPendingPlaybackFor(owner: ExoPlayer) {
+        if (::player.isInitialized && player === owner) {
+            trackBoundaryPause.cancel()
+            offlinePlaybackRecovery.cancel()
+        }
+    }
+
+    private fun cancelDelayedPlaybackRetryFor(owner: ExoPlayer) {
+        if (::player.isInitialized && player === owner) cancelDelayedPlaybackRetry()
+    }
+
+    private fun cancelDelayedPlaybackRetry() {
+        delayedPlaybackRetryJob?.cancel()
+        delayedPlaybackRetryJob = null
     }
 
     private val secondaryPlayerListener = object : Player.Listener {
@@ -3076,7 +3105,8 @@ class PlayerServiceModern : MediaLibraryService(),
                 handleAudioFocus = false,
             )
                 .build(),
-            onTransportRequested = ::cancelTrackBoundaryPauseFor,
+            onTransportRequested = ::cancelPendingPlaybackFor,
+            onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
         ).also { attachCrossfadeAudioDiagnostics(it) }
     }
 
