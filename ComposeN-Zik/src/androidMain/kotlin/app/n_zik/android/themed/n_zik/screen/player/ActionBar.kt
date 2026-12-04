@@ -119,6 +119,7 @@ import app.n_zik.android.components.player.PlayerActionIcon
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.player.PlayerDownloadAction
 import app.n_zik.android.components.player.playerDownloadActionEnabled
+import app.n_zik.android.components.player.playerDownloadActionVisible
 import app.n_zik.android.components.player.playerTextOutlineColor
 import app.n_zik.android.components.player.LocalPlayerWhatsNextTextColor
 import app.n_zik.android.components.player.opposingTextOutlineColor
@@ -133,8 +134,10 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.expandedplayertoggleKey
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.isNetworkAvailableComposable
+import app.n_zik.android.utils.isStreamingCached
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.miniQueueExpandedKey
@@ -562,23 +565,25 @@ internal fun playerActionBarActions(
                 }
                 "download" -> {
                     val showButtonPlayerDownload by rememberPreference( showButtonPlayerDownloadKey, true )
-                    val visible = (placedAtTop || showButtonPlayerDownload) && !offlineMode && !mediaItem.isLocal
-                    if (visible) {
-                        playerActions.add(PlayerActionSlot(buttonId) {
-                            val state = getDownloadState(mediaItem.mediaId)
-                            val isDownloaded = state == Download.STATE_COMPLETED
-                            val online = preview != null || isNetworkAvailableComposable()
-                            PlayerDownloadAction(
-                                icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
-                                color = if (isDownloaded) colorPalette().accent else Color.Gray,
-                                downloadState = state,
-                                mediaId = mediaItem.mediaId,
-                                enabled = playerDownloadActionEnabled(state, online, canCancelActive = true),
-                                onClick = { manageDownload(context, mediaItem, isDownloaded) },
-                                onCancelButtonClicked = { manageDownload(context, mediaItem, true) },
-                                modifier = Modifier.size(24.dp),
-                            )
-                        })
+                    if ((placedAtTop || showButtonPlayerDownload) && !mediaItem.isLocal) {
+                        val state = getDownloadState(mediaItem.mediaId)
+                        val online = !offlineMode && (preview != null || isNetworkAvailableComposable())
+                        val cached = !online && state == DOWNLOAD_STATE_ABSENT && isStreamingCached(binder, mediaItem.mediaId)
+                        if (playerDownloadActionVisible(state, offlineMode, cached)) {
+                            playerActions.add(PlayerActionSlot(buttonId) {
+                                val isDownloaded = state == Download.STATE_COMPLETED
+                                PlayerDownloadAction(
+                                    icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
+                                    color = if (isDownloaded) colorPalette().accent else Color.Gray,
+                                    downloadState = state,
+                                    mediaId = mediaItem.mediaId,
+                                    enabled = playerDownloadActionEnabled(state, online, canCancelActive = true, cached = cached),
+                                    onClick = { manageDownload(context, mediaItem, isDownloaded) },
+                                    onCancelButtonClicked = { manageDownload(context, mediaItem, true) },
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            })
+                        }
                     }
                 }
                 "add_to_playlist" -> {

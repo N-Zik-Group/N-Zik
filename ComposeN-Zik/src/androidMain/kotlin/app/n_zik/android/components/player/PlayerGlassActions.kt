@@ -96,6 +96,7 @@ import app.n_zik.android.ui.components.themed.DownloadStateIconButton
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.utils.getDownloadProgress
 import app.n_zik.android.utils.isLandscape
@@ -763,13 +764,22 @@ fun PlayerDownloadAction(
 internal fun isActivePlayerDownload(state: Int): Boolean =
     state == Download.STATE_DOWNLOADING || state == Download.STATE_QUEUED || state == Download.STATE_RESTARTING
 
-/** A lost connection still permits local removal and cancellation on controls that offer it. */
 @UnstableApi
-internal fun playerDownloadActionEnabled(state: Int, online: Boolean, canCancelActive: Boolean): Boolean = when {
+internal fun playerDownloadActionVisible(state: Int, offlineMode: Boolean, cached: Boolean): Boolean =
+    !offlineMode || state == Download.STATE_COMPLETED || (cached && state == DOWNLOAD_STATE_ABSENT)
+
+/** Local removal and a complete cached copy can be available offline. */
+@UnstableApi
+internal fun playerDownloadActionEnabled(
+    state: Int,
+    online: Boolean,
+    canCancelActive: Boolean,
+    cached: Boolean = false,
+): Boolean = when {
     isActivePlayerDownload(state) -> canCancelActive
     state == Download.STATE_COMPLETED -> true
     state == Download.STATE_REMOVING -> false
-    else -> online
+    else -> online || (cached && state == DOWNLOAD_STATE_ABSENT)
 }
 
 @UnstableApi

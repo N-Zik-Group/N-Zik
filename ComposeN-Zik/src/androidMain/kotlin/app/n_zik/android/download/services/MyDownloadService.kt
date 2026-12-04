@@ -182,9 +182,9 @@ class MyDownloadService : DownloadService(
                         MyDownloadHelper.cancelNotificationDownloads(applicationContext, target)
                         admittedIntent = Intent(intent).setAction(ACTION_INIT)
                     }
-                    ACTION_PAUSE_DOWNLOADS -> target.setPaused(this, true)
+                    ACTION_PAUSE_DOWNLOADS -> MyDownloadHelper.pauseDownloadCommands(this, target)
                     ACTION_RESUME_DOWNLOADS -> {
-                        target.setPaused(this, false)
+                        MyDownloadHelper.resumeDownloadCommands(this, target)
                         releaseStartupTransfers(target)
                     }
                     ACTION_ADD_DOWNLOAD -> {
@@ -202,7 +202,15 @@ class MyDownloadService : DownloadService(
                     }
                     ACTION_REMOVE_DOWNLOAD -> {
                         val mediaId = intent.getStringExtra(KEY_CONTENT_ID) ?: return rejectStart(intent, startId)
-                        MyDownloadHelper.cancelQualityReplacements(MyDownloadHelper.getDownloadManager(this), mediaId)
+                        if (MyDownloadHelper.cancelOfflineDownloadCopy(target, mediaId)) {
+                            releaseRejectedCommand(intent)
+                            admittedIntent = Intent(intent).setAction(ACTION_INIT)
+                        } else if (!intent.hasExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA)) {
+                            MyDownloadHelper.queueRawDownloadRemoval(applicationContext, mediaId, target)
+                            admittedIntent = Intent(intent).setAction(ACTION_INIT)
+                        } else {
+                            MyDownloadHelper.cancelQualityReplacements(MyDownloadHelper.getDownloadManager(this), mediaId)
+                        }
                     }
                 }
             }
@@ -281,9 +289,7 @@ class MyDownloadService : DownloadService(
             }
             ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON -> {
                 val id = getStringExtra(KEY_CONTENT_ID)
-                if (action == ACTION_REMOVE_DOWNLOAD && id != null &&
-                    MyDownloadHelper.isNotificationCancellationPending(id)
-                ) return false
+                if (action == ACTION_REMOVE_DOWNLOAD && id != null) return MyDownloadHelper.removalIntersectsCleanup(id)
                 val cacheKey = MyDownloadHelper.downloads.value[id]?.request?.cacheKey
                 StreamingCacheReaders.isReserved(cache, id) ||
                     cacheKey != null && StreamingCacheReaders.isReserved(cache, cacheKey)

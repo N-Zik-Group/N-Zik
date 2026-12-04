@@ -54,6 +54,8 @@ internal object ActiveDownloadCleanup {
     enum class Outcome { COMPLETED, SKIPPED, FAILED }
 
     suspend fun hasEntries(context: Context): Boolean {
+        val owner = ProfileDownloadCommands.capture(context)
+        if (owner != null && MyDownloadHelper.hasOfflineDownloadCopies(owner)) return true
         val manager = withContext(NzikDispatchers.UI) { MyDownloadHelper.getDownloadManager(context) }
         return withContext(NzikDispatchers.DATA) {
             manager.downloadIndex.getDownloads().use { it.moveToNext() }
@@ -83,7 +85,9 @@ internal object ActiveDownloadCleanup {
     }
 
     suspend fun execute(context: Context, target: Target, currentMediaId: () -> String?): Outcome =
-        execute(context, target, target.eligibleEntries, currentMediaId)
+        MyDownloadHelper.beginOfflineDownloadCleanup(target.commands).use {
+            execute(context, target, target.eligibleEntries, currentMediaId)
+        }
 
     /** Removes only the confirmed song IDs after revalidating their manager entries and cache spans. */
     suspend fun executeSelected(
@@ -91,18 +95,20 @@ internal object ActiveDownloadCleanup {
         commands: ProfileDownloadCommands,
         ids: Set<String>,
         currentMediaId: () -> String?,
-    ): Outcome {
+    ): Outcome = MyDownloadHelper.beginOfflineDownloadCleanup(commands, ids).use {
         val playing = withContext(NzikDispatchers.UI) { currentMediaId() }
         val target = capture(context, commands.consumer, playing)
-            ?.takeIf { it.commands == commands } ?: return Outcome.SKIPPED
+            ?.takeIf { it.commands == commands } ?: return@use Outcome.SKIPPED
         val selected = target.entries.filter { (it.request.replacementSongId() ?: it.request.id) in ids }
         val protectedKeys = target.entries.asSequence().filterNot(selected::contains).map { it.cacheKey }.toSet()
-        if (selected.any { it !in target.eligibleEntries || it.cacheKey in protectedKeys }) return Outcome.SKIPPED
-        return execute(context, target, selected, currentMediaId)
+        if (selected.any { it !in target.eligibleEntries || it.cacheKey in protectedKeys }) return@use Outcome.SKIPPED
+        execute(context, target, selected, currentMediaId)
     }
 
     suspend fun executeAfterPlayerDestruction(context: Context, target: Target): Outcome =
-        execute(context, target, target.confirmedEntries(includesPlaying = true)) { null }
+        MyDownloadHelper.beginOfflineDownloadCleanup(target.commands).use {
+            execute(context, target, target.confirmedEntries(includesPlaying = true)) { null }
+        }
 
     private suspend fun execute(
         context: Context,

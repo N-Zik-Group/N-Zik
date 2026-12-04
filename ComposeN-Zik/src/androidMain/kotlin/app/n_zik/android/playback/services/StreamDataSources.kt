@@ -92,7 +92,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
     val cachedStream = CacheDataSource.Factory().setCache(cache).setCacheWriteDataSinkFactory(null)
     val streaming = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(rangeSourceFactory)
     return DataSource.Factory {
-        val publishSource = sourceSession?.publisherForCreatingPeriod()
+        val publishSource = sourceSession?.publisherForCreatingPeriod(cache)
         val publishMetadata = sourceSession?.metadataPublisherForCreatingPeriod()
         PlaybackAudioSource({ source ->
             publishSource?.invoke(source)

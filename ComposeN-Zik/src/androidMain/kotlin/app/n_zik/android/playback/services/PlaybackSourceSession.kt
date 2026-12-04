@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.services
 
+import java.io.Closeable
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicReference
 import androidx.media3.common.MediaItem
@@ -7,6 +8,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
 import androidx.media3.exoplayer.DecoderReuseEvaluation
@@ -59,6 +61,7 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
         var info: PlaybackAudioSourceInfo? = null
         var downstreamTrack: TrackFormat? = null
         var decoderTrack: TrackFormat? = null
+        var streamingCacheLease: Closeable? = null
     }
 
     private val creatingPeriod = ThreadLocal<PeriodSource>()
@@ -121,8 +124,8 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
     }
 
     /** ProgressiveMediaSource creates its reader during createPeriod, before the loader opens it. */
-    fun publisherForCreatingPeriod(): (PlaybackAudioSourceInfo) -> Unit =
-        creatingPeriod.get()?.let(::publisherFor) ?: {}
+    fun publisherForCreatingPeriod(streamingCache: Cache? = null): (PlaybackAudioSourceInfo) -> Unit =
+        creatingPeriod.get()?.let { publisherFor(it, streamingCache) } ?: {}
 
     fun metadataPublisherForCreatingPeriod(): (PlaybackAudioSourceInfo, Format) -> Unit {
         val source = creatingPeriod.get() ?: return { _, _ -> }
@@ -145,9 +148,15 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
         PeriodSource(sequence).also { periods[sequence] = it }
     }
 
-    private fun publisherFor(source: PeriodSource): (PlaybackAudioSourceInfo) -> Unit = { info ->
+    private fun publisherFor(source: PeriodSource, streamingCache: Cache?): (PlaybackAudioSourceInfo) -> Unit = { info ->
         synchronized(periods) {
             if (periods[source.sequence] === source) {
+                val usesStreamingCache = info.type == PlaybackSourceType.Cached ||
+                    (info.type == PlaybackSourceType.Stream && info.storedRepresentation != null)
+                if (streamingCache != null && usesStreamingCache && source.streamingCacheLease == null) {
+                    // The open DataSource already holds the key. Retain it across seeks until the period is released.
+                    source.streamingCacheLease = StreamingCacheReaders.acquire(streamingCache, info.songId)
+                }
                 source.info = info
                 if (source.sequence == selectedSequence) publishSelected()
             }
@@ -155,13 +164,15 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
     }
 
     private fun releasePublication(source: PeriodSource) {
-        synchronized(periods) {
+        val lease = synchronized(periods) {
             if (periods[source.sequence] === source) {
                 // The playback thread can release the outgoing period before the app thread commits
                 // the new sequence. The current snapshot stays readable until that commit.
                 periods.remove(source.sequence)
             }
+            source.streamingCacheLease.also { source.streamingCacheLease = null }
         }
+        lease?.close()
     }
 
     internal fun selectPeriod(sequence: Long?) {

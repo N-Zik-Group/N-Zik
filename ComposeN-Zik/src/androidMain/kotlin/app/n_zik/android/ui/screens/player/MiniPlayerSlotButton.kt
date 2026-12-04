@@ -45,6 +45,7 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.player.GlassMiniPlayerIconButton
 import app.n_zik.android.components.player.isActivePlayerDownload
 import app.n_zik.android.components.player.playerDownloadActionEnabled
+import app.n_zik.android.components.player.playerDownloadActionVisible
 import app.n_zik.android.components.player.playerDownloadLabelRes
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
 import app.n_zik.android.components.radioButtonIcon
@@ -75,6 +76,7 @@ import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.isNetworkAvailableComposable
+import app.n_zik.android.utils.isStreamingCached
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.saveLyricsStateKey
@@ -248,17 +250,22 @@ internal fun MiniPlayerSlotButton(
         }
         MiniPlayerButton.Download -> {
             val offlineMode by OfflineMode.rememberEnabled()
-            val downloadable = mediaItem?.takeUnless { it.isLocal || offlineMode }
+            val candidate = mediaItem?.takeUnless { it.isLocal }
+            val currentState = candidate?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
+            val online = candidate != null && !offlineMode && (LocalThemePreview.current != null || isNetworkAvailableComposable())
+            val cached = candidate != null && !online && currentState == DOWNLOAD_STATE_ABSENT &&
+                isStreamingCached(binder, candidate.mediaId)
+            val downloadable = candidate?.takeIf { playerDownloadActionVisible(currentState, offlineMode, cached) }
             val visible = downloadable != null
             val visibility = remember { MutableTransitionState(visible) }.apply { targetState = visible }
             var previousItem by remember { mutableStateOf(downloadable) }
             if (downloadable != null) SideEffect { previousItem = downloadable }
             PlayerChangingAction(visibility) {
-                val displayedItem = downloadable ?: previousItem
-                val state = displayedItem?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
+                val state = if (downloadable != null) currentState else {
+                    previousItem?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
+                }
                 val isDownloaded = state == Download.STATE_COMPLETED
-                val online = LocalThemePreview.current != null || isNetworkAvailableComposable()
-                val enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = false)
+                val enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = false, cached = cached)
                 GlassMiniPlayerIconButton(
                     contentDescription = stringResource(playerDownloadLabelRes(state)),
                     preserveNativeGeometry = true,

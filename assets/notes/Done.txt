@@ -2794,6 +2794,10 @@ Fixed:
   - Keep the rejected CDN status and client inside the download attempt. Limit refresh to three extractor resolutions while preserving cached ranges and selected quality.
   - Renew app-owned SABR attestation only for the matching account, visitor and token. Keep ordinary bootstrap refresh and playback fallback bounded.
   - Keep cancellation, restore range validation and profile changes from starting a stale retry.
+- fix(downloads): promote complete cached audio offline
+  - Copy verified Cached bytes into the current profile's download cache only when they match the effective download quality. Publish the completed row through DownloadAttemptIndex.
+  - Remove the same song's streaming copy after the download is verified and current readers release it, including when both copies have the same quality.
+  - Preserve the cached source when quota, cancellation or validation prevents the download from completing.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

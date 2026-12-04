@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services
 
 import java.io.Closeable
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
 
 import android.content.Context
 import android.net.Uri
@@ -13,19 +12,22 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 
 @UnstableApi
 internal object DownloadCachePromotion {
-    private data class BoundCache(val owner: ProfileStorageIdentity, val cache: Cache)
-    private val current = AtomicReference<BoundCache?>()
+    private class BoundCache(val owner: ProfileStorageIdentity, val cache: Cache)
+    private val current = MutableStateFlow<BoundCache?>(null)
 
     fun bind(owner: ProfileStorageIdentity, cache: Cache): Closeable {
         val slot = BoundCache(owner, cache)
-        current.set(slot)
+        current.value = slot
         return Closeable { current.compareAndSet(slot, null) }
     }
 
@@ -37,15 +39,77 @@ internal object DownloadCachePromotion {
         beforeOpen: () -> Unit,
         onOpened: (PlaybackRendition) -> Unit,
     ): DataSource? {
-        val slot = current.get() ?: return null
+        val slot = current.value ?: return null
         return try {
             selectPromotionSource(slot.cache, songId, quality, expectedRepresentation, beforeOpen, onOpened) {
-                current.get() === slot && isCurrentProcessStorageProfile(context, slot.owner)
+                current.value === slot && isCurrentProcessStorageProfile(context, slot.owner)
             }
         } catch (_: IllegalStateException) {
             // The service can release SimpleCache while a download is resolving.
             Timber.tag("DownloadCachePromotion").d("Streaming cache closed before promotion")
             null
+        }
+    }
+
+    suspend fun withOfflineSource(
+        context: Context,
+        songId: String,
+        quality: String,
+        copy: suspend (DataSource, PlaybackRendition, () -> Boolean) -> Boolean,
+    ): Boolean {
+        val slot = current.value ?: return false
+        fun ownsSource(): Boolean = current.value === slot && isCurrentProcessStorageProfile(context, slot.owner)
+        if (!ownsSource()) return false
+        var rendition: PlaybackRendition? = null
+        val source = selectPromotionSource(
+            slot.cache, songId, quality, onOpened = { rendition = it }, isCurrent = { current.value === slot },
+        ) ?: return false
+        try {
+            val length = source.open(DataSpec.Builder().setUri(Uri.EMPTY).setKey(songId).build())
+            val selected = rendition?.takeIf { it.format.contentLength == length } ?: return false
+            return copy(source, selected, ::ownsSource)
+        } finally {
+            try {
+                source.close()
+            } catch (error: IOException) {
+                Timber.tag("DownloadCachePromotion").w(error, "Unable to close the offline promotion reader")
+            }
+        }
+    }
+
+    suspend fun removeDownloadedCopyWhenIdle(
+        context: Context,
+        songId: String,
+        isDownloadCurrent: () -> Boolean,
+        evictIfVerified: suspend (() -> Boolean) -> Boolean,
+    ): Boolean {
+        val slot = current.first { it != null || !isDownloadCurrent() } ?: return false
+        if (slot.cache is ReadOnlyProfileCache || !isCurrentProcessStorageProfile(context, slot.owner)) return false
+        return removeRedundantStreamingCopyWhenIdle(
+            slot.cache, songId,
+            isCurrent = { current.value === slot && isDownloadCurrent() },
+            evictIfVerified = { evict ->
+                evictIfVerified { isCurrentProcessStorageProfile(context, slot.owner) && evict() }
+            },
+        )
+    }
+}
+
+@UnstableApi
+internal suspend fun removeRedundantStreamingCopyWhenIdle(
+    cache: Cache,
+    songId: String,
+    isCurrent: () -> Boolean,
+    evictIfVerified: suspend (() -> Boolean) -> Boolean,
+): Boolean {
+    val reservation = StreamingCacheReaders.reserveIdleWhenAvailable(cache, songId, isCurrent) ?: return false
+    reservation.use {
+        if (!isCurrent()) return false
+        if (cache.getCachedSpans(songId).isEmpty()) return true
+        return evictIfVerified evict@{
+            if (!isCurrent()) return@evict false
+            cache.removeResource(songId)
+            true
         }
     }
 }

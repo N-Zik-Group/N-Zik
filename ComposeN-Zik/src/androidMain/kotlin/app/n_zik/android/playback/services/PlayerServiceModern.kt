@@ -1284,6 +1284,8 @@ class PlayerServiceModern : MediaLibraryService(),
         activePlaybackSources.clear()
         if (isDestroying) return
         isDestroying = true
+        downloadPromotionCache?.close()
+        downloadPromotionCache = null
         carConnection?.removeObserver(carConnectionObserver)
         carConnection = null
         trackBoundaryPause.cancel()
@@ -1368,8 +1370,6 @@ class PlayerServiceModern : MediaLibraryService(),
         releasePlaybackPlayersOnDestroy()
         coroutineScope.cancel()
         super.onDestroy()
-        downloadPromotionCache?.close()
-        downloadPromotionCache = null
         val bound = boundStreamingCache
         boundStreamingCache = null
         val cleanup = stoppedStreamingCleanup
@@ -2696,6 +2696,7 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         private fun shutDownForSleepTimer() {
+            MyDownloadHelper.cancelOfflineDownloadsForExit()
             stopSelf()
             exitProcess(0)
         }

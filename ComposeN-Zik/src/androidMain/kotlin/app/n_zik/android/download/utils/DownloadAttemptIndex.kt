@@ -54,6 +54,33 @@ internal class DownloadAttemptIndex(
 
     fun wasRestored(request: DownloadRequest): Boolean = request in restored
 
+    /** Inserts a verified local copy only while the canonical ID is free. */
+    fun publishOfflineCopy(
+        download: Download,
+        isOwnerCurrent: () -> Boolean,
+        claimPublication: () -> Boolean,
+    ): Boolean {
+        val request = download.request
+        if (download.state != Download.STATE_COMPLETED || !request.hasOwnedAttemptKey() || !request.isProgressive()) {
+            return false
+        }
+        try {
+            val database = databaseProvider.writableDatabase
+            database.beginTransaction()
+            try {
+                if (!isOwnerCurrent() || index.getDownload(request.id) != null) return false
+                index.putDownload(download)
+                if (!claimPublication()) return false
+                database.setTransactionSuccessful()
+            } finally {
+                database.endTransaction()
+            }
+            return true
+        } catch (error: SQLiteException) {
+            throw IOException("Unable to publish the offline copy", error)
+        }
+    }
+
     override fun setDownloadingStatesToQueued() {
         val allowed = mayRestore?.invoke()
         if (allowed == false) startupOwnerDenied = true
@@ -196,6 +223,9 @@ internal class DownloadAttemptIndex(
         }
         val songId = request.replacementSongId()
         if (songId == null || download.state != Download.STATE_COMPLETED) {
+            if (download.state == Download.STATE_COMPLETED && request.isProgressive() && mayRestore?.invoke() != false) {
+                cache.markCachedCleanupPending(request.cacheKey)
+            }
             index.putDownload(download)
             return
         }
@@ -240,6 +270,7 @@ internal class DownloadAttemptIndex(
             index.putDownload(download.asFailed())
             return
         }
+        cache.markCachedCleanupPending(request.cacheKey)
         try {
             val database = databaseProvider.writableDatabase
             database.beginTransaction()

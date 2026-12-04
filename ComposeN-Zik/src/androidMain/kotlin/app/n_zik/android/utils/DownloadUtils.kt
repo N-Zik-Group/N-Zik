@@ -22,7 +22,6 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalDownloadHelper
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.core.network.utils.isNetworkAvailable
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.initDownloadManagerOffMain
 import app.n_zik.android.enums.DownloadedStateMedia
@@ -76,20 +75,21 @@ fun downloadedStateMedia(mediaId: String): DownloadedStateMedia {
 
 @Composable
 @UnstableApi
-private fun isStreamingCached(binder: PlayerServiceModern.Binder?, songId: String): Boolean {
-    val cached by remember(binder, songId) {
-        binder?.streamingCacheTotals?.map { snapshot ->
-            if (snapshot == null) false
-            else {
-                val cache = binder.cache
-                synchronized(cache) {
-                    binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(songId)
+internal fun isStreamingCached(binder: PlayerServiceModern.Binder?, songId: String): Boolean =
+    key(binder, songId) {
+        val cached by remember {
+            binder?.streamingCacheTotals?.map { snapshot ->
+                if (snapshot == null) false
+                else {
+                    val cache = binder.cache
+                    synchronized(cache) {
+                        binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(songId)
+                    }
                 }
-            }
-        } ?: flowOf(false)
-    }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-    return cached
-}
+            } ?: flowOf(false)
+        }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
+        cached
+    }
 
 @UnstableApi
 @Composable
@@ -124,7 +124,7 @@ fun manageDownload(
     if (mediaItem.isLocal) return
     if (downloadState) {
         MyDownloadHelper.removeDownload(context, mediaItem)
-    } else if (context.isNetworkAvailable) {
+    } else {
         MyDownloadHelper.addDownload(context, mediaItem)
     }
 }

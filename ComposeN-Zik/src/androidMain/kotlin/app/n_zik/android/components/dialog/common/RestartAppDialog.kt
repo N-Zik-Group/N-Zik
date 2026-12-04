@@ -12,6 +12,7 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.download.services.MyDownloadService
+import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import app.n_zik.android.utils.intent
@@ -27,6 +28,7 @@ object RestartAppDialog: ConfirmDialog {
     override fun requestDismiss() = Unit
 
     override fun onConfirm() {
+        MyDownloadHelper.cancelOfflineDownloadsForExit()
         appContext().stopService( appContext().intent<PlayerServiceModern>() )
         appContext().stopService( appContext().intent<MyDownloadService>() )
 

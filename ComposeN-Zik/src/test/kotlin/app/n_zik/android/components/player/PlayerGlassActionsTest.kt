@@ -166,6 +166,20 @@ class PlayerGlassActionsTest {
         }
     }
 
+    @Test fun `offline mode exposes manual downloads only for a cached track or a completed copy`() {
+        val absent = DOWNLOAD_STATE_ABSENT
+        assertTrue(playerDownloadActionVisible(absent, offlineMode = false, cached = false))
+        assertFalse(playerDownloadActionVisible(absent, offlineMode = true, cached = false))
+        assertTrue(playerDownloadActionVisible(absent, offlineMode = true, cached = true))
+        assertTrue(playerDownloadActionEnabled(absent, online = false, canCancelActive = false, cached = true))
+        assertTrue(playerDownloadActionVisible(Download.STATE_COMPLETED, offlineMode = true, cached = false))
+        assertTrue(playerDownloadActionEnabled(Download.STATE_COMPLETED, online = false, canCancelActive = false))
+        for (state in listOf(Download.STATE_FAILED, Download.STATE_STOPPED, Download.STATE_REMOVING)) {
+            assertFalse(playerDownloadActionVisible(state, offlineMode = true, cached = true))
+            assertFalse(playerDownloadActionEnabled(state, online = false, canCancelActive = true, cached = true))
+        }
+    }
+
     @Test fun `mini player describes removal and disables a queued download`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val records = MutableStateFlow(listOf("saved" to Download.STATE_COMPLETED, "queued" to Download.STATE_QUEUED)

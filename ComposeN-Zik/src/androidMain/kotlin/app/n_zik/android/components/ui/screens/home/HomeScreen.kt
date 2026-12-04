@@ -28,6 +28,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavController
 import app.n_zik.android.R
+import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.enums.NavRoutes
@@ -512,6 +513,7 @@ fun HomeScreen(
                 confirmCount = 0
             }
         } else {
+            MyDownloadHelper.cancelOfflineDownloadsForExit()
             val activity = context as? Activity
             activity?.finishAffinity()
             // Close app with exit 0 notify that no problem occurred

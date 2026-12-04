@@ -371,18 +371,38 @@ class PlaybackAudioSourceTest {
         assertEquals("opus", format.codecs)
         assertEquals(5000L, format.contentLength)
     }
+
+    @Test
+    fun `cached playback pins its bytes across reader closes until the Media3 period is released`() {
+        val cache = mockk<Cache>()
+        val songId = "abcdefghijk"
+        val period = SourcePeriodFixture(PlaybackSourceSession(), 1L, streamingCache = cache)
+        try {
+            StreamingCacheReaders.acquire(cache, songId).use {
+                period.publish(PlaybackAudioSourceInfo(songId, PlaybackSourceType.Cached, Format(songId)))
+            }
+
+            assertNull(StreamingCacheReaders.reserveIdle(cache, setOf(songId)))
+            StreamingCacheReaders.acquire(cache, songId).close()
+            assertNull(StreamingCacheReaders.reserveIdle(cache, setOf(songId)))
+        } finally {
+            period.release()
+        }
+
+        checkNotNull(StreamingCacheReaders.reserveIdle(cache, setOf(songId))).close()
+    }
 }
 
 
 /** Creates a reader through the same Media3 period boundary as the production factory. */
-internal class SourcePeriodFixture(session: PlaybackSourceSession, sequence: Long) {
+internal class SourcePeriodFixture(session: PlaybackSourceSession, sequence: Long, streamingCache: Cache? = null) {
     lateinit var publish: (PlaybackAudioSourceInfo) -> Unit
         private set
     lateinit var enrich: (PlaybackAudioSourceInfo, Format) -> Unit
         private set
     private val child = mockk<MediaSource>(relaxed = true) {
         every { createPeriod(any(), any(), any()) } answers {
-            publish = session.publisherForCreatingPeriod()
+            publish = session.publisherForCreatingPeriod(streamingCache)
             enrich = session.metadataPublisherForCreatingPeriod()
             mockk<MediaPeriod>()
         }

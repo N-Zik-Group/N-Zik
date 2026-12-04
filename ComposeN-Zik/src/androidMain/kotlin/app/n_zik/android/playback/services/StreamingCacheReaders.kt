@@ -1,13 +1,17 @@
 package app.n_zik.android.playback.services
 
+import java.io.Closeable
+import java.io.IOException
+import java.util.IdentityHashMap
+
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheKeyFactory
-import java.io.Closeable
-import java.io.IOException
-import java.util.IdentityHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** Pins an app reader's keys until its data source or file copy closes. */
 @UnstableApi
@@ -16,6 +20,7 @@ internal object StreamingCacheReaders {
     private val readers = IdentityHashMap<Cache, MutableMap<String, Int>>()
     private val retirementPins = IdentityHashMap<Cache, MutableMap<String, Int>>()
     private val reservations = IdentityHashMap<Cache, MutableSet<String>>()
+    private val releases = IdentityHashMap<Cache, MutableMap<String, CompletableDeferred<Unit>>>()
 
     fun acquire(cache: Cache, key: String): Closeable = acquire(cache, key, readers)
 
@@ -32,14 +37,16 @@ internal object StreamingCacheReaders {
             private var closed = false
 
             override fun close() {
-                synchronized(lock) {
-                    if (closed) return@synchronized
+                val release = synchronized(lock) {
+                    if (closed) return
                     closed = true
                     val keys = checkNotNull(leases[cache])
                     val remaining = keys.getValue(key) - 1
                     if (remaining == 0) keys.remove(key) else keys[key] = remaining
                     if (keys.isEmpty()) leases.remove(cache)
+                    if (remaining == 0) takeRelease(cache, key) else null
                 }
+                release?.complete(Unit)
             }
         }
     }
@@ -65,14 +72,36 @@ internal object StreamingCacheReaders {
         reserved.addAll(keys)
         var closed = false
         Closeable {
-            synchronized(lock) {
-                if (!closed) {
-                    closed = true
-                    reserved.removeAll(keys)
-                    if (reserved.isEmpty()) reservations.remove(cache)
-                }
+            val released = synchronized(lock) {
+                if (closed) return@Closeable
+                closed = true
+                reserved.removeAll(keys)
+                if (reserved.isEmpty()) reservations.remove(cache)
+                if (releases.containsKey(cache)) keys.mapNotNull { takeRelease(cache, it) } else emptyList()
             }
+            released.forEach { it.complete(Unit) }
         }
+    }
+
+    /** Waits for the exact key's reader or reservation without polling. */
+    suspend fun reserveIdleWhenAvailable(cache: Cache, key: String, isCurrent: () -> Boolean): Closeable? {
+        val keys = setOf(key)
+        while (isCurrent()) {
+            currentCoroutineContext().ensureActive()
+            val released = synchronized(lock) {
+                reserveIdle(cache, keys)?.let { return it }
+                releases.getOrPut(cache) { mutableMapOf() }.getOrPut(key) { CompletableDeferred() }
+            }
+            released.await()
+        }
+        return null
+    }
+
+    private fun takeRelease(cache: Cache, key: String): CompletableDeferred<Unit>? {
+        val keys = releases[cache] ?: return null
+        val released = keys.remove(key)
+        if (keys.isEmpty()) releases.remove(cache)
+        return released
     }
 
     fun <T> ifIdle(cache: Cache, keys: Set<String>, action: () -> T): T? = synchronized(lock) {
