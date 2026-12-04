@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Hasło (opcjonalne)</string>
     <string name="network_proxy_region_placeholder">np. US, FR, DE (puste = auto)</string>
     <string name="listen_together_server_request_failed">Serwer Listen Together nie mógł ukończyć żądania.</string>
+    <string name="listen_together_command_send_failed">Nie można wysłać polecenia pokoju. Spróbuj ponownie.</string>
+    <string name="listen_together_blocked_kick_send_failed">Użytkownik zablokowany lokalnie. Nie można wysłać żądania usunięcia.</string>
     <string name="network_stream_retrying_playback">Próba wznowienia odtwarzania…</string>
     <string name="listen_together_invite_link">Słuchaj łącze zaproszenia</string>
     <string name="listen_together_server_location_poland">W załączniku I do rozporządzenia (WE) nr 1235/2008 wprowadza się zmiany zgodnie z załącznikiem do niniejszego rozporządzenia.</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Łączenie z serwerem</string>
     <string name="listen_together_log_event_connection_closed">Połączenie zamknięte</string>
     <string name="listen_together_log_event_connection_failure">Błąd połączenia</string>
+    <string name="listen_together_invalid_server_address">Adres serwera Listen Together jest nieprawidłowy. Zaktualizuj go w ustawieniach i spróbuj ponownie.</string>
+    <string name="listen_together_session_server_changed">Serwer przekierował sesję Listen Together na inny adres.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Błąd połączenia, oczekiwanie na sieć</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Połączenie utracone, spróbuje ponownie połączyć</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Odrzucanie wydarzenia przestarzałego odtwarzania</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Użytkownik ponownie połączony</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Użytkownik tymczasowo odłączony</string>
     <string name="listen_together_log_event_user_unblocked">Użytkownik odblokowany</string>
+    <string name="listen_together_user_unblocked_message">Odblokowano %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Wyczyszczono dzienniki Słuchaj razem.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Oczekiwanie na buforowanie</string>
     <string name="listen_together_log_event_wake_lock_acquired">Blokada budzenia</string>
     <string name="listen_together_log_event_wake_lock_released">Wydano blokadę budzenia</string>

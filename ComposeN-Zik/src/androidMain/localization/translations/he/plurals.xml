@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">הותחל ניגון עם שיר אחד בתור.</item>
+        <item quantity="two">Started playback with %1$d songs in the queue.</item>
+        <item quantity="other">הותחל ניגון עם %1$d שירים בתור.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d system needs attention</item>
@@ -12,29 +17,39 @@
         <item quantity="other">%1$d songs liked</item>
     </plurals>
     <plurals name="sync_detail_playlists_synced">
-        <item quantity="one">%1$d playlist synced</item>
+        <item quantity="one">רשימת השמעה אחת סונכרנה</item>
         <item quantity="two">%1$d playlists synced</item>
-        <item quantity="other">%1$d playlists synced</item>
+        <item quantity="other">%1$d רשימות השמעה סונכרנו</item>
     </plurals>
     <plurals name="sync_detail_songs_imported">
-        <item quantity="one">%1$d song imported</item>
+        <item quantity="one">שיר אחד יובא</item>
         <item quantity="two">%1$d songs imported</item>
-        <item quantity="other">%1$d songs imported</item>
+        <item quantity="other">%1$d שירים יובאו</item>
     </plurals>
     <plurals name="sync_detail_albums_imported">
-        <item quantity="one">%1$d album imported</item>
+        <item quantity="one">אלבום אחד יובא</item>
         <item quantity="two">%1$d albums imported</item>
-        <item quantity="other">%1$d albums imported</item>
+        <item quantity="other">%1$d אלבומים יובאו</item>
     </plurals>
     <plurals name="sync_detail_episodes">
-        <item quantity="one">%1$d episode</item>
+        <item quantity="one">פרק אחד</item>
         <item quantity="two">%1$d episodes</item>
-        <item quantity="other">%1$d episodes</item>
+        <item quantity="other">%1$d פרקים</item>
     </plurals>
     <plurals name="library_song_count">
-        <item quantity="one">%1$d song</item>
+        <item quantity="one">שיר אחד</item>
         <item quantity="two">%1$d songs</item>
-        <item quantity="other">%1$d songs</item>
+        <item quantity="other">%1$d שירים</item>
+    </plurals>
+    <plurals name="library_collection_favorites_add_queue_tracks">
+        <item quantity="one">Add %d selected song in the queue to favorites?</item>
+        <item quantity="two">Add %d selected songs in the queue to favorites?</item>
+        <item quantity="other">Add %d selected songs in the queue to favorites?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_queue_tracks">
+        <item quantity="one">Remove %d selected song in the queue from favorites?</item>
+        <item quantity="two">Remove %d selected songs in the queue from favorites?</item>
+        <item quantity="other">Remove %d selected songs in the queue from favorites?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_playlist_tracks">
         <item quantity="one">Add %1$d track from this playlist to favorites?</item>
@@ -45,6 +60,16 @@
         <item quantity="one">Remove %1$d track in this playlist from favorites?</item>
         <item quantity="two">Remove %1$d tracks in this playlist from favorites?</item>
         <item quantity="other">Remove %1$d tracks in this playlist from favorites?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_add_artist_tracks">
+        <item quantity="one">להוסיף שיר אחד למועדפים?</item>
+        <item quantity="two">Add %1$d songs to favorites?</item>
+        <item quantity="other">להוסיף %1$d שירים למועדפים?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_artist_tracks">
+        <item quantity="one">להסיר שיר אחד מהמועדפים?</item>
+        <item quantity="two">Remove %1$d songs from favorites?</item>
+        <item quantity="other">להסיר %1$d שירים מהמועדפים?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_album_tracks">
         <item quantity="one">Add %1$d track from this album to favorites?</item>
@@ -67,14 +92,14 @@
         <item quantity="other">Remove %1$d episodes in this podcast from favorites?</item>
     </plurals>
     <plurals name="about_translator_count">
-        <item quantity="one">%1$d translator</item>
+        <item quantity="one">מתרגם אחד</item>
         <item quantity="two">%1$d translators</item>
-        <item quantity="other">%1$d translators</item>
+        <item quantity="other">%1$d מתרגמים</item>
     </plurals>
     <plurals name="about_developer_designer_count">
-        <item quantity="one">%1$d developer / designer</item>
+        <item quantity="one">מפתח / מעצב אחד</item>
         <item quantity="two">%1$d developers / designers</item>
-        <item quantity="other">%1$d developers / designers</item>
+        <item quantity="other">%1$d מפתחים / מעצבים</item>
     </plurals>
     <plurals name="statistics_songs_heard_count">
         <item quantity="one">%1$d song heard</item>
@@ -120,6 +145,11 @@
         <item quantity="one">%1$d downloaded song is missing its file and was removed. Please download it again.</item>
         <item quantity="two">%1$d downloaded songs are missing their files and were removed. Please download them again.</item>
         <item quantity="other">%1$d downloaded songs are missing their files and were removed. Please download them again.</item>
+    </plurals>
+    <plurals name="recommendations_smart_shuffle_added">
+        <item quantity="one">Smart Shuffle added %d track.</item>
+        <item quantity="two">Smart Shuffle added %d tracks.</item>
+        <item quantity="other">Smart Shuffle added %d tracks.</item>
     </plurals>
     <plurals name="recommendations_quick_picks_song_count">
         <item quantity="one">%1$d recommended song</item>

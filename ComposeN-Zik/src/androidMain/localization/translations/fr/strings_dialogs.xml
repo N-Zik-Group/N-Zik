@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">Supprimer l\'élément</string>
+    <string name="common_reorder_item_button">Réordonner %1$s</string>
+    <string name="common_reorder_move_up">Déplacer vers le haut</string>
+    <string name="common_reorder_move_down">Déplacer vers le bas</string>
 </resources>

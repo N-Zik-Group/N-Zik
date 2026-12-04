@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">اختيار اللون</string>
+    <string name="common_color_picker_hue">هيو</string>
+    <string name="common_color_picker_hue_state">%1$d درجة</string>
+    <string name="common_color_picker_sat_val">التشبع والسطوع</string>
+    <string name="common_color_picker_sat_val_state">التشبع %1$d%%، السطوع %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">زيادة التشبع</string>
+    <string name="common_color_picker_decrease_saturation">تقليل التشبع</string>
+    <string name="common_color_picker_increase_brightness">زيادة السطوع</string>
+    <string name="common_color_picker_decrease_brightness">تقليل السطوع</string>
     <string name="common_content_explicit_label">صريحة</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">معلومات</string>

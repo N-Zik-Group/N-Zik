@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Відмінити</string>
     <string name="common_answer_no">Ні</string>
     <string name="common_artist_conjunction_and">та</string>
     <string name="common_clipboard_copy_failed">Не вдалося скопіювати текст до буфера обміну, спробуйте ще раз</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Увімкнено</string>
     <string name="common_state_off">Вимкнено</string>
     <string name="common_state_on">Увімк</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" зайнято"</string>
     <string name="common_validation_empty_value">Значення не може бути порожнім</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Значення повинно бути більше, ніж "</string>
     <string name="common_validation_minimum_value_format">Value must be at least %1$d</string>
+    <string name="common_validation_maximum_value_format">Value must be at most %1$d</string>
     <string name="common_validation_name_in_use">Ім\'я вже використовується</string>
     <string name="common_value_input_hint">Введіть значення</string>
     <string name="common_unknown">Невідомо</string>

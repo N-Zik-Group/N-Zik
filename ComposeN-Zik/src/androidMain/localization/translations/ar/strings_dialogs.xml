@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">إزالة العنصر</string>
+    <string name="common_reorder_item_button">إعادة ترتيب %1$s</string>
+    <string name="common_reorder_move_up">تحريك للأعلى</string>
+    <string name="common_reorder_move_down">تحريك للأسفل</string>
 </resources>

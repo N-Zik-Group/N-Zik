@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Tilbake</string>
     <string name="common_answer_no">Nei</string>
     <string name="common_artist_conjunction_and">og</string>
     <string name="common_clipboard_copy_failed">Kan ikke kopiere tekst til utklippstavle, prøv igjen</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Aktivert</string>
     <string name="common_state_off">Av</string>
     <string name="common_state_on">På</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" brukt"</string>
     <string name="common_validation_empty_value">Verdien kan ikke være tom</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Verdien må være større enn "</string>
     <string name="common_validation_minimum_value_format">Verdien må være minst %1$d</string>
+    <string name="common_validation_maximum_value_format">Value must be at most %1$d</string>
     <string name="common_validation_name_in_use">Navnet er allerede i bruk</string>
     <string name="common_value_input_hint">Angi verdien</string>
     <string name="common_unknown">Ukjent</string>

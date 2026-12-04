@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Valitse käännöksen kieli</string>
     <!-- Album -->
     <string name="album_action_bookmark">Merkitse albumi</string>
     <string name="album_action_open">Siirry albumiin</string>
+    <string name="playlist_action_open">Siirry soittolistaan</string>
+    <string name="podcast_action_open">Siirry podcastiin</string>
     <string name="album_alternative_versions">Vaihtoehtoiset versiot</string>
     <string name="album_art">Albumin taide</string>
     <string name="album_left_swipe">Albumi pyyhkäisemällä vasemmalle</string>
@@ -13,7 +16,15 @@
     <string name="album_right_swipe">Albumi pyyhkäisemällä oikealle</string>
     <!-- Artist -->
     <string name="artist_action_follow">Seuraa</string>
+    <string name="artist_action_unfollow">Lopeta</string>
+    <string name="artist_action_open">Siirry esittäjään</string>
     <string name="artist_action_play_local_songs">Soita kaikki paikalliset kappaleet</string>
+    <string name="artist_action_play_library_songs">Soita kaikki kappaleet kirjastossa</string>
+    <string name="artist_play_local_songs_help">Korvaa jono tämän taiteilijan hyväksyttävillä kappaleilla tästä laitteesta ja soita ne järjestyksessä.</string>
+    <string name="artist_play_library_songs_help">Korvaa jono tämän taiteilijan oikeutetuilla kappaleilla kirjastostasi ja soita ne järjestyksessä.</string>
+    <string name="artist_play_songs_failed">Tämän esittäjän kappaleiden soitto ei onnistunut.</string>
+    <string name="library_sorted_ascending">Lajiteltu nousevassa järjestyksessä.</string>
+    <string name="library_sorted_descending">Lajiteltu laskevassa järjestyksessä.</string>
     <string name="artist_deduplication_result">Yhdistettiin %d kaksoiskappaletta artisti(t) oikeaan artistiin</string>
     <string name="artist_following_status">Seuraan tätä</string>
     <string name="artist_link_cleanup_result">Poistettu %d virheellinen artistilinkki</string>
@@ -27,6 +38,7 @@
     <string name="artist_title">Artisti</string>
     <!-- History -->
     <string name="history_clear_listen_history_description">Poista tallennetut toistotapahtumat kuuntelemasta historiaa.</string>
+    <string name="history_clear_listen_history_failed">Kuulemishistorian tyhjentäminen ei onnistunut.</string>
     <string name="history_clear_search_history_description">Poista tallennetut haut jokaisesta hakuhistoria-sivulta muuttamatta historia-asetuksia.</string>
     <!-- Home -->
     <string name="home_albums_settings">Etusivu Albumit</string>
@@ -54,6 +66,7 @@
     <string name="home_easter_egg_number_one">Olet ykkös, klikkaa ja nauti yllätyksestä</string>
     <!-- Library -->
     <string name="library_action_bookmark">Kirjanmerkki</string>
+    <string name="library_action_remove_bookmark">Poista kirjanmerkki</string>
     <string name="library_action_randomize">Satunnaistin</string>
     <string name="library_albums_title">Albumit</string>
     <string name="library_artists_title">Artistit</string>
@@ -63,6 +76,7 @@
     <string name="library_export_cached_songs_confirmation_format">Vie %d välimuisti/ladatut kappaleet?</string>
     <string name="library_favorites_title">Suosikit</string>
     <string name="library_filter_by_title">Suodatusperuste</string>
+    <string name="library_filter_nzik_origin_label">Vain N-Zik</string>
     <string name="library_filter_online_songs_label">Verkossa olevat kappaleet</string>
     <string name="library_filter_unmatched_songs_label">Vastaamattomat Kappaleet</string>
     <string name="library_history_title">Historia</string>
@@ -88,18 +102,27 @@
     <string name="library_youtube_music_title">YTM-kirjasto</string>
     <string name="library_youtube_playlists_label">YouTube / YouTube Music</string>
     <!-- Library Favorites -->
+    <string name="library_dislikes_action_add">Dislike</string>
+    <string name="library_dislikes_action_remove">Poista distykeistä</string>
     <string name="library_dislikes_added">Pidetty %s</string>
     <string name="library_dislikes_removed">Poistettu %s distyreistä</string>
+    <string name="library_dislikes_added_generic">Lisätty ei-tykkyihin</string>
+    <string name="library_dislikes_removed_generic">Poistettu ei-tykistöistä</string>
     <string name="library_favorites_action_add">Lisää suosikkeihin</string>
+    <string name="library_favorites_action_remove">Poista suosikeista</string>
+    <string name="library_favorites_already_added">Jo suosikeissa.</string>
+    <string name="library_collection_favorites_action_manage">Hallinnoi suosikkeja</string>
     <string name="library_favorites_added">Lisätty suosikkeihin</string>
     <string name="library_favorites_removed">Poistettu suosikeista</string>
     <string name="library_collection_favorites_action_remove">Poista suosikeista</string>
     <string name="library_collection_favorites_update_failed">Suosikkejä ei voitu päivittää.</string>
     <string name="library_collection_favorites_sync_failed">YouTuben kanssa ei voitu synkronoida joitain suosikkeja.</string>
     <!-- Library Sort -->
+    <string name="library_sort_action_choose_criterion">Valitse lajittelukriteeri</string>
     <string name="library_sort_album">Albumi</string>
     <string name="library_sort_album_year">Albumin julkaisuvuosi</string>
     <string name="library_sort_artist">Artisti</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Mukautettu tilaus</string>
     <string name="library_sort_date_added">Lisäyspäivämäärä</string>
     <string name="library_sort_date_liked">Pvm Suosikki</string>
@@ -114,6 +137,9 @@
     <string name="library_sort_title">Nimi</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Vaihda Kirjoittajia</string>
+    <string name="metadata_title_reserved_prefix">Tämä etuliite on varattu. Aloita otsikko eri tavalla.</string>
+    <string name="metadata_rename_failed">Muutoksia ei voitu tallentaa. Yritä uudelleen.</string>
+    <string name="metadata_validation_single_artist_name">Syötä yksi artistinimi ilman pilkuja.</string>
     <string name="metadata_action_change_cover">Vaihda Kansi</string>
     <string name="metadata_action_change_title">Vaihda Otsikko</string>
     <string name="metadata_action_edit">Muokkaa Metatietoja</string>
@@ -143,6 +169,8 @@
     <string name="metadata_isrc">ISRC</string>
     <string name="metadata_keywords_title">Avainsanat</string>
     <string name="metadata_loading">Ladataan…</string>
+    <string name="metadata_link_searching">Etsitään…</string>
+    <string name="metadata_link_manual_required">Tunnistetta ei ole vahvistettu. Linkitä se manuaalisesti.</string>
     <string name="metadata_lyricist">Lyrikko</string>
     <string name="metadata_musicbrainz_rating_votes_attribution">%1$d ääntä MusicBrainzissa</string>
     <string name="metadata_playlist_action_change_browse_id">Vaihda Soittolistaa Selaa Id</string>
@@ -150,8 +178,13 @@
     <string name="metadata_remixer">Remixer</string>
     <string name="metadata_title">Nimi</string>
     <string name="metadata_track">Kappale</string>
+    <string name="metadata_unknown_album">Tuntematon Albumi</string>
     <string name="metadata_unknown_artist">Tuntematon Esittäjä</string>
+    <string name="metadata_unknown_author">Tuntematon Tekijä</string>
+    <string name="metadata_unknown_playlist">Tuntematon Soittolista</string>
+    <string name="metadata_unknown_podcast">Tuntematon Podcast</string>
     <string name="metadata_unknown_title">Tuntematon Otsikko</string>
+    <string name="metadata_unknown_year">Tuntematon Vuosi</string>
     <string name="metadata_video_dislikes_label">Dislikes</string>
     <string name="metadata_video_likes_label">Tykkäykset</string>
     <string name="metadata_video_subscribers_label">Tilaajat</string>
@@ -191,10 +224,15 @@
     <!-- Playlist -->
     <string name="playlist_action_add">Lisää soittolistaan</string>
     <string name="playlist_action_add_hint">Lisää soittolistaan</string>
+    <string name="playlist_add_destination_locked">Kappaleita ei voi lisätä tähän soittolistaan.</string>
+    <string name="playlist_add_destination_unavailable">Tämä soittolista ei ole enää käytettävissä laitteen kappaleiden lisäämiseen. Valitse toinen soittolista.</string>
     <string name="playlist_action_create">Uusi soittolista</string>
     <string name="playlist_action_delete_selected">Poista soittolistat</string>
     <string name="playlist_action_export">Vie soittolista</string>
     <string name="playlist_action_import">Tuo soittolista</string>
+    <string name="playlist_actions_title">Soittolistan toiminnot</string>
+    <string name="playlist_action_import_collection">Tuo tämä kokoelma</string>
+    <string name="playlist_action_import_from_source">Tuo tiedostosta tai linkistä</string>
     <string name="playlist_action_import_favorites">Tuo suosikit</string>
     <string name="playlist_action_like_favorites_on_youtube">Tykkää N-Zik suosikeista YouTubessa</string>
     <string name="playlist_action_remove_songs">Poista soittolistasta</string>
@@ -207,14 +245,23 @@
     <string name="playlist_action_unlink_youtube_library">Katkaise yhteys Youtube-kirjastoon</string>
     <string name="playlist_bookmark_unsupported_message">Ei voi kirjanmerkitä Pidettyjä kappaleita tai jaksoja soittolistaa</string>
     <string name="playlist_create_dialog_title">Luo uusi soittolista</string>
+    <string name="playlist_saved_locally_publication_pending">Soittolista tallennettu paikallisesti. YouTube-julkaisua ei voitu vahvistaa.</string>
     <string name="playlist_delete_all_confirmation_count_format">Oletko varma, että haluat poistaa KAIKKI %d soittolistat?</string>
     <string name="playlist_delete_confirmation">Haluatko varmasti poistaa tämän soittolistan?</string>
     <string name="playlist_delete_dialog_title">Poista soittolista</string>
+    <string name="playlist_deletion_failed">Soittolistaa ei voitu poistaa tältä laitteelta.</string>
+    <string name="playlist_add_source_incomplete">Vain tähän mennessä saatavilla olevat kappaleet voidaan lisätä.</string>
+    <string name="playlist_deletion_partial">Jotkut soittolistat on poistettu tältä laitteelta.</string>
+    <string name="playlist_deletion_local_success">Poistettu tältä laitteelta.</string>
+    <string name="playlist_deletion_remote_success">Poistettu YouTube musiikista.</string>
+    <string name="playlist_deletion_remote_failed">Joitakin soittolistoja ei voitu poistaa YouTube Musiikista.</string>
+    <string name="playlist_deletion_youtube_confirmation">Linkitetyt soittolistat voidaan poistaa myös YouTube Musiikista.</string>
     <string name="playlist_delete_multiple_dialog_title">Poista soittolistat</string>
     <string name="playlist_delete_selected_confirmation_count_format">Oletko varma, että haluat poistaa nämä %d soittolistat?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tätä toimintoa ei voi suorittaa, kun kaikki kappaleet on poistettu käytöstä</string>
     <string name="playlist_error_action_on_disliked_song">Tätä toimintoa ei voi suorittaa inhokkikappaleilla</string>
     <string name="playlist_import_default_name">Tuotu Soittolista</string>
+    <string name="playlist_import_youtube_incomplete">YouTube ei palauttanut täydellistä soittolistaa. Yritä uudelleen.</string>
     <string name="playlist_import_failed">Paikallista soittolistaa tuodessa tapahtui virhe</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Muotoa ei tueta</string>
@@ -223,10 +270,12 @@
     <string name="playlist_insertion_description">Valitse missä uudet kappaleet on lisätty soittolistaan mukautettuun järjestykseen. Olemassa olevat kappaleet ja näytä järjestys ennallaan.</string>
     <string name="playlist_insertion_end">Loppu</string>
     <string name="playlist_insertion_position">Uusien kappaleiden sijainti</string>
-    <string name="playlist_left_swipe">Soittolista pyyhkäisemällä vasemmalle</string>
+    <string name="playlist_left_swipe">Online Soittolista Vasen Pyyhkäisy</string>
     <string name="playlist_like_all_dialog_title">Tykkää kaikista kappaleista</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(Arvioitu aika) vaaditaan pitämään kaikki kappaleet. Sinun täytyy sulkea sovellus peruuttaaksesi tämän prosessin. Haluatko jatkaa?</string>
     <string name="playlist_name_input_hint">Anna soittolistan nimi</string>
+    <string name="playlist_name_reserved">Tämä nimi on varattu Rewind-soittolistoille.</string>
+    <string name="playlist_name_reserved_prefix">Tämä etuliite on varattu. Aloita soittolistan nimi eri tavalla.</string>
     <string name="playlist_operation_wait_message">Odota, tämä voi kestää muutaman minuutin...</string>
     <string name="playlist_pinned_title">Kiinnitetty</string>
     <string name="playlist_positions_shuffled">%d sijaintia sekoitettu</string>
@@ -236,12 +285,14 @@
     <string name="playlist_remove_selected_confirmation">Poistetaanko valitut kappaleet tästä soittolistalta?</string>
     <string name="playlist_remove_songs_confirmation">Poistetaanko valinta soittolistalta? Valitut kappaleet: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Joitakin kappaleita ei voitu poistaa. Yritä uudelleen.</string>
     <string name="playlist_rename_dialog_title">Nimeä soittolista uudelleen</string>
     <string name="playlist_reorder_ascending_sort_required_message">Reorder is possible only in ascending sorting</string>
     <string name="playlist_reorder_lock_toggle_label">Lukitse/avaa kappaleiden järjestäminen</string>
-    <string name="playlist_right_swipe">Soittolista pyyhkäisemällä oikealle</string>
+    <string name="playlist_right_swipe">Online Soittolista Oikea Pyyhkäisy</string>
     <string name="playlist_selection_action_deselect">Poista valinnat</string>
     <string name="playlist_shuffle_positions_confirmation">Haluatko varmasti sekoittaa kappaleen kannat tässä soittolistassa?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Asemien sekoittamiseen tarvitaan ainakin kaksi kappaletta.</string>
     <string name="playlist_contains_song">Jo tässä soittolistassa</string>
     <string name="playlist_song_already_present">Kappale on yhdellä soittolistalla</string>
     <string name="playlist_top">Ylin Soittolista</string>
@@ -308,7 +359,9 @@
     <string name="recommendations_personal_top_title">Minun Ylhäällä</string>
     <string name="recommendations_playlists_title">Soittolistat joista saatat pitää</string>
     <string name="recommendations_reset_complete">Pikavalinnat nollattu</string>
+    <string name="recommendations_reset_content_description">Lataa pikavalinnat tuoreilla suosituksilla. Kuunteluhistoriasi on säilytetty.</string>
     <string name="recommendations_section_other_youtube_title">Muut osat</string>
+    <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle ei voinut lisätä yhtään kappaletta.</string>
     <string name="recommendations_section_visibility_description">Poista käytöstä, jos et halua nähdä</string>
     <string name="recommendations_show_section_label">Näytä</string>
     <string name="recommendations_smart_song_count_description">Aseta älykkäiden suositusten määrä tai anna sovelluksen säätää sitä automaattisesti.</string>
@@ -344,10 +397,12 @@
     <string name="search_online">Paikalla</string>
     <string name="search_queries">" hakuja"</string>
     <string name="search_results_for">Hakutulokset haulle:</string>
+    <string name="search_history_clear_all_button">Tyhjennä kaikki</string>
     <string name="search_saved_history_title">Hae historia</string>
     <string name="search_suggestions_empty_message">Ei ehdotuksia</string>
     <string name="search_suggestions_title">Ehdotuksia</string>
     <string name="search_title">Search...</string>
+    <string name="search_action_edit_query">Muokkaa hakua</string>
     <string name="search_video_download_unsupported_message">Videoiden lataamista ei tueta</string>
     <string name="search_videos_title">Videot</string>
     <string name="search_voice_action_start">Äänen haku</string>
@@ -361,7 +416,11 @@
     <string name="voice_search_speak_now">Puhu nyt</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Haluatko varmasti poistaa tämän kappaleen? Se poistetaan tietokannasta.\nTämä toiminto on peruuttamaton.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Poista ”%1$s” kirjastosta ja poista äänitiedosto tästä laitteesta? Tämä toiminto on peruuttamaton.</string>
     <string name="song_delete_dialog_title">Poista kappaleet</string>
+    <string name="song_delete_local_file_failed">Äänitiedoston poistoa ei voitu todentaa. Kappale on edelleen kirjastossa.</string>
+    <string name="song_delete_local_permission_required">Android ei sallinut äänitiedoston poistamista. Kappale on edelleen kirjastossa.</string>
     <string name="song_metadata_update_action_open">Avaa päivitysikkuna</string>
     <string name="song_metadata_updated_count">%1$d kappaletta päivitetty</string>
     <string name="song_play_time_action_reset">Nollaa toistoaika yhteensä</string>
@@ -385,6 +444,8 @@
     <string name="song_update_error_cover_reset">Kantta ei voitu palauttaa loppuun.</string>
     <string name="song_update_error_playback_refresh">Muutokset tallennettu, mutta pelaaja ei voinut päivittää.</string>
     <string name="song_update_batch_result">Päivitetty: %1$d · osittain päivitetty: %2$d · Ei päivitetty: %3$d</string>
+    <string name="song_update_batch_stopping">Stopping after the current song…</string>
+    <string name="song_update_batch_stopped">Pysäytetty. Päivitetty: %1$d · Osittain päivitetty: %2$d · Epäonnistui: %3$d · Ei alkanut: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Sovita albumi/Audio versio</string>
@@ -421,4 +482,5 @@
     <string name="search_home_online_action">Hae Verkosta</string>
     <string name="search_home_library_action">Etsi Kirjastosta</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Ei kappaleita</string>
 </resources>

@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Vybrat barvu</string>
+    <string name="common_color_picker_hue">Odstín</string>
+    <string name="common_color_picker_hue_state">%1$d stupňů</string>
+    <string name="common_color_picker_sat_val">Sytost a jas</string>
+    <string name="common_color_picker_sat_val_state">Saturace %1$d%%, jas %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Zvýšit sytost</string>
+    <string name="common_color_picker_decrease_saturation">Snížit sytost</string>
+    <string name="common_color_picker_increase_brightness">Zvýšit jas</string>
+    <string name="common_color_picker_decrease_brightness">Snížit jas</string>
     <string name="common_content_explicit_label">Explicitní</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">Informace</string>

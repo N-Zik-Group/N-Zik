@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Retour</string>
     <string name="common_answer_no">Non</string>
     <string name="common_artist_conjunction_and">et</string>
     <string name="common_clipboard_copy_failed">Impossible de copier le texte dans le presse-papiers, réessayez</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Activé</string>
     <string name="common_state_off">Désactivé</string>
     <string name="common_state_on">Activé</string>
+    <string name="common_setting_value_applied">%1$s : %2$s</string>
     <string name="common_storage_used_suffix">" utilisé"</string>
     <string name="common_validation_empty_value">La valeur ne peut pas être vide</string>
     <string name="common_validation_invalid_input">Entrée invalide !</string>
     <string name="common_validation_minimum_value">"La valeur doit être supérieure à "</string>
     <string name="common_validation_minimum_value_format">La valeur doit être d\'au moins %1$d</string>
+    <string name="common_validation_maximum_value_format">La valeur doit être au plus %1$d</string>
     <string name="common_validation_name_in_use">Ce nom est déjà utilisé</string>
     <string name="common_value_input_hint">Entrez la valeur</string>
     <string name="common_unknown">Inconnu</string>

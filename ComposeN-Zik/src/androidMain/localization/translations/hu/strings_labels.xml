@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Choose color</string>
+    <string name="common_color_picker_hue">Hue</string>
+    <string name="common_color_picker_hue_state">%1$d degrees</string>
+    <string name="common_color_picker_sat_val">Saturation and brightness</string>
+    <string name="common_color_picker_sat_val_state">Saturation %1$d%%, brightness %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Increase saturation</string>
+    <string name="common_color_picker_decrease_saturation">Decrease saturation</string>
+    <string name="common_color_picker_increase_brightness">Increase brightness</string>
+    <string name="common_color_picker_decrease_brightness">Decrease brightness</string>
     <string name="common_content_explicit_label">Explicit</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">Információ</string>

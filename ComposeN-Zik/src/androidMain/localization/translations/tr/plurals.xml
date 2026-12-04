@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Kuyrukta bulunan %1$d şarkıyla çalma işlemi başlatıldı.</item>
+        <item quantity="other">Kuyrukta bulunan %1$d şarkılarla çalma işlemi başlatıldı.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">%d sistem dikkat gerektiriyor</item>
@@ -29,29 +33,47 @@
         <item quantity="one">%1$d şarkı</item>
         <item quantity="other">%1$d şarkılar</item>
     </plurals>
+    <plurals name="library_collection_favorites_add_queue_tracks">
+        <item quantity="one">Kuyrukta bulunan %d seçili şarkıyı favorilere eklemek ister misiniz?</item>
+        <item quantity="other">Kuyrukta bulunan %d seçili şarkıları favorilere eklemek ister misiniz?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_queue_tracks">
+        <item quantity="one">Kuyrukta bulunan %d seçili şarkıyı favorilerden silmek istiyor musunuz?
+</item>
+        <item quantity="other">Kuyrukta bulunan %d seçili şarkıları favorilerden silmek istiyor musunuz?
+</item>
+    </plurals>
     <plurals name="library_collection_favorites_add_playlist_tracks">
-        <item quantity="one">Add %1$d track from this playlist to favorites?</item>
-        <item quantity="other">Add %1$d tracks from this playlist to favorites?</item>
+        <item quantity="one">Bu çalma listesindeki %1$d parçayı favorilere eklemek ister misiniz?</item>
+        <item quantity="other">Bu çalma listesindeki %1$d parçaları favorilere eklemek ister misiniz?</item>
     </plurals>
     <plurals name="library_collection_favorites_remove_playlist_tracks">
-        <item quantity="one">Remove %1$d track in this playlist from favorites?</item>
-        <item quantity="other">Remove %1$d tracks in this playlist from favorites?</item>
+        <item quantity="one">Bu çalma listesindeki %1$d parçayı favorilerden kaldırmak istiyor musunuz?</item>
+        <item quantity="other">Bu çalma listesindeki %1$d parçaları favorilerden kaldırmak istiyor musunuz?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_add_artist_tracks">
+        <item quantity="one">%1$d şarkıyı favorilere eklemek ister misiniz?</item>
+        <item quantity="other">%1$d şarkıları favorilere eklemek ister misiniz?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_artist_tracks">
+        <item quantity="one">%1$d şarkıyı favorilerden silmek istiyor musunuz?</item>
+        <item quantity="other">%1$d şarkıları favorilerden silmek istiyor musunuz?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_album_tracks">
-        <item quantity="one">Add %1$d track from this album to favorites?</item>
-        <item quantity="other">Add %1$d tracks from this album to favorites?</item>
+        <item quantity="one">Bu albümden %1$d parçayı favorilere eklemek ister misiniz?</item>
+        <item quantity="other">Bu albümden %1$d parçaları favorilere eklemek ister misiniz?</item>
     </plurals>
     <plurals name="library_collection_favorites_remove_album_tracks">
-        <item quantity="one">Remove %1$d track in this album from favorites?</item>
-        <item quantity="other">Remove %1$d tracks in this album from favorites?</item>
+        <item quantity="one">Bu albümdeki %1$d parçayı favorilerden kaldırmak istiyor musunuz?</item>
+        <item quantity="other">Bu albümdeki %1$d parçaları favorilerden kaldırmak istiyor musunuz?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_episodes">
-        <item quantity="one">Add %1$d episode from this podcast to favorites?</item>
-        <item quantity="other">Add %1$d episodes from this podcast to favorites?</item>
+        <item quantity="one">Bu podcast\'ten %1$d bölümü favorilere eklemek ister misiniz?</item>
+        <item quantity="other">Bu podcast\'ten %1$d bölümleri favorilere eklemek ister misiniz?</item>
     </plurals>
     <plurals name="library_collection_favorites_remove_episodes">
-        <item quantity="one">Remove %1$d episode in this podcast from favorites?</item>
-        <item quantity="other">Remove %1$d episodes in this podcast from favorites?</item>
+        <item quantity="one">Bu podcast’teki %1$d bölümü favorilerden kaldırmak ister misiniz?</item>
+        <item quantity="other">Bu podcast’teki %1$d bölümleri favorilerden kaldırmak ister misiniz?</item>
     </plurals>
     <plurals name="about_translator_count">
         <item quantity="one">%1$d çevirmen</item>
@@ -100,6 +122,10 @@
     <plurals name="downloads_stale_startup_removed_count">
         <item quantity="one">%1$d indirilen şarkının dosyası bulunamadı ve kaldırıldı. Lütfen yeniden indirin.</item>
         <item quantity="other">%1$d indirilen şarkıların dosyası bulunamadı ve kaldırıldı. Lütfen yeniden indirin.</item>
+    </plurals>
+    <plurals name="recommendations_smart_shuffle_added">
+        <item quantity="one">Akıllı Karıştırma %d parça ekledi.</item>
+        <item quantity="other">Akıllı Karıştırma %d parçaları ekledi.</item>
     </plurals>
     <plurals name="recommendations_quick_picks_song_count">
         <item quantity="one">%1$d önerilen şarkı</item>

@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Κωδικός Πρόσβασης (προαιρετικό)</string>
     <string name="network_proxy_region_placeholder">π.χ. US, FR, DE (κενό = αυτόματο)</string>
     <string name="listen_together_server_request_failed">Ο διακομιστής Listen Together δεν μπόρεσε να ολοκληρώσει την αίτηση.</string>
+    <string name="listen_together_command_send_failed">Δεν ήταν δυνατή η αποστολή της εντολής δωματίου. Δοκιμάστε ξανά.</string>
+    <string name="listen_together_blocked_kick_send_failed">Ο χρήστης αποκλείστηκε τοπικά. Δεν ήταν δυνατή η αποστολή του αιτήματος αφαίρεσης.</string>
     <string name="network_stream_retrying_playback">Γίνεται προσπάθεια συνέχισης της αναπαραγωγής…</string>
     <string name="listen_together_invite_link">Σύνδεσμος πρόσκλησης για συνεργασία</string>
     <string name="listen_together_server_location_poland">Πολωνία</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Σύνδεση στο διακομιστή</string>
     <string name="listen_together_log_event_connection_closed">Η σύνδεση έκλεισε</string>
     <string name="listen_together_log_event_connection_failure">Αποτυχία σύνδεσης</string>
+    <string name="listen_together_invalid_server_address">Η διεύθυνση διακομιστή Listen Together δεν είναι έγκυρη. Ενημερώστε την στις ρυθμίσεις και προσπαθήστε ξανά.</string>
+    <string name="listen_together_session_server_changed">Ο διακομιστής ανακατευθύνει τη συνεδρία ακρόασης σε μια διαφορετική διεύθυνση.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Αποτυχία σύνδεσης, αναμονή δικτύου</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Η σύνδεση χάθηκε, θα προσπαθήσει να επανασυνδεθεί</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Απόρριψη παλαιού συμβάντος αναπαραγωγής</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Ο χρήστης επανασυνδέθηκε</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Ο χρήστης αποσυνδέθηκε προσωρινά</string>
     <string name="listen_together_log_event_user_unblocked">Αποκλεισμός χρήστη</string>
+    <string name="listen_together_user_unblocked_message">Απαγόρευση %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Καθαρίστηκε τα αρχεία καταγραφής Ακούστε μαζί.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Αναμονή για προσωρινή μνήμη</string>
     <string name="listen_together_log_event_wake_lock_acquired">Το αφύπνισμα κλειδώνει αποκτήθηκε</string>
     <string name="listen_together_log_event_wake_lock_released">Το ξύπνημα κλειδώματος απελευθερώθηκε</string>

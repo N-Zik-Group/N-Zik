@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Password (optional)</string>
     <string name="network_proxy_region_placeholder">e.g. US, FR, DE (empty = auto)</string>
     <string name="listen_together_server_request_failed">The Listen Together server could not complete the request.</string>
+    <string name="listen_together_command_send_failed">Couldn’t send the room command. Try again.</string>
+    <string name="listen_together_blocked_kick_send_failed">User blocked locally. Couldn’t send the removal request.</string>
     <string name="network_stream_retrying_playback">Retrying playback…</string>
     <string name="listen_together_invite_link">Listen Together invitation link</string>
     <string name="listen_together_server_location_poland">Poland</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Connecting to server</string>
     <string name="listen_together_log_event_connection_closed">Connection closed</string>
     <string name="listen_together_log_event_connection_failure">Connection failure</string>
+    <string name="listen_together_invalid_server_address">The Listen Together server address is invalid. Update it in settings and try again.</string>
+    <string name="listen_together_session_server_changed">The server redirected the Listen Together session to a different address.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Connection failure, waiting for network</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Connection lost, will attempt to reconnect</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Discarding stale playback event</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">User reconnected</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">User temporarily disconnected</string>
     <string name="listen_together_log_event_user_unblocked">User unblocked</string>
+    <string name="listen_together_user_unblocked_message">Unblocked %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Cleared the Listen Together logs.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Waiting for buffering</string>
     <string name="listen_together_log_event_wake_lock_acquired">Wake lock acquired</string>
     <string name="listen_together_log_event_wake_lock_released">Wake lock released</string>

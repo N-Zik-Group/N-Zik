@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Heslo (volitelné)</string>
     <string name="network_proxy_region_placeholder">např. USA, FR, DE (prázdné = auto)</string>
     <string name="listen_together_server_request_failed">Server poslouchat společně nemohl dokončit požadavek.</string>
+    <string name="listen_together_command_send_failed">Nelze odeslat příkaz v místnosti. Zkuste to znovu.</string>
+    <string name="listen_together_blocked_kick_send_failed">Uživatel je blokován lokálně. Požadavek na odstranění nelze odeslat.</string>
     <string name="network_stream_retrying_playback">Probíhá pokus o obnovení přehrávání…</string>
     <string name="listen_together_invite_link">Poslouchat společně odkaz pozvánky</string>
     <string name="listen_together_server_location_poland">Polsko</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Připojování k serveru</string>
     <string name="listen_together_log_event_connection_closed">Připojení bylo uzavřeno</string>
     <string name="listen_together_log_event_connection_failure">Připojení selhalo</string>
+    <string name="listen_together_invalid_server_address">Adresa serveru poslouchat Together je neplatná. Aktualizujte ji v nastavení a zkuste to znovu.</string>
+    <string name="listen_together_session_server_changed">Server přesměroval relaci společně na jinou adresu.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Selhání připojení, čekání na síť</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Připojení ztraceno, pokusí se znovu připojit</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Discarding stale playback událost</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Uživatel znovu připojen</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Uživatel dočasně odpojen</string>
     <string name="listen_together_log_event_user_unblocked">Uživatel odblokován</string>
+    <string name="listen_together_user_unblocked_message">Odblokován %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Vymazal záznamy společně.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Čekání na vyrovnávací paměť</string>
     <string name="listen_together_log_event_wake_lock_acquired">Probudit zamykání bylo získáno</string>
     <string name="listen_together_log_event_wake_lock_released">Probudit zámek uvolněn</string>

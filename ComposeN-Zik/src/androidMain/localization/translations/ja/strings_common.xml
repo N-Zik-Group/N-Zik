@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">戻る</string>
     <string name="common_answer_no">いいえ</string>
     <string name="common_artist_conjunction_and">と</string>
     <string name="common_clipboard_copy_failed">クリップボードにテキストをコピーできませんでした。もう一度やり直してください。</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">有効</string>
     <string name="common_state_off">オフ</string>
     <string name="common_state_on">オン</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" 使用"</string>
     <string name="common_validation_empty_value">値を空にすることはできません。</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"これより大きい数字にしてください "</string>
     <string name="common_validation_minimum_value_format">値は少なくとも %1$dでなければなりません</string>
+    <string name="common_validation_maximum_value_format">値は最大 %1$dでなければなりません。</string>
     <string name="common_validation_name_in_use">名前は既に使用されています</string>
     <string name="common_value_input_hint">値を入力してください</string>
     <string name="common_unknown">不明</string>

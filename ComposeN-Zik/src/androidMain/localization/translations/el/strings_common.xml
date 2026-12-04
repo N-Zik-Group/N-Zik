@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Πίσω</string>
     <string name="common_answer_no">Όχι</string>
     <string name="common_artist_conjunction_and">και</string>
     <string name="common_clipboard_copy_failed">Αποτυχία αντιγραφής κειμένου στο πρόχειρο, προσπαθήστε ξανά</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Ενεργοποιημένο</string>
     <string name="common_state_off">Ανενεργό</string>
     <string name="common_state_on">Ενεργό</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" σε χρήση"</string>
     <string name="common_validation_empty_value">Η τιμή δεν μπορεί να είναι κενή</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Η τιμή πρέπει να είναι μεγαλύτερη από "</string>
     <string name="common_validation_minimum_value_format">Η τιμή πρέπει να είναι τουλάχιστον %1$d</string>
+    <string name="common_validation_maximum_value_format">Η τιμή πρέπει να είναι το πολύ %1$d</string>
     <string name="common_validation_name_in_use">Το όνομα χρησιμοποιείται ήδη</string>
     <string name="common_value_input_hint">Enter The Value</string>
     <string name="common_unknown">Άγνωστο</string>

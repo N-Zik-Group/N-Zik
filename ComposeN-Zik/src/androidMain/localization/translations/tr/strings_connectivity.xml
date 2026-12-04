@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Parola (isteğe bağlı)</string>
     <string name="network_proxy_region_placeholder">örn. US, FR, DE (boş = otomatik)</string>
     <string name="listen_together_server_request_failed">Birlikte Dinle sunucusu isteği tamamlayamadı.</string>
+    <string name="listen_together_command_send_failed">Oda komutu gönderilemedi. Lütfen tekrar deneyin.</string>
+    <string name="listen_together_blocked_kick_send_failed">Kullanıcı yerel olarak engellendi. Kaldırma isteği gönderilemedi.</string>
     <string name="network_stream_retrying_playback">Oynatmayı yeniden deniyorum…</string>
     <string name="listen_together_invite_link">Birlikte Dinle davet bağlantısı</string>
     <string name="listen_together_server_location_poland">Polonya</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Sunucuya bağlanıyor</string>
     <string name="listen_together_log_event_connection_closed">Bağlantı kapandı</string>
     <string name="listen_together_log_event_connection_failure">Bağlantı başarısız</string>
+    <string name="listen_together_invalid_server_address">Birlikte Dinle sunucusunun adresi geçersiz. Ayarlardan adresi güncelleyin ve tekrar deneyin.</string>
+    <string name="listen_together_session_server_changed">Sunucu Birlikte Dinle oturumunu farklı bir adrese yönlendirdi.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Bağlantı hatası, ağ bekleniyor</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Bağlantı kesildi, yeniden bağlanmaya çalışılacak</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Geçerliliğini yitirmiş oynatma olayını silme</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Kullanıcı yeniden bağlandı</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Kullanıcının bağlantısı geçici olarak kesildi</string>
     <string name="listen_together_log_event_user_unblocked">Kullanıcının engeli kaldırıldı</string>
+    <string name="listen_together_user_unblocked_message">%1$s engeli kaldırıldı.</string>
+    <string name="listen_together_logs_cleared_message">Birlikte Dinle günlükleri silindi.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Oynatma hazırlığı bekleniyor</string>
     <string name="listen_together_log_event_wake_lock_acquired">Uyanma kilidi etkinleştirildi</string>
     <string name="listen_together_log_event_wake_lock_released">Uyanma kilidi kaldırıldı</string>

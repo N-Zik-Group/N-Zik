@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Wachtwoord (optioneel)</string>
     <string name="network_proxy_region_placeholder">bijv. VS, FR, DE (leeg = auto)</string>
     <string name="listen_together_server_request_failed">De server Listen Together kon het verzoek niet voltooien.</string>
+    <string name="listen_together_command_send_failed">Kon de kameropdracht niet verzenden. Probeer het opnieuw.</string>
+    <string name="listen_together_blocked_kick_send_failed">Gebruiker lokaal geblokkeerd. Kon geen verwijderingsverzoek verzenden.</string>
     <string name="network_stream_retrying_playback">Afspelen wordt opnieuw geprobeerd…</string>
     <string name="listen_together_invite_link">Luister Samen uitnodigingslink</string>
     <string name="listen_together_server_location_poland">Polen</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Verbinden met server</string>
     <string name="listen_together_log_event_connection_closed">Verbinding verbroken</string>
     <string name="listen_together_log_event_connection_failure">Verbinding mislukt</string>
+    <string name="listen_together_invalid_server_address">Het Listen Together serveradres is ongeldig. Werk het bij in de instellingen en probeer het opnieuw.</string>
+    <string name="listen_together_session_server_changed">De server heeft de sessie voor Listen Together omgeleid naar een ander adres.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Verbinding mislukt, wachten op netwerk</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Verbinding verbroken, zal proberen opnieuw te verbinden</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Verschaffen verouderde afspeelgebeurtenis</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Gebruiker herverbonden</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Gebruiker tijdelijk de verbinding verbroken</string>
     <string name="listen_together_log_event_user_unblocked">Gebruiker gedeblokkeerd</string>
+    <string name="listen_together_user_unblocked_message">Gedeblokkeerd %1$s.</string>
+    <string name="listen_together_logs_cleared_message">De logs Listen Together zijn gewist.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Wachten op buffering</string>
     <string name="listen_together_log_event_wake_lock_acquired">Wake lock verworven</string>
     <string name="listen_together_log_event_wake_lock_released">Wake lock vrijgegeven</string>
