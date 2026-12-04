@@ -601,6 +601,7 @@ internal fun fetchFormatIfMissing(videoId: String) {
     scope.launch(NzikDispatchers.PLAYBACK) {
         try {
             val existing = Database.formatTable.findBySongIdDirect(videoId)
+            if (existing?.downloadQuality != null && completedDownload(videoId) != null) return@launch
             if (existing != null) {
                 Timber.tag(STREAM_RESOLVER_TAG).d("fetchFormatIfMissing: re-fetch $videoId (existing in DB)")
             } else {
@@ -635,6 +636,10 @@ internal fun fetchFormatIfMissing(videoId: String) {
                     }
                     return@launch
                 }
+            if (existing?.itag != null &&
+                (existing.itag != api.itag || existing.mimeType != api.mimeType ||
+                    existing.lastModified != api.lastModified)
+            ) return@launch
             val apiPerceptual = response.playerConfig?.audioConfig?.perceptualLoudnessDb
             val apiLoudness = response.playerConfig?.audioConfig?.loudnessDb
             val codecs = api.mimeType.substringAfter("codecs=", "").removeSurrounding("\"").takeIf { it.isNotEmpty() }

@@ -2798,6 +2798,9 @@ Fixed:
   - Copy verified Cached bytes into the current profile's download cache only when they match the effective download quality. Publish the completed row through DownloadAttemptIndex.
   - Remove the same song's streaming copy after the download is verified and current readers release it, including when both copies have the same quality.
   - Preserve the cached source when quota, cancellation or validation prevents the download from completing.
+- fix(playback): preserve stored format on metadata refresh
+  - In StreamResolver.fetchFormatIfMissing, skip re-fetching metadata for a completed download with a recorded quality.
+  - Preserve the Room format when the fallback response supplies a different itag, MIME type or revision.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
