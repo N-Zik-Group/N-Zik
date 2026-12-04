@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
 import android.net.Uri
+import android.os.Bundle
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
@@ -13,7 +14,11 @@ import app.n_zik.android.core.database.SongPlaylistMapTable
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.preferences
@@ -22,7 +27,16 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
-import io.mockk.*
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import io.mockk.verify
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.nextPage
@@ -39,7 +53,11 @@ import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,6 +73,7 @@ class NZikRadioTest {
 
     @BeforeEach
     fun setup() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mockk(relaxed = true)
         sharedPreferences = mockk(relaxed = true)
         editor = mockk(relaxed = true)
@@ -103,6 +122,7 @@ class NZikRadioTest {
 
     @AfterEach
     fun teardown() {
+        nZikRadio.stopRadio()
         // Restores the real Main dispatcher (no-op when setupFetchHarness was never used).
         Dispatchers.resetMain()
         unmockkAll()
@@ -148,6 +168,88 @@ class NZikRadioTest {
         }
     }
 
+    @Test
+    fun `a pending tapped seed cannot replace a newer playback occurrence`() {
+        setupFetchHarness()
+        val previous = mediaItem("previous")
+        val next = mediaItem("next")
+        val seed = mediaItem("tapped")
+        val queue = mutableListOf(previous, next)
+        stubQueue(queue)
+        modelForcePlayReplacesQueue(queue)
+        var currentIndex = 0
+        every { mockPlayer.currentMediaItemIndex } answers { currentIndex }
+        every { mockPlayer.currentMediaItem } answers { queue[currentIndex] }
+        every { sharedPreferences.getBoolean(parentalControlEnabledKey, false) } returns true
+        val markers = CompletableDeferred<List<Song>>()
+        val songs = Database.songTable
+        coEvery { songs.findByIdsDirect(listOf(seed.mediaId)) } coAnswers { markers.await() }
+
+        nZikRadio.startRadio(seed, isExplicit = true)
+        assertTrue(nZikRadio.isLoading)
+        currentIndex = 1
+        markers.complete(emptyList())
+
+        assertSame(next, mockPlayer.currentMediaItem)
+        assertEquals(listOf(previous, next), queue)
+        assertFalse(nZikRadio.isLoading)
+        assertFalse(nZikRadio.isRadioActive)
+    }
+
+    @Test
+    fun `terminal seed and recommendation reads both release loading for a radio retry`() {
+        setupFetchHarness()
+        setupState(autoFillEnabled = false, discoverEnabled = false)
+        val seed = mediaItem("seed")
+        val queue = mutableListOf(seed)
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns seed
+        every { sharedPreferences.getBoolean(parentalControlEnabledKey, false) } returns true
+        stubRadioFetch("seed", "PL_retry", listOf("allowed"))
+        var failId: String? = seed.mediaId
+        val songs = Database.songTable
+        coEvery { songs.findByIdsDirect(any()) } answers {
+            if (firstArg<List<String>>() == listOf(failId)) error("Room unavailable")
+            emptyList()
+        }
+
+        nZikRadio.startRadio(seed, append = true)
+        assertFalse(nZikRadio.isLoading)
+        assertEquals(listOf(seed), queue)
+        coVerify(exactly = 0) { Innertube.nextPage(videoId = seed.mediaId) }
+
+        failId = "allowed"
+        nZikRadio.startRadio(seed, append = true)
+        assertFalse(nZikRadio.isLoading)
+        assertEquals(listOf(seed), queue)
+
+        failId = null
+        nZikRadio.startRadio(seed, append = true)
+        assertFalse(nZikRadio.isLoading)
+        assertEquals(listOf("seed", "allowed"), queue.map(MediaItem::mediaId))
+    }
+
+    @Test
+    fun `a room marked seed cannot replace the protected queue`() {
+        setupFetchHarness()
+        val previous = mediaItem("previous")
+        val item = mediaItem("provider-clean")
+        val queue = mutableListOf(previous)
+        modelForcePlayReplacesQueue(queue)
+        every { mockPlayer.currentMediaItem } returns previous
+        every { sharedPreferences.getBoolean(parentalControlEnabledKey, false) } returns true
+        val songs = mockk<SongTable>(relaxed = true)
+        every { Database.songTable } returns songs
+        coEvery { songs.findByIdsDirect(listOf(item.mediaId)) } returns listOf(
+            Song.makePlaceholder(item.mediaId).copy(title = "modified:e:Manually marked"),
+        )
+
+        nZikRadio.startRadio(item, isExplicit = true)
+
+        assertEquals(listOf(previous), queue)
+        assertFalse(nZikRadio.isRadioActive)
+    }
+
     /**
      * Deterministic fetch harness for the issue #880 tests:
      *
@@ -167,12 +269,14 @@ class NZikRadioTest {
      *   static-mocked with relaxed stand-ins here and released by `unmockkAll()` in [teardown].
      */
     private fun setupFetchHarness() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         nZikRadio.fetchDispatcher = UnconfinedTestDispatcher()
 
         mockkStatic("app.n_zik.innertube.requests.NextPageKt")
         mockkObject(Database)
         every { Database.asyncTransaction(any(), any()) } just Runs
+        coEvery { Database.awaitWriteBatch<Boolean>(any(), any()) } coAnswers {
+            secondArg<suspend Database.() -> Boolean>()(Database)
+        }
         every { Database.songTable } returns mockk<SongTable>(relaxed = true)
         // `asMediaItem` calls `Uri.parse(...)` and `bundleOf(...)` per song — the returned
         // mocks are only ever stored by the MediaItem/MediaMetadata builders.
@@ -210,7 +314,7 @@ class NZikRadioTest {
     private fun nextPageResult(value: Result<Innertube.NextPage>): Result<Innertube.NextPage>? =
         Result.success(value) as Result<Innertube.NextPage>?
 
-    private fun songItem(videoId: String, playlistId: String? = null) =
+    private fun songItem(videoId: String, playlistId: String? = null, explicit: Boolean = false) =
         Innertube.SongItem(
             info = Innertube.Info(
                 name = "song $videoId",
@@ -219,7 +323,8 @@ class NZikRadioTest {
             authors = emptyList(),
             album = null,
             durationText = null,
-            thumbnail = null
+            thumbnail = null,
+            explicit = explicit,
         )
 
     /** Stubs a SUCCESSFUL radio fetch for [videoId]: the seed call (no playlistId) returns a page whose first item points at [playlistId], then the playlist call returns [radioIds] (shuffled by `Shuffler.shuffle` before injection). */
@@ -228,6 +333,7 @@ class NZikRadioTest {
         playlistId: String,
         radioIds: List<String>,
         gate: CompletableDeferred<Unit>? = null,
+        explicitIds: Set<String> = emptySet(),
     ) {
         coEvery { Innertube.nextPage(videoId = videoId) } returns nextPageResult(
             Result.success(
@@ -243,7 +349,7 @@ class NZikRadioTest {
         val result = Result.success(
             Innertube.NextPage(
                 itemsPage = Innertube.ItemsPage(
-                    items = radioIds.map { songItem(it) },
+                    items = radioIds.map { songItem(it, explicit = it in explicitIds) },
                     continuation = null
                 ),
                 playlistId = playlistId
@@ -280,6 +386,75 @@ class NZikRadioTest {
             )
         )
         coEvery { Innertube.nextPage(videoId = videoId, playlistId = playlistId) } returns null
+    }
+
+    @Test
+    fun `protected recommendations use committed overrides without changing the order of allowed tracks`() {
+        setupFetchHarness()
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        val seed = mediaItem("seed")
+        val queue = mutableListOf(seed)
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns seed
+        every { sharedPreferences.getBoolean(parentalControlEnabledKey, false) } returns true
+        mockkObject(Shuffler)
+        every { Shuffler.shuffle(any<List<MediaItem>>()) } answers { firstArg<List<MediaItem>>().reversed() }
+        every { bundleOf(*anyVararg<Pair<String, Any?>>()) } answers {
+            val marked = firstArg<Array<Pair<String, Any?>>>().any { (key, value) ->
+                key == EXPLICIT_BUNDLE_TAG && value == true
+            }
+            mockk<Bundle>(relaxed = true) {
+                every { getBoolean(EXPLICIT_BUNDLE_TAG) } returns marked
+            }
+        }
+        val candidates = listOf("first", "absent", "placeholder", "known", "legacy", "cleared", "manual", "last")
+        stubRadioFetch("seed", "PL_protected", candidates, explicitIds = setOf("absent", "placeholder", "legacy", "cleared"))
+        val songs = mockk<SongTable>(relaxed = true)
+        every { Database.songTable } returns songs
+        coEvery { songs.findByIdsDirect(any()) } returns listOf(
+            Song("placeholder", "", null, durationText = null, thumbnailUrl = null),
+            Song("known", "e:Previously marked by the provider", null, durationText = null, thumbnailUrl = null),
+            Song("legacy", "modified:explicit-clear:Legacy literal title", null, durationText = null, thumbnailUrl = null),
+            Song(
+                "cleared",
+                renamedSongTitle("e:Original", "Cleared by the user", explicitChoice = false),
+                null,
+                durationText = null,
+                thumbnailUrl = null,
+            ),
+            Song("manual", "modified:e:Marked by the user", null, durationText = null, thumbnailUrl = null),
+        )
+
+        nZikRadio.startRadio(seed, append = true)
+
+        assertEquals(listOf("seed", "last", "cleared", "first"), queue.map(MediaItem::mediaId))
+        assertFalse(nZikRadio.isLoading)
+    }
+
+    @Test
+    fun `enabling protection during the fetch leaves the queue in place when every recommendation is blocked`() {
+        setupFetchHarness()
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        val seed = mediaItem("seed")
+        val queue = mutableListOf(seed, mediaItem("existing"))
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns seed
+        var parentalControl = false
+        every { sharedPreferences.getBoolean(parentalControlEnabledKey, false) } answers { parentalControl }
+        val gate = CompletableDeferred<Unit>()
+        stubRadioFetch("seed", "PL_protected", listOf("blocked"), gate = gate)
+        val songs = mockk<SongTable>(relaxed = true)
+        every { Database.songTable } returns songs
+        coEvery { songs.findByIdsDirect(any()) } returns listOf(
+            Song("blocked", "e:Blocked", null, durationText = null, thumbnailUrl = null),
+        )
+
+        nZikRadio.startRadio(seed)
+        parentalControl = true
+        gate.complete(Unit)
+
+        assertEquals(listOf("seed", "existing"), queue.map(MediaItem::mediaId))
+        assertFalse(nZikRadio.isLoading)
     }
 
     @Test

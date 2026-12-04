@@ -8,11 +8,17 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.playback.services.CommittedExplicitMarker
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.isExplicitForPlayback
+import app.n_zik.android.playback.services.provisionalExplicitMarker
+import app.n_zik.android.playback.services.publishWithCommittedPlaybackMarkers
+import app.n_zik.android.playback.services.readCommittedPlaybackMarkers
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
@@ -20,16 +26,21 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.nextPage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,12 +83,7 @@ class NZikRadio(
 
     private data class AutoFillPosition(val tail: QueueTail, val remaining: Int, val hasPreviousBoundary: Boolean)
 
-    /**
-     * Test seam (issue #880): the dispatcher the fetch job runs on. Overridden with an
-     * `UnconfinedTestDispatcher()` in `NZikRadioTest` so the fetch runs to completion
-     * deterministically on the test thread instead of racing the real `NzikDispatchers.DATA`
-     * pool (same pattern as [Shuffler.backgroundDispatcher]). No public API.
-     */
+    // The test dispatcher makes fetches deterministic in NZikRadioTest.
     internal var fetchDispatcher: CoroutineDispatcher = NzikDispatchers.DATA
 
     private var reminderShown = false
@@ -126,6 +132,7 @@ class NZikRadio(
      * (An already-active radio stays inert while locked: its queue injections are blocked by
      * the central guard.)
      */
+    @MainThread
     fun startRadio(
         mediaItem: MediaItem,
         append: Boolean = false,
@@ -136,22 +143,109 @@ class NZikRadio(
             ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
             return
         }
-        if (isExplicit) {
-            // Issue #880 (scene 2): the "Stop radio" label is global on every entry point, so an
-            // explicit tap while the radio is active stops it UNCONDITIONALLY on the first tap —
-//
-            // regardless of which song was tapped (the current one or another) and even when
-            // `currentMediaItem` is null. The previous mediaId equality check only stopped the
-//
-            // radio for the current song; tapping "Stop radio" from any other song re-started the
-//
-            // radio on that song instead (two-tap stop, wrong queue).
-            if (isRadioActive) {
-                stopRadio(showToast = true)
-                return
-            }
+        if (isExplicit && isRadioActive) {
+            stopRadio(showToast = true)
+            return
+        }
+        if (mediaItem.isLocal) return
+        if (!isParentalControlEnabled()) {
+            startAllowedRadio(mediaItem, append, endpoint, isExplicit)
+            return
+        }
 
-            if (mediaItem.isLocal) return
+        val player = binder.player
+        val occurrence = currentQueueEntry(player)
+        val tail = player.mediaItemCount.takeIf { it > 0 }?.let { queueTail(player, it - 1) }
+        val profile = getActiveProfile(context)
+        launchRadioRequest { request ->
+            fun cancelPendingSeed() {
+                if (radioJob === request) request.cancel()
+            }
+            val listener = object : Player.Listener {
+                override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                    if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) cancelPendingSeed()
+                }
+
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = cancelPendingSeed()
+            }
+            player.addListener(listener)
+            try {
+                withContext(fetchDispatcher) {
+                    publishWithCommittedPlaybackMarkers(listOf(mediaItem.mediaId)) { markers ->
+                        if (!ownsRadioRequest(request, profile) ||
+                            binder.player !== player || currentQueueEntry(player) != occurrence ||
+                            player.mediaItemCount != (tail?.itemCount ?: 0) ||
+                            (tail != null && queueTail(player, tail.entry.index) != tail)
+                        ) return@publishWithCommittedPlaybackMarkers false
+                        if (isParentalControlEnabled() && isExplicitForPlayback(markers[mediaItem.mediaId], mediaItem) == true) {
+                            Toaster.e(R.string.parental_control_is_enabled)
+                            return@publishWithCommittedPlaybackMarkers false
+                        }
+                        radioJob = null
+                        isLoading = false
+                        startAllowedRadio(mediaItem, append, endpoint, isExplicit)
+                        true
+                    }
+                }
+            } finally {
+                player.removeListener(listener)
+            }
+        }
+    }
+
+    private fun currentQueueEntry(player: Player): QueueEntry? =
+        player.currentMediaItem?.let { QueueEntry(player.currentMediaItemIndex, it) }
+
+    private fun queueTail(player: Player, index: Int): QueueTail = QueueTail(
+        QueueEntry(index, player.getMediaItemAt(index)),
+        player.getMediaItemAt(0),
+        player.mediaItemCount,
+        player.shuffleModeEnabled,
+    )
+
+    private fun isParentalControlEnabled(): Boolean =
+        context.preferences.getBoolean(parentalControlEnabledKey, false)
+
+    private fun ownsRadioRequest(request: Job, profile: String): Boolean =
+        radioJob === request && request.isActive && !listenTogetherGuestLock.value &&
+            getActiveProfile(context) == profile
+
+    private fun launchRadioRequest(
+        onFailure: () -> Unit = {},
+        runRequest: suspend (Job) -> Unit,
+    ) {
+        radioJob?.cancel()
+        val pending = coroutineScope.launch(NzikDispatchers.UI.immediate, start = CoroutineStart.LAZY) {
+            val request = currentCoroutineContext().job
+            try {
+                runRequest(request)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("NZikRadio").w(error, "Radio request failed")
+                if (radioJob === request) onFailure()
+            } finally {
+                if (radioJob === request) {
+                    radioJob = null
+                    isLoading = false
+                }
+            }
+        }
+        radioJob = pending
+        isLoading = true
+        if (!pending.start() && radioJob === pending) {
+            radioJob = null
+            isLoading = false
+        }
+    }
+
+    private fun startAllowedRadio(
+        mediaItem: MediaItem,
+        append: Boolean,
+        endpoint: NavigationEndpoint.Endpoint.Watch?,
+        isExplicit: Boolean,
+    ) {
+        if (isExplicit) {
             if (!isNetworkConnected(context)) {
                 Toaster.noInternet()
                 return
@@ -166,7 +260,6 @@ class NZikRadio(
                 Toaster.i(R.string.radio_classic_started_message)
             }
         } else {
-            if (mediaItem.isLocal) return
             // Implicit start (fetching songs silently for queue/autofill)
             stopRadio(showToast = false)
         }
@@ -255,9 +348,7 @@ class NZikRadio(
                 (index + 1).takeIf { it < count } ?: C.INDEX_UNSET
             }
             if (next == C.INDEX_UNSET) {
-                val entry = QueueEntry(index, player.getMediaItemAt(index))
-                val tail = QueueTail(entry, player.getMediaItemAt(0), count, shuffle)
-                return AutoFillPosition(tail, remaining, hasPreviousBoundary)
+                return AutoFillPosition(queueTail(player, index), remaining, hasPreviousBoundary)
             }
             index = next
         }
@@ -295,89 +386,78 @@ class NZikRadio(
         source: String = "start",
         autoFillTail: QueueTail? = null,
     ) {
-        radioJob = coroutineScope.launch(fetchDispatcher) {
-            // F4 (offline audit, 2026-10-22): offline the fetch can only fail at DNS — skip the
-            // wasted attempt (the player gate toasts the explicit start; the auto-fill retries online).
-            if (!isNetworkConnected(context)) {
-                Timber.tag("NZikRadio").d("Radio fetch skipped, no network (source=%s, videoId=%s)", source, videoId)
-                return@launch
-            }
-            isLoading = true
-
-            var playlistId = initialPlaylistId
-            var mediaItems = emptyList<MediaItem>()
-
-            // Dynamic Seed: Always fetch based on videoId rather than continuation
-            if (playlistId == null) {
-                // Try to get playlistId from next endpoint
-                playlistId = Innertube.nextPage(videoId = videoId)
-                    ?.getOrNull()?.itemsPage?.items?.firstOrNull()
-                    ?.info?.endpoint?.playlistId
-            }
-                
-            if (!playlistId.isNullOrBlank()) {
-                Innertube.nextPage(videoId = videoId, playlistId = playlistId)?.getOrNull()?.let { page ->
-                    mediaItems = page.itemsPage?.items?.map { it.asMediaItem } ?: emptyList()
-                    // Fallback: If there's a continuation, we can grab it, but usually the first request just sets up the queue
+        val profile = getActiveProfile(context)
+        launchRadioRequest(onFailure = {
+            if (autoFillTail != null && lastAutoFillTail == autoFillTail) lastAutoFillTail = null
+        }) { request ->
+            val (playlistId, mediaItems, filteredItems) = withContext(fetchDispatcher) {
+                if (!isNetworkConnected(context)) {
+                    Timber.tag("NZikRadio").d("Radio fetch skipped, no network (source=%s, videoId=%s)", source, videoId)
+                    return@withContext null
                 }
-            } else {
-                // FALLBACK: If YouTube doesn't return a playlistId, use related songs directly!
-                Innertube.nextPage(videoId = videoId)?.getOrNull()?.let { page ->
-                    mediaItems = page.itemsPage?.items?.map { it.asMediaItem } ?: emptyList()
-                }
-            }
-
+                val playlistId = initialPlaylistId ?: Innertube.nextPage(videoId = videoId)
+                    ?.getOrNull()?.itemsPage?.items?.firstOrNull()?.info?.endpoint?.playlistId
+                val page = if (playlistId.isNullOrBlank()) Innertube.nextPage(videoId = videoId)
+                    else Innertube.nextPage(videoId = videoId, playlistId = playlistId)
+                val items = page?.getOrNull()?.itemsPage?.items.orEmpty().map { it.asMediaItem }
+                Triple(playlistId, items, if (items.isEmpty()) items else discoverFilter(items))
+            } ?: return@launchRadioRequest
+            if (!ownsRadioRequest(request, profile)) return@launchRadioRequest
             if (mediaItems.isEmpty()) {
-                // Liveness guard: a stopRadio() cancel that lands after the fetch returned must
-                // not let this stale job trace or reset isLoading — resetting the flag would
-//
-                // defeat the double-fetch guard of the job that replaces it (two concurrent
-                // fetches could both inject).
-                if (!coroutineContext.isActive) return@launch
-                // Issue #880: a pre-filter empty fetch (Innertube error or legitimately empty
-                // page) must be traced — the queue is left intact and nothing is injected. The
-//
-                // auto-fill can retry when the final track starts.
                 traceEmptyFetch(videoId, playlistId, isExplicit, source, "the Innertube fetch came back empty")
-                isLoading = false
-                return@launch
+                return@launchRadioRequest
             }
 
-            // 2. Insert into DB to save history/cache
-            Database.asyncTransaction {
-                mediaItems.forEach { Database.insertIgnore(it) }
-            }
-
-            // 3. Filter Discover and Deduplicate
-            val filteredItems = discoverFilter(mediaItems)
-
-            if (filteredItems.isEmpty()) {
-                // Liveness guard: same as the pre-filter branch — a stale canceled job must not
-                // trace or reset isLoading after a stop.
-                if (!coroutineContext.isActive) return@launch
-                // Issue #880 (EMPTY_AFTER_FILTERS): the discover/dislike filters removed every
-                // song — same trace policy as a pre-filter empty fetch: no trim, nothing
-//
-                // injected; toast only for explicit starts.
-                traceEmptyFetch(videoId, playlistId, isExplicit, source, "the discover/dislike filters removed every song")
-                isLoading = false
-                return@launch
-            }
-
-            // Liveness guard: same as the empty branches — a stopRadio() cancel that lands after
-            // the last suspension must not let this stale job inject into the queue.
-            if (!coroutineContext.isActive) return@launch
-
-            // 4. Inject into Player
-            withContext(NzikDispatchers.UI) {
+            val player = binder.player
+            val occurrence = currentQueueEntry(player)
+            val itemCount = player.mediaItemCount
+            val tail = itemCount.takeIf { it > 0 }?.let { queueTail(player, it - 1) }
+            fun publish(committed: Map<String, CommittedExplicitMarker>): Boolean {
+                if (!ownsRadioRequest(request, profile)) return false
+                val allowed = if (isParentalControlEnabled()) {
+                    filteredItems.filterNot { isExplicitForPlayback(committed[it.mediaId], it) == true }
+                } else filteredItems
+                if (allowed.isEmpty()) return true
                 if (autoFillTail != null) {
-                    if (findAutoFillPosition(binder.player)?.tail != autoFillTail) return@withContext
+                    if (findAutoFillPosition(binder.player)?.tail != autoFillTail) return false
                     previousAutoFillBoundary = autoFillTail.entry
+                } else if (!append && (binder.player !== player || currentQueueEntry(player) != occurrence ||
+                        player.mediaItemCount != itemCount || (tail != null && queueTail(player, tail.entry.index) != tail))
+                ) return false
+                injectIntoPlayer(allowed, append, extendShuffleOrder = autoFillTail != null)
+                return false
+            }
+            val allBlocked = when {
+                filteredItems.isEmpty() -> false
+                !isParentalControlEnabled() -> publish(emptyMap())
+                else -> withContext(fetchDispatcher) {
+                    publishWithCommittedPlaybackMarkers(filteredItems.map(MediaItem::mediaId), ::publish)
                 }
-                injectIntoPlayer(filteredItems, append, extendShuffleOrder = autoFillTail != null)
+            }
+            if (!ownsRadioRequest(request, profile)) return@launchRadioRequest
+
+            Database.asyncTransaction {
+                if (getActiveProfile(context) != profile || FILE_NAME != fileNameForProfile(profile)) return@asyncTransaction
+                val latest = readCommittedPlaybackMarkers(mediaItems.map(MediaItem::mediaId))
+                for (item in mediaItems) {
+                    val wouldClearExplicit = latest[item.mediaId] == CommittedExplicitMarker.Explicit &&
+                        item.provisionalExplicitMarker() != true
+                    if (wouldClearExplicit) {
+                        Database.insertIgnore(
+                            item, autoFix = true, preparedArtwork = null, reconcileExistingIdentity = false,
+                        )
+                    } else {
+                        Database.insertIgnore(item)
+                    }
+                }
             }
 
-            isLoading = false
+            val reason = when {
+                filteredItems.isEmpty() -> "the discover/dislike filters removed every song"
+                allBlocked -> "parental control removed every song"
+                else -> null
+            }
+            if (reason != null) traceEmptyFetch(videoId, playlistId, isExplicit, source, reason)
         }
     }
 

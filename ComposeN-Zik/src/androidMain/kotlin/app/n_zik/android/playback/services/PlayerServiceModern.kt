@@ -41,6 +41,7 @@ import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.runPeriodically
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
@@ -3027,9 +3028,9 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private var refreshingPlaybackSources = false
-    private var committedPlaybackMarkers = emptyMap<String, Boolean>()
+    private var committedPlaybackMarkers = emptyMap<String, CommittedExplicitMarker>()
 
-    private fun refreshParentalPlaybackPolicy(enabled: Boolean, changedMarkers: Map<String, Boolean>? = null) {
+    private fun refreshParentalPlaybackPolicy(enabled: Boolean, changedMarkers: Set<String>? = null) {
         if (isDestroying || !::player.isInitialized) return
         fun affected(item: MediaItem) = item.isAffectedByPlaybackPolicy(changedMarkers, committedPlaybackMarkers)
         fun newlyBlocked(item: MediaItem?): Boolean =
@@ -3105,16 +3106,19 @@ class PlayerServiceModern : MediaLibraryService(),
                 updated.windowUidAt(currentIndex) == currentWindowUid && updated.windowUidAt(next) == nextWindowUid)
         }
         val artwork = owner.getMediaItemAt(next).mediaMetadata.artworkUri?.toString()
+        val profile = getActiveProfile(this)
+        fun stillOwnsFade(): Boolean =
+            player === owner && owner.isPlaying && !isDestroying && !listenTogetherGuestLock.value &&
+                getActiveProfile(this) == profile &&
+                owner.currentMediaItemIndex == currentIndex && owner.repeatMode == repeatMode &&
+                owner.shuffleModeEnabled == shuffle && nextIndex() == next && ownsWindows()
+
         crossfadePositionScheduler.arm(
             scope = coroutineScope,
             triggerPosition = trigger,
             position = { owner.currentPosition },
             speed = { owner.playbackParameters.speed },
-            isStillOwner = {
-                player === owner && owner.isPlaying && !listenTogetherGuestLock.value &&
-                    owner.currentMediaItemIndex == currentIndex && owner.repeatMode == repeatMode &&
-                    owner.shuffleModeEnabled == shuffle && nextIndex() == next && ownsWindows()
-            },
+            isStillOwner = ::stillOwnsFade,
             prepareAudio = ::preloadCrossfade,
             prefetchArtwork = {
                 if (artwork != null) {
@@ -3127,7 +3131,7 @@ class PlayerServiceModern : MediaLibraryService(),
                     }
                 }
             },
-            beginFade = { startCrossfade(duration) },
+            beginFade = { startCrossfade(duration, ::stillOwnsFade) },
             onOwnershipLost = ::discardCrossfadePreparation,
         )
     }
@@ -3249,18 +3253,44 @@ class PlayerServiceModern : MediaLibraryService(),
         crossfadeAudioDiagnostics[secPlayer]?.mark("PRELOAD_PREPARED")
     }
 
-    private fun startCrossfade(armedDuration: Int) {
+    private suspend fun startCrossfade(armedDuration: Int, stillOwnsFade: () -> Boolean) {
+        val secondary = secondaryPlayer ?: return
+        val incoming = secondary.currentMediaItem
+        val key = incoming?.playbackPolicyKey()
+        if (key == null || !preferences.getBoolean(parentalControlEnabledKey, false)) {
+            commitPreparedCrossfade(armedDuration)
+            return
+        }
+
+        try {
+            publishWithCommittedPlaybackMarkers(listOf(key)) { markers ->
+                if (secondaryPlayer !== secondary || !stillOwnsFade() || secondary.currentMediaItem !== incoming) {
+                    return@publishWithCommittedPlaybackMarkers false
+                }
+                if (preferences.getBoolean(parentalControlEnabledKey, false) &&
+                    incoming.blocksPreparedPlayback(markers, secondaryPreparedWithParentalControl)
+                ) return@publishWithCommittedPlaybackMarkers false
+
+                commitPreparedCrossfade(armedDuration)
+                true
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("PlayerServiceModern").w(error, "Could not verify the prepared playback marker")
+        } finally {
+            // A rearmed schedule can reuse this player while the canceled check unwinds.
+            if (currentCoroutineContext().isActive && secondaryPlayer === secondary) discardCrossfadePreparation()
+        }
+    }
+
+    private fun commitPreparedCrossfade(armedDuration: Int) {
         if (isCrossfading) return
         if (sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || crossfadeDuration != armedDuration || (crossfadeGapless && isNextItemGapless())) {
             return discardCrossfadePreparation()
         }
 
         val nextPlayer = secondaryPlayer ?: return
-        val incoming = nextPlayer.currentMediaItem
-        if (incoming != null && preferences.getBoolean(parentalControlEnabledKey, false) &&
-            incoming.blocksPreparedPlayback(committedPlaybackMarkers, secondaryPreparedWithParentalControl)) {
-            return discardCrossfadePreparation()
-        }
         if (nextPlayer.playbackState != Player.STATE_READY || nextPlayer.playerError != null) {
             return discardCrossfadePreparation()
         }

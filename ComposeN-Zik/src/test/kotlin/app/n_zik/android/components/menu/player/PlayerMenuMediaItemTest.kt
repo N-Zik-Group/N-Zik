@@ -7,6 +7,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.podcastBrowseId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,7 +31,7 @@ class PlayerMenuMediaItemTest {
                 .setAlbumTitle("Provider album").setArtworkData(byteArrayOf(1, 2), null)
                 .setExtras(Bundle().apply { putString("providerToken", "session"); putBoolean("is_explicit", true) }).build())
             .build()
-        val song = Song("canonical-song", "New title", "New artist", "4:00", "https://provider/new-cover")
+        val song = Song("canonical-song", "modified:New title", "New artist", "4:00", "https://provider/new-cover")
         val current = playerMenuMediaItem(original, song)
         assertEquals(song.id, playerMenuSongId(original))
         assertEquals(song.id, current.mediaId)
@@ -40,7 +42,11 @@ class PlayerMenuMediaItemTest {
         assertEquals(Uri.parse(song.thumbnailUrl), current.mediaMetadata.artworkUri)
         assertNull(current.mediaMetadata.artworkData)
         assertEquals("session", current.mediaMetadata.extras?.getString("providerToken"))
-        assertFalse(current.mediaMetadata.extras?.getBoolean("is_explicit") == true)
+        assertTrue(current.isExplicit)
+        val cleared = song.copy(title = renamedSongTitle(song.title, "New title", explicitChoice = false))
+        val manuallyCleared = playerMenuMediaItem(current, cleared)
+        assertFalse(manuallyCleared.isExplicit)
+        assertTrue(playerMenuMediaItem(manuallyCleared, song).isExplicit)
     }
     @Test
     fun `menu playback retains official video flags and provider identity`() {

@@ -43,6 +43,7 @@ import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
+import app.n_zik.android.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.isAtLeastAndroid10
@@ -227,7 +228,7 @@ private suspend fun Context.readDeviceLibraryLocked(
                     }
             val id = cursor.getLong( idColumn )
             val titleTag = cursor.getString(titleColumn)
-            val title = localAudioTitle(titleTag, cursor.getString(nameColumn)).orEmpty()
+            val title = localAudioTitle(titleTag, cursor.getString(nameColumn)).orEmpty().withoutUntrustedExplicitClearPrefix()
             val artist = deviceTag(cursor.getString(artistColumn))
             val albumId = cursor.getLong(albumIdColumn)
             val albumUri = ContentUris.withAppendedId(ALBUM_URI, albumId)

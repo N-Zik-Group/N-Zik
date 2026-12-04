@@ -65,8 +65,6 @@ import org.jetbrains.annotations.NonBlocking
 import java.util.Collections
 import io.ktor.client.call.body
 import timber.log.Timber
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -1264,11 +1262,8 @@ internal fun requireAllowedPlayback(videoId: String, item: MediaItem? = null) {
 }
 
 internal suspend fun requireAllowedPlaybackAsync(videoId: String, item: MediaItem? = null) {
-    val committed = Database.songTable.findByIdDirect(videoId)?.title?.isExplicitPlaybackTitle()
-    if (committed ?: (item?.playbackExplicitMarker(emptyMap()) == true)) {
+    val committed = Database.songTable.findByIdDirect(videoId)?.title?.committedExplicitMarker()
+    if (isExplicitForPlayback(committed, item?.takeIf { it.playbackPolicyKey() == videoId }) == true) {
         throw ExplicitContentException()
     }
 }
-
-internal fun String.isExplicitPlaybackTitle(): Boolean =
-    startsWith(EXPLICIT_PREFIX, ignoreCase = true) || hasExplicitPrefix()

@@ -50,7 +50,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.utils.asSong
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.FilterBy
@@ -121,7 +121,6 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.utils.autosyncLikesKey
@@ -435,14 +434,7 @@ fun HomeSongs(
                                 info.endpoint?.videoId?.let { videoId ->
                                     if (!existingSongIds.contains(videoId)) {
                                         if (parentalControlEnabled && songItem.explicit) return@let
-                                        val song = Song(
-                                            // raw videoId + "e:" title prefix, as in Innertube.SongItem.asSong
-                                            id = videoId,
-                                            title = (if (songItem.explicit) EXPLICIT_PREFIX else "") + (info.name ?: ""),
-                                            artistsText = songItem.authors.artistEntryNames().joinToString(", "),
-                                            durationText = songItem.durationText,
-                                            thumbnailUrl = songItem.thumbnail?.url
-                                        )
+                                        val song = songItem.asSong
 
                                         if (!allRelatedSongs.any { it.id == song.id }) {
                                             allRelatedSongs.add(song)

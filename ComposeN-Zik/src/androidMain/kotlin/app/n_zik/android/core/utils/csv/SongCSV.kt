@@ -1,6 +1,7 @@
 package app.n_zik.android.core.utils.csv
 
 import com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter
+import app.n_zik.android.hasExplicitClearPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.durationTextToMillis
 
@@ -22,7 +23,7 @@ data class SongCSV(
         playlistBrowseId = playlistBrowseId,
         playlistName = playlistName,
         songId = song.id,
-        title = song.title,
+        title = if (song.title.hasExplicitClearPrefix()) song.cleanTitle() else song.title,
         artists = song.artistsText ?: "",
         duration = durationTextToMillis( song.durationText ?: "" ).div( 1000 ).toString(),
         thumbnailUrl = song.thumbnailUrl ?: "",

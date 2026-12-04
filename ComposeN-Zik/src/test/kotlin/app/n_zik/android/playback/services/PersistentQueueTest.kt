@@ -20,6 +20,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
@@ -312,17 +313,23 @@ class PersistentQueueTest {
     @Test
     fun `service destruction saves live selection before the next service restores idle or resumes`() = runBlocking<Unit> {
         db.queueTable.replaceAll(listOf(row("old", 1L)))
+        db.songTable.insertIgnore(Song.makePlaceholder("explicit").copy(title = "modified:explicit-clear:Legacy literal title"))
+        val clearedTitle = renamedSongTitle("e:Original", "Deliberately cleared", explicitChoice = false)
+        db.songTable.insertIgnore(Song.makePlaceholder("cleared").copy(title = clearedTitle))
         val writeBatchStarted = CompletableDeferred<Unit>()
         val finishWriteBatch = CompletableDeferred<Unit>()
         val timeline = mockk<Timeline>()
         val cover = "https://example.com/final.jpg"
+        fun markedItem(id: String): MediaItem {
+            val item = mediaItem(id)
+            val extras = Bundle(item.mediaMetadata.extras).apply { putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", true) }
+            return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build()
+        }
         val items = listOf(
-            mediaItem("explicit").let {
-                val extras = Bundle(it.mediaMetadata.extras).apply { putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", true) }
-                it.buildUpon().setMediaMetadata(it.mediaMetadata.buildUpon().setExtras(extras).build()).build()
-            },
+            markedItem("explicit"),
+            markedItem("cleared"),
             mediaItem("a", providerUri("source/obsolete"), cover),
-            mediaItem("a")
+            mediaItem("a"),
         )
         every { timeline.windowCount } returns items.size
         every { timeline.getWindow(any(), any()) } answers {
@@ -330,7 +337,7 @@ class PersistentQueueTest {
         }
         val oldPlayer = mockk<ExoPlayer>(relaxed = true)
         every { oldPlayer.currentTimeline } returns timeline
-        every { oldPlayer.currentMediaItemIndex } returns 2
+        every { oldPlayer.currentMediaItemIndex } returns 3
         every { oldPlayer.currentPosition } returns 6543L
         val oldService = service(oldPlayer)
         mockkObject(DatabaseInitializer.Companion)
@@ -388,8 +395,10 @@ class PersistentQueueTest {
                 if (!profileChange) assertEquals(0L, published.count)
                 verify(exactly = if (liveQueue || profileChange) 0 else 1) {
                     newPlayer.setMediaItems(match { queue ->
-                        queue.map { it.mediaId } == listOf("a", "a") && queue.first().mediaMetadata.artworkUri == Uri.parse(cover)
-                    }, 1, 6543L)
+                        queue.map { it.mediaId } == listOf("cleared", "a", "a") &&
+                            queue[0].mediaMetadata.title == "Deliberately cleared" &&
+                            queue[1].mediaMetadata.artworkUri == Uri.parse(cover)
+                    }, 2, 6543L)
                 }
                 if (liveQueue || profileChange) {
                     verify(exactly = 0) { newPlayer.setMediaItems(any<List<MediaItem>>(), any<Int>(), any<Long>()) }

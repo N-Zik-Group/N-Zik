@@ -5,8 +5,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.utils.asSong
 import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
@@ -48,14 +47,7 @@ internal suspend fun loadLocalPlaylistRecommendations(
                 val info = songItem.info ?: return@forEach
                 val videoId = info.endpoint?.videoId ?: return@forEach
                 if (!existingSongIds.contains(videoId)) {
-                    val song = Song(
-                        // raw videoId + "e:" title prefix, as in Innertube.SongItem.asSong
-                        id = videoId,
-                        title = (if (songItem.explicit) EXPLICIT_PREFIX else "") + (info.name.orEmpty()),
-                        artistsText = songItem.authors.artistEntryNames().joinToString(", "),
-                        durationText = songItem.durationText,
-                        thumbnailUrl = songItem.thumbnail?.url
-                    )
+                    val song = songItem.asSong
 
                     if (allowSong(song) && !allRelatedSongs.any { it.id == song.id }) {
                         allRelatedSongs.add(song)

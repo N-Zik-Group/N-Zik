@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services
 import android.content.Context
 import androidx.annotation.MainThread
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
@@ -13,7 +14,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
@@ -30,6 +30,8 @@ internal class PlaybackPersistentQueue(
     private val restoreStartupQueueIfUnowned: (() -> Unit) -> Unit,
     private val resumePlayback: () -> Unit,
 ) {
+    private data class RestoredItem(val item: MediaItem, val position: Long?, val isExplicit: Boolean)
+
     private var queuePlaylistChanged = false
 
     fun onPlaylistChanged() {
@@ -68,10 +70,13 @@ internal class PlaybackPersistentQueue(
             val rows = songs.observePlaybackIdentity(queuedSong.map { it.mediaItem.sessionArtistTrackId() }).first()
             val restored = queuedSong.map { row ->
                 val item = row.mediaItem
-                val current = rows[item.sessionArtistTrackId()]?.let {
+                val identity = rows[item.sessionArtistTrackId()]
+                val explicit = isExplicitForPlayback(identity?.song?.title?.committedExplicitMarker(), item) == true
+                val current = identity?.let {
                     item.withCurrentTrackIdentity(it) { id -> preferences.getString("old_browse_id_$id", null) }
                 } ?: item
-                PersistentQueueArtwork.restore(context, profile, current) { rows[it]?.song?.thumbnailUrl } to row.position
+                val withArtwork = PersistentQueueArtwork.restore(context, profile, current) { rows[it]?.song?.thumbnailUrl }
+                RestoredItem(withArtwork, row.position, explicit)
             }
 
             withContext(NzikDispatchers.UI) {
@@ -80,14 +85,14 @@ internal class PlaybackPersistentQueue(
                         queuePlaylistChanged || player().mediaItemCount > 0
                     ) return@restore
                     val filtered = if (context.preferences.getBoolean(parentalControlEnabledKey, false)) {
-                        restored.filterNot { (item, _) -> item.isExplicit }
+                        restored.filterNot(RestoredItem::isExplicit)
                     } else restored
                     if (filtered.isEmpty()) return@restore
-                    val index = filtered.indexOfFirst { (_, position) -> position != null }.coerceAtLeast(0)
+                    val index = filtered.indexOfFirst { it.position != null }.coerceAtLeast(0)
                     player().setMediaItems(
-                        filtered.map { it.first },
+                        filtered.map(RestoredItem::item),
                         index,
-                        filtered[index].second ?: C.TIME_UNSET
+                        filtered[index].position ?: C.TIME_UNSET
                     )
                     if (RestoredQueueRules.shouldPrepareRestoredQueue(context.preferences.getBoolean(resumePlaybackOnStartKey, false))) {
                         resumePlayback()

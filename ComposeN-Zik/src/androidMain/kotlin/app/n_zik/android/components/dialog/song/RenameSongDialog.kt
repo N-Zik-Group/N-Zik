@@ -24,13 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.CoroutineScope
 
@@ -65,11 +64,19 @@ class RenameSongDialog private constructor(
         get() = menuIconTitle
 
     var isExplicit by mutableStateOf(false)
+        private set
+    private var explicitChoice: Boolean? = null
+
+    internal fun chooseExplicit(value: Boolean) {
+        isExplicit = value
+        explicitChoice = value
+    }
 
     override fun loadDraft() {
         val song = getSong()
         value = TextFieldValue(song?.cleanTitle().orEmpty())
         isExplicit = song?.title?.hasExplicitPrefix() == true
+        explicitChoice = null
     }
 
     @Composable
@@ -80,7 +87,12 @@ class RenameSongDialog private constructor(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .padding(top = 8.dp)
-                    .toggleable(value = isExplicit, enabled = inputEnabled, role = Role.Checkbox) { isExplicit = it }
+                    .toggleable(
+                        value = isExplicit,
+                        enabled = inputEnabled,
+                        role = Role.Checkbox,
+                        onValueChange = ::chooseExplicit,
+                    )
             ) {
                 Icon(
                     painter = painterResource(if (isExplicit) R.drawable.checked_filled else R.drawable.unchecked_outline),
@@ -106,11 +118,11 @@ class RenameSongDialog private constructor(
             return
         }
         val song = getSong() ?: return
-        val explicit = isExplicit
+        val choice = explicitChoice
         saveRename {
-            songTable.insertIgnore( song )
-            val prefix = if (explicit) "$MODIFIED_PREFIX$EXPLICIT_PREFIX" else MODIFIED_PREFIX
-            check(songTable.updateTitle(song.id, "$prefix$newValue") == 1)
+            songTable.insertIgnore(song)
+            val currentTitle = songTable.findByIdDirect(song.id)?.title ?: song.title
+            check(songTable.updateTitle(song.id, renamedSongTitle(currentTitle, newValue, choice)) == 1)
         }
     }
 }

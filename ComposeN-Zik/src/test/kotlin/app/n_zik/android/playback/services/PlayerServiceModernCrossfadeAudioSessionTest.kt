@@ -30,14 +30,22 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Format
+import app.n_zik.android.models.Song
+import io.mockk.coEvery
+import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -957,11 +965,25 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         verify(exactly = 1) { service.onMediaItemTransition(incomingItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) }
     }
 
+    private fun stubPreparedMarkerReads(vararg songs: Song) {
+        mockkObject(Database)
+        val table = mockk<SongTable>()
+        every { Database.songTable } returns table
+        coEvery { table.findByIdsDirect(any()) } answers {
+            val ids = firstArg<List<String>>()
+            songs.filter { it.id in ids }
+        }
+        coEvery { Database.awaitWriteBatch<Boolean>(any(), any()) } coAnswers {
+            secondArg<suspend Database.() -> Boolean>()(Database)
+        }
+    }
+
     @Test
     fun `parental policy recreates a later remote source while the allowed prepared crossfade still hands off`() {
         val outgoing = Target("aaaaaaaaaaa", 41)
         val allowed = Target("bbbbbbbbbbb", 42)
         val blocked = Target("ccccccccccc", 43)
+        stubPreparedMarkerReads(Song.makePlaceholder(allowed.id).copy(title = "Allowed"))
         val items = listOf(outgoing, allowed, blocked).map { target ->
             MediaItem.Builder().setMediaId(target.id).setUri(target.id).setCustomCacheKey(target.id).build().also {
                 every { target.player.currentMediaItem } returns it
@@ -994,7 +1016,11 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         every { outgoing.player.addMediaItems(2, listOf(items.last())) } answers {
             currentTimeline = timeline("new-blocked-period")
         }
-        field("committedPlaybackMarkers").set(service, mapOf(outgoing.id to false, allowed.id to false, blocked.id to true))
+        field("committedPlaybackMarkers").set(service, mapOf(
+            outgoing.id to CommittedExplicitMarker.Unmarked,
+            allowed.id to CommittedExplicitMarker.Unmarked,
+            blocked.id to CommittedExplicitMarker.Explicit,
+        ))
 
         invoke("scheduleCrossfade")
         scheduler.runCurrent()
@@ -1014,6 +1040,138 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         assertSame(allowed.player, service.player)
         verify(exactly = 1) { allowed.player.prepare() }
         verify(exactly = 0) { allowed.player.release() }
+    }
+
+    @Test
+    fun `a newly enabled parental policy refuses a prepared source with a provisional explicit marker`() {
+        val outgoing = Target("aaaaaaaaaaa", 41)
+        val incoming = Target("bbbbbbbbbbb", 42)
+        stubPreparedMarkerReads(Song.makePlaceholder(incoming.id).copy(title = "modified:Legacy rename"))
+        val marked = MediaItem.Builder().setMediaId(incoming.id).setUri(incoming.id).setCustomCacheKey(incoming.id)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("e:Explicit radio recommendation").build())
+            .build()
+        every { incoming.player.currentMediaItem } returns marked
+        configureScheduledCrossfade(outgoing, incoming)
+        every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
+        field("committedPlaybackMarkers").set(service, mapOf(incoming.id to CommittedExplicitMarker.Unmarked))
+
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        assertSame(incoming.player, field("secondaryPlayer").get(service))
+
+        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        scheduler.advanceTimeBy(2_000L)
+        scheduler.runCurrent()
+
+        assertSame(outgoing.player, service.player)
+        assertNull(field("secondaryPlayer").get(service))
+        verify(exactly = 1) { incoming.player.release() }
+        verify(exactly = 0) { incoming.player.play() }
+    }
+
+    @Test
+    fun `a committed marker missing from the observer prevents prepared playback`() {
+        val outgoing = Target("aaaaaaaaaaa", 41)
+        val incoming = Target("bbbbbbbbbbb", 42)
+        val item = MediaItem.Builder().setMediaId(incoming.id).setUri(incoming.id).setCustomCacheKey(incoming.id)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Ordinary title").build())
+            .build()
+        every { incoming.player.currentMediaItem } returns item
+        configureScheduledCrossfade(outgoing, incoming)
+        every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
+        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        field("committedPlaybackMarkers").set(service, mapOf(incoming.id to CommittedExplicitMarker.Unmarked))
+        stubPreparedMarkerReads(Song.makePlaceholder(incoming.id).copy(title = "modified:e:New mark"))
+
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        assertSame(incoming.player, field("secondaryPlayer").get(service))
+        scheduler.advanceTimeBy(2_000L)
+        scheduler.runCurrent()
+
+        assertSame(outgoing.player, service.player)
+        assertNull(field("secondaryPlayer").get(service))
+        verify(exactly = 0) { incoming.player.play() }
+    }
+
+    @Test
+    fun `failed marker validation releases the matching preload and the next fade can complete`() {
+        val outgoing = Target("aaaaaaaaaaa", 41)
+        val failed = Target("bbbbbbbbbbb", 42)
+        val replacement = Target(failed.id, 43)
+        val item = MediaItem.Builder().setMediaId(failed.id).setUri(failed.id).setCustomCacheKey(failed.id)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Ordinary title").build()).build()
+        every { failed.player.currentMediaItem } returns item
+        every { replacement.player.currentMediaItem } returns item
+        configureScheduledCrossfade(outgoing, failed)
+        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        stubPreparedMarkerReads()
+        val songs = Database.songTable
+        coEvery { songs.findByIdsDirect(listOf(failed.id)) } throws IllegalStateException("Room unavailable")
+        every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(failed.player, replacement.player)
+        var start = scheduler.currentTime
+        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime - start }
+
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(2_000L)
+        scheduler.runCurrent()
+
+        assertSame(outgoing.player, service.player)
+        assertNull(field("secondaryPlayer").get(service))
+        verify(exactly = 1) { failed.player.release() }
+        verify(exactly = 0) { failed.player.play() }
+
+        coEvery { songs.findByIdsDirect(listOf(failed.id)) } returns listOf(Song.makePlaceholder(failed.id).copy(title = "Allowed"))
+        start = scheduler.currentTime
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(2_000L)
+        scheduler.runCurrent()
+
+        assertSame(replacement.player, service.player)
+        verify(exactly = 0) { replacement.player.release() }
+    }
+
+    @Test
+    fun `a canceled marker read cannot release the replacement preload`() {
+        val outgoing = Target("aaaaaaaaaaa", 41)
+        val retired = Target("bbbbbbbbbbb", 42)
+        val replacement = Target(retired.id, 43)
+        val item = MediaItem.Builder().setMediaId(retired.id).setUri(retired.id).setCustomCacheKey(retired.id).build()
+        every { retired.player.currentMediaItem } returns item
+        every { replacement.player.currentMediaItem } returns item
+        configureScheduledCrossfade(outgoing, retired)
+        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        stubPreparedMarkerReads()
+        val markers = CompletableDeferred<List<Song>>()
+        val songs = Database.songTable
+        coEvery { songs.findByIdsDirect(listOf(retired.id)) } coAnswers {
+            withContext(NonCancellable) { markers.await() }
+        }
+        every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(retired.player, replacement.player)
+        var start = scheduler.currentTime
+        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime - start }
+
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(2_000L)
+        scheduler.runCurrent()
+        assertSame(retired.player, field("secondaryPlayer").get(service))
+
+        start = scheduler.currentTime
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        markers.completeExceptionally(IllegalStateException("Delayed Room failure"))
+        scheduler.runCurrent()
+
+        assertSame(outgoing.player, service.player)
+        assertSame(replacement.player, field("secondaryPlayer").get(service))
+        verify(exactly = 1) { retired.player.release() }
+        verify(exactly = 0) { replacement.player.release() }
+        invoke("discardCrossfadePreparation")
     }
 
     @Test
@@ -1238,7 +1396,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
 
     private fun startPreparedCrossfade() {
         val duration = service.preferences.getInt(crossfadeDurationKey, 3_000)
-        PlayerServiceModern::class.java.getDeclaredMethod("startCrossfade", Int::class.javaPrimitiveType)
+        PlayerServiceModern::class.java.getDeclaredMethod("commitPreparedCrossfade", Int::class.javaPrimitiveType)
             .apply { isAccessible = true }.invoke(service, duration)
     }
 

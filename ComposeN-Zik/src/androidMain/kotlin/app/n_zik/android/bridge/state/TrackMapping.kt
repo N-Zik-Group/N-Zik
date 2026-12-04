@@ -2,6 +2,7 @@ package app.n_zik.android.bridge.state
 
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.hasExplicitClearPrefix
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 
@@ -67,11 +68,12 @@ internal object TrackMapping {
         val source = sourceOf(id)
         val rawTitle = title.cleanText().orEmpty()
         val explicitTitle = isExplicitTitle(rawTitle)
+        val clearedTitle = rawTitle.hasExplicitClearPrefix()
         val likeState = like ?: if (isLiked) TrackLike.LIKED else TrackLike.NEUTRAL
         return TrackDto(
             id = id,
             // Queue titles keep `e:` or the explicit mark of `Song.asMediaItem`: sent clean, flagged apart
-            title = if (explicitTitle) cleanPrefix(rawTitle) else rawTitle,
+            title = if (explicitTitle || clearedTitle) cleanPrefix(rawTitle) else rawTitle,
             artists = artist.cleanText(),
             // The metadata text first; the player's own duration when the track has none (current item)
             durationMs = durationTextToMs(durationText) ?: playerDurationMs?.takeIf { it > 0 },
@@ -81,7 +83,7 @@ internal object TrackMapping {
             isLiked = likeState == TrackLike.LIKED,
             like = likeState,
             hasArtwork = hasArtwork,
-            isExplicit = isExplicit || explicitTitle,
+            isExplicit = !clearedTitle && (isExplicit || explicitTitle),
             totalPlayTimeMs = totalPlayTimeMs,
             playCount = playCount,
             downloadState = downloadState,

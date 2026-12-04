@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services.automotive.session
 
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.withSessionDisplayTitle
+import app.n_zik.android.playback.services.withoutControllerTitleDecisions
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
@@ -1272,7 +1273,7 @@ class AutoSessionCallback(
                 }
             } else {
                 (database.songTable.findById(songId).first()?.let(SessionMediaItemMapper::baseMediaItem)
-                    ?: item.buildUpon().setMediaId(songId).build()) to null
+                    ?: item.withoutControllerTitleDecisions().buildUpon().setMediaId(songId).build()) to null
             }
         }.filterNotNull()
         // Parent policies have two eligibility classes. Filter each class once, then restore

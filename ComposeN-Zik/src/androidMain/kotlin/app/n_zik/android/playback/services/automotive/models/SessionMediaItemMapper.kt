@@ -13,6 +13,7 @@ import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.cropVideoThumbnailsKey
@@ -99,6 +100,7 @@ object SessionMediaItemMapper {
                 "isTitleModified" to song.title.startsWith(MODIFIED_PREFIX, true),
                 "isArtistModified" to (song.artistsText?.startsWith(MODIFIED_PREFIX, true) == true)
             ).apply {
+                setStoredModifiedTitleMarker(song.title)
                 song.thumbnailUrl?.let { putString(ORIGINAL_ARTWORK_SOURCE_EXTRA, it) }
             })
             .setIsPlayable(true).setIsBrowsable(false).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)

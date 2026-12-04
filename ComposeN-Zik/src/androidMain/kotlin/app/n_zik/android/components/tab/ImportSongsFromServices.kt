@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
@@ -106,7 +107,7 @@ class ImportSongsFromServices private constructor(
 
                                     song = Song(
                                         id = mediaId,
-                                        title = explicitPrefix + title,
+                                        title = explicitPrefix + title.withoutUntrustedExplicitClearPrefix(),
                                         artistsText = artistsText,
                                         durationText = durationText,
                                         thumbnailUrl = thumbnailUrl,
@@ -142,7 +143,7 @@ class ImportSongsFromServices private constructor(
 
                                     song = Song(
                                         id = mediaId,
-                                        title = explicitPrefix+title,
+                                        title = explicitPrefix + title.withoutUntrustedExplicitClearPrefix(),
                                         artistsText = artistsText,
                                         durationText = durationText,
                                         thumbnailUrl = row["ThumbnailUrl"] ?: "",

@@ -35,7 +35,7 @@ internal class CrossfadePositionScheduler {
         isStillOwner: () -> Boolean,
         prepareAudio: () -> Unit,
         prefetchArtwork: suspend () -> Unit,
-        beginFade: () -> Unit,
+        beginFade: suspend () -> Unit,
         onOwnershipLost: () -> Unit,
     ) {
         cancel()
@@ -62,7 +62,7 @@ internal suspend fun runCrossfadeSchedule(
     isStillOwner: () -> Boolean,
     prepareAudio: () -> Unit,
     prefetchArtwork: suspend () -> Unit,
-    beginFade: () -> Unit,
+    beginFade: suspend () -> Unit,
     onOwnershipLost: () -> Unit,
 ) = coroutineScope {
     suspend fun waitForPosition(target: Long): Boolean {
@@ -82,7 +82,12 @@ internal suspend fun runCrossfadeSchedule(
     prepareAudio()
     val artwork = launch { prefetchArtwork() }
     try {
-        if (waitForPosition(triggerPosition)) beginFade() else onOwnershipLost()
+        if (!waitForPosition(triggerPosition)) {
+            onOwnershipLost()
+            return@coroutineScope
+        }
+        artwork.cancel()
+        beginFade()
     } finally {
         artwork.cancel()
     }

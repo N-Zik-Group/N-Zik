@@ -6,7 +6,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.getActiveProfile
@@ -14,6 +13,11 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.CommittedExplicitMarker
+import app.n_zik.android.playback.services.committedExplicitMarker
+import app.n_zik.android.playback.services.provisionalExplicitMarker
+import app.n_zik.android.playback.services.setProvisionalExplicitMarker
+import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
 import app.n_zik.android.playback.services.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.sessionArtistTrackId
@@ -62,8 +66,21 @@ internal object SongUpdatePlaybackRefresh {
                 extras.remove(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA)
                 metadata.setTitle(cleanPrefix(song.title))
                 extras.putBoolean("isTitleModified", song.title.startsWith(MODIFIED_PREFIX, true))
-                extras.putBoolean(EXPLICIT_BUNDLE_TAG, song.title.hasExplicitPrefix())
-                extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", song.title.hasExplicitPrefix())
+                extras.setStoredModifiedTitleMarker(song.title)
+                val committed = song.title.committedExplicitMarker()
+                val provisional = if (song.title.startsWith(MODIFIED_PREFIX, ignoreCase = true)) {
+                    item.provisionalExplicitMarker()
+                } else {
+                    committed == CommittedExplicitMarker.Explicit
+                }
+                val explicit = when (committed) {
+                    CommittedExplicitMarker.Explicit -> true
+                    CommittedExplicitMarker.ManuallyCleared -> false
+                    else -> provisional == true
+                }
+                extras.setProvisionalExplicitMarker(provisional)
+                extras.putBoolean(EXPLICIT_BUNDLE_TAG, explicit)
+                extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", explicit)
             }
             if (selection.authors) {
                 extras.remove(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA)

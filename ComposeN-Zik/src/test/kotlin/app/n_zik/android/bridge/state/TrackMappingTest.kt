@@ -1,5 +1,6 @@
 package app.n_zik.android.bridge.state
 
+import app.n_zik.android.renamedSongTitle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -156,6 +157,23 @@ class TrackMappingTest {
         assertTrue(track("🅴 Song").isExplicit)
         assertEquals("Song", track("Song").title)
         assertFalse(track("Song").isExplicit)
+    }
+
+    @Test
+    fun `a manually cleared queue title hides its marker and overrides the previous explicit flag`() {
+        val track = TrackMapping.track(
+            mediaId = "abcdefghijk",
+            title = renamedSongTitle("e:Original", "Renamed", explicitChoice = false),
+            artist = null,
+            hasArtwork = false,
+            durationText = null,
+            isLiked = false,
+            isDownloaded = false,
+            isExplicit = true,
+        )
+
+        assertEquals("Renamed", track.title)
+        assertFalse(track.isExplicit)
     }
 
     @Test

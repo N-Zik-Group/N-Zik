@@ -16,6 +16,8 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.appContext
 import app.n_zik.android.components.tab.ImportSongsFromCSV
+import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.components.tab.ImportSongsFromServices
 import app.n_zik.android.components.menu.playlist.importOnlinePlaylist
 import app.n_zik.android.core.sync.FavoriteAction
@@ -321,6 +323,21 @@ class PlaylistInsertionTest {
         assertTrue(db.songTable.isLikedDirect("disliked"))
         assertEquals(47L, db.songTable.getLikedAt("favorite"))
         assertFalse(canRefreshPlaylist(db.playlistTable.getAll().single()))
+    }
+
+    // JUnit is synchronous, while the CSV import awaits its Room write batch.
+    @Test fun `a named playlist CSV exports its visible title and cannot import a clearance marker`() = runBlocking<Unit> {
+        val cleared = Song.makePlaceholder("abcdefghijk")
+            .copy(title = renamedSongTitle("e:Provider title", "Visible title", explicitChoice = false))
+        val shared = SongCSV(cleared, playlistName = "Named playlist")
+        assertEquals("Named playlist", shared.playlistName)
+        assertEquals("Visible title", shared.title)
+
+        val reserved = renamedSongTitle("e:Provider title", "Literal title", explicitChoice = false)
+        val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl\n" +
+            ",Named playlist,abcdefghijk,$reserved,Artist,100,\n"
+        assertTrue(csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) })
+        assertEquals("explicit-clear:Literal title", db.songTable.findByIdDirect(cleared.id)?.title)
     }
 
     @Test fun `native CSV retains podcast links independently of the containing playlist`() = runBlocking<Unit> {

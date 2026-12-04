@@ -29,6 +29,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.utils.isGenericReleaseChannel
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.modifiedTitleMarker
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.asSong
@@ -339,8 +341,7 @@ internal data class SongUpdateSelection(
 /**
  * Applies the checked update actions of [UpdateSongDialog] to [storedRow].
  *
- * Checked fields explicitly reset custom metadata to non-blank provider values.
- * Missing fetched data preserves the stored value; play count is never reset.
+ * Applies non-blank provider metadata while preserving explicit title decisions and play count.
  */
 internal fun applySongUpdate(
     storedRow: Song,
@@ -351,7 +352,10 @@ internal fun applySongUpdate(
     val fetched = fetchedSong
     if( fetched != null ) {
         updated = updated.copy(
-            title = if( selection.title ) fetched.title.takeIf { hasUsableSongUpdateTitle(it) } ?: storedRow.title else storedRow.title,
+            title = if (selection.title && hasUsableSongUpdateTitle(fetched.title)) {
+                if (storedRow.title.modifiedTitleMarker().isNullOrEmpty()) fetched.title
+                else renamedSongTitle(storedRow.title, cleanPrefix(fetched.title))
+            } else storedRow.title,
             artistsText = if( selection.authors ) mergeFetchedArtistsText( storedRow.id, storedRow.artistsText, fetched.artistsText ) else storedRow.artistsText,
             thumbnailUrl = if( selection.thumbnail ) fetched.thumbnailUrl?.takeUnless { it.isBlank() } ?: storedRow.thumbnailUrl else storedRow.thumbnailUrl
         )

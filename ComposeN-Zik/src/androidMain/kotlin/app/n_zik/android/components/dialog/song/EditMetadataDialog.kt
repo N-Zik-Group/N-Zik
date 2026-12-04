@@ -66,10 +66,9 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.components.dialog.common.FfmpegPreparation
 import app.n_zik.android.modules.ModuleState
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -764,7 +763,7 @@ class EditMetadataDialog internal constructor(
                 songTable.insertIgnore(request.song)
                 if (newTitle != null) {
                     val currentTitle = songTable.findByIdDirect(songId)?.title ?: request.song.title
-                    songTable.updateTitle(songId, renamedMetadataTitle(currentTitle, newTitle))
+                    songTable.updateTitle(songId, renamedSongTitle(currentTitle, newTitle))
                 }
                 if (newArtist != null) songTable.updateArtists(songId, "$MODIFIED_PREFIX$newArtist")
             }
@@ -984,6 +983,3 @@ internal fun metadataLibraryValue(
     fields: List<EditMetadataDialog.EditableField>,
     key: String,
 ): String? = fields.firstOrNull { it.key == key }?.let(::metadataFieldValue)?.takeIf { it.isNotEmpty() }
-
-internal fun renamedMetadataTitle(currentTitle: String, newTitle: String): String =
-    MODIFIED_PREFIX + (if (currentTitle.hasExplicitPrefix()) EXPLICIT_PREFIX else "") + newTitle

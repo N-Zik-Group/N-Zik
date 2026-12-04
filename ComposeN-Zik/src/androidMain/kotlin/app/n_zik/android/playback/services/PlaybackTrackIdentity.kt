@@ -73,7 +73,10 @@ internal fun MediaItem.withCurrentTrackIdentity(
     if (ListenTogetherPlayerBridge.isListenTogetherItem(this)) return this
     val metadata = mediaMetadata
     val existing = metadata.extras
-    val extras = Bundle(existing ?: Bundle()).apply { putBoolean(COMMITTED_TRACK_IDENTITY_EXTRA, true) }
+    val extras = Bundle(existing ?: Bundle()).apply {
+        putBoolean(COMMITTED_TRACK_IDENTITY_EXTRA, true)
+        setProvisionalExplicitMarker(provisionalExplicitMarker())
+    }
     val local = isLocal
     val hasTitleFallback = existing?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true
     val hasArtistFallback = existing?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true
@@ -84,10 +87,11 @@ internal fun MediaItem.withCurrentTrackIdentity(
     val title = storedTitle ?: metadata.title?.toString().trackTag().takeUnless { hasTitleFallback }
     if (storedTitle != null || local) {
         extras.putBoolean("isTitleModified", row.song.title.startsWith(MODIFIED_PREFIX, ignoreCase = true))
-        val explicit = row.song.title.isExplicitPlaybackTitle()
-        extras.putBoolean(EXPLICIT_BUNDLE_TAG, explicit)
-        extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", explicit)
+        extras.setStoredModifiedTitleMarker(row.song.title)
     }
+    val explicit = isExplicitForPlayback(row.song.title.committedExplicitMarker(), this) == true
+    extras.putBoolean(EXPLICIT_BUNDLE_TAG, explicit)
+    extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", explicit)
 
     val storedArtistTag = row.song.artistsText.trackTag()
     val storedArtist = usableTrackArtistName(storedArtistTag, placeholder = null, isLocal = local)
@@ -142,6 +146,8 @@ internal fun MediaItem.withCurrentTrackIdentity(
         title == metadata.title?.toString() && artist == metadata.artist?.toString() &&
         albumTitle == metadata.albumTitle?.toString() && albumId == previousAlbumId && artworkUri == metadata.artworkUri &&
         duration == previousDuration &&
+        extras.getInt(PROVISIONAL_EXPLICIT_MARKER_EXTRA) == existing?.getInt(PROVISIONAL_EXPLICIT_MARKER_EXTRA, Int.MIN_VALUE) &&
+        extras.sameStoredModifiedTitleMarker(existing) &&
         ids == existing?.getStringArrayList("artistIds").orEmpty() &&
         linkedNames == existing?.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA).orEmpty() &&
         artistNames == existing?.getStringArrayList("artistNames").orEmpty() &&
@@ -162,7 +168,7 @@ internal fun Player.bindPlaybackIdentity(
     ownsProfile: () -> Boolean,
     originalId: (String) -> String?,
     onCurrentItem: (MediaItem?) -> Unit,
-    onPlaybackMarkers: (markers: Map<String, Boolean>, changed: Map<String, Boolean>) -> Unit,
+    onPlaybackMarkers: (markers: Map<String, CommittedExplicitMarker>, changed: Set<String>) -> Unit,
 ) = scope.launch(NzikDispatchers.UI) {
     var observedIds = emptyList<String>()
     var rows = emptyMap<String, PlaybackTrackRow>()
@@ -255,7 +261,10 @@ internal fun Player.bindPlaybackIdentity(
                 if (ownsProfile()) {
                     projectingQueue = true
                     try {
-                        onPlaybackMarkers(latest.mapValues { it.value.song.title.isExplicitPlaybackTitle() }, changed)
+                        val markers = latest.mapNotNull { (id, row) ->
+                            row.song.title.committedExplicitMarker()?.let { id to it }
+                        }.toMap()
+                        onPlaybackMarkers(markers, changed)
                     } finally {
                         projectingQueue = false
                     }
@@ -268,12 +277,16 @@ internal fun Player.bindPlaybackIdentity(
 internal fun changedPlaybackMarkers(
     previous: Map<String, PlaybackTrackRow>,
     latest: Map<String, PlaybackTrackRow>,
-): Map<String, Boolean> = buildMap {
-    for ((id, row) in latest) {
+): Set<String> = buildSet {
+    for (id in previous.keys + latest.keys) {
         if (!id.isCanonicalLocalPlaybackKey() && !id.isCanonicalRemotePlaybackKey()) continue
-        val before = previous[id]?.song?.title?.isExplicitPlaybackTitle() ?: false
-        val explicit = row.song.title.isExplicitPlaybackTitle()
-        if (explicit != before) put(id, explicit)
+        val before = previous[id]?.song?.title?.committedExplicitMarker()
+        val after = latest[id]?.song?.title?.committedExplicitMarker()
+        if (before == after) continue
+        if (before == null && after == CommittedExplicitMarker.Unmarked ||
+            before == CommittedExplicitMarker.Unmarked && after == null
+        ) continue
+        add(id)
     }
 }
 

@@ -6,10 +6,14 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.committedExplicitMarker
+import app.n_zik.android.playback.services.isExplicitForPlayback
+import app.n_zik.android.playback.services.provisionalExplicitMarker
+import app.n_zik.android.playback.services.setProvisionalExplicitMarker
+import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
+import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 
 @UnstableApi
 internal fun playerMenuSongId(item: MediaItem): String =
@@ -20,12 +24,15 @@ internal fun playerMenuSongId(item: MediaItem): String =
 @UnstableApi
 internal fun playerMenuMediaItem(item: MediaItem, song: Song): MediaItem {
     val source = song.thumbnailUrl?.let(::cleanPrefix)
+    val explicit = isExplicitForPlayback(song.title.committedExplicitMarker(), item) == true
     val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply {
         putBoolean("isTitleModified", song.title.startsWith(MODIFIED_PREFIX, true))
+        setProvisionalExplicitMarker(item.provisionalExplicitMarker())
+        setStoredModifiedTitleMarker(song.title)
         putBoolean("isArtistModified", song.artistsText?.startsWith(MODIFIED_PREFIX, true) == true)
         putBoolean("isCoverModified", song.thumbnailUrl?.startsWith(MODIFIED_PREFIX, true) == true)
-        putBoolean(EXPLICIT_BUNDLE_TAG, song.title.hasExplicitPrefix())
-        putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", song.title.hasExplicitPrefix())
+        putBoolean(EXPLICIT_BUNDLE_TAG, explicit)
+        putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", explicit)
         putString("durationText", song.durationText)
         putString(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA, source)
     }

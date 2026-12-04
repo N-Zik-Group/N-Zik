@@ -63,6 +63,9 @@ import app.n_zik.android.components.playlist.resolvePlaylistOccurrence
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
+import app.n_zik.android.playback.services.storedPlaybackTitle
+import app.n_zik.android.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.context
@@ -141,7 +144,7 @@ internal fun Innertube.Podcast.EpisodeItem.asPodcastMediaItem(browseId: String):
         .setCustomCacheKey(videoId)
         .setMediaMetadata(
             MediaMetadata.Builder()
-                .setTitle(title)
+                .setTitle(title.withoutUntrustedExplicitClearPrefix())
                 .setArtist(author)
                 .setArtworkUri(thumbnail.lastOrNull()?.url?.thumbnail(1200)?.toUri())
                 .setExtras(
@@ -165,7 +168,7 @@ val Innertube.SongItem.asMediaItem: MediaItem
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(
-                    (if (explicit) "\uD83C\uDD74 " else "") + info?.name
+                    (if (explicit) "\uD83C\uDD74 " else "") + info?.name?.withoutUntrustedExplicitClearPrefix()
                 )
                 .setArtist(authors.artistEntryNames().joinToString(", "))
                 .setAlbumTitle(album?.name)
@@ -250,7 +253,7 @@ fun String?.splitArtistNames(): List<String> {
 val Innertube.SongItem.asSong: Song
     get() = Song (
         id = key,
-        title = (if( explicit ) EXPLICIT_PREFIX else "").plus( info?.name ?: "" ),
+        title = (if (explicit) EXPLICIT_PREFIX else "") + info?.name.orEmpty().withoutUntrustedExplicitClearPrefix(),
         // One YTM author entry = one artist: keep entry names whole (no
         // parseArtists split) so the live display matches the stored row name.
         artistsText = authors.artistEntryNames().joinToString(", "),
@@ -266,7 +269,7 @@ val Innertube.VideoItem.asMediaItem: MediaItem
         .setCustomCacheKey(key)
         .setMediaMetadata(
             MediaMetadata.Builder()
-                .setTitle(info?.name)
+                .setTitle(info?.name?.withoutUntrustedExplicitClearPrefix())
                 .setArtist(authors.artistEntryNames().joinToString(", "))
                 .setArtworkUri(thumbnail?.url?.toUri())
                 .setExtras(
@@ -311,7 +314,7 @@ val Song.asMediaItem: MediaItem
                     "isCoverModified" to (thumbnailUrl?.startsWith(MODIFIED_PREFIX, true) == true),
                     "isTitleModified" to (title.startsWith(MODIFIED_PREFIX, true) == true),
                     "isArtistModified" to (artistsText?.startsWith(MODIFIED_PREFIX, true) == true)
-                )
+                ).apply { setStoredModifiedTitleMarker(title) }
             )
             .setIsPlayable(true)
             .setIsBrowsable(false)
@@ -336,7 +339,7 @@ val Song.asMediaItem: MediaItem
 val Innertube.VideoItem.asSong: Song
     get() = Song (
         id = key,
-        title = info?.name ?: "",
+        title = info?.name.orEmpty().withoutUntrustedExplicitClearPrefix(),
         // One YTM author entry = one artist: keep entry names whole (no
         // parseArtists split) so the live display matches the stored row name.
         artistsText = authors.artistEntryNames().joinToString(", "),
@@ -357,8 +360,7 @@ val MediaItem.asSong: Song
         val artist = if (isLocal) localTrackTag(rawArtist) else rawArtist.orEmpty()
         return Song(
             id = normalizedSongId,
-            title = (if (extras?.getBoolean("isTitleModified") == true) MODIFIED_PREFIX else "") +
-                (if (isExplicit) EXPLICIT_PREFIX else "") + title.orEmpty(),
+            title = storedPlaybackTitle(title.orEmpty()),
             artistsText = artist?.let { (if (extras?.getBoolean("isArtistModified") == true) MODIFIED_PREFIX else "") + it },
             durationText = extras?.getString("durationText"),
             thumbnailUrl = metadata.artworkUri?.toString()?.takeUnless { it == "null" }?.let {

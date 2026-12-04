@@ -1,6 +1,7 @@
 package app.n_zik.android.components.dialog.song
 
 import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -106,6 +107,22 @@ class UpdateSongDialogTest {
         )
 
         assertEquals("Fetched title", updated.title)
+    }
+
+    @Test
+    fun `refreshing the title from the provider preserves deliberate clear and manual mark`() {
+        val cleared = storedSong().copy(title = renamedSongTitle("e:Provider title", "Custom", explicitChoice = false))
+        val marked = storedSong().copy(title = renamedSongTitle("Provider title", "Custom", explicitChoice = true))
+        val updateTitle = SongUpdateSelection(title = true)
+
+        assertEquals(
+            renamedSongTitle(cleared.title, "New provider title"),
+            applySongUpdate(cleared, fetchedSong(title = "e:New provider title"), updateTitle).title,
+        )
+        assertEquals(
+            renamedSongTitle(marked.title, "New provider title"),
+            applySongUpdate(marked, fetchedSong(title = "New provider title"), updateTitle).title,
+        )
     }
 
     @Test

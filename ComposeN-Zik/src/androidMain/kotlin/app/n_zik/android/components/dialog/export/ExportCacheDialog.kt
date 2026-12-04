@@ -723,7 +723,7 @@ class ExportCacheDialog private constructor(
             }
 
             val artist = song.cleanArtistsText()
-            val title = song.title
+            val title = song.cleanTitle()
             val durationMs = song.durationText?.let {
                 val parts = it.split(":")
                 if (parts.size == 2) (parts[0].toLongOrNull() ?: 0) * 60_000 + (parts[1].toLongOrNull() ?: 0) * 1000 else 0L

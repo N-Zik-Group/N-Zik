@@ -36,6 +36,7 @@ import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.utils.DurationUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.withoutUntrustedExplicitClearPrefix
 import java.io.InputStream
 import timber.log.Timber
 
@@ -109,7 +110,7 @@ class ImportSongsFromCSV(
                      songs.fastMap {
                          Song(
                              id = it.songId,
-                             title = it.title,
+                             title = it.title.withoutUntrustedExplicitClearPrefix(),
                              artistsText = it.artists,
                              thumbnailUrl = it.thumbnailUrl,
                              durationText = it.duration,

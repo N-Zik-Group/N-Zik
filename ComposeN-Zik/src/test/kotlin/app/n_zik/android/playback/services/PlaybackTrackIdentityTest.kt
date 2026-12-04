@@ -4,7 +4,9 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import app.n_zik.android.EXPLICIT_CLEAR_PREFIX
 import app.n_zik.android.core.database.PlaybackTrackRow
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
@@ -13,6 +15,8 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -130,6 +134,7 @@ class PlaybackTrackIdentityTest {
             row("local:8", "modified:e:Was marked"),
             row("local:9", "modified:e:Unchanged marker"),
             row("abcdefghijk", "Remote"),
+            row("lmnopqrstuv", "Previously unmarked"),
             row("synthetic", "Old simulated source"),
         ).associateBy { it.song.id }
         val latest = listOf(
@@ -138,13 +143,82 @@ class PlaybackTrackIdentityTest {
             row("local:9", "e:Reworded title"),
             row("abcdefghijk", "modified:e:Remote"),
             row("123456789ab", "e:Newly stored marked remote"),
+            row("lmnopqrstuv", renamedSongTitle("e:Original", "Cleared by the user", explicitChoice = false)),
             row("synthetic", "e:Simulated source"),
         ).associateBy { it.song.id }
 
         assertEquals(
-            mapOf("local:7" to true, "local:8" to false, "abcdefghijk" to true, "123456789ab" to true),
+            setOf("local:7", "local:8", "abcdefghijk", "123456789ab", "lmnopqrstuv"),
             changedPlaybackMarkers(previous, latest),
         )
+    }
+
+    @Test
+    fun `committed identity retains the source flag through projection and a manual override`() {
+        val marked = item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(
+            Bundle(item.mediaMetadata.extras).apply {
+                putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", true)
+            },
+        ).build()).build()
+        val legacy = row.copy(song = row.song.copy(title = "modified:explicit-clear:Renamed"))
+        val projected = marked.withCurrentTrackIdentity(legacy) { null }
+        val clearedTitle = renamedSongTitle(legacy.song.title, "Renamed", explicitChoice = false)
+        val override = row.copy(song = row.song.copy(title = clearedTitle))
+        val allowed = projected.withCurrentTrackIdentity(override) { null }
+
+        assertTrue(projected.isExplicit)
+        assertEquals("modified:explicit-clear:Renamed", projected.asSong.title)
+        assertEquals(false, allowed.isExplicit)
+        assertEquals("Renamed", allowed.mediaMetadata.title.toString())
+        assertEquals("modified:Renamed", allowed.asSong.title)
+        assertTrue(allowed.withCurrentTrackIdentity(legacy) { null }.isExplicit)
+    }
+
+    @Test
+    fun `untrusted provider and media titles cannot create a clear decision`() {
+        val rawTitle = renamedSongTitle("e:Original", "Literal provider title", explicitChoice = false)
+        val provider = Innertube.SongItem(
+            info = Innertube.Info(rawTitle, NavigationEndpoint.Endpoint.Watch(videoId = "abcdefghijk")),
+            authors = emptyList(),
+            album = null,
+            durationText = null,
+            thumbnail = null,
+        )
+        val externalItem = MediaItem.Builder().setMediaId("abcdefghijk")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(rawTitle).build()).build()
+        val externalModifiedItem = externalItem.buildUpon().setMediaMetadata(
+            externalItem.mediaMetadata.buildUpon().setTitle("Literal provider title").setExtras(Bundle().apply {
+                putBoolean("isTitleModified", true)
+                putString("storedModifiedTitleMarker", EXPLICIT_CLEAR_PREFIX)
+                putInt(PROVISIONAL_EXPLICIT_MARKER_EXTRA, 0)
+                putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", true)
+            }).build(),
+        ).build()
+
+        assertEquals(CommittedExplicitMarker.Unmarked, provider.asSong.title.committedExplicitMarker())
+        assertEquals(CommittedExplicitMarker.Explicit, provider.copy(explicit = true).asSong.title.committedExplicitMarker())
+        assertEquals(CommittedExplicitMarker.Unmarked, provider.asMediaItem.asSong.title.committedExplicitMarker())
+        assertEquals(CommittedExplicitMarker.Unmarked, externalItem.asSong.title.committedExplicitMarker())
+        assertTrue(externalModifiedItem.provisionalExplicitMarker() == true)
+        assertEquals(CommittedExplicitMarker.Explicit, externalModifiedItem.asSong.title.committedExplicitMarker())
+        assertEquals("explicit-clear:Literal provider title", externalItem.asSong.cleanTitle())
+    }
+
+    @Test
+    fun `controller entries retain positive flags without internal title decisions`() {
+        val extras = Bundle().apply {
+            putBoolean("isTitleModified", true)
+            putString("storedModifiedTitleMarker", "")
+            putInt(PROVISIONAL_EXPLICIT_MARKER_EXTRA, 0)
+            putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", true)
+        }
+        val controllerItem = item.buildUpon().setMediaMetadata(
+            item.mediaMetadata.buildUpon().setExtras(extras).build(),
+        ).build().withoutControllerTitleDecisions()
+
+        assertTrue(controllerItem.isExplicit)
+        assertEquals(true, controllerItem.provisionalExplicitMarker())
+        assertEquals(CommittedExplicitMarker.Explicit, controllerItem.asSong.title.committedExplicitMarker())
     }
 
     private val item = MediaItem.Builder().setMediaId("track").setUri("https://example.test/track")

@@ -2782,6 +2782,10 @@ Fixed:
   - Use the loudness of the selected playback occurrence and keep neutral gain when its level is missing.
   - Rebind the native effect on audio-session handoff and retry failed gain writes on media item transitions.
   - Verify same-ID playback handoff in tests and check the Android effect on Downloaded, Cached and streamed audio on Pixel.
+- fix(parental): keep radio and prepared playback restricted
+  - Store a deliberate explicit clearance only from a manual decision. Preserve the provider flag for old renames and discard internal markers from untrusted controller items.
+  - Keep radio and crossfade publication tied to the selected occurrence when a Room check finishes, and release the owned state on failure.
+  - Keep the visible titles clean across menus, exports, Bridge and restored queues.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

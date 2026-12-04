@@ -1,17 +1,29 @@
 package app.n_zik.android.playback.services
 
+import android.os.Bundle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -155,7 +167,7 @@ class LocalPlaybackPolicyTest {
             every { repeatMode } returns Player.REPEAT_MODE_ONE
         }
 
-        assertTrue(player.refreshPlaybackPolicy(true, committed = mapOf(current.mediaId to true)))
+        assertTrue(player.refreshPlaybackPolicy(true, committed = mapOf(current.mediaId to CommittedExplicitMarker.Explicit)))
         verifyOrder { player.pause(); player.stop(); player.prepare() }
         verify(exactly = 0) { player.play(); player.seekTo(any(), any()); player.removeMediaItems(any(), any()) }
     }
@@ -177,7 +189,11 @@ class LocalPlaybackPolicyTest {
             every { getMediaItemAt(2) } returns blocked
         }
 
-        val markers = mapOf(current.mediaId to false, allowed.mediaId to false, blocked.mediaId to true)
+        val markers = mapOf(
+            current.mediaId to CommittedExplicitMarker.Unmarked,
+            allowed.mediaId to CommittedExplicitMarker.Unmarked,
+            blocked.mediaId to CommittedExplicitMarker.Explicit,
+        )
         assertTrue(player.refreshPlaybackPolicy(true, committed = markers))
         assertTrue(blocked.blocksPreparedPlayback(markers, preparedWithPolicy = false))
         assertTrue(blocked.blocksPreparedPlayback(markers, preparedWithPolicy = true))
@@ -186,6 +202,39 @@ class LocalPlaybackPolicyTest {
         assertFalse(legacy.blocksPreparedPlayback(markers, preparedWithPolicy = false))
         verify(exactly = 1) { player.removeMediaItems(2, 3); player.addMediaItems(2, listOf(blocked)) }
         verify(exactly = 0) { player.removeMediaItems(1, 2); player.pause(); player.stop() }
+    }
+
+    @Test
+    fun `opening audio checks the matching provisional marker until a manual override is committed`() = runTest {
+        val id = "abcdefghijk"
+        val marked = item(id, id, id).buildUpon().setMediaMetadata(
+            MediaMetadata.Builder().setExtras(Bundle().apply { putBoolean(EXPLICIT_BUNDLE_TAG, true) }).build(),
+        ).build()
+        val clean = item(id, id, id)
+        val songs = mockk<SongTable>()
+        var stored: Song? = null
+        coEvery { songs.findByIdDirect(id) } answers { stored }
+        mockkObject(Database)
+        try {
+            every { Database.songTable } returns songs
+            assertFailsWith<ExplicitContentException> { requireAllowedPlaybackAsync(id, marked) }
+            for (title in listOf("", "Unmarked provider title")) {
+                stored = Song(id = id, title = title, artistsText = null, durationText = null, thumbnailUrl = null)
+                assertFailsWith<ExplicitContentException> { requireAllowedPlaybackAsync(id, marked) }
+                requireAllowedPlaybackAsync(id, clean)
+            }
+            stored = stored?.copy(title = "modified:explicit-clear:Legacy literal title")
+            assertFailsWith<ExplicitContentException> { requireAllowedPlaybackAsync(id, marked) }
+            stored = stored?.copy(title = renamedSongTitle("e:Original", "Cleared by the user", explicitChoice = false))
+            requireAllowedPlaybackAsync(id, marked)
+            stored = stored?.copy(title = "modified:e:Marked by the user")
+            assertFailsWith<ExplicitContentException> { requireAllowedPlaybackAsync(id, clean) }
+            stored = null
+            val mismatched = marked.buildUpon().setUri("lmnopqrstuv").setCustomCacheKey("lmnopqrstuv").build()
+            requireAllowedPlaybackAsync(id, mismatched)
+        } finally {
+            unmockkObject(Database)
+        }
     }
 
     private fun timeline(items: List<MediaItem>, order: List<Int>, placeholders: Set<Int>): Timeline = mockk {

@@ -11,6 +11,8 @@ import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.provisionalExplicitMarker
+import app.n_zik.android.renamedSongTitle
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -85,5 +87,31 @@ class SongUpdatePlaybackRefreshTest {
         assertTrue(requireNotNull(replacement.captured.mediaMetadata.extras).getBoolean(EXPLICIT_BUNDLE_TAG))
         assertTrue(requireNotNull(replacement.captured.mediaMetadata.extras)
             .getBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT"))
+    }
+
+    @Test
+    fun `refresh preserves provider evidence behind a legacy title or a deliberate clear`() {
+        val original = MediaItem.Builder().setMediaId("abcdefghijk")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Original").setExtras(Bundle().apply {
+                putBoolean(EXPLICIT_BUNDLE_TAG, true)
+            }).build()).build()
+        val player = mockk<Player>(relaxed = true)
+        val replacements = mutableListOf<MediaItem>()
+        every { player.mediaItemCount } returns 1
+        every { player.getMediaItemAt(0) } answers { replacements.lastOrNull() ?: original }
+        every { player.replaceMediaItem(0, capture(replacements)) } returns Unit
+        val legacy = Song(original.mediaId, "modified:explicit-clear:Literal title", "Artist", null, null)
+        val cleared = legacy.copy(title = renamedSongTitle(legacy.title, "Visible title", explicitChoice = false))
+
+        SongUpdatePlaybackRefresh.refresh(player, legacy, SongUpdateSelection(title = true))
+        SongUpdatePlaybackRefresh.refresh(player, cleared, SongUpdateSelection(title = true))
+
+        assertEquals(2, replacements.size)
+        val (legacyItem, clearedItem) = replacements
+        assertEquals("explicit-clear:Literal title", legacyItem.mediaMetadata.title)
+        assertTrue(requireNotNull(legacyItem.mediaMetadata.extras).getBoolean(EXPLICIT_BUNDLE_TAG))
+        assertEquals("Visible title", clearedItem.mediaMetadata.title)
+        assertFalse(requireNotNull(clearedItem.mediaMetadata.extras).getBoolean(EXPLICIT_BUNDLE_TAG))
+        assertEquals(true, clearedItem.provisionalExplicitMarker())
     }
 }

@@ -2,18 +2,135 @@ package app.n_zik.android.playback.services
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.Bundle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
+import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.encodeModifiedSongTitle
+import app.n_zik.android.hasExplicitClearPrefix
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.modifiedTitleMarker
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.withoutUntrustedExplicitClearPrefix
 
 private val canonicalRemoteId = Regex("[A-Za-z0-9_-]{11}")
+private const val STORED_MODIFIED_TITLE_MARKER_EXTRA = "storedModifiedTitleMarker"
+internal const val PROVISIONAL_EXPLICIT_MARKER_EXTRA = "provisionalExplicitMarker"
+private val controllerTitleDecisionKeys = listOf(
+    "isTitleModified", STORED_MODIFIED_TITLE_MARKER_EXTRA, PROVISIONAL_EXPLICIT_MARKER_EXTRA,
+)
+
+internal enum class CommittedExplicitMarker { Unmarked, Explicit, ManuallyCleared }
+
+internal fun String.isExplicitPlaybackTitle(): Boolean =
+    startsWith(EXPLICIT_PREFIX, ignoreCase = true) || hasExplicitPrefix()
+
+internal fun String.committedExplicitMarker(): CommittedExplicitMarker? = when {
+    isExplicitPlaybackTitle() -> CommittedExplicitMarker.Explicit
+    hasExplicitClearPrefix() -> CommittedExplicitMarker.ManuallyCleared
+    isNotBlank() -> CommittedExplicitMarker.Unmarked
+    else -> null
+}
+
+internal fun Bundle.setStoredModifiedTitleMarker(title: String) {
+    putString(STORED_MODIFIED_TITLE_MARKER_EXTRA, title.modifiedTitleMarker())
+}
+
+internal fun Bundle.sameStoredModifiedTitleMarker(other: Bundle?): Boolean =
+    getString(STORED_MODIFIED_TITLE_MARKER_EXTRA) == other?.getString(STORED_MODIFIED_TITLE_MARKER_EXTRA)
+
+internal fun MediaItem.withoutControllerTitleDecisions(): MediaItem {
+    val extras = mediaMetadata.extras ?: return this
+    if (controllerTitleDecisionKeys.none(extras::containsKey)) return this
+    val sanitized = Bundle(extras).apply { controllerTitleDecisionKeys.forEach { remove(it) } }
+    return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(sanitized).build()).build()
+}
+
+internal fun MediaItem.storedPlaybackTitle(displayTitle: String): String {
+    val extras = mediaMetadata.extras
+    val fallback = if (isExplicit) EXPLICIT_PREFIX else ""
+    val untrustedTitle = displayTitle.withoutUntrustedExplicitClearPrefix()
+    if (extras?.getBoolean("isTitleModified") != true) {
+        return fallback + untrustedTitle
+    }
+    val marker = extras.getString(STORED_MODIFIED_TITLE_MARKER_EXTRA) ?: fallback
+    return encodeModifiedSongTitle(
+        when (marker) {
+            "", EXPLICIT_PREFIX -> marker
+            else -> fallback
+        },
+        untrustedTitle,
+    )
+}
+
+internal fun Bundle.setProvisionalExplicitMarker(explicit: Boolean?) {
+    putInt(PROVISIONAL_EXPLICIT_MARKER_EXTRA, when (explicit) {
+        true -> 1
+        false -> 0
+        null -> -1
+    })
+}
+
+internal fun MediaItem.provisionalExplicitMarker(): Boolean? {
+    val extras = mediaMetadata.extras
+    if (mediaMetadata.title?.toString()?.isExplicitPlaybackTitle() == true) return true
+    if (extras?.containsKey(PROVISIONAL_EXPLICIT_MARKER_EXTRA) == true) {
+        val source = extras.getInt(PROVISIONAL_EXPLICIT_MARKER_EXTRA, -1)
+        // A projected manual tag also sets the public flag. Keep the underlying source value in that case.
+        if (source == 1 || isExplicit && extras.getString(STORED_MODIFIED_TITLE_MARKER_EXTRA) != EXPLICIT_PREFIX) return true
+        return when (source) {
+            0 -> false
+            else -> null
+        }
+    }
+    return when {
+        isExplicit -> true
+        extras?.containsKey(EXPLICIT_BUNDLE_TAG) == true -> false
+        else -> null
+    }
+}
+
+internal fun isExplicitForPlayback(committed: CommittedExplicitMarker?, item: MediaItem?): Boolean? {
+    if (committed == CommittedExplicitMarker.ManuallyCleared) return false
+    if (committed == CommittedExplicitMarker.Explicit) return true
+    return item?.provisionalExplicitMarker() ?: if (committed == CommittedExplicitMarker.Unmarked) false else null
+}
+
+internal suspend fun readCommittedPlaybackMarkers(songIds: Collection<String>): Map<String, CommittedExplicitMarker> =
+    buildMap {
+        for (ids in songIds.distinct().chunked(900)) {
+            for (song in Database.songTable.findByIdsDirect(ids)) {
+                song.title.committedExplicitMarker()?.let { put(song.id, it) }
+            }
+        }
+    }
+
+internal suspend fun publishWithCommittedPlaybackMarkers(
+    songIds: Collection<String>,
+    publish: (Map<String, CommittedExplicitMarker>) -> Boolean,
+): Boolean {
+    val request = currentCoroutineContext()
+    return Database.awaitWriteBatch {
+        val markers = readCommittedPlaybackMarkers(songIds)
+        // Keep publication ordered with manual Room edits while the player stays on Main.
+        withContext(NzikDispatchers.UI) {
+            request.ensureActive()
+            publish(markers)
+        }
+    }
+}
 
 internal fun Uri.isLocalPlaybackUri(): Boolean =
     scheme == ContentResolver.SCHEME_CONTENT || scheme == ContentResolver.SCHEME_FILE
@@ -41,17 +158,16 @@ internal fun MediaItem.playbackPolicyKey(): String? {
 }
 
 @UnstableApi
-internal fun MediaItem.playbackExplicitMarker(committed: Map<String, Boolean>): Boolean? {
+internal fun MediaItem.playbackExplicitMarker(committed: Map<String, CommittedExplicitMarker>): Boolean? {
     val key = playbackPolicyKey() ?: return null
-    return committed[key] ?: when {
-        isExplicit || mediaMetadata.title?.toString()?.isExplicitPlaybackTitle() == true -> true
-        mediaMetadata.extras?.containsKey(EXPLICIT_BUNDLE_TAG) == true -> false
-        else -> null
-    }
+    return isExplicitForPlayback(committed[key], this)
 }
 
 @UnstableApi
-internal fun MediaItem.blocksPreparedPlayback(committed: Map<String, Boolean>, preparedWithPolicy: Boolean): Boolean =
+internal fun MediaItem.blocksPreparedPlayback(
+    committed: Map<String, CommittedExplicitMarker>,
+    preparedWithPolicy: Boolean,
+): Boolean =
     playbackPolicyKey() != null && (playbackExplicitMarker(committed) ?: !preparedWithPolicy)
 
 internal fun Throwable.isExplicitPlaybackRefusal(): Boolean =
@@ -61,13 +177,13 @@ internal fun Throwable.isExplicitPlaybackRefusal(): Boolean =
 @UnstableApi
 internal fun ExoPlayer.refreshPlaybackPolicy(
     enabled: Boolean,
-    changedMarkers: Map<String, Boolean>? = null,
-    committed: Map<String, Boolean> = emptyMap(),
+    changedMarkers: Set<String>? = null,
+    committed: Map<String, CommittedExplicitMarker> = emptyMap(),
 ): Boolean {
     val item = currentMediaItem
     val currentKey = item?.playbackPolicyKey()
     val affectsCurrent = currentKey != null && (changedMarkers == null || currentKey in changedMarkers)
-    val explicit = changedMarkers?.get(currentKey) ?: item?.playbackExplicitMarker(committed)
+    val explicit = item?.playbackExplicitMarker(committed)
     val error = playerError
     if (affectsCurrent && error?.isExplicitPlaybackRefusal() == true &&
         (!enabled || explicit == false)
@@ -106,8 +222,8 @@ internal fun ExoPlayer.refreshPlaybackPolicy(
 
 @UnstableApi
 internal fun MediaItem.isAffectedByPlaybackPolicy(
-    changedMarkers: Map<String, Boolean>?,
-    committed: Map<String, Boolean>,
+    changedMarkers: Set<String>?,
+    committed: Map<String, CommittedExplicitMarker>,
 ): Boolean {
     val key = playbackPolicyKey() ?: return false
     return if (changedMarkers != null) key in changedMarkers else playbackExplicitMarker(committed) != false

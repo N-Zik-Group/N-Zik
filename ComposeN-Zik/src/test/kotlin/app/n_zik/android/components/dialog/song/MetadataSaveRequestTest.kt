@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.EXPLICIT_CLEAR_PREFIX
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.hasExplicitClearPrefix
+import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.models.Song
 import io.mockk.mockk
@@ -67,14 +71,35 @@ class MetadataSaveRequestTest {
         assertEquals("New title", newTitle)
         assertEquals(
             "$MODIFIED_PREFIX${EXPLICIT_PREFIX}Library title",
-            renamedMetadataTitle("${EXPLICIT_PREFIX}Old title", "Library title"),
+            renamedSongTitle("${EXPLICIT_PREFIX}Old title", "Library title"),
         )
         assertEquals(
             "$MODIFIED_PREFIX${EXPLICIT_PREFIX}New title",
-            renamedMetadataTitle("$MODIFIED_PREFIX${EXPLICIT_PREFIX}Library title", newTitle),
+            renamedSongTitle("$MODIFIED_PREFIX${EXPLICIT_PREFIX}Library title", newTitle),
         )
-        assertEquals("${MODIFIED_PREFIX}New title", renamedMetadataTitle("Library title", newTitle))
+        assertEquals("${MODIFIED_PREFIX}New title", renamedSongTitle("Library title", newTitle))
         assertNull(metadataLibraryValue(changes, "ARTIST"))
+    }
+
+    @Test
+    fun `ordinary renames preserve a deliberate clear and cannot create one from file title text`() {
+        val cleared = renamedSongTitle("e:Old title", "First rename", explicitChoice = false)
+        val editedAgain = renamedSongTitle(cleared, "Second rename")
+        val prefix = MODIFIED_PREFIX + EXPLICIT_CLEAR_PREFIX
+
+        assertEquals(prefix + "First rename", cleared)
+        assertEquals(prefix + "Second rename", editedAgain)
+        assertEquals("Second rename", cleanPrefix(editedAgain))
+        assertEquals(MODIFIED_PREFIX + "Ordinary rename", renamedSongTitle("modified:Legacy rename", "Ordinary rename"))
+        val legacyLiteral = "modified:explicit-clear:Literal title"
+        assertEquals("explicit-clear:Literal title", cleanPrefix(legacyLiteral))
+        assertFalse(legacyLiteral.hasExplicitClearPrefix())
+        assertEquals("modified:Second rename", renamedSongTitle(legacyLiteral, "Second rename"))
+        val literal = renamedSongTitle("Unmarked", "explicit-clear:explicit-clear:Literal title")
+        assertEquals("modified:explicit-clear:explicit-clear:Literal title", literal)
+        assertEquals("explicit-clear:explicit-clear:Literal title", cleanPrefix(literal))
+        assertEquals(legacyLiteral, renamedSongTitle("Unmarked", prefix + "Literal title"))
+        assertEquals("modified:Literal title", renamedSongTitle("Unmarked", "e:Literal title"))
     }
 
     @Test
