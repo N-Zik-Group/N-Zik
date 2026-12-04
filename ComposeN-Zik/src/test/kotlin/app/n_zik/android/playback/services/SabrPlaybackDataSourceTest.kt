@@ -19,6 +19,7 @@ import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrChunk
+import com.metrolist.innertubex.sabr.SabrFailureKind
 import com.metrolist.innertubex.sabr.SabrProtocolException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -226,6 +227,21 @@ class SabrPlaybackDataSourceTest {
         } finally {
             source.close()
         }
+    }
+
+    @Test
+    fun `typed attestation rejection remains distinct from ordinary reload`() {
+        val reload = SabrPlaybackDataSource.producerFailure(
+            SabrProtocolException("provider detail", kind = SabrFailureKind.RELOAD_PLAYER),
+        )
+        val attestation = SabrPlaybackDataSource.producerFailure(
+            SabrProtocolException("provider detail", kind = SabrFailureKind.ATTESTATION_REQUIRED),
+        )
+
+        assertEquals(SabrBootstrapExpiredException::class.java, reload.javaClass)
+        assertEquals(SabrAttestationRejectedException::class.java, attestation.javaClass)
+        assertTrue(attestation.isPlaybackRepresentationChange())
+        assertEquals(null, attestation.cause)
     }
 
     private fun source(length: Long?, vararg chunks: SabrChunk): SabrPlaybackDataSource =

@@ -52,6 +52,7 @@ import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.playback.services.preserveLegacyDownloadFormat
 import app.n_zik.android.playback.services.withStoredDownloadTracking
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.DownloadCdnRetry
 import app.n_zik.android.playback.services.DownloadStreamFormat
 import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.StreamingCacheReaders
@@ -200,24 +201,6 @@ object MyDownloadHelper {
 
     // URL cache with LRU eviction (max 500 entries): uses StreamUrlCache for headers/client tracking
     internal val songUrlCache = app.n_zik.android.playback.services.StreamUrlCache()
-
-    /**
-     * Checks if a download failure was caused by an expired/forbidden stream URL (403/410/416).
-     * Used to trigger URL cache invalidation and retry.
-     */
-    fun isExpiredStreamError(exception: Exception?): Boolean {
-        if (exception == null) return false
-        // Walk the cause chain looking for HTTP response code errors
-        var current: Throwable? = exception
-        while (current != null) {
-            if (current is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
-                val code = current.responseCode
-                if (code == 403 || code == 410 || code == 416) return true
-            }
-            current = current.cause
-        }
-        return false
-    }
 
 
     var downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
@@ -389,9 +372,10 @@ object MyDownloadHelper {
                     val effectiveQuality = pinnedQuality ?: downloadQualityToInnerTubeX(requestedQuality, context.isConnectionMetered())
                     val videoId = request.replacementSongId() ?: request.id
                     val restored = attemptIndex.wasRestored(request)
+                    val cdnRetry = DownloadCdnRetry()
                     fun createDownloader(): Downloader {
                         val upstream = createDownloadDataSourceFactory(
-                            videoId, effectiveQuality, cache, request.cacheKey, verifyResumedRanges = restored,
+                            videoId, effectiveQuality, cache, request.cacheKey, cdnRetry, verifyResumedRanges = restored,
                             allowDurableAlternates = pinnedQuality != null,
                             isOwnerCurrent = isOwnerCurrent,
                         ) { resolved ->
@@ -422,11 +406,12 @@ object MyDownloadHelper {
                             if (commandOwner != ProfileDownloadCommands.capture(context)) {
                                 throw IOException("The download owner changed")
                             }
+                            cdnRetry.validateSession()
                             val key = request.cacheKey
                             val lease = StreamingCacheReaders.reserveIdle(cache, setOf(key))
                                 ?: throw IOException("The interrupted download is in use")
                             lease.use { cache.removeResource(key) }
-                            songUrlCache.invalidate(videoId)
+                            cdnRetry.onRestoredRangeDiscarded()
                             resolvedDownloadFormats.remove(request)
                         },
                     ) else createDownloader()
@@ -457,10 +442,6 @@ object MyDownloadHelper {
                             }
                             // Invalidate in-flight online resolutions before exposing the offline completion.
                             if (download.state == Download.STATE_COMPLETED) {
-                                app.n_zik.android.playback.services.streamUrlCache.invalidate(download.request.id)
-                            } else if (download.state == Download.STATE_FAILED && isExpiredStreamError(finalException)) {
-                                Timber.tag("MyDownloadHelper").w("Download failed due to expired stream for ${download.request.id}, invalidating caches")
-                                songUrlCache.invalidate(download.request.id)
                                 app.n_zik.android.playback.services.streamUrlCache.invalidate(download.request.id)
                             }
                             syncDownloads(download, commandOwner)

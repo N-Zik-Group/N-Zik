@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services
 
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 import android.os.Handler
 import android.os.Looper
@@ -77,6 +78,7 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
             return TransportMediaSource(
                 occurrence = occurrence,
                 resolve = {
+                    occurrence.refreshRejectedAttestation()
                     val supportsAlternate = !occurrence.progressiveOnly
                     resolveItemAudioTransport(
                         videoId, occurrence.item, supportsHls && supportsAlternate, supportsAlternate, validateProfile,
@@ -91,8 +93,13 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
                     } else {
                         val resolution = checkNotNull(initial)
                         val quality = audioQualityToInnerTubeX(resolution.quality.preference, resolution.quality.metered).name
+                        val validateSession = {
+                            validateProfile()
+                            resolution.validateSession()
+                        }
                         createRemoteTransportChild(
                             item, videoId, stream, occurrence, ::factory, cache, quality, maxPlaybackCaptureBytes,
+                            validateSession,
                         ) {
                             beforeRemotePlayback()
                             resolution.validateSession()
@@ -116,11 +123,23 @@ internal data class TransportChild(
 internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) {
     private val rejected = AtomicBoolean()
     private val refreshedTransport = AtomicBoolean()
+    private val pendingAttestation = AtomicReference<(suspend () -> Unit)?>(null)
     @Volatile var item: MediaItem = originalItem
 
     val progressiveOnly: Boolean get() = rejected.get()
     fun rejectTransport(): Boolean = rejected.compareAndSet(false, true)
-    fun renewTransport(): Boolean = refreshedTransport.compareAndSet(false, true)
+    fun renewTransport(refreshAttestation: (suspend () -> Unit)?): Boolean {
+        if (!refreshedTransport.compareAndSet(false, true)) return false
+        pendingAttestation.set(refreshAttestation)
+        return true
+    }
+
+    suspend fun refreshRejectedAttestation() {
+        val refresh = pendingAttestation.get() ?: return
+        if (!progressiveOnly) refresh()
+        pendingAttestation.compareAndSet(refresh, null)
+    }
+
     fun owns(item: MediaItem?): Boolean = item === this.item || item === originalItem
 }
 
@@ -128,6 +147,7 @@ internal class PlaybackTransportLoadFailure(
     val kind: PlaybackTransportKind,
     private val occurrence: PlaybackTransportOccurrence,
     cause: IOException,
+    private val refreshAttestation: (suspend () -> Unit)? = null,
 ) : IOException("Unable to load audio over ${kind.name}", cause) {
     fun shouldRetry(): Boolean {
         if (occurrence.progressiveOnly) return false
@@ -136,7 +156,8 @@ internal class PlaybackTransportLoadFailure(
             PlaybackTransportKind.Sabr -> cause is SabrBootstrapExpiredException
             PlaybackTransportKind.Progressive -> false
         }
-        if (needsFreshTransport && occurrence.renewTransport()) return true
+        val attestation = refreshAttestation.takeIf { cause is SabrAttestationRejectedException }
+        if (needsFreshTransport && occurrence.renewTransport(attestation)) return true
         return occurrence.rejectTransport()
     }
 
@@ -157,6 +178,7 @@ private fun createRemoteTransportChild(
     cache: Cache,
     quality: String,
     maxCaptureBytes: Long,
+    validateSession: () -> Unit,
     beforeOpen: () -> Unit,
 ): TransportChild {
     val transport = stream.playbackTransport
@@ -165,7 +187,10 @@ private fun createRemoteTransportChild(
         is PlaybackTransport.Sabr -> PlaybackTransportKind.Sabr
         PlaybackTransport.Progressive -> error("Progressive playback uses the shared audio source")
     }
-    val failure = { cause: IOException -> PlaybackTransportLoadFailure(kind, occurrence, cause) }
+    val refreshAttestation: (suspend () -> Unit)? = (transport as? PlaybackTransport.Sabr)?.let { sabr ->
+        { InnerTubeXPlayer.refreshRejectedSabrAttestation(sabr.bootstrap, validateSession) }
+    }
+    val failure = { cause: IOException -> PlaybackTransportLoadFailure(kind, occurrence, cause, refreshAttestation) }
     val source = when (transport) {
         PlaybackTransport.Hls -> {
             val dataSource = hlsDataSourceFactory(stream).guardTransportReads(beforeOpen, failure)

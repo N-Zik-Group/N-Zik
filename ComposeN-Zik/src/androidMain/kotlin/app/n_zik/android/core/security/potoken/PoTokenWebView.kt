@@ -10,7 +10,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.collection.ArrayMap
-import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.network.client.NetworkGate
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
@@ -88,31 +87,23 @@ class PoTokenWebView private constructor(
         webView.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
                 val msg = m.message()
-                // Log all console messages for debugging
-                when (m.messageLevel()) {
-                    ConsoleMessage.MessageLevel.ERROR -> Timber.tag(TAG).e("JS: $msg")
-                    ConsoleMessage.MessageLevel.WARNING -> Timber.tag(TAG).w("JS: $msg")
-                    else -> Timber.tag(TAG).d("JS: $msg")
-                }
-
                 if (msg.contains("Uncaught")) {
-                    val fmt = "\"$msg\", source: ${m.sourceId()} (${m.lineNumber()})"
                     if (initResumed.get()) {
                         // Post-init: our static HTML already executed fine, so an uncaught error
                         // here comes from Google's remotely-served botguard/minter JS — transient,
 //
                         // NOT a BadWebViewException, which would permanently disable poTokens for
                         // the session in PoTokenGenerator (same rationale as onRenderProcessGone).
-                        Timber.tag(TAG).e("Uncaught JS error after init (treating as transient): $fmt")
+                        Timber.tag(TAG).e("Uncaught JS error after PoToken initialization")
                         isDead = true
-                        val exception = PoTokenException(fmt)
+                        val exception = PoTokenException("Uncaught JS error after initialization")
                         close()
                         popAllPoTokenContinuations().forEach { (_, cont) ->
                             runCatching { cont.resumeWithException(exception) }
                         }
                     } else {
-                        val exception = BadWebViewException(fmt)
-                        Timber.tag(TAG).e("This WebView implementation is broken: $fmt")
+                        val exception = BadWebViewException("Uncaught JS error during initialization")
+                        Timber.tag(TAG).e("Uncaught JS error during PoToken initialization")
 
                         onInitializationErrorCloseAndCancel(exception)
                         popAllPoTokenContinuations().forEach { (_, cont) ->
@@ -120,7 +111,7 @@ class PoTokenWebView private constructor(
                         }
                     }
                 }
-                return super.onConsoleMessage(m)
+                return true
             }
         }
 
@@ -194,26 +185,20 @@ class PoTokenWebView private constructor(
     /** Called during initialization by the JavaScript snippets from either [downloadAndRunBotguard] or [onRunBotguardResult]. */
     @JavascriptInterface
     fun onJsInitializationError(error: String) {
-        if (BuildConfig.DEBUG) {
-            Timber.tag(TAG).e("Initialization error from JavaScript: $error")
-        }
         onInitializationErrorCloseAndCancel(buildExceptionForJsError(error))
     }
 
     /** Called during initialization by the JavaScript snippet from [downloadAndRunBotguard] after obtaining the BotGuard execution output [botguardResponse]. */
     @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
-        Timber.tag(TAG).d("botguardResponse: $botguardResponse")
         makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/GenerateIT",
             "[ \"$REQUEST_KEY\", \"$botguardResponse\" ]",
         ) { responseBody ->
-            Timber.tag(TAG).d("GenerateIT response: $responseBody")
             try {
                 val (integrityToken, expirationTimeInSeconds) = withContext(NzikDispatchers.MEDIA) {
                     parseIntegrityTokenData(responseBody)
                 }
-                Timber.tag(TAG).d("Parsed integrityToken (${integrityToken.take(50)}...), expires in $expirationTimeInSeconds sec")
 
                 // leave 10 minutes of margin just to be sure
                 expirationInstant = Instant.now().plusSeconds(expirationTimeInSeconds).minus(10, ChronoUnit.MINUTES)
@@ -242,8 +227,8 @@ class PoTokenWebView private constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "Failed to parse integrity token data: ${e.message}")
-                onInitializationErrorCloseAndCancel(PoTokenException("parseIntegrityTokenData failed: ${e.message}"))
+                Timber.tag(TAG).w("Failed to parse integrity token data (%s)", e.javaClass.simpleName)
+                onInitializationErrorCloseAndCancel(PoTokenException("Integrity token data could not be parsed"))
             }
         }
     }
@@ -283,7 +268,7 @@ class PoTokenWebView private constructor(
             // PoTokenGenerator's retry recreates the WebView from scratch.
             isDead = true
             popPoTokenContinuation(requestKey)
-            Timber.tag(TAG).e("generatePoToken($identifier) timed out after ${GENERATE_TIMEOUT_MS}ms")
+            Timber.tag(TAG).e("PoToken generation timed out after ${GENERATE_TIMEOUT_MS}ms")
             throw PoTokenException("poToken generation timed out after ${GENERATE_TIMEOUT_MS}ms")
         }
     }
@@ -291,7 +276,6 @@ class PoTokenWebView private constructor(
     private suspend fun generatePoTokenInternal(identifier: String, requestKey: String): String {
         return withContext(NzikDispatchers.UI) {
             suspendCancellableCoroutine { cont ->
-                Timber.tag(TAG).d("generatePoToken() called with identifier $identifier")
                 addPoTokenEmitter(requestKey, cont)
                 // The IIFE keeps requestKey/u8Identifier lexically captured per call: bare globals
                 // here would let a concurrent call reassign them before this call's promise
@@ -320,29 +304,25 @@ class PoTokenWebView private constructor(
     /** Called by the JavaScript snippet from [generatePoToken] when an error occurs in calling the JavaScript `obtainPoToken()` function. */
     @JavascriptInterface
     fun onObtainPoTokenError(requestKey: String, error: String) {
-        if (BuildConfig.DEBUG) {
-            Timber.tag(TAG).e("obtainPoToken error from JavaScript: $error")
-        }
         // Always transient here: the minter was already created successfully, so even a
         // "SyntaxError" comes from Google's challenge/program data, not a broken WebView engine —
 //
         // buildExceptionForJsError's BadWebViewException mapping would permanently disable
         // poTokens for the session in PoTokenGenerator.
-        popPoTokenContinuation(requestKey)?.resumeWithException(PoTokenException(error))
+        val failure = if (error.isBlank()) "PoToken generation failed" else "PoToken generation failed in JavaScript"
+        popPoTokenContinuation(requestKey)?.resumeWithException(PoTokenException(failure))
     }
 
     /** Called by the JavaScript snippet from [generatePoToken] with the per-call request key and the result of the JavaScript `obtainPoToken()` function. */
     @JavascriptInterface
     fun onObtainPoTokenResult(requestKey: String, poTokenU8: String) {
-        Timber.tag(TAG).d("Generated poToken (before decoding): requestKey=$requestKey poTokenU8=$poTokenU8")
         val poToken = try {
             u8ToBase64(poTokenU8)
-        } catch (t: Throwable) {
-            popPoTokenContinuation(requestKey)?.resumeWithException(t)
+        } catch (_: Exception) {
+            popPoTokenContinuation(requestKey)?.resumeWithException(PoTokenException("PoToken response could not be decoded"))
             return
         }
 
-        Timber.tag(TAG).d("Generated poToken: requestKey=$requestKey poToken=$poToken")
         popPoTokenContinuation(requestKey)?.resume(poToken)
     }
 
@@ -437,7 +417,7 @@ class PoTokenWebView private constructor(
             webView.onPause()
             webView.removeAllViews()
             webView.destroy()
-        }.onFailure { Timber.tag(TAG).w("PoToken WebView teardown threw: $it") }
+        }.onFailure { Timber.tag(TAG).w("PoToken WebView teardown failed (%s)", it.javaClass.simpleName) }
     }
     //endregion
 

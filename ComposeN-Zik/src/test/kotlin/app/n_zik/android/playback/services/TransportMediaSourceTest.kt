@@ -152,6 +152,35 @@ class TransportMediaSourceTest {
     }
 
     @Test
+    fun `only an eligible attestation rejection refreshes the session before the next bootstrap`() = runBlocking {
+        val occurrence = PlaybackTransportOccurrence(item)
+        val trace = mutableListOf<String>()
+        val reload = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, occurrence, SabrBootstrapExpiredException()) {
+            trace += "attestation"
+        }
+        val rejected = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, occurrence, SabrAttestationRejectedException()) {
+            trace += "attestation"
+        }
+
+        assertTrue(reload.shouldRetry())
+        occurrence.refreshRejectedAttestation()
+        assertTrue(rejected.shouldRetry())
+        occurrence.refreshRejectedAttestation()
+        assertTrue(occurrence.progressiveOnly)
+        assertTrue(trace.isEmpty())
+
+        val next = PlaybackTransportOccurrence(item)
+        val nextRejection = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, next, SabrAttestationRejectedException()) {
+            trace += "attestation"
+        }
+        assertTrue(nextRejection.shouldRetry())
+        next.refreshRejectedAttestation()
+        trace += "bootstrap"
+        next.refreshRejectedAttestation()
+        assertEquals(listOf("attestation", "bootstrap"), trace)
+    }
+
+    @Test
     fun `expired HLS media URL is re-resolved once before falling back`() {
         for (code in listOf(401, 403, 404, 410)) {
             val occurrence = PlaybackTransportOccurrence(item)

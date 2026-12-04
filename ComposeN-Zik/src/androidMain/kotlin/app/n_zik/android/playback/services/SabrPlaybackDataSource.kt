@@ -34,7 +34,9 @@ import timber.log.Timber
 
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
-internal class SabrBootstrapExpiredException : IOException("SABR playback requires a new bootstrap")
+internal open class SabrBootstrapExpiredException(message: String = "SABR playback requires a new bootstrap") : IOException(message)
+
+internal class SabrAttestationRejectedException : SabrBootstrapExpiredException("SABR attestation was rejected")
 
 /** Supplies Media3 with the container bytes carried by SABR for one playback occurrence. */
 @UnstableApi
@@ -321,8 +323,8 @@ internal class SabrPlaybackDataSource(
                     "SABR audio connection failed",
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 )
+                protocol?.kind == SabrFailureKind.ATTESTATION_REQUIRED -> SabrAttestationRejectedException()
                 protocol?.kind == SabrFailureKind.RELOAD_PLAYER ||
-                    protocol?.kind == SabrFailureKind.ATTESTATION_REQUIRED ||
                     protocol?.httpStatusCode in setOf(401, 403, 404, 410) -> SabrBootstrapExpiredException()
                 else -> IOException("SABR audio request failed")
             }

@@ -1,111 +1,221 @@
 package app.n_zik.android.playback.services
 
-import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.HttpDataSource
-import io.mockk.mockk
 import java.io.IOException
 import java.net.SocketTimeoutException
+
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import app.n_zik.innertube.YouTubeSession
+import com.metrolist.innertubex.extraction.AudioQuality
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+import app.n_zik.android.playback.exceptions.ExplicitContentException
 
 class DownloadResolutionRetryTest {
     @Test
-    fun `the CDN refresh budget is shared across opens of the same download job`() {
+    fun `a cold cache hit does not consume any of the three extractor resolutions`() {
         val retry = DownloadCdnRetry()
-        val rejected = httpResponse(403)
-        val events = mutableListOf<String>()
-        val result = retry.open(
-            open = {
-                if (events.isEmpty()) {
-                    events += "old URL"
-                    throw rejected
-                }
-                events += "new URL"
-                123L
-            },
-            beforeRefresh = { events += "refresh" },
-        )
-        assertEquals(123L, result)
-        assertEquals(listOf("old URL", "refresh", "new URL"), events)
-
-        assertSame(rejected, assertThrows(IOException::class.java) {
-            retry.open(
-                open = { throw rejected },
-                beforeRefresh = { throw AssertionError("A download can refresh once") },
-            )
-        })
-    }
-
-    @Test
-    fun `only expired CDN responses refresh and cancellation propagates`() {
-        val retry = DownloadCdnRetry()
-        val rejected = httpResponse(404)
-        assertSame(rejected, assertThrows(IOException::class.java) {
-            retry.open(
-                open = { throw rejected },
-                beforeRefresh = { throw AssertionError("This status cannot refresh a URL") },
-            )
-        })
-        val cancellation = CancellationException("Worker cancelled")
-        assertSame(cancellation, assertThrows(CancellationException::class.java) {
-            retry.open(
-                open = { throw cancellation },
-                beforeRefresh = { throw AssertionError("Cancellation cannot refresh a URL") },
-            )
-        })
-    }
-
-    @Test
-    fun `a rejected partial open reads only a matching replacement representation`() {
-        for (replacement in listOf("low", "high")) {
-            val retry = DownloadCdnRetry()
-            var opens = 0
-            var refreshes = 0
-            val attempt = {
-                retry.open(
-                    open = {
-                        if (++opens == 1) throw httpResponse(416)
-                        requireMatchingDownloadRepresentation(true, "low", replacement)
-                        123L
-                    },
-                    beforeRefresh = { refreshes++ },
-                )
-            }
-            if (replacement == "low") {
-                assertEquals(123L, attempt())
-            } else {
-                assertThrows(IOException::class.java) { attempt() }
-                assertThrows(IOException::class.java) { attempt() }
-            }
-            assertEquals(2, opens)
-            assertEquals(1, refreshes)
-        }
-    }
-
-    @Test
-    fun `a second CDN rejection is returned even if the status changes`() {
+        val cached = stream("cached", "cold-client")
+        val streams = listOf(stream("first", "first-client"), stream("second", "second-client"), stream("third", "third-client"))
+        val statuses = listOf(401, 403, 410, 404)
+        val refreshes = mutableListOf<Pair<Int, String>>()
+        val extractionExclusions = mutableListOf<Set<String>>()
+        var selected = cached
         var opens = 0
-        val terminal = httpResponse(416)
-        val retry = DownloadCdnRetry()
-        val failure = assertThrows(IOException::class.java) {
+
+        val failure = assertThrows(DownloadCdnRejection::class.java) {
             retry.open(
-                open = { throw if (++opens == 1) httpResponse(410) else terminal },
-                beforeRefresh = {},
+                checkOwner = {},
+                open = {
+                    if (opens > 0) {
+                        extractionExclusions += clientsForResolution(retry)
+                        selected = streams[opens - 1]
+                    }
+                    throw httpResponse(statuses[opens++])
+                },
+                currentStream = { selected },
+                beforeRefresh = { stream, error ->
+                    checkNotNull(stream)
+                    checkNotNull(error)
+                    assertFalse(retry.acceptsCached(stream))
+                    refreshes += error.status to error.client
+                },
             )
         }
-        assertSame(terminal, failure)
-        assertEquals(2, opens)
-        assertSame(terminal, assertThrows(IOException::class.java) {
-            retry.open(
-                open = { throw AssertionError("A Media3 retry cannot resolve a third URL") },
-                beforeRefresh = {},
-            )
+        assertEquals(4, opens)
+        assertEquals(listOf(401 to "cold-client", 403 to "first-client", 410 to "second-client", 404 to "third-client"), refreshes)
+        assertEquals(
+            listOf(setOf("cold-client"), setOf("cold-client", "first-client"), setOf("cold-client", "first-client")),
+            extractionExclusions,
+        )
+        assertEquals(404, failure.status)
+        assertEquals("third-client", failure.client)
+        assertSame(failure, assertThrows(IOException::class.java) {
+            retry.open({}, { throw AssertionError("Media3 cannot reopen a terminal rejection") }, { selected }) { _, _ -> }
         })
     }
 
+    @Test
+    fun `retry reuses another publication without invalidating it`() {
+        val retry = DownloadCdnRetry()
+        val cache = StreamUrlCache()
+        val rejected = stream("old", "client")
+        val published = stream("new", "other-client")
+        val quality = AudioQuality.HIGH
+        cache.put("video", rejected, quality, 100, cache.generation("video"))
+        var current = rejected
+        var opens = 0
+        val result = retry.open(
+            checkOwner = {},
+            open = {
+                if (++opens == 1) {
+                    cache.put("video", published, quality, 100, cache.generation("video"))
+                    throw httpResponse(403)
+                }
+                current = checkNotNull(cache["video", quality])
+                assertTrue(retry.acceptsCached(current))
+                current
+            },
+            currentStream = { current },
+            beforeRefresh = { stream, _ -> assertFalse(cache.invalidateIfCurrent("video", checkNotNull(stream))) },
+        )
+        assertSame(published, result)
+        assertSame(published, cache["video", quality])
+        assertFalse(retry.acceptsCached(rejected.copy()))
+    }
+
+    @Test
+    fun `CDN recovery requires a local stream and a live owner with no fatal failure`() {
+        val cdn = httpResponse(403)
+        val stream = stream("old", "client")
+        val cancellation = IOException("interrupted", CancellationException("Worker cancelled"))
+        val refusal = mockk<ExplicitContentException>()
+        every { refusal.cause } returns cdn
+        val fatal = IOException("refused", refusal)
+        for ((failure, candidate) in listOf(cdn to null, cancellation to stream, fatal to stream, httpResponse(500) to stream)) {
+            assertSame(failure, assertThrows(IOException::class.java) {
+                DownloadCdnRetry().open({}, { throw failure }, { candidate }) { _, _ ->
+                    throw AssertionError("No refresh for $failure")
+                }
+            })
+        }
+
+        val ownerChanged = IOException("The download owner changed")
+        var isOwnerCurrent = true
+        val result = assertThrows(IOException::class.java) {
+            DownloadCdnRetry().open(
+                checkOwner = { if (!isOwnerCurrent) throw ownerChanged },
+                open = {
+                    isOwnerCurrent = false
+                    throw cdn
+                },
+                currentStream = { stream },
+                beforeRefresh = { _, _ -> throw AssertionError("A stale owner cannot change the URL cache") },
+            )
+        }
+        assertSame(ownerChanged, result)
+    }
+
+    @Test
+    fun `a CDN retry cannot append a changed representation or restart a verified partial`() {
+        val retry = DownloadCdnRetry()
+        val stream = stream("old", "client")
+        var opens = 0
+        val attempt = {
+            retry.open(
+                checkOwner = {},
+                open = {
+                    if (++opens == 1) throw httpResponse(403)
+                    requireMatchingDownloadRepresentation(true, "low", "high")
+                },
+                currentStream = { stream },
+                beforeRefresh = { _, _ -> },
+            )
+        }
+        val failure = assertThrows(IOException::class.java) { attempt() }
+        assertFalse(failure is DownloadRepresentationMismatch)
+        assertSame(failure, assertThrows(IOException::class.java) { attempt() })
+        assertEquals(2, opens)
+    }
+
+    @Test
+    fun `restored range mismatch keeps the existing 416 repair path`() {
+        val failure = DownloadRepresentationMismatch(httpResponse(416))
+        val result = assertThrows(DownloadRepresentationMismatch::class.java) {
+            DownloadCdnRetry().open({}, { throw failure }, { stream("old", "client") }) { _, _ ->
+                throw AssertionError("416 range mismatch cannot train the CDN client exclusions")
+            }
+        }
+        assertSame(failure, result)
+    }
+
+    @Test
+    fun `a restored range restart keeps the CDN resolution budget already spent`() {
+        val retry = DownloadCdnRetry()
+        val stream = stream("old", "client")
+        var opens = 0
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            retry.open(
+                checkOwner = {},
+                open = {
+                    clientsForResolution(retry)
+                    if (++opens == 1) throw httpResponse(401)
+                    throw DownloadRepresentationMismatch(httpResponse(416))
+                },
+                currentStream = { stream },
+                beforeRefresh = { _, _ -> },
+            )
+        }
+
+        retry.onRestoredRangeDiscarded()
+        val failure = assertThrows(DownloadCdnRejection::class.java) {
+            retry.open(
+                checkOwner = {},
+                open = {
+                    assertEquals(setOf("client"), clientsForResolution(retry))
+                    opens++
+                    throw httpResponse(410)
+                },
+                currentStream = { stream("fresh", "other-client") },
+                beforeRefresh = { _, _ -> },
+            )
+        }
+        assertEquals(410, failure.status)
+        assertEquals(3, opens)
+    }
+
+    @Test
+    fun `SABR attestation refresh runs before the next extraction`() {
+        val retry = DownloadCdnRetry()
+        val trace = mutableListOf<String>()
+        retry.open(
+            checkOwner = {},
+            open = {
+                if (trace.isEmpty()) throw DownloadSabrRefresh(SabrAttestationRejectedException()) { trace += "attestation" }
+                assertTrue(retry.preferSabr())
+                assertTrue(clientsForResolution(retry).isEmpty())
+                trace += "bootstrap"
+            },
+            currentStream = { null },
+            beforeRefresh = { _, _ -> trace += "closed" },
+        )
+        assertEquals(listOf("closed", "attestation", "bootstrap"), trace)
+    }
+
+    private fun stream(url: String, client: String) = CachedStreamUrl(url, emptyMap(), client)
+
+    private fun clientsForResolution(retry: DownloadCdnRetry): Set<String> =
+        // Match Media3's synchronous resolving callback used by the download factory.
+        runBlocking { retry.beforeExtraction {} }
     private fun httpResponse(code: Int) = HttpDataSource.InvalidResponseCodeException(
         code, null, null, emptyMap(), mockk<DataSpec>(relaxed = true), ByteArray(0),
     )
@@ -157,6 +267,29 @@ class DownloadResolutionRetryTest {
             )
         }
         assertSame(cancellation, failure)
+    }
+
+    @Test
+    fun `wrapped coroutine cancellation does not trigger a retry`() {
+        val cancellation = IOException("Request cancelled", CancellationException("Cancelled"))
+        assertSame(cancellation, assertThrows(IOException::class.java) {
+            resolveDownloadWithRetry(
+                resolve = { throw cancellation },
+                beforeRetry = { throw AssertionError("Cancellation must not resolve again") },
+                onFailure = { throw AssertionError("Cancellation is not a resolution failure") },
+            )
+        })
+    }
+
+    @Test
+    fun `recreated download source still uses the original account session`() {
+        var current = PlaybackTransportSession(1L, 1L, YouTubeSession(null, null, null, null))
+        val retry = DownloadCdnRetry(captureSession = { current })
+        retry.validateSession()
+
+        current = current.copy(accountGeneration = 2L)
+
+        assertThrows(PlaybackTransportSessionChangedException::class.java) { retry.validateSession() }
     }
 
     @Test

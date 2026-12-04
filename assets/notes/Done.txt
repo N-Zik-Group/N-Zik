@@ -2790,6 +2790,10 @@ Fixed:
   - Reuse a complete Cached representation that matches the effective download quality and the saved revision without resolving another provider URL.
   - Validate complete SABR bytes against their format, duration and digest before publication. Reject same-length corruption at playback, export and Bridge open.
   - Revalidate completed SABR files off the application looper, preserving entries on interrupted or inconclusive verification.
+- fix(downloads): recover typed CDN and SABR rejections
+  - Keep the rejected CDN status and client inside the download attempt. Limit refresh to three extractor resolutions while preserving cached ranges and selected quality.
+  - Renew app-owned SABR attestation only for the matching account, visitor and token. Keep ordinary bootstrap refresh and playback fallback bounded.
+  - Keep cancellation, restore range validation and profile changes from starting a stale retry.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

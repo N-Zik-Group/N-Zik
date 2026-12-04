@@ -48,13 +48,10 @@ import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQualit
 import java.io.Closeable
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 internal const val DOWNLOAD_REPRESENTATION_KEY = "nzik_download_representation"
@@ -345,15 +342,19 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
     audioQuality: InnerTubeXAudioQuality,
     downloadCache: Cache,
     cacheKey: String,
+    cdnRetry: DownloadCdnRetry,
     verifyResumedRanges: Boolean = false,
     allowDurableAlternates: Boolean = false,
     isOwnerCurrent: () -> Boolean = { true },
     onFormat: (DownloadStreamFormat) -> Unit,
 ): DataSource.Factory {
     val upstreamFactory = okHttpUpstreamDataSourceFactory()
-    val cdnRetry = DownloadCdnRetry()
     fun checkOwner() {
-        if (!isOwnerCurrent()) throw IOException("The download owner changed")
+        if (!isOwnerCurrent()) throw DownloadOwnerChangedException()
+    }
+    fun checkSession() {
+        checkOwner()
+        cdnRetry.validateSession()
     }
 
     return DataSource.Factory {
@@ -371,9 +372,9 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
                 resolvedStream = null
                 verifiedSabr = null
                 validateSabrSession = null
-                checkOwner()
+                checkSession()
                 return dataSpec.processForDownload(
-                    videoId, audioQuality, downloadCache, cacheKey, allowDurableAlternates, ::checkOwner, onFormat,
+                    videoId, audioQuality, downloadCache, cacheKey, allowDurableAlternates, cdnRetry, ::checkSession, onFormat,
                 ) { stream, bytes, validateSession, publish ->
                     resolvedStream = stream
                     verifiedSabr = bytes
@@ -384,10 +385,9 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
             resolveDownloadWithRetry(
                 resolve = ::resolve,
                 beforeRetry = { firstError ->
-                    Timber.tag("StreamResolver").w(firstError, "Download resolve failed for $videoId, invalidating cache and retrying")
-                    songUrlCache.invalidate(videoId)
+                    Timber.tag("StreamResolver").w("Retrying download resolution for %s (%s)", videoId, firstError.javaClass.simpleName)
                 },
-                onFailure = { Timber.tag("StreamResolver").e(it, "Download resolve failed for $videoId after retry") },
+                onFailure = { Timber.tag("StreamResolver").w("Download resolution failed for %s (%s)", videoId, it.javaClass.simpleName) },
             )
         }
         val source = if (verifyResumedRanges) {
@@ -401,13 +401,18 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
             override fun open(dataSpec: DataSpec): Long {
                 try {
                     val length = cdnRetry.open(
+                        checkOwner = ::checkSession,
                         open = { source.open(dataSpec) },
-                        beforeRefresh = {
+                        currentStream = { resolvedStream },
+                        beforeRefresh = { rejected, cdnError ->
+                            rejected?.let { songUrlCache.invalidateIfCurrent(videoId, it) }
+                            if (cdnError != null) Timber.tag("StreamResolver").w(
+                                "Download CDN rejected %s (status=%d, client=%s)", videoId, cdnError.status, cdnError.client,
+                            )
                             source.close()
-                            songUrlCache.invalidate(videoId)
                         },
                     )
-                    checkOwner()
+                    checkSession()
                     onAcceptedOpen?.invoke()
                     return length
                 } finally {
@@ -444,35 +449,6 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
     }
 }
 
-internal class DownloadCdnRetry {
-    private val refreshed = AtomicBoolean()
-    @Volatile private var terminalRejection: IOException? = null
-
-    fun <T> open(
-        open: () -> T,
-        beforeRefresh: () -> Unit,
-    ): T {
-        terminalRejection?.let { throw it }
-        return try {
-            open()
-        } catch (error: IOException) {
-            if (error is DownloadRepresentationMismatch) terminalRejection = error
-            if (Thread.currentThread().isInterrupted || !MyDownloadHelper.isExpiredStreamError(error) ||
-                !refreshed.compareAndSet(false, true)
-            ) throw error
-            beforeRefresh()
-            try {
-                open()
-            } catch (retryError: IOException) {
-                if (retryError is DownloadRepresentationMismatch || MyDownloadHelper.isExpiredStreamError(retryError)) {
-                    terminalRejection = retryError
-                }
-                throw retryError
-            }
-        }
-    }
-}
-
 internal fun <T> resolveDownloadWithRetry(
     resolve: () -> T,
     beforeRetry: (Throwable) -> Unit,
@@ -488,11 +464,17 @@ internal fun <T> resolveDownloadWithRetry(
 }
 
 private class DownloadResolutionInterrupted(cause: Throwable) : IOException("Download stream resolution interrupted", cause)
+private class DownloadOwnerChangedException : IOException("The download owner changed")
 
 private fun Throwable.rethrowDownloadInterruption() {
-    if (this is DownloadResolutionInterrupted || this is DownloadRepresentationMismatch) throw this
-    if (this is InterruptedException || cause is InterruptedException) throw DownloadResolutionInterrupted(this)
-    if (this is CancellationException) throw this
+    if (this is DownloadResolutionInterrupted || this is DownloadRepresentationMismatch ||
+        this is DownloadSabrRefresh || this is DownloadCdnRejection || this is PlaybackTransportSessionChangedException ||
+        this is DownloadOwnerChangedException || isFatalCustomException()
+    ) throw this
+    if (Thread.currentThread().isInterrupted || generateSequence(this) { it.cause }.take(16).any { it is InterruptedException }) {
+        throw DownloadResolutionInterrupted(this)
+    }
+    if (isPlaybackCancellation()) throw this
 }
 
 private suspend fun requireDownloadPlaybackAllowed(videoId: String) {
@@ -511,7 +493,8 @@ private fun DataSpec.processForDownload(
     downloadCache: Cache,
     cacheKey: String,
     allowDurableAlternates: Boolean,
-    checkOwner: () -> Unit,
+    retry: DownloadCdnRetry,
+    checkSession: () -> Unit,
     onFormat: (DownloadStreamFormat) -> Unit,
     onResolved: (CachedStreamUrl, ByteArray?, (() -> Unit)?, () -> Unit) -> Unit,
 ): DataSpec {
@@ -520,6 +503,7 @@ private fun DataSpec.processForDownload(
     return try {
         runBlocking(NzikDispatchers.DATA) {
             requireDownloadPlaybackAllowed(videoId)
+            checkSession()
 
             // Direct call to InnerTubeXPlayer - NO session change retry
             val connectivityManager = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -530,7 +514,7 @@ private fun DataSpec.processForDownload(
             val storedRepresentation = downloadCache.getContentMetadata(cacheKey)
                 .get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
             val cachedStream = urlCache[videoId, audioQuality]
-            if (cachedStream != null && (!hasCachedSpans ||
+            if (cachedStream != null && retry.acceptsCached(cachedStream) && (!hasCachedSpans ||
                     storedRepresentation != null && storedRepresentation == cachedStream.downloadFormat?.representation)
             ) {
                 onResolved(cachedStream, null, null) {
@@ -540,18 +524,12 @@ private fun DataSpec.processForDownload(
                 Timber.tag(STREAM_RESOLVER_TAG).d("Download URL cache hit for $videoId (quality=$audioQuality)")
                 return@runBlocking withResolvedStream(cachedStream)
             }
-            if (cachedStream != null) urlCache.invalidate(videoId)
             val urlGeneration = urlCache.generation(videoId)
             if (hasCachedSpans && storedRepresentation == null) {
                 throw DownloadRepresentationMismatch()
             }
 
             Timber.tag(STREAM_RESOLVER_TAG).d("Download resolving for $videoId (quality=$audioQuality)")
-            val session = capturePlaybackTransportSession()
-            fun checkSession() {
-                checkOwner()
-                if (session != capturePlaybackTransportSession()) throw PlaybackTransportSessionChangedException()
-            }
             suspend fun resolve(allowSabr: Boolean) = InnerTubeXPlayer.playerResponseForPlayback(
                 videoId = videoId,
                 audioQuality = audioQuality,
@@ -559,10 +537,11 @@ private fun DataSpec.processForDownload(
                 contentHints = ContentHints(sabrFirst = allowSabr),
                 allowBoundedRange = false,
                 allowSabr = allowSabr,
+                excludedDownloadClients = retry.beforeExtraction(checkSession),
             )
             val pinnedSabr = storedRepresentation?.substringAfterLast('|')?.startsWith("sabr:") == true
             if (pinnedSabr && !allowDurableAlternates) throw DownloadRepresentationMismatch()
-            val progressive = if (pinnedSabr) null else resolve(allowSabr = false)
+            val progressive = if (pinnedSabr || retry.preferSabr()) null else resolve(allowSabr = false)
             progressive?.exceptionOrNull()?.rethrowDownloadInterruption()
             val result = if (!allowDurableAlternates || progressive?.isSuccess == true || hasCachedSpans && !pinnedSabr) {
                 checkNotNull(progressive)
@@ -583,14 +562,19 @@ private fun DataSpec.processForDownload(
                         ) ?: throw IOException("SABR audio has no verifiable complete representation")
                         val httpClient = Innertube.extractionTransport().httpClient
                         try {
-                            withTimeout(SABR_DOWNLOAD_CAPTURE_TIMEOUT_MS) {
-                                collectVerifiedSabrAudio(SabrAudioStream(httpClient, bootstrap).chunks(), capture, ::checkSession)
-                            }
-                        } catch (failure: TimeoutCancellationException) {
-                            throw IOException("SABR capture timed out", failure)
+                            withTimeoutOrNull(SABR_DOWNLOAD_CAPTURE_TIMEOUT_MS) {
+                                collectVerifiedSabrAudio(SabrAudioStream(httpClient, bootstrap).chunks(), capture, checkSession)
+                            } ?: throw IOException("SABR capture timed out")
                         } catch (failure: Exception) {
                             failure.rethrowDownloadInterruption()
-                            throw SabrPlaybackDataSource.producerFailure(failure)
+                            val sabrError = SabrPlaybackDataSource.producerFailure(failure)
+                            if (sabrError is SabrBootstrapExpiredException) {
+                                val refresh: (suspend () -> Unit)? = if (sabrError is SabrAttestationRejectedException) {
+                                    { InnerTubeXPlayer.refreshRejectedSabrAttestation(bootstrap, checkSession) }
+                                } else null
+                                throw DownloadSabrRefresh(sabrError, refresh)
+                            }
+                            throw sabrError
                         }
                     } else null
                     val format = if (verified == null) original else original.copy(
@@ -627,22 +611,16 @@ private fun DataSpec.processForDownload(
                     if (urlGeneration != urlCache.generation(videoId)) {
                         throw IOException("Download URL was invalidated during resolution")
                     }
-                    onResolved(stream, verified?.bytes, if (verified == null) null else ::checkSession) {
+                    if (!retry.acceptsCached(stream)) throw IOException("Download resolution returned a rejected URL")
+                    onResolved(stream, verified?.bytes, if (verified == null) null else checkSession) {
                         checkSession()
                         storeDownloadRepresentation(downloadCache, cacheKey, representation)
                         if (verified == null) urlCache.put(
                             mediaId = videoId,
-                            url = stream.url,
-                            requestHeaders = stream.requestHeaders,
-                            clientName = stream.clientName,
+                            stream = stream,
                             expiresInSeconds = playbackData.streamExpiresInSeconds,
-                            requireBoundedRange = stream.requireBoundedRange,
-                            rangeChunkSizeBytes = stream.rangeChunkSizeBytes,
-                            useRangeChunks = stream.useRangeChunks,
                             quality = audioQuality,
                             expectedGeneration = urlGeneration,
-                            contentLength = stream.contentLength,
-                            downloadFormat = downloadFormat,
                         )
                         Timber.tag(STREAM_RESOLVER_TAG).d("Download stream opened for $videoId (client=${stream.clientName})")
                         onFormat(downloadFormat)
@@ -651,7 +629,7 @@ private fun DataSpec.processForDownload(
                 },
                 onFailure = { error ->
                     error.rethrowDownloadInterruption()
-                    Timber.tag(STREAM_RESOLVER_TAG).e(error, "Download failed for $videoId")
+                    Timber.tag(STREAM_RESOLVER_TAG).w("Download failed for %s (%s)", videoId, error.javaClass.simpleName)
                     throw error
                 }
             )

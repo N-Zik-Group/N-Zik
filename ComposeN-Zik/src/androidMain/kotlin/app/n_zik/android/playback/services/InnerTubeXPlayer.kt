@@ -25,6 +25,8 @@ import com.metrolist.innertubex.extraction.TokenProviderCapabilities
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
+import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrBootstrap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -75,6 +77,7 @@ object InnerTubeXPlayer {
         allowHls: Boolean = false,
         allowSabr: Boolean = false,
         forStoredMetadata: Boolean = false,
+        excludedDownloadClients: Set<String> = emptySet(),
     ): Result<PlaybackData> =
         try {
             Timber.tag(TAG).d("playerResponseForPlayback: starting for videoId=$videoId, audioQuality=$audioQuality")
@@ -89,7 +92,8 @@ object InnerTubeXPlayer {
                     allowSabr = allowSabr,
                     allowBoundedRange = allowBoundedRange,
                 )
-            val excludedClients = (if (forStoredMetadata) emptySet() else getFailedClientNames(videoId)).also {
+            val excludedClients = (if (forStoredMetadata) emptySet() else getFailedClientNames(videoId)) + excludedDownloadClients
+            excludedClients.also {
                 if (it.isNotEmpty()) {
                     Timber.tag(TAG).d("playerResponseForPlayback: excluding failed clients for $videoId: $it")
                 }
@@ -115,7 +119,7 @@ object InnerTubeXPlayer {
             Timber.tag(TAG).d("playerResponseForPlayback: cancelled for $videoId")
             throw error
         } catch (error: StreamResolveException) {
-            Timber.tag(TAG).w(error, "playerResponseForPlayback: StreamResolveException for $videoId (reason=${error.reason})")
+            Timber.tag(TAG).w("Player resolution failed for %s (reason=%s)", videoId, error.reason)
             val cause = error.cause
             Result.failure(
                 if (error.reason == StreamResolveException.Reason.NETWORK && cause != null) {
@@ -125,7 +129,7 @@ object InnerTubeXPlayer {
                 },
             )
         } catch (error: Exception) {
-            Timber.tag(TAG).e(error, "playerResponseForPlayback: FAILED for $videoId")
+            Timber.tag(TAG).w("Player resolution failed for %s (%s)", videoId, error.javaClass.simpleName)
             Result.failure(error)
         }
 
@@ -133,6 +137,19 @@ object InnerTubeXPlayer {
         val changed = bundle().cipherService.refreshAfterStreamRejection()
         if (changed) clearAllFailures()
         return changed
+    }
+
+    /** Renews app-issued attestation without invalidating a different session or provider. */
+    @OptIn(ExperimentalSabrApi::class)
+    internal suspend fun refreshRejectedSabrAttestation(bootstrap: SabrBootstrap, validateSession: () -> Unit) {
+        validateSession()
+        val owner = capturePlaybackTransportSession()
+        val visitorData = bootstrap.tokenVisitorData ?: return
+        val token = bootstrap.poToken ?: return
+        poTokenGenerator.invalidateAttestation(owner, bootstrap.videoId, visitorData, token) {
+            validateSession()
+            if (owner != capturePlaybackTransportSession()) throw PlaybackTransportSessionChangedException()
+        }
     }
 
     private suspend fun bundle(): ExtractionBundle {
@@ -196,14 +213,20 @@ object InnerTubeXPlayer {
                 videoId: String,
                 visitorData: String,
                 cookie: String?,
-            ): PoTokenResult? =
-                poTokenGenerator.getWebClientPoToken(videoId, visitorData)?.let { token ->
+            ): PoTokenResult? {
+                val owner = capturePlaybackTransportSession()
+                if (cookie != null && owner.account.cookie != cookie) return null
+                val token = poTokenGenerator.getWebClientPoToken(videoId, visitorData, owner, validateOwner = {
+                    if (owner != capturePlaybackTransportSession()) throw PlaybackTransportSessionChangedException()
+                })
+                return token?.let {
                     PoTokenResult(
-                        playerRequestToken = token.playerRequestPoToken,
-                        streamingDataToken = token.streamingDataPoToken,
+                        playerRequestToken = it.playerRequestPoToken,
+                        streamingDataToken = it.streamingDataPoToken,
                         visitorData = visitorData,
                     )
                 }
+            }
 
             override suspend fun close() {
                 poTokenGenerator.close()

@@ -7,7 +7,7 @@ class BadWebViewException(message: String) : Exception(message)
 
 fun buildExceptionForJsError(error: String): Exception {
     return if (error.contains("SyntaxError"))
-        BadWebViewException(error)
+        BadWebViewException("PoToken WebView does not support the initialization script")
     else
-        PoTokenException(error)
+        PoTokenException("PoToken WebView JavaScript initialization failed")
 }
