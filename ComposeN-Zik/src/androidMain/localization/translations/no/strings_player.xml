@@ -338,8 +338,14 @@
     <string name="player_statistics_media_id_label">Id</string>
     <string name="player_statistics_perceptual_loudness_label">Skadelig lydstyrke</string>
     <string name="player_statistics_sample_rate_label">Eksempel rate</string>
+    <string name="player_statistics_audio_channels_label">Kanaler</string>
+    <string name="player_statistics_bit_depth_label">Bit dybde</string>
+    <string name="player_statistics_bit_depth_value">%1$d-bit</string>
+    <string name="player_statistics_streaming_cache_label">Bufrede byte</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s: %2$s</string>
+    <string name="player_statistics_transport_progressive">Progressiv</string>
+    <string name="player_statistics_source_label">Kilde</string>
     <string name="player_statistics_volume_label">Volum</string>
     <string name="player_swap_controls_with_timeline">Bytt kontroller med tidslinjen</string>
     <string name="player_swipe_sensitivity">Spillerens Sveip følsomhet</string>
@@ -430,6 +436,7 @@
     <string name="player_video_pause">pause</string>
     <string name="player_statistics_kilobits_per_second">%1$d kbps</string>
     <string name="player_statistics_kilohertz">%1$d kHz</string>
+    <string name="player_statistics_fractional_kilohertz">%1$s kHz</string>
     <string name="player_statistics_field_value">%1$s: %2$s</string>
     <string name="audio_output_devices_unavailable">Kunne ikke laste lydenheter.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>
