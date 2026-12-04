@@ -70,7 +70,6 @@ import androidx.navigation.NavController
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.CacheType
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.glass.GlassToolbarButtons
@@ -89,7 +88,6 @@ import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.builtInPlaylistKey
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
@@ -860,7 +858,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                                         else -> CacheType.CachedSongs
                                     },
                                     downloadCacheLimit = downloadCacheLimit,
-                                    refreshKey = songsRefreshKey,
                                 )
                             }
                         }

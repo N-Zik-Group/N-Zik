@@ -2774,6 +2774,10 @@ Fixed:
   - Publish verified metadata for completed legacy downloads without assigning a quality preset that was never recorded.
   - Display channel count, source bit depth, fractional sample rates and partial streaming cache coverage when verified.
   - Verify the three playback sources on Pixel and cover every Media3 linear PCM encoding in the focused tests.
+- fix(storage): keep the downloaded cache gauge current
+  - Update the Downloaded gauge from committed cache spans while the library screen is open.
+  - Keep cache size reads on the data dispatcher and retain the active profile quota.
+  - Verify the displayed total against real cache bytes after download, row removal and re-download on Pixel.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

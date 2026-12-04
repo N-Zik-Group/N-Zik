@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +45,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 
 @Composable
 private fun <T> SharedPreferences.observeCachePreference(key: String? = null, read: () -> T): T {
@@ -83,7 +81,6 @@ fun CacheSpaceIndicator(
     horizontalPadding: Dp = 12.dp,
     showCacheInfo: Boolean = true,
     downloadCacheLimit: ExoPlayerDiskDownloadCacheMaxSize = rememberDownloadCacheLimit(),
-    refreshKey: Int = 0,
 ) {
 
     val coilDiskCacheMaxSize by rememberPreference(
@@ -116,11 +113,10 @@ fun CacheSpaceIndicator(
             bytes
         }
         CacheType.DownloadedSongs -> {
-            val bytes = remember(binder) { mutableStateOf(0L) }
-            LaunchedEffect(binder, refreshKey) {
-                bytes.value = withContext(NzikDispatchers.DATA) { binder?.downloadCache?.cacheSpace ?: 0L }
-            }
-            bytes.value
+            val bytes by remember(binder) {
+                binder?.downloadCacheBytes ?: flowOf(0L)
+            }.collectAsStateWithLifecycle(initialValue = 0L, context = NzikDispatchers.DATA)
+            bytes
         }
     }
 

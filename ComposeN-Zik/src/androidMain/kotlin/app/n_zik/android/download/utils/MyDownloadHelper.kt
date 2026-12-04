@@ -180,6 +180,9 @@ object MyDownloadHelper {
 
     private lateinit var databaseProvider: DatabaseProvider
     lateinit var downloadCache: Cache
+    private val downloadCacheSpace = DownloadCacheSpace()
+    internal lateinit var downloadCacheBytes: Flow<Long>
+        private set
 
     private lateinit var downloadManager: DownloadManager
     private lateinit var attemptIndex: DownloadAttemptIndex
@@ -330,15 +333,19 @@ object MyDownloadHelper {
         cacheDir.mkdirs()
 
         val evictor = if (location.dir == null) LeastRecentlyUsedCacheEvictor(cacheSize.bytes) else NoOpCacheEvictor()
-        val cache = SimpleCache(cacheDir, evictor, getDatabaseProvider(context, location.indexDbName))
+        val cache = SimpleCache(
+            cacheDir, downloadCacheSpace.evictor(evictor), getDatabaseProvider(context, location.indexDbName),
+        )
         return if (location.dir == null || quota == Long.MAX_VALUE) cache
         else DownloadQuotaCache(cache, quota, cacheDir.canonicalFile)
     }
 
     @Synchronized
     fun getDownloadCache( context: Context ): Cache {
-        if ( !MyDownloadHelper::downloadCache.isInitialized )
-            downloadCache = initDownloadCache( context )
+        if (!MyDownloadHelper::downloadCache.isInitialized) {
+            downloadCache = initDownloadCache(context)
+            downloadCacheBytes = downloadCacheSpace.bytes(downloadCache)
+        }
 
         return downloadCache
     }

@@ -2643,6 +2643,9 @@ class PlayerServiceModern : MediaLibraryService(),
         val downloadCache: Cache
             get() = this@PlayerServiceModern.downloadCache
 
+        internal val downloadCacheBytes
+            get() = MyDownloadHelper.downloadCacheBytes
+
         val sleepTimerMillisLeft: StateFlow<Long?>
             get() = sleepTimer.millisLeft
 

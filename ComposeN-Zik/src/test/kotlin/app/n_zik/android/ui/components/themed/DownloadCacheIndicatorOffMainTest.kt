@@ -1,0 +1,140 @@
+package app.n_zik.android.ui.components.themed
+
+import android.app.Application
+import android.text.format.Formatter
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.setProfileShares
+import app.n_zik.android.download.utils.DownloadCacheSpace
+import app.n_zik.android.download.utils.DownloadQuotaCache
+import app.n_zik.android.enums.CacheType
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.utils.setActiveProfile
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class DownloadCacheIndicatorOffMainTest {
+    @get:Rule val compose = createComposeRule()
+    @get:Rule val temporary = TemporaryFolder()
+
+    @Test
+    fun `download indicator tracks the effective owner and changes to its quota`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val profile = "download-indicator-test"
+        fun setQuota(owner: String, limit: ExoPlayerDiskDownloadCacheMaxSize) {
+            profileDataPrefs(context, owner).edit().putString(exoPlayerDiskDownloadCacheMaxSizeKey, limit.name).commit()
+        }
+        setActiveProfile(profile, context)
+        setQuota(profile, ExoPlayerDiskDownloadCacheMaxSize.Disabled)
+        setQuota(DEFAULT_PROFILE_ID, ExoPlayerDiskDownloadCacheMaxSize.Unlimited)
+
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, CircleShape, CircleShape, CircleShape),
+            ) {
+                CacheSpaceIndicator(cacheType = CacheType.DownloadedSongs)
+            }
+        }
+        val disabled = context.getString(R.string.common_action_turn_off)
+        compose.onNodeWithText(" / $disabled", substring = true).assertExists()
+        compose.runOnIdle { context.setProfileShares(ProfileDataItem.DOWNLOADS, profile, true) }
+        compose.onNodeWithText(" / ", substring = true).assertDoesNotExist()
+        compose.runOnIdle { setQuota(DEFAULT_PROFILE_ID, ExoPlayerDiskDownloadCacheMaxSize.`32MB`) }
+        compose.onNodeWithText(" / 32MB", substring = true).assertExists()
+        compose.runOnIdle { context.setProfileShares(ProfileDataItem.DOWNLOADS, profile, false) }
+        compose.onNodeWithText(" / $disabled", substring = true).assertExists()
+    }
+
+    @Test
+    fun `open download indicator follows physical commits and removals`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val changes = DownloadCacheSpace()
+        val root = temporary.newFolder().canonicalFile
+
+        StandaloneDatabaseProvider(context).use { database ->
+            val simpleCache = SimpleCache(root, changes.evictor(NoOpCacheEvictor()), database)
+            val cache = DownloadQuotaCache(simpleCache, 8_192L, root)
+            val measuredCache = object : Cache by cache {
+                override fun getCacheSpace(): Long {
+                    assertTrue(Thread.currentThread().name.startsWith("DefaultDispatcher-worker-"))
+                    return cache.cacheSpace
+                }
+            }
+            val binder = mockk<PlayerServiceModern.Binder> {
+                every { downloadCacheBytes } returns changes.bytes(measuredCache)
+            }
+
+            try {
+                commitSpan(cache, position = 0L)
+                compose.setContent {
+                    CompositionLocalProvider(
+                        LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, CircleShape, CircleShape, CircleShape),
+                        LocalPlayerServiceBinder provides binder,
+                    ) {
+                        CacheSpaceIndicator(
+                            cacheType = CacheType.DownloadedSongs,
+                            downloadCacheLimit = ExoPlayerDiskDownloadCacheMaxSize.`32MB`,
+                        )
+                    }
+                }
+
+                fun awaitMeasuredSize(expected: Long) {
+                    val label = "${Formatter.formatShortFileSize(context, expected)} / 32MB"
+                    compose.waitUntil(5_000) {
+                        compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+                    }
+                }
+
+                awaitMeasuredSize(4_096L)
+                commitSpan(cache, position = 4_096L)
+                awaitMeasuredSize(8_192L)
+                cache.removeResource("download")
+                awaitMeasuredSize(0L)
+                commitSpan(cache, position = 0L)
+                awaitMeasuredSize(4_096L)
+            } finally {
+                cache.release()
+            }
+        }
+    }
+
+    private fun commitSpan(cache: Cache, position: Long) {
+        val length = 4_096L
+        val hole = cache.startReadWrite("download", position, length)
+        try {
+            val file = cache.startFile("download", position, length)
+            file.writeBytes(ByteArray(length.toInt()))
+            cache.commitFile(file, length)
+        } finally {
+            cache.releaseHoleSpan(hole)
+        }
+    }
+}
