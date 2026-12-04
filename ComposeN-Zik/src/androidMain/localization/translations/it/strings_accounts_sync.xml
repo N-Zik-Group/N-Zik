@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Connetti GitHub</string>
+    <string name="github_account_background_checks">Controlli background di GitHub</string>
+    <string name="github_account_background_checks_description">Controlla automaticamente il tuo account GitHub e lo stato di revisione.</string>
     <string name="github_account_logout">Disconnetti GitHub</string>
     <string name="github_account_description">Usa il tuo account GitHub nel Negozio dei Temi.</string>
     <string name="github_account_offline">Vai online per connettere GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Scegli quale profilo o account connesso fornisce il tuo nome visualizzato.</string>
     <string name="profile_display_name_source_youtube">Account YouTube</string>
     <string name="profile_error_dialog_title">Errore del profilo</string>
+    <string name="profile_save_failed">Impossibile salvare il nome del profilo</string>
+    <string name="profile_delete_failed">Impossibile rimuovere il profilo</string>
     <string name="profile_face">Viso del profilo</string>
     <string name="profile_face_description">Il nome e l\'avatar mostrati nell\'app</string>
     <string name="profile_identity_source_discord">Account Discord</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Rimuove la foto salvata dal profilo locale corrente.</string>
     <string name="profile_photo_set">Imposta</string>
     <string name="profile_remove_confirmation">Rimuovere questo profilo?</string>
+    <string name="profile_remove_named_confirmation">Rimuovere il profilo «%1$s»?</string>
     <string name="profile_rename">Rinomina</string>
-    <string name="profile_restart_required">Questo ha richiesto un riavvio dell\'app</string>
+    <string name="profile_restart_required">N-Zik si chiuderà. Riaprilo per usare il profilo selezionato.</string>
     <string name="profile_share_downloads">Condividi download</string>
     <string name="profile_share_downloads_description">Usa la cartella e l\'indice dei download del profilo base invece della propria. Applica al prossimo riavvio dell\'app; i dati già scritti nella cartella di questo profilo rimangono lì</string>
     <string name="profile_share_images">Condividi immagini</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importa brani caricati su YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Sincronizzazione Automatica Playlist Importate</string>
     <string name="sync_likes">Sincronizzazione Automatica Brani Piaciuti</string>
+    <string name="sync_likes_import_disabled">Abilita l\'importazione da YouTube in Direzione Sincronizzazione per sincronizzare i brani preferiti.</string>
+    <string name="sync_likes_remove_local_confirmation">Rimuovere tutte le canzoni gradite su YouTube Music dai preferiti locali di questo profilo?</string>
     <string name="sync_likes_description">Importazione automatica dei brani preferiti da YouTube Music</string>
     <string name="sync_now">Sincronizza Ora</string>
     <string name="sync_now_description">Forza una sincronizzazione completa con YouTube Music</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Push Artist Segue su YouTube</string>
     <string name="sync_push_artist_follow_description">L\'artista di sincronizzazione segue su YouTube quando attivato nell\'app</string>
     <string name="sync_push_episode">Spingere gli episodi a YouTube</string>
-    <string name="sync_push_episode_description">Sincronizza i salvataggi/rimozioni degli episodi su YouTube Music</string>
+    <string name="sync_push_episode_description">Aggiungi episodi salvati localmente alla musica di YouTube</string>
+    <string name="sync_saved_episodes_playlist_missing">Nessuna scaletta di episodi salvata è stata trovata in questo profilo</string>
     <string name="sync_push_history">Cronologia di riproduzione push su YouTube</string>
     <string name="sync_push_history_description">Invia la cronologia di riproduzione a YouTube Music quando si riproducono brani</string>
     <string name="sync_push_playlist">Push Playlist Modifiche a YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Dettagli Stato Sincronizzazione</string>
     <string name="sync_status_detail_description">Visualizza lo stato di ogni operazione di sincronizzazione</string>
     <string name="sync_status_last">Ultima sincronizzazione: %1$dmin fa</string>
+    <string name="sync_status_idle">Inattivo</string>
     <string name="sync_status_never">Mai sincronizzato</string>
     <string name="sync_status_running">Sincronizzazione: %1$s</string>
     <!-- Sync Youtube -->

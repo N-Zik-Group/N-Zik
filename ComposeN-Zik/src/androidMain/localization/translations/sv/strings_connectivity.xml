@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Lösenord (frivilligt)</string>
     <string name="network_proxy_region_placeholder">t.ex. US, FR, DE (tom = auto)</string>
     <string name="listen_together_server_request_failed">Servern Lyssna Tillsammans kunde inte slutföra begäran.</string>
+    <string name="listen_together_command_send_failed">Det gick inte att skicka kommandot rum. Försök igen.</string>
+    <string name="listen_together_blocked_kick_send_failed">Användaren blockerades lokalt. Kunde inte skicka borttagningsbegäran.</string>
     <string name="network_stream_retrying_playback">Återställer uppspelning…</string>
     <string name="listen_together_invite_link">Lyssna tillsammans inbjudningslänk</string>
     <string name="listen_together_server_location_poland">Polen</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Ansluter till server</string>
     <string name="listen_together_log_event_connection_closed">Anslutning stängd</string>
     <string name="listen_together_log_event_connection_failure">Anslutningen misslyckades</string>
+    <string name="listen_together_invalid_server_address">Serveradressen Lyssna Tillsammans är ogiltig. Uppdatera den i inställningarna och försök igen.</string>
+    <string name="listen_together_session_server_changed">Servern omdirigerade sessionen Lyssna tillsammans till en annan adress.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Anslutning misslyckades, väntar på nätverk</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Anslutning förlorad, försöker återansluta</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Ignorera falsk uppspelningshändelse</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Användare återansluten</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Användaren är tillfälligt frånkopplad</string>
     <string name="listen_together_log_event_user_unblocked">Användare avblockerad</string>
+    <string name="listen_together_user_unblocked_message">Avblockerad %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Rensade Lyssna tillsammans loggar.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Väntar på buffring</string>
     <string name="listen_together_log_event_wake_lock_acquired">Wake lås förvärvat</string>
     <string name="listen_together_log_event_wake_lock_released">Wake lås släppt</string>

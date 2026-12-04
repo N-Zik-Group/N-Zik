@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Common -->
+    <string name="common_action_back">Achterzijde</string>
     <string name="common_answer_no">Nee</string>
     <string name="common_artist_conjunction_and">en</string>
     <string name="common_clipboard_copy_failed">Kan tekst niet kopiëren naar klembord, probeer het opnieuw</string>
@@ -36,11 +37,13 @@
     <string name="common_state_enabled">Ingeschakeld</string>
     <string name="common_state_off">UIT</string>
     <string name="common_state_on">op</string>
+    <string name="common_setting_value_applied">%1$s: %2$s</string>
     <string name="common_storage_used_suffix">" gebruikt"</string>
     <string name="common_validation_empty_value">Waarde kan niet leeg zijn</string>
     <string name="common_validation_invalid_input">Invalid input!</string>
     <string name="common_validation_minimum_value">"Waarde moet groter zijn dan "</string>
     <string name="common_validation_minimum_value_format">Waarde moet ten minste %1$d zijn</string>
+    <string name="common_validation_maximum_value_format">Waarde mag maximaal %1$d zijn</string>
     <string name="common_validation_name_in_use">Naam is al in gebruik</string>
     <string name="common_value_input_hint">Voer de waarde in</string>
     <string name="common_unknown">Onbekend</string>

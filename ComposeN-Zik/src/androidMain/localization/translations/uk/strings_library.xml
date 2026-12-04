@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Виберіть мову перекладу</string>
     <!-- Album -->
     <string name="album_action_bookmark">Альбом обраного</string>
     <string name="album_action_open">Перейти до альбому</string>
+    <string name="playlist_action_open">Перейти до списку відтворення</string>
+    <string name="podcast_action_open">Перейти до podcast</string>
     <string name="album_alternative_versions">Альтернативні версії</string>
     <string name="album_art">Обкладинка альбому</string>
     <string name="album_left_swipe">Альбом Свайп вліво</string>
@@ -13,7 +16,15 @@
     <string name="album_right_swipe">Альбом Свайп праворуч</string>
     <!-- Artist -->
     <string name="artist_action_follow">Підписатися</string>
+    <string name="artist_action_unfollow">Не стежити</string>
+    <string name="artist_action_open">Перейти до виконавця</string>
     <string name="artist_action_play_local_songs">Грати всі локальні пісні</string>
+    <string name="artist_action_play_library_songs">Відтворити усі пісні у бібліотеці</string>
+    <string name="artist_play_local_songs_help">Замінити чергу вибраними музиками цього творця на цьому пристрої і відтворити їх у порядку.</string>
+    <string name="artist_play_library_songs_help">Замінити чергу призначеними для цього виконавця піснями з вашої бібліотеки і зіграти їх у порядку.</string>
+    <string name="artist_play_songs_failed">Не можу почати відтворення пісні цього виконавця.</string>
+    <string name="library_sorted_ascending">Впорядковано у порядку зростання</string>
+    <string name="library_sorted_descending">Впорядковано у порядку спадання.</string>
     <string name="artist_deduplication_result">Merged %d duplicate artist(s) with the right artist</string>
     <string name="artist_following_status">Підписаний</string>
     <string name="artist_link_cleanup_result">Removed %d incorrect artist link(s)</string>
@@ -27,6 +38,7 @@
     <string name="artist_title">Виконавець</string>
     <!-- History -->
     <string name="history_clear_listen_history_description">Видалити збережені події відтворення з історії прослуховування.</string>
+    <string name="history_clear_listen_history_failed">Не вдалося закінчити очищення історії прослуховування.</string>
     <string name="history_clear_search_history_description">Видалити збережені пошукові запити з кожної сторінки історії без зміни налаштувань історії.</string>
     <!-- Home -->
     <string name="home_albums_settings">Домашні альбоми</string>
@@ -54,6 +66,7 @@
     <string name="home_easter_egg_number_one">Ви - номер один, клік і насолоджуйтеся сюрпризом</string>
     <!-- Library -->
     <string name="library_action_bookmark">Закладка</string>
+    <string name="library_action_remove_bookmark">Видалити з обраного</string>
     <string name="library_action_randomize">Рандомізатор</string>
     <string name="library_albums_title">Альбоми</string>
     <string name="library_artists_title">Виконавці</string>
@@ -63,6 +76,7 @@
     <string name="library_export_cached_songs_confirmation_format">Експорт пісень %d кешовано/завантажених пісень?</string>
     <string name="library_favorites_title">Вибране</string>
     <string name="library_filter_by_title">Фільтрувати по</string>
+    <string name="library_filter_nzik_origin_label">Тільки N-Зик</string>
     <string name="library_filter_online_songs_label">Онлайн пісні</string>
     <string name="library_filter_unmatched_songs_label">Неспівпадаючі пісні</string>
     <string name="library_history_title">Історія</string>
@@ -88,18 +102,27 @@
     <string name="library_youtube_music_title">Бібліотека YTM</string>
     <string name="library_youtube_playlists_label">YT/YTM</string>
     <!-- Library Favorites -->
+    <string name="library_dislikes_action_add">Dislike</string>
+    <string name="library_dislikes_action_remove">Видалити з несхожих</string>
     <string name="library_dislikes_added">Не сподобалося %s</string>
     <string name="library_dislikes_removed">Видалено %s з несхожих</string>
+    <string name="library_dislikes_added_generic">Додано до невподобань</string>
+    <string name="library_dislikes_removed_generic">Видалено з несхожих</string>
     <string name="library_favorites_action_add">Додати до Обраного</string>
+    <string name="library_favorites_action_remove">Видалити з улюблених</string>
+    <string name="library_favorites_already_added">Вже є в улюбленому.</string>
+    <string name="library_collection_favorites_action_manage">Керувати обраним</string>
     <string name="library_favorites_added">Додано до обраного</string>
     <string name="library_favorites_removed">Видалено з обраного</string>
     <string name="library_collection_favorites_action_remove">Видалити з улюблених</string>
     <string name="library_collection_favorites_update_failed">Не вдалося оновити улюблені.</string>
     <string name="library_collection_favorites_sync_failed">Не вдалося синхронізувати деякі закладки з YouTube.</string>
     <!-- Library Sort -->
+    <string name="library_sort_action_choose_criterion">Виберіть критерій сортування</string>
     <string name="library_sort_album">Альбом</string>
     <string name="library_sort_album_year">Рік альбому</string>
     <string name="library_sort_artist">Виконавець</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Власне замовлення</string>
     <string name="library_sort_date_added">Дата додавання</string>
     <string name="library_sort_date_liked">Дата уподобання</string>
@@ -114,6 +137,9 @@
     <string name="library_sort_title">Назва</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Змінити авторів</string>
+    <string name="metadata_title_reserved_prefix">Цей префікс зарезервовано. Почніть з назви по-іншому.</string>
+    <string name="metadata_rename_failed">Не вдалося зберегти ваші зміни. Повторіть спробу.</string>
+    <string name="metadata_validation_single_artist_name">Введіть ім\'я одного виконавця без ком.</string>
     <string name="metadata_action_change_cover">Змінити обкладинку</string>
     <string name="metadata_action_change_title">Змінити назву</string>
     <string name="metadata_action_edit">Редагувати метадані</string>
@@ -143,6 +169,8 @@
     <string name="metadata_isrc">ISRC</string>
     <string name="metadata_keywords_title">Ключові слова</string>
     <string name="metadata_loading">Завантаження…</string>
+    <string name="metadata_link_searching">Пошук…</string>
+    <string name="metadata_link_manual_required">ID не підтверджено. Зв\'яжіть його вручну.</string>
     <string name="metadata_lyricist">Лірицист</string>
     <string name="metadata_musicbrainz_rating_votes_attribution">%1$d votes on MusicBrainz</string>
     <string name="metadata_playlist_action_change_browse_id">Змінити ID списку відтворення</string>
@@ -150,8 +178,13 @@
     <string name="metadata_remixer">Remixer</string>
     <string name="metadata_title">Назва</string>
     <string name="metadata_track">Доріжка</string>
+    <string name="metadata_unknown_album">Невідомий альбом</string>
     <string name="metadata_unknown_artist">Невідомий виконавець</string>
+    <string name="metadata_unknown_author">Невідомий автор</string>
+    <string name="metadata_unknown_playlist">Невідомий список відтворення</string>
+    <string name="metadata_unknown_podcast">Невідомий подкаст</string>
     <string name="metadata_unknown_title">Невідомий заголовок</string>
+    <string name="metadata_unknown_year">Невідомий рік</string>
     <string name="metadata_video_dislikes_label">Dislikes</string>
     <string name="metadata_video_likes_label">Сподобалося</string>
     <string name="metadata_video_subscribers_label">Підписники</string>
@@ -191,10 +224,15 @@
     <!-- Playlist -->
     <string name="playlist_action_add">Додати до плейлиста</string>
     <string name="playlist_action_add_hint">Додати до плейлиста</string>
+    <string name="playlist_add_destination_locked">Не можна додати пісні до цього списку відтворення.</string>
+    <string name="playlist_add_destination_unavailable">Цей список відтворення більше недоступний для додавання пісень пристрою. Виберіть інший список відтворення.</string>
     <string name="playlist_action_create">Новий плейлист</string>
     <string name="playlist_action_delete_selected">Видалити списки відтворення</string>
     <string name="playlist_action_export">Експортувати список відтворення</string>
     <string name="playlist_action_import">Імпортувати плейлист</string>
+    <string name="playlist_actions_title">Дії списку відтворення</string>
+    <string name="playlist_action_import_collection">Імпортувати цю колекцію</string>
+    <string name="playlist_action_import_from_source">Імпортувати з файлу або посилання</string>
     <string name="playlist_action_import_favorites">Імпортувати Обране</string>
     <string name="playlist_action_like_favorites_on_youtube">Позначити улюблені треки N-Zik як уподобані на YouTube</string>
     <string name="playlist_action_remove_songs">Видалити з плейлиста</string>
@@ -207,14 +245,23 @@
     <string name="playlist_action_unlink_youtube_library">Видалити посилання з бібліотеки Youtube</string>
     <string name="playlist_bookmark_unsupported_message">Не можна додати в обрану закладку пісні або список відтворення епізодів</string>
     <string name="playlist_create_dialog_title">Створити новий плейлист</string>
+    <string name="playlist_saved_locally_publication_pending">Список відтворення збережено локально. YouTube публікація не може бути підтверджена.</string>
     <string name="playlist_delete_all_confirmation_count_format">Are you sure you want to delete ALL %d playlists?</string>
     <string name="playlist_delete_confirmation">Ви дійсно хочете видалити цей плейлист?</string>
     <string name="playlist_delete_dialog_title">Видалити список відтворення</string>
+    <string name="playlist_deletion_failed">Не вдалося видалити список відтворення з цього пристрою.</string>
+    <string name="playlist_add_source_incomplete">Можна додати лише треки.</string>
+    <string name="playlist_deletion_partial">Деякі списки відтворення були видалені з цього пристрою.</string>
+    <string name="playlist_deletion_local_success">Видалено з цього пристрою.</string>
+    <string name="playlist_deletion_remote_success">Видалено з YouTube Music.</string>
+    <string name="playlist_deletion_remote_failed">Не вдалося видалити деякі списки відтворення з YouTube Music.</string>
+    <string name="playlist_deletion_youtube_confirmation">Пов\'язані списки відтворення також можуть бути видалені з YouTube Music.</string>
     <string name="playlist_delete_multiple_dialog_title">Видалити списки відтворення</string>
     <string name="playlist_delete_selected_confirmation_count_format">Ви впевнені, що хочете видалити ці плейлісти %d</string>
     <string name="playlist_error_action_on_all_disliked_songs">Неможливо виконати цю дію, коли усі пісні не сподобалися</string>
     <string name="playlist_error_action_on_disliked_song">Неможливо виконати цю дію з піснями, що не сподобалися.</string>
     <string name="playlist_import_default_name">Імпортовано список відтворення</string>
+    <string name="playlist_import_youtube_incomplete">YouTube не повернув повний список відтворення. Спробуйте ще раз.</string>
     <string name="playlist_import_failed">Помилка при імпорті локального плейлиста</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Формат не підтримується</string>
@@ -223,10 +270,12 @@
     <string name="playlist_insertion_description">Виберіть, де нові пісні додані в спеціальному списку відтворення. Існуючі пісні і відображення сортування не зміниться.</string>
     <string name="playlist_insertion_end">Кінець</string>
     <string name="playlist_insertion_position">Позиція нових пісень</string>
-    <string name="playlist_left_swipe">Плейлист Свайп вліво</string>
+    <string name="playlist_left_swipe">Свайп зліва до списку відтворення</string>
     <string name="playlist_like_all_dialog_title">Вподобати всі пісні</string>
     <string name="playlist_like_all_duration_confirmation_suffix">(розрахунковий час) необхідно, щоб поставити позначку \"Подобається\" всім пісням. Щоб скасувати цей процес, необхідно закрити програму. Бажаєте продовжити?</string>
     <string name="playlist_name_input_hint">Введіть назву плейлиста</string>
+    <string name="playlist_name_reserved">Це ім\'я зарезервовано для Ревітерних плейлістів.</string>
+    <string name="playlist_name_reserved_prefix">Цей префікс зарезервовано. Почніть назву плейліста.</string>
     <string name="playlist_operation_wait_message">Зачекайте, це може зайняти кілька хвилин...</string>
     <string name="playlist_pinned_title">Закріплено</string>
     <string name="playlist_positions_shuffled">%d позиції зміщені</string>
@@ -236,12 +285,14 @@
     <string name="playlist_remove_selected_confirmation">Видалити вибрані пісні з цього списку відтворення?</string>
     <string name="playlist_remove_songs_confirmation">Видалити вибір з списку відтворення? Вибрані треки: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Деякі пісні не може бути вилучено. Повторіть спробу видалення.</string>
     <string name="playlist_rename_dialog_title">Перейменувати список відтворення</string>
     <string name="playlist_reorder_ascending_sort_required_message">Впорядкувати можливо лише при упорядкуванні</string>
     <string name="playlist_reorder_lock_toggle_label">Заблокувати/розблокувати Зміну порядку пісень</string>
-    <string name="playlist_right_swipe">Плейлист Свайп праворуч</string>
+    <string name="playlist_right_swipe">Свайп справа списку відтворення</string>
     <string name="playlist_selection_action_deselect">Скасовувати виділення</string>
     <string name="playlist_shuffle_positions_confirmation">Ви дійсно хочете перетасувати позиції пісень в цьому списку відтворення?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Для перетасовування позицій потрібна щонайменше дві пісні.</string>
     <string name="playlist_contains_song">Вже є в цьому плейлісту</string>
     <string name="playlist_song_already_present">Пісня Присутня в одному із Плейлістів</string>
     <string name="playlist_top">Найпопулярніший список відтворення</string>
@@ -308,7 +359,9 @@
     <string name="recommendations_personal_top_title">Моя вершина</string>
     <string name="recommendations_playlists_title">Плейлисти які можуть вам сподобатися</string>
     <string name="recommendations_reset_complete">Швидкий вибір очищено</string>
+    <string name="recommendations_reset_content_description">Перезавантажте швидкі піки з свіжими рекомендаціями. Ваш прослуховування збережений.</string>
     <string name="recommendations_section_other_youtube_title">Інші розділи</string>
+    <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle не вдалося додати жодного треку.</string>
     <string name="recommendations_section_visibility_description">Вимкніть, якщо ви не хочете бачити</string>
     <string name="recommendations_show_section_label">Показати</string>
     <string name="recommendations_smart_song_count_description">Встановіть кількість розумних рекомендацій, або дозвольте програмі налаштувати їх автоматично.</string>
@@ -344,10 +397,12 @@
     <string name="search_online">Онлайн</string>
     <string name="search_queries">" пошукові запити"</string>
     <string name="search_results_for">Результати пошуку для:</string>
+    <string name="search_history_clear_all_button">Очистити все</string>
     <string name="search_saved_history_title">Історія пошуку</string>
     <string name="search_suggestions_empty_message">Немає пропозицій</string>
     <string name="search_suggestions_title">Пропозиції</string>
     <string name="search_title">Пошук</string>
+    <string name="search_action_edit_query">Редагувати пошуковий запит</string>
     <string name="search_video_download_unsupported_message">Завантаження відео не підтримується</string>
     <string name="search_videos_title">Відео</string>
     <string name="search_voice_action_start">Голосовий пошук</string>
@@ -361,7 +416,11 @@
     <string name="voice_search_speak_now">Говоріть</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Ви дійсно хочете видалити цю пісню? Її буде видалено з бази даних.\nЦя дія незворотня.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">Видалити “%1$s\" з бібліотеки і видалити її аудіофайл з цього пристрою? Ця дія незворотня.</string>
     <string name="song_delete_dialog_title">Видалити пісні</string>
+    <string name="song_delete_local_file_failed">Неможливо перевірити видалення аудіо файлу. Пісня все ще знаходиться в вашій бібліотеці.</string>
+    <string name="song_delete_local_permission_required">Android не дозволяв видалення аудіофайлу. Пісня все ще знаходиться в вашій бібліотеці.</string>
     <string name="song_metadata_update_action_open">Відкрити діалог оновлення</string>
     <string name="song_metadata_updated_count">Оновлено пісні %1$d</string>
     <string name="song_play_time_action_reset">Скинути час загального відтворення</string>
@@ -385,6 +444,8 @@
     <string name="song_update_error_cover_reset">Не можна закінчити скидання.</string>
     <string name="song_update_error_playback_refresh">Зміни збережені, але гравець не міг оновити.</string>
     <string name="song_update_batch_result">Updated: %1$d · Partly updated: %2$d · Not updated: %3$d</string>
+    <string name="song_update_batch_stopping">Зупиняється після поточної пісні…</string>
+    <string name="song_update_batch_stopped">Зупинено. Оновлено: %1$d · Потребує: %2$d · Не вдалося: %3$d · Не запущено: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Версія камери та звуку в альбомі</string>
@@ -421,4 +482,5 @@
     <string name="search_home_online_action">Пошук в мережі</string>
     <string name="search_home_library_action">Пошук у бібліотеці</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Пісень немає</string>
 </resources>

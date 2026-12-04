@@ -134,6 +134,7 @@
     <string name="glass_effect_tint_source">Source de la couleur du verre</string>
     <string name="glass_effect_tint_source_custom">Personnalisé</string>
     <string name="glass_effect_tint_strength">Tint strength</string>
+    <string name="glass_effect_tint_strength_requires_color">Choisissez une source de couleur d\'effet verre appliquant une teinte pour en ajuster l\'intensité.</string>
     <string name="glass_effect_unsupported">Ce téléphone n\'a pas de flou matériel, donc chaque surface utilise le filtre teinté.</string>
     <string name="glass_effect_where_action_buttons">Boutons d\'action</string>
     <string name="glass_effect_where_action_buttons_description">L\'aspect habituel des boutons et des barres d\'outils. Les choix dans les autres groupes peuvent le remplacer.</string>
@@ -240,6 +241,7 @@
     <string name="thumbnail_action_reset">Réinitialiser la miniature</string>
     <string name="thumbnail_empty">Aucune miniature présente</string>
     <string name="thumbnail_layout_dialog_title">Disposition des miniatures</string>
+    <string name="thumbnail_layout_spacing">Espacement des miniatures</string>
     <string name="thumbnail_not_selected">Miniature non sélectionnée</string>
     <string name="thumbnail_remove_failed">Échec de la suppression de la miniature</string>
     <string name="thumbnail_remove_success">Supprimer la miniature</string>
@@ -268,6 +270,8 @@
     <string name="theme_store_submission_minimum_version">Version minimale de N-Zik</string>
     <string name="theme_store_submission_minimum_description">La version la plus ancienne compatible avec ce thème. Les nouveaux thèmes utilisent par défaut le code de version %3$d. Vous utilisez N-Zik %1$s (code de version %2$d).</string>
     <string name="theme_store_submission_feature_requires_update">Ce thème nécessite la version Android N-Zik %1$d pour pouvoir être publié.</string>
+    <string name="theme_store_local_feature_requires_update">Ce thème nécessite le code de version %1$d d\'Android N-Zik avant d\'être enregistré.</string>
+    <string name="theme_store_submission_appearance_unsupported">Cette version de N-Zik ne peut pas lire l\'apparence enregistrée. Mettez à jour N-Zik ou sélectionnez « Utiliser l\'apparence actuelle » pour la remplacer.</string>
     <string name="theme_store_submission_version_code_label">Code de version minimale</string>
     <string name="theme_store_submission_find_version_code">Rechercher les versions et les codes de N-Zik</string>
     <string name="theme_store_submission_version_with_code">%1$s (code %2$d)</string>
@@ -284,6 +288,8 @@
     <string name="theme_store_downloaded">Téléchargés</string>
     <string name="theme_store_following">Suivant</string>
     <string name="theme_store_creator">Auteur</string>
+    <string name="theme_store_group_publishing_access">Accès à la publication</string>
+    <string name="theme_store_group_theme_publication">Publication thématique</string>
     <string name="theme_store_creator_profile">Profil de l\'auteur</string>
     <string name="theme_store_creator_identity">Informations destinées au public</string>
     <string name="theme_store_creator_images">Photos de profil</string>
@@ -300,6 +306,7 @@
     <string name="theme_store_creator_submitting">Envoi du profil vers GitHub…</string>
     <string name="theme_store_creator_authorizing">Connexion à GitHub pour publier…</string>
     <string name="theme_store_creator_submissions">Suivi des soumissions</string>
+    <string name="theme_store_group_review_status">État de la révision</string>
     <string name="theme_store_submissions_in_progress">En cours</string>
     <string name="theme_store_submissions_history">Historique</string>
     <string name="theme_store_creator_my_themes">Mes thèmes publiés</string>
@@ -332,6 +339,7 @@
     <string name="theme_store_creator_open_github">Ouvrir GitHub</string>
     <string name="theme_store_edit_creator">Modifier mon profil</string>
     <string name="theme_store_creator_sign_in">Connectez-vous à GitHub pour modifier votre profil de créateur.</string>
+    <string name="theme_store_creator_action_sign_in_required">Connectez votre compte GitHub pour accéder à cette fonctionnalité de création.</string>
     <string name="theme_store_creator_draft">Les modifications sont enregistrées sur cet appareil sous forme de brouillon.</string>
     <string name="theme_store_creator_display_name">Nom public</string>
     <string name="theme_store_creator_bio">Biographie</string>
@@ -379,6 +387,7 @@
     <string name="theme_store_review_rating">%1$d sur 5</string>
     <string name="theme_store_support_pending">La compatibilité est en cours de vérification. Vous pouvez tout de même télécharger ce thème.</string>
     <string name="theme_store_support_requires_update">Mettez à jour N-Zik pour utiliser ce thème.</string>
+    <string name="theme_store_appearance_unreadable">N-Zik n\'a pas pu lire l\'apparence de ce thème.</string>
     <string name="theme_store_support_minimum">Fonctionne avec votre version de N-Zik.</string>
     <string name="theme_store_preview_normal">Normale</string>
     <string name="theme_store_preview_glass">Verre</string>
@@ -465,6 +474,7 @@
     <string name="theme_store_local_use_current">Utiliser l\'apparence actuelle</string>
     <string name="theme_store_local_use_current_description">Remplacez les paramètres de ce thème par ceux de votre thème N-Zik actuel.</string>
     <string name="theme_store_local_themes">Thèmes locaux</string>
+    <string name="theme_store_group_local_editing">Édition sur l\'appareil</string>
     <string name="theme_store_create_local">Créer un thème local</string>
     <string name="theme_store_create_local_description">Enregistrez l\'apparence actuelle et les aperçus dans le dossier « Téléchargés ».</string>
     <string name="theme_backup_choose_zip">Choisissez un thème ZIP</string>

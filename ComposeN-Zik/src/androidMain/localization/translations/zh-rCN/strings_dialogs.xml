@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">删除项目</string>
+    <string name="common_reorder_item_button">重新排序 %1$s</string>
+    <string name="common_reorder_move_up">上移</string>
+    <string name="common_reorder_move_down">向下移动</string>
 </resources>

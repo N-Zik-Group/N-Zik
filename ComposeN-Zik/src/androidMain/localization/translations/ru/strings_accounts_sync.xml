@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Подключить GitHub</string>
+    <string name="github_account_background_checks">Проверка фона GitHub</string>
+    <string name="github_account_background_checks_description">Проверьте ваш аккаунт на GitHub и статус проверки автоматически.</string>
     <string name="github_account_logout">Отключить GitHub</string>
     <string name="github_account_description">Используйте свою учетную запись GitHub в магазине тем.</string>
     <string name="github_account_offline">Перейдите в сеть, чтобы подключить GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Выберите, какой профиль или подключенный аккаунт соответствует отображаемому имени.</string>
     <string name="profile_display_name_source_youtube">Аккаунт YouTube</string>
     <string name="profile_error_dialog_title">Ошибка профиля</string>
+    <string name="profile_save_failed">Не удалось сохранить имя профиля</string>
+    <string name="profile_delete_failed">Не удалось удалить профиль</string>
     <string name="profile_face">Лицо профиля</string>
     <string name="profile_face_description">Имя и аватар отображаются в приложении</string>
     <string name="profile_identity_source_discord">Аккаунт Discord</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Удалить сохраненную фотографию из текущего локального профиля.</string>
     <string name="profile_photo_set">Задать</string>
     <string name="profile_remove_confirmation">Удалить этот профиль?</string>
+    <string name="profile_remove_named_confirmation">Удалить профиль “%1$s”?</string>
     <string name="profile_rename">Переименовать</string>
-    <string name="profile_restart_required">Требуется перезагрузка приложения</string>
+    <string name="profile_restart_required">N-Zik закроется. Переоткройте его, чтобы использовать выбранный профиль.</string>
     <string name="profile_share_downloads">Поделиться загрузками</string>
     <string name="profile_share_downloads_description">Использовать папку загрузок базового профиля и индексировать вместо собственного профиля. Применяется при следующем перезапуске приложения; данные уже записаны в папку этого профиля</string>
     <string name="profile_share_images">Поделиться изображениями</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Импортировать песни, загруженные вами в YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Автоматически импортировать синхронизированные плейлисты</string>
     <string name="sync_likes">Авто-синхронизация любимых песен</string>
+    <string name="sync_likes_import_disabled">Включите импорт с YouTube в Direction Sync для синхронизации понравившихся песен.</string>
+    <string name="sync_likes_remove_local_confirmation">Удалить все понравившиеся песни на YouTube Music из этого профиля?</string>
     <string name="sync_likes_description">Автоимпорт понравившихся песен из YouTube Music</string>
     <string name="sync_now">Синхронизировать сейчас</string>
     <string name="sync_now_description">Полная синхронизация с YouTube Music</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Отправить исполнителя на YouTube</string>
     <string name="sync_push_artist_follow_description">Синхронизировать исполнителя после YouTube при переключении в приложении</string>
     <string name="sync_push_episode">Отправить эпизоды на YouTube</string>
-    <string name="sync_push_episode_description">Синхронизировать сохранения/удаления эпизодов с YouTube Music</string>
+    <string name="sync_push_episode_description">Добавить локально сохраненные выпуски на YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Не найден список воспроизведения эпизодов в этом профиле</string>
     <string name="sync_push_history">Передать историю воспроизведения на YouTube</string>
     <string name="sync_push_history_description">Отправлять историю воспроизведения на YouTube Music при воспроизведении песен</string>
     <string name="sync_push_playlist">Передать изменения плейлиста на YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Детали статуса синхронизации</string>
     <string name="sync_status_detail_description">Просмотр состояния каждой операции синхронизации</string>
     <string name="sync_status_last">Последняя синхронизация: %1$dмин. назад</string>
+    <string name="sync_status_idle">Простой</string>
     <string name="sync_status_never">Не синхронизировано</string>
     <string name="sync_status_running">Синхронизация: %1$s</string>
     <!-- Sync Youtube -->

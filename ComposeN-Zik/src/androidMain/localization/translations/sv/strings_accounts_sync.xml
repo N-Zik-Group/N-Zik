@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">Anslut GitHub</string>
+    <string name="github_account_background_checks">GitHub bakgrundskontroller</string>
+    <string name="github_account_background_checks_description">Kontrollera ditt GitHub-konto och granska status automatiskt.</string>
     <string name="github_account_logout">Koppla från GitHub</string>
     <string name="github_account_description">Använd ditt GitHub-konto i Temabutiken.</string>
     <string name="github_account_offline">Gå online för att ansluta GitHub.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Välj vilken profil eller anslutna konton som visar ditt visade namn.</string>
     <string name="profile_display_name_source_youtube">YouTube-konto</string>
     <string name="profile_error_dialog_title">Profil fel</string>
+    <string name="profile_save_failed">Kunde inte spara profilnamnet</string>
+    <string name="profile_delete_failed">Kunde inte ta bort profilen</string>
     <string name="profile_face">Profilens yta</string>
     <string name="profile_face_description">Namnet och avatar som visas i appen</string>
     <string name="profile_identity_source_discord">Discord-konto</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Ta bort det sparade fotot från den aktuella lokala profilen.</string>
     <string name="profile_photo_set">Ange</string>
     <string name="profile_remove_confirmation">Ta bort denna profil?</string>
+    <string name="profile_remove_named_confirmation">Ta bort profilen ”%1$s”?</string>
     <string name="profile_rename">Döp om</string>
-    <string name="profile_restart_required">Detta krävde en omstart av appen</string>
+    <string name="profile_restart_required">N-Zik stänger. Öppna den igen för att använda den valda profilen.</string>
     <string name="profile_share_downloads">Dela nedladdningar</string>
     <string name="profile_share_downloads_description">Använd basprofilens nedladdningsmapp och index istället för den här profilens egna. Gäller vid nästa omstart av appen; data som redan skrivits i profilens egen mapp stannar där</string>
     <string name="profile_share_images">Dela bilder</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">Importera låtar som du laddat upp till YouTube Music</string>
     <string name="sync_imported_playlists_automatic_title">Automatisk synkronisering importerade spellistor</string>
     <string name="sync_likes">Synkronisera gillade låtar automatiskt</string>
+    <string name="sync_likes_import_disabled">Aktivera import från YouTube i Sync Direction för att synkronisera gillade låtar.</string>
+    <string name="sync_likes_remove_local_confirmation">Ta bort alla låtar som gillades på YouTube Musik från profilens lokala favoriter?</string>
     <string name="sync_likes_description">Auto-importera gillade låtar från YouTube Music</string>
     <string name="sync_now">Synkronisera nu</string>
     <string name="sync_now_description">Tvinga en fullständig synkronisering med YouTube-musik</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Tryck Artist Följer till YouTube</string>
     <string name="sync_push_artist_follow_description">Synkronisera artisten följer till YouTube när den aktiveras i appen</string>
     <string name="sync_push_episode">Tryck på episoder till YouTube</string>
-    <string name="sync_push_episode_description">Synkronisera avsnitt sparade/borttagningar till YouTube Music</string>
+    <string name="sync_push_episode_description">Lägg till lokalt sparade avsnitt till YouTube Music</string>
+    <string name="sync_saved_episodes_playlist_missing">Inga sparade avsnitt spellista hittades i denna profil</string>
     <string name="sync_push_history">Push Play-historik till YouTube</string>
     <string name="sync_push_history_description">Skicka uppspelningshistorik till YouTube Musik när du spelar låtar</string>
     <string name="sync_push_playlist">Push-spellista Ändringar på YouTube</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Synkronisera Statusdetalj</string>
     <string name="sync_status_detail_description">Visa status för varje synkroniseringsåtgärd</string>
     <string name="sync_status_last">Senaste synkronisering: %1$dmin sedan</string>
+    <string name="sync_status_idle">Inaktiv</string>
     <string name="sync_status_never">Aldrig synkroniserad</string>
     <string name="sync_status_running">Synkroniserar: %1$s</string>
     <!-- Sync Youtube -->

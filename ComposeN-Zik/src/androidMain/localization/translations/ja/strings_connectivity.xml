@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">パスワード (オプション)</string>
     <string name="network_proxy_region_placeholder">例: US, FR, DE (empty = auto)</string>
     <string name="listen_together_server_request_failed">Listen Togetherサーバーはリクエストを完了できませんでした。</string>
+    <string name="listen_together_command_send_failed">ルームコマンドを送信できませんでした。もう一度やり直してください。</string>
+    <string name="listen_together_blocked_kick_send_failed">ユーザーがローカルでブロックされました。削除リクエストを送信できませんでした。</string>
     <string name="network_stream_retrying_playback">再生を再試行しています…</string>
     <string name="listen_together_invite_link">一緒に招待リンクを聴く</string>
     <string name="listen_together_server_location_poland">ポーランド</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">サーバーに接続しています</string>
     <string name="listen_together_log_event_connection_closed">接続が切断されました</string>
     <string name="listen_together_log_event_connection_failure">接続失敗</string>
+    <string name="listen_together_invalid_server_address">Listen Togetherサーバーアドレスが無効です。設定で更新して再度お試し下さい。</string>
+    <string name="listen_together_session_server_changed">サーバが、Listen のセッションを別のアドレスにリダイレクトしました。</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">接続に失敗しました。ネットワークを待機しています</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">接続が失われました。再接続を試みます</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">古い再生イベントを破棄中</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">ユーザーが再接続されました</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">ユーザーが一時的に切断されました</string>
     <string name="listen_together_log_event_user_unblocked">ユーザーのブロックを解除しました</string>
+    <string name="listen_together_user_unblocked_message">%1$s のブロックを解除しました。</string>
+    <string name="listen_together_logs_cleared_message">Listen 一緒にログを消去しました。</string>
     <string name="listen_together_log_event_waiting_for_buffering">バッファリングを待っています</string>
     <string name="listen_together_log_event_wake_lock_acquired">ウェイクロックを取得しました</string>
     <string name="listen_together_log_event_wake_lock_released">ウェイクロックを解除しました</string>

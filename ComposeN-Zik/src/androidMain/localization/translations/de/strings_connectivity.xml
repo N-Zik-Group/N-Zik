@@ -196,6 +196,8 @@
     <string name="network_proxy_password_placeholder">Passwort (optional)</string>
     <string name="network_proxy_region_placeholder">z.B. USA, FR, DE (leer = auto)</string>
     <string name="listen_together_server_request_failed">Der Listen Together Server konnte die Anfrage nicht abschließen.</string>
+    <string name="listen_together_command_send_failed">Der Raumbefehl konnte nicht gesendet werden. Versuchen Sie es erneut.</string>
+    <string name="listen_together_blocked_kick_send_failed">Benutzer lokal gesperrt. Konnte die Löschanfrage nicht senden.</string>
     <string name="network_stream_retrying_playback">Versuche, die Wiedergabe fortzusetzen…</string>
     <string name="listen_together_invite_link">Einladungslink zusammen anhören</string>
     <string name="listen_together_server_location_poland">Polen</string>
@@ -249,6 +251,8 @@
     <string name="listen_together_log_event_connecting_to_server">Verbindung zum Server</string>
     <string name="listen_together_log_event_connection_closed">Verbindung geschlossen</string>
     <string name="listen_together_log_event_connection_failure">Verbindungsfehler</string>
+    <string name="listen_together_invalid_server_address">Die Serveradresse \"Gemeinsam hören\" ist ungültig. Aktualisieren Sie sie in den Einstellungen und versuchen Sie es erneut.</string>
+    <string name="listen_together_session_server_changed">Der Server führte die Listen-Session an eine andere Adresse weiter.</string>
     <string name="listen_together_log_event_connection_failure_waiting_for_network">Verbindungsfehler, warte auf Netzwerk</string>
     <string name="listen_together_log_event_connection_lost_will_attempt_to_reconnect">Verbindung verloren, versucht neu zu verbinden</string>
     <string name="listen_together_log_event_discarding_stale_playback_event">Abgelaufenes Abspielereignis verwerfen</string>
@@ -311,6 +315,8 @@
     <string name="listen_together_log_event_user_reconnected">Benutzer neu verbunden</string>
     <string name="listen_together_log_event_user_temporarily_disconnected">Benutzer vorübergehend getrennt</string>
     <string name="listen_together_log_event_user_unblocked">Benutzer entsperrt</string>
+    <string name="listen_together_user_unblocked_message">Entsperrt %1$s.</string>
+    <string name="listen_together_logs_cleared_message">Die Listen Together Protokolle gelöscht.</string>
     <string name="listen_together_log_event_waiting_for_buffering">Warte auf Pufferung</string>
     <string name="listen_together_log_event_wake_lock_acquired">Wecksperre erworben</string>
     <string name="listen_together_log_event_wake_lock_released">Wecksperre freigegeben</string>

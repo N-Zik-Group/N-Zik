@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_action_choose_translation_language">Bir çeviri dili seçin</string>
     <!-- Album -->
     <string name="album_action_bookmark">Albümü yer imlerine ekle</string>
     <string name="album_action_open">Albüme git</string>
+    <string name="playlist_action_open">Çalma listesine git</string>
+    <string name="podcast_action_open">Podcast\'e git</string>
     <string name="album_alternative_versions">Alternatif versiyonlar</string>
     <string name="album_art">Albüm kapağı</string>
     <string name="album_left_swipe">Albüm Sola Kaydırma</string>
@@ -13,7 +16,15 @@
     <string name="album_right_swipe">Albüm Sağa Kaydırma</string>
     <!-- Artist -->
     <string name="artist_action_follow">Takip et</string>
+    <string name="artist_action_unfollow">Takibi bırak</string>
+    <string name="artist_action_open">Sanatçıya git</string>
     <string name="artist_action_play_local_songs">Tüm yerel şarkıları çal</string>
+    <string name="artist_action_play_library_songs">Kütüphanedeki tüm şarkıları çal</string>
+    <string name="artist_play_local_songs_help">Bu cihazdaki bu sanatçının listelenmeye uygun şarkılarıyla kuyruğu değiştirin ve sırayla çalın.</string>
+    <string name="artist_play_library_songs_help">Kuyruğu kitaplığınızdaki bu sanatçının uygun şarkılarıyla değiştirin ve sırayla çalın.</string>
+    <string name="artist_play_songs_failed">Bu sanatçının şarkılarının çalınması başlatılamadı.</string>
+    <string name="library_sorted_ascending">Artan sıraya göre sıralanmıştır.</string>
+    <string name="library_sorted_descending">Azalan sıraya göre sıralanmıştır.</string>
     <string name="artist_deduplication_result">%d adet yinelenen sanatçı, doğru sanatçıyla birleştirildi</string>
     <string name="artist_following_status">Takip ediliyor</string>
     <string name="artist_link_cleanup_result">%d adet yanlış sanatçı bağlantısı kaldırıldı</string>
@@ -27,6 +38,7 @@
     <string name="artist_title">Sanatçı</string>
     <!-- History -->
     <string name="history_clear_listen_history_description">Dinleme geçmişinden kaydedilmiş çalma olaylarını sil.</string>
+    <string name="history_clear_listen_history_failed">Dinleme geçmişi temizleme işlemi tamamlanamadı.</string>
     <string name="history_clear_search_history_description">Arama geçmişi tercihlerini değiştirmeden, her arama geçmişi sayfasından kaydedilmiş aramaları silin.</string>
     <!-- Home -->
     <string name="home_albums_settings">Ana Sayfa Albümler</string>
@@ -54,6 +66,7 @@
     <string name="home_easter_egg_number_one">Sen bir numarasın, tıkla ve sürprizin tadını çıkar</string>
     <!-- Library -->
     <string name="library_action_bookmark">Yer imi</string>
+    <string name="library_action_remove_bookmark">Yer imini kaldır</string>
     <string name="library_action_randomize">Rastgeleleştirme</string>
     <string name="library_albums_title">Albümler</string>
     <string name="library_artists_title">Sanatçılar</string>
@@ -63,6 +76,7 @@
     <string name="library_export_cached_songs_confirmation_format">Önbelleğe alınmış/indirilmiş %d şarkıyı dışa aktarmak ister misiniz?</string>
     <string name="library_favorites_title">Favoriler</string>
     <string name="library_filter_by_title">Filtrele</string>
+    <string name="library_filter_nzik_origin_label">Sadece N-Zik</string>
     <string name="library_filter_online_songs_label">Çevrimiçi Şarkılar</string>
     <string name="library_filter_unmatched_songs_label">Eşleşmeyen Şarkılar</string>
     <string name="library_history_title">Geçmiş</string>
@@ -88,18 +102,27 @@
     <string name="library_youtube_music_title">YTM Kütüphanesi</string>
     <string name="library_youtube_playlists_label">YT/YTM</string>
     <!-- Library Favorites -->
+    <string name="library_dislikes_action_add">Beğenme</string>
+    <string name="library_dislikes_action_remove"> Beğenilmeyenlerden çıkar</string>
     <string name="library_dislikes_added">%s Beğenilmeyenlere eklendi</string>
     <string name="library_dislikes_removed">%s Beğenilmeyenlerden çıkarıldı</string>
+    <string name="library_dislikes_added_generic">Beğenilmeyenlere eklendi</string>
+    <string name="library_dislikes_removed_generic"> Beğenilmeyenlerden çıkarıldı</string>
     <string name="library_favorites_action_add">Favorilere ekle</string>
+    <string name="library_favorites_action_remove">Favorilerden kaldır</string>
+    <string name="library_favorites_already_added">Zaten favorilere eklendi.</string>
+    <string name="library_collection_favorites_action_manage">Favorileri yönet</string>
     <string name="library_favorites_added">Favorilere eklendi</string>
     <string name="library_favorites_removed">Favorilerden çıkarıldı</string>
     <string name="library_collection_favorites_action_remove">Favorilerden kaldır</string>
-    <string name="library_collection_favorites_update_failed">Couldn’t update favorites.</string>
-    <string name="library_collection_favorites_sync_failed">Couldn’t sync some favorites with YouTube.</string>
+    <string name="library_collection_favorites_update_failed">Favoriler güncellenemedi.</string>
+    <string name="library_collection_favorites_sync_failed">Bazı favoriler YouTube ile senkronize edilemedi.</string>
     <!-- Library Sort -->
+    <string name="library_sort_action_choose_criterion">Sıralama kriterini seçin</string>
     <string name="library_sort_album">Albüm</string>
     <string name="library_sort_album_year">Albüm Yılı</string>
     <string name="library_sort_artist">Sanatçı</string>
+    <string name="library_sort_two_criteria_format">%1$s, %2$s</string>
     <string name="library_sort_custom_order">Özel sipariş</string>
     <string name="library_sort_date_added">Eklenme Tarihi</string>
     <string name="library_sort_date_liked">Eklenme Tarihi</string>
@@ -114,6 +137,9 @@
     <string name="library_sort_title">Başlık</string>
     <!-- Metadata -->
     <string name="metadata_action_change_artists">Yazarları Değiştir</string>
+    <string name="metadata_title_reserved_prefix">Bu önek ayrılmıştır. Başlığı farklı bir şekilde başlatın.</string>
+    <string name="metadata_rename_failed">Değişiklikleriniz kaydedilemedi. Lütfen tekrar deneyin.</string>
+    <string name="metadata_validation_single_artist_name">Bir sanatçı adını virgül kullanmadan girin.</string>
     <string name="metadata_action_change_cover">Kapağı Değiştir</string>
     <string name="metadata_action_change_title">Başlığı Değiştir</string>
     <string name="metadata_action_edit">Meta Verilerini Düzenle</string>
@@ -143,6 +169,8 @@
     <string name="metadata_isrc">ISRC</string>
     <string name="metadata_keywords_title">Anahtar kelimeler</string>
     <string name="metadata_loading">Yükleniyor…</string>
+    <string name="metadata_link_searching">Aranıyor…</string>
+    <string name="metadata_link_manual_required">Kimlik doğrulanmadı. Manuel olarak bağlayın.</string>
     <string name="metadata_lyricist">Söz yazarı</string>
     <string name="metadata_musicbrainz_rating_votes_attribution">MusicBrainz\'de %1$d oy</string>
     <string name="metadata_playlist_action_change_browse_id">Çalma Listesi Gözatma Kimliğini Değiştir</string>
@@ -150,8 +178,13 @@
     <string name="metadata_remixer">Remiksçi</string>
     <string name="metadata_title">Başlık</string>
     <string name="metadata_track">Parça</string>
+    <string name="metadata_unknown_album">Bilinmeyen Albüm</string>
     <string name="metadata_unknown_artist">Bilinmeyen Sanatçı</string>
+    <string name="metadata_unknown_author">Bilinmeyen Yazar</string>
+    <string name="metadata_unknown_playlist">Bilinmeyen Çalma Listesi</string>
+    <string name="metadata_unknown_podcast">Bilinmeyen Podcast</string>
     <string name="metadata_unknown_title">Bilinmeyen Başlık</string>
+    <string name="metadata_unknown_year">Bilinmeyen Yıl</string>
     <string name="metadata_video_dislikes_label">Beğenmemeler</string>
     <string name="metadata_video_likes_label">Beğeniler</string>
     <string name="metadata_video_subscribers_label">Aboneler</string>
@@ -191,10 +224,15 @@
     <!-- Playlist -->
     <string name="playlist_action_add">Çalma listesine ekle</string>
     <string name="playlist_action_add_hint">Çalma listesine ekle</string>
+    <string name="playlist_add_destination_locked">Bu çalma listesine şarkı ekleyemezsiniz.</string>
+    <string name="playlist_add_destination_unavailable">Bu çalma listesine artık cihazınızdaki şarkıları ekleyemezsiniz. Başka bir çalma listesi seçin.</string>
     <string name="playlist_action_create">Yeni çalma listesi</string>
     <string name="playlist_action_delete_selected">Çalma listelerini sil</string>
     <string name="playlist_action_export">Çalma listesini dışa aktar</string>
     <string name="playlist_action_import">Çalma listesini içe aktar</string>
+    <string name="playlist_actions_title">Çalma listesi eylemleri</string>
+    <string name="playlist_action_import_collection">Bu koleksiyonu içe aktar</string>
+    <string name="playlist_action_import_from_source">Bir dosyadan veya bağlantıdan içe aktar</string>
     <string name="playlist_action_import_favorites">Favorileri içe aktar</string>
     <string name="playlist_action_like_favorites_on_youtube">YouTube\'da N-Zik\'in favori videolarını beğenin</string>
     <string name="playlist_action_remove_songs">Çalma listesinden kaldır</string>
@@ -207,14 +245,23 @@
     <string name="playlist_action_unlink_youtube_library">YouTube Kütüphanesinden Bağlantıyı Kaldır</string>
     <string name="playlist_bookmark_unsupported_message">Beğenilen Şarkılar veya Bölümler çalma listesine yer imi eklenemiyor</string>
     <string name="playlist_create_dialog_title">Yeni çalma listesi oluştur</string>
+    <string name="playlist_saved_locally_publication_pending">Çalma listesi yerel olarak kaydedildi. YouTube\'da yayınlandığı doğrulanamadı.</string>
     <string name="playlist_delete_all_confirmation_count_format">%d adet çalma listesinin TÜMÜNÜ silmek istediğinizden emin misiniz?</string>
     <string name="playlist_delete_confirmation">Bu çalma listesini gerçekten silmek istiyor musunuz?</string>
     <string name="playlist_delete_dialog_title">Çalma listesini sil</string>
+    <string name="playlist_deletion_failed">Bu cihazdan çalma listesini silemedim.</string>
+    <string name="playlist_add_source_incomplete">Yalnızca şu ana kadar mevcut olan parçalar eklenebilir.</string>
+    <string name="playlist_deletion_partial">Bu cihazdan bazı çalma listeleri silinmiştir.</string>
+    <string name="playlist_deletion_local_success">Bu cihazdan silindi.</string>
+    <string name="playlist_deletion_remote_success">YouTube Music\'ten silindi.</string>
+    <string name="playlist_deletion_remote_failed">YouTube Music\'ten bazı çalma listelerini silemedim.</string>
+    <string name="playlist_deletion_youtube_confirmation">Bağlantılı çalma listeleri YouTube Music\'ten de silinebilir.</string>
     <string name="playlist_delete_multiple_dialog_title">Çalma listelerini sil</string>
     <string name="playlist_delete_selected_confirmation_count_format">Bu %d çalma listesini silmek istediğinizden emin misiniz?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tüm Şarkılar Beğenilmediğinde Bu İşlem Gerçekleştirilemez</string>
     <string name="playlist_error_action_on_disliked_song">Beğenilmeyen Şarkılarla Bu Eylem Gerçekleştirilemez</string>
     <string name="playlist_import_default_name">İçe aktarılan çalma listesi</string>
+    <string name="playlist_import_youtube_incomplete">YouTube oynatma listesinin tamamını getirmedi. Lütfen tekrar deneyin.</string>
     <string name="playlist_import_failed">Yerel çalma listesi içe aktarılırken hata oluştu</string>
     <string name="playlist_import_format_riplay_csv">RiPlay CSV</string>
     <string name="playlist_import_unsupported_format">Desteklenmeyen format</string>
@@ -223,10 +270,12 @@
     <string name="playlist_insertion_description">Çalma listesinin özel sıralamasında yeni şarkıların nereye ekleneceğini seçin. Mevcut şarkılar ve görüntüleme sıralaması değişmez.</string>
     <string name="playlist_insertion_end">Son</string>
     <string name="playlist_insertion_position">Yeni şarkıların sıralaması</string>
-    <string name="playlist_left_swipe">Çalma Listesi Sola Kaydırma</string>
+    <string name="playlist_left_swipe">Çevrimiçi Çalma Listesi Sola Kaydır</string>
     <string name="playlist_like_all_dialog_title">Beğenilen tüm şarkılar</string>
     <string name="playlist_like_all_duration_confirmation_suffix">Tüm şarkıları beğenmek için (tahmini süre) gereklidir. Bu işlemi iptal etmek için uygulamayı kapatmanız gerekir. Devam etmek istiyor musunuz?</string>
     <string name="playlist_name_input_hint">Çalma listesi adını girin</string>
+    <string name="playlist_name_reserved">Bu ad Geri Sarma çalma listeleri için ayrılmıştır.</string>
+    <string name="playlist_name_reserved_prefix">Bu önek ayrılmıştır. Çalma listesi adını başka bir şekilde başlatın.</string>
     <string name="playlist_operation_wait_message">Lütfen bekleyin, bu işlem birkaç dakika sürebilir...</string>
     <string name="playlist_pinned_title">Sabitlenmiş</string>
     <string name="playlist_positions_shuffled">%d sıra karıştırıldı</string>
@@ -236,12 +285,14 @@
     <string name="playlist_remove_selected_confirmation">Seçili şarkıları bu çalma listesinden silmek ister misiniz?</string>
     <string name="playlist_remove_songs_confirmation">Çalma listesinden seçimi kaldırmak ister misiniz? Seçili parçalar: %d</string>
     <string name="playlist_remove_songs_success_format">%1$s %2$d</string>
+    <string name="playlist_remove_songs_failed">Bazı parçalar silinemedi. Silme işlemini tekrar deneyin.</string>
     <string name="playlist_rename_dialog_title">Çalma listesini yeniden adlandır</string>
     <string name="playlist_reorder_ascending_sort_required_message">Yeniden sıralama sadece artan sıralamada mümkündür</string>
     <string name="playlist_reorder_lock_toggle_label">Şarkıları kilitle/aç ve yeniden sırala</string>
-    <string name="playlist_right_swipe">Çalma Listesi Sağa Kaydırma</string>
+    <string name="playlist_right_swipe">Çevrimiçi Çalma Listesi Sağa Kaydır</string>
     <string name="playlist_selection_action_deselect">Seçimi kaldır</string>
     <string name="playlist_shuffle_positions_confirmation">Bu çalma listesindeki şarkı konumlarını gerçekten karıştırmak istiyor musunuz?</string>
+    <string name="playlist_shuffle_positions_not_enough_songs">Sıralamayı karıştırmak için en az iki şarkı gerekir.</string>
     <string name="playlist_contains_song">Bu çalma listesinde zaten var</string>
     <string name="playlist_song_already_present">Şarkı çalma listelerinden birinde mevcut</string>
     <string name="playlist_top">En Popüler Çalma Listesi</string>
@@ -308,7 +359,9 @@
     <string name="recommendations_personal_top_title">En Beğendiklerim</string>
     <string name="recommendations_playlists_title">Beğenebileceğiniz çalma listeleri</string>
     <string name="recommendations_reset_complete">Hızlı seçimler temizlendi</string>
+    <string name="recommendations_reset_content_description">Hızlı Seçimleri yeni önerilerle yenileyin. Dinleme geçmişiniz korunur.</string>
     <string name="recommendations_section_other_youtube_title">Diğer bölümler</string>
+    <string name="recommendations_smart_shuffle_add_failed">Akıllı Karıştırma hiçbir parça ekleyemedi.</string>
     <string name="recommendations_section_visibility_description">Görmek istemiyorsanız devre dışı bırakın</string>
     <string name="recommendations_show_section_label">Göster</string>
     <string name="recommendations_smart_song_count_description">Akıllı önerilerin sayısını ayarlayın ya da uygulamanın bunu otomatik olarak ayarlamasına izin verin.</string>
@@ -344,10 +397,12 @@
     <string name="search_online">Çevrimiçi</string>
     <string name="search_queries">"arama sorguları"</string>
     <string name="search_results_for">Arama sonuçları:</string>
+    <string name="search_history_clear_all_button">Tümünü temizle</string>
     <string name="search_saved_history_title">Arama geçmişi</string>
     <string name="search_suggestions_empty_message">Öneri yok</string>
     <string name="search_suggestions_title">Öneriler</string>
     <string name="search_title">Ara</string>
+    <string name="search_action_edit_query">Arama sorgusunu düzenle</string>
     <string name="search_video_download_unsupported_message">Videoların indirilmesi desteklenmiyor</string>
     <string name="search_videos_title">Videolar</string>
     <string name="search_voice_action_start">Sesli arama</string>
@@ -361,7 +416,11 @@
     <string name="voice_search_speak_now">Şimdi konuşun</string>
     <!-- Song -->
     <string name="song_delete_confirmation">Bu şarkıyı gerçekten silmek istiyor musunuz? Veritabanından silinecek.\nBu işlem geri alınamaz.</string>
+    <string name="song_delete_target_confirmation">“%1$s”\n\n%2$s</string>
+    <string name="song_delete_local_target_confirmation">“%1$s” öğesini kitaplıktan silmek ve ses dosyasını bu cihazdan kaldırmak istiyor musunuz? Bu işlem geri alınamaz.</string>
     <string name="song_delete_dialog_title">Şarkıları sil</string>
+    <string name="song_delete_local_file_failed">Ses dosyasının silindiği doğrulanamadı. Şarkı hala kitaplığınızda bulunuyor.</string>
+    <string name="song_delete_local_permission_required">Android ses dosyasının silinmesine izin vermedi. Şarkı hâlâ kitaplığınızda bulunuyor.</string>
     <string name="song_metadata_update_action_open">Güncelleme iletişim kutusunu aç</string>
     <string name="song_metadata_updated_count">%1$d adet şarkı güncellendi</string>
     <string name="song_play_time_action_reset">Toplam çalma süresini sıfırla</string>
@@ -385,6 +444,8 @@
     <string name="song_update_error_cover_reset">Kapağın sıfırlanması işlemi tamamlanamadı.</string>
     <string name="song_update_error_playback_refresh">Değişiklikler kaydedildi, ancak oynatıcı sayfayı yenileyemedi.</string>
     <string name="song_update_batch_result">Güncelleme tarihi: %1$d · Kısmen güncellenme tarihi: %2$d · Güncellenmemiş: %3$d</string>
+    <string name="song_update_batch_stopping">Şu anki şarkı bittikten sonra durma…</string>
+    <string name="song_update_batch_stopped">Durduruldu. Güncellenen: %1$d · Kısmen güncellenen: %2$d · Başarısız: %3$d · Başlanmamış: %4$d</string>
     <string name="song_update_batch_reason_count">%1$s (%2$d)</string>
     <!-- Song Matching -->
     <string name="song_matching_action_open">Albüm/Ses versiyon</string>
@@ -421,4 +482,5 @@
     <string name="search_home_online_action">Çevrimiçi Ara</string>
     <string name="search_home_library_action">Kütüphanede Ara</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
+    <string name="playlist_empty_no_songs">Şarkılar yok</string>
 </resources>

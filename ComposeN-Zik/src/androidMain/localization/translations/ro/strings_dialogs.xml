@@ -2,4 +2,7 @@
 <resources>
     <!-- Common -->
     <string name="common_remove_item_dialog_title">Elimină element</string>
+    <string name="common_reorder_item_button">Reordonare %1$s</string>
+    <string name="common_reorder_move_up">Mută în sus</string>
+    <string name="common_reorder_move_down">Mută în jos</string>
 </resources>

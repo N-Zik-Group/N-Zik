@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Вибрати колір</string>
+    <string name="common_color_picker_hue">Відтінок</string>
+    <string name="common_color_picker_hue_state">%1$d degrees</string>
+    <string name="common_color_picker_sat_val">Яскравість та насиченість</string>
+    <string name="common_color_picker_sat_val_state">Saturation %1$d%%, brightness %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Збільшення насиченості</string>
+    <string name="common_color_picker_decrease_saturation">Зменшити насиченість</string>
+    <string name="common_color_picker_increase_brightness">Збільшити яскравість</string>
+    <string name="common_color_picker_decrease_brightness">Зменшити яскравість</string>
     <string name="common_content_explicit_label">18+</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">Інформація</string>

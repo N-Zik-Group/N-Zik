@@ -2,6 +2,14 @@
 <resources>
     <!-- Common -->
     <string name="common_color_picker_title">Vælg farve</string>
+    <string name="common_color_picker_hue">Farvetone</string>
+    <string name="common_color_picker_hue_state">%1$d grader</string>
+    <string name="common_color_picker_sat_val">Farvemætning og lysstyrke</string>
+    <string name="common_color_picker_sat_val_state">Farvemætning %1$d%%, lysstyrke %2$d%%</string>
+    <string name="common_color_picker_increase_saturation">Forøg mætning</string>
+    <string name="common_color_picker_decrease_saturation">Formindsk mætning</string>
+    <string name="common_color_picker_increase_brightness">Forøg lysstyrke</string>
+    <string name="common_color_picker_decrease_brightness">Formindsk lysstyrke</string>
     <string name="common_content_explicit_label">Eksplicit</string>
     <string name="common_debug_title">Debug</string>
     <string name="common_information_title">Information</string>

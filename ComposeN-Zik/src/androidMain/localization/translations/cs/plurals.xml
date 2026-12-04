@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="artist_play_songs_queued">
+        <item quantity="one">Přehrávání začalo s %1$d skladbou ve frontě.</item>
+        <item quantity="few">Přehrávání začalo s %1$d skladeb ve frontě.</item>
+        <item quantity="many">Přehrávání začalo s %1$d skladeb ve frontě.</item>
+        <item quantity="other">Přehrávání začalo s %1$d skladeb ve frontě.</item>
+    </plurals>
     <!-- Maintenance -->
     <plurals name="maintenance_systems_need_attention">
         <item quantity="one">Systém %d potřebuje pozornost</item>
@@ -43,6 +49,18 @@
         <item quantity="many">%1$d skladeb</item>
         <item quantity="other">%1$d skladeb</item>
     </plurals>
+    <plurals name="library_collection_favorites_add_queue_tracks">
+        <item quantity="one">Přidat %d vybranou skladbu ve frontě k oblíbeným?</item>
+        <item quantity="few">Přidat %d vybraných skladeb ve frontě k oblíbeným?</item>
+        <item quantity="many">Přidat %d vybraných skladeb ve frontě k oblíbeným?</item>
+        <item quantity="other">Přidat %d vybraných skladeb ve frontě k oblíbeným?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_queue_tracks">
+        <item quantity="one">Odstranit %d vybranou skladbu ve frontě z oblíbených?</item>
+        <item quantity="few">Odstranit %d vybraných skladeb ve frontě z oblíbených?</item>
+        <item quantity="many">Odstranit %d vybraných skladeb ve frontě z oblíbených?</item>
+        <item quantity="other">Odstranit %d vybraných skladeb ve frontě z oblíbených?</item>
+    </plurals>
     <plurals name="library_collection_favorites_add_playlist_tracks">
         <item quantity="one">Add %1$d track from this playlist to favorites?</item>
         <item quantity="few">Add %1$d tracks from this playlist to favorites?</item>
@@ -54,6 +72,18 @@
         <item quantity="few">Remove %1$d tracks in this playlist from favorites?</item>
         <item quantity="many">Remove %1$d tracks in this playlist from favorites?</item>
         <item quantity="other">Remove %1$d tracks in this playlist from favorites?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_add_artist_tracks">
+        <item quantity="one">Přidat %1$d k oblíbeným?</item>
+        <item quantity="few">Přidat %1$d skladeb k oblíbeným?</item>
+        <item quantity="many">Přidat %1$d skladeb k oblíbeným?</item>
+        <item quantity="other">Přidat %1$d skladeb k oblíbeným?</item>
+    </plurals>
+    <plurals name="library_collection_favorites_remove_artist_tracks">
+        <item quantity="one">Odstranit %1$d skladbu z oblíbených položek?</item>
+        <item quantity="few">Odstranit %1$d skladeb z oblíbených?</item>
+        <item quantity="many">Odstranit %1$d skladeb z oblíbených?</item>
+        <item quantity="other">Odstranit %1$d skladeb z oblíbených?</item>
     </plurals>
     <plurals name="library_collection_favorites_add_album_tracks">
         <item quantity="one">Add %1$d track from this album to favorites?</item>
@@ -144,6 +174,12 @@
         <item quantity="few">%1$d stažené skladby chybí jejich soubory a byly odstraněny. Stáhněte je prosím znovu.</item>
         <item quantity="many">%1$d stažené skladby chybí jejich soubory a byly odstraněny. Stáhněte je prosím znovu.</item>
         <item quantity="other">%1$d stažené skladby chybí jejich soubory a byly odstraněny. Stáhněte je prosím znovu.</item>
+    </plurals>
+    <plurals name="recommendations_smart_shuffle_added">
+        <item quantity="one">Inteligentní Zamíchání přidáno %d skladbu.</item>
+        <item quantity="few">Inteligentní Zamíchání přidáno %d skladeb.</item>
+        <item quantity="many">Inteligentní Zamíchání přidáno %d skladeb.</item>
+        <item quantity="other">Inteligentní Zamíchání přidáno %d skladeb.</item>
     </plurals>
     <plurals name="recommendations_quick_picks_song_count">
         <item quantity="one">%1$d doporučená skladba</item>

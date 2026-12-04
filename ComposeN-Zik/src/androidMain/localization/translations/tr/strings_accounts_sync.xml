@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_account_login">GitHub\'a bağlan</string>
+    <string name="github_account_background_checks">GitHub arka plan kontrolleri</string>
+    <string name="github_account_background_checks_description">GitHub hesabınızı kontrol edin ve durumunu otomatik olarak inceleyin.</string>
     <string name="github_account_logout">GitHub bağlantısını kes</string>
     <string name="github_account_description">Tema Mağazası\'nda GitHub hesabınızı kullanın.</string>
     <string name="github_account_offline">GitHub\'ı bağlamak için çevrimiçi olun.</string>
@@ -159,6 +161,8 @@
     <string name="profile_display_name_source_description">Görüntülenen adınızın hangi profilden veya bağlı hesaptan alınacağını seçin.</string>
     <string name="profile_display_name_source_youtube">YouTube hesabı</string>
     <string name="profile_error_dialog_title">Profil hatası</string>
+    <string name="profile_save_failed">Profil adı kaydedilemedi</string>
+    <string name="profile_delete_failed">Profil kaldırılamadı</string>
     <string name="profile_face">Profil yüzü</string>
     <string name="profile_face_description">Uygulamada gösterilen isim ve avatar</string>
     <string name="profile_identity_source_discord">Discord hesabı</string>
@@ -183,8 +187,9 @@
     <string name="profile_photo_remove_description">Kaydedilen fotoğrafı mevcut yerel profilden silin.</string>
     <string name="profile_photo_set">Ayarla</string>
     <string name="profile_remove_confirmation">Bu profili silmek ister misiniz?</string>
+    <string name="profile_remove_named_confirmation">“%1$s” profilini silmek istiyor musunuz?</string>
     <string name="profile_rename">Yeniden adlandır</string>
-    <string name="profile_restart_required">Bunun için uygulamanın yeniden başlatılması gerekiyor</string>
+    <string name="profile_restart_required">N-Zik kapatılacak. Seçilen profili kullanmak için uygulamayı yeniden açın.</string>
     <string name="profile_share_downloads">İndirilenleri paylaş</string>
     <string name="profile_share_downloads_description">Bu profilin kendi klasörü ve dizini yerine temel profilin indirme klasörünü ve dizinini kullanın. Bu ayar, uygulamanın bir sonraki yeniden başlatılmasında geçerli olur; bu profilin kendi klasörüne önceden yazılmış veriler orada kalır</string>
     <string name="profile_share_images">Resimleri paylaş</string>
@@ -230,6 +235,8 @@
     <string name="sync_import_uploaded_songs_description">YouTube Music’e yüklediğiniz şarkıları içe aktarın</string>
     <string name="sync_imported_playlists_automatic_title">İçe Aktarılan Çalma Listelerini Otomatik Senkronize Et</string>
     <string name="sync_likes">Beğenilen Şarkıları Otomatik Olarak Senkronize Et</string>
+    <string name="sync_likes_import_disabled">Senkronizasyon Yönünde YouTube\'dan içe aktarmayı etkinleştirerek beğenilen şarkıları senkronize edin.</string>
+    <string name="sync_likes_remove_local_confirmation">Bu profilin yerel favorilerinden YouTube Music’te beğenilen tüm şarkıları silmek ister misiniz?</string>
     <string name="sync_likes_description">YouTube Music\'ten beğenilen şarkıları otomatik olarak içe aktar</string>
     <string name="sync_now">Şimdi Senkronize Et</string>
     <string name="sync_now_description">YouTube Music ile tam senkronizasyonu zorla</string>
@@ -245,7 +252,8 @@
     <string name="sync_push_artist_follow">Sanatçı Takip Et seçeneğini YouTube’a Aktar</string>
     <string name="sync_push_artist_follow_description">Uygulamada bu seçenek etkinleştirildiğinde takip edilen sanatçı YouTube ile senkronize edilir</string>
     <string name="sync_push_episode">Bölümleri YouTube\'a Yükle</string>
-    <string name="sync_push_episode_description">Bölüm kaydetme/silme işlemlerini YouTube Music ile senkronize et</string>
+    <string name="sync_push_episode_description">Yerel olarak kaydedilmiş bölümleri YouTube Music’e ekle</string>
+    <string name="sync_saved_episodes_playlist_missing">Bu profilde kaydedilmiş bölümlerden oluşan bir oynatma listesi bulunamadı</string>
     <string name="sync_push_history">Oynatma Geçmişini YouTube’a Aktar</string>
     <string name="sync_push_history_description">Şarkıları çalarken çalma geçmişini YouTube Music’e gönder</string>
     <string name="sync_push_playlist">Çalma Listesi Değişikliklerini YouTube’a Aktar</string>
@@ -259,6 +267,7 @@
     <string name="sync_status_detail">Senkronizasyon Durumu Ayrıntıları</string>
     <string name="sync_status_detail_description">Her bir senkronizasyon işleminin durumunu görüntüle</string>
     <string name="sync_status_last">Son senkronizasyon: %1$d dakika önce</string>
+    <string name="sync_status_idle">Boşta</string>
     <string name="sync_status_never">Hiç senkronize edilmedi</string>
     <string name="sync_status_running">Senkronizasyon: %1$s</string>
     <!-- Sync Youtube -->
