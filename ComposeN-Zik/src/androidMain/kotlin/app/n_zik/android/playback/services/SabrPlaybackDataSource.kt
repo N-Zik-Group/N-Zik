@@ -44,6 +44,8 @@ internal class SabrPlaybackDataSource(
     private val chunksAt: (initialPlayerTimeMs: Long) -> Flow<SabrChunk>,
     private val durationMs: Long,
     private val readTimeoutMs: Long = 15_000L,
+    private val beginCapture: () -> SabrDurableCapture? = { null },
+    private val onCaptureComplete: (VerifiedSabrAudio, () -> Unit) -> Unit = { _, _ -> },
 ) : BaseDataSource(true) {
     private val contentLength = contentLength?.takeIf { it > 0L }
     private val seekTimes = TreeMap<Long, Long>()
@@ -108,6 +110,9 @@ internal class SabrPlaybackDataSource(
 
     private inner class ReadSession(val request: DataSpec, private var remaining: Long) {
         private val scope = CoroutineScope(NzikDispatchers.DATA + CoroutineName("SabrPlayback"))
+        private var capture = if (request.position == 0L && request.length == C.LENGTH_UNSET.toLong()) {
+            beginCapture()
+        } else null
         private var position = request.position
         private var frontier = 0L
         private var lastChunk: SabrChunk? = null
@@ -137,14 +142,22 @@ internal class SabrPlaybackDataSource(
             chunk.data.copyInto(buffer, offset, start, start + count)
             position += count
             if (remaining != C.LENGTH_UNSET.toLong()) remaining -= count
+            if (remaining == 0L && capture != null) {
+                try {
+                    fill(minOf(readTimeoutMs, CAPTURE_END_TIMEOUT_MS))
+                } catch (_: IOException) {
+                    capture = null
+                    Timber.tag("SabrPlayback").d("SABR capture could not confirm producer completion")
+                }
+            }
             return count
         }
 
-        fun fill() {
+        fun fill(timeoutMs: Long = readTimeoutMs) {
             if (position < frontier || ended) return
             try {
                 // Media3's loader requires synchronous open/read. The producer uses the data dispatcher.
-                runBlocking { withTimeout(readTimeoutMs) { receiveThroughPosition() } }
+                runBlocking { withTimeout(timeoutMs) { receiveThroughPosition() } }
             } catch (_: TimeoutCancellationException) {
                 cancel()
                 throw timedOut()
@@ -231,6 +244,14 @@ internal class SabrPlaybackDataSource(
                     }
                 }
             }
+            capture?.let { collecting ->
+                try {
+                    collecting.append(chunk)
+                } catch (_: IOException) {
+                    capture = null
+                    Timber.tag("SabrPlayback").d("SABR playback supplied incomplete capture metadata")
+                }
+            }
             if (chunk.endRangeExclusive > frontier) {
                 frontier = chunk.endRangeExclusive
                 lastChunk = chunk
@@ -244,6 +265,17 @@ internal class SabrPlaybackDataSource(
                 throw EOFException("SABR stream ended before the requested audio was complete")
             }
             ended = true
+            val completed = capture
+            capture = null
+            if (completed != null) {
+                runCatching {
+                    onCaptureComplete(completed.finish()) {
+                        if (active !== this) throw cancelledRead()
+                    }
+                }.onFailure {
+                    Timber.tag("SabrPlayback").d("SABR capture could not be published")
+                }
+            }
         }
 
         private inner class Producer(timeMs: Long) {
@@ -261,7 +293,8 @@ internal class SabrPlaybackDataSource(
         }
     }
 
-    private companion object {
+    internal companion object {
+        private const val CAPTURE_END_TIMEOUT_MS = 750L
         const val MAX_CHUNK_BYTES = 8 * 1024 * 1024
         const val MAX_SEEK_POINTS = 256
         const val SEEK_PREROLL_MS = 1_000L

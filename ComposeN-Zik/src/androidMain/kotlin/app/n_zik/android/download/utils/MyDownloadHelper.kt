@@ -16,6 +16,7 @@ import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.settingsProfileFor
 import java.io.File
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.UUID
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
@@ -56,6 +57,9 @@ import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.createDownloadDataSourceFactory
 import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
+import app.n_zik.android.playback.services.expectedSabrDigest
+import app.n_zik.android.playback.services.matchesSabrDigest
+import app.n_zik.android.playback.services.verifySabrDigest
 import app.n_zik.android.playback.services.playbackDownloadFormat
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
@@ -381,13 +385,15 @@ object MyDownloadHelper {
                 attemptIndex,
                 { request ->
                     val requestedQuality = downloadRequestQuality(request.data) ?: downloadQualityFormat
-                    val effectiveQuality = downloadRequestEffectiveQuality(request.data)
-                        ?: downloadQualityToInnerTubeX(requestedQuality, context.isConnectionMetered())
+                    val pinnedQuality = downloadRequestEffectiveQuality(request.data)
+                    val effectiveQuality = pinnedQuality ?: downloadQualityToInnerTubeX(requestedQuality, context.isConnectionMetered())
                     val videoId = request.replacementSongId() ?: request.id
                     val restored = attemptIndex.wasRestored(request)
                     fun createDownloader(): Downloader {
                         val upstream = createDownloadDataSourceFactory(
                             videoId, effectiveQuality, cache, request.cacheKey, verifyResumedRanges = restored,
+                            allowDurableAlternates = pinnedQuality != null,
+                            isOwnerCurrent = isOwnerCurrent,
                         ) { resolved ->
                             cache.storeDownloadTechnicalFormat(request.cacheKey, videoId, resolved)
                             resolvedDownloadFormats[request] = resolved
@@ -395,7 +401,18 @@ object MyDownloadHelper {
                         val source = CacheDataSource.Factory()
                             .setCache(cache)
                             .setUpstreamDataSourceFactory(upstream)
-                        return DefaultDownloaderFactory(source, executor).createDownloader(request)
+                        val downloader = DefaultDownloaderFactory(source, executor).createDownloader(request)
+                        return object : Downloader by downloader {
+                            override fun download(progressListener: Downloader.ProgressListener?) {
+                                downloader.download(progressListener)
+                                if (!isOwnerCurrent()) throw IOException("The download owner changed")
+                                val representation = cache.getContentMetadata(request.cacheKey)
+                                    .get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+                                if (representation?.substringAfterLast('|')?.startsWith("sabr:") == true) {
+                                    verifyCompletedRestoredDownload(videoId, cache, request.cacheKey)
+                                }
+                            }
+                        }
                     }
                     if (restored) RestoredDownloader(
                         createDownloader = ::createDownloader,
@@ -512,7 +529,7 @@ object MyDownloadHelper {
                 // File checks cost one stat per span and must stay off Media3's application looper.
                 if (!protected) coroutineScope.launch {
                     val manager = downloadManager
-                    val verified = revalidateCompletedDownloads(context, manager)
+                    val verified = revalidateCompletedDownloads(context, manager, isOwnerCurrent)
                     if (commandOwner != null) {
                         for ((download, length) in verified) {
                             try {
@@ -622,18 +639,45 @@ object MyDownloadHelper {
         }
     }
 
-    /** Checks the completed files once and returns the verified lengths for startup metadata recovery. */
-    internal fun revalidateCompletedDownloads(context: Context, downloadManager: DownloadManager): Map<Download, Long> {
+    /** Checks completed spans and SABR digests off the application looper at startup. */
+    internal fun revalidateCompletedDownloads(
+        context: Context,
+        downloadManager: DownloadManager,
+        isOwnerCurrent: () -> Boolean = { true },
+    ): Map<Download, Long> {
+        val cache = downloadCache
         val completed = downloads.value.values.filter { it.state == Download.STATE_COMPLETED }
+        val unreadable = mutableSetOf<Download>()
         val verified = buildMap {
             for (download in completed) {
-                val length = DownloadValidator.validatedDownloadLength(
-                    downloadCache, download.request.cacheKey, download.contentLength,
-                )
-                if (length != null) put(download, length)
+                if (!isOwnerCurrent()) return emptyMap()
+                val key = download.request.cacheKey
+                val length = DownloadValidator.validatedDownloadLength(cache, key, download.contentLength) ?: continue
+                try {
+                    if (cache.verifySabrDigest(key)) put(download, length)
+                } catch (_: InterruptedIOException) {
+                    return emptyMap()
+                } catch (failure: IOException) {
+                    unreadable.add(download)
+                    Timber.tag("MyDownloadHelper").w(failure, "Could not revalidate completed audio")
+                }
             }
         }
-        val stale = completed.filterNot(verified::containsKey)
+        val stale = synchronized(this) {
+            if (!isOwnerCurrent()) return emptyMap()
+            val activeCommands = (pendingDownloadAdds.keys + pendingQualityReplacements.keys + pendingDownloadRemovals.keys)
+                .mapTo(mutableSetOf()) { it.second }
+            val candidates = completed.filter { attempt ->
+                attempt !in verified && attempt !in unreadable && downloads.value[attempt.request.id] === attempt &&
+                    attempt.request.id !in activeCommands
+            }
+            if (candidates.isNotEmpty()) {
+                val attemptsById = candidates.associateBy { it.request.id }
+                downloads.update { map -> map.filterNot { (id, current) -> attemptsById[id] === current } }
+                candidates.forEach { downloadManager.removeDownload(it.request.id) }
+            }
+            candidates
+        }
         val staleIds = stale.map { it.request.id }
         if (staleIds.isEmpty()) {
             Timber.tag("MyDownloadHelper").d("Download re-validation: completed library intact")
@@ -648,8 +692,6 @@ object MyDownloadHelper {
             saveSelfHealCleanRun(context)
             return verified
         }
-        // Built BEFORE the removal, from the live map (request.data = "artist – title");
-        // a blank title falls back to the mediaId
         val removedTracks = stale.map { download ->
             DownloadRevalidationRecord(
                 mediaId = download.request.id,
@@ -659,8 +701,6 @@ object MyDownloadHelper {
         Timber.tag("MyDownloadHelper").w(
             "Download re-validation: removing ${staleIds.size} stale completed entr${if (staleIds.size == 1) "y" else "ies"}: $staleIds"
         )
-        downloads.update { map -> map.filterKeys { it !in staleIds } }
-        staleIds.forEach { id -> downloadManager.removeDownload(id) }
         runCatching {
             MaintenanceStateStore.saveDownloadRevalidation(
                 context,
@@ -1459,7 +1499,8 @@ internal suspend fun publishCachedDownloadFormat(
     val id = download.request.id
     val length = cache.playbackDownloadLength(download) ?: return false
     val key = download.request.cacheKey
-    if (cache.playbackDownloadFormat(id, key, length) == null) return false
+    val identity = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+    if (cache.playbackDownloadFormat(id, key, length) == null || !cache.matchesSabrDigest(key, identity)) return false
     publishDownloadMetadata(
         quality,
         isPublished = isPublished,
@@ -1500,6 +1541,13 @@ internal suspend fun recoverCompletedDownloadFormat(
     }
 
     if (!isPublished()) return
+    if (expectedSabrDigest(revision) != null) {
+        val format = cache.playbackDownloadFormat(request.id, key, verifiedLength) ?: return
+        val previous = Database.formatTable.findBySongIdDirect(request.id)
+        val proposed = format.withStoredDownloadTracking(previous, quality).copy(downloadQuality = quality)
+        if (previous == proposed || previous != null && preserveLegacyDownloadFormat(previous, format, quality)) return
+        if (!cache.matchesSabrDigest(key, revision)) return
+    }
     publishDownloadMetadata(
         quality,
         recovering = true,

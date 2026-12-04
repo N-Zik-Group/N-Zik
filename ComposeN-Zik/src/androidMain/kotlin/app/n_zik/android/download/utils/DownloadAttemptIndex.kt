@@ -15,7 +15,9 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.WritableDownloadIndex
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.formatFromRepresentation
+import app.n_zik.android.playback.services.matchesSabrDigest
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentHashMap
 import timber.log.Timber
 
@@ -201,14 +203,24 @@ internal class DownloadAttemptIndex(
         val admission = admissions[request.id]
         val previous = index.getDownload(songId)
         val metadata = cache.getContentMetadata(request.cacheKey)
-        val expected = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
-            ?.let { formatFromRepresentation(songId, it)?.contentLength }
+        val representation = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+        val expected = representation?.let { formatFromRepresentation(songId, it)?.contentLength }
         val reported = download.contentLength.takeIf { it > 0L } ?: ContentMetadata.getContentLength(metadata)
         val length = expected ?: reported
         if (admission == null || !admission.isOwnerCurrent() || previous == null || previous.state != Download.STATE_COMPLETED ||
             previous.request != admission.previous || length <= 0L || (reported > 0L && reported != length) ||
             !DownloadValidator.hasValidDownload(cache, request.cacheKey, length)
         ) {
+            index.putDownload(download.asFailed())
+            return
+        }
+        val verified = try {
+            cache.matchesSabrDigest(request.cacheKey, representation)
+        } catch (_: InterruptedIOException) {
+            Timber.tag("DownloadAttemptIndex").d("Replacement verification was interrupted")
+            false
+        }
+        if (!verified || !admission.isOwnerCurrent()) {
             index.putDownload(download.asFailed())
             return
         }

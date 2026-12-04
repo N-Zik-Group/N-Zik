@@ -19,6 +19,11 @@ internal fun Cache.completeStreamingLength(key: String, rendition: PlaybackRendi
 @UnstableApi
 internal fun Cache.hasCompleteStreamingEntry(key: String): Boolean = completeStreamingLength(key) != null
 
+/** Checks the complete stored payload before opening or copying it. */
+@UnstableApi
+internal fun Cache.verifiedCompleteStreamingLength(key: String, rendition: PlaybackRendition?): Long? =
+    completeStreamingLength(key, rendition)?.takeIf { matchesSabrDigest(key, rendition?.identity) }
+
 internal data class PlaybackCacheCoverage(val songId: String, val identity: String, val length: Long)
 
 internal fun PlaybackAudioSourceInfo.progressiveCacheCoverage(): PlaybackCacheCoverage? {

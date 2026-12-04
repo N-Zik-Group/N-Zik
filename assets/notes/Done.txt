@@ -2786,6 +2786,10 @@ Fixed:
   - Store a deliberate explicit clearance only from a manual decision. Preserve the provider flag for old renames and discard internal markers from untrusted controller items.
   - Keep radio and crossfade publication tied to the selected occurrence when a Room check finishes, and release the owned state on failure.
   - Keep the visible titles clean across menus, exports, Bridge and restored queues.
+- fix(cache): preserve verified SABR and reused download bytes
+  - Reuse a complete Cached representation that matches the effective download quality and the saved revision without resolving another provider URL.
+  - Validate complete SABR bytes against their format, duration and digest before publication. Reject same-length corruption at playback, export and Bridge open.
+  - Revalidate completed SABR files off the application looper, preserving entries on interrupted or inconclusive verification.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

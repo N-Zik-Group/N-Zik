@@ -39,6 +39,7 @@ import app.n_zik.android.playback.services.completedDownload
 import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isInnerTubeSessionChangeCancellation
 import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.matchesSabrDigest
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -401,6 +402,7 @@ internal class DownloadAudioSource private constructor(
         ): DownloadAudioSource? {
             val length = cache.playbackDownloadLength(download) ?: return null
             val key = download.request.cacheKey
+            if (!cache.matchesSabrDigest(key)) return null
             val head = openDownloadRange(cache, key, uri, factory, 0, minOf(SNIFF_BYTES.toLong(), length))
                 .use { it.readFully() }
             // The stored format may describe a later stream at another quality.

@@ -243,6 +243,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
@@ -406,6 +407,9 @@ class PlayerServiceModern : MediaLibraryService(),
     lateinit var cache: Cache
     private val streamingCacheChanges = StreamingCacheChanges()
     @Volatile private var boundStreamingCache: ActiveStreamingCleanup.BoundCache? = null
+    private var downloadPromotionCache: Closeable? = null
+    internal var maxPlaybackCaptureBytes = 0L
+        private set
     lateinit var downloadCache: Cache
     private lateinit var audioVolumeObserver: AudioVolumeObserver
     private lateinit var bitmapProvider: BitmapProvider
@@ -671,6 +675,9 @@ class PlayerServiceModern : MediaLibraryService(),
         val cacheSize =
             preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)
 
+        maxPlaybackCaptureBytes = if (cacheSize == ExoPlayerDiskCacheMaxSize.Disabled) 0L
+        else cacheSize.configuredMaxBytes(preferences.getInt(exoPlayerCustomCacheKey, 32)) ?: Long.MAX_VALUE
+
         val cacheEvictor = when (cacheSize) {
             ExoPlayerDiskCacheMaxSize.Unlimited -> NoOpCacheEvictor()
 
@@ -705,6 +712,7 @@ class PlayerServiceModern : MediaLibraryService(),
                 }
             }
         streamingCacheChanges.observe(cache, coroutineScope)
+        downloadPromotionCache = owner?.let { DownloadCachePromotion.bind(it, cache) }
         downloadCache = MyDownloadHelper.getDownloadCache(applicationContext)
         storedPlaybackMetadata = owner?.let {
             StoredPlaybackMetadata(applicationContext, coroutineScope, it, cache, downloadCache)
@@ -1360,6 +1368,8 @@ class PlayerServiceModern : MediaLibraryService(),
         releasePlaybackPlayersOnDestroy()
         coroutineScope.cancel()
         super.onDestroy()
+        downloadPromotionCache?.close()
+        downloadPromotionCache = null
         val bound = boundStreamingCache
         boundStreamingCache = null
         val cleanup = stoppedStreamingCleanup

@@ -1,16 +1,17 @@
 package app.n_zik.android.bridge.audio
 
+import java.security.MessageDigest
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.bridge.AudioQuality
-import app.n_zik.android.playback.services.StreamingCacheReaders
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -24,6 +25,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.bridge.AudioQuality
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.StreamingCacheReaders
+
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -31,6 +36,31 @@ class DownloadAudioSourceTest {
     @Rule
     @JvmField
     val temporaryFolder = TemporaryFolder()
+
+    @Test
+    fun `corrupt SABR bytes are unavailable through the downloaded relay`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val cache = SimpleCache(temporaryFolder.root, NoOpCacheEvictor(), StandaloneDatabaseProvider(context))
+        val songId = "ABXtWqmArUU"
+        val uri = Uri.parse("nzik-download://$songId")
+        val bytes = "OggS-verified".toByteArray()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
+        val request = DownloadRequest.Builder(songId, uri).build()
+        val download = Download(request, Download.STATE_COMPLETED, 0, 0, bytes.size.toLong(), 0, 0)
+        try {
+            cache.write(songId, bytes)
+            cache.applyContentMetadataMutations(songId, ContentMetadataMutations().set(
+                DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|${bytes.size}|sabr:123456:$digest",
+            ))
+            val source = checkNotNull(DownloadAudioSource.open(cache, download, uri, { null }))
+            source.openStream(0, bytes.size.toLong()).use { assertArrayEquals(bytes, it.readAll()) }
+
+            checkNotNull(cache.getCachedSpans(songId).single().file).writeBytes(ByteArray(bytes.size))
+            assertNull(DownloadAudioSource.open(cache, download, uri, { null }))
+        } finally {
+            cache.release()
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test

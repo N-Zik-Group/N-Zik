@@ -5,6 +5,8 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -64,6 +66,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.playback.services.completedDownload
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.expectedSabrDigest
 import app.n_zik.android.playback.services.playbackDownloadFormat
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -877,7 +881,7 @@ private suspend fun copyCachedAudio(
             if (length != null) {
                 val format = rendition?.format
                     ?: Database.formatTable.findBySongId(songId).first()?.takeIf { it.contentLength == length }
-                streaming.copyAudioSpans(songId, length, rawFile)
+                streaming.copyAudioSpans(songId, length, rawFile, expectedSabrDigest(rendition?.identity))
                 return ExportAudioFormat.fromMimeType(format?.mimeType)
             }
         }
@@ -892,16 +896,20 @@ private suspend fun copyCachedAudio(
         val length = cache.playbackDownloadLength(download) ?: return null
         val format = cache.playbackDownloadFormat(songId, key, length)
             ?: Database.formatTable.findBySongId(songId).first()?.takeIf { it.contentLength == length }
-        cache.copyAudioSpans(key, length, rawFile)
+        val identity = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+        cache.copyAudioSpans(key, length, rawFile, expectedSabrDigest(identity))
         return ExportAudioFormat.fromMimeType(format?.mimeType)
     }
 }
 
 @UnstableApi
-private suspend fun Cache.copyAudioSpans(key: String, length: Long, rawFile: File) {
+private suspend fun Cache.copyAudioSpans(key: String, length: Long, rawFile: File, expectedDigest: String?) {
     val context = currentCoroutineContext()
+    val digest = expectedDigest?.let { MessageDigest.getInstance("SHA-256") }
     var copied = 0L
-    rawFile.outputStream().use { output ->
+    val fileOutput = rawFile.outputStream()
+    val target = if (digest == null) fileOutput else DigestOutputStream(fileOutput, digest)
+    target.use { output ->
         for (span in getCachedSpans(key)) {
             context.ensureActive()
             val file = span.file ?: throw IOException("The cached audio span is missing")
@@ -912,6 +920,7 @@ private suspend fun Cache.copyAudioSpans(key: String, length: Long, rawFile: Fil
         }
     }
     if (copied != length) throw IOException("The cached audio is incomplete")
+    if (digest != null && digest.digest().toHexString() != expectedDigest) throw IOException("The cached audio is corrupt")
 }
 
 private fun File.exportFormat(fallback: ExportAudioFormat): ExportAudioFormat {

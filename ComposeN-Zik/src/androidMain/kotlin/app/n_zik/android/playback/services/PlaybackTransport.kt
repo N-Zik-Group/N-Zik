@@ -15,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 
 import app.n_zik.android.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.utils.isConnectionMetered
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
@@ -95,11 +96,21 @@ internal suspend fun PlayerServiceModern.resolveItemAudioTransport(
                 if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlaybackAsync(videoId, item)
             },
             online = { NetworkQualityHelper.isNetworkConnected(applicationContext) },
-            hasDownload = { completedDownload(videoId)?.let(downloadCache::playbackDownloadLength) != null },
+            hasDownload = {
+                completedDownload(videoId)?.let { download ->
+                    val key = download.request.cacheKey
+                    selectWithCacheReader(downloadCache, key) {
+                        downloadCache.playbackDownloadLength(download)?.takeIf { downloadCache.matchesSabrDigest(key) }
+                    } != null
+                } == true
+            },
             hasStream = {
                 val rendition = cache.streamingRendition(videoId)
                 val resolvedQuality = audioQualityToInnerTubeX(quality.preference, quality.metered).name
-                rendition?.quality == resolvedQuality && cache.completeStreamingLength(videoId, rendition) != null
+                rendition != null && rendition.quality == resolvedQuality && selectWithCacheReader(cache, videoId) {
+                    val current = cache.streamingRendition(videoId)
+                    if (current?.identity != rendition.identity) null else cache.verifiedCompleteStreamingLength(videoId, current)
+                } != null
             },
             resolve = {
                 resolveWithPlaybackTransportSession(quality) {

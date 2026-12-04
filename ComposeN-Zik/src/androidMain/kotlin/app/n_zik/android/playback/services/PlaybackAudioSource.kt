@@ -118,12 +118,16 @@ internal fun formatFromRepresentation(songId: String, representation: String): F
     if (fields.size != 4) return null
     val itag = fields[0].toIntOrNull() ?: return null
     val length = fields[2].toLongOrNull()?.takeIf { it > 0L } ?: return null
+    val revision = fields[3]
+    val providerRevision = if (revision.startsWith("sabr:")) {
+        revision.removePrefix("sabr:").substringBefore(':').toLongOrNull()
+    } else revision.toLongOrNull()
     return Format(
         songId = songId,
         itag = itag,
         mimeType = fields[1],
         contentLength = length,
-        lastModified = fields[3].toLongOrNull(),
+        lastModified = providerRevision,
         codecs = fields[1].substringAfter("codecs=", "").trim('"').takeIf(String::isNotEmpty),
     )
 }

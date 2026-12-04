@@ -1,5 +1,6 @@
 package app.n_zik.android.database
 
+import java.security.MessageDigest
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
@@ -164,7 +165,16 @@ class FormatDownloadQualityTest {
             val first = completedAttempt(cache, "ABXtWqmArUV", "251|audio/webm|8|123456789")
             val streamed = completedAttempt(cache, stream.songId, "251|audio/webm|8|123456789", promoted = true)
             val wrongBytes = completedAttempt(cache, "ABXtWqmArUW", "250|audio/webm|9|123456790")
-            val attempts = listOf(first, streamed, wrongBytes)
+            val digest = MessageDigest.getInstance("SHA-256").digest(ByteArray(8)).toHexString()
+            val sabr = completedAttempt(cache, "ABXtWqmArUZ", "251|audio/webm|8|sabr:123456789:$digest")
+            val tracked = Format(
+                sabr.request.id, itag = 251, mimeType = "audio/webm", contentLength = 8L,
+                lastModified = 123456789L, bitrate = 160L, downloadQuality = "High",
+                playbackUrl = "https://example.test/same-attempt",
+            )
+            insertSong(tracked.songId)
+            formatDao.upsert(tracked)
+            val attempts = listOf(first, streamed, wrongBytes, sabr)
             attempts.forEach { index.putDownload(it) }
 
             for (download in attempts) {
@@ -180,6 +190,7 @@ class FormatDownloadQualityTest {
             assertEquals(Format(songId = first.request.id, itag = 251, mimeType = "audio/webm",
                 contentLength = 8L, lastModified = 123456789L, downloadQuality = "High"),
                 formatDao.findBySongIdDirect(first.request.id))
+            assertEquals(tracked.copy(bitrate = null), formatDao.findBySongIdDirect(tracked.songId))
             assertNull(formatDao.findBySongIdDirect(wrongBytes.request.id))
         } finally {
             unmockkObject(DatabaseInitializer.Companion)

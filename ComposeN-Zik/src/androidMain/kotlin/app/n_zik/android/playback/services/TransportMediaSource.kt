@@ -14,6 +14,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.CompositeMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -88,9 +89,13 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
                         val sourceFactory = factory(createDataSourceFactory(sourceSession, initial, beforeRemotePlayback))
                         TransportChild(sourceFactory.createMediaSource(item))
                     } else {
-                        createRemoteTransportChild(item, videoId, stream, occurrence, ::factory) {
+                        val resolution = checkNotNull(initial)
+                        val quality = audioQualityToInnerTubeX(resolution.quality.preference, resolution.quality.metered).name
+                        createRemoteTransportChild(
+                            item, videoId, stream, occurrence, ::factory, cache, quality, maxPlaybackCaptureBytes,
+                        ) {
                             beforeRemotePlayback()
-                            checkNotNull(initial).validateSession()
+                            resolution.validateSession()
                         }
                     }
                 },
@@ -149,6 +154,9 @@ private fun createRemoteTransportChild(
     stream: CachedStreamUrl,
     occurrence: PlaybackTransportOccurrence,
     factory: (DataSource.Factory) -> MediaSource.Factory,
+    cache: Cache,
+    quality: String,
+    maxCaptureBytes: Long,
     beforeOpen: () -> Unit,
 ): TransportChild {
     val transport = stream.playbackTransport
@@ -171,6 +179,15 @@ private fun createRemoteTransportChild(
                     contentLength = bootstrap.contentLengthBytes ?: stream.contentLength,
                     durationMs = bootstrap.durationMs,
                     chunksAt = { startMs -> SabrAudioStream(httpClient, bootstrap, initialPlayerTimeMs = startMs).chunks() },
+                    beginCapture = {
+                        stream.playbackFormat?.let { SabrDurableCapture.create(it, bootstrap, quality, maxCaptureBytes) }
+                    },
+                    onCaptureComplete = { audio, checkActive ->
+                        cache.publishVerifiedSabr(audio) {
+                            checkActive()
+                            beforeOpen()
+                        }
+                    },
                 )
             }.guardTransportReads(beforeOpen, failure)
             factory(dataSource).createMediaSource(item)

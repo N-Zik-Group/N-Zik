@@ -1,8 +1,13 @@
 package app.n_zik.android.download.utils
 
+import java.io.File
+import java.security.MessageDigest
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -11,6 +16,7 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.utils.DataStoreUtils
 import io.mockk.every
 import io.mockk.mockk
@@ -29,7 +35,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 /**
  * S1 (Phase 1 download fix, 2026-10-21/22): the startup re-validation of the completed
@@ -150,6 +155,67 @@ class MyDownloadHelperStaleRevalidationTest {
         val selfHeal = MaintenanceStateStore.readDownloadSelfHeal(context)
         assertNotNull("the clean run must persist the self-heal state", selfHeal)
         assertTrue(selfHeal!!.mediaId.isEmpty())
+    }
+
+    @Test
+    fun `startup revalidation does not remove a replacement admitted during the file check`() {
+        val id = "ABXtWqmArUY"
+        assertTrue(setupCacheWithSpan(id).delete())
+        val original = download(id, Download.STATE_COMPLETED, "Old")
+        val replacement = download(id, Download.STATE_DOWNLOADING, "New")
+        MyDownloadHelper.downloads.value = mapOf(id to original)
+        MyDownloadHelper.downloadCache = object : Cache by cache {
+            override fun getCachedSpans(key: String) = cache.getCachedSpans(key).also {
+                MyDownloadHelper.downloads.value = mapOf(id to replacement)
+            }
+        }
+        val manager = mockk<DownloadManager>(relaxed = true)
+
+        MyDownloadHelper.revalidateCompletedDownloads(context, manager)
+
+        assertEquals(replacement, MyDownloadHelper.downloads.value[id])
+        verify(exactly = 0) { manager.removeDownload(any()) }
+    }
+
+    @Test
+    fun `a same length corrupt SABR copy leaves the completed downloads`() {
+        val id = "ABXtWqmArUY"
+        val file = setupCacheWithSpan(id)
+        val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
+        cache.applyContentMetadataMutations(id, ContentMetadataMutations()
+            .set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|1000|sabr:123:$digest"))
+        file.writeBytes(ByteArray(1000) { 1 })
+        MyDownloadHelper.downloadCache = cache
+        MyDownloadHelper.downloads.value = mapOf(id to download(id, Download.STATE_COMPLETED))
+        val manager = mockk<DownloadManager>(relaxed = true)
+
+        MyDownloadHelper.revalidateCompletedDownloads(context, manager)
+
+        verify(exactly = 1) { manager.removeDownload(id) }
+        assertFalse(MyDownloadHelper.downloads.value.containsKey(id))
+    }
+
+    @Test
+    fun `startup interruption during SABR verification preserves the completed entry`() {
+        val id = "na47wMFfQCo"
+        val file = setupCacheWithSpan(id)
+        val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
+        cache.applyContentMetadataMutations(id, ContentMetadataMutations()
+            .set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|1000|sabr:123:$digest"))
+        val entry = download(id, Download.STATE_COMPLETED)
+        MyDownloadHelper.downloadCache = cache
+        MyDownloadHelper.downloads.value = mapOf(id to entry)
+        val manager = mockk<DownloadManager>(relaxed = true)
+
+        Thread.currentThread().interrupt()
+        try {
+            MyDownloadHelper.revalidateCompletedDownloads(context, manager)
+        } finally {
+            Thread.interrupted()
+        }
+
+        verify(exactly = 0) { manager.removeDownload(any()) }
+        assertEquals(entry, MyDownloadHelper.downloads.value[id])
     }
 
     @Test

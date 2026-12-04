@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
@@ -23,6 +24,7 @@ import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.download.utils.downloadRequestQuality
+import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Format
@@ -35,7 +37,12 @@ import app.n_zik.android.utils.okHttpDataSourceFactory
 import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
+import android.content.Context
+import android.net.ConnectivityManager
 import com.metrolist.innertubex.extraction.ContentHints
+import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrAudioStream
+import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.PlayerResponse
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import java.io.Closeable
@@ -46,6 +53,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 
 internal const val DOWNLOAD_REPRESENTATION_KEY = "nzik_download_representation"
@@ -111,7 +120,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
                 selectWithCacheReader(downloadCache, downloadKey) { lease ->
                     val length = if (download?.request?.cacheKey == downloadKey) downloadCache.playbackDownloadLength(download)
                     else verifiedCacheLength(downloadCache, downloadKey)
-                    length?.let {
+                    length?.takeIf { downloadCache.matchesSabrDigest(downloadKey) }?.let {
                         PlaybackAudioSource.Selection(
                             cachedDownload.createDataSource(),
                             dataSpec.forCompleteCache(downloadKey, length),
@@ -217,7 +226,7 @@ internal fun selectCompleteStreamingPlayback(
 ): PlaybackAudioSource.Selection? = selectWithCacheReader(cache, videoId) { lease ->
     val rendition = cache.streamingRendition(videoId)
     if (pin == null && !allowOtherQuality && rendition?.quality != quality) return@selectWithCacheReader null
-    val length = cache.completeStreamingLength(videoId, rendition) ?: return@selectWithCacheReader null
+    val length = cache.verifiedCompleteStreamingLength(videoId, rendition) ?: return@selectWithCacheReader null
     val identity = rendition?.let { "stream:${it.identity}" } ?: "legacy:$videoId:$length"
     if (pin != null && pin.identity != identity) return@selectWithCacheReader null
     PlaybackAudioSource.Selection(
@@ -337,23 +346,38 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
     downloadCache: Cache,
     cacheKey: String,
     verifyResumedRanges: Boolean = false,
+    allowDurableAlternates: Boolean = false,
+    isOwnerCurrent: () -> Boolean = { true },
     onFormat: (DownloadStreamFormat) -> Unit,
 ): DataSource.Factory {
     val upstreamFactory = okHttpUpstreamDataSourceFactory()
     val cdnRetry = DownloadCdnRetry()
+    fun checkOwner() {
+        if (!isOwnerCurrent()) throw IOException("The download owner changed")
+    }
 
     return DataSource.Factory {
         var onAcceptedOpen: (() -> Unit)? = null
-        var resolvedLength: Long? = null
+        var resolvedStream: CachedStreamUrl? = null
+        var verifiedSabr: ByteArray? = null
+        var validateSabrSession: (() -> Unit)? = null
         val upstream = upstreamFactory.createDataSource()
-        val resolving = ResolvingDataSource(upstream) { dataSpec ->
+        val alternate = DownloadAlternateDataSource(
+            upstream, checkOwner = ::checkOwner, canFallBack = { verifiedSabr == null },
+        ) { verifiedSabr?.let(::ByteArrayDataSource) }
+        val resolving = ResolvingDataSource(alternate) { dataSpec ->
             fun resolve(): DataSpec {
                 onAcceptedOpen = null
-                resolvedLength = null
+                resolvedStream = null
+                verifiedSabr = null
+                validateSabrSession = null
+                checkOwner()
                 return dataSpec.processForDownload(
-                    videoId, audioQuality, downloadCache, cacheKey, onFormat,
-                ) { length, publish ->
-                    resolvedLength = length?.takeIf { it > 0L }
+                    videoId, audioQuality, downloadCache, cacheKey, allowDurableAlternates, ::checkOwner, onFormat,
+                ) { stream, bytes, validateSession, publish ->
+                    resolvedStream = stream
+                    verifiedSabr = bytes
+                    validateSabrSession = validateSession
                     onAcceptedOpen = publish
                 }.buildUpon().setKey(cacheKey).build()
             }
@@ -367,9 +391,13 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
             )
         }
         val source = if (verifyResumedRanges) {
-            RestoredDownloadRangeDataSource(resolving, upstream) { resolvedLength }
+            RestoredDownloadRangeDataSource(
+                resolving, upstream,
+                isVerifiedSabr = { verifiedSabr != null },
+                expectedLength = { resolvedStream?.contentLength },
+            )
         } else resolving
-        object : DataSource by source {
+        val remote = object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long {
                 try {
                     val length = cdnRetry.open(
@@ -379,11 +407,38 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
                             songUrlCache.invalidate(videoId)
                         },
                     )
+                    checkOwner()
                     onAcceptedOpen?.invoke()
                     return length
                 } finally {
                     onAcceptedOpen = null
+                    verifiedSabr = null
                 }
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                checkOwner()
+                validateSabrSession?.invoke()
+                return source.read(buffer, offset, length)
+            }
+        }
+        if (!allowDurableAlternates) remote else {
+            DownloadAlternateDataSource(remote, checkOwner = ::checkOwner, canFallBack = { true }) select@{
+                val existing = downloadCache.getContentMetadata(cacheKey)
+                    .get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+                val expected = if (downloadCache.getCachedSpans(cacheKey).isEmpty()) null else existing ?: return@select null
+                DownloadCachePromotion.select(
+                    appContext(), videoId, audioQuality.name, expected,
+                    beforeOpen = {
+                        // The Media3 DataSource callback is synchronous, including the parental admission read.
+                        runBlocking(NzikDispatchers.DATA) { requireDownloadPlaybackAllowed(videoId) }
+                    },
+                    onOpened = { rendition ->
+                        checkOwner()
+                        storeDownloadRepresentation(downloadCache, cacheKey, rendition.identity)
+                        downloadCache.storeDownloadTechnicalFormat(cacheKey, rendition.identity, rendition.format)
+                    },
+                )
             }
         }
     }
@@ -440,33 +495,34 @@ private fun Throwable.rethrowDownloadInterruption() {
     if (this is CancellationException) throw this
 }
 
+private suspend fun requireDownloadPlaybackAllowed(videoId: String) {
+    if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) {
+        val song = Database.songTable.findByIdDirect(videoId)
+        if (song?.title?.isExplicitPlaybackTitle() == true) throw ExplicitContentException()
+    }
+    if (videoId.length != 11 && !videoId.startsWith(LOCAL_KEY_PREFIX)) throw UnmatchedSongException()
+}
+
 @UnstableApi
+@OptIn(ExperimentalSabrApi::class)
 private fun DataSpec.processForDownload(
     videoId: String,
     audioQuality: InnerTubeXAudioQuality,
     downloadCache: Cache,
     cacheKey: String,
+    allowDurableAlternates: Boolean,
+    checkOwner: () -> Unit,
     onFormat: (DownloadStreamFormat) -> Unit,
-    onResolved: (Long?, () -> Unit) -> Unit,
+    onResolved: (CachedStreamUrl, ByteArray?, (() -> Unit)?, () -> Unit) -> Unit,
 ): DataSpec {
     // runBlocking is necessary because ExoPlayer's ResolvingDataSource expects a synchronous return
     // (same hard constraint as DataSpec.process above) - the download DataSpec callback cannot be suspend.
     return try {
         runBlocking(NzikDispatchers.DATA) {
-            val parentalControlEnabled = appContext().preferences.getBoolean(parentalControlEnabledKey, false)
-            if (parentalControlEnabled) {
-                val song = Database.songTable.findByIdDirect(videoId)
-                if (song?.title?.isExplicitPlaybackTitle() == true) {
-                    throw ExplicitContentException()
-                }
-            }
-
-            if (videoId.length != 11 && !videoId.startsWith(LOCAL_KEY_PREFIX)) {
-                throw UnmatchedSongException()
-            }
+            requireDownloadPlaybackAllowed(videoId)
 
             // Direct call to InnerTubeXPlayer - NO session change retry
-            val connectivityManager = appContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val connectivityManager = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
             // The download URL cache is only reusable at the same resolved quality
             val urlCache = MyDownloadHelper.songUrlCache
@@ -477,7 +533,7 @@ private fun DataSpec.processForDownload(
             if (cachedStream != null && (!hasCachedSpans ||
                     storedRepresentation != null && storedRepresentation == cachedStream.downloadFormat?.representation)
             ) {
-                onResolved(cachedStream.contentLength) {
+                onResolved(cachedStream, null, null) {
                     storeDownloadRepresentation(downloadCache, cacheKey, cachedStream.downloadFormat?.representation)
                     cachedStream.downloadFormat?.let(onFormat)
                 }
@@ -491,20 +547,59 @@ private fun DataSpec.processForDownload(
             }
 
             Timber.tag(STREAM_RESOLVER_TAG).d("Download resolving for $videoId (quality=$audioQuality)")
-            val result = InnerTubeXPlayer.playerResponseForPlayback(
+            val session = capturePlaybackTransportSession()
+            fun checkSession() {
+                checkOwner()
+                if (session != capturePlaybackTransportSession()) throw PlaybackTransportSessionChangedException()
+            }
+            suspend fun resolve(allowSabr: Boolean) = InnerTubeXPlayer.playerResponseForPlayback(
                 videoId = videoId,
                 audioQuality = audioQuality,
                 connectivityManager = connectivityManager,
-                contentHints = ContentHints(),
+                contentHints = ContentHints(sabrFirst = allowSabr),
                 allowBoundedRange = false,
+                allowSabr = allowSabr,
             )
+            val pinnedSabr = storedRepresentation?.substringAfterLast('|')?.startsWith("sabr:") == true
+            if (pinnedSabr && !allowDurableAlternates) throw DownloadRepresentationMismatch()
+            val progressive = if (pinnedSabr) null else resolve(allowSabr = false)
+            progressive?.exceptionOrNull()?.rethrowDownloadInterruption()
+            val result = if (!allowDurableAlternates || progressive?.isSuccess == true || hasCachedSpans && !pinnedSabr) {
+                checkNotNull(progressive)
+            } else {
+                resolve(allowSabr = true)
+            }
 
             result.fold(
                 onSuccess = { playbackData ->
-                    val format = playbackData.format
+                    checkSession()
+                    val original = playbackData.format
+                    val transport = playbackData.transport
+                    val verified = if (transport is PlaybackTransport.Sabr) {
+                        val bootstrap = transport.bootstrap
+                        val capture = SabrDurableCapture.create(
+                            Format(videoId, itag = original.itag, mimeType = original.mimeType),
+                            bootstrap, audioQuality.name, MAX_DURABLE_SABR_BYTES.toLong(),
+                        ) ?: throw IOException("SABR audio has no verifiable complete representation")
+                        val httpClient = Innertube.extractionTransport().httpClient
+                        try {
+                            withTimeout(SABR_DOWNLOAD_CAPTURE_TIMEOUT_MS) {
+                                collectVerifiedSabrAudio(SabrAudioStream(httpClient, bootstrap).chunks(), capture, ::checkSession)
+                            }
+                        } catch (failure: TimeoutCancellationException) {
+                            throw IOException("SABR capture timed out", failure)
+                        } catch (failure: Exception) {
+                            failure.rethrowDownloadInterruption()
+                            throw SabrPlaybackDataSource.producerFailure(failure)
+                        }
+                    } else null
+                    val format = if (verified == null) original else original.copy(
+                        contentLength = verified.rendition.format.contentLength,
+                        lastModified = verified.rendition.format.lastModified,
+                    )
                     val revision = playbackData.streamUrl.toUri().getQueryParameter("lmt")
                         ?.takeIf { it.isNotBlank() } ?: format.lastModified?.toString()
-                    val representation = format.contentLength?.takeIf { it > 0 && revision != null }?.let { length ->
+                    val representation = verified?.rendition?.identity ?: format.contentLength?.takeIf { it > 0 && revision != null }?.let { length ->
                         "${format.itag}|${format.mimeType}|$length|$revision"
                     }
                     requireMatchingDownloadRepresentation(
@@ -532,9 +627,10 @@ private fun DataSpec.processForDownload(
                     if (urlGeneration != urlCache.generation(videoId)) {
                         throw IOException("Download URL was invalidated during resolution")
                     }
-                    onResolved(format.contentLength) {
+                    onResolved(stream, verified?.bytes, if (verified == null) null else ::checkSession) {
+                        checkSession()
                         storeDownloadRepresentation(downloadCache, cacheKey, representation)
-                        urlCache.put(
+                        if (verified == null) urlCache.put(
                             mediaId = videoId,
                             url = stream.url,
                             requestHeaders = stream.requestHeaders,
@@ -584,6 +680,9 @@ internal fun verifyRestoredDownload(videoId: String, cache: Cache, key: String) 
     val expectedLength = identity?.let { formatFromRepresentation(videoId, it)?.contentLength }
         ?: throw DownloadRepresentationMismatch()
     val cacheLength = ContentMetadata.getContentLength(metadata)
+    if (identity.substringAfterLast('|').startsWith("sabr:") &&
+        (!DownloadValidator.hasValidDownload(cache, key, expectedLength) || !cache.matchesSabrDigest(key, identity))
+    ) throw DownloadRepresentationMismatch()
     if (cacheLength > 0L && cacheLength != expectedLength || spans.any {
             it.position < 0L || it.length <= 0L || it.length > expectedLength - it.position ||
                 it.file?.length() != it.length
@@ -596,9 +695,12 @@ internal fun verifyCompletedRestoredDownload(videoId: String, cache: Cache, key:
     val identity = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
     val expectedLength = identity?.let { formatFromRepresentation(videoId, it)?.contentLength }
         ?: C.LENGTH_UNSET.toLong()
-    if (!DownloadValidator.hasValidDownload(cache, key, expectedLength)) throw DownloadRepresentationMismatch()
+    if (!DownloadValidator.hasValidDownload(cache, key, expectedLength) || !cache.matchesSabrDigest(key, identity)) {
+        throw DownloadRepresentationMismatch()
+    }
 }
 
+private const val SABR_DOWNLOAD_CAPTURE_TIMEOUT_MS = 120_000L
 private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 private val DOWNLOAD_CONTENT_RANGE = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", RegexOption.IGNORE_CASE)
 
@@ -606,6 +708,7 @@ private val DOWNLOAD_CONTENT_RANGE = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", R
 internal class RestoredDownloadRangeDataSource(
     private val source: DataSource,
     private val upstream: HttpDataSource,
+    private val isVerifiedSabr: () -> Boolean = { false },
     private val expectedLength: () -> Long?,
 ) : DataSource by source {
     private var remaining = C.LENGTH_UNSET.toLong()
@@ -622,6 +725,7 @@ internal class RestoredDownloadRangeDataSource(
             ) throw DownloadRepresentationMismatch(error)
             throw error
         }
+        if (isVerifiedSabr()) return opened
         val headers = source.responseHeaders
         fun header(name: String): String? =
             headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
