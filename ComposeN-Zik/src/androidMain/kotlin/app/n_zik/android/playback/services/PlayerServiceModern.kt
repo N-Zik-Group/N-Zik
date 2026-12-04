@@ -103,12 +103,10 @@ import app.n_zik.android.bridge.BridgeServerController
 import app.n_zik.android.playback.audio.MuteAudioProcessor
 import app.n_zik.android.playback.audio.MuteAudioProcessorChain
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -1898,6 +1896,8 @@ class PlayerServiceModern : MediaLibraryService(),
     override fun onPlayerError(error: PlaybackException) {
         val errorPeriodUid = (error as? ExoPlaybackException)?.mediaPeriodId?.periodUid
         if (!matchesPlaybackErrorPeriod(player, errorPeriodUid)) return
+        val transportFailure = error.playbackTransportLoadFailure()
+        if (errorPeriodUid == null && transportFailure?.owns(player.currentMediaItem) == false) return
         if (!player.playWhenReady && stoppedWhileBuffering === player && !error.isExplicitPlaybackRefusal()) return
 
         trackBoundaryPause.cancel()
@@ -1985,6 +1985,18 @@ class PlayerServiceModern : MediaLibraryService(),
             generateSequence<Throwable>(error) { it.cause }.take(16).any { it === failure } &&
                 exhaustedPlaybackLoad.compareAndSet(failure, null)
         } == true
+        if (transportFailure != null) {
+            val target = PlaybackRecoveryTarget.capture(player, error)
+            if (target != null && transportFailure.shouldRetry()) {
+                Timber.tag("PlayerServiceModern").w("Retrying after %s audio transport failed", transportFailure.kind)
+                delayedPlaybackRetryJob = coroutineScope.launch(NzikDispatchers.UI) {
+                    delay(RETRY_DELAY_MS)
+                    delayedPlaybackRetryJob = null
+                    target.retry(player)
+                }
+                return
+            }
+        }
 
         // Recoverable errors: specialized handling per error type
         val recoverableErrors = listOf(
@@ -2013,7 +2025,7 @@ class PlayerServiceModern : MediaLibraryService(),
                         Timber.tag("PlayerServiceModern").d("Preparing after media HTTP %s for %s", getHttpResponseCode(error), playbackKey)
                     }
 
-                    isRangeNotSatisfiableError(error) -> {
+                    transportFailure == null && isRangeNotSatisfiableError(error) -> {
                         Timber.tag("PlayerServiceModern").d("Handling 416 range error for $currentMediaId - retrying from position 0")
                         performAggressiveCacheClear(currentMediaId)
                     }
@@ -2023,7 +2035,7 @@ class PlayerServiceModern : MediaLibraryService(),
                         streamUrlCache.invalidate(playbackKey ?: currentMediaId)
                     }
 
-                    isFileNotFoundError(error) -> {
+                    transportFailure == null && isFileNotFoundError(error) -> {
                         Timber.tag("PlayerServiceModern").d("Handling file-not-found error for $currentMediaId")
                         performAggressiveCacheClear(currentMediaId)
                     }
@@ -2035,7 +2047,7 @@ class PlayerServiceModern : MediaLibraryService(),
                 val retryDelay = if (isAudioRendererError(error)) RETRY_DELAY_MS * 3 else RETRY_DELAY_MS
 
                 // 416 and file-not-found: seek to 0 to avoid range issues
-                val seekToZero = isRangeNotSatisfiableError(error) || isFileNotFoundError(error)
+                val seekToZero = transportFailure == null && (isRangeNotSatisfiableError(error) || isFileNotFoundError(error))
 
                 PlaybackRecoveryTarget.capture(player, error)?.let { target ->
                     delayedPlaybackRetryJob = coroutineScope.launch(NzikDispatchers.UI) {
@@ -2236,18 +2248,15 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private fun createMediaSourceFactory(sourceSession: PlaybackSourceSession): MediaSource.Factory {
-        val factory = DefaultMediaSourceFactory(
-            createDataSourceFactory(sourceSession),
-            DefaultExtractorsFactory(),
-        ).setLoadErrorHandlingPolicy(
+        return createAudioTransportFactory(
+            sourceSession,
             PlaybackLoadErrorPolicy(
                 onRetryCount = { playbackDiagnosticsListener.diagnosticRetryCount = it },
                 onRetryExhausted = { exhaustedPlaybackLoad.set(it) },
                 isNetworkAvailable = { isNetworkAvailable.value },
                 isStaleMonitorOfflineFailure = { isStaleMonitorOfflineFailure(it, !currentMediaIsLocal) },
-            )
+            ),
         )
-        return sourceSession.wrap(factory)
     }
 
     /** Issue #866 (gh-866): shows the transient shuffle confirmation icon (`R.drawable.shuffle_ok`) on every shuffle button — the Android Auto overflow, the media notification (via `updateDefaultNotification`) and the in-app UI (reactive Compose state) — for `SHUFFLE_OK_FLASH_MS`, then restores the base icon. */

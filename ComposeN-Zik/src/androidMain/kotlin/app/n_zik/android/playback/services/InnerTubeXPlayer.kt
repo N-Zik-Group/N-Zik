@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services
 
+import java.io.IOException
+
 import android.content.Context
 import android.net.ConnectivityManager
 import app.n_zik.android.core.security.potoken.PoTokenGenerator
@@ -31,9 +33,6 @@ import kotlin.time.Clock
 
 /**
  * The sole stream extraction entry point for N-Zik.
- *
- * Wraps InnerTubeX's [InnerTubeExtractor] to provide YouTube stream resolution
- * with automatic cipher management, replacing the legacy custom cipher pipeline.
  */
 object InnerTubeXPlayer {
     private const val TAG = "InnerTubeXPlayer"
@@ -65,20 +64,16 @@ object InnerTubeXPlayer {
             ).withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = false),
         )
 
-    /**
-     * Resolves a playable audio stream for the given video ID.
-     *
-     * @param audioQuality preferred audio quality
-     * @param connectivityManager for network-aware quality selection
-     * @param allowBoundedRange whether to allow bounded range requests
-     */
-    suspend fun playerResponseForPlayback(
+    /** Resolves audio for the transport capabilities of the caller. */
+    internal suspend fun playerResponseForPlayback(
         videoId: String,
         playlistId: String? = null,
         audioQuality: InnerTubeXAudioQuality = InnerTubeXAudioQuality.AUTO,
         connectivityManager: ConnectivityManager,
         contentHints: ContentHints = ContentHints(),
         allowBoundedRange: Boolean = true,
+        allowHls: Boolean = false,
+        allowSabr: Boolean = false,
     ): Result<PlaybackData> =
         try {
             Timber.tag(TAG).d("playerResponseForPlayback: starting for videoId=$videoId, audioQuality=$audioQuality")
@@ -89,8 +84,8 @@ object InnerTubeXPlayer {
                             playlistId == "MLPT" ||
                             playlistId?.contains("MLPT") == true,
                 ).withStreamCapabilities(
-                    allowHls = false,
-                    allowSabr = false,
+                    allowHls = allowHls,
+                    allowSabr = allowSabr,
                     allowBoundedRange = allowBoundedRange,
                 )
             val excludedClients = getFailedClientNames(videoId).also {
@@ -109,9 +104,12 @@ object InnerTubeXPlayer {
                         clientPlaybackNonce = generateClientPlaybackNonce(),
                     ),
                 ) { "InnerTubeX returned no playable stream" }
-            check(stream.sabrBootstrap == null) { "SABR is not supported by this playback engine" }
+            val transport = classifyPlaybackTransport(stream)
+            if (transport == PlaybackTransport.Hls && !allowHls ||
+                transport is PlaybackTransport.Sabr && !allowSabr
+            ) throw IOException("The caller cannot read this audio transport")
             Timber.tag(TAG).d("playerResponseForPlayback: success for $videoId (client=${stream.clientName})")
-            Result.success(stream.toPlaybackData())
+            Result.success(stream.toPlaybackData(transport))
         } catch (error: CancellationException) {
             Timber.tag(TAG).d("playerResponseForPlayback: cancelled for $videoId")
             throw error
@@ -223,7 +221,7 @@ object InnerTubeXPlayer {
             }
         }
 
-    class PlaybackData(
+    internal class PlaybackData(
         val audioConfig: PlayerResponse.PlayerConfig.AudioConfig?,
         val videoDetails: PlayerResponse.VideoDetails?,
         val playbackTracking: PlayerResponse.PlaybackTracking?,
@@ -236,6 +234,7 @@ object InnerTubeXPlayer {
         val rangeChunkSizeBytes: Long,
         val useRangeChunks: Boolean,
         val clientPlaybackNonce: String = "",
+        val transport: PlaybackTransport = PlaybackTransport.Progressive,
     )
 
     private data class ExtractionBundle(
@@ -269,7 +268,7 @@ object InnerTubeXPlayer {
         }
     }
 
-    private fun ExtractedStream.toPlaybackData(): PlaybackData {
+    private fun ExtractedStream.toPlaybackData(transport: PlaybackTransport): PlaybackData {
         val metadata = mediaMetadata
         val tracking = playbackTracking
         val fullMimeType =
@@ -350,6 +349,7 @@ object InnerTubeXPlayer {
             rangeChunkSizeBytes = this.rangeChunkSizeBytes,
             useRangeChunks = this.useRangeChunks,
             clientPlaybackNonce = tracking?.clientPlaybackNonce ?: "",
+            transport = transport,
         )
     }
 }

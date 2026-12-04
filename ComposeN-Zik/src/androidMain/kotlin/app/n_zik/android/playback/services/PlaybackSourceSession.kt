@@ -3,11 +3,13 @@ package app.n_zik.android.playback.services
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicReference
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
@@ -74,13 +76,17 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
             }
 
             override fun onDownstreamFormatChanged(eventTime: AnalyticsListener.EventTime, mediaLoadData: MediaLoadData) {
-                val sequence = eventTime.mediaPeriodId?.windowSequenceNumber ?: return
                 val track = mediaLoadData.trackFormat ?: return
                 if (track.sampleMimeType?.startsWith("audio/") != true) return
-                synchronized(periods) {
-                    periods[sequence]?.track = track
-                    if (sequence == selectedSequence) publishSelected()
-                }
+                recordTrack(eventTime, track, decoderInput = false)
+            }
+
+            override fun onAudioInputFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                format: TrackFormat,
+                decoderReuseEvaluation: DecoderReuseEvaluation?,
+            ) {
+                recordTrack(eventTime, format, decoderInput = true)
             }
         })
     }
@@ -152,7 +158,21 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
     private fun publishSelected() {
         val period = periods[selectedSequence]
         current.value = period?.info?.let { info ->
+            val transport = info.streamTransport
+            if (period.track == null && (transport == PlaybackTransportKind.Hls || transport == PlaybackTransportKind.Sabr)) {
+                return@let null
+            }
             period.track?.let { info.withMeasuredFormat(it) } ?: info
+        }
+    }
+
+    private fun recordTrack(eventTime: AnalyticsListener.EventTime, track: TrackFormat, decoderInput: Boolean) {
+        val sequence = eventTime.mediaPeriodId?.windowSequenceNumber ?: return
+        synchronized(periods) {
+            val period = periods[sequence] ?: return
+            if (decoderInput && period.info?.streamTransport != PlaybackTransportKind.Hls) return
+            period.track = track
+            if (sequence == selectedSequence) publishSelected()
         }
     }
 }
@@ -161,7 +181,9 @@ private fun PlaybackAudioSourceInfo.withMeasuredFormat(track: TrackFormat): Play
     val known = format ?: Format(songId)
     return copy(
         format = known.copy(
-            mimeType = known.mimeType ?: track.containerMimeType,
+            mimeType = known.mimeType ?: if (streamTransport == PlaybackTransportKind.Hls) {
+                track.containerMimeType?.takeUnless { it == MimeTypes.APPLICATION_M3U8 } ?: track.sampleMimeType
+            } else track.containerMimeType,
             codecs = known.codecs ?: track.codecs ?: track.sampleMimeType?.substringAfter('/'),
             bitrate = known.bitrate ?: track.averageBitrate.takeIf { it > 0 }?.toLong(),
             sampleRate = known.sampleRate ?: track.sampleRate.takeIf { it > 0 },

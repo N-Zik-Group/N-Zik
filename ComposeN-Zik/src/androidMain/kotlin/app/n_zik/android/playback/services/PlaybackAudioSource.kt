@@ -41,6 +41,7 @@ internal data class PlaybackAudioSourceInfo(
     val format: Format? = null,
     val streamClient: String? = null,
     val downloadCacheKey: String? = null,
+    val streamTransport: PlaybackTransportKind? = null,
 )
 
 @UnstableApi

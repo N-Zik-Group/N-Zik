@@ -37,8 +37,8 @@ internal class PlaybackLoadErrorPolicy(
     ): Long {
         val count = loadErrorInfo.errorCount
         val event = loadErrorInfo.loadEventInfo
-        val mediaId = event.dataSpec.key
-            ?: event.dataSpec.uri.toString().substringAfter("watch?v=", "").takeIf { it.isNotEmpty() }
+        val mediaId = (event.dataSpec.key ?: event.dataSpec.uri.toString().substringAfter("watch?v=", ""))
+            .takeIf { it.isCanonicalRemotePlaybackKey() || it.isCanonicalLocalPlaybackKey() }
         val failure = loadErrorInfo.exception
         val firstFailure = firstFailureByTask.putIfAbsent(event.loadTaskId, event.elapsedRealtimeMs)
             ?: event.elapsedRealtimeMs

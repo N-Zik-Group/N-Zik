@@ -42,6 +42,7 @@ import java.io.Closeable
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -62,7 +63,9 @@ internal data class DownloadStreamFormat(
 @UnstableApi
 internal fun PlayerServiceModern.createDataSourceFactory(
     sourceSession: PlaybackSourceSession? = null,
-): DataSource.Factory = createPlaybackDataSourceFactory(maintainMetadata = true, sourceSession)
+    initial: InitialPlaybackResolution? = null,
+    beforeRemotePlayback: (() -> Unit)? = null,
+): DataSource.Factory = createPlaybackDataSourceFactory(maintainMetadata = true, sourceSession, initial, beforeRemotePlayback)
 
 /** Resolves the Rewind deck's audio without running library metadata maintenance. */
 @UnstableApi
@@ -73,7 +76,10 @@ fun PlayerServiceModern.createBackgroundMusicDataSourceFactory(): DataSource.Fac
 private fun PlayerServiceModern.createPlaybackDataSourceFactory(
     maintainMetadata: Boolean,
     sourceSession: PlaybackSourceSession? = null,
+    initialResolution: InitialPlaybackResolution? = null,
+    beforeRemotePlayback: (() -> Unit)? = null,
 ): DataSource.Factory {
+    val initial = AtomicReference(initialResolution)
     val upstreamFactory = DataSource.Factory { appContext().okHttpDataSourceFactory.createDataSource() }
     val rangeSourceFactory = DataSource.Factory { PlaybackRangeDataSource(upstreamFactory.createDataSource()) }
     val cachedDownload = CacheDataSource.Factory().setCache(downloadCache).setCacheWriteDataSinkFactory(null)
@@ -86,7 +92,11 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
             }?.let { return@select it }
             val pinned = pin?.identity
             val videoId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
-            if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
+            fun requireRemotePlaybackAllowed() {
+                if (beforeRemotePlayback != null) beforeRemotePlayback()
+                else if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
+            }
+            requireRemotePlaybackAllowed()
             val download = completedDownload(videoId)
             val downloadKey = (pinned as? String)?.takeIf { it.startsWith("download:") }?.removePrefix("download:")
                 ?: download?.request?.cacheKey?.takeIf { pinned == null }
@@ -117,7 +127,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
                 if (pinned != null) throw IOException("The downloaded audio is no longer available")
             }
 
-            val pinnedQuality = pin?.quality ?: PlaybackAudioSource.Quality(
+            val pinnedQuality = pin?.quality ?: initial.get()?.quality ?: PlaybackAudioSource.Quality(
                 audioQualityFormat, applicationContext.isConnectionMetered(),
             )
             val quality = audioQualityToInnerTubeX(pinnedQuality.preference, pinnedQuality.metered).name
@@ -127,23 +137,21 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
             )
             selectCompleteStream(allowOtherQuality = !online)?.let { return@select it }
 
-            if (maintainMetadata) {
-                val isLtVideo = ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)
-                if (ListenTogetherPlayerBridge.shouldRunStreamInfoUpsert(
-                    isLtVideo,
-                    DataStoreUtils.getBoolean(appContext(), ListenTogetherClient.PREF_HISTORY, false)
-                )) {
-                    scope.launch(NzikDispatchers.PLAYBACK) { upsertSongInfo(videoId) }
-                }
-            }
+            if (maintainMetadata) maintainStreamMetadata(videoId)
             val stream = try {
-                resolvePlaybackStream(videoId, pinnedQuality.preference, pinnedQuality.metered)
+                val prepared = initial.getAndSet(null)?.let { pending ->
+                    pending.result.getOrThrow()
+                        .takeIf { isCurrentProgressivePlaybackStream(videoId, pinnedQuality, it) }
+                        ?.also { pending.validateSession() }
+                }
+                prepared ?: resolvePlaybackStream(videoId, pinnedQuality.preference, pinnedQuality.metered)
             } catch (failure: Exception) {
                 if (pinned == null && online && canFallBackToCompleteStream(failure)) {
                     selectCompleteStream(allowOtherQuality = true)?.let { return@select it }
                 }
                 throw failure
             }
+            check(stream.playbackTransport == PlaybackTransport.Progressive)
             val rendition = stream.playbackRendition
             val identity = rendition?.let { "stream:${it.identity}" } ?: stream.playbackIdentity
             if (pinned != null && pinned != identity) throw PlaybackRepresentationChangedException()
@@ -154,7 +162,10 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
             } else null
             PlaybackAudioSource.Selection(
                 source, dataSpec.withResolvedStream(stream).buildUpon().setKey(videoId).build(), videoId, identity,
-                lease, PlaybackAudioSourceInfo(videoId, PlaybackSourceType.Stream, stream.playbackFormat, stream.clientName),
+                lease, PlaybackAudioSourceInfo(
+                    videoId, PlaybackSourceType.Stream, stream.playbackFormat, stream.clientName,
+                    streamTransport = PlaybackTransportKind.Progressive,
+                ),
                 pinnedQuality,
                 onUrlRejected = { responseCode ->
                     if (streamUrlCache.invalidateIfCurrent(videoId, stream) && (responseCode == 401 || responseCode == 403)) {
@@ -164,13 +175,22 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
                     }
                 },
                 completeCacheFallback = {
-                    if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
+                    requireRemotePlaybackAllowed()
                     selectCompleteStream(allowOtherQuality = true)
                 },
                 onFullRenditionRead = retirePartialSlot,
                 renditionLength = rendition?.format?.contentLength,
             )
         }
+    }
+}
+
+internal fun maintainStreamMetadata(videoId: String) {
+    if (ListenTogetherPlayerBridge.shouldRunStreamInfoUpsert(
+        ListenTogetherPlayerBridge.isListenTogetherVideo(videoId),
+        DataStoreUtils.getBoolean(appContext(), ListenTogetherClient.PREF_HISTORY, false),
+    )) {
+        scope.launch(NzikDispatchers.PLAYBACK) { upsertSongInfo(videoId) }
     }
 }
 

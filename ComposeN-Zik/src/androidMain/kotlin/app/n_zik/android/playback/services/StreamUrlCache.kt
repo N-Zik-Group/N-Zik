@@ -16,6 +16,7 @@ internal data class CachedStreamUrl(
     val downloadFormat: DownloadStreamFormat? = null,
     val playbackRendition: PlaybackRendition? = null,
     val playbackFormat: Format? = null,
+    val playbackTransport: PlaybackTransport = PlaybackTransport.Progressive,
 ) {
     // Unverified audio can only reopen while it still has the same resolution.
     val playbackIdentity = Any()

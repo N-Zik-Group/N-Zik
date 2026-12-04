@@ -63,6 +63,7 @@ import app.n_zik.android.models.Format
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlaybackSourceType
+import app.n_zik.android.playback.services.PlaybackTransportKind
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.IconButton
@@ -112,6 +113,13 @@ fun StatsForNerds(
         val isDownloaded = source?.type == PlaybackSourceType.Downloaded
         val unknown = stringResource(R.string.audio_quality_format_unknown)
         val sourceLabel = stringResource(playbackSourceLabelResource(source?.type))
+        val transportLabel = when (source?.streamTransport) {
+            PlaybackTransportKind.Progressive -> stringResource(R.string.player_statistics_transport_progressive)
+            PlaybackTransportKind.Hls -> "HLS"
+            PlaybackTransportKind.Sabr -> "SABR"
+            null -> null
+        }
+        val sourceDetail = transportLabel?.let { "$sourceLabel ($it)" } ?: sourceLabel
         val streamClient = source?.takeIf { it.type == PlaybackSourceType.Stream }?.streamClient
             ?.takeUnless(String::isBlank) ?: unknown
         val sourceSize = format?.contentLength?.takeIf { it > 0 }?.let { length ->
@@ -374,7 +382,7 @@ fun StatsForNerds(
                             loading = showFormatShimmer,
                             text = if (source?.type == PlaybackSourceType.Cached || isDownloaded) {
                                 stringResource(R.string.player_statistics_cache_status, sourceLabel, sourceSize)
-                            } else sourceLabel,
+                            } else sourceDetail,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             overflow = TextOverflow.Visible,
@@ -591,7 +599,7 @@ fun StatsForNerds(
                               ) {
                                   MediaFormatStatText(
                                       loading = showFormatShimmer,
-                                      label = sourceLabel,
+                                      label = sourceDetail,
                                       template = R.string.player_statistics_cache_status,
                                       text = sourceSize,
                                       maxLines = 1,

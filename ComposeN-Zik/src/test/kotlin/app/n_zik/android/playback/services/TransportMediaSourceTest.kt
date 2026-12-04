@@ -1,0 +1,251 @@
+package app.n_zik.android.playback.services
+
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+import android.net.Uri
+import android.os.Looper
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.analytics.PlayerId
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.upstream.BandwidthMeter
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.LooperMode
+
+import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.innertube.YouTubeSession
+
+@UnstableApi
+@RunWith(RobolectricTestRunner::class)
+@LooperMode(LooperMode.Mode.PAUSED)
+class TransportMediaSourceTest {
+    private val item = MediaItem.Builder()
+        .setMediaId("queue/abcdefghijk")
+        .setUri("abcdefghijk")
+        .setCustomCacheKey("abcdefghijk")
+        .build()
+
+    @Test
+    fun `extensionless manifest opens with HLS and the timeline retains the original item`() {
+        val manifest = """
+            #EXTM3U
+            #EXT-X-TARGETDURATION:6
+            #EXTINF:5.0,
+            first.aac
+            #EXTINF:6.0,
+            second.aac
+            #EXT-X-ENDLIST
+        """.trimIndent().encodeToByteArray()
+        val url = "https://example.test/manifest"
+        val opened = AtomicReference<DataSpec>()
+        val dataSources = DataSource.Factory {
+            val source = ByteArrayDataSource(manifest)
+            object : DataSource by source {
+                override fun open(dataSpec: DataSpec): Long {
+                    opened.set(dataSpec)
+                    return source.open(dataSpec)
+                }
+            }
+        }
+        val timeline = AtomicReference<Timeline>()
+        val caller = MediaSource.MediaSourceCaller { _, value -> timeline.set(value) }
+        val mediaSource = TransportMediaSource(
+            PlaybackTransportOccurrence(item),
+            resolve = { null },
+            createChild = { logical, _ ->
+                TransportChild(createHlsAudioSource(logical, url, DefaultMediaSourceFactory(dataSources)))
+            },
+            publishInfo = {},
+        )
+        try {
+            assertNull(opened.get())
+            mediaSource.prepareSource(caller, PlayerId.UNSET, BandwidthMeter.NO_OP)
+            awaitTimeline(timeline, mediaSource)
+            val window = timeline.get().getWindow(0, Timeline.Window())
+            assertSame(item, window.mediaItem)
+            assertEquals(11_000L, window.durationMs)
+            assertEquals(Uri.parse(url), opened.get().uri)
+            assertNull(opened.get().key)
+        } finally {
+            mediaSource.releaseSource(caller)
+        }
+    }
+
+    @Test
+    fun `release cancels unfinished resolution before a child can be attached`() {
+        val started = CountDownLatch(1)
+        val canceled = CountDownLatch(1)
+        val caller = MediaSource.MediaSourceCaller { _, _ -> error("Released source published a timeline") }
+        val source = TransportMediaSource(
+            PlaybackTransportOccurrence(item),
+            resolve = {
+                try {
+                    started.countDown()
+                    awaitCancellation()
+                } finally {
+                    canceled.countDown()
+                }
+            },
+            createChild = { _, _ -> error("Released source created a child") },
+            publishInfo = {},
+        )
+        source.prepareSource(caller, PlayerId.UNSET, BandwidthMeter.NO_OP)
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+        } finally {
+            source.releaseSource(caller)
+        }
+        assertTrue(canceled.await(5, TimeUnit.SECONDS))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `fallback is available once for the failing source occurrence`() {
+        val first = PlaybackTransportOccurrence(item)
+        val secondItem = item.buildUpon().build()
+        val second = PlaybackTransportOccurrence(secondItem)
+        val failure = PlaybackTransportLoadFailure(PlaybackTransportKind.Hls, first, IOException())
+
+        assertFalse(first.progressiveOnly)
+        assertTrue(failure.owns(item))
+        assertFalse(failure.owns(secondItem))
+        first.item = item.buildUpon().setMediaId("updated").build()
+        assertTrue(failure.owns(first.item))
+        assertTrue(failure.shouldRetry())
+        assertTrue(first.progressiveOnly)
+        assertFalse(failure.shouldRetry())
+        assertFalse(second.progressiveOnly)
+    }
+
+    @Test
+    fun `expired SABR bootstrap is renewed once before falling back`() {
+        val fallback = PlaybackTransportOccurrence(item)
+        val failure = PlaybackTransportLoadFailure(
+            PlaybackTransportKind.Sabr, fallback, SabrBootstrapExpiredException(),
+        )
+
+        assertTrue(failure.shouldRetry())
+        assertFalse(fallback.progressiveOnly)
+        assertTrue(failure.shouldRetry())
+        assertTrue(fallback.progressiveOnly)
+        assertFalse(failure.shouldRetry())
+    }
+
+    @Test
+    fun `expired HLS media URL is re-resolved once before falling back`() {
+        for (code in listOf(401, 403, 404, 410)) {
+            val occurrence = PlaybackTransportOccurrence(item)
+            val dataSpec = DataSpec(Uri.parse("https://example.test/manifest"))
+            val response = HttpDataSource.InvalidResponseCodeException(
+                code, "Unavailable", null, emptyMap(), dataSpec, ByteArray(0),
+            )
+            val failure = PlaybackTransportLoadFailure(PlaybackTransportKind.Hls, occurrence, response)
+
+            assertTrue(failure.shouldRetry())
+            assertFalse(occurrence.progressiveOnly)
+            assertTrue(failure.shouldRetry())
+            assertTrue(occurrence.progressiveOnly)
+            assertFalse(failure.shouldRetry())
+        }
+    }
+
+    @Test
+    fun `parental refusal and eligible offline sources take precedence over extraction`() = runBlocking {
+        val routes = mutableListOf<String>()
+        val remote = CachedStreamUrl("https://example.test/manifest", emptyMap(), "client", playbackTransport = PlaybackTransport.Hls)
+
+        suspend fun choose(online: Boolean, download: Boolean, cached: Boolean, allowed: Boolean = true): CachedStreamUrl? =
+            resolveWhenPlaybackNeedsRemote(
+                checkAllowed = {
+                    routes += "guard"
+                    if (!allowed) throw ExplicitContentException()
+                },
+                online = { online },
+                hasDownload = { routes += "download"; download },
+                hasStream = { routes += "cache"; cached },
+                resolve = { routes += "remote"; remote },
+            )
+
+        assertTrue(runCatching { choose(true, true, true, allowed = false) }.exceptionOrNull() is ExplicitContentException)
+        assertEquals(listOf("guard"), routes)
+        routes.clear()
+        assertNull(choose(online = false, download = false, cached = true))
+        assertEquals(listOf("guard"), routes)
+        routes.clear()
+        assertNull(choose(online = true, download = true, cached = true))
+        assertEquals(listOf("guard", "download"), routes)
+        routes.clear()
+        assertNull(choose(online = true, download = false, cached = true))
+        assertEquals(listOf("guard", "download", "cache"), routes)
+        routes.clear()
+        assertSame(remote, choose(online = true, download = false, cached = false))
+        assertEquals(listOf("guard", "download", "cache", "remote"), routes)
+    }
+
+    @Test
+    fun `account or transport changes during extraction block publication`() = runBlocking {
+        val owner = PlaybackTransportSession(1, 1, YouTubeSession(null, null, null, "0"))
+        val quality = PlaybackAudioSource.Quality(AudioQualityFormat.High, metered = false)
+        val remote = CachedStreamUrl("https://example.test/manifest", emptyMap(), "client", playbackTransport = PlaybackTransport.Hls)
+        val replacements = listOf(
+            owner.copy(account = owner.account.copy(authUser = "1")),
+            owner.copy(transportGeneration = 2),
+            owner.copy(accountGeneration = 2),
+        )
+
+        for (replacement in replacements) {
+            var current = owner
+            val result = runCatching {
+                resolveWithPlaybackTransportSession(quality, captureSession = { current }) {
+                    current = replacement
+                    remote
+                }
+            }
+            assertTrue(result.exceptionOrNull() is PlaybackTransportSessionChangedException)
+        }
+    }
+
+    @Test
+    fun `stable extraction publishes the stream and validates the same owner at open`() = runBlocking {
+        var current = PlaybackTransportSession(1, 1, YouTubeSession(null, null, null, "0"))
+        val quality = PlaybackAudioSource.Quality(AudioQualityFormat.High, metered = false)
+        val remote = CachedStreamUrl("https://example.test/manifest", emptyMap(), "client", playbackTransport = PlaybackTransport.Hls)
+
+        val resolution = resolveWithPlaybackTransportSession(quality, captureSession = { current }) { remote }
+        assertSame(remote, resolution.result.getOrThrow())
+        resolution.validateSession()
+
+        current = current.copy(accountGeneration = 2)
+        assertTrue(runCatching { resolution.validateSession() }.exceptionOrNull() is PlaybackTransportSessionChangedException)
+    }
+
+    private fun awaitTimeline(timeline: AtomicReference<Timeline>, source: MediaSource) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (timeline.get() == null && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            source.maybeThrowSourceInfoRefreshError()
+            Thread.sleep(5)
+        }
+        assertTrue("HLS did not publish a timeline", timeline.get() != null)
+    }
+}

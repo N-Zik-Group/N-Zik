@@ -1,0 +1,129 @@
+package app.n_zik.android.playback.services
+
+import java.io.IOException
+
+import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import com.metrolist.innertubex.extraction.ExtractedStream
+import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrBootstrap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
+import app.n_zik.android.appContext
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.utils.isConnectionMetered
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeSession
+
+internal enum class PlaybackTransportKind { Progressive, Hls, Sabr }
+
+@OptIn(ExperimentalSabrApi::class)
+internal sealed interface PlaybackTransport {
+    data object Progressive : PlaybackTransport
+    data object Hls : PlaybackTransport
+    class Sabr(val bootstrap: SabrBootstrap) : PlaybackTransport
+}
+
+@OptIn(ExperimentalSabrApi::class)
+internal fun classifyPlaybackTransport(stream: ExtractedStream): PlaybackTransport {
+    stream.sabrBootstrap?.let { return PlaybackTransport.Sabr(it) }
+    val mime = stream.mimeType?.substringBefore(';')?.trim()
+    return if (
+        mime.equals(MimeTypes.APPLICATION_M3U8, ignoreCase = true) ||
+        mime.equals("application/vnd.apple.mpegurl", ignoreCase = true) ||
+        mime.equals("audio/mpegurl", ignoreCase = true) ||
+        mime.equals("audio/x-mpegurl", ignoreCase = true) ||
+        stream.audioUrl.toUri().path?.endsWith(".m3u8", ignoreCase = true) == true
+    ) PlaybackTransport.Hls else PlaybackTransport.Progressive
+}
+
+internal class InitialPlaybackResolution(
+    val quality: PlaybackAudioSource.Quality,
+    val result: Result<CachedStreamUrl>,
+    val validateSession: () -> Unit = {},
+)
+
+internal data class PlaybackTransportSession(
+    val transportGeneration: Long,
+    val accountGeneration: Long,
+    val account: YouTubeSession,
+)
+
+internal class PlaybackTransportSessionChangedException : IOException("The audio transport session changed")
+
+private fun capturePlaybackTransportSession(): PlaybackTransportSession = synchronized(Innertube) {
+    PlaybackTransportSession(
+        Innertube.extractionTransport().generation,
+        Innertube.browseSessionGeneration.value,
+        Innertube.youtubeSessionSnapshot().copy(visitorData = null),
+    )
+}
+
+internal suspend fun resolveWithPlaybackTransportSession(
+    quality: PlaybackAudioSource.Quality,
+    captureSession: () -> PlaybackTransportSession = ::capturePlaybackTransportSession,
+    resolve: suspend () -> CachedStreamUrl,
+): InitialPlaybackResolution {
+    val owner = captureSession()
+    val validateSession = {
+        if (owner != captureSession()) throw PlaybackTransportSessionChangedException()
+    }
+    val stream = resolve()
+    validateSession()
+    return InitialPlaybackResolution(quality, Result.success(stream), validateSession)
+}
+
+@UnstableApi
+internal suspend fun PlayerServiceModern.resolveItemAudioTransport(
+    videoId: String,
+    item: MediaItem,
+    supportsHls: Boolean,
+    supportsSabr: Boolean,
+    validateProfile: () -> Unit,
+): InitialPlaybackResolution? {
+    val quality = PlaybackAudioSource.Quality(audioQualityFormat, applicationContext.isConnectionMetered())
+    return try {
+        resolveWhenPlaybackNeedsRemote(
+            checkAllowed = {
+                validateProfile()
+                if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlaybackAsync(videoId, item)
+            },
+            online = { NetworkQualityHelper.isNetworkConnected(applicationContext) },
+            hasDownload = { completedDownload(videoId)?.let(downloadCache::playbackDownloadLength) != null },
+            hasStream = {
+                val rendition = cache.streamingRendition(videoId)
+                val resolvedQuality = audioQualityToInnerTubeX(quality.preference, quality.metered).name
+                rendition?.quality == resolvedQuality && cache.completeStreamingLength(videoId, rendition) != null
+            },
+            resolve = {
+                resolveWithPlaybackTransportSession(quality) {
+                    resolvePlaybackStreamAsync(
+                        videoId, quality.preference, quality.metered, allowHls = supportsHls, allowSabr = supportsSabr,
+                    ).also { validateProfile() }
+                }
+            },
+        )
+    } catch (failure: CancellationException) {
+        currentCoroutineContext().ensureActive()
+        InitialPlaybackResolution(quality, Result.failure(IOException("Playback transport resolution was interrupted", failure)))
+    } catch (failure: Exception) {
+        InitialPlaybackResolution(quality, Result.failure(failure))
+    }
+}
+
+internal suspend fun <T : Any> resolveWhenPlaybackNeedsRemote(
+    checkAllowed: suspend () -> Unit,
+    online: () -> Boolean,
+    hasDownload: () -> Boolean,
+    hasStream: () -> Boolean,
+    resolve: suspend () -> T,
+): T? {
+    checkAllowed()
+    return if (!online() || hasDownload() || hasStream()) null else resolve()
+}

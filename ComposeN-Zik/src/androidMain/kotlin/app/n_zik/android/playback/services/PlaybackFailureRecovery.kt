@@ -66,7 +66,7 @@ internal fun Throwable.isPlaybackCancellation(): Boolean =
 
 internal fun Throwable.isPlaybackRepresentationChange(): Boolean =
     generateSequence(this) { it.cause }.take(DIAGNOSTIC_CAUSE_HOP_LIMIT)
-        .any { it is PlaybackRepresentationChangedException }
+            .any { it is PlaybackRepresentationChangedException || it is SabrBootstrapExpiredException }
 
 internal fun isAudioRendererError(error: PlaybackException): Boolean =
     error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||

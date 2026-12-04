@@ -19,6 +19,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 
 import app.n_zik.android.core.network.client.NetworkClientFactory
@@ -52,6 +53,8 @@ import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.ArtistMappingReconcile
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
@@ -839,7 +842,9 @@ private suspend fun resolveStreamUriViaInnerTubeX(
     audioQualityFormat: AudioQualityFormat,
     connectionMetered: Boolean,
     contentHints: ContentHints = ContentHints(),
-    allowBoundedRange: Boolean = true
+    allowBoundedRange: Boolean = true,
+    allowHls: Boolean = false,
+    allowSabr: Boolean = false,
 ): CachedStreamUrl? {
     val expectedGeneration = streamUrlCache.generation(videoId)
 
@@ -865,19 +870,24 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                 connectivityManager = connectivityManager,
                 contentHints = contentHints,
                 allowBoundedRange = allowBoundedRange,
+                allowHls = allowHls,
+                allowSabr = allowSabr,
             )
 
             return result.fold(
                 onSuccess = { playbackData ->
+                    currentCoroutineContext().ensureActive()
                     val current = Innertube.youtubeSessionSnapshot()
                     if (session.cookie != current.cookie || session.dataSyncId != current.dataSyncId ||
                         session.authUser != current.authUser
                     ) throw StaleStreamResolutionException()
 
-                    val contentLength = playbackData.format.contentLength?.takeIf { it > 0L }
-                    val bounded = (playbackData.requireBoundedRange || playbackData.useRangeChunks) &&
+                    val transport = playbackData.transport
+                    val progressive = transport == PlaybackTransport.Progressive
+                    val contentLength = playbackData.format.contentLength?.takeIf { it > 0L && transport != PlaybackTransport.Hls }
+                    val bounded = progressive && (playbackData.requireBoundedRange || playbackData.useRangeChunks) &&
                         playbackData.rangeChunkSizeBytes > 0
-                    val streamUrl = if (bounded || contentLength == null) playbackData.streamUrl
+                    val streamUrl = if (!progressive || bounded || contentLength == null) playbackData.streamUrl
                     else "${playbackData.streamUrl}&range=0-$contentLength"
                     val format = playbackData.format
                     val revision = playbackData.streamUrl.toUri().getQueryParameter("lmt")?.takeIf(String::isNotBlank)
@@ -895,7 +905,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         loudnessDb = playbackData.audioConfig?.loudnessDb ?: format.loudnessDb?.toFloat(),
                         perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb,
                     )
-                    val rendition = if (contentLength != null && revision != null) {
+                    val rendition = if (progressive && contentLength != null && revision != null) {
                         val identity = "${format.itag}|${format.mimeType}|$contentLength|$revision"
                         formatFromRepresentation(videoId, identity)?.let {
                             PlaybackRendition(identity, audioQuality.name, selectedFormat)
@@ -910,11 +920,13 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         useRangeChunks = playbackData.useRangeChunks,
                         contentLength = contentLength,
                         playbackRendition = rendition,
-                        playbackFormat = selectedFormat,
+                        playbackFormat = selectedFormat.takeUnless { transport == PlaybackTransport.Hls },
+                        playbackTransport = transport,
                     )
                     val published = synchronized(streamMetadataLock) {
                         updateStreamNetworkScope()
-                        val accepted = streamUrlCache.put(
+                        if (streamUrlCache.generation(videoId) != expectedGeneration) throw StaleStreamResolutionException()
+                        val accepted = !progressive || streamUrlCache.put(
                             mediaId = videoId,
                             stream = stream,
                             quality = audioQuality,
@@ -947,7 +959,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
 //
                     // library (the item's library rows must not be created by playback;
                     // the in-memory StreamUrlCache still covers re-resolution).
-                    if (!ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)) {
+                    if (progressive && !ListenTogetherPlayerBridge.isListenTogetherVideo(videoId)) {
                         val owner = boundProcessStorageIdentity()
                         scope.launch(NzikDispatchers.PLAYBACK) {
                             if (streamUrlCache.generation(videoId) != expectedGeneration) return@launch
@@ -1026,15 +1038,14 @@ private suspend fun resolveStreamUriInternal(
     videoId: String,
     audioQualityFormat: AudioQualityFormat,
     connectionMetered: Boolean,
-    allowBoundedRange: Boolean = true
+    allowBoundedRange: Boolean,
+    allowHls: Boolean,
+    allowSabr: Boolean,
 ): CachedStreamUrl {
-    // InnerTubeX is the sole stream resolution path
-    val innertubexResult = resolveStreamUriViaInnerTubeX(videoId, audioQualityFormat, connectionMetered, allowBoundedRange = allowBoundedRange)
-    if (innertubexResult != null) {
-        return innertubexResult
-    }
-
-    throw UnplayableException("InnerTubeX failed to resolve stream for $videoId")
+    return resolveStreamUriViaInnerTubeX(
+        videoId, audioQualityFormat, connectionMetered,
+        allowBoundedRange = allowBoundedRange, allowHls = allowHls, allowSabr = allowSabr,
+    ) ?: throw UnplayableException("InnerTubeX failed to resolve stream for $videoId")
 }
 
 /**
@@ -1044,14 +1055,23 @@ private suspend fun resolveStreamUriInternal(
  */
 internal val streamUrlCache = StreamUrlCache()
 private val streamMetadataLock = Any()
-private data class StreamNetworkScope(val network: Network?, val proxy: ProxyInfo?, val transportGeneration: Long)
+private data class StreamNetworkScope(
+    val network: Network?,
+    val proxy: ProxyInfo?,
+    val transportGeneration: Long,
+    val accountGeneration: Long,
+)
 private var streamNetworkScope: StreamNetworkScope? = null
 private var streamNetworkEpoch = 0L
 
 /** Call under [streamMetadataLock] before looking up or publishing a network URL. */
 private fun updateStreamNetworkScope(): StreamNetworkScope {
     val manager = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-    val current = StreamNetworkScope(manager?.activeNetwork, manager?.defaultProxy, Innertube.extractionTransport().generation)
+    val network = manager?.activeNetwork
+    val proxy = manager?.defaultProxy
+    val current = synchronized(Innertube) {
+        StreamNetworkScope(network, proxy, Innertube.extractionTransport().generation, Innertube.browseSessionGeneration.value)
+    }
     if (streamNetworkScope != current) {
         if (streamNetworkScope != null) {
             streamUrlCache.clear()
@@ -1132,88 +1152,72 @@ suspend fun playerResponseForMetadata(
 internal fun shouldFastFailOffline(videoId: String, networkConnected: Boolean): Boolean =
     videoId.length == 11 && !networkConnected
 
+internal fun isCurrentProgressivePlaybackStream(
+    videoId: String,
+    quality: PlaybackAudioSource.Quality,
+    stream: CachedStreamUrl,
+): Boolean = synchronized(streamMetadataLock) {
+    updateStreamNetworkScope()
+    streamUrlCache[videoId, audioQualityToInnerTubeX(quality.preference, quality.metered)] === stream
+}
+
 @UnstableApi
 internal fun resolvePlaybackStream(
     videoId: String,
     audioQualityFormat: AudioQualityFormat,
     connectionMetered: Boolean,
-    allowBoundedRange: Boolean = true
-): CachedStreamUrl {
+    allowBoundedRange: Boolean = true,
+): CachedStreamUrl = try {
     // Media3's synchronous DataSource.open requires resolution before it can read audio.
-    // We catch CancellationException (caused by thread interruption during media item transitions)
-//
-    // and re-throw as IOException so ExoPlayer treats it as a recoverable error.
-    // Issue #881 (gh-881): every resolution is timed — duration + outcome (cache hit / OK /
-//
-    // exception class) in one PlaybackDiag line, warn above the slow threshold (spec S4).
+    runBlocking(NzikDispatchers.DATA) {
+        resolvePlaybackStreamAsync(videoId, audioQualityFormat, connectionMetered, allowBoundedRange)
+    }
+} catch (error: InterruptedException) {
+    throw IOException("Stream resolution interrupted for $videoId", error)
+}
+
+@UnstableApi
+internal suspend fun resolvePlaybackStreamAsync(
+    videoId: String,
+    audioQualityFormat: AudioQualityFormat,
+    connectionMetered: Boolean,
+    allowBoundedRange: Boolean = true,
+    allowHls: Boolean = false,
+    allowSabr: Boolean = false,
+): CachedStreamUrl {
     val startedAtNanos = System.nanoTime()
     fun elapsedMs(): Long = (System.nanoTime() - startedAtNanos) / 1_000_000
-    // S5 (offline gate, 2026-10-22): network-only streams — while offline the stream
-    // URL can never resolve, so fail fast before the first Innertube call instead of
-//
-    // burning a wave of DNS-failing fetches (device log 2026-10-22: the InnerTubeX
-    // attempt + the fire-and-forget enrichments all ran offline before the gate).
-//
-    // Local files (LOCAL_KEY_PREFIX) never need the network and stay untouched. The
-    // load-error policy (isOfflineLoadFailure) then gives up immediately and the
-//
-    // onPlayerError gate takes over (log + noInternet toast + waitingForNetwork,
-    // resumed by the network callback).
     if (shouldFastFailOffline(videoId, NetworkQualityHelper.isNetworkConnected(appContext()))) {
         logResolutionOutcome(videoId, "OFFLINE", elapsedMs())
-        // Marker type (not a plain IOException): the offline gates must recognize this
-        // fast-fail even when the connectivity monitor state is stale — see
-//
-        // StreamResolutionOfflineException.
         throw StreamResolutionOfflineException(videoId)
     }
     return try {
-        runBlocking(NzikDispatchers.DATA) {
-            val isLoggedIn = hasYouTubeAuthCookie(Innertube.cookie)
-            Timber.tag(STREAM_RESOLVER_TAG).d("Resolving stream for videoId=$videoId, isLoggedIn=$isLoggedIn")
+        val isLoggedIn = hasYouTubeAuthCookie(Innertube.cookie)
+        Timber.tag(STREAM_RESOLVER_TAG).d("Resolving stream for videoId=$videoId, isLoggedIn=$isLoggedIn")
 
-            val parentalControlEnabled = appContext().preferences.getBoolean(parentalControlEnabledKey, false)
-            if (parentalControlEnabled) {
-                val song = Database.songTable.findByIdDirect(videoId)
-                if (song?.title?.isExplicitPlaybackTitle() == true) {
-                    throw ExplicitContentException()
-                }
-            }
+        if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlaybackAsync(videoId)
+        if (videoId.length != 11 && !videoId.startsWith(LOCAL_KEY_PREFIX)) throw UnmatchedSongException()
 
-            if (videoId.length != 11 && !videoId.startsWith(LOCAL_KEY_PREFIX)) {
-                throw UnmatchedSongException()
-            }
-
-            val quality = audioQualityToInnerTubeX(audioQualityFormat, connectionMetered)
-            val cachedStream = synchronized(streamMetadataLock) {
-                updateStreamNetworkScope()
-                streamUrlCache[videoId, quality]
-            }
-
-            if (cachedStream != null) {
-                Timber.tag(STREAM_RESOLVER_TAG).d("StreamUrlCache hit for $videoId (client=${cachedStream.clientName})")
-                logResolutionOutcome(videoId, "CACHE_HIT", elapsedMs())
-                return@runBlocking cachedStream
-            }
-
-            Timber.tag(STREAM_RESOLVER_TAG).d("StreamUrlCache miss for $videoId, resolving...")
-            val resolvedStream = resolveStreamUriInternal(videoId, audioQualityFormat, connectionMetered, allowBoundedRange)
-            logResolutionOutcome(videoId, "OK", elapsedMs())
-            resolvedStream
+        val quality = audioQualityToInnerTubeX(audioQualityFormat, connectionMetered)
+        val cachedStream = synchronized(streamMetadataLock) {
+            updateStreamNetworkScope()
+            streamUrlCache[videoId, quality]
         }
+
+        if (cachedStream != null) {
+            Timber.tag(STREAM_RESOLVER_TAG).d("StreamUrlCache hit for $videoId (client=${cachedStream.clientName})")
+            logResolutionOutcome(videoId, "CACHE_HIT", elapsedMs())
+            return cachedStream
+        }
+
+        Timber.tag(STREAM_RESOLVER_TAG).d("StreamUrlCache miss for $videoId, resolving...")
+        val resolvedStream = resolveStreamUriInternal(
+            videoId, audioQualityFormat, connectionMetered, allowBoundedRange, allowHls, allowSabr,
+        )
+        logResolutionOutcome(videoId, "OK", elapsedMs())
+        resolvedStream
     } catch (e: CancellationException) {
-        if (e.cause is InterruptedException) {
-            // ExoPlayer interrupted the thread during a media item transition.
-            // Re-throw as IOException so ExoPlayer handles it as a recoverable load error.
-            Timber.tag(STREAM_RESOLVER_TAG).w("Stream resolution interrupted for $videoId (media item transition)")
-            // Issue #881 (gh-881): the re-thrown IOException bypasses the sibling catch —
-            // one PlaybackDiag line of its own keeps the S4 "every resolution is timed"
-//
-            // contract whole (review gh-881).
-            logResolutionOutcome(videoId, "INTERRUPTED", elapsedMs())
-            throw IOException("Stream resolution interrupted for $videoId", e)
-        }
-        // Genuine coroutine cancellation — propagate as-is
+        logResolutionOutcome(videoId, "CANCELLED", elapsedMs())
         throw e
     } catch (e: Exception) {
         // Issue #881 (gh-881): log the failing link (exception class only — never the URL),
@@ -1247,12 +1251,16 @@ private fun logResolutionOutcome(videoId: String, outcome: String, elapsedMs: Lo
     }
 }
 
-internal fun requireAllowedPlayback(videoId: String) {
+internal fun requireAllowedPlayback(videoId: String, item: MediaItem? = null) {
     // Media3's Resolver returns synchronously on its loading thread. Read before opening audio.
-    val isExplicit = runBlocking(NzikDispatchers.DATA) {
-        Database.songTable.findByIdDirect(videoId)?.title?.isExplicitPlaybackTitle() == true
+    runBlocking(NzikDispatchers.DATA) { requireAllowedPlaybackAsync(videoId, item) }
+}
+
+internal suspend fun requireAllowedPlaybackAsync(videoId: String, item: MediaItem? = null) {
+    val committed = Database.songTable.findByIdDirect(videoId)?.title?.isExplicitPlaybackTitle()
+    if (committed ?: (item?.playbackExplicitMarker(emptyMap()) == true)) {
+        throw ExplicitContentException()
     }
-    if (isExplicit) throw ExplicitContentException()
 }
 
 internal fun String.isExplicitPlaybackTitle(): Boolean =

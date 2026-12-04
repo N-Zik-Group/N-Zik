@@ -2764,6 +2764,11 @@ Fixed:
   - Show the actual transport and available source fields separately from the stream client. Label local audio On Device and keep genuine unknown fields localized.
   - Restore missing download publication from the matching persisted attempt and cache descriptor without replacing another streaming format.
   - Preserve real embedded labels that match a localized fallback, and continue to use fallbacks when tags are absent.
+- fix(playback): route HLS and SABR audio through Media3
+  - Resolve alternate transports only when the selected track needs remote audio. Keep the canonical track ID in the timeline and protect prepared streams and the URL cache across account changes.
+  - Play HLS as audio through a dedicated loader and read SABR media chunks with bounded wait and cancellation. Keep manifests and protocol responses out of the progressive cache.
+  - Renew expired stream URLs and SABR bootstraps once before trying the progressive path. Expose the selected transport and measured audio format in Nerds.
+  - Keep download quality and restoration independent of playback transport. Verify live HLS, progressive, Cached and Downloaded playback on Pixel.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
