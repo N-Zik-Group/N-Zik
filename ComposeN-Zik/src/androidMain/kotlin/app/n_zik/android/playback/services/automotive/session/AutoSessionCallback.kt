@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session
 
-import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.withSessionDisplayTitle
 import android.content.Context
 import android.os.Bundle
@@ -173,8 +173,8 @@ class AutoSessionCallback(
     private val autoBrowseTree = AutoBrowseTree(context, database, downloadHelper)
     private val playlistPlaybackSource = AutoPlaylistPlaybackSource(
         context, database, downloadHelper, autoBrowseTree.deviceGroupsHandler,
-    ) { songId, contentLength ->
-        ::binder.isInitialized && binder.cache.hasCachedStream(songId, contentLength)
+    ) { songId ->
+        ::binder.isInitialized && binder.cache.hasCompleteStreamingEntry(songId)
     }
     private val favoritesVisits = mutableSetOf<Pair<MediaSession.ControllerInfo, String>>()
 

@@ -7,9 +7,13 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheSpan
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.DefaultContentMetadata
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
@@ -177,4 +181,65 @@ class ExportCacheDisplayNamesTest {
         assertEquals("modified:e:Title: live", song.title)
         assertEquals("modified:Artist", song.artistsText)
     }
+    // Join the export jobs to check the output type chosen when the probe has no codec.
+    @Test fun `legacy cache export uses the Room MIME hint only when the verified length matches`() = runBlocking {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val song = Song("legacy-export", "Cached song", "Artist", "3:00", null)
+        val bytes = ByteArray(100) { it.toByte() }
+        val cacheDatabase = StandaloneDatabaseProvider(context)
+        val cache = SimpleCache(tempFolder.newFolder(), NoOpCacheEvictor(), cacheDatabase)
+        try {
+            val hole = cache.startReadWrite(song.id, 0, bytes.size.toLong())
+            try {
+                val span = cache.startFile(song.id, 0, bytes.size.toLong())
+                span.writeBytes(bytes)
+                cache.commitFile(span, bytes.size.toLong())
+            } finally {
+                cache.releaseHoleSpan(hole)
+            }
+            cache.applyContentMetadataMutations(song.id, ContentMetadataMutations().also {
+                ContentMetadataMutations.setContentLength(it, bytes.size.toLong())
+            })
+
+            val binder = mockk<PlayerServiceModern.Binder>()
+            val formatTable = mockk<FormatTable>()
+            var roomLength = bytes.size.toLong()
+            every { binder.cache } returns cache
+            mockkStatic("app.n_zik.android.GlobalVarsKt")
+            every { appContext() } returns context
+            mockkObject(Database, FfmpegModule)
+            every { Database.formatTable } returns formatTable
+            every { formatTable.findBySongId(song.id) } answers {
+                flowOf(Format(song.id, mimeType = "audio/ogg", contentLength = roomLength))
+            }
+            coEvery { FfmpegModule.ensureReady() } returns ModuleState.READY
+            val probe = mockk<MediaInformationSession>()
+            every { probe.mediaInformation } returns null
+            mockkStatic(FFprobeKit::class)
+            every { FFprobeKit.getMediaInformation(any()) } answers {
+                assertArrayEquals(bytes, File(firstArg<String>()).readBytes())
+                probe
+            }
+            mockkStatic(DocumentsContract::class)
+            every { DocumentsContract.createDocument(any(), any(), any(), any()) } returns null
+
+            suspend fun export() {
+                ExportCacheDialog.batchExport(
+                    Uri.parse("content://test.documents/tree/root"), listOf(song), binder,
+                    onProgress = { _, _, _ -> },
+                    onComplete = { _, _ -> },
+                ).join()
+            }
+
+            export()
+            verify(exactly = 1) { DocumentsContract.createDocument(any(), any(), "audio/ogg", "Cached song - Artist.ogg") }
+            roomLength++
+            export()
+            verify(exactly = 1) { DocumentsContract.createDocument(any(), any(), "audio/mp4", "Cached song - Artist.m4a") }
+        } finally {
+            cache.release()
+            cacheDatabase.close()
+        }
+    }
+
 }

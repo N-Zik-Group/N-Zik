@@ -522,6 +522,27 @@ interface SongTable {
     }.map( sortOrder::applyTo )
     //</editor-fold>
 
+    @Query("""
+        SELECT S.* FROM Song S
+        LEFT JOIN Format F ON F.songId = S.id
+        WHERE S.totalPlayTimeMs >= :excludeHidden
+        ORDER BY CASE WHEN S.position = -1 THEN 1 ELSE 0 END,
+                 CASE WHEN S.position = -1 AND F.ROWID IS NULL THEN 1 ELSE 0 END,
+                 CASE WHEN S.position = -1 THEN COALESCE(F.ROWID, S.ROWID) ELSE S.position END
+    """)
+    fun sortCachedCandidatesByPosition(excludeHidden: Boolean): Flow<List<Song>>
+
+    /** Keeps the existing Cached custom order for songs whose positions were never set. */
+    fun cachedCandidates(
+        sortBy: SongSortBy,
+        sortOrder: SortOrder,
+        excludeHidden: Boolean = false,
+    ): Flow<List<Song>> = if (sortBy == SongSortBy.Custom) {
+        sortCachedCandidatesByPosition(excludeHidden).map(sortOrder::applyTo)
+    } else {
+        sortAll(sortBy, sortOrder, excludeHidden = excludeHidden)
+    }
+
     //<editor-fold defaultstate="collapsed" desc="Sort favorites">
     @Query("""
         SELECT DISTINCT * 

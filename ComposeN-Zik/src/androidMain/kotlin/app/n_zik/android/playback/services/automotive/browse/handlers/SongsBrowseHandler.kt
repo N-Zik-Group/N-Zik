@@ -33,7 +33,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
@@ -238,8 +238,8 @@ internal suspend fun loadAutoHomeSongs(
         AutoSessionConstants.ID_SONGS_DISLIKED -> database.songTable.sortAll(
             baseSort, baseOrder, excludeHidden = !useDeviceTracks, dislikedOnly = true,
         ).first()
-        AutoSessionConstants.ID_SONGS_CACHED -> database.formatTable.sortAllWithSongs(baseSort, baseOrder)
-            .first().filter { binder?.cache?.hasCachedStream(it.song.id, it.format.contentLength) == true }.map { it.song }
+        AutoSessionConstants.ID_SONGS_CACHED -> database.songTable.cachedCandidates(baseSort, baseOrder)
+            .first().filter { binder?.cache?.hasCompleteStreamingEntry(it.id) == true }
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
             .filter { it.id in downloadedIds }
         AutoSessionConstants.ID_SONGS_TOP -> loadAutoTopSongs(context, database, localIds)

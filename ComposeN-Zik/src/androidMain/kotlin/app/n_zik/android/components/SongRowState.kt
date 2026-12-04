@@ -16,12 +16,13 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkAvailableComposable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 @Stable
 @UnstableApi
@@ -77,14 +78,16 @@ internal fun rememberSongRowDownloads(): SongRowDownloads {
 @Composable
 @UnstableApi
 internal fun rememberSongRowCache(ids: List<String>, refreshKey: Int = 0): State<Set<String>> {
-    val cache = LocalPlayerServiceBinder.current?.cache.takeIf { LocalThemePreview.current == null }
-    return remember(cache, ids, refreshKey) {
-        if (cache == null || ids.isEmpty()) flowOf(emptySet())
-        else combine(ids.chunked(500).map { Database.formatTable.observeSongRowCacheEntries(it) }) { chunks ->
-            buildSet {
-                for (chunk in chunks) {
-                    for (row in chunk) {
-                        if (cache.hasCachedStream(row.songId, row.contentLength)) add(row.songId)
+    val binder = LocalPlayerServiceBinder.current.takeIf { LocalThemePreview.current == null }
+    return remember(binder, ids, refreshKey) {
+        if (binder == null || ids.isEmpty()) flowOf(emptySet())
+        else binder.streamingCacheTotals.map { snapshot ->
+            if (snapshot == null) emptySet()
+            else {
+                val cache = binder.cache
+                ids.filterTo(HashSet()) { id ->
+                    synchronized(cache) {
+                        binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(id)
                     }
                 }
             }

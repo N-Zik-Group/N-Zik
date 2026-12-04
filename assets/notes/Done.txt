@@ -2751,6 +2751,10 @@ Fixed:
   - Use the Media3 stop acknowledgement to remove only the intended attempt. Keep completed downloads and newer attempts of the same track available.
   - Recover confirmed cancellations after restart without removing bytes shared by another attempt.
   - Show bounded byte progress for a known length and an indeterminate bar otherwise. Keep the existing batch count when available.
+- fix(cache): list and play verified complete streaming copies
+  - Validate modern and legacy copies using cache-owned length and real byte coverage. Keep the existing source identity on seek and preserve partial bytes for cleanup.
+  - Include cached songs whose audio Format row is missing or describes another rendition on the phone, in Android Auto and in the Bridge library. Preserve existing sort and parental filters.
+  - Update cache badges from cache changes and use the same validated length for waveform and export. Preserve the legacy export MIME hint when the lengths agree.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

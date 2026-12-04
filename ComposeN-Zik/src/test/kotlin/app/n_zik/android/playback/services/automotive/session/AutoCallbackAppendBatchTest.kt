@@ -3,17 +3,19 @@ package app.n_zik.android.playback.services.automotive.session
 import android.app.Application
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaSession
 import app.n_zik.android.appContext
 import io.mockk.mockkStatic
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.models.StreamingCacheEntry
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
@@ -27,7 +29,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -40,7 +44,9 @@ class AutoCallbackAppendBatchTest {
     private lateinit var callback: AutoSessionCallback
     private lateinit var tree: AutoBrowseTree
     private lateinit var songs: SongTable
-    private lateinit var formats: FormatTable
+    @get:Rule val files = TemporaryFolder()
+    private lateinit var cacheDatabase: StandaloneDatabaseProvider
+    private lateinit var cache: SimpleCache
     private var excluded = listOf("blocked")
     private var originalDownloads: MutableStateFlow<Map<String, Download>>? = null
 
@@ -55,11 +61,19 @@ class AutoCallbackAppendBatchTest {
         coEvery { songs.getAllDislikedIds() } answers { excluded }
         coEvery { songs.getSongsByDislikedArtists() } returns emptyList()
         coEvery { songs.getSongsByDislikedAlbums() } returns emptyList()
-        formats = mockk()
-        every { Database.formatTable } returns formats
-        coEvery { formats.streamingCacheEntries(any()) } answers {
-            firstArg<List<String>>().filter { it == "kept" || it == "blocked" }.map {
-                StreamingCacheEntry(it, contentLength = 100L)
+        cacheDatabase = StandaloneDatabaseProvider(context)
+        cache = SimpleCache(files.newFolder(), NoOpCacheEvictor(), cacheDatabase)
+        for (id in listOf("kept", "blocked")) {
+            val metadata = ContentMetadataMutations()
+            ContentMetadataMutations.setContentLength(metadata, 100L)
+            cache.applyContentMetadataMutations(id, metadata)
+            val hole = cache.startReadWrite(id, 0, 100)
+            try {
+                val file = cache.startFile(id, 0, 100)
+                file.writeBytes(ByteArray(100))
+                cache.commitFile(file, 100)
+            } finally {
+                cache.releaseHoleSpan(hole)
             }
         }
         // Use the mutable state seam rather than mocking this singleton getter: JVM
@@ -68,7 +82,7 @@ class AutoCallbackAppendBatchTest {
         MyDownloadHelper.downloads = MutableStateFlow(emptyMap())
         callback = AutoSessionCallback(context, Database, MyDownloadHelper)
         callback.binder = mockk<PlayerServiceModern.Binder>(relaxed = true).also {
-            every { it.cache.isCached(any(), 0L, 100L) } returns true
+            every { it.cache } returns cache
         }
         tree = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").apply {
             isAccessible = true
@@ -77,6 +91,8 @@ class AutoCallbackAppendBatchTest {
 
     @After fun tearDown() {
         if (::callback.isInitialized) callback.release()
+        if (::cache.isInitialized) cache.release()
+        if (::cacheDatabase.isInitialized) cacheDatabase.close()
         originalDownloads?.let { MyDownloadHelper.downloads = it }
         unmockkAll()
     }
@@ -114,12 +130,10 @@ class AutoCallbackAppendBatchTest {
         coVerify(exactly = 1) { songs.getAllDislikedIds() }
         coVerify(exactly = 1) { songs.getSongsByDislikedArtists() }
         coVerify(exactly = 1) { songs.getSongsByDislikedAlbums() }
-        coVerify(exactly = 2) { formats.streamingCacheEntries(any()) }
         excluded = emptyList()
         val fresh = append()
         assertEquals(request.indices.filter { it % 4 != 2 }, fresh.map { it.mediaMetadata.trackNumber })
         coVerify(exactly = 2) { songs.getAllDislikedIds() }
-        coVerify(exactly = 4) { formats.streamingCacheEntries(any()) }
     }
 
     @Test fun `append rechecks scanned local tracks and preserves the other requested occurrences`() {

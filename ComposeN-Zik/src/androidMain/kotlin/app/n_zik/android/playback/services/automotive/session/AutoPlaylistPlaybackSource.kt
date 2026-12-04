@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.automotive.session
 
 import android.content.Context
 import androidx.compose.ui.util.fastFilter
-import androidx.compose.ui.util.fastMap
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -33,7 +32,7 @@ internal class AutoPlaylistPlaybackSource(
     private val database: Database,
     private val downloadHelper: MyDownloadHelper,
     private val deviceGroupsHandler: AutoDeviceGroupsBrowseHandler,
-    private val isCached: (songId: String, contentLength: Long?) -> Boolean,
+    private val isCached: (songId: String) -> Boolean,
 ) {
     suspend fun episodeFallback(playlistId: String): String? =
         playlistId.toLongOrNull()?.let { database.playlistTable.findById(it).first().podcastEpisodeFallback() }
@@ -50,11 +49,9 @@ internal class AutoPlaylistPlaybackSource(
 
     suspend fun songs(playlistId: String): List<Song> = when (playlistId) {
         AutoSessionConstants.ID_FAVORITES -> loadAutoFavorites(context, database, downloadHelper)
-        AutoSessionConstants.ID_CACHED -> database.formatTable.allWithSongs().map { formats ->
-            formats.fastFilter { isCached(it.song.id, it.format.contentLength) }
-                .reversed()
-                .fastMap { it.song }
-        }.first()
+        AutoSessionConstants.ID_CACHED -> database.songTable.all().first()
+            .fastFilter { isCached(it.id) }
+            .reversed()
         AutoSessionConstants.ID_TOP -> database.eventTable.findSongsMostPlayedBetween(
             from = 0,
             limit = context.preferences.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)

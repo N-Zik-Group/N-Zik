@@ -123,8 +123,7 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.core.database.ext.FormatWithSong
-import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.utils.autosyncLikesKey
 import app.n_zik.android.utils.importYTMLikedSongs
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -146,7 +145,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -303,21 +302,21 @@ fun HomeSongs(
             }
 
             BuiltInPlaylist.Offline -> if (binder == null) flowOf(emptyList()) else {
-                Database.formatTable.sortAllWithSongs(
+                Database.songTable.cachedCandidates(
                     songSort.sortBy,
                     if (songSort.sortBy == SongSortBy.Downloaded) SortOrder.Ascending else songSort.sortOrder,
                     excludeHidden = excludeHidden,
-                ).combine(binder.streamingCacheTotals.filterNotNull()) { list, _ ->
+                ).combine(binder.streamingCacheTotals.dropWhile { it == null }) { list, snapshot ->
+                    if (snapshot == null) return@combine emptyList()
                     val cache = binder.cache
                     val keys = synchronized(cache) {
                         if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
                     }
-                    val cachedSongs = list.fastFilter { row ->
-                        row.song.id in keys && synchronized(cache) {
-                            binder.streamingCacheTotals.value != null &&
-                                cache.hasCachedStream(row.song.id, row.format.contentLength)
+                    val cachedSongs = list.fastFilter { song ->
+                        song.id in keys && synchronized(cache) {
+                            binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(song.id)
                         }
-                    }.map(FormatWithSong::song)
+                    }
                     if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs
                 }
             }

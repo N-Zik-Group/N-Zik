@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.session.MediaSession
@@ -479,38 +480,38 @@ class AutoSessionCallbackSelectionTest {
         }
     }
 
-    @Test
-    fun `cached shuffle never queues a disliked song`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                upsertSong("cache-ok")
-                upsertSongWithLikedAt("cache-dis", -1L)
-                // contentLength != null is required by the cached queue filter.
-                Database.formatTable.upsert(Format(songId = "cache-ok", contentLength = 123L))
-                Database.formatTable.upsert(Format(songId = "cache-dis", contentLength = 456L))
-            }
-        }
-        // The CACHED branch reads binder.cache — the setUp binder is relaxed
-        // (isCached = false), so wire one that reports both songs as cached.
-        callback.binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-        every { callback.binder.cache.isCached("cache-ok", 0L, any()) } returns true
-        every { callback.binder.cache.isCached("cache-dis", 0L, any()) } returns true
-        val result = setMediaItems(AutoSessionConstants.ID_SONGS_CACHED_SHUFFLE)
-        assertEquals(setOf("cache-ok"), result.mediaItems.map { it.mediaId }.toSet())
-
-        // Phone settings: "exclude disliked" off -> the cached disliked song
-        // queues too, proving the exclusion above came from the dislike filter,
+    // This synchronous fixture waits for the car session's selection against real cache files.
+    @UnstableApi
+    @Test
+    fun `cached shuffle queues complete ranges without a format and respects disliked exclusion`() = runBlocking<Unit> {
+        onDatabase {
+            upsertSong("cache-ok")
+            upsertSongWithLikedAt("cache-dis", -1L)
+            upsertSong("partial")
+            Database.formatTable.upsert(Format(songId = "cache-dis", contentLength = 456L))
+        }
+        val entries = mapOf("cache-ok" to AutoCachedBytes(), "cache-dis" to AutoCachedBytes(), "partial" to AutoCachedBytes(bytes = 2))
+        withPhysicalAutoCache(context, entries) { cache ->
+            callback.binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+            every { callback.binder.cache } returns cache
+            val result = setMediaItems(AutoSessionConstants.ID_SONGS_CACHED_SHUFFLE)
+            assertEquals(setOf("cache-ok"), result.mediaItems.map { it.mediaId }.toSet())
+            val legacyAction = AutoMediaIdContract.playlistShuffle(AutoSessionConstants.ID_CACHED)
+            val legacy = setMediaItems(legacyAction)
+            assertEquals(listOf("cache-ok"), legacy.mediaItems.map { it.mediaId })
 
-        // not from the cache.
-        context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-        try {
-            val disabled = setMediaItems(AutoSessionConstants.ID_SONGS_CACHED_SHUFFLE)
-            assertEquals(setOf("cache-ok", "cache-dis"), disabled.mediaItems.map { it.mediaId }.toSet())
-        } finally {
-            context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-        }
-    }
-
+            context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
+            try {
+                val home = setMediaItems(AutoSessionConstants.ID_SONGS_CACHED_SHUFFLE)
+                assertEquals(listOf("cache-ok"), home.mediaItems.map { it.mediaId })
+                val legacyWithDisliked = setMediaItems(legacyAction)
+                assertEquals(setOf("cache-ok", "cache-dis"), legacyWithDisliked.mediaItems.map { it.mediaId }.toSet())
+            } finally {
+                context.preferences.edit().remove(excludeDislikedSongsKey).apply()
+            }
+        }
+    }
+
     @Test
     fun `lucky shuffle fallback never queues a disliked song`() {
         runBlocking {

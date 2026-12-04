@@ -13,12 +13,10 @@ import android.net.Uri
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.ContentMetadata
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.playback.services.completedDownload
 import app.n_zik.android.playback.services.playbackDownloadLength
-import app.n_zik.android.playback.services.hasCachedStream
-import app.n_zik.android.playback.services.streamingRendition
+import app.n_zik.android.playback.services.completeStreamingLength
 import androidx.media3.datasource.cache.CacheDataSource
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import com.google.gson.Gson
@@ -222,9 +220,7 @@ object WaveformExtractor {
             val source = downloaded ?: caches.firstNotNullOfOrNull { cache ->
                 if (cache.getCachedSpans(mediaId).isEmpty()) return@firstNotNullOfOrNull null
                 hasPartialCache = true
-                val length = cache.streamingRendition(mediaId)?.format?.contentLength
-                    ?: ContentMetadata.getContentLength(cache.getContentMetadata(mediaId))
-                if (cache.hasCachedStream(mediaId, length)) CachedAudio(cache, mediaId, length) else null
+                cache.completeStreamingLength(mediaId)?.let { CachedAudio(cache, mediaId, it) }
             }
             if (source == null) {
                 if (hasPartialCache) return@withContext WaveformResult.NotReady

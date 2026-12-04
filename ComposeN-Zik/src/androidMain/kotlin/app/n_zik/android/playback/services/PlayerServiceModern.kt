@@ -84,7 +84,6 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -1855,8 +1854,7 @@ class PlayerServiceModern : MediaLibraryService(),
         streamUrlCache.invalidate(mediaId)
         try {
             StreamingCacheReaders.ifIdle(cache, setOf(mediaId)) {
-                val length = ContentMetadata.getContentLength(cache.getContentMetadata(mediaId))
-                if (!cache.hasCachedStream(mediaId, length)) {
+                if (!cache.hasCompleteStreamingEntry(mediaId)) {
                     cache.removeResource(mediaId)
                     Timber.tag("PlayerServiceModern").d("Cleared incomplete player cache for $mediaId")
                 }

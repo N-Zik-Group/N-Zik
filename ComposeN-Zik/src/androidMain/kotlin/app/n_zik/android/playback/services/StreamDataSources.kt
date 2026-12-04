@@ -23,6 +23,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.models.Format
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.DataStoreUtils
@@ -107,29 +108,9 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
             )
             val quality = audioQualityToInnerTubeX(pinnedQuality.preference, pinnedQuality.metered).name
             val online = NetworkQualityHelper.isNetworkConnected(applicationContext)
-            fun selectCompleteStream(allowOtherQuality: Boolean) = selectWithCacheReader(cache, videoId) { streamLease ->
-                val rendition = cache.streamingRendition(videoId)
-                if (rendition == null && cache.getCachedSpans(videoId).isEmpty()) {
-                    return@selectWithCacheReader null
-                }
-                val legacyLength = when {
-                    rendition != null -> null
-                    pinned?.startsWith("legacy:$videoId:") == true -> pinned.substringAfterLast(':').toLongOrNull()
-                    !allowOtherQuality -> null
-                    // This is a Media3 loader callback, so Room must finish before choosing offline bytes.
-                    else -> runBlocking(NzikDispatchers.DATA) { Database.formatTable.findBySongIdDirect(videoId)?.contentLength }
-                }
-                val expectedLength = rendition?.format?.contentLength ?: legacyLength
-                val length = expectedLength?.takeIf { cache.hasCachedStream(videoId, it) }
-                val identity = rendition?.let { "stream:${it.identity}" } ?: "legacy:$videoId:$length"
-                if (length != null && (pinned == identity || pinned == null && (allowOtherQuality || rendition?.quality == quality))) {
-                    PlaybackAudioSource.Selection(
-                        cachedStream.createDataSource(), dataSpec.forCompleteCache(videoId, length), videoId,
-                        identity, streamLease, info(PlaybackAudioSourceInfo(videoId, false, rendition?.format
-                            ?: app.n_zik.android.models.Format(videoId, contentLength = length))), pinnedQuality,
-                    )
-                } else null
-            }
+            fun selectCompleteStream(allowOtherQuality: Boolean) = selectCompleteStreamingPlayback(
+                cache, dataSpec, videoId, pin, pinnedQuality, quality, allowOtherQuality, cachedStream, maintainMetadata,
+            )
             selectCompleteStream(allowOtherQuality = !online)?.let { return@select it }
 
             if (maintainMetadata) {
@@ -160,6 +141,32 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
             )
         }
     }
+}
+
+@UnstableApi
+internal fun selectCompleteStreamingPlayback(
+    cache: Cache,
+    dataSpec: DataSpec,
+    videoId: String,
+    pin: PlaybackAudioSource.Pin?,
+    pinnedQuality: PlaybackAudioSource.Quality,
+    quality: String,
+    allowOtherQuality: Boolean,
+    factory: DataSource.Factory,
+    maintainMetadata: Boolean,
+): PlaybackAudioSource.Selection? = selectWithCacheReader(cache, videoId) { lease ->
+    val rendition = cache.streamingRendition(videoId)
+    if (pin == null && !allowOtherQuality && rendition?.quality != quality) return@selectWithCacheReader null
+    val length = cache.completeStreamingLength(videoId, rendition) ?: return@selectWithCacheReader null
+    val identity = rendition?.let { "stream:${it.identity}" } ?: "legacy:$videoId:$length"
+    if (pin != null && pin.identity != identity) return@selectWithCacheReader null
+    PlaybackAudioSource.Selection(
+        factory.createDataSource(), dataSpec.forCompleteCache(videoId, length), videoId, identity, lease,
+        if (maintainMetadata) {
+            PlaybackAudioSourceInfo(videoId, false, rendition?.format ?: Format(videoId, contentLength = length))
+        } else null,
+        pinnedQuality,
+    )
 }
 
 @UnstableApi
@@ -211,8 +218,8 @@ internal fun <T : Any> selectWithCacheReader(cache: Cache, key: String, select: 
 }
 
 @UnstableApi
-private fun verifiedCacheLength(cache: Cache, key: String, expected: Long? = null): Long? {
-    val length = expected ?: ContentMetadata.getContentLength(cache.getContentMetadata(key))
+private fun verifiedCacheLength(cache: Cache, key: String): Long? {
+    val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
     return length.takeIf { it > 0L && DownloadValidator.hasValidDownload(cache, key, it) }
 }
 
@@ -222,7 +229,7 @@ private fun prepareStreamingSlot(cache: Cache, videoId: String, rendition: Playb
     // Keep a complete offline copy and readers of the current slot safe across quality changes.
     StreamingCacheReaders.ifIdle(cache, setOf(videoId)) {
         val previous = cache.streamingRendition(videoId)
-        if (previous?.identity == rendition.identity || verifiedCacheLength(cache, videoId, previous?.format?.contentLength) == null) {
+        if (previous?.identity == rendition.identity || cache.completeStreamingLength(videoId, previous) == null) {
             if (previous?.identity != rendition.identity) cache.removeResource(videoId)
             cache.storeStreamingRendition(videoId, rendition)
         }

@@ -1,38 +1,36 @@
 package app.n_zik.android.utils
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.LocalDownloadHelper
 
-
-
-import app.n_zik.android.core.network.utils.isNetworkAvailable
+import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.playback.services.hasCachedStream
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.initDownloadManagerOffMain
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.unit.dp
-import android.content.Context
+import app.n_zik.android.LocalDownloadHelper
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.core.network.utils.isNetworkAvailable
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.initDownloadManagerOffMain
+import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 const val DOWNLOAD_INDICATOR_SIZE_NORMAL = 18
 const val DOWNLOAD_INDICATOR_SIZE_SWIPE = 20
@@ -66,11 +64,7 @@ fun downloadedStateMedia(mediaId: String): DownloadedStateMedia {
             download?.state == Download.STATE_COMPLETED
         }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-    val isCached by remember(binder, mediaId) {
-        Database.formatTable.findBySongId( mediaId ).map {
-            binder?.cache?.hasCachedStream(mediaId, it?.contentLength) == true
-        }
-    }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
+    val isCached = isStreamingCached(binder, mediaId)
 
     return when {
         isDownloaded && isCached -> DownloadedStateMedia.CACHED_AND_DOWNLOADED
@@ -78,6 +72,23 @@ fun downloadedStateMedia(mediaId: String): DownloadedStateMedia {
         !isDownloaded && isCached -> DownloadedStateMedia.CACHED
         else -> DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
     }
+}
+
+@Composable
+@UnstableApi
+private fun isStreamingCached(binder: PlayerServiceModern.Binder?, songId: String): Boolean {
+    val cached by remember(binder, songId) {
+        binder?.streamingCacheTotals?.map { snapshot ->
+            if (snapshot == null) false
+            else {
+                val cache = binder.cache
+                synchronized(cache) {
+                    binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(songId)
+                }
+            }
+        } ?: flowOf(false)
+    }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
+    return cached
 }
 
 @UnstableApi
@@ -93,11 +104,7 @@ fun getDownloadStateMedia(
         MyDownloadHelper.getDownload(songId)
             .map { download -> download?.state == Download.STATE_COMPLETED }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-    val isCached by remember(binder, songId) {
-        Database.formatTable
-            .findBySongId( songId )
-            .map { binder.cache.hasCachedStream(songId, it?.contentLength) }
-    }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
+    val isCached = isStreamingCached(binder, songId)
 
     return when {
         isDownloaded && isCached  -> DownloadedStateMedia.CACHED_AND_DOWNLOADED

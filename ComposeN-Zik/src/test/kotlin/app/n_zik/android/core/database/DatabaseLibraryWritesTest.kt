@@ -51,7 +51,7 @@ class DatabaseLibraryWritesTest {
             AlbumTable::class.java to setOf("all", "allBookmarked", "findById", "findBySongId", "isBookmarked", "sortBookmarked"),
             ArtistTable::class.java to setOf("allFollowing", "findById", "findByName", "getTopSongsByArtist", "sortFollowing"),
             PlaylistTable::class.java to setOf("allSongs", "findByBrowseId", "getAll", "exists", "sortPreviews"),
-            FormatTable::class.java to setOf("allWithSongs", "findBySongId", "findContentLengthOf", "sortAllWithSongs"),
+            FormatTable::class.java to setOf("findBySongId", "findContentLengthOf"),
             SongPlaylistMapTable::class.java to setOf("allSongsOf", "findById", "findPositionOf", "isMapped", "getMaxPosition", "countSongsInPlaylist", "sortSongs"),
             SongAlbumMapTable::class.java to setOf("allSongsOf", "allSongsOfDirect", "albumsOfArtistDirect", "getTopSongsOfDirect", "findAlbumOf", "findAlbumsOfDirect", "findPositionOf", "songCountsDirect"),
             SongArtistMapTable::class.java to setOf("allSongsBy", "allSongsByDirect", "findArtistsOf", "findArtistsOfDirect", "allPairsDirect", "pairsBySongIdDirect", "songCountsDirect"),

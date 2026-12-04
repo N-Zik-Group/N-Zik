@@ -1,17 +1,35 @@
 package app.n_zik.android.database
 
 import android.content.Context
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.models.Song
+import app.n_zik.android.bridge.library.LibraryMapping
+import app.n_zik.android.bridge.library.SongFilter
+import app.n_zik.android.bridge.library.TrackSupport
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.PlaylistSongRef
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Format
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -24,6 +42,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class BridgeLibraryQueriesTest {
+
+    @get:Rule val temporary = TemporaryFolder()
 
     private lateinit var db: DatabaseInitializer
     private lateinit var sql: SupportSQLiteDatabase
@@ -99,6 +119,77 @@ class BridgeLibraryQueriesTest {
 
         assertEquals(listOf("c", "a"), db.songPlaylistMapTable.songsByPositionDirect(1L).map { it.id })
         assertEquals(emptyList<String>(), db.songPlaylistMapTable.songsByPositionDirect(99L).map { it.id })
+    }
+
+    // This synchronous Room fixture waits for DAO flows to publish without Android UI.
+    @Test
+    fun `cached candidates include songs without formats and retain custom positions and legacy order`() = runBlocking<Unit> {
+        listOf("no-format-first", "older-song", "newer-song", "positioned", "no-format-last", "hidden")
+            .forEach { insertSong(it) }
+        db.formatTable.upsert(Format("newer-song", contentLength = 100L))
+        db.formatTable.upsert(Format("older-song", contentLength = 10L))
+        sql.execSQL("UPDATE Song SET position = 1, totalPlayTimeMs = 7 WHERE id = 'positioned'")
+        sql.execSQL("UPDATE Song SET totalPlayTimeMs = -1 WHERE id = 'hidden'")
+
+        val candidates = db.songTable.cachedCandidates(SongSortBy.Custom, SortOrder.Ascending).first()
+        assertEquals(listOf("positioned", "newer-song", "older-song", "no-format-first", "no-format-last"), candidates.map(Song::id))
+        assertEquals(candidates.map(Song::id).reversed(),
+            db.songTable.cachedCandidates(SongSortBy.Custom, SortOrder.Descending).first().map(Song::id))
+        assertEquals(listOf("positioned"),
+            db.songTable.cachedCandidates(SongSortBy.Title, SortOrder.Ascending, excludeHidden = true).first().map(Song::id))
+    }
+
+    // This synchronous fixture waits for DAO results and uses Media3's physical cache index.
+    @UnstableApi
+    @Test
+    fun `cached rows without formats reach the Bridge while parental control still filters them`() = runBlocking<Unit> {
+        val plain = "plain-complete"
+        val explicit = "explicit-complete"
+        val partial = "plain-partial"
+        listOf(plain, explicit, partial).forEach { insertSong(it) }
+        sql.execSQL("UPDATE Song SET title = 'modified:e:Explicit' WHERE id = ?", arrayOf(explicit))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val provider = StandaloneDatabaseProvider(context)
+        val cache = SimpleCache(temporary.newFolder(), NoOpCacheEvictor(), provider)
+        try {
+            addCachedBytes(cache, plain, bytes = 4)
+            addCachedBytes(cache, explicit, bytes = 4)
+            addCachedBytes(cache, partial, bytes = 2)
+            assertNull(db.formatTable.findBySongIdDirect(plain))
+            val candidates = db.songTable.cachedCandidates(SongSortBy.Title, SortOrder.Ascending).first()
+                .filter { cache.hasCompleteStreamingEntry(it.id) }
+            val support = TrackSupport(cached = candidates.mapTo(mutableSetOf(), Song::id))
+            fun cachedRows(parentalControl: Boolean) = LibraryMapping.librarySongs(
+                SongFilter.OFFLINE,
+                LibraryMapping.homeTabSongs(candidates, SongFilter.OFFLINE, false, DurationInMinutes.Disabled, parentalControl),
+                support,
+            )
+
+            val withControl = cachedRows(parentalControl = true)
+            assertEquals(listOf(plain), withControl.map { it.id })
+            assertTrue(withControl.single().isCached)
+            val withoutControl = cachedRows(parentalControl = false)
+            assertEquals(setOf(plain, explicit), withoutControl.map { it.id }.toSet())
+            assertTrue(withoutControl.single { it.id == explicit }.isExplicit)
+        } finally {
+            cache.release()
+            provider.close()
+        }
+    }
+
+    @UnstableApi
+    private fun addCachedBytes(cache: SimpleCache, id: String, bytes: Int) {
+        cache.applyContentMetadataMutations(id, ContentMetadataMutations().also {
+            ContentMetadataMutations.setContentLength(it, 4L)
+        })
+        val span = cache.startReadWrite(id, 0L, bytes.toLong())
+        try {
+            val file = cache.startFile(id, 0L, bytes.toLong())
+            file.writeBytes(ByteArray(bytes))
+            cache.commitFile(file, bytes.toLong())
+        } finally {
+            cache.releaseHoleSpan(span)
+        }
     }
 
     @Test

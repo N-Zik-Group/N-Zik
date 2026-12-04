@@ -13,7 +13,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.cachedStreamingIds
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -44,16 +44,15 @@ class AutoAccessPolicy(
     private suspend fun offlineIds(candidates: List<String>): Set<String> {
         val downloads = downloadHelper.downloads.value
         if (binder == null) return downloads.filterValues { it.state == Download.STATE_COMPLETED }.keys
-        val completed = withContext(NzikDispatchers.DATA) {
+        return withContext(NzikDispatchers.DATA) {
+            val streaming = binder.cache
             candidates.asSequence().distinct().filter { id ->
-                val download = downloads[id] ?: return@filter false
-                download.state == Download.STATE_COMPLETED && binder.downloadCache.playbackDownloadLength(download) != null
+                val download = downloads[id]
+                (download?.state == Download.STATE_COMPLETED &&
+                    binder.downloadCache.playbackDownloadLength(download) != null) ||
+                    streaming.hasCompleteStreamingEntry(id)
             }.toSet()
         }
-        val cached = database.formatTable.cachedStreamingIds(
-            binder.cache, candidates.filterNot(completed::contains), requirePositiveLength = true,
-        )
-        return completed + cached
     }
 
     /** Keeps folder counts and origin filters consistent with the playable rows when offline. */

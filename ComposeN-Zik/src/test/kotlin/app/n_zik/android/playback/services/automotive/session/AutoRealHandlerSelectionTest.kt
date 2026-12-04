@@ -9,6 +9,11 @@ import android.content.ContextWrapper
 import android.database.MatrixCursor
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
@@ -36,6 +41,7 @@ import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
+import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
@@ -66,6 +72,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 /** Runs real browse mapping and eligibility through tree capture and the public playback callback. */
@@ -407,8 +414,10 @@ class AutoRealHandlerSelectionTest {
         assertEquals(listOf("clean-library"), luckyQueue())
     }
 
+    // The test waits synchronously for the browse tree and its captured playback queue.
+    @UnstableApi
     @Test
-    fun `cached never played songs follow configured title sort and reject missing cache or length`() = runBlocking<Unit> {
+    fun `cached never played songs retain physical membership and title order across car browse paths`() = runBlocking<Unit> {
         context.preferences.edit()
             .putString(Preference.HOME_SONGS_OFFLINE_SORT_BY.key, SongSortBy.Title.name)
             .putString(Preference.HOME_SONGS_OFFLINE_SORT_ORDER.key, SortOrder.Descending.name)
@@ -418,20 +427,64 @@ class AutoRealHandlerSelectionTest {
             Song.makePlaceholder("cache-z").copy(title = "Zulu"),
             Song.makePlaceholder("cache-m").copy(title = "Middle"),
             Song.makePlaceholder("not-cached").copy(title = "No cache"),
-            Song.makePlaceholder("no-length").copy(title = "No length")
+            Song.makePlaceholder("no-length").copy(title = "No length"),
+            Song.makePlaceholder("partial").copy(title = "Partial"),
         )
         assertTrue(songs.all { it.totalPlayTimeMs == 0L })
-        // Synchronous JUnit fixture creation must run Room writes away from its main thread.
-        runBlocking { withContext(NzikDispatchers.DATA) {
-            songs.forEach { song ->
-                Database.songTable.upsert(song)
-                Database.formatTable.upsert(Format(songId = song.id, contentLength = if (song.id == "no-length") null else 123L))
+        withContext(NzikDispatchers.DATA) {
+            songs.forEach { Database.songTable.upsert(it) }
+            Database.formatTable.upsert(Format(songId = "cache-z", contentLength = 123L))
+            Database.formatTable.upsert(Format(songId = "not-cached", contentLength = 4L))
+            Database.formatTable.upsert(Format(songId = "no-length", contentLength = 4L))
+        }
+        val entries = mapOf(
+            "cache-a" to AutoCachedBytes(),
+            "cache-m" to AutoCachedBytes(),
+            "cache-z" to AutoCachedBytes(),
+            "no-length" to AutoCachedBytes(contentLength = null),
+            "partial" to AutoCachedBytes(bytes = 2),
+        )
+        withPhysicalAutoCache(context, entries) { cache ->
+            val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+            every { binder.cache } returns cache
+            callback.binder = binder
+            val expected = listOf("cache-z", "cache-m", "cache-a")
+            val rows = browse(SongsBrowseHandler(), AutoSessionConstants.ID_SONGS_CACHED, binder)
+            assertSelection(rows, expected)
+            val parentId = "${PlayerServiceModern.PLAYLIST}/${AutoSessionConstants.ID_CACHED}"
+            assertSelection(browse(PlaylistDetailHandler(), parentId, binder), expected)
+        }
+    }
+}
+
+internal data class AutoCachedBytes(val contentLength: Long? = 4L, val bytes: Int = 4)
+
+@UnstableApi
+internal fun withPhysicalAutoCache(context: Context, entries: Map<String, AutoCachedBytes>, block: (SimpleCache) -> Unit) {
+    val directory = Files.createTempDirectory(context.cacheDir.toPath(), "auto-stream-cache").toFile()
+    val provider = StandaloneDatabaseProvider(context)
+    val cache = SimpleCache(directory, NoOpCacheEvictor(), provider)
+    try {
+        for ((key, entry) in entries) {
+            entry.contentLength?.let { length ->
+                cache.applyContentMetadataMutations(key, ContentMetadataMutations().also {
+                    ContentMetadataMutations.setContentLength(it, length)
+                })
             }
-        } }
-        val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-        every { binder.cache.isCached(any(), 0L, any()) } answers { firstArg<String>() != "not-cached" }
-        callback.binder = binder
-        val rows = browse(SongsBrowseHandler(), AutoSessionConstants.ID_SONGS_CACHED, binder)
-        assertSelection(rows, listOf("cache-z", "cache-m", "cache-a"))
+            val size = entry.bytes.toLong()
+            val span = cache.startReadWrite(key, 0L, size)
+            try {
+                val file = cache.startFile(key, 0L, size)
+                file.writeBytes(ByteArray(entry.bytes))
+                cache.commitFile(file, size)
+            } finally {
+                cache.releaseHoleSpan(span)
+            }
+        }
+        block(cache)
+    } finally {
+        cache.release()
+        provider.close()
+        directory.deleteRecursively()
     }
 }

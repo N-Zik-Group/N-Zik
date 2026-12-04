@@ -77,8 +77,7 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.cachedStreamingIds
-import app.n_zik.android.playback.services.hasCachedStream
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.mediaCacheLocation
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.first
@@ -241,14 +240,12 @@ internal class DatabaseLibraryProvider(
                 .filter { it.id in downloaded }
 
             SongFilter.OFFLINE -> {
-                val candidates = Database.formatTable.sortAllWithSongs(sortBy, reverse.sortOrder(), excludeHidden = true).first()
+                val candidates = Database.songTable.cachedCandidates(sortBy, reverse.sortOrder(), excludeHidden = true).first()
                 val cached = readCachedSongIds { cache ->
-                    candidates.mapNotNullTo(HashSet()) { (format, song) ->
-                        song.id.takeIf { cache.hasCachedStream(it, format.contentLength) }
-                    }
+                    candidates.mapNotNullTo(HashSet()) { song -> song.id.takeIf(cache::hasCompleteStreamingEntry) }
                 }
                 filteredCache = cached
-                candidates.mapNotNull { (_, song) -> song.takeIf { it.id in cached } }
+                candidates.filter { it.id in cached }
             }
 
             SongFilter.TOP -> {
@@ -595,7 +592,7 @@ internal class DatabaseLibraryProvider(
     private suspend fun TrackSupport.withMembership(songs: List<Song>, knownCached: Set<String>? = null): TrackSupport {
         val ids = songs.map { it.id }
         val cached = knownCached ?: if (ids.isEmpty()) emptySet() else readCachedSongIds { cache ->
-            Database.formatTable.cachedStreamingIds(cache, ids)
+            ids.filterTo(HashSet(), cache::hasCompleteStreamingEntry)
         }
         return copy(cached = cached, inPlaylist = PlaylistMembership.readFromDatabase(ids))
     }

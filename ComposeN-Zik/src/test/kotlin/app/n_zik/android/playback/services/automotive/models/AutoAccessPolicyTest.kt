@@ -9,8 +9,6 @@ import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.core.database.FormatTable
-import app.n_zik.android.models.StreamingCacheEntry
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -98,14 +96,9 @@ class AutoAccessPolicyTest {
     }
 
     // JUnit is synchronous; bridge the suspend access-policy query.
-    @Test fun `offline full cache requires a positive known length and complete span`() = runBlocking {
-        mockkObject(NetworkQualityHelper, Database)
+    @Test fun `offline accepts complete cache without looking up a Room format`() = runBlocking {
+        mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns false
-        val formats = mockk<FormatTable>()
-        every { Database.formatTable } returns formats
-        coEvery { formats.streamingCacheEntries(listOf("full", "partial", "unknown", "zero")) } returns listOf(
-            StreamingCacheEntry("full", 100L), StreamingCacheEntry("partial", 100L), StreamingCacheEntry("zero", 0L),
-        )
         val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
         val cache = SimpleCache(files.newFolder(), NoOpCacheEvictor(), StandaloneDatabaseProvider(RuntimeEnvironment.getApplication()))
         every { binder.cache } returns cache
@@ -113,10 +106,7 @@ class AutoAccessPolicyTest {
         val original = downloads.downloads
         downloads.downloads = MutableStateFlow(emptyMap())
         try {
-            for ((id, bytes) in listOf("full" to 100, "partial" to 50)) {
-                val metadata = ContentMetadataMutations()
-                ContentMetadataMutations.setContentLength(metadata, 100L)
-                cache.applyContentMetadataMutations(id, metadata)
+            for ((id, bytes) in listOf("full" to 100, "partial" to 50, "unknown" to 100, "zero" to 100)) {
                 val hole = requireNotNull(cache.startReadWriteNonBlocking(id, 0L, 100L))
                 try {
                     val span = cache.startFile(id, 0L, bytes.toLong())
@@ -124,6 +114,11 @@ class AutoAccessPolicyTest {
                     cache.commitFile(span, bytes.toLong())
                 } finally {
                     cache.releaseHoleSpan(hole)
+                }
+                if (id != "unknown") {
+                    val metadata = ContentMetadataMutations()
+                    ContentMetadataMutations.setContentLength(metadata, if (id == "zero") 0L else 100L)
+                    cache.applyContentMetadataMutations(id, metadata)
                 }
             }
             val policy = AutoAccessPolicy(RuntimeEnvironment.getApplication(), Database, downloads, binder)

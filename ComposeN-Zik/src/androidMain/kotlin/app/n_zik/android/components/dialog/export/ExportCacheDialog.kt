@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.ContentMetadata
 import com.arthenica.ffmpegkit.FFmpegKit
 import com.arthenica.ffmpegkit.FFprobeKit
 import com.arthenica.ffmpegkit.ReturnCode
@@ -59,7 +58,6 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.cacheKey
-import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Song
@@ -70,6 +68,7 @@ import app.n_zik.android.playback.services.playbackDownloadFormat
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.completeStreamingLength
 import app.n_zik.android.playback.services.streamingRendition
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
@@ -870,17 +869,16 @@ private suspend fun copyCachedAudio(
     songId: String,
     rawFile: File,
 ): ExportAudioFormat? {
-    val stored = Database.formatTable.findBySongId(songId).first()
     val streaming = binder.cache
     try {
         StreamingCacheReaders.acquire(streaming, songId).use {
-            val rendition = streaming.streamingRendition(songId)?.format
-            val length = rendition?.contentLength ?: stored?.contentLength?.takeIf {
-                it == ContentMetadata.getContentLength(streaming.getContentMetadata(songId))
-            }
-            if (length != null && length > 0L && DownloadValidator.hasValidDownload(streaming, songId, length)) {
+            val rendition = streaming.streamingRendition(songId)
+            val length = streaming.completeStreamingLength(songId, rendition)
+            if (length != null) {
+                val format = rendition?.format
+                    ?: Database.formatTable.findBySongId(songId).first()?.takeIf { it.contentLength == length }
                 streaming.copyAudioSpans(songId, length, rawFile)
-                return ExportAudioFormat.fromMimeType((rendition ?: stored)?.mimeType)
+                return ExportAudioFormat.fromMimeType(format?.mimeType)
             }
         }
     } catch (failure: IOException) {
@@ -892,7 +890,8 @@ private suspend fun copyCachedAudio(
     val key = download.request.cacheKey
     StreamingCacheReaders.acquire(cache, key).use {
         val length = cache.playbackDownloadLength(download) ?: return null
-        val format = cache.playbackDownloadFormat(songId, key, length) ?: stored?.takeIf { it.contentLength == length }
+        val format = cache.playbackDownloadFormat(songId, key, length)
+            ?: Database.formatTable.findBySongId(songId).first()?.takeIf { it.contentLength == length }
         cache.copyAudioSpans(key, length, rawFile)
         return ExportAudioFormat.fromMimeType(format?.mimeType)
     }
