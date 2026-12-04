@@ -55,7 +55,7 @@ class AutoArtistCreditsTest {
         val duplicate = queuedItem(AutoMediaIdContract.selection(token, "track-a", 3), "Old Artist")
         val items = listOf(folder, playAll, first, second, third, duplicate)
 
-        val corrected = overlayAutoArtistCredits(songs, items, "Unknown Artist", "default") { null }
+        val corrected = overlayAutoArtistCredits(songs, items, "default") { null }
 
         assertEquals(items.map { it.mediaId }, corrected.map { it.mediaId })
         assertSame(folder, corrected[0])
@@ -82,7 +82,7 @@ class AutoArtistCreditsTest {
             PlaybackTrackRow(Song("track-b", "What's Up Danger", "Blackway", null, null), emptyList(), emptyList()),
         ))
         val items = ids.mapIndexed { index, id -> queuedItem(AutoMediaIdContract.selection("token", id, index), "") }
-        val displayed = overlayAutoArtistCredits(songs, items, "Unknown Artist", "default") { null }
+        val displayed = overlayAutoArtistCredits(songs, items, "default") { null }
             .map { it.withSessionDisplayTitle() }
         assertEquals(listOf("🅴 Unforgettable", "What's Up Danger"), displayed.map { it.mediaMetadata.title.toString() })
         assertEquals(items.map { it.mediaId }, displayed.map { it.mediaId })

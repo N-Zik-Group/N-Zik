@@ -1,0 +1,171 @@
+package app.n_zik.android.playback.services
+
+import java.util.IdentityHashMap
+import java.util.concurrent.atomic.AtomicReference
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.Clock
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.source.MediaPeriod
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
+import androidx.media3.exoplayer.source.WrappingMediaSource
+import androidx.media3.exoplayer.upstream.Allocator
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import app.n_zik.android.models.Format
+import androidx.media3.common.Format as TrackFormat
+
+private val activePlaybackSourceOwner = AtomicReference<ActivePlaybackSourceSessions?>()
+
+internal fun isCurrentPlaybackCacheKey(key: String): Boolean =
+    activePlaybackSourceOwner.get()?.protectsDownload(key) == true
+
+/** Selects the primary engine for diagnostics and keeps the outgoing download alive during a fade. */
+@UnstableApi
+internal class ActivePlaybackSourceSessions {
+    private val current = MutableStateFlow<PlaybackSourceSession?>(null)
+    val session = current.asStateFlow()
+    @Volatile private var fading: PlaybackSourceSession? = null
+
+    fun commit(incoming: PlaybackSourceSession?, outgoing: PlaybackSourceSession? = null) {
+        fading = outgoing
+        current.value = incoming
+        activePlaybackSourceOwner.set(this)
+    }
+
+    fun finishFade() { fading = null }
+
+    fun clear() {
+        activePlaybackSourceOwner.compareAndSet(this, null)
+        current.value = null
+        fading = null
+    }
+
+    fun protectsDownload(key: String): Boolean =
+        current.value?.selected?.value?.downloadCacheKey == key ||
+            fading?.selected?.value?.downloadCacheKey == key
+}
+
+/** Source state for one ExoPlayer, keyed by Media3's occurrence number within that engine. */
+@UnstableApi
+internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) {
+    private class PeriodSource(val sequence: Long) {
+        var info: PlaybackAudioSourceInfo? = null
+        var track: TrackFormat? = null
+    }
+
+    private val creatingPeriod = ThreadLocal<PeriodSource>()
+    private val periods = mutableMapOf<Long, PeriodSource>()
+    private var selectedSequence: Long? = null
+    private val current = MutableStateFlow<PlaybackAudioSourceInfo?>(null)
+    val selected = current.asStateFlow()
+
+    init {
+        addListener(object : AnalyticsListener {
+            override fun onEvents(player: Player, events: AnalyticsListener.Events) {
+                val eventTime = generateCurrentPlayerMediaPeriodEventTime()
+                val sequence = eventTime.currentMediaPeriodId?.windowSequenceNumber
+                    ?.takeUnless { eventTime.currentTimeline.isEmpty || player.playbackState == Player.STATE_IDLE }
+                selectPeriod(sequence)
+            }
+
+            override fun onDownstreamFormatChanged(eventTime: AnalyticsListener.EventTime, mediaLoadData: MediaLoadData) {
+                val sequence = eventTime.mediaPeriodId?.windowSequenceNumber ?: return
+                val track = mediaLoadData.trackFormat ?: return
+                if (track.sampleMimeType?.startsWith("audio/") != true) return
+                synchronized(periods) {
+                    periods[sequence]?.track = track
+                    if (sequence == selectedSequence) publishSelected()
+                }
+            }
+        })
+    }
+
+    fun wrap(factory: MediaSource.Factory): MediaSource.Factory = object : MediaSource.Factory by factory {
+        override fun createMediaSource(mediaItem: MediaItem): MediaSource =
+            object : WrappingMediaSource(factory.createMediaSource(mediaItem)) {
+                private val ownedPeriods = IdentityHashMap<MediaPeriod, PeriodSource>()
+
+                override fun createPeriod(id: MediaPeriodId, allocator: Allocator, startPositionUs: Long): MediaPeriod {
+                    val source = registerPeriod(id.windowSequenceNumber)
+                    creatingPeriod.set(source)
+                    try {
+                        return super.createPeriod(id, allocator, startPositionUs).also { ownedPeriods[it] = source }
+                    } catch (failure: Throwable) {
+                        releasePublication(source)
+                        throw failure
+                    } finally {
+                        creatingPeriod.remove()
+                    }
+                }
+
+                override fun releasePeriod(mediaPeriod: MediaPeriod) {
+                    try {
+                        super.releasePeriod(mediaPeriod)
+                    } finally {
+                        ownedPeriods.remove(mediaPeriod)?.let(::releasePublication)
+                    }
+                }
+            }
+    }
+
+    /** ProgressiveMediaSource creates its reader during createPeriod, before the loader opens it. */
+    fun publisherForCreatingPeriod(): (PlaybackAudioSourceInfo) -> Unit =
+        creatingPeriod.get()?.let(::publisherFor) ?: {}
+
+    private fun registerPeriod(sequence: Long): PeriodSource = synchronized(periods) {
+        PeriodSource(sequence).also { periods[sequence] = it }
+    }
+
+    private fun publisherFor(source: PeriodSource): (PlaybackAudioSourceInfo) -> Unit = { info ->
+        synchronized(periods) {
+            if (periods[source.sequence] === source) {
+                source.info = info
+                if (source.sequence == selectedSequence) publishSelected()
+            }
+        }
+    }
+
+    private fun releasePublication(source: PeriodSource) {
+        synchronized(periods) {
+            if (periods[source.sequence] === source) {
+                // The playback thread can release the outgoing period before the app thread commits
+                // the new sequence. The current snapshot stays readable until that commit.
+                periods.remove(source.sequence)
+            }
+        }
+    }
+
+    internal fun selectPeriod(sequence: Long?) {
+        synchronized(periods) {
+            if (selectedSequence != sequence) {
+                selectedSequence = sequence
+                publishSelected()
+            }
+        }
+    }
+
+    private fun publishSelected() {
+        val period = periods[selectedSequence]
+        current.value = period?.info?.let { info ->
+            period.track?.let { info.withMeasuredFormat(it) } ?: info
+        }
+    }
+}
+
+private fun PlaybackAudioSourceInfo.withMeasuredFormat(track: TrackFormat): PlaybackAudioSourceInfo {
+    val known = format ?: Format(songId)
+    return copy(
+        format = known.copy(
+            mimeType = known.mimeType ?: track.containerMimeType,
+            codecs = known.codecs ?: track.codecs ?: track.sampleMimeType?.substringAfter('/'),
+            bitrate = known.bitrate ?: track.averageBitrate.takeIf { it > 0 }?.toLong(),
+            sampleRate = known.sampleRate ?: track.sampleRate.takeIf { it > 0 },
+            audioChannels = known.audioChannels ?: track.channelCount.takeIf { it > 0 },
+        ),
+    )
+}

@@ -22,6 +22,7 @@ import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Format
@@ -59,8 +60,9 @@ internal data class DownloadStreamFormat(
 )
 
 @UnstableApi
-fun PlayerServiceModern.createDataSourceFactory(): DataSource.Factory =
-    createPlaybackDataSourceFactory(maintainMetadata = true)
+internal fun PlayerServiceModern.createDataSourceFactory(
+    sourceSession: PlaybackSourceSession? = null,
+): DataSource.Factory = createPlaybackDataSourceFactory(maintainMetadata = true, sourceSession)
 
 /** Resolves the Rewind deck's audio without running library metadata maintenance. */
 @UnstableApi
@@ -68,21 +70,23 @@ fun PlayerServiceModern.createBackgroundMusicDataSourceFactory(): DataSource.Fac
     createPlaybackDataSourceFactory(maintainMetadata = false)
 
 @UnstableApi
-private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata: Boolean): DataSource.Factory {
+private fun PlayerServiceModern.createPlaybackDataSourceFactory(
+    maintainMetadata: Boolean,
+    sourceSession: PlaybackSourceSession? = null,
+): DataSource.Factory {
     val upstreamFactory = DataSource.Factory { appContext().okHttpDataSourceFactory.createDataSource() }
     val rangeSourceFactory = DataSource.Factory { PlaybackRangeDataSource(upstreamFactory.createDataSource()) }
     val cachedDownload = CacheDataSource.Factory().setCache(downloadCache).setCacheWriteDataSinkFactory(null)
     val cachedStream = CacheDataSource.Factory().setCache(cache).setCacheWriteDataSinkFactory(null)
     val streaming = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(rangeSourceFactory)
     return DataSource.Factory {
-        PlaybackAudioSource select@{ dataSpec, pin ->
+        PlaybackAudioSource(sourceSession?.publisherForCreatingPeriod() ?: {}) select@{ dataSpec, pin ->
             selectLocalPlaybackAudio(dataSpec, upstreamFactory) {
                 appContext().preferences.getBoolean(parentalControlEnabledKey, false)
             }?.let { return@select it }
             val pinned = pin?.identity
             val videoId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
             if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
-            val info: (PlaybackAudioSourceInfo) -> PlaybackAudioSourceInfo? = { it.takeIf { maintainMetadata } }
             val download = completedDownload(videoId)
             val downloadKey = (pinned as? String)?.takeIf { it.startsWith("download:") }?.removePrefix("download:")
                 ?: download?.request?.cacheKey?.takeIf { pinned == null }
@@ -97,7 +101,16 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
                             videoId,
                             "download:$downloadKey",
                             lease,
-                            info(PlaybackAudioSourceInfo(downloadKey, true, downloadCache.playbackDownloadFormat(videoId, downloadKey, length))),
+                            PlaybackAudioSourceInfo(
+                                videoId,
+                                PlaybackSourceType.Downloaded,
+                                (downloadCache.playbackDownloadFormat(videoId, downloadKey, length)
+                                    ?: Format(videoId, contentLength = length)).copy(
+                                    downloadQuality = download?.request?.takeIf { it.cacheKey == downloadKey }
+                                        ?.let { downloadRequestQuality(it.data)?.name },
+                                ),
+                                downloadCacheKey = downloadKey,
+                            ),
                         )
                     }
                 }?.let { return@select it }
@@ -110,7 +123,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
             val quality = audioQualityToInnerTubeX(pinnedQuality.preference, pinnedQuality.metered).name
             val online = NetworkQualityHelper.isNetworkConnected(applicationContext)
             fun selectCompleteStream(allowOtherQuality: Boolean) = selectCompleteStreamingPlayback(
-                cache, dataSpec, videoId, pin, pinnedQuality, quality, allowOtherQuality, cachedStream, maintainMetadata,
+                cache, dataSpec, videoId, pin, pinnedQuality, quality, allowOtherQuality, cachedStream,
             )
             selectCompleteStream(allowOtherQuality = !online)?.let { return@select it }
 
@@ -141,7 +154,8 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
             } else null
             PlaybackAudioSource.Selection(
                 source, dataSpec.withResolvedStream(stream).buildUpon().setKey(videoId).build(), videoId, identity,
-                lease, info(PlaybackAudioSourceInfo(videoId, false, rendition?.format, usesCache = lease != null)), pinnedQuality,
+                lease, PlaybackAudioSourceInfo(videoId, PlaybackSourceType.Stream, stream.playbackFormat, stream.clientName),
+                pinnedQuality,
                 onUrlRejected = { responseCode ->
                     if (streamUrlCache.invalidateIfCurrent(videoId, stream) && (responseCode == 401 || responseCode == 403)) {
                         markClientFailed(stream.clientName, videoId)
@@ -170,7 +184,6 @@ internal fun selectCompleteStreamingPlayback(
     quality: String,
     allowOtherQuality: Boolean,
     factory: DataSource.Factory,
-    maintainMetadata: Boolean,
 ): PlaybackAudioSource.Selection? = selectWithCacheReader(cache, videoId) { lease ->
     val rendition = cache.streamingRendition(videoId)
     if (pin == null && !allowOtherQuality && rendition?.quality != quality) return@selectWithCacheReader null
@@ -179,9 +192,9 @@ internal fun selectCompleteStreamingPlayback(
     if (pin != null && pin.identity != identity) return@selectWithCacheReader null
     PlaybackAudioSource.Selection(
         factory.createDataSource(), dataSpec.forCompleteCache(videoId, length), videoId, identity, lease,
-        if (maintainMetadata) {
-            PlaybackAudioSourceInfo(videoId, false, rendition?.format ?: Format(videoId, contentLength = length))
-        } else null,
+        PlaybackAudioSourceInfo(
+            videoId, PlaybackSourceType.Cached, rendition?.format ?: Format(videoId, contentLength = length),
+        ),
         pinnedQuality,
     )
 }
@@ -199,7 +212,10 @@ internal fun selectLocalPlaybackAudio(
         requireAllowedPlayback(key)
     }
     val songId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
-    return PlaybackAudioSource.Selection(upstreamFactory.createDataSource(), dataSpec, songId, "local")
+    return PlaybackAudioSource.Selection(
+        upstreamFactory.createDataSource(), dataSpec, songId, "local",
+        info = PlaybackAudioSourceInfo(songId, PlaybackSourceType.OnDevice),
+    )
 }
 
 internal fun canFallBackToCompleteStream(error: Exception): Boolean {

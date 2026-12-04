@@ -348,6 +348,7 @@
     <string name="player_statistics_sample_rate_label">Sample Rate</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s: %2$s</string>
+    <string name="player_statistics_source_label">Source</string>
     <string name="player_statistics_volume_label">Volume</string>
     <string name="player_swap_controls_with_timeline">Swap the controls with the timeline</string>
     <string name="player_swipe_sensitivity">Player Swipe Sensitivity</string>

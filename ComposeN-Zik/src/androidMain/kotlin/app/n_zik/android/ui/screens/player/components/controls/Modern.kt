@@ -61,7 +61,6 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
@@ -193,11 +192,11 @@ fun InfoAlbumAndArtistModern(
     val displayedArtistCount = remember(artist) { artist.splitArtistNames().size }
     val unknownArtist = stringResource(R.string.metadata_unknown_artist)
     val unknownTitle = stringResource(R.string.metadata_unknown_title)
-    val artistQuery = playerTrackName(artist, unknownArtist, "Unknown Artist", media.isLocal)
-    val knownTitle = playerTrackName(title, unknownTitle, isLocal = media.isLocal)
-    val knownAlbum = playerTrackName(albumTitle, "Unknown Album", "Unknown Album", media.isLocal)
-    val displayTitle = if (media.isLocal) knownTitle ?: unknownTitle else cleanPrefix(title.orEmpty())
-    val displayArtist = if (media.isLocal) artistQuery ?: unknownArtist else artist.orEmpty()
+    val artistQuery = playerTrackName(artist, isLocal = media.isLocal)
+    val knownTitle = playerTrackName(title, isLocal = media.isLocal)
+    val knownAlbum = playerTrackName(albumTitle, isLocal = media.isLocal)
+    val displayTitle = knownTitle ?: unknownTitle
+    val displayArtist = artistQuery ?: unknownArtist
     val resolvedGlyphs = if (albumPending || artistsPending) null else PlayerInfoGlyphs(
         album = if (knownAlbum == null && knownTitle == null) R.drawable.unknown else R.drawable.album,
         artist = when {

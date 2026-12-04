@@ -2759,6 +2759,11 @@ Fixed:
   - Classify media CDN failures by typed HTTP status. Invalidate only the rejected stream, keep valid cached bytes and retry within the existing occurrence budget.
   - Try verified complete cached audio before the failed source supplies bytes. Reprepare at the playback timestamp when an existing byte identity cannot be reused.
   - Refresh affected remote playback periods when parental controls change. Report an explicit refusal before offline recovery and preserve allowed crossfade preparations and manual Pause.
+- fix(playback): report the actual audio source and recover download metadata
+  - Publish Nerds values for the active Media3 occurrence. Keep same-ID preloads from changing the audible source before handoff.
+  - Show the actual transport and available source fields separately from the stream client. Label local audio On Device and keep genuine unknown fields localized.
+  - Restore missing download publication from the matching persisted attempt and cache descriptor without replacing another streaming format.
+  - Preserve real embedded labels that match a localized fallback, and continue to use fallbacks when tags are absent.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

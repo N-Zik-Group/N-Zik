@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.DefaultContentMetadata
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
@@ -17,11 +18,17 @@ import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.offline.WritableDownloadIndex
 import androidx.media3.exoplayer.scheduler.Requirements
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import com.metrolist.innertubex.extraction.AudioQuality
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -104,6 +111,39 @@ class MyDownloadHelperStartupRestoreTest {
         startup.setDownloadingStatesToQueued()
 
         assertEquals(Download.STATE_DOWNLOADING, disk.getDownload(active.id)?.state)
+    }
+
+    @Test
+    fun `startup never republishes a completion with a stale owner, replacement, or removed cache key`() = runTest {
+        val original = download(active, Download.STATE_COMPLETED)
+        val replacement = request(active.id, "12345678-1234-1234-1234-123456789abd")
+        val key = original.request.cacheKey
+        val descriptor = DefaultContentMetadata.EMPTY.copyWithMutationsApplied(
+            ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|4000000|123456789"),
+        )
+        val cache = mockk<Cache>()
+        every { cache.getContentMetadata(key) } returns descriptor
+        mockkObject(DatabaseInitializer.Companion)
+        try {
+            disk.putDownload(original)
+            recoverCompletedDownloadFormat(cache, disk, original, original.contentLength) { false }
+
+            disk.putDownload(download(replacement, Download.STATE_COMPLETED))
+            recoverCompletedDownloadFormat(cache, disk, original, original.contentLength) { true }
+
+            disk.removeDownload(active.id)
+            recoverCompletedDownloadFormat(cache, disk, original, original.contentLength) { true }
+
+            disk.putDownload(original)
+            every { cache.getContentMetadata(key) } returns descriptor.copyWithMutationsApplied(
+                ContentMetadataMutations().set(RETIRED_DOWNLOAD_KEY, 1L),
+            )
+            recoverCompletedDownloadFormat(cache, disk, original, original.contentLength) { true }
+
+            verify(exactly = 0) { DatabaseInitializer.Instance }
+        } finally {
+            unmockkObject(DatabaseInitializer.Companion)
+        }
     }
 
     @Test

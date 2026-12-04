@@ -9,8 +9,11 @@ import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.utils.PlayerTrackLinks
 import app.n_zik.android.utils.alignInfosToDisplayOrder
 import app.n_zik.android.utils.resolveTrackArtistName
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.playerTrackName
 import app.n_zik.android.utils.resolvePlayerTrackName
 
 import android.annotation.SuppressLint
@@ -126,15 +129,14 @@ internal fun Controls(
     val unknownTitle = stringResource(R.string.metadata_unknown_title)
     val unknownArtist = stringResource(R.string.metadata_unknown_artist)
     val local = mediaItem.isLocal
-    fun String?.trackTag() = if (local) localTrackTag(this) else this
-    val knownTitle = resolvePlayerTrackName(metadata.title?.toString(), currentSong?.title, unknownTitle, isLocal = local)
+    val knownTitle = resolvePlayerTrackName(metadata.playbackTitleTag, currentSong?.title, isLocal = local)
     val title = knownTitle ?: unknownTitle
     val artistLinks = if (local) links.artists.filter { localTrackTag(it.name) != null } else links.artists
-    val knownArtist = resolveTrackArtistName(metadata.artist?.toString(), currentSong?.artistsText, artistLinks, unknownArtist, local)
+    val knownArtist = resolveTrackArtistName(metadata.playbackArtistTag, currentSong?.artistsText, artistLinks, isLocal = local)
     val artist = knownArtist ?: unknownArtist
-    val artistIds = remember(artistLinks, artist) { alignInfosToDisplayOrder(artistLinks, artist) }
+    val artistIds = remember(artistLinks, knownArtist) { alignInfosToDisplayOrder(artistLinks, knownArtist) }
     val albumId = links.albumId
-    val albumTitle = metadata.albumTitle?.toString().trackTag()
+    val albumTitle = playerTrackName(metadata.albumTitle?.toString(), isLocal = local)
     val media = mediaItem.toUiMedia(duration()).copy(title = title, artist = artist)
     val isExplicit = mediaItem.isExplicit
     val recommended = mediaItem.isSmartShuffleRecommendation
@@ -194,13 +196,13 @@ internal fun Controls(
                                 player = player,
                                 navController = navController,
                                 media = media,
-                                title = if (local) knownTitle else title,
+                                title = knownTitle,
                                 albumId = albumId,
                                 mediaId = mediaId,
                                 likedAt = currentSong?.likedAt,
                                 onCollapse = onCollapse,
                                 disableScrollingText = disableScrollingText,
-                                artist = if (local) knownArtist else artist,
+                                artist = knownArtist,
                                 artistIds = artistIds,
                                 isExplicit = isExplicit,
                                 isRecommended = recommended,
@@ -303,13 +305,13 @@ internal fun Controls(
                             player = player,
                             navController = navController,
                             media = media,
-                            title = if (local) knownTitle else title,
+                            title = knownTitle,
                             albumId = albumId,
                             mediaId = mediaId,
                             likedAt = currentSong?.likedAt,
                             onCollapse = onCollapse,
                             disableScrollingText = disableScrollingText,
-                            artist = if (local) knownArtist else artist,
+                            artist = knownArtist,
                             artistIds = artistIds,
                             isExplicit = isExplicit,
                             isRecommended = recommended,
@@ -425,13 +427,13 @@ internal fun Controls(
                         player = player,
                         navController = navController,
                         media = media,
-                        title = if (local) knownTitle else title,
+                        title = knownTitle,
                         albumId = albumId,
                         mediaId = mediaId,
                         likedAt = currentSong?.likedAt,
                         onCollapse = onCollapse,
                         disableScrollingText = disableScrollingText,
-                        artist = if (local) knownArtist else artist,
+                        artist = knownArtist,
                         artistIds = artistIds,
                         isExplicit = isExplicit,
                         isRecommended = recommended,

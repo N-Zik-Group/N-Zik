@@ -7,6 +7,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.room.Room
@@ -15,7 +16,12 @@ import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.download.utils.DownloadValidator
+import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.downloadAttemptCacheKey
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
+import app.n_zik.android.download.utils.recoverCompletedDownloadFormat
+import app.n_zik.android.download.utils.stageReplacement
 import app.n_zik.android.download.utils.publishCachedDownloadFormat
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
@@ -26,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -133,6 +140,63 @@ class FormatDownloadQualityTest {
         assertEquals(listOf("tracked"), formatDao.findSongIdsWithFormat(listOf("tracked", "untracked")))
         assertEquals(emptyList<String>(), formatDao.findNonCompliantSongIds(listOf("untracked"), "High"))
         assertEquals(0, formatDao.countNonCompliantDownloaded(listOf("untracked"), "High"))
+    }
+
+    @Test
+    fun `startup repairs completed attempts and preserves a different Room stream format`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val provider = StandaloneDatabaseProvider(context)
+        val cache = SimpleCache(temp.root, NoOpCacheEvictor(), provider)
+        val index = DefaultDownloadIndex(provider)
+        mockkObject(DatabaseInitializer.Companion)
+        try {
+            every { DatabaseInitializer.Instance } returns db
+            val stream = Format(songId = "ABXtWqmArUU", itag = 140, mimeType = "audio/mp4",
+                contentLength = 21L, bitrate = 111L, lastModified = 987L, downloadQuality = "Low")
+            insertSong(stream.songId)
+            formatDao.upsert(stream)
+            val first = completedAttempt(cache, "ABXtWqmArUV", "251|audio/webm|8|123456789")
+            val streamed = completedAttempt(cache, stream.songId, "251|audio/webm|8|123456789", promoted = true)
+            val wrongBytes = completedAttempt(cache, "ABXtWqmArUW", "250|audio/webm|9|123456790")
+            listOf(first, streamed, wrongBytes).forEach { index.putDownload(it) }
+
+            for (download in listOf(first, streamed, wrongBytes)) {
+                val length = checkNotNull(DownloadValidator.validatedDownloadLength(
+                    cache, download.request.cacheKey, download.contentLength,
+                ))
+                recoverCompletedDownloadFormat(cache, index, download, length) { true }
+            }
+
+            assertEquals(stream.copy(downloadQuality = "High"), formatDao.findBySongIdDirect(stream.songId))
+            assertEquals(Format(songId = first.request.id, itag = 251, mimeType = "audio/webm",
+                contentLength = 8L, lastModified = 123456789L, downloadQuality = "High"),
+                formatDao.findBySongIdDirect(first.request.id))
+            assertNull(formatDao.findBySongIdDirect(wrongBytes.request.id))
+        } finally {
+            unmockkObject(DatabaseInitializer.Companion)
+            cache.release()
+        }
+    }
+
+    private fun completedAttempt(cache: SimpleCache, id: String, descriptor: String, promoted: Boolean = false): Download {
+        val token = "12345678-1234-1234-1234-123456789abc"
+        val initial = DownloadRequest.Builder(id, Uri.parse("https://example.test/$id"))
+            .setCustomCacheKey(downloadAttemptCacheKey(id, token))
+            .setData(encodeDownloadDisplayName("Track", token, DownloadQualityFormat.High))
+            .build()
+        val request = if (promoted) initial.stageReplacement().copyWithId(id) else initial
+        val key = request.cacheKey
+        val hole = cache.startReadWrite(key, 0L, 8L)
+        try {
+            val file = cache.startFile(key, 0L, 8L)
+            file.writeBytes(ByteArray(8))
+            cache.commitFile(file, 8L)
+        } finally {
+            cache.releaseHoleSpan(hole)
+        }
+        cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, descriptor))
+        return Download(request, Download.STATE_COMPLETED, 10L, 20L, 8L,
+            Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
     }
 
     @Test

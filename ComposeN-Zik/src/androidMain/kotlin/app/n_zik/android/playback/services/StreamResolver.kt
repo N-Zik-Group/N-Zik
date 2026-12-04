@@ -882,14 +882,23 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                     val format = playbackData.format
                     val revision = playbackData.streamUrl.toUri().getQueryParameter("lmt")?.takeIf(String::isNotBlank)
                         ?: format.lastModified?.toString()
+                    val selectedFormat = Format(
+                        songId = videoId,
+                        itag = format.itag,
+                        mimeType = format.mimeType,
+                        bitrate = format.bitrate.toLong().takeIf { it > 0 },
+                        contentLength = contentLength,
+                        lastModified = revision?.toLongOrNull(),
+                        codecs = format.mimeType.substringAfter("codecs=", "").trim('"').takeIf(String::isNotEmpty),
+                        sampleRate = format.audioSampleRate?.takeIf { it > 0 },
+                        audioChannels = format.audioChannels?.takeIf { it > 0 },
+                        loudnessDb = playbackData.audioConfig?.loudnessDb ?: format.loudnessDb?.toFloat(),
+                        perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb,
+                    )
                     val rendition = if (contentLength != null && revision != null) {
                         val identity = "${format.itag}|${format.mimeType}|$contentLength|$revision"
                         formatFromRepresentation(videoId, identity)?.let {
-                            PlaybackRendition(
-                                identity,
-                                audioQuality.name,
-                                it.copy(bitrate = format.bitrate.toLong(), sampleRate = format.audioSampleRate),
-                            )
+                            PlaybackRendition(identity, audioQuality.name, selectedFormat)
                         }
                     } else null
                     val stream = CachedStreamUrl(
@@ -901,6 +910,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         useRangeChunks = playbackData.useRangeChunks,
                         contentLength = contentLength,
                         playbackRendition = rendition,
+                        playbackFormat = selectedFormat,
                     )
                     val published = synchronized(streamMetadataLock) {
                         updateStreamNetworkScope()

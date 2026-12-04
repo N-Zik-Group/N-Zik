@@ -10,6 +10,12 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.Download
+import app.n_zik.android.download.utils.DOWNLOAD_AUDIO_CHANNELS_KEY
+import app.n_zik.android.download.utils.DOWNLOAD_BITRATE_KEY
+import app.n_zik.android.download.utils.DOWNLOAD_FORMAT_REPRESENTATION_KEY
+import app.n_zik.android.download.utils.DOWNLOAD_LOUDNESS_KEY
+import app.n_zik.android.download.utils.DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY
+import app.n_zik.android.download.utils.DOWNLOAD_SAMPLE_RATE_KEY
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
@@ -21,37 +27,21 @@ private const val STREAM_REPRESENTATION = "nzik_stream_representation"
 private const val STREAM_QUALITY = "nzik_stream_quality"
 private const val STREAM_BITRATE = "nzik_stream_bitrate"
 private const val STREAM_SAMPLE_RATE = "nzik_stream_sample_rate"
+private const val STREAM_AUDIO_CHANNELS = "nzik_stream_audio_channels"
+private const val STREAM_LOUDNESS = "nzik_stream_loudness"
+private const val STREAM_PERCEPTUAL_LOUDNESS = "nzik_stream_perceptual_loudness"
 
 internal data class PlaybackRendition(val identity: String, val quality: String, val format: Format)
 
+internal enum class PlaybackSourceType { Stream, Cached, Downloaded, OnDevice }
+
 internal data class PlaybackAudioSourceInfo(
-    val cacheKey: String,
-    val downloaded: Boolean,
-    val format: Format?,
-    val usesCache: Boolean = true,
+    val songId: String,
+    val type: PlaybackSourceType,
+    val format: Format? = null,
+    val streamClient: String? = null,
+    val downloadCacheKey: String? = null,
 )
-
-private val playbackAudioSources = object : LinkedHashMap<String, PlaybackAudioSourceInfo>(0, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PlaybackAudioSourceInfo>): Boolean =
-        size > 100
-}
-private var currentPlaybackSongId: String? = null
-
-internal fun markCurrentPlaybackSong(songId: String?) {
-    synchronized(playbackAudioSources) { currentPlaybackSongId = songId }
-}
-
-internal fun isCurrentPlaybackCacheKey(key: String): Boolean = synchronized(playbackAudioSources) {
-    val source = currentPlaybackSongId?.let(playbackAudioSources::get)
-    source?.downloaded == true && source.cacheKey == key
-}
-
-internal fun playbackAudioSourceInfo(songId: String): PlaybackAudioSourceInfo? =
-    synchronized(playbackAudioSources) { playbackAudioSources[songId] }
-
-internal fun recordPlaybackAudioSource(songId: String, source: PlaybackAudioSourceInfo) {
-    synchronized(playbackAudioSources) { playbackAudioSources[songId] = source }
-}
 
 @UnstableApi
 internal fun completedDownload(songId: String): Download? =
@@ -67,10 +57,22 @@ internal fun Cache.playbackDownloadLength(download: Download): Long? {
 }
 
 @UnstableApi
-internal fun Cache.playbackDownloadFormat(songId: String, key: String, length: Long): Format? =
-    getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
-        ?.let { formatFromRepresentation(songId, it) }
-        ?.takeIf { it.contentLength == length }
+internal fun Cache.playbackDownloadFormat(songId: String, key: String, length: Long): Format? {
+    val metadata = getContentMetadata(key)
+    val identity = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?) ?: return null
+    val known = formatFromRepresentation(songId, identity)?.takeIf { it.contentLength == length } ?: return null
+    if (metadata.get(DOWNLOAD_FORMAT_REPRESENTATION_KEY, null as String?) != identity) return known
+    return known.copy(
+        bitrate = metadata.get(DOWNLOAD_BITRATE_KEY, 0L).takeIf { it > 0 },
+        sampleRate = metadata.positiveInt(DOWNLOAD_SAMPLE_RATE_KEY),
+        audioChannels = metadata.positiveInt(DOWNLOAD_AUDIO_CHANNELS_KEY),
+        loudnessDb = metadata.get(DOWNLOAD_LOUDNESS_KEY, null as String?)?.toFloatOrNull(),
+        perceptualLoudnessDb = metadata.get(DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY, null as String?)?.toFloatOrNull(),
+    )
+}
+
+private fun ContentMetadata.positiveInt(key: String): Int? =
+    get(key, 0L).takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()
 
 @UnstableApi
 internal fun Cache.streamingRendition(songId: String): PlaybackRendition? {
@@ -83,20 +85,28 @@ internal fun Cache.streamingRendition(songId: String): PlaybackRendition? {
         quality,
         format.copy(
             bitrate = metadata.get(STREAM_BITRATE, 0L).takeIf { it > 0 },
-            sampleRate = metadata.get(STREAM_SAMPLE_RATE, 0L).takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt(),
+            sampleRate = metadata.positiveInt(STREAM_SAMPLE_RATE),
+            audioChannels = metadata.positiveInt(STREAM_AUDIO_CHANNELS),
+            loudnessDb = metadata.get(STREAM_LOUDNESS, null as String?)?.toFloatOrNull(),
+            perceptualLoudnessDb = metadata.get(STREAM_PERCEPTUAL_LOUDNESS, null as String?)?.toFloatOrNull(),
         ),
     )
 }
 
 @UnstableApi
 internal fun Cache.storeStreamingRendition(songId: String, rendition: PlaybackRendition) {
+    val previous = streamingRendition(songId)?.takeIf { it.identity == rendition.identity }?.format
+    val known = rendition.format
     applyContentMetadataMutations(
         songId,
         ContentMetadataMutations()
             .set(STREAM_REPRESENTATION, rendition.identity)
             .set(STREAM_QUALITY, rendition.quality)
-            .set(STREAM_BITRATE, rendition.format.bitrate ?: 0L)
-            .set(STREAM_SAMPLE_RATE, rendition.format.sampleRate?.toLong() ?: 0L),
+            .set(STREAM_BITRATE, known.bitrate ?: previous?.bitrate ?: 0L)
+            .set(STREAM_SAMPLE_RATE, (known.sampleRate ?: previous?.sampleRate ?: 0).toLong())
+            .set(STREAM_AUDIO_CHANNELS, (known.audioChannels ?: previous?.audioChannels ?: 0).toLong())
+            .set(STREAM_LOUDNESS, (known.loudnessDb ?: previous?.loudnessDb)?.toString().orEmpty())
+            .set(STREAM_PERCEPTUAL_LOUDNESS, (known.perceptualLoudnessDb ?: previous?.perceptualLoudnessDb)?.toString().orEmpty()),
     )
 }
 
@@ -117,6 +127,7 @@ internal fun formatFromRepresentation(songId: String, representation: String): F
 
 @UnstableApi
 internal class PlaybackAudioSource(
+    private val onOpened: (PlaybackAudioSourceInfo) -> Unit = {},
     private val select: (DataSpec, Pin?) -> Selection,
 ) : DataSource {
     data class Quality(val preference: AudioQualityFormat, val metered: Boolean)
@@ -140,6 +151,7 @@ internal class PlaybackAudioSource(
     private var previousSong: String? = null
     private var previous: Pin? = null
     private var bytesRead = 0L
+    private var previousSource: PlaybackAudioSourceInfo? = null
 
     override fun open(dataSpec: DataSpec): Long {
         val songId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
@@ -164,7 +176,22 @@ internal class PlaybackAudioSource(
         previousSong = songId
         previous = Pin(opened.identity, opened.quality)
         bytesRead = 0L
-        opened.info?.let { recordPlaybackAudioSource(opened.songId, it) }
+        opened.info?.let { info ->
+            val totalLength = if (opened.spec.length == C.LENGTH_UNSET.toLong() && length > 0) {
+                opened.spec.position + length
+            } else null
+            val previousFormat = previousSource?.takeIf { pinned != null && it.type == info.type }?.format
+            val resolved = when (info.type) {
+                PlaybackSourceType.OnDevice -> Format(info.songId, contentLength = totalLength ?: previousFormat?.contentLength)
+                PlaybackSourceType.Downloaded -> info.format?.copy(
+                    downloadQuality = info.format.downloadQuality ?: previousFormat?.downloadQuality,
+                )
+                else -> info.format
+            }
+            val source = info.copy(format = resolved)
+            previousSource = source
+            onOpened(source)
+        }
         return length
     }
 

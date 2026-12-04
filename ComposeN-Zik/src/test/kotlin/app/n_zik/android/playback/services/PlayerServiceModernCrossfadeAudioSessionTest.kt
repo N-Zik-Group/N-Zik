@@ -30,6 +30,7 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
+import app.n_zik.android.models.Format
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -97,9 +98,43 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
 
     @After
     fun tearDown() {
+        service.activePlaybackSources.clear()
         scope.cancel()
         unmockkAll()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `same ID crossfade publishes incoming diagnostics only at actual handoff`() {
+        val outgoing = Target("same", 41)
+        val incoming = Target("same", 42)
+        prepareHandoff(outgoing, incoming)
+        every { outgoing.player.repeatMode } returns Player.REPEAT_MODE_ONE
+        val first = PlaybackSourceSession()
+        val second = PlaybackSourceSession()
+        @Suppress("UNCHECKED_CAST")
+        val sessions = field("playbackSourceSessions").get(service) as MutableMap<ExoPlayer, PlaybackSourceSession>
+        sessions[outgoing.player] = first
+        sessions[incoming.player] = second
+        val a = PlaybackAudioSourceInfo(
+            "same", PlaybackSourceType.Downloaded, Format("same", itag = 251), downloadCacheKey = "attempt-A",
+        )
+        val b = PlaybackAudioSourceInfo("same", PlaybackSourceType.Stream, Format("same", itag = 140), "ANDROID_VR")
+        first.selectPeriod(1)
+        second.selectPeriod(1)
+        SourcePeriodFixture(first, 1).publish(a)
+        service.activePlaybackSources.commit(first)
+        SourcePeriodFixture(second, 1).publish(b)
+
+        assertEquals(a, service.activePlaybackSources.session.value?.selected?.value)
+        assertTrue(isCurrentPlaybackCacheKey("attempt-A"))
+        startPreparedCrossfade()
+        assertSame(incoming.player, service.player)
+        assertEquals(b, service.activePlaybackSources.session.value?.selected?.value)
+        assertTrue(isCurrentPlaybackCacheKey("attempt-A"))
+        scheduler.advanceTimeBy(3001)
+        scheduler.runCurrent()
+        assertFalse(isCurrentPlaybackCacheKey("attempt-A"))
     }
 
     @Test
@@ -805,7 +840,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
 
     @Test
     fun `crossfade player factory keeps the ExoPlayer allocated session and wires diagnostics and facade`() {
-        every { service["createMediaSourceFactory"]() } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
+        every { service["createMediaSourceFactory"](any<PlaybackSourceSession>()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
         val created = invoke("createCrossfadeExoPlayer") as ExoPlayer
         val diagnostics = field("crossfadeAudioDiagnostics").get(service) as Map<*, *>
         val records = mutableListOf<String>()

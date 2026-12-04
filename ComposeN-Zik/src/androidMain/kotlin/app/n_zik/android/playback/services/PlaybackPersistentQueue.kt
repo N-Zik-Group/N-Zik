@@ -5,8 +5,6 @@ import androidx.annotation.MainThread
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
-import app.n_zik.android.appTextResources
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -68,11 +66,10 @@ internal class PlaybackPersistentQueue(
             val preferences = context.preferences
             val queuedSong = Database.readSavedQueue()
             val rows = songs.observePlaybackIdentity(queuedSong.map { it.mediaItem.sessionArtistTrackId() }).first()
-            val unknownArtist = appTextResources().getString(R.string.metadata_unknown_artist)
             val restored = queuedSong.map { row ->
                 val item = row.mediaItem
                 val current = rows[item.sessionArtistTrackId()]?.let {
-                    item.withCurrentTrackIdentity(it, unknownArtist) { id -> preferences.getString("old_browse_id_$id", null) }
+                    item.withCurrentTrackIdentity(it) { id -> preferences.getString("old_browse_id_$id", null) }
                 } ?: item
                 PersistentQueueArtwork.restore(context, profile, current) { rows[it]?.song?.thumbnailUrl } to row.position
             }

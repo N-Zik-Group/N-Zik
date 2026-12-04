@@ -10,6 +10,7 @@ import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
+import app.n_zik.android.components.song.trackAlbumSearchQuery
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
@@ -62,6 +63,21 @@ class MediaItemUtilsTest {
         assertEquals("Skyla Reeze", resolveTrackArtistName("Unknown Artist", placeholder, links, placeholder))
         assertEquals("Custom credit", resolveTrackArtistName("Old credit", "modified:Custom credit", links, placeholder))
         assertNull(resolveTrackArtistName(placeholder, "null", links + Info("UC1111111111111111111111", null), placeholder))
+    }
+
+    @Test
+    fun `remote playback keeps fallback-like names available to metadata actions`() {
+        val title = resolvePlayerTrackName("Titre inconnu", "Room title")
+        val artist = resolveTrackArtistName("Unknown Artist", null, emptyList())
+        val album = playerTrackName("Unknown Album")
+        assertEquals("Titre inconnu", title)
+        assertEquals("Unknown Artist", artist)
+        assertEquals("Unknown Album", trackAlbumSearchQuery(album, title, artist))
+        assertEquals("Titre inconnu Unknown Artist", trackAlbumSearchQuery(null, title, artist))
+
+        assertEquals("Room title", resolvePlayerTrackName("  ", "Room title"))
+        assertNull(resolveTrackArtistName(null, " ", emptyList()))
+        assertNull(trackAlbumSearchQuery(playerTrackName(" "), null, null))
     }
 
     @Test

@@ -103,7 +103,7 @@ class PlayerServiceModernAudioStartupTest {
 
         mockkObject(MyDownloadHelper)
         every { MyDownloadHelper.getDownloadCache(any()) } returns mockk<Cache>(relaxed = true)
-        every { service["createMediaSourceFactory"]() } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
+        every { service["createMediaSourceFactory"](any<PlaybackSourceSession>()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
         // Playback is deterministic; onCreate still constructs its real diagnostics facade.
         mockkConstructor(ExoPlayer.Builder::class)
         every { anyConstructed<ExoPlayer.Builder>().build() } returns rawPlayer

@@ -38,19 +38,23 @@ object DownloadValidator {
      * @param mediaId the cache key the download was stored under (the media item id)
      * @param expectedLength length recorded by the download index, if available
      */
-    fun hasValidDownload(downloadCache: Cache, mediaId: String, expectedLength: Long = C.LENGTH_UNSET.toLong()): Boolean {
+    fun hasValidDownload(downloadCache: Cache, mediaId: String, expectedLength: Long = C.LENGTH_UNSET.toLong()): Boolean =
+        validatedDownloadLength(downloadCache, mediaId, expectedLength) != null
+
+    /** Returns the extent of the verified files for callers that also need to match a stored format. */
+    internal fun validatedDownloadLength(downloadCache: Cache, mediaId: String, expectedLength: Long): Long? {
         val spans = downloadCache.getCachedSpans(mediaId)
-        if (spans.isEmpty()) return false
+        if (spans.isEmpty()) return null
 
         var end = 0L
         for (span in spans) {
             if (!span.isCached || span.position != end || span.length <= 0L ||
                 span.file?.length() != span.length
-            ) return false
+            ) return null
             end += span.length
         }
         val length = expectedLength.takeIf { it > 0L }
             ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
-        return length == C.LENGTH_UNSET.toLong() || length == end
+        return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
     }
 }

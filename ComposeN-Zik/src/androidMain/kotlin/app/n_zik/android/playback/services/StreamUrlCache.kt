@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services
 
 import androidx.core.net.toUri
 import androidx.media3.datasource.DataSpec
+import app.n_zik.android.models.Format
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 internal data class CachedStreamUrl(
@@ -14,6 +15,7 @@ internal data class CachedStreamUrl(
     val contentLength: Long? = null,
     val downloadFormat: DownloadStreamFormat? = null,
     val playbackRendition: PlaybackRendition? = null,
+    val playbackFormat: Format? = null,
 ) {
     // Unverified audio can only reopen while it still has the same resolution.
     val playbackIdentity = Any()

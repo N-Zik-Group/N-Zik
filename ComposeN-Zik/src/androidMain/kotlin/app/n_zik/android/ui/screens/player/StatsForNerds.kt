@@ -2,7 +2,6 @@ package app.n_zik.android.ui.screens.player
 
 import app.n_zik.android.utils.percentLabel
 
-import android.annotation.SuppressLint
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -31,14 +30,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -57,15 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.ContentMetadata
-import app.n_zik.android.download.utils.cacheKey
-import app.n_zik.android.download.utils.downloadRequestQuality
-import app.n_zik.android.playback.services.completedDownload
-import app.n_zik.android.playback.services.playbackAudioSourceInfo
-import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.PlayerBackgroundColors
@@ -73,7 +62,7 @@ import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.models.Format
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.playbackDataCache
+import app.n_zik.android.playback.services.PlaybackSourceType
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.IconButton
@@ -91,13 +80,10 @@ import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.statsfornerdsKey
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlin.math.roundToInt
-import timber.log.Timber
 import androidx.compose.ui.geometry.Offset
 import app.n_zik.android.uiRoundnessShape
 
-@SuppressLint("LongLogTag")
 @UnstableApi
 @Composable
 fun StatsForNerds(
@@ -116,66 +102,24 @@ fun StatsForNerds(
     ) {
         val cleanMediaId = remember(mediaId) { mediaId.split("/").lastOrNull() ?: mediaId }
 
-        var playbackData by remember(cleanMediaId) { mutableStateOf(playbackDataCache[cleanMediaId]) }
-        var cachedBytes by remember(cleanMediaId) { mutableStateOf(0L) }
-        var downloadCachedBytes by remember(cleanMediaId) { mutableStateOf(0L) }
-
-        var format by remember(cleanMediaId) { mutableStateOf<Format?>(null) }
-        var formatPending by remember(cleanMediaId) { mutableStateOf(true) }
-        val forceShimmer = forceLoadingShimmerPreview()
-        val showFormatShimmer = formatPending || forceShimmer
-        val formatIsLocal = cleanMediaId.startsWith(LOCAL_KEY_PREFIX)
-        LaunchedEffect(cleanMediaId) {
-            while (true) {
-                playbackDataCache[cleanMediaId]?.let { if (it != playbackData) playbackData = it }
-                try {
-                    val snapshot = withContext(NzikDispatchers.DATA) {
-                        val source = playbackAudioSourceInfo(cleanMediaId)
-                        val stored = Database.formatTable.findBySongIdDirect(cleanMediaId)
-                        val download = completedDownload(cleanMediaId)
-                        val matchingDownload = download?.takeIf { source == null || it.request.cacheKey == source.cacheKey }
-                        val downloadLength = when {
-                            source?.downloaded == true ->
-                                source.format?.contentLength ?: matchingDownload?.let(binder.downloadCache::playbackDownloadLength)
-                                    ?: ContentMetadata.getContentLength(binder.downloadCache.getContentMetadata(source.cacheKey))
-                                        .takeIf { it > 0 }
-                            source == null -> matchingDownload?.let(binder.downloadCache::playbackDownloadLength)
-                            else -> null
-                        }
-                        val actual = source?.format
-                        val matchingStored = stored?.takeIf {
-                            actual != null && it.itag == actual.itag && it.contentLength == actual.contentLength &&
-                                it.lastModified == actual.lastModified
-                        }
-                        val displayed = if (downloadLength != null) {
-                            val known = when {
-                                matchingStored != null -> matchingStored
-                                actual != null -> actual
-                                stored?.contentLength == downloadLength -> stored
-                                else -> Format(cleanMediaId, contentLength = downloadLength)
-                            }
-                            val quality = matchingDownload?.request?.let { downloadRequestQuality(it.data)?.name }
-                            known.copy(downloadQuality = quality ?: known.downloadQuality)
-                        } else if (source != null) {
-                            matchingStored ?: actual
-                        } else stored
-                        val streamBytes = if (source?.usesCache != false && source?.downloaded != true) {
-                            binder.cache.getCachedBytes(cleanMediaId, 0, -1)
-                        } else 0L
-                        Triple(displayed, streamBytes, downloadLength ?: 0L)
-                    }
-                    format = snapshot.first
-                    cachedBytes = snapshot.second
-                    downloadCachedBytes = snapshot.third
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    if (formatPending) Timber.tag("StatsForNerds").w(error, "Unable to read playback format")
-                }
-                formatPending = false
-                delay(1000)
+        val session by binder.service.activePlaybackSources.session.collectAsStateWithLifecycle()
+        val selected = session?.selected?.collectAsStateWithLifecycle()?.value
+        val source = selected?.takeIf { it.songId == cleanMediaId }
+        val format = source?.format
+        val showFormatShimmer = forceLoadingShimmerPreview()
+        val formatIsLocal = source?.type == PlaybackSourceType.OnDevice ||
+            (source == null && cleanMediaId.startsWith(LOCAL_KEY_PREFIX))
+        val isDownloaded = source?.type == PlaybackSourceType.Downloaded
+        val unknown = stringResource(R.string.audio_quality_format_unknown)
+        val sourceLabel = stringResource(playbackSourceLabelResource(source?.type))
+        val streamClient = source?.takeIf { it.type == PlaybackSourceType.Stream }?.streamClient
+            ?.takeUnless(String::isBlank) ?: unknown
+        val sourceSize = format?.contentLength?.takeIf { it > 0 }?.let { length ->
+            when (source.type) {
+                PlaybackSourceType.Cached, PlaybackSourceType.Downloaded -> cacheSizeText(length, length)
+                else -> Formatter.formatShortFileSize(context, length)
             }
-        }
+        } ?: unknown
         val showThumbnail by rememberPreference(showthumbnailKey, true)
         val statsForNerds by rememberPreference(statsfornerdsKey, false)
         val playerType by rememberPreference(playerTypeKey, PlayerType.Essential)
@@ -257,7 +201,7 @@ fun StatsForNerds(
                             overflow = TextOverflow.Visible,
                             style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                         )
-                        if (downloadCachedBytes != 0L) {
+                        if (isDownloaded) {
                             BasicText(
                                 text = stringResource(R.string.downloads_quality),
                                 maxLines = 1,
@@ -284,7 +228,7 @@ fun StatsForNerds(
 
                     if (formatIsLocal == true)
                         BasicText(
-                            text = stringResource(R.string.library_cached_title),
+                            text = stringResource(R.string.player_statistics_source_label),
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             overflow = TextOverflow.Visible,
@@ -293,8 +237,7 @@ fun StatsForNerds(
 
                     if (formatIsLocal == false) {
                         BasicText(
-                            text = if (downloadCachedBytes == 0L) stringResource(R.string.library_cached_title)
-                            else stringResource(R.string.library_downloaded_title),
+                            text = stringResource(R.string.player_statistics_source_label),
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             overflow = TextOverflow.Visible,
@@ -385,7 +328,7 @@ fun StatsForNerds(
                             overflow = TextOverflow.Visible,
                             style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                         )
-                        if (downloadCachedBytes != 0L) {
+                        if (isDownloaded) {
                             MediaFormatStatText(
                                 loading = showFormatShimmer,
                                 text = format?.let { getDownloadQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown),
@@ -418,7 +361,7 @@ fun StatsForNerds(
 
                     if (formatIsLocal == true) {
                          BasicText(
-                            text = percentLabel(100),
+                            text = sourceLabel,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             overflow = TextOverflow.Visible,
@@ -429,10 +372,9 @@ fun StatsForNerds(
                     if (formatIsLocal == false) {
                         MediaFormatStatText(
                             loading = showFormatShimmer,
-                            text = cacheSizeText(
-                                if (downloadCachedBytes == 0L) cachedBytes else downloadCachedBytes,
-                                format?.contentLength,
-                            ),
+                            text = if (source?.type == PlaybackSourceType.Cached || isDownloaded) {
+                                stringResource(R.string.player_statistics_cache_status, sourceLabel, sourceSize)
+                            } else sourceLabel,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             overflow = TextOverflow.Visible,
@@ -481,17 +423,7 @@ fun StatsForNerds(
                         style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                     )
                     BasicText(
-                        text = if (downloadCachedBytes != 0L) {
-                            stringResource(R.string.library_downloaded_title)
-                        } else if (cachedBytes > 0) {
-                            stringResource(
-                                R.string.player_statistics_cache_status,
-                                stringResource(R.string.library_cached_title),
-                                playbackData?.streamClient ?: stringResource(R.string.audio_quality_format_unknown),
-                            )
-                        } else {
-                            playbackData?.streamClient ?: stringResource(R.string.audio_quality_format_unknown)
-                        },
+                        text = streamClient,
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         overflow = TextOverflow.Visible,
@@ -545,7 +477,6 @@ fun StatsForNerds(
                         contentAlignment = Alignment.Center,
                         modifier = modifier.weight(1f)
                     ) {
-                        Timber.tag("StatsForNerds").d("modern player bitrate: ${format?.bitrate}")
                         MediaFormatStatText(
                             loading = showFormatShimmer,
                             label = stringResource(R.string.player_statistics_bitrate_label),
@@ -645,7 +576,7 @@ fun StatsForNerds(
                                   modifier = modifier.weight(1f)
                               ) {
                                   BasicText(
-                                      text = stringResource(R.string.player_statistics_cache_status, stringResource(R.string.library_cached_title), percentLabel(100)),
+                                      text = sourceLabel,
                                       maxLines = 1,
                                       modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
                                       overflow = TextOverflow.Visible,
@@ -660,12 +591,9 @@ fun StatsForNerds(
                               ) {
                                   MediaFormatStatText(
                                       loading = showFormatShimmer,
-                                      label = stringResource(if (downloadCachedBytes == 0L) R.string.library_cached_title else R.string.library_downloaded_title),
+                                      label = sourceLabel,
                                       template = R.string.player_statistics_cache_status,
-                                      text = cacheSizeText(
-                                              if (downloadCachedBytes == 0L) cachedBytes else downloadCachedBytes,
-                                              format?.contentLength,
-                                          ),
+                                      text = sourceSize,
                                       maxLines = 1,
                                       modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
                                       overflow = TextOverflow.Visible,
@@ -686,7 +614,7 @@ fun StatsForNerds(
                                        style = typography().xs.medium.color(colorPalette().text)
                                    )
                                }
-                                if (downloadCachedBytes != 0L) {
+                                if (isDownloaded) {
                                     Box(
                                         contentAlignment = Alignment.Center,
                                         modifier = modifier.weight(1f)
@@ -789,17 +717,7 @@ fun StatsForNerds(
                                      text = stringResource(
                                          R.string.player_statistics_field_value,
                                          stringResource(R.string.network_stream_client),
-                                         if (downloadCachedBytes != 0L) {
-                                             stringResource(R.string.library_downloaded_title)
-                                         } else if (cachedBytes > 0) {
-                                             stringResource(
-                                                 R.string.player_statistics_cache_status,
-                                                 stringResource(R.string.library_cached_title),
-                                                 playbackData?.streamClient ?: stringResource(R.string.audio_quality_format_unknown),
-                                             )
-                                         } else {
-                                             playbackData?.streamClient ?: stringResource(R.string.audio_quality_format_unknown)
-                                         },
+                                         streamClient,
                                      ),
                                      maxLines = 1,
                                      modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
@@ -898,15 +816,20 @@ private fun cacheSizeText(bytes: Long, totalBytes: Long?): String {
     return stringResource(R.string.player_statistics_cache_size_progress, size, percentage)
 }
 
-private fun getContainer(format: Format): String {
-    val mimeType = format.mimeType ?: return "?"
-    return mimeType.substringBefore(";")
-}
+private fun getContainer(format: Format): String? =
+    format.mimeType?.substringBefore(";")?.takeUnless(String::isBlank)
 
-private fun getCodec(format: Format): String {
-    format.codecs?.takeIf { it.isNotEmpty() }?.let { return it }
-    val mimeType = format.mimeType ?: return "?"
-    return mimeType.substringAfter("codecs=", "").removeSurrounding("\"")
+private fun getCodec(format: Format): String? =
+    format.codecs?.takeUnless(String::isBlank)
+        ?: format.mimeType?.substringAfter("codecs=", "")?.removeSurrounding("\"")?.takeUnless(String::isBlank)
+
+@StringRes
+internal fun playbackSourceLabelResource(type: PlaybackSourceType?): Int = when (type) {
+    PlaybackSourceType.Stream -> R.string.storage_breakdown_streamed_audio
+    PlaybackSourceType.Cached -> R.string.library_cached_title
+    PlaybackSourceType.Downloaded -> R.string.library_downloaded_title
+    PlaybackSourceType.OnDevice -> R.string.library_on_device_title
+    null -> R.string.audio_quality_format_unknown
 }
 
 @Composable

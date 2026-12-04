@@ -4,12 +4,15 @@ import java.io.Closeable
 import java.io.IOException
 import android.provider.MediaStore
 import android.content.ContentUris
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.exoplayer.source.MediaPeriod
+import androidx.media3.exoplayer.source.MediaSource
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -18,6 +21,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -26,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 
@@ -33,6 +38,71 @@ import app.n_zik.android.playback.exceptions.ExplicitContentException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlaybackAudioSourceTest {
+    @Test
+    fun `same ID period can prepare different bytes without replacing the selected snapshot`() {
+        val session = PlaybackSourceSession()
+        val first = SourcePeriodFixture(session, 1)
+        val candidate = SourcePeriodFixture(session, 2)
+        val spec = DataSpec.Builder().setKey("test-song").setUri("https://media.example/audio").build()
+        val partialFormat = Format("test-song", itag = 140, mimeType = "audio/mp4", bitrate = 120_000L)
+        val stream = PlaybackAudioSourceInfo("test-song", PlaybackSourceType.Stream, partialFormat, "ANDROID_VR")
+        val cache = PlaybackAudioSourceInfo("test-song", PlaybackSourceType.Cached, Format("test-song", itag = 251))
+        val failed = mockk<DataSource>(relaxed = true) { every { open(any()) } throws IOException("Preload failed") }
+        val nextData = PlaybackAudioSource(candidate.publish) { request, _ ->
+            PlaybackAudioSource.Selection(failed, request, "test-song", "candidate", info = cache)
+        }
+
+        session.selectPeriod(1)
+        PlaybackAudioSource(first.publish) { request, _ ->
+            PlaybackAudioSource.Selection(ByteArrayDataSource(byteArrayOf(1)), request, "test-song", Any(), info = stream)
+        }.apply {
+            open(spec)
+            close()
+        }
+        assertEquals(stream, session.selected.value)
+        assertThrows(IOException::class.java) { nextData.open(spec) }
+        assertEquals(stream, session.selected.value)
+        candidate.publish(cache)
+        assertEquals(stream, session.selected.value)
+        candidate.release()
+        candidate.publish(cache)
+        assertEquals(stream, session.selected.value)
+        session.selectPeriod(2)
+        assertNull(session.selected.value)
+
+        session.selectPeriod(1)
+        val next = SourcePeriodFixture(session, 3)
+        next.publish(cache)
+        first.release()
+        session.selectPeriod(1)
+        assertEquals(stream, session.selected.value)
+        session.selectPeriod(3)
+        assertEquals(cache, session.selected.value)
+        assertNull(session.selected.value?.streamClient)
+        next.release()
+        assertEquals(cache, session.selected.value)
+        session.selectPeriod(null)
+        assertNull(session.selected.value)
+    }
+
+    @Test
+    fun `local selection reports the opened size instead of cache progress`() {
+        val request = DataSpec.Builder().setUri("file:///music/test.wav").setKey("local:7").build()
+        var opened: PlaybackAudioSourceInfo? = null
+        val factory = DataSource.Factory { ByteArrayDataSource(byteArrayOf(1, 2, 3, 4)) }
+        val data = PlaybackAudioSource({ opened = it }) { spec, _ ->
+            checkNotNull(selectLocalPlaybackAudio(spec, factory) { false })
+        }
+
+        assertEquals(4L, data.open(request))
+        data.close()
+        assertEquals(PlaybackSourceType.OnDevice, opened?.type)
+        assertEquals(4L, opened?.format?.contentLength)
+        assertNull(opened?.streamClient)
+        assertNull(opened?.downloadCacheKey)
+        assertNull(opened?.format?.bitrate)
+    }
+
     @Test
     fun `a failed cache selection releases the reader for cleanup`() {
         val cache = mockk<Cache>()
@@ -217,4 +287,23 @@ class PlaybackAudioSourceTest {
         assertEquals("opus", format.codecs)
         assertEquals(5000L, format.contentLength)
     }
+}
+
+
+/** Creates a reader through the same Media3 period boundary as the production factory. */
+internal class SourcePeriodFixture(session: PlaybackSourceSession, sequence: Long) {
+    lateinit var publish: (PlaybackAudioSourceInfo) -> Unit
+        private set
+    private val child = mockk<MediaSource>(relaxed = true) {
+        every { createPeriod(any(), any(), any()) } answers {
+            publish = session.publisherForCreatingPeriod()
+            mockk<MediaPeriod>()
+        }
+    }
+    private val wrapper = session.wrap(mockk<MediaSource.Factory>(relaxed = true) {
+        every { createMediaSource(any()) } returns child
+    }).createMediaSource(MediaItem.fromUri("https://media.example/audio"))
+    private val period = wrapper.createPeriod(MediaSource.MediaPeriodId(Any(), sequence), mockk(), 0L)
+
+    fun release() = wrapper.releasePeriod(period)
 }

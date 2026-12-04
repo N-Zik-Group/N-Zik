@@ -8,6 +8,8 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.playback.services.SessionMetadataFallbacks
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.withCurrentTrackIdentity
 import app.n_zik.android.utils.asSong
 import io.mockk.every
@@ -23,17 +25,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Unknown-metadata regression: songs without a title/artist tag used to publish
- * the raw empty string in the session metadata, so the Android Auto surfaces
- * (queue, browse lists) and the media notification rendered a blank label
- * while the phone lists showed the localized placeholders. The AA item mappers
- * must replace the missing fields with the same placeholders.
- *
- * Robolectric + JUnit 4: `toUri()`/`MediaItem` touch framework classes that
- * plain JVM stubs reject; `appContext()` is stubbed with the real Robolectric
- * application so the `R.string.unknown_*` placeholders resolve.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SessionMediaItemMapperMetadataFallbackTest {
@@ -65,6 +56,10 @@ class SessionMediaItemMapperMetadataFallbackTest {
 
         assertEquals(app.getString(R.string.metadata_unknown_title), item.mediaMetadata.title.toString())
         assertEquals(app.getString(R.string.metadata_unknown_artist), item.mediaMetadata.artist.toString())
+        assertNull(item.mediaMetadata.playbackTitleTag)
+        assertNull(item.mediaMetadata.playbackArtistTag)
+        assertEquals("", item.asSong.title)
+        assertEquals("", item.asSong.artistsText)
     }
 
     @Test
@@ -117,11 +112,11 @@ class SessionMediaItemMapperMetadataFallbackTest {
         assertNull(generated.asSong.artistsText)
 
         val missingRow = PlaybackTrackRow(missing, emptyList(), emptyList())
-        val reconciled = generated.withCurrentTrackIdentity(missingRow, artistLabel) { null }
+        val reconciled = generated.withCurrentTrackIdentity(missingRow) { null }
         assertNull(reconciled.mediaMetadata.title)
         assertNull(reconciled.mediaMetadata.artist)
         assertEquals(generated.localConfiguration, reconciled.localConfiguration)
-        val published = SessionMediaItemMapper.withLocalMetadataFallbacks(reconciled)
+        val published = SessionMediaItemMapper.withMetadataFallbacks(reconciled)
         assertEquals(titleLabel, published.mediaMetadata.title.toString())
         assertEquals(artistLabel, published.mediaMetadata.artist.toString())
         assertEquals("modified:e:", published.asSong.title)
@@ -135,9 +130,24 @@ class SessionMediaItemMapperMetadataFallbackTest {
         assertFalse(taggedExtras?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true)
         assertFalse(taggedExtras?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true)
         val taggedRow = PlaybackTrackRow(tagged, emptyList(), emptyList())
-        val refreshed = generated.withCurrentTrackIdentity(taggedRow, artistLabel) { null }
+        val refreshed = generated.withCurrentTrackIdentity(taggedRow) { null }
         assertEquals(titleLabel, refreshed.asSong.title)
         assertEquals(artistLabel, refreshed.asSong.artistsText)
+    }
+
+    @Test
+    fun `remote tags identical to the localized display labels stay real`() {
+        stubAppContext()
+        val title = app.getString(R.string.metadata_unknown_title)
+        val artist = app.getString(R.string.metadata_unknown_artist)
+        val song = Song("stream-real", title, artist, durationText = null, thumbnailUrl = null)
+        val item = SessionMediaItemMapper.mapSongToMediaItem(song, isFromPersistentQueue = true, loadArtwork = false)
+        val projected = item.withCurrentTrackIdentity(PlaybackTrackRow(song, emptyList(), emptyList())) { null }
+
+        assertEquals(title, projected.mediaMetadata.playbackTitleTag)
+        assertEquals(artist, projected.mediaMetadata.playbackArtistTag)
+        assertEquals(title, projected.asSong.title)
+        assertEquals(artist, projected.asSong.artistsText)
     }
 
     @Test

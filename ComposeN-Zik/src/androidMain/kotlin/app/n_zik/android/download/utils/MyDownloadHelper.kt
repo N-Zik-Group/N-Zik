@@ -34,6 +34,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -63,6 +64,7 @@ import app.n_zik.android.playback.services.upsertSongInfo
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.models.Format
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
@@ -377,7 +379,10 @@ object MyDownloadHelper {
                     fun createDownloader(): Downloader {
                         val upstream = createDownloadDataSourceFactory(
                             videoId, effectiveQuality, cache, request.cacheKey, verifyResumedRanges = restored,
-                        ) { resolvedDownloadFormats[request] = it }
+                        ) { resolved ->
+                            cache.storeDownloadTechnicalFormat(request.cacheKey, resolved)
+                            resolvedDownloadFormats[request] = resolved
+                        }
                         val source = CacheDataSource.Factory()
                             .setCache(cache)
                             .setUpstreamDataSourceFactory(upstream)
@@ -496,7 +501,23 @@ object MyDownloadHelper {
             try {
                 getDownloads()
                 // File checks cost one stat per span and must stay off Media3's application looper.
-                if (!protected) coroutineScope.launch { revalidateCompletedDownloads(context, downloadManager) }
+                if (!protected) coroutineScope.launch {
+                    val manager = downloadManager
+                    val verified = revalidateCompletedDownloads(context, manager)
+                    if (commandOwner != null) {
+                        for ((download, length) in verified) {
+                            try {
+                                recoverCompletedDownloadFormat(cache, manager.downloadIndex, download, length) {
+                                    isOwnerCurrent() && !isDownloadRemovalPending(commandOwner, download.request.id)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Timber.tag("MyDownloadHelper").w(error, "Unable to repair completed download metadata")
+                            }
+                        }
+                    }
+                }
             } catch (error: Exception) {
                 Timber.tag("MyDownloadHelper").w(error, "Unable to seed the download library from the index")
             }
@@ -583,11 +604,18 @@ object MyDownloadHelper {
         }
     }
 
-    /** Revalidates offline audio against the span files and records the maintenance result. */
-    internal fun revalidateCompletedDownloads(context: Context, downloadManager: DownloadManager) {
-        val stale = downloads.value.values
-            .filter { it.state == Download.STATE_COMPLETED }
-            .filterNot { DownloadValidator.hasValidDownload(downloadCache, it.request.cacheKey, it.contentLength) }
+    /** Checks the completed files once and returns the verified lengths for startup metadata recovery. */
+    internal fun revalidateCompletedDownloads(context: Context, downloadManager: DownloadManager): Map<Download, Long> {
+        val completed = downloads.value.values.filter { it.state == Download.STATE_COMPLETED }
+        val verified = buildMap {
+            for (download in completed) {
+                val length = DownloadValidator.validatedDownloadLength(
+                    downloadCache, download.request.cacheKey, download.contentLength,
+                )
+                if (length != null) put(download, length)
+            }
+        }
+        val stale = completed.filterNot(verified::containsKey)
         val staleIds = stale.map { it.request.id }
         if (staleIds.isEmpty()) {
             Timber.tag("MyDownloadHelper").d("Download re-validation: completed library intact")
@@ -600,7 +628,7 @@ object MyDownloadHelper {
             // The S2 row gets its dated startup state too — all five rows share the
             // "date · status" shape, a real self-heal overwrites the clean state
             saveSelfHealCleanRun(context)
-            return
+            return verified
         }
         // Built BEFORE the removal, from the live map (request.data = "artist – title");
         // a blank title falls back to the mediaId
@@ -624,6 +652,7 @@ object MyDownloadHelper {
         // The dated S2 startup state on a removing run too (nothing to heal at startup)
         saveSelfHealCleanRun(context)
         pendingStaleStartupCount.value = staleIds.size
+        return verified
     }
 
     /** Records the S2 startup clean run (empty mediaId = "nothing to heal") so the "Download self-heal" row carries a date like the other boot-pass rows — a real pre-playback self-heal overwrites it with the healed track. */
@@ -800,6 +829,10 @@ object MyDownloadHelper {
         }
         if (!skipExisting || scheduled) preloadDownloadMetadata(context, mediaItem, owner)
     }
+
+    @Synchronized
+    private fun isDownloadRemovalPending(owner: ProfileDownloadCommands, id: String): Boolean =
+        (owner to id) in pendingDownloadRemovals
 
     @Synchronized
     private fun isDownloadAlreadyRequested(owner: ProfileDownloadCommands, mediaId: String): Boolean {
@@ -1404,17 +1437,68 @@ internal suspend fun publishCachedDownloadFormat(cache: Cache, download: Downloa
     val id = download.request.id
     val length = cache.playbackDownloadLength(download) ?: return
     val format = cache.playbackDownloadFormat(id, download.request.cacheKey, length) ?: return
-    Database.awaitWriteBatch {
-        transaction {
-            if (!isPublished()) return@transaction
-            if (formatTable.updateDownloadQuality(id, quality) == 0) {
-                songTable.insertIgnore(Song.makePlaceholder(id))
-                formatTable.upsert(format.copy(downloadQuality = quality))
+    publishDownloadMetadata(format, quality, isPublished)
+}
+
+/** Repairs Room from the completed attempt whose exact cache files already passed startup validation. */
+@UnstableApi
+internal suspend fun recoverCompletedDownloadFormat(
+    cache: Cache,
+    index: DownloadIndex,
+    download: Download,
+    verifiedLength: Long,
+    isOwnerCurrent: () -> Boolean,
+) {
+    val request = download.request
+    if (download.state != Download.STATE_COMPLETED || !request.hasPublishedAttemptKey() || !isOwnerCurrent()) return
+    val quality = downloadRequestQuality(request.data)?.name ?: return
+    val key = request.cacheKey
+    val metadata = cache.getContentMetadata(key)
+    val revision = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+        ?.takeIf { it.substringAfterLast('|').isNotBlank() } ?: return
+    val format = cache.playbackDownloadFormat(request.id, key, verifiedLength) ?: return
+
+    fun isPublished(): Boolean {
+        if (!isOwnerCurrent()) return false
+        val current = index.getDownload(request.id) ?: return false
+        if (current.state != Download.STATE_COMPLETED || current.hasNotificationCancellation() ||
+            current.request != request || current.startTimeMs != download.startTimeMs ||
+            current.updateTimeMs != download.updateTimeMs || current.contentLength != download.contentLength
+        ) return false
+        val currentMetadata = cache.getContentMetadata(key)
+        val cacheLength = ContentMetadata.getContentLength(currentMetadata)
+        return currentMetadata.get(RETIRED_DOWNLOAD_KEY, 0L) != 1L &&
+            currentMetadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?) == revision &&
+            (cacheLength <= 0L || cacheLength == verifiedLength)
+    }
+
+    if (!isPublished() || Database.formatTable.findBySongIdDirect(request.id)?.downloadQuality == quality) return
+    publishDownloadMetadata(format, quality, ::isPublished)
+}
+
+private suspend fun publishDownloadMetadata(format: Format, quality: String, isPublished: () -> Boolean) {
+    try {
+        Database.awaitWriteBatch {
+            transaction {
+                if (!isPublished()) return@transaction
+                val id = format.songId
+                val previous = formatTable.findBySongIdDirect(id)
+                if (previous?.downloadQuality == quality || !isPublished()) return@transaction
+                if (previous == null) {
+                    songTable.insertIgnore(Song.makePlaceholder(id))
+                    formatTable.upsert(format.copy(downloadQuality = quality))
+                } else {
+                    formatTable.updateDownloadQuality(id, quality)
+                }
+                if (!isPublished()) throw DownloadMetadataSuperseded()
             }
-            if (!isPublished()) throw CancellationException("The restored download is no longer current")
         }
+    } catch (_: DownloadMetadataSuperseded) {
+        // An owner change during the Room writes rolls back only this attempt.
     }
 }
+
+private class DownloadMetadataSuperseded : RuntimeException()
 
 internal fun isFavoriteAutoDownloadEnabled(preferences: SharedPreferences, categoryKey: String): Boolean =
     preferences.getBoolean(autoDownloadSongKey, false) && preferences.getBoolean(categoryKey, false)

@@ -11,11 +11,10 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.appContext
-import app.n_zik.android.appTextResources
-import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.sessionArtistTrackId
 import app.n_zik.android.playback.services.withCurrentTrackIdentity
@@ -39,10 +38,9 @@ internal object SongUpdatePlaybackRefresh {
         val songTable = Database.songTable
         val preferences = context.preferences
         val identity = withContext(NzikDispatchers.DATA) { songTable.observePlaybackTracks(listOf(song.id)).first().singleOrNull() }
-        val unknownArtist = appTextResources().getString(R.string.metadata_unknown_artist)
         withContext(NzikDispatchers.UI) {
             if (getActiveProfile(context) != profile) return@withContext
-            refresh(binder.player, song, selection, identity, unknownArtist) {
+            refresh(binder.player, song, selection, identity) {
                 preferences.getString("old_browse_id_$it", null)
             }
         }
@@ -53,7 +51,6 @@ internal object SongUpdatePlaybackRefresh {
         song: Song,
         selection: SongUpdateSelection,
         identity: PlaybackTrackRow? = null,
-        unknownArtist: String = "Unknown Artist",
         originalId: (String) -> String? = { null },
     ) {
         for (index in 0 until player.mediaItemCount) {
@@ -62,12 +59,14 @@ internal object SongUpdatePlaybackRefresh {
             val extras = Bundle(item.mediaMetadata.extras ?: Bundle())
             val metadata = item.mediaMetadata.buildUpon()
             if (selection.title) {
+                extras.remove(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA)
                 metadata.setTitle(cleanPrefix(song.title))
                 extras.putBoolean("isTitleModified", song.title.startsWith(MODIFIED_PREFIX, true))
                 extras.putBoolean(EXPLICIT_BUNDLE_TAG, song.title.hasExplicitPrefix())
                 extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", song.title.hasExplicitPrefix())
             }
             if (selection.authors) {
+                extras.remove(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA)
                 metadata.setArtist(song.artistsText?.let(::cleanPrefix))
                 extras.putBoolean("isArtistModified", song.artistsText?.startsWith(MODIFIED_PREFIX, true) == true)
             }
@@ -78,7 +77,7 @@ internal object SongUpdatePlaybackRefresh {
                 extras.putBoolean("isCoverModified", song.thumbnailUrl?.startsWith(MODIFIED_PREFIX, true) == true)
             }
             val replacement = item.buildUpon().setMediaMetadata(metadata.setExtras(extras).build()).build()
-            val updated = identity?.let { replacement.withCurrentTrackIdentity(it, unknownArtist, originalId) } ?: replacement
+            val updated = identity?.let { replacement.withCurrentTrackIdentity(it, originalId) } ?: replacement
             if (updated !== replacement || replacement != item) player.replaceMediaItem(index, updated)
         }
     }

@@ -9,6 +9,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.media3.common.MediaItem
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.core.database.ArtistMappingReconcile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.trackBrowseIdOrigin
@@ -29,20 +31,24 @@ import kotlinx.coroutines.flow.map
 // ─── Composable fallbacks (for UI) ───
 
 @Composable
-fun MediaItem.artistTextWithFallback(): String {
-    val artist = cleanPrefix(mediaMetadata.artist?.toString() ?: "")
+fun MediaItem.artistTextWithFallback(): String =
+    artistTextOrNull() ?: stringResource(R.string.metadata_unknown_artist)
+
+@Composable
+private fun MediaItem.artistTextOrNull(): String? {
+    val artist = cleanPrefix(mediaMetadata.playbackArtistTag.orEmpty())
     if (artist.isNotBlank() && artist != "null" && (!isLocal || localTrackTag(artist) != null)) return artist
     val dbSong by remember(mediaId) {
         Database.songTable.findById(mediaId)
     }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
     val dbText = dbSong?.artistsText
     if (!dbText.isNullOrBlank() && dbText != "null" && (!isLocal || localTrackTag(dbText) != null)) return cleanPrefix(dbText)
-    return stringResource(R.string.metadata_unknown_artist)
+    return null
 }
 
 @Composable
 fun MediaItem.titleWithFallback(): String {
-    displayTrackTitle(mediaMetadata.title?.toString())?.takeIf { !isLocal || localTrackTag(it) != null }?.let { return it }
+    displayTrackTitle(mediaMetadata.playbackTitleTag)?.takeIf { !isLocal || localTrackTag(it) != null }?.let { return it }
     val dbSong by remember(mediaId) {
         Database.songTable.findById(mediaId)
     }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
@@ -55,21 +61,23 @@ internal fun displayTrackTitle(title: String?): String? =
 
 internal fun playerTrackName(
     value: String?,
-    placeholder: String,
+    placeholder: String? = null,
     englishPlaceholder: String = "Unknown Title",
     isLocal: Boolean = false,
 ): String? {
     if (isLocal) return displayTrackTitle(localTrackTag(value))?.trim()
-    return displayTrackTitle(value)?.trim()?.takeUnless {
-        it.isBlank() || it.equals("null", ignoreCase = true) ||
-            it.equals(placeholder, ignoreCase = true) || it.equals(englishPlaceholder, ignoreCase = true)
+    return displayTrackTitle(value)?.trim()?.takeUnless { name ->
+        name.equals("null", ignoreCase = true) || placeholder != null && (
+            name.equals(placeholder, ignoreCase = true) ||
+                name.equals(englishPlaceholder, ignoreCase = true)
+            )
     }
 }
 
 internal fun resolvePlayerTrackName(
     embedded: String?,
     stored: String?,
-    placeholder: String,
+    placeholder: String? = null,
     englishPlaceholder: String = "Unknown Title",
     isLocal: Boolean = false,
 ): String? {
@@ -86,7 +94,7 @@ internal fun isGenericReleaseChannel(name: String?): Boolean =
 
 internal fun usableTrackArtistName(
     credit: String?,
-    placeholder: String = "Unknown Artist",
+    placeholder: String? = "Unknown Artist",
     isLocal: Boolean = false,
 ): String? =
     playerTrackName(credit, placeholder, "Unknown Artist", isLocal)?.takeUnless {
@@ -97,7 +105,7 @@ internal fun resolveTrackArtistName(
     embedded: String?,
     stored: String?,
     linkedArtists: List<Info>,
-    placeholder: String,
+    placeholder: String? = null,
     isLocal: Boolean = false,
 ): String? {
     val storedName = usableTrackArtistName(stored, placeholder, isLocal)
@@ -150,14 +158,14 @@ fun MediaItem.artistIdsWithFallback(initialArtists: List<Info> = emptyList()): L
     }.collectAsStateWithLifecycle(initialValue = initialArtists, context = NzikDispatchers.DATA)
     return alignInfosToDisplayOrder(
         artistLinksWithStoredFallback(dbArtists) { preferences.trackBrowseIdOrigin(songId, it) },
-        artistTextWithFallback(),
+        artistTextOrNull(),
     )
 }
 
 internal fun MediaItem.artistLinksWithStoredFallback(
     storedArtists: List<Info>,
     originalId: (String) -> String?,
-): List<Info> = artistLinksWithStoredFallback(storedArtists, { it == null }, originalId)
+): List<Info> = artistLinksWithStoredFallback(storedArtists, { usableTrackArtistName(it) == null }, originalId)
 
 private fun MediaItem.artistLinksWithStoredFallback(
     storedArtists: List<Info>,
@@ -179,7 +187,7 @@ private fun MediaItem.artistLinksWithStoredFallback(
             val stored = storedArtists.firstOrNull { it.id == link.id }
             when {
                 edited != null -> edited
-                stored != null && (isMissingName(stored.name) || usableTrackArtistName(stored.name) == null) -> link
+                stored != null && isMissingName(stored.name) -> link
                 else -> stored
             }
         }
@@ -192,24 +200,7 @@ private fun MediaItem.artistLinksWithStoredFallback(
     return infos.filter { isDeviceArtistId(it.id) == isLocal && (isLocal || !isGenericReleaseChannel(it.name)) }
 }
 
-/**
- * Reorders [infos] so they follow the artist order of [displayText] — the artist line the
- * player actually displays — instead of the arbitrary order the link query (or the extras
- * built from it) happens to return.
- *
- * Rules (doubt → nothing moves): [displayText] is tokenized with the [cleanPrefix]-then-split-
- * on-"," convention (same as the rest of the name-convergence code), each token trimmed;
- * every token picks the FIRST still-unmatched info whose cleaned name equals it (whole token,
- * ignore case) — names are matched, ids are never guessed; infos no token claimed are appended
- * at the end, keeping their relative order; when not a single token matches (unknown artist
- * text, all names null) the original order is returned untouched.
- *
- * Pure and non-suspend: unit-testable, no DB access.
- *
- * @param infos the artists of the current media item, in link/extra order
- * @param displayText the artist line displayed in the player (already cleaned)
- * @return the infos ordered like the displayed artist line
- */
+/** Orders linked artists by the track byline while preserving unmatched links. */
 internal fun alignInfosToDisplayOrder(infos: List<Info>, displayText: String?): List<Info> {
     if (infos.size < 2 || displayText.isNullOrBlank()) return infos
     val tokens = cleanPrefix(displayText).split(",")
@@ -317,11 +308,10 @@ internal fun MediaItem.playerTrackLinks(cache: LruCache<String, PlayerTrackLinks
     }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
     val storedArtists = rememberPlayerStoredArtists(songId)
     val originalId: (String) -> String? = { preferences.trackBrowseIdOrigin(songId, it) }
-    val unknownArtist = stringResource(R.string.metadata_unknown_artist)
     val albumId = playbackAlbumId(storedAlbums, lastKnown?.albumId, originalId)
     val artists = artistLinksWithStoredFallback(
         storedArtists ?: lastKnown?.artists.orEmpty(),
-        { playerTrackName(it, unknownArtist, "Unknown Artist", isLocal) == null },
+        { usableTrackArtistName(it, placeholder = null, isLocal = isLocal) == null },
         originalId,
     ).filter { isArtistIdForSong(it.id, isLocal) }
     val links = PlayerTrackLinks(
@@ -344,7 +334,7 @@ internal fun rememberPlayerStoredArtists(songId: String): List<Info>? = key(song
     }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA).value
 }
 
-/** Pure album-title resolution shared by the Composable preview fallback below: metadata first, then the DB record; fork prefixes ("e:", "modified:", "pinned:", the "🅴 " marker, ...) are stripped from both sources (same contract as [artistTextOrDb] / [titleOrDb]); a blank or literal "null" is treated as missing, and the result `null` means "unknown" (the caller applies its own localized fallback). */
+/** Resolves the preferred album tag before the caller applies any display fallback. */
 fun resolveAlbumTitle(metadataAlbum: String?, dbAlbum: Album?): String? {
     val meta = cleanPrefix(metadataAlbum ?: "")
     if (meta.isNotBlank() && meta != "null") return meta
@@ -352,14 +342,7 @@ fun resolveAlbumTitle(metadataAlbum: String?, dbAlbum: Album?): String? {
     return db.takeIf { it.isNotBlank() && it != "null" }
 }
 
-/**
- * Composable variant of [albumTitleOrDb] for UI previews: metadata first, then the DB as
- * a live Flow, so the preview re-renders once the DB learns the album (a streaming
- * MediaItem usually carries no albumTitle; the one-shot [albumTitleOrDb] used by the
- * presence re-resolves on its ~5 s refresh tick instead). The DB source mirrors the
- * player screen: the albumId extra (direct Album row) when the MediaItem carries one,
- * otherwise the song→album mapping created at playback start. Null = unknown.
- */
+/** Reacts to album metadata learned after the current item was queued. */
 @Composable
 fun MediaItem.albumTitleWithFallback(): String? {
     resolveAlbumTitle(mediaMetadata.albumTitle?.toString(), null)?.let { return it }
@@ -374,7 +357,7 @@ fun MediaItem.albumTitleWithFallback(): String? {
 // ─── Non-Composable fallbacks (for services, notifications, etc.) ───
 
 suspend fun MediaItem.artistTextOrDb(): String {
-    val artist = cleanPrefix(mediaMetadata.artist?.toString() ?: "")
+    val artist = cleanPrefix(mediaMetadata.playbackArtistTag.orEmpty())
     if (artist.isNotBlank() && artist != "null") return artist
     val dbText = Database.songTable.findByIdDirect(mediaId)?.artistsText
     if (!dbText.isNullOrBlank() && dbText != "null") return cleanPrefix(dbText)
@@ -395,7 +378,7 @@ suspend fun MediaItem.albumTitleOrDb(): String {
 }
 
 suspend fun MediaItem.titleOrDb(): String {
-    val title = cleanPrefix(mediaMetadata.title?.toString() ?: "")
+    val title = cleanPrefix(mediaMetadata.playbackTitleTag.orEmpty())
     if (title.isNotBlank() && title != "null") return title
     return Database.songTable.findByIdDirect(mediaId)?.title?.let { cleanPrefix(it) } ?: title
 }

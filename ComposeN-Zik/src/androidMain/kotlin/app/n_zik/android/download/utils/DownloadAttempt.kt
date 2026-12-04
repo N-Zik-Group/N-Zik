@@ -1,9 +1,14 @@
 package app.n_zik.android.download.utils
 
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Downloader
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.DownloadRepresentationMismatch
+import app.n_zik.android.playback.services.DownloadStreamFormat
+import timber.log.Timber
 
 @get:UnstableApi
 internal val DownloadRequest.cacheKey: String
@@ -23,6 +28,63 @@ internal fun DownloadRequest.withCacheKey(key: String): DownloadRequest =
 internal fun downloadAttemptCacheKey(songId: String, token: String): String = "nzik-download:$token:$songId"
 
 private const val REPLACEMENT_STAGE_PREFIX = "nzik-replacement:"
+
+internal const val DOWNLOAD_FORMAT_REPRESENTATION_KEY = "nzik_download_format_representation"
+internal const val DOWNLOAD_BITRATE_KEY = "nzik_download_bitrate"
+internal const val DOWNLOAD_SAMPLE_RATE_KEY = "nzik_download_sample_rate"
+internal const val DOWNLOAD_LOUDNESS_KEY = "nzik_download_loudness"
+internal const val DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY = "nzik_download_perceptual_loudness"
+internal const val DOWNLOAD_AUDIO_CHANNELS_KEY = "nzik_download_audio_channels"
+
+/** A completed replacement retains its physical staging key under the logical song ID. */
+@UnstableApi
+internal fun DownloadRequest.hasPublishedAttemptKey(): Boolean =
+    hasOwnedAttemptKey() || downloadAddToken(data)?.let { cacheKey == "$REPLACEMENT_STAGE_PREFIX$it:$id" } == true
+
+/** Stores technical fields for the representation that the download actually opened. */
+@UnstableApi
+internal fun Cache.storeDownloadTechnicalFormat(key: String, resolved: DownloadStreamFormat) {
+    val representation = resolved.representation ?: return
+    val metadata = getContentMetadata(key)
+    if (metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?) != representation) return
+    val fields = ContentMetadataMutations()
+    val sameRepresentation = metadata.get(DOWNLOAD_FORMAT_REPRESENTATION_KEY, null as String?) == representation
+    var changed = !sameRepresentation
+    fields.set(DOWNLOAD_FORMAT_REPRESENTATION_KEY, representation)
+    val measurements = mapOf(
+        DOWNLOAD_BITRATE_KEY to resolved.format.bitrate.toLong(),
+        DOWNLOAD_SAMPLE_RATE_KEY to (resolved.format.audioSampleRate?.toLong() ?: 0L),
+        DOWNLOAD_AUDIO_CHANNELS_KEY to (resolved.format.audioChannels?.toLong() ?: 0L),
+    )
+    for ((field, value) in measurements) {
+        if (value > 0) {
+            changed = changed || metadata.get(field, 0L) != value
+            fields.set(field, value)
+        } else if (!sameRepresentation) {
+            fields.remove(field)
+        }
+    }
+    val levels = mapOf(
+        DOWNLOAD_LOUDNESS_KEY to (resolved.loudnessDb ?: resolved.format.loudnessDb?.toFloat()),
+        DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY to resolved.perceptualLoudnessDb,
+    )
+    for ((field, level) in levels) {
+        if (level != null && level.isFinite()) {
+            val value = level.toString()
+            changed = changed || metadata.get(field, null as String?) != value
+            fields.set(field, value)
+        } else if (!sameRepresentation) {
+            fields.remove(field)
+        }
+    }
+    if (changed) {
+        try {
+            applyContentMetadataMutations(key, fields)
+        } catch (error: Exception) {
+            Timber.tag("DownloadAttempt").w(error, "Unable to save technical download metadata")
+        }
+    }
+}
 
 @UnstableApi
 internal fun DownloadRequest.stageReplacement(): DownloadRequest {

@@ -31,19 +31,19 @@ class PlaybackTrackIdentityTest {
         val source = "https://example.test/discovered-cover"
         val filled = row.copy(song = row.song.copy(thumbnailUrl = source, durationText = "3:48"))
 
-        val updated = sparse.withCurrentTrackIdentity(filled, "Unknown Artist") { null }
+        val updated = sparse.withCurrentTrackIdentity(filled) { null }
 
         assertEquals(Uri.parse(source), updated.mediaMetadata.artworkUri)
         assertEquals("Corrected Title", updated.mediaMetadata.title.toString())
         assertEquals("3:48", updated.mediaMetadata.extras?.getString("durationText"))
         assertEquals(sparse.localConfiguration, updated.localConfiguration)
-        assertSame(updated, updated.withCurrentTrackIdentity(filled, "Unknown Artist") { null })
+        assertSame(updated, updated.withCurrentTrackIdentity(filled) { null })
     }
 
     @Test
     fun `stale snapshots keep their chosen edition and audio source while adopting committed identity`() {
         val snapshot = item.withPlaybackAlbum("MPRE-deluxe", "Old Deluxe")
-        val corrected = snapshot.withCurrentTrackIdentity(row, "Unknown Artist") { null }
+        val corrected = snapshot.withCurrentTrackIdentity(row) { null }
 
         assertEquals("Corrected Title", corrected.mediaMetadata.title.toString())
         assertEquals("Verified Artist", corrected.mediaMetadata.artist.toString())
@@ -52,13 +52,13 @@ class PlaybackTrackIdentityTest {
         assertEquals("Deluxe", corrected.mediaMetadata.albumTitle.toString())
         assertEquals(snapshot.localConfiguration, corrected.localConfiguration)
         assertEquals(snapshot.mediaMetadata.artworkUri, corrected.mediaMetadata.artworkUri)
-        assertSame(corrected, corrected.withCurrentTrackIdentity(row, "Unknown Artist") { null })
+        assertSame(corrected, corrected.withCurrentTrackIdentity(row) { null })
     }
 
     @Test
     fun `a corrected byline with no linked ID leaves no stale or invented artist destination`() {
         val unlinked = row.copy(artists = emptyList())
-        val corrected = item.withCurrentTrackIdentity(unlinked, "Unknown Artist") { null }
+        val corrected = item.withCurrentTrackIdentity(unlinked) { null }
 
         assertEquals("Verified Artist", corrected.mediaMetadata.artist.toString())
         assertEquals(emptyList<String>(), corrected.mediaMetadata.extras?.getStringArrayList("artistIds"))
@@ -69,7 +69,7 @@ class PlaybackTrackIdentityTest {
     fun `a derived album association follows a committed replacement`() {
         val snapshot = item.withPlaybackAlbum("MPRE-previous", "Previous", derived = true)
         val current = row.copy(albums = listOf(Album("MPRE-current", "Current")))
-        val corrected = snapshot.withCurrentTrackIdentity(current, "Unknown Artist") { null }
+        val corrected = snapshot.withCurrentTrackIdentity(current) { null }
 
         assertEquals("MPRE-current", corrected.mediaMetadata.extras?.getString("albumId"))
         assertEquals("Current", corrected.mediaMetadata.albumTitle.toString())
@@ -88,7 +88,7 @@ class PlaybackTrackIdentityTest {
             emptyList(),
         )
 
-        val normalized = snapshot.withCurrentTrackIdentity(local, "Unknown Artist") { null }
+        val normalized = snapshot.withCurrentTrackIdentity(local) { null }
         assertNull(normalized.mediaMetadata.title)
         assertNull(normalized.mediaMetadata.artist)
         assertNull(normalized.mediaMetadata.albumTitle)
@@ -97,7 +97,7 @@ class PlaybackTrackIdentityTest {
         assertEquals(snapshot.localConfiguration, normalized.localConfiguration)
 
         val repaired = local.copy(song = local.song.copy(title = "modified:e:File Name.wav"))
-        assertEquals("File Name.wav", snapshot.withCurrentTrackIdentity(repaired, "Unknown Artist") { null }.mediaMetadata.title)
+        assertEquals("File Name.wav", snapshot.withCurrentTrackIdentity(repaired) { null }.mediaMetadata.title)
     }
 
     @Test
@@ -111,7 +111,7 @@ class PlaybackTrackIdentityTest {
         val oldSnapshot = item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setTitle("\uD83C\uDD74").build()).build()
         assertEquals("modified:e:", oldSnapshot.asSong.title)
         val row = PlaybackTrackRow(marker, emptyList(), emptyList())
-        val repaired = oldSnapshot.withCurrentTrackIdentity(row, "Unknown Artist") { null }
+        val repaired = oldSnapshot.withCurrentTrackIdentity(row) { null }
         assertNull(repaired.mediaMetadata.title)
         assertTrue(repaired.isExplicit)
 

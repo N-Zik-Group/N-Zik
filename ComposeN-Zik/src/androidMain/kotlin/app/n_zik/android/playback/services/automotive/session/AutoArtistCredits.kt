@@ -1,10 +1,8 @@
 package app.n_zik.android.playback.services.automotive.session
 
 import android.content.Context
-import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.playback.services.observePlaybackIdentity
@@ -27,9 +25,8 @@ internal suspend fun refreshAutoArtistCredits(
     if (items.isEmpty()) return items
     if (getActiveProfile(context) != profile || Database.FILE_NAME != Database.fileNameForProfile(profile)) return items
     return try {
-        val unknown = ContextCompat.getContextForLanguage(context).getString(R.string.metadata_unknown_artist)
         val preferences = context.preferences
-        overlayAutoArtistCredits(database.songTable, items, unknown, profile) { preferences.getString("old_browse_id_$it", null) }
+        overlayAutoArtistCredits(database.songTable, items, profile) { preferences.getString("old_browse_id_$it", null) }
             .takeIf { getActiveProfile(context) == profile } ?: items
     } catch (error: CancellationException) {
         throw error
@@ -44,7 +41,6 @@ internal suspend fun refreshAutoArtistCredits(
 internal suspend fun overlayAutoArtistCredits(
     songs: SongTable,
     items: List<MediaItem>,
-    unknownArtist: String,
     profile: String,
     originalId: (String) -> String?,
 ): List<MediaItem> {
@@ -55,8 +51,8 @@ internal suspend fun overlayAutoArtistCredits(
     val rows = songs.observePlaybackIdentity(keys.filterNotNull()).first()
     return items.mapIndexed { index, item ->
         val row = rows[keys[index]] ?: return@mapIndexed item
-        val credited = item.withCurrentTrackIdentity(row, unknownArtist, originalId)
+        val credited = item.withCurrentTrackIdentity(row, originalId)
         val withArtwork = SessionMediaItemMapper.withStoredCustomArtwork(credited, row.song, profile)
-        SessionMediaItemMapper.withLocalMetadataFallbacks(withArtwork)
+        SessionMediaItemMapper.withMetadataFallbacks(withArtwork)
     }
 }

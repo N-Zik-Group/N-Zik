@@ -116,14 +116,15 @@ class StreamingCacheChangesOffMainTest {
             setLength(cache, key, 5)
             addSpan(cache, key, position = 0)
             val spec = track(key)
-            val source = offlineSource(cache)
+            var opened: PlaybackAudioSourceInfo? = null
+            val source = offlineSource(cache) { opened = it }
             try {
                 assertEquals(5L, source.open(spec))
                 assertTrue(StreamingCacheReaders.isReading(cache, key))
                 val bytes = ByteArray(5)
                 assertEquals(bytes.size, source.read(bytes, 0, bytes.size))
                 assertArrayEquals("audio".encodeToByteArray(), bytes)
-                val format = checkNotNull(playbackAudioSourceInfo(key)?.format)
+                val format = checkNotNull(opened?.format)
                 assertEquals(5L, format.contentLength)
                 assertNull(format.mimeType)
                 assertNull(format.codecs)
@@ -154,11 +155,13 @@ class StreamingCacheChangesOffMainTest {
             assertTrue(cache.hasCompleteStreamingEntry(key))
             val spec = track(key)
             val quality = PlaybackAudioSource.Quality(AudioQualityFormat.Low, false)
-            assertNull(selectCompleteStreamingPlayback(cache, spec, key, null, quality, "LOW", false, factory(cache), true))
-            val source = offlineSource(cache)
+            assertNull(selectCompleteStreamingPlayback(cache, spec, key, null, quality, "LOW", false, factory(cache)))
+            var opened: PlaybackAudioSourceInfo? = null
+            val source = offlineSource(cache) { opened = it }
             try {
                 assertEquals(5L, source.open(spec))
-                assertEquals(251, playbackAudioSourceInfo(key)?.format?.itag)
+                assertEquals(PlaybackSourceType.Cached, opened?.type)
+                assertEquals(251, opened?.format?.itag)
                 source.close()
                 cache.storeStreamingRendition(key, PlaybackRendition(low, "LOW", checkNotNull(formatFromRepresentation(key, low))))
                 assertThrows(IOException::class.java) { source.open(spec.subrange(2)) }
@@ -166,6 +169,27 @@ class StreamingCacheChangesOffMainTest {
             } finally {
                 source.close()
             }
+        }
+    }
+
+    @Test
+    fun `technical cache fields survive a metadata refresh only for the same rendition`() {
+        withCache { cache ->
+            val key = "measured"
+            val first = "251|audio/webm|5|100"
+            val next = "140|audio/mp4|5|101"
+            val known = checkNotNull(formatFromRepresentation(key, first)).copy(
+                loudnessDb = -3f, perceptualLoudnessDb = -8f, audioChannels = 2,
+            )
+            cache.storeStreamingRendition(key, PlaybackRendition(first, "HIGH", known))
+            cache.storeStreamingRendition(
+                key, PlaybackRendition(first, "HIGH", checkNotNull(formatFromRepresentation(key, first))),
+            )
+            assertEquals(known, cache.streamingRendition(key)?.format)
+
+            val replacement = checkNotNull(formatFromRepresentation(key, next))
+            cache.storeStreamingRendition(key, PlaybackRendition(next, "HIGH", replacement))
+            assertEquals(replacement, cache.streamingRendition(key)?.format)
         }
     }
 
@@ -183,12 +207,13 @@ class StreamingCacheChangesOffMainTest {
                     404, null, null, emptyMap(), spec, ByteArray(0),
                 )
             }
-            val source = PlaybackAudioSource { request, pin ->
-                val complete = selectCompleteStreamingPlayback(cache, request, key, pin, quality, "LOW", false, factory(cache), true)
+            var opened: PlaybackAudioSourceInfo? = null
+            val source = PlaybackAudioSource({ opened = it }) { request, pin ->
+                val complete = selectCompleteStreamingPlayback(cache, request, key, pin, quality, "LOW", false, factory(cache))
                 complete ?: PlaybackAudioSource.Selection(
                     rejected, request, key, "new", quality = quality,
                     completeCacheFallback = {
-                        selectCompleteStreamingPlayback(cache, request, key, pin, quality, "LOW", true, factory(cache), true)
+                        selectCompleteStreamingPlayback(cache, request, key, pin, quality, "LOW", true, factory(cache))
                     },
                 )
             }
@@ -198,7 +223,8 @@ class StreamingCacheChangesOffMainTest {
                 val bytes = ByteArray(5)
                 assertEquals(bytes.size, source.read(bytes, 0, bytes.size))
                 assertArrayEquals("audio".encodeToByteArray(), bytes)
-                assertEquals(251, playbackAudioSourceInfo(key)?.format?.itag)
+                assertEquals(PlaybackSourceType.Cached, opened?.type)
+                assertEquals(251, opened?.format?.itag)
             } finally {
                 source.close()
             }
@@ -252,11 +278,11 @@ class StreamingCacheChangesOffMainTest {
         }
     }
 
-    private fun offlineSource(cache: Cache): PlaybackAudioSource {
+    private fun offlineSource(cache: Cache, onOpened: (PlaybackAudioSourceInfo) -> Unit): PlaybackAudioSource {
         val factory = factory(cache)
         val quality = PlaybackAudioSource.Quality(AudioQualityFormat.Low, false)
-        return PlaybackAudioSource { spec, pin ->
-            selectCompleteStreamingPlayback(cache, spec, checkNotNull(spec.key), pin, quality, "LOW", true, factory, true)
+        return PlaybackAudioSource(onOpened) { spec, pin ->
+            selectCompleteStreamingPlayback(cache, spec, checkNotNull(spec.key), pin, quality, "LOW", true, factory)
                 ?: throw IOException("The pinned cache entry is unavailable")
         }
     }

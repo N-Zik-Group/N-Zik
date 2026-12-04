@@ -168,7 +168,7 @@ class AutoArtworkResumptionSourceTest {
             MediaMetadata.Builder().setArtworkUri(original)
                 .setArtworkData(byteArrayOf(0), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
         ).build()
-        val result = overlayAutoArtistCredits(songs, listOf(row), "Unknown", getActiveProfile(context)) { null }.single()
+        val result = overlayAutoArtistCredits(songs, listOf(row), getActiveProfile(context)) { null }.single()
         assertEquals(row.mediaId, result.mediaId)
         assertNull(result.mediaMetadata.artworkData)
         assertTrue(result.mediaMetadata.extras?.getBoolean("isCoverModified") == true)

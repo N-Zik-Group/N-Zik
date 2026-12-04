@@ -73,7 +73,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.stripExplicitEmoji
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.core.ondevice.deviceTag
-import app.n_zik.android.playback.services.SessionMetadataFallbacks
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import kotlinx.coroutines.CancellationException
@@ -350,14 +351,10 @@ val MediaItem.asSong: Song
     get() {
         val metadata = mediaMetadata
         val extras = metadata.extras
-        val rawTitle = metadata.title?.toString()?.takeUnless { it == "null" }
-        val rawArtist = metadata.artist?.toString()?.takeUnless { it == "null" }?.stripExplicitEmoji()
-        val title = if (isLocal) {
-            localTrackTag(rawTitle).takeUnless { extras?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true }
-        } else rawTitle
-        val artist = if (isLocal) {
-            localTrackTag(rawArtist).takeUnless { extras?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true }
-        } else rawArtist.orEmpty()
+        val rawTitle = metadata.playbackTitleTag
+        val rawArtist = metadata.playbackArtistTag?.stripExplicitEmoji()
+        val title = if (isLocal) localTrackTag(rawTitle) else rawTitle
+        val artist = if (isLocal) localTrackTag(rawArtist) else rawArtist.orEmpty()
         return Song(
             id = normalizedSongId,
             title = (if (extras?.getBoolean("isTitleModified") == true) MODIFIED_PREFIX else "") +

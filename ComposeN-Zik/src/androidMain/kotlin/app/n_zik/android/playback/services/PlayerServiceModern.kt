@@ -104,6 +104,7 @@ import app.n_zik.android.playback.audio.MuteAudioProcessor
 import app.n_zik.android.playback.audio.MuteAudioProcessorChain
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
@@ -357,6 +358,8 @@ class PlayerServiceModern : MediaLibraryService(),
             if (::player.isInitialized) player else null
         }.also { playbackAudioEffects = it }
     private val crossfadeAudioDiagnostics = IdentityHashMap<ExoPlayer, CrossfadeAudioDiagnostics>()
+    private val playbackSourceSessions = IdentityHashMap<ExoPlayer, PlaybackSourceSession>()
+    internal val activePlaybackSources = ActivePlaybackSourceSessions()
     val playerUpdateTrigger = MutableStateFlow(0)
 
     /**
@@ -706,7 +709,7 @@ class PlayerServiceModern : MediaLibraryService(),
         downloadCache = MyDownloadHelper.getDownloadCache(applicationContext)
 
         // Pre-load persisted stream client data into playbackDataCache
-        // so StatsForNerds shows correct streamClient after cache wipe
+        // Keep saved metadata available to the library after a stream cache wipe.
         coroutineScope.launch {
             PlaybackDataStore.loadStreamClients(applicationContext).forEach { (videoId, streamClient) ->
                 playbackDataCache.putIfAbsent(videoId, PlaybackData(
@@ -724,13 +727,15 @@ class PlayerServiceModern : MediaLibraryService(),
 
         // Metrolist model: each player keeps its own ExoPlayer-allocated audio session;
         // effects follow the active player via explicit session open/close broadcasts.
+        val sourceSession = PlaybackSourceSession()
         player = DiagExoPlayer(
             createPlaybackEngineBuilder(
                 context = this,
-                mediaSourceFactory = createMediaSourceFactory(),
+                mediaSourceFactory = createMediaSourceFactory(sourceSession),
                 renderersFactory = createRendersFactory(),
                 handleAudioFocus = isHandleAudioFocusEnabled(),
             )
+                .setAnalyticsCollector(sourceSession)
                 .setSeekBackIncrementMs(5000)
                 .setSeekForwardIncrementMs(5000)
                 .build()
@@ -741,6 +746,8 @@ class PlayerServiceModern : MediaLibraryService(),
             onTransportRequested = ::cancelPendingPlaybackFor,
             onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
         )
+        playbackSourceSessions[player] = sourceSession
+        activePlaybackSources.commit(sourceSession)
         attachCrossfadeAudioDiagnostics(player)
         audioEffects.bindAudioEffectPlayer(player)
 
@@ -954,7 +961,6 @@ class PlayerServiceModern : MediaLibraryService(),
             scope = coroutineScope,
             songs = Database.songTable,
             ownsProfile = { getActiveProfile(this) == profile },
-            unknownArtist = { appTextResources().getString(R.string.metadata_unknown_artist) },
             originalId = { preferences.getString("old_browse_id_$it", null) },
             onCurrentItem = { item -> refreshCurrentTrackIdentity(item, sessionPlayer) },
             onPlaybackMarkers = { markers, changed ->
@@ -1265,7 +1271,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
     @UnstableApi
     override fun onDestroy() {
-        markCurrentPlaybackSong(null)
+        activePlaybackSources.clear()
         if (isDestroying) return
         isDestroying = true
         carConnection?.removeObserver(carConnectionObserver)
@@ -1582,7 +1588,6 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        markCurrentPlaybackSong(mediaItem?.mediaId?.substringAfterLast('/'))
         offlinePlaybackRecovery.resetOnlineRetry()
         if (sleepTimer.isArmedForTrackEnd && sleepTimer.trackChanged(currentSleepTimerWindow(),
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
@@ -2230,17 +2235,20 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    private fun createMediaSourceFactory() = DefaultMediaSourceFactory(
-        createDataSourceFactory(),
-        DefaultExtractorsFactory()
-    ).setLoadErrorHandlingPolicy(
-        PlaybackLoadErrorPolicy(
-            onRetryCount = { playbackDiagnosticsListener.diagnosticRetryCount = it },
-            onRetryExhausted = { exhaustedPlaybackLoad.set(it) },
-            isNetworkAvailable = { isNetworkAvailable.value },
-            isStaleMonitorOfflineFailure = { isStaleMonitorOfflineFailure(it, !currentMediaIsLocal) },
+    private fun createMediaSourceFactory(sourceSession: PlaybackSourceSession): MediaSource.Factory {
+        val factory = DefaultMediaSourceFactory(
+            createDataSourceFactory(sourceSession),
+            DefaultExtractorsFactory(),
+        ).setLoadErrorHandlingPolicy(
+            PlaybackLoadErrorPolicy(
+                onRetryCount = { playbackDiagnosticsListener.diagnosticRetryCount = it },
+                onRetryExhausted = { exhaustedPlaybackLoad.set(it) },
+                isNetworkAvailable = { isNetworkAvailable.value },
+                isStaleMonitorOfflineFailure = { isStaleMonitorOfflineFailure(it, !currentMediaIsLocal) },
+            )
         )
-    )
+        return sourceSession.wrap(factory)
+    }
 
     /** Issue #866 (gh-866): shows the transient shuffle confirmation icon (`R.drawable.shuffle_ok`) on every shuffle button — the Android Auto overflow, the media notification (via `updateDefaultNotification`) and the in-app UI (reactive Compose state) — for `SHUFFLE_OK_FLASH_MS`, then restores the base icon. */
     private fun triggerShuffleOkFlash() {
@@ -2376,6 +2384,7 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private fun detachCrossfadeAudioDiagnostics(target: ExoPlayer) {
+        playbackSourceSessions.remove(target)
         crossfadeAudioDiagnostics.remove(target)?.let { diagnostics ->
             diagnostics.mark("PLAYER_RELEASE_REQUEST")
             target.removeAnalyticsListener(diagnostics)
@@ -3138,19 +3147,24 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private fun createCrossfadeExoPlayer(): ExoPlayer {
+        val sourceSession = PlaybackSourceSession()
         // Issue #881 (gh-881): the secondary (crossfade) player is wrapped in the diagnostics
         // facade too — a seek landing on it must be visible in the same SEEK_CALL journal (spec S1).
         return DiagExoPlayer(
             createPlaybackEngineBuilder(
                 context = this,
-                mediaSourceFactory = createMediaSourceFactory(),
+                mediaSourceFactory = createMediaSourceFactory(sourceSession),
                 renderersFactory = createRendersFactory(),
                 handleAudioFocus = false,
             )
+                .setAnalyticsCollector(sourceSession)
                 .build(),
             onTransportRequested = ::cancelPendingPlaybackFor,
             onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
-        ).also { attachCrossfadeAudioDiagnostics(it) }
+        ).also {
+            playbackSourceSessions[it] = sourceSession
+            attachCrossfadeAudioDiagnostics(it)
+        }
     }
 
     /** Builds the guarded delegation facade for [targetPlayer]: the legacy "all commands" forwarding behavior (pre-Android-13 compatibility) plus the Listen Together guest-lock policy (spec-listen-together-guest-lock-hardening, spine AD-1/AD-2/AD-6). */
@@ -3258,6 +3272,7 @@ class PlayerServiceModern : MediaLibraryService(),
         nextPlayer.skipSilenceEnabled = currentPlayer.skipSilenceEnabled
         fadingPlayer = currentPlayer
         player = nextPlayer
+        activePlaybackSources.commit(playbackSourceSessions[nextPlayer], playbackSourceSessions[currentPlayer])
         playerUpdateTrigger.value++
         secondaryPlayer = null
         
@@ -3542,6 +3557,7 @@ class PlayerServiceModern : MediaLibraryService(),
             }
         }
         fadingPlayer = null
+        activePlaybackSources.finishFade()
         secondaryPlayer?.let {
             it.removeListener(secondaryPlayerListener)
             it.stop()

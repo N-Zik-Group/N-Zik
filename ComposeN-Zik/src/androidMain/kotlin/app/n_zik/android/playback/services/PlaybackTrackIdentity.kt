@@ -68,7 +68,6 @@ internal fun SongTable.observePlaybackIdentity(ids: List<String>): Flow<Map<Stri
 @UnstableApi
 internal fun MediaItem.withCurrentTrackIdentity(
     row: PlaybackTrackRow,
-    unknownArtist: String,
     originalId: (String) -> String?,
 ): MediaItem {
     if (ListenTogetherPlayerBridge.isListenTogetherItem(this)) return this
@@ -76,8 +75,8 @@ internal fun MediaItem.withCurrentTrackIdentity(
     val existing = metadata.extras
     val extras = Bundle(existing ?: Bundle()).apply { putBoolean(COMMITTED_TRACK_IDENTITY_EXTRA, true) }
     val local = isLocal
-    val hasTitleFallback = local && existing?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true
-    val hasArtistFallback = local && existing?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true
+    val hasTitleFallback = existing?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true
+    val hasArtistFallback = existing?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true
     if (hasTitleFallback) extras.remove(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA)
     if (hasArtistFallback) extras.remove(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA)
     fun String?.trackTag() = if (local) localTrackTag(this) else this
@@ -91,9 +90,9 @@ internal fun MediaItem.withCurrentTrackIdentity(
     }
 
     val storedArtistTag = row.song.artistsText.trackTag()
-    val storedArtist = usableTrackArtistName(storedArtistTag, unknownArtist, local)
+    val storedArtist = usableTrackArtistName(storedArtistTag, placeholder = null, isLocal = local)
     val storedLinks = row.artists.map { Info(it.id, it.name) }.filter {
-        isArtistIdForSong(it.id, local) && usableTrackArtistName(it.name, unknownArtist, local) != null
+        isArtistIdForSong(it.id, local) && usableTrackArtistName(it.name, placeholder = null, isLocal = local) != null
     }
     val fallbackArtist = metadata.artist?.toString().trackTag().takeUnless { hasArtistFallback }
     val fallbackLinks = artistLinksWithStoredFallback(emptyList(), originalId).filter {
@@ -104,12 +103,12 @@ internal fun MediaItem.withCurrentTrackIdentity(
             it.trim().equals(link.name?.let(::cleanPrefix)?.trim(), ignoreCase = true)
         }
     }
-    val richerFallback = usableTrackArtistName(fallbackArtist, unknownArtist, local)?.takeIf {
+    val richerFallback = usableTrackArtistName(fallbackArtist, placeholder = null, isLocal = local)?.takeIf {
         !row.song.artistsText.orEmpty().startsWith(MODIFIED_PREFIX, ignoreCase = true) &&
             it.count { c -> c == ',' } > storedArtist.orEmpty().count { c -> c == ',' }
     }
-    val artist = resolveTrackArtistName(richerFallback, storedArtistTag, links, unknownArtist, local)
-        ?: usableTrackArtistName(fallbackArtist, unknownArtist, local) ?: fallbackArtist
+    val artist = resolveTrackArtistName(richerFallback, storedArtistTag, links, isLocal = local)
+        ?: usableTrackArtistName(fallbackArtist, placeholder = null, isLocal = local) ?: fallbackArtist
     val orderedLinks = alignInfosToDisplayOrder(links, artist)
     val ids = ArrayList(orderedLinks.map(Info::id))
     val linkedNames = ArrayList(orderedLinks.map { cleanPrefix(it.name.orEmpty()) })
@@ -161,7 +160,6 @@ internal fun Player.bindPlaybackIdentity(
     scope: CoroutineScope,
     songs: SongTable,
     ownsProfile: () -> Boolean,
-    unknownArtist: () -> String,
     originalId: (String) -> String?,
     onCurrentItem: (MediaItem?) -> Unit,
     onPlaybackMarkers: (markers: Map<String, Boolean>, changed: Map<String, Boolean>) -> Unit,
@@ -187,8 +185,7 @@ internal fun Player.bindPlaybackIdentity(
         val rowSnapshot = rows
         // Media3 timelines are immutable. Only capture the reference on the player thread.
         val timeline = currentTimeline
-        val unknown = unknownArtist()
-        val patch = projectTrackIdentityPatch(timeline, rowSnapshot, unknown, originalId)
+        val patch = projectTrackIdentityPatch(timeline, rowSnapshot, originalId)
         if (requestRevision != projectionRevision || sourceRevision != playlistRevision ||
             rows !== rowSnapshot || !ownsProfile() || deferDuringBuffering()
         ) return
@@ -284,7 +281,6 @@ internal fun changedPlaybackMarkers(
 private suspend fun projectTrackIdentityPatch(
     timeline: Timeline,
     rows: Map<String, PlaybackTrackRow>,
-    unknownArtist: String,
     originalId: (String) -> String?,
 ): TrackIdentityPatch? = withContext(NzikDispatchers.MEDIA) {
     if (rows.isEmpty()) return@withContext null
@@ -296,7 +292,7 @@ private suspend fun projectTrackIdentityPatch(
         owner.ensureActive()
         val item = timeline.getWindow(index, window).mediaItem
         val updated = rows[item.sessionArtistTrackId()]?.let { row ->
-            item.withCurrentTrackIdentity(row, unknownArtist, originalId)
+            item.withCurrentTrackIdentity(row, originalId)
         } ?: item
         if (updated !== item) {
             if (firstChanged == -1) firstChanged = index

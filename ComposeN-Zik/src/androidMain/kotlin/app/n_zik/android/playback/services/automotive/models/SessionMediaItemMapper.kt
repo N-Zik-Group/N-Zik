@@ -104,7 +104,7 @@ object SessionMediaItemMapper {
             .setIsPlayable(true).setIsBrowsable(false).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
         setArtworkUri(metadata, song, bestArtworkSource(song.thumbnailUrl), profile)
         val built = metadata.build()
-        applyMetadataFallbacks(metadata, built, local)
+        applyMetadataFallbacks(metadata, built)
         return MediaItem.Builder().setMediaId(song.id)
             .setUri(if (song.isLocal) ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 song.id.substringAfter(LOCAL_KEY_PREFIX).toLong()) else song.id.toUri())
@@ -158,30 +158,27 @@ object SessionMediaItemMapper {
     }
 
     /** Uses localized labels for missing title and artist tags. */
-    private fun applyMetadataFallbacks(metadataBuilder: MediaMetadata.Builder, metadata: MediaMetadata, local: Boolean) {
+    private fun applyMetadataFallbacks(metadataBuilder: MediaMetadata.Builder, metadata: MediaMetadata) {
         val needsTitle = SessionMetadataFallbacks.needsFallback(metadata.title)
         val needsArtist = SessionMetadataFallbacks.needsFallback(metadata.artist)
         if (!needsTitle && !needsArtist) return
         val labels = appTextResources()
         if (needsTitle) metadataBuilder.setTitle(labels.getString(R.string.metadata_unknown_title))
         if (needsArtist) metadataBuilder.setArtist(labels.getString(R.string.metadata_unknown_artist))
-        if (local) {
-            metadataBuilder.setExtras(Bundle(metadata.extras ?: Bundle()).apply {
-                if (needsTitle) putBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA, true)
-                if (needsArtist) putBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA, true)
-            })
-        }
+        metadataBuilder.setExtras(Bundle(metadata.extras ?: Bundle()).apply {
+            if (needsTitle) putBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA, true)
+            if (needsArtist) putBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA, true)
+        })
     }
 
-    /** Restores display labels after refreshing a local item's stored metadata. */
-    internal fun withLocalMetadataFallbacks(item: MediaItem): MediaItem {
-        if (!item.isLocal) return item
+    /** Restores display labels after refreshing an item's stored metadata. */
+    internal fun withMetadataFallbacks(item: MediaItem): MediaItem {
         val metadata = item.mediaMetadata
         if (!SessionMetadataFallbacks.needsFallback(metadata.title) &&
             !SessionMetadataFallbacks.needsFallback(metadata.artist)
         ) return item
         val builder = metadata.buildUpon()
-        applyMetadataFallbacks(builder, metadata, local = true)
+        applyMetadataFallbacks(builder, metadata)
         return item.buildUpon().setMediaMetadata(builder.build()).build()
     }
 
