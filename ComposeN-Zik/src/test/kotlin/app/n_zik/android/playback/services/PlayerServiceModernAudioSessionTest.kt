@@ -10,14 +10,12 @@ import android.os.Parcel
 import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
 import androidx.media3.common.FlagSet
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.PresetsReverb
 import app.n_zik.android.models.Format
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
@@ -41,8 +39,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -276,21 +272,25 @@ class PlayerServiceModernAudioSessionTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `normalization applies stored loudness and warns before falling back for an extreme track`() {
+    fun `normalization follows a same ID source handoff and resets to neutral when loudness is missing`() {
         val dispatcher = StandardTestDispatcher()
         val normalizationScope = CoroutineScope(dispatcher)
         field("coroutineScope").set(service, normalizationScope)
         Dispatchers.setMain(dispatcher)
         try {
-            val currentFormat = MutableStateFlow(Format("first", loudnessDb = -5.25f))
-            mockkObject(Database, Toaster)
-            every { Database.formatTable } returns mockk {
-                every { findBySongId("first") } returns currentFormat
-                every { findBySongId("second") } returns flowOf(Format("second", loudnessDb = 20.25f))
-            }
+            val first = PlaybackSourceSession()
+            val second = PlaybackSourceSession()
+            val firstPeriod = SourcePeriodFixture(first, 1)
+            val secondPeriod = SourcePeriodFixture(second, 2)
+            val incoming = PlaybackAudioSourceInfo("same", PlaybackSourceType.Downloaded, Format("same", loudnessDb = 20.25f))
+            firstPeriod.publish(PlaybackAudioSourceInfo("same", PlaybackSourceType.Stream, Format("same", loudnessDb = -5.25f)))
+            secondPeriod.publish(incoming)
+            first.selectPeriod(1)
+            second.selectPeriod(2)
+            service.activePlaybackSources.commit(first)
+            mockkObject(Toaster)
             every { Toaster.w(R.string.audio_extreme_loudness_warning) } just Runs
             val target = Target(sessionId = 41)
-            every { target.player.currentMediaItem } returns MediaItem.Builder().setMediaId("first").build()
             bind(target)
             val enhancer = mockk<LoudnessEnhancer>(relaxed = true)
             service.loudnessEnhancer = enhancer
@@ -306,18 +306,40 @@ class PlayerServiceModernAudioSessionTest {
             verify(exactly = 1) { enhancer.setTargetGain(-150) }
             verify(exactly = 0) { Toaster.w(R.string.audio_extreme_loudness_warning) }
 
-            every { target.player.currentMediaItem } returns MediaItem.Builder().setMediaId("second").build()
-            audioEffects.maybeNormalizeVolume()
+            service.activePlaybackSources.commit(second, first)
+            val incomingPlayer = Target(sessionId = 42)
+            bind(incomingPlayer)
+            val nativeIncomingEnhancer = requireNotNull(service.loudnessEnhancer)
+            assertEquals(42, Shadow.extract<ShadowAudioEffect>(nativeIncomingEnhancer).audioSession)
+            nativeIncomingEnhancer.release()
+            val incomingEnhancer = mockk<LoudnessEnhancer>(relaxed = true)
+            service.loudnessEnhancer = incomingEnhancer
             dispatcher.scheduler.runCurrent()
             verifyOrder {
+                enhancer.release()
                 Toaster.w(R.string.audio_extreme_loudness_warning)
-                enhancer.setTargetGain(-675)
-                enhancer.enabled = true
+                incomingEnhancer.setTargetGain(-675)
+                incomingEnhancer.enabled = true
             }
-            currentFormat.value = Format("first", loudnessDb = -2f)
+            firstPeriod.publish(incoming.copy(type = PlaybackSourceType.Cached, format = Format("same", loudnessDb = -2f)))
             dispatcher.scheduler.runCurrent()
-            verify(exactly = 3) { enhancer.setTargetGain(any()) }
-            assertSessions(open(41))
+            verify(exactly = 2) { enhancer.setTargetGain(any()) }
+            verify(exactly = 1) { incomingEnhancer.setTargetGain(any()) }
+
+            every { incomingEnhancer.setTargetGain(-575) } throws IllegalStateException("Effect write failed") andThen Unit
+            secondPeriod.publish(incoming.copy(format = Format("same", loudnessDb = -1f)))
+            dispatcher.scheduler.runCurrent()
+            verify(exactly = 1) { incomingEnhancer.setTargetGain(-575) }
+
+            // Ready-to-ready media transitions can keep the Android session and loudness.
+            incomingPlayer.events(Player.EVENT_MEDIA_ITEM_TRANSITION)
+            dispatcher.scheduler.runCurrent()
+            verify(exactly = 2) { incomingEnhancer.setTargetGain(-575) }
+
+            secondPeriod.publish(incoming.copy(format = null))
+            dispatcher.scheduler.runCurrent()
+            verify(exactly = 2) { incomingEnhancer.setTargetGain(-675) }
+            assertSessions(open(41), close(41), open(42))
         } finally {
             normalizationScope.cancel()
             Dispatchers.resetMain()

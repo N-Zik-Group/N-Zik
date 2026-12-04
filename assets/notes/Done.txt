@@ -2778,6 +2778,10 @@ Fixed:
   - Update the Downloaded gauge from committed cache spans while the library screen is open.
   - Keep cache size reads on the data dispatcher and retain the active profile quota.
   - Verify the displayed total against real cache bytes after download, row removal and re-download on Pixel.
+- fix(playback): normalize the selected audio source
+  - Use the loudness of the selected playback occurrence and keep neutral gain when its level is missing.
+  - Rebind the native effect on audio-session handoff and retry failed gain writes on media item transitions.
+  - Verify same-ID playback handoff in tests and check the Android effect on Downloaded, Cached and streamed audio on Pixel.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

@@ -352,7 +352,7 @@ class PlayerServiceModern : MediaLibraryService(),
     lateinit var player: ExoPlayer
     private var playbackAudioEffects: PlaybackAudioEffects? = null
     private val audioEffects: PlaybackAudioEffects
-        @Synchronized get() = playbackAudioEffects ?: PlaybackAudioEffects(this, coroutineScope) {
+        @Synchronized get() = playbackAudioEffects ?: PlaybackAudioEffects(this, coroutineScope, activePlaybackSources) {
             if (::player.isInitialized) player else null
         }.also { playbackAudioEffects = it }
     private val crossfadeAudioDiagnostics = IdentityHashMap<ExoPlayer, CrossfadeAudioDiagnostics>()
@@ -1704,7 +1704,6 @@ class PlayerServiceModern : MediaLibraryService(),
 
         nzikRadio.showReminderIfNeeded()
         maybeRecoverPlaybackError()
-        audioEffects.maybeNormalizeVolume()
         loadFromRadio(reason)
         refreshArtworkWidgets()
 

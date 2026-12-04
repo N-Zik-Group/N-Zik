@@ -12,13 +12,15 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.cancellable
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PresetsReverb
 import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
@@ -37,6 +39,7 @@ import app.n_zik.android.utils.volumeNormalizationKey
 internal class PlaybackAudioEffects(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
+    private val activeSources: ActivePlaybackSourceSessions,
     private val currentPlayer: () -> ExoPlayer?,
 ) {
     private val player: ExoPlayer
@@ -113,21 +116,23 @@ internal class PlaybackAudioEffects(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun maybeNormalizeVolume() {
         normalizationReady = false
-        if (player.audioSessionId <= 0) return
+        volumeNormalizationJob?.cancel()
+        val target = currentPlayer() ?: return
+        if (target.audioSessionId <= 0) return
         if (!preferences.getBoolean(volumeNormalizationKey, false)) {
             loudnessEnhancer?.enabled = false
             loudnessEnhancer?.release()
             loudnessEnhancer = null
-            volumeNormalizationJob?.cancel()
             normalizationReady = true
             return
         }
 
         runCatching {
             if (loudnessEnhancer == null) {
-                loudnessEnhancer = LoudnessEnhancer(player.audioSessionId)
+                loudnessEnhancer = LoudnessEnhancer(target.audioSessionId)
             }
         }.onFailure {
             Timber.tag("PlayerServiceModern").e("maybeNormalizeVolume load loudnessEnhancer ${it.stackTraceToString()}")
@@ -137,44 +142,44 @@ internal class PlaybackAudioEffects(
         normalizationReady = true
         val baseGain = preferences.getFloat(loudnessBaseGainKey, DEFAULT_LOUDNESS_BASE_GAIN)
         val volumeBoostLevel = preferences.getFloat(volumeBoostLevelKey, 0f)
-        player.currentMediaItem?.mediaId?.let { songId ->
-            volumeNormalizationJob?.cancel()
-            volumeNormalizationJob = coroutineScope.launch(NzikDispatchers.UI) {
-                fun Float?.toMb() = ((this ?: 0f) * 100).toInt()
-
-                Database.formatTable
-                    .findBySongId(songId)
-                    .cancellable()
-                    .collectLatest { format ->
-                        val loudnessMb = format?.loudnessDb.toMb().let {
-                            if (it !in -2000..2000) {
-                                Toaster.w(R.string.audio_extreme_loudness_warning)
-
-                                0
-                            } else
-                                it
-                        }
-
-                        try {
-                            loudnessEnhancer?.setTargetGain(baseGain.toMb() + volumeBoostLevel.toMb() - loudnessMb)
-                            loudnessEnhancer?.enabled = true
-                            normalizationReady = true
-                        } catch (e: Exception) {
-                            normalizationReady = false
-                            Timber.tag("PlayerServiceModern").e("maybeNormalizeVolume apply targetGain ${e.stackTraceToString()}")
+        volumeNormalizationJob = coroutineScope.launch(NzikDispatchers.UI) {
+            activeSources.session
+                .flatMapLatest { it?.selected ?: flowOf(null) }
+                .map { it?.format?.loudnessDb }
+                .distinctUntilChanged()
+                .collect { loudnessDb ->
+                    if (currentPlayer() !== target) return@collect
+                    val loudnessMb = when {
+                        loudnessDb == null || !loudnessDb.isFinite() -> 0
+                        loudnessDb in -20f..20f -> loudnessDb.toMb()
+                        else -> {
+                            Toaster.w(R.string.audio_extreme_loudness_warning)
+                            0
                         }
                     }
-            }
+                    runCatching {
+                        loudnessEnhancer?.setTargetGain(baseGain.toMb() + volumeBoostLevel.toMb() - loudnessMb)
+                        loudnessEnhancer?.enabled = true
+                        normalizationReady = true
+                    }.onFailure {
+                        normalizationReady = false
+                        Timber.tag("PlayerServiceModern").e(it, "Unable to apply playback normalization")
+                    }
+                }
         }
     }
 
+    private fun Float.toMb(): Int = (this * 100).toInt()
+
     fun bindAudioEffectPlayer(target: ExoPlayer) {
         audioEffectListener?.let { listener -> audioEffectPlayer?.removeListener(listener) }
+        if (audioEffectPlayer !== target) normalizationReady = false
         audioEffectPlayer = target
         val listener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(
                         Player.EVENT_AUDIO_SESSION_ID,
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
                         Player.EVENT_PLAYBACK_STATE_CHANGED,
                         Player.EVENT_PLAY_WHEN_READY_CHANGED,
                     )
