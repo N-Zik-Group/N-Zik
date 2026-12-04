@@ -56,7 +56,7 @@ class LocalPlaybackPolicyTest {
             }
         }
 
-        assertTrue(player.refreshPendingLocalPlaybackSources())
+        assertTrue(player.refreshPendingPlaybackSources())
 
         assertEquals(initialItems, sourceQueue.map(BufferedSource::item))
         assertSame(currentSource, sourceQueue[3])
@@ -82,7 +82,7 @@ class LocalPlaybackPolicyTest {
             every { shuffleModeEnabled } returns false
         }
 
-        assertFalse(player.refreshPendingLocalPlaybackSources())
+        assertFalse(player.refreshPendingPlaybackSources())
         verify(exactly = 0) { player.removeMediaItems(any(), any()); player.addMediaItems(any(), any()) }
     }
 
@@ -95,7 +95,7 @@ class LocalPlaybackPolicyTest {
             every { isPlaying } returns false
         }
 
-        assertTrue(player.refreshLocalPlaybackPolicy(enabled = true))
+        assertTrue(player.refreshPlaybackPolicy(enabled = true))
         verifyOrder { player.stop(); player.prepare() }
         verify(exactly = 0) { player.play(); player.seekTo(any(), any()); player.removeMediaItems(any(), any()) }
     }
@@ -116,7 +116,7 @@ class LocalPlaybackPolicyTest {
             every { timeline.getNextWindowIndex(0, Player.REPEAT_MODE_ONE, false) } returns 0
         }
 
-        assertTrue(player.refreshLocalPlaybackPolicy(enabled = true))
+        assertTrue(player.refreshPlaybackPolicy(enabled = true))
         verifyOrder { player.repeatMode = Player.REPEAT_MODE_OFF; player.repeatMode = Player.REPEAT_MODE_ONE }
         verify(exactly = 0) { player.stop(); player.seekTo(any(), any()) }
     }
@@ -132,16 +132,60 @@ class LocalPlaybackPolicyTest {
             every { playWhenReady } returns true
         }
 
-        assertTrue(player.refreshLocalPlaybackPolicy(enabled = false))
+        assertTrue(player.refreshPlaybackPolicy(enabled = false))
         verifyOrder { player.playWhenReady = false; player.prepare() }
         verify(exactly = 0) { player.play(); player.stop() }
 
         every { player.playerError } returns mockk { every { cause } returns null }
-        assertFalse(player.refreshLocalPlaybackPolicy(enabled = false))
+        assertFalse(player.refreshPlaybackPolicy(enabled = false))
         every { player.playerError } returns refused
         every { player.currentMediaItem } returns item("online", "https://example.test/stream", "local:7")
-        assertFalse(player.refreshLocalPlaybackPolicy(enabled = false))
+        assertFalse(player.refreshPlaybackPolicy(enabled = false))
         verify(exactly = 1) { player.prepare() }
+    }
+
+    @Test
+    fun `a newly blocked canonical remote current item discards its buffered repeat without seeking`() {
+        val current = item("abcdefghijk", "abcdefghijk", "abcdefghijk")
+        val player = mockk<ExoPlayer>(relaxed = true) {
+            every { currentMediaItem } returns current
+            every { playerError } returns null
+            every { playbackState } returns Player.STATE_BUFFERING
+            every { playWhenReady } returns true
+            every { repeatMode } returns Player.REPEAT_MODE_ONE
+        }
+
+        assertTrue(player.refreshPlaybackPolicy(true, committed = mapOf(current.mediaId to true)))
+        verifyOrder { player.pause(); player.stop(); player.prepare() }
+        verify(exactly = 0) { player.play(); player.seekTo(any(), any()); player.removeMediaItems(any(), any()) }
+    }
+
+    @Test
+    fun `an allowed remote current item and allowed preloads keep their prepared periods`() {
+        val current = item("abcdefghijk", "abcdefghijk", "abcdefghijk")
+        val blocked = item("lmnopqrstuv", "lmnopqrstuv", "lmnopqrstuv")
+        val allowed = item("123456789ab", "123456789ab", "123456789ab")
+        val rows = listOf(current, allowed, blocked)
+        val originalShuffle = ShuffleOrder.DefaultShuffleOrder(rows.size, 3L)
+        val timeline = timeline(rows, listOf(0, 1, 2), emptySet())
+        val player = mockk<ExoPlayer>(relaxed = true) {
+            every { currentMediaItem } returns current
+            every { currentTimeline } returns timeline
+            every { playerError } returns null
+            every { playbackState } returns Player.STATE_READY
+            every { shuffleOrder } returns originalShuffle
+            every { getMediaItemAt(2) } returns blocked
+        }
+
+        val markers = mapOf(current.mediaId to false, allowed.mediaId to false, blocked.mediaId to true)
+        assertTrue(player.refreshPlaybackPolicy(true, committed = markers))
+        assertTrue(blocked.blocksPreparedPlayback(markers, preparedWithPolicy = false))
+        assertTrue(blocked.blocksPreparedPlayback(markers, preparedWithPolicy = true))
+        assertFalse(allowed.blocksPreparedPlayback(markers, preparedWithPolicy = false))
+        val legacy = item(blocked.mediaId, "https://example.test/stream", blocked.mediaId)
+        assertFalse(legacy.blocksPreparedPlayback(markers, preparedWithPolicy = false))
+        verify(exactly = 1) { player.removeMediaItems(2, 3); player.addMediaItems(2, listOf(blocked)) }
+        verify(exactly = 0) { player.removeMediaItems(1, 2); player.pause(); player.stop() }
     }
 
     private fun timeline(items: List<MediaItem>, order: List<Int>, placeholders: Set<Int>): Timeline = mockk {

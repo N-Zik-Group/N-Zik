@@ -1,8 +1,12 @@
 package app.n_zik.android.playback.services
 
 import android.app.Application
+import androidx.media3.common.C
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadataMutations
@@ -12,6 +16,8 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.core.net.toUri
 import app.n_zik.android.enums.AudioQualityFormat
 import java.io.IOException
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -160,6 +166,89 @@ class StreamingCacheChangesOffMainTest {
             } finally {
                 source.close()
             }
+        }
+    }
+
+    @Test
+    fun `rejected initial open reads a complete cached copy of another quality through its own lease`() {
+        withCache { cache ->
+            val spec = track("other-quality")
+            val key = checkNotNull(spec.key)
+            val high = "251|audio/webm|5|100"
+            cache.storeStreamingRendition(key, PlaybackRendition(high, "HIGH", checkNotNull(formatFromRepresentation(key, high))))
+            addSpan(cache, key, position = 0)
+            val quality = PlaybackAudioSource.Quality(AudioQualityFormat.Low, false)
+            val rejected = mockk<DataSource>(relaxed = true) {
+                every { open(any()) } throws HttpDataSource.InvalidResponseCodeException(
+                    404, null, null, emptyMap(), spec, ByteArray(0),
+                )
+            }
+            val source = PlaybackAudioSource { request, pin ->
+                val complete = selectCompleteStreamingPlayback(cache, request, key, pin, quality, "LOW", false, factory(cache), true)
+                complete ?: PlaybackAudioSource.Selection(
+                    rejected, request, key, "new", quality = quality,
+                    completeCacheFallback = {
+                        selectCompleteStreamingPlayback(cache, request, key, pin, quality, "LOW", true, factory(cache), true)
+                    },
+                )
+            }
+            try {
+                assertEquals(5L, source.open(spec))
+                assertTrue(StreamingCacheReaders.isReading(cache, key))
+                val bytes = ByteArray(5)
+                assertEquals(bytes.size, source.read(bytes, 0, bytes.size))
+                assertArrayEquals("audio".encodeToByteArray(), bytes)
+                assertEquals(251, playbackAudioSourceInfo(key)?.format?.itag)
+            } finally {
+                source.close()
+            }
+            assertFalse(StreamingCacheReaders.isReading(cache, key))
+            assertTrue(cache.hasCompleteStreamingEntry(key))
+        }
+    }
+
+    @Test
+    fun `legacy partial spans survive a rejected or short read and retire after a complete replacement`() {
+        withCache { cache ->
+            val spec = track("legacy-partial")
+            val key = checkNotNull(spec.key)
+            setLength(cache, key, 10)
+            addSpan(cache, key, position = 0)
+            val replacement = "251|audio/webm|6|100"
+            val newRendition = PlaybackRendition(replacement, "HIGH", checkNotNull(formatFromRepresentation(key, replacement)))
+            val failed = mockk<DataSource>(relaxed = true) {
+                every { open(any()) } throws HttpDataSource.InvalidResponseCodeException(
+                    410, null, null, emptyMap(), spec, ByteArray(0),
+                )
+            }
+            val sources = listOf(failed, ByteArrayDataSource(ByteArray(5)), ByteArrayDataSource(ByteArray(6)))
+            for ((index, upstream) in sources.withIndex()) {
+                val source = PlaybackAudioSource { request, _ ->
+                    PlaybackAudioSource.Selection(
+                        upstream, request, key, replacement,
+                        onFullRenditionRead = prepareSupersededSlotRetirement(cache, key, newRendition),
+                        renditionLength = 6L,
+                    )
+                }
+                try {
+                    if (index == 0) {
+                        assertThrows(IOException::class.java) { source.open(spec) }
+                    } else {
+                        source.open(spec)
+                        val bytes = ByteArray(6)
+                        assertEquals(index + 4, source.read(bytes, 0, bytes.size))
+                        assertEquals(C.RESULT_END_OF_INPUT, source.read(bytes, 0, bytes.size))
+                    }
+                } finally {
+                    source.close()
+                }
+                if (index < 2) {
+                    assertEquals(5L, cache.getCachedBytes(key, 0L, 10L))
+                    assertNull(cache.streamingRendition(key))
+                }
+            }
+            assertEquals(0L, cache.getCachedBytes(key, 0L, 10L))
+            assertEquals(replacement, cache.streamingRendition(key)?.identity)
         }
     }
 

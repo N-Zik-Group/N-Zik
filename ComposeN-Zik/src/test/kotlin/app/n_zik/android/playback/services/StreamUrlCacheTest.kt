@@ -3,6 +3,9 @@ package app.n_zik.android.playback.services
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -66,6 +69,21 @@ class StreamUrlCacheTest {
         cache.invalidate("song")
 
         assertNull(cache.get("song", InnerTubeXAudioQuality.AUTO))
+    }
+
+    @Test
+    fun `only the published resolution can invalidate itself even if a replacement has the same URL`() {
+        val cache = StreamUrlCache(currentTimeMillis = { 1_000L })
+        val quality = InnerTubeXAudioQuality.AUTO
+        val initial = CachedStreamUrl("https://example.com/stream", emptyMap(), "WEB_REMIX")
+        val replacement = initial.copy()
+        assertTrue(cache.put("song", initial, quality, 10, cache.generation("song")))
+        assertSame(initial.playbackIdentity, cache["song", quality]?.playbackIdentity)
+        assertTrue(cache.put("song", replacement, quality, 10, cache.generation("song")))
+        assertFalse(cache.invalidateIfCurrent("song", initial))
+        assertSame(replacement, cache["song", quality])
+        assertTrue(cache.invalidateIfCurrent("song", replacement))
+        assertNull(cache["song", quality])
     }
 
     @Test

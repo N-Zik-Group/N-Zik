@@ -10,6 +10,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 
 import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.isExplicit
+
+private val canonicalRemoteId = Regex("[A-Za-z0-9_-]{11}")
 
 internal fun Uri.isLocalPlaybackUri(): Boolean =
     scheme == ContentResolver.SCHEME_CONTENT || scheme == ContentResolver.SCHEME_FILE
@@ -25,17 +29,48 @@ internal fun MediaItem.canonicalLocalPlaybackKey(): String? {
     return source.customCacheKey.takeIf { source.uri.isLocalPlaybackUri() && it.isCanonicalLocalPlaybackKey() }
 }
 
+internal fun String.isCanonicalRemotePlaybackKey(): Boolean = canonicalRemoteId.matches(this)
+
+/** Identifies playback sources that consult the committed parental marker. */
+@UnstableApi
+internal fun MediaItem.playbackPolicyKey(): String? {
+    val source = localConfiguration ?: return null
+    return canonicalLocalPlaybackKey() ?: source.customCacheKey?.takeIf {
+        it.isCanonicalRemotePlaybackKey() && source.uri.toString() == it
+    }
+}
+
+@UnstableApi
+internal fun MediaItem.playbackExplicitMarker(committed: Map<String, Boolean>): Boolean? {
+    val key = playbackPolicyKey() ?: return null
+    return committed[key] ?: when {
+        isExplicit || mediaMetadata.title?.toString()?.isExplicitPlaybackTitle() == true -> true
+        mediaMetadata.extras?.containsKey(EXPLICIT_BUNDLE_TAG) == true -> false
+        else -> null
+    }
+}
+
+@UnstableApi
+internal fun MediaItem.blocksPreparedPlayback(committed: Map<String, Boolean>, preparedWithPolicy: Boolean): Boolean =
+    playbackPolicyKey() != null && (playbackExplicitMarker(committed) ?: !preparedWithPolicy)
+
 internal fun Throwable.isExplicitPlaybackRefusal(): Boolean =
     generateSequence(this) { it.cause }.take(16).any { it is ExplicitContentException }
 
-/** Reloads affected local buffers while preserving the player's selected item and position. */
+/** Reloads affected buffers while preserving the player's selected item and position. */
 @UnstableApi
-internal fun ExoPlayer.refreshLocalPlaybackPolicy(enabled: Boolean, changedMarkers: Map<String, Boolean>? = null): Boolean {
-    val currentKey = currentMediaItem?.canonicalLocalPlaybackKey()
+internal fun ExoPlayer.refreshPlaybackPolicy(
+    enabled: Boolean,
+    changedMarkers: Map<String, Boolean>? = null,
+    committed: Map<String, Boolean> = emptyMap(),
+): Boolean {
+    val item = currentMediaItem
+    val currentKey = item?.playbackPolicyKey()
     val affectsCurrent = currentKey != null && (changedMarkers == null || currentKey in changedMarkers)
+    val explicit = changedMarkers?.get(currentKey) ?: item?.playbackExplicitMarker(committed)
     val error = playerError
     if (affectsCurrent && error?.isExplicitPlaybackRefusal() == true &&
-        (!enabled || changedMarkers?.get(currentKey) == false)
+        (!enabled || explicit == false)
     ) {
         if (playWhenReady) playWhenReady = false
         prepare()
@@ -43,8 +78,11 @@ internal fun ExoPlayer.refreshLocalPlaybackPolicy(enabled: Boolean, changedMarke
     }
 
     var refreshedRepeat = false
-    if (affectsCurrent && error == null && (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)) {
-        if (!isPlaying || enabled && changedMarkers?.get(currentKey) == true) {
+    if (affectsCurrent && explicit != false && error == null &&
+        (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
+    ) {
+        if (enabled && explicit == true || !isPlaying) {
+            if (enabled && explicit == true && playWhenReady) pause()
             // Media3 stop releases periods without changing the selection, position or play intent.
             stop()
             prepare()
@@ -61,14 +99,25 @@ internal fun ExoPlayer.refreshLocalPlaybackPolicy(enabled: Boolean, changedMarke
         }
     }
 
-    return refreshPendingLocalPlaybackSources { changedMarkers == null || it in changedMarkers } || refreshedRepeat
+    return refreshPendingPlaybackSources { pending ->
+        pending.isAffectedByPlaybackPolicy(changedMarkers, committed)
+    } || refreshedRepeat
 }
 
-/** Recreates upcoming local sources that could have opened under the previous policy. */
 @UnstableApi
-internal fun ExoPlayer.refreshPendingLocalPlaybackSources(affected: (String) -> Boolean = { true }): Boolean {
+internal fun MediaItem.isAffectedByPlaybackPolicy(
+    changedMarkers: Map<String, Boolean>?,
+    committed: Map<String, Boolean>,
+): Boolean {
+    val key = playbackPolicyKey() ?: return false
+    return if (changedMarkers != null) key in changedMarkers else playbackExplicitMarker(committed) != false
+}
+
+/** Recreates upcoming sources that could have opened under the previous policy. */
+@UnstableApi
+internal fun ExoPlayer.refreshPendingPlaybackSources(affected: (MediaItem) -> Boolean = { it.playbackPolicyKey() != null }): Boolean {
     if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) return false
-    val ranges = currentTimeline.pendingLocalPlaybackRanges(currentMediaItemIndex, repeatMode, shuffleModeEnabled, affected)
+    val ranges = currentTimeline.pendingPlaybackRanges(currentMediaItemIndex, repeatMode, shuffleModeEnabled, affected)
     if (ranges.isEmpty()) return false
 
     val previousShuffle = shuffleOrder
@@ -83,11 +132,11 @@ internal fun ExoPlayer.refreshPendingLocalPlaybackSources(affected: (String) -> 
 }
 
 @UnstableApi
-private fun Timeline.pendingLocalPlaybackRanges(
+private fun Timeline.pendingPlaybackRanges(
     currentIndex: Int,
     repeatMode: Int,
     shuffle: Boolean,
-    affected: (String) -> Boolean,
+    affected: (MediaItem) -> Boolean,
 ): List<IntRange> {
     if (currentIndex !in 0 until windowCount || repeatMode == Player.REPEAT_MODE_ONE) return emptyList()
     val window = Timeline.Window()
@@ -95,8 +144,7 @@ private fun Timeline.pendingLocalPlaybackRanges(
     var index = getNextWindowIndex(currentIndex, repeatMode, shuffle)
     while (index != C.INDEX_UNSET && index != currentIndex) {
         getWindow(index, window)
-        val key = window.mediaItem.canonicalLocalPlaybackKey()
-        if (key != null && affected(key)) indices.add(index)
+        if (affected(window.mediaItem)) indices.add(index)
         // The first unresolved window can be opening. Later windows cannot yet have loaded past it.
         if (window.isPlaceholder) break
         index = getNextWindowIndex(index, repeatMode, shuffle)

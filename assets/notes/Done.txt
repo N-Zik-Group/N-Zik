@@ -2755,6 +2755,10 @@ Fixed:
   - Validate modern and legacy copies using cache-owned length and real byte coverage. Keep the existing source identity on seek and preserve partial bytes for cleanup.
   - Include cached songs whose audio Format row is missing or describes another rendition on the phone, in Android Auto and in the Bridge library. Preserve existing sort and parental filters.
   - Update cache badges from cache changes and use the same validated length for waveform and export. Preserve the legacy export MIME hint when the lengths agree.
+- fix(playback): recover stale streaming sources and enforce prepared parental policy
+  - Classify media CDN failures by typed HTTP status. Invalidate only the rejected stream, keep valid cached bytes and retry within the existing occurrence budget.
+  - Try verified complete cached audio before the failed source supplies bytes. Reprepare at the playback timestamp when an existing byte identity cannot be reused.
+  - Refresh affected remote playback periods when parental controls change. Report an explicit refusal before offline recovery and preserve allowed crossfade preparations and manual Pause.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

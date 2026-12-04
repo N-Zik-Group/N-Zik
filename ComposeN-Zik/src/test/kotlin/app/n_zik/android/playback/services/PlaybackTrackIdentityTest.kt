@@ -121,7 +121,7 @@ class PlaybackTrackIdentityTest {
     }
 
     @Test
-    fun `committed local marker changes ignore remote edits and local metadata edits`() {
+    fun `committed local and canonical remote markers include first explicit rows and ignore ordinary metadata edits`() {
         fun row(id: String, title: String) = PlaybackTrackRow(
             Song(id, title, null, durationText = null, thumbnailUrl = null), emptyList(), emptyList(),
         )
@@ -129,16 +129,22 @@ class PlaybackTrackIdentityTest {
             row("local:7", "Ordinary"),
             row("local:8", "modified:e:Was marked"),
             row("local:9", "modified:e:Unchanged marker"),
-            row("remote", "Remote"),
+            row("abcdefghijk", "Remote"),
+            row("synthetic", "Old simulated source"),
         ).associateBy { it.song.id }
         val latest = listOf(
             row("local:7", "modified:e:Now marked"),
             row("local:8", "Now clear"),
             row("local:9", "e:Reworded title"),
-            row("remote", "modified:e:Remote"),
+            row("abcdefghijk", "modified:e:Remote"),
+            row("123456789ab", "e:Newly stored marked remote"),
+            row("synthetic", "e:Simulated source"),
         ).associateBy { it.song.id }
 
-        assertEquals(mapOf("local:7" to true, "local:8" to false), changedLocalPlaybackMarkers(previous, latest))
+        assertEquals(
+            mapOf("local:7" to true, "local:8" to false, "abcdefghijk" to true, "123456789ab" to true),
+            changedPlaybackMarkers(previous, latest),
+        )
     }
 
     private val item = MediaItem.Builder().setMediaId("track").setUri("https://example.test/track")

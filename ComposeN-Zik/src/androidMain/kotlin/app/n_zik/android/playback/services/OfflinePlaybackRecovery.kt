@@ -25,6 +25,14 @@ internal fun matchesPlaybackErrorPeriod(player: Player, periodUid: Any?): Boolea
         timeline.getPeriod(periodIndex, Timeline.Period()).windowIndex == player.currentMediaItemIndex
 }
 
+@MainThread
+@UnstableApi
+internal fun Player.playbackWindowUid(): Any? {
+    val timeline = currentTimeline
+    val index = currentMediaItemIndex
+    return if (index in 0 until timeline.windowCount) timeline.getWindow(index, Timeline.Window()).uid else null
+}
+
 /** Owns the recovery of the exact item occurrence that failed while waiting for the network. */
 @MainThread
 @UnstableApi
@@ -83,7 +91,7 @@ internal class PlaybackRecoveryTarget private constructor(
 ) {
     fun retry(currentPlayer: ExoPlayer, seekToStart: Boolean = false) {
         if (currentPlayer !== owner || owner.playbackState != Player.STATE_IDLE ||
-            owner.playerError !== error || currentWindowUid(owner) != windowUid
+            owner.playerError !== error || owner.playbackWindowUid() != windowUid
         ) return
 
         if (seekToStart) owner.seekTo(owner.currentMediaItemIndex, 0)
@@ -93,12 +101,6 @@ internal class PlaybackRecoveryTarget private constructor(
 
     companion object {
         fun capture(owner: ExoPlayer, error: PlaybackException): PlaybackRecoveryTarget? =
-            currentWindowUid(owner)?.let { PlaybackRecoveryTarget(owner, it, error) }
-
-        private fun currentWindowUid(player: ExoPlayer): Any? {
-            val timeline = player.currentTimeline
-            val index = player.currentMediaItemIndex
-            return if (index in 0 until timeline.windowCount) timeline.getWindow(index, Timeline.Window()).uid else null
-        }
+            owner.playbackWindowUid()?.let { PlaybackRecoveryTarget(owner, it, error) }
     }
 }

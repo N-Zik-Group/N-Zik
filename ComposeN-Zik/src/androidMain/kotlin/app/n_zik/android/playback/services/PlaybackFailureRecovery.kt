@@ -10,6 +10,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.Cache
 import com.metrolist.innertubex.InnerTubeHttpException
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
@@ -43,39 +44,29 @@ internal fun toStreamResolutionPlaybackException(videoId: String, error: Throwab
 
 // Classification rules originally adapted from Metrolist's MusicService.
 
-internal fun getHttpResponseCode(error: Throwable): Int? {
-    val rootCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull {
-        it is HttpDataSource.InvalidResponseCodeException
-    }
-    return (rootCause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
-}
+internal fun getHttpResponseCode(error: Throwable): Int? =
+    generateSequence(error) { it.cause }.take(DIAGNOSTIC_CAUSE_HOP_LIMIT)
+        .takeWhile { it !is InnerTubeHttpException }
+        .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+        .firstOrNull()?.responseCode
 
-internal fun isExpiredUrlError(error: Throwable): Boolean {
-    val code = getHttpResponseCode(error)
-    return code == 401 || code == 403 || code == 410
-}
+internal fun Throwable.expiredUrlResponseCode(): Int? =
+    getHttpResponseCode(this)?.takeIf {
+        it in listOf(401, 403, 404, 410) && !isFatalCustomException() && !isPlaybackCancellation()
+    }
+
+internal fun Throwable.isExpiredUrlError(): Boolean = expiredUrlResponseCode() != null
 
 internal fun isRangeNotSatisfiableError(error: Throwable): Boolean = getHttpResponseCode(error) == 416
 
-internal fun isPageReloadError(error: PlaybackException): Boolean {
-    val reloadKeywords = listOf(
-        "page needs to be reloaded",
-        "page must be reloaded",
-        "reload",
-        "pagina deve essere ricaricata",
-        "la pagina deve essere ricaricata",
-        "ricaricata",
-    )
-    val errorMessage = error.message?.lowercase() ?: ""
-    val causeMessage = error.cause?.message?.lowercase() ?: ""
-    val innerCauseMessage = error.cause?.cause?.message?.lowercase() ?: ""
-    return reloadKeywords.any { keyword ->
-        errorMessage.contains(keyword) || causeMessage.contains(keyword) || innerCauseMessage.contains(keyword)
-    }
-}
+internal fun Throwable.isPlaybackCancellation(): Boolean =
+    Thread.currentThread().isInterrupted ||
+        generateSequence(this) { it.cause }.take(DIAGNOSTIC_CAUSE_HOP_LIMIT)
+            .any { it is InterruptedException || it is CancellationException }
 
-internal fun isRemotePlaybackError(error: PlaybackException): Boolean =
-    error.errorCode == PlaybackException.ERROR_CODE_REMOTE_ERROR
+internal fun Throwable.isPlaybackRepresentationChange(): Boolean =
+    generateSequence(this) { it.cause }.take(DIAGNOSTIC_CAUSE_HOP_LIMIT)
+        .any { it is PlaybackRepresentationChangedException }
 
 internal fun isAudioRendererError(error: PlaybackException): Boolean =
     error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
@@ -87,7 +78,7 @@ internal fun isFileNotFoundError(error: PlaybackException): Boolean =
     error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
 
 fun Throwable?.isFatalCustomException(): Boolean {
-    return generateSequence<Throwable>(this) { it.cause }
+    return generateSequence<Throwable>(this) { it.cause }.take(DIAGNOSTIC_CAUSE_HOP_LIMIT)
         .any {
             it is ExplicitContentException ||
             it is LoginRequiredException ||
@@ -182,6 +173,7 @@ internal fun isRawConnectionFailure(error: Throwable): Boolean {
  * failure anywhere in the chain, or the offline fast-fail marker. Pure: unit-testable.
  */
 internal fun shouldWaitForNetwork(error: PlaybackException, networkAvailable: Boolean): Boolean {
+    if (error.isExplicitPlaybackRefusal()) return false
     val connectionErrorCodes = listOf(
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, // primary error code to manage
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,

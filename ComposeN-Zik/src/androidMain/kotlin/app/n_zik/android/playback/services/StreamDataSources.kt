@@ -11,6 +11,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import app.n_zik.android.LOCAL_KEY_PREFIX
@@ -83,7 +84,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
             if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
             val info: (PlaybackAudioSourceInfo) -> PlaybackAudioSourceInfo? = { it.takeIf { maintainMetadata } }
             val download = completedDownload(videoId)
-            val downloadKey = pinned?.takeIf { it.startsWith("download:") }?.removePrefix("download:")
+            val downloadKey = (pinned as? String)?.takeIf { it.startsWith("download:") }?.removePrefix("download:")
                 ?: download?.request?.cacheKey?.takeIf { pinned == null }
             if (downloadKey != null) {
                 selectWithCacheReader(downloadCache, downloadKey) { lease ->
@@ -131,13 +132,29 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(maintainMetadata
                 throw failure
             }
             val rendition = stream.playbackRendition
-            val identity = rendition?.let { "stream:${it.identity}" } ?: "direct:${stream.url}"
+            val identity = rendition?.let { "stream:${it.identity}" } ?: stream.playbackIdentity
             if (pinned != null && pinned != identity) throw PlaybackRepresentationChangedException()
             val lease = rendition?.let { prepareStreamingSlot(cache, videoId, it) }
             val source = if (lease != null) streaming.createDataSource() else rangeSourceFactory.createDataSource()
+            val retirePartialSlot = if (lease == null && rendition != null) {
+                prepareSupersededSlotRetirement(cache, videoId, rendition)
+            } else null
             PlaybackAudioSource.Selection(
                 source, dataSpec.withResolvedStream(stream).buildUpon().setKey(videoId).build(), videoId, identity,
                 lease, info(PlaybackAudioSourceInfo(videoId, false, rendition?.format, usesCache = lease != null)), pinnedQuality,
+                onUrlRejected = { responseCode ->
+                    if (streamUrlCache.invalidateIfCurrent(videoId, stream) && (responseCode == 401 || responseCode == 403)) {
+                        markClientFailed(stream.clientName, videoId)
+                        markClientFailed("WEB_REMIX", videoId)
+                        scope.launch(NzikDispatchers.PLAYBACK) { InnerTubeXPlayer.refreshAfterStreamRejection() }
+                    }
+                },
+                completeCacheFallback = {
+                    if (appContext().preferences.getBoolean(parentalControlEnabledKey, false)) requireAllowedPlayback(videoId)
+                    selectCompleteStream(allowOtherQuality = true)
+                },
+                onFullRenditionRead = retirePartialSlot,
+                renditionLength = rendition?.format?.contentLength,
             )
         }
     }
@@ -186,9 +203,7 @@ internal fun selectLocalPlaybackAudio(
 }
 
 internal fun canFallBackToCompleteStream(error: Exception): Boolean {
-    if (Thread.currentThread().isInterrupted || error.isFatalCustomException()) return false
-    val causes = generateSequence<Throwable>(error) { it.cause }.take(16)
-    if (causes.any { it is InterruptedException || it is CancellationException }) return false
+    if (error.isPlaybackCancellation() || error.isFatalCustomException()) return false
     return error is IOException || (error is PlaybackException && error.errorCode in listOf(
         PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
@@ -226,16 +241,44 @@ private fun verifiedCacheLength(cache: Cache, key: String): Long? {
 @UnstableApi
 private fun prepareStreamingSlot(cache: Cache, videoId: String, rendition: PlaybackRendition): java.io.Closeable? {
     if (cache is ReadOnlyProfileCache) return null
-    // Keep a complete offline copy and readers of the current slot safe across quality changes.
+    // Open a different rendition directly while the slot still holds audio for the old one.
     StreamingCacheReaders.ifIdle(cache, setOf(videoId)) {
         val previous = cache.streamingRendition(videoId)
-        if (previous?.identity == rendition.identity || cache.completeStreamingLength(videoId, previous) == null) {
+        if (previous?.identity == rendition.identity || cache.getCachedSpans(videoId).isEmpty()) {
             if (previous?.identity != rendition.identity) cache.removeResource(videoId)
             cache.storeStreamingRendition(videoId, rendition)
         }
     }
     return selectWithCacheReader(cache, videoId) { lease ->
         lease.takeIf { cache.streamingRendition(videoId)?.identity == rendition.identity }
+    }
+}
+
+@UnstableApi
+internal fun prepareSupersededSlotRetirement(
+    cache: Cache,
+    videoId: String,
+    replacement: PlaybackRendition,
+): (() -> Unit)? {
+    if (cache is ReadOnlyProfileCache) return null
+    val prior = cache.streamingRendition(videoId)
+    if (prior?.identity == replacement.identity) return null
+    val legacySpans: List<CacheSpan>? = if (prior == null) cache.getCachedSpans(videoId).toList() else null
+    if (legacySpans?.isEmpty() == true || cache.completeStreamingLength(videoId, prior) != null) return null
+    // Keep an earlier slot until the replacement has been read in full. An in-use or
+    // completed slot can still serve another player or offline playback.
+    return {
+        runCatching {
+            StreamingCacheReaders.ifIdle(cache, setOf(videoId)) {
+                if (cache.streamingRendition(videoId)?.identity == prior?.identity &&
+                    (legacySpans == null || cache.getCachedSpans(videoId).toList() == legacySpans) &&
+                    cache.completeStreamingLength(videoId, prior) == null
+                ) {
+                    cache.removeResource(videoId)
+                    cache.storeStreamingRendition(videoId, replacement)
+                }
+            }
+        }.onFailure { Timber.tag("StreamDataSources").w("Unable to retire superseded playback cache for %s", videoId) }
     }
 }
 

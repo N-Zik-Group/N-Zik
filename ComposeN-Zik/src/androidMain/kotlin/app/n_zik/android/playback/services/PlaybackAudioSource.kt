@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services
 
 import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -15,7 +16,6 @@ import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.models.Format
 import java.io.Closeable
-import java.io.IOException
 
 private const val STREAM_REPRESENTATION = "nzik_stream_representation"
 private const val STREAM_QUALITY = "nzik_stream_quality"
@@ -120,35 +120,60 @@ internal class PlaybackAudioSource(
     private val select: (DataSpec, Pin?) -> Selection,
 ) : DataSource {
     data class Quality(val preference: AudioQualityFormat, val metered: Boolean)
-    data class Pin(val identity: String, val quality: Quality?)
+    data class Pin(val identity: Any, val quality: Quality?)
     data class Selection(
         val source: DataSource,
         val spec: DataSpec,
         val songId: String,
-        val identity: String,
+        val identity: Any,
         val lease: Closeable? = null,
         val info: PlaybackAudioSourceInfo? = null,
         val quality: Quality? = null,
+        val onUrlRejected: ((Int) -> Unit)? = null,
+        val completeCacheFallback: (() -> Selection?)? = null,
+        val onFullRenditionRead: (() -> Unit)? = null,
+        val renditionLength: Long? = null,
     )
 
     private val listeners = mutableListOf<TransferListener>()
     private var active: Selection? = null
     private var previousSong: String? = null
     private var previous: Pin? = null
+    private var bytesRead = 0L
 
     override fun open(dataSpec: DataSpec): Long {
         val songId = dataSpec.key ?: dataSpec.uri.toString().substringAfter("watch?v=")
         val pinned = previous.takeIf { songId == previousSong }
         val selected = select(dataSpec, pinned)
+        val length = try {
+            openSelection(selected, pinned)
+        } catch (failure: Exception) {
+            val responseCode = failure.expiredUrlResponseCode() ?: throw failure
+            selected.onUrlRejected?.invoke(responseCode)
+            if (pinned == null && dataSpec.position != 0L) throw failure
+            try {
+                val fallback = selected.completeCacheFallback?.invoke() ?: throw failure
+                openSelection(fallback, pinned)
+            } catch (fallbackFailure: Exception) {
+                if (fallbackFailure.isFatalCustomException() || fallbackFailure.isPlaybackCancellation()) throw fallbackFailure
+                if (fallbackFailure !== failure) failure.addSuppressed(fallbackFailure)
+                throw failure
+            }
+        }
+        val opened = checkNotNull(active)
+        previousSong = songId
+        previous = Pin(opened.identity, opened.quality)
+        bytesRead = 0L
+        opened.info?.let { recordPlaybackAudioSource(opened.songId, it) }
+        return length
+    }
+
+    private fun openSelection(selected: Selection, pinned: Pin?): Long {
         active = selected
         try {
-            if (pinned != null && selected.identity != pinned.identity) throw IOException("The playback audio representation changed")
+            if (pinned != null && selected.identity != pinned.identity) throw PlaybackRepresentationChangedException()
             listeners.forEach(selected.source::addTransferListener)
-            val length = selected.source.open(selected.spec)
-            previousSong = songId
-            previous = Pin(selected.identity, selected.quality)
-            selected.info?.let { recordPlaybackAudioSource(selected.songId, it) }
-            return length
+            return selected.source.open(selected.spec)
         } catch (failure: Throwable) {
             try {
                 close()
@@ -159,8 +184,25 @@ internal class PlaybackAudioSource(
         }
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-        checkNotNull(active).source.read(buffer, offset, length)
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val opened = checkNotNull(active)
+        val count = try {
+            opened.source.read(buffer, offset, length)
+        } catch (failure: Exception) {
+            failure.expiredUrlResponseCode()?.let { opened.onUrlRejected?.invoke(it) }
+            throw failure
+        }
+        if (opened.onFullRenditionRead != null && opened.spec.position == 0L &&
+            opened.spec.length == C.LENGTH_UNSET.toLong()
+        ) {
+            if (count > 0) bytesRead += count
+            if (count == C.RESULT_END_OF_INPUT && bytesRead == opened.renditionLength) {
+                opened.onFullRenditionRead.invoke()
+                bytesRead = 0L
+            }
+        }
+        return count
+    }
 
     override fun getUri(): Uri? = active?.source?.uri
 

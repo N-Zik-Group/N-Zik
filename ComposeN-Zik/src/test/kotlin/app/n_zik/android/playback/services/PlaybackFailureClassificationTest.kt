@@ -28,25 +28,24 @@ import org.robolectric.annotation.Config
 class PlaybackFailureClassificationTest {
     @Test
     fun `expired URLs and invalid ranges take distinct recovery paths`() {
-        listOf(401, 403, 410).forEach { code ->
+        listOf(401, 403, 404, 410).forEach { code ->
             val error = playbackError(cause = IllegalStateException("Loader", httpResponse(code)))
             assertEquals(code, getHttpResponseCode(error))
-            assertTrue(isExpiredUrlError(error))
+            assertTrue(error.isExpiredUrlError())
             assertFalse(isRangeNotSatisfiableError(error))
         }
 
         val rangeError = playbackError(cause = httpResponse(416))
         assertTrue(isRangeNotSatisfiableError(rangeError))
-        assertFalse(isExpiredUrlError(rangeError))
-        assertFalse(isExpiredUrlError(playbackError(cause = httpResponse(404))))
+        assertFalse(rangeError.isExpiredUrlError())
     }
 
     @Test
-    fun `page reload reads up to two nested messages`() {
+    fun `historical reload messages do not classify a CDN rejection`() {
         val reload = IllegalStateException("La pagina deve essere RICARICATA")
         val nested = IllegalStateException("Loader", reload)
-        assertTrue(isPageReloadError(playbackError(cause = nested)))
-        assertFalse(isPageReloadError(playbackError(cause = IllegalStateException("Wrapper", nested))))
+        assertFalse(playbackError(cause = nested).isExpiredUrlError())
+        assertEquals(2_000L, loadRetryDelay(IOException("reload", nested)))
     }
 
     @Test
@@ -55,18 +54,19 @@ class PlaybackFailureClassificationTest {
         assertTrue(isAudioRendererError(rendererError))
         assertTrue(isAudioRendererError(playbackError(cause = rendererError)))
         assertFalse(isAudioRendererError(playbackError(cause = IllegalStateException("Loader", rendererError))))
-        assertTrue(isRemotePlaybackError(playbackError(code = PlaybackException.ERROR_CODE_REMOTE_ERROR)))
+        assertFalse(playbackError(code = PlaybackException.ERROR_CODE_REMOTE_ERROR).isExpiredUrlError())
         assertTrue(isFileNotFoundError(playbackError(code = PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)))
     }
 
     @Test
     fun `stream resolution preserves typed forbidden and gone responses`() {
-        for (status in listOf(HttpStatusCode.Forbidden, HttpStatusCode.Gone)) {
+        for (status in listOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound, HttpStatusCode.Gone)) {
             val requestError = InnerTubeHttpException("player:WEB_REMIX", status)
             val error = toStreamResolutionPlaybackException("testVideoId", requestError)
             assertEquals(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, error.errorCode)
             assertSame(requestError, error.cause)
             assertNull(getHttpResponseCode(error))
+            assertFalse(error.isExpiredUrlError())
         }
     }
 
@@ -77,7 +77,7 @@ class PlaybackFailureClassificationTest {
             val error = toStreamResolutionPlaybackException("testVideoId", requestError)
             assertEquals(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, error.errorCode)
             assertSame(requestError, error.cause)
-            assertFalse(isExpiredUrlError(error))
+            assertFalse(error.isExpiredUrlError())
             assertFalse(isRangeNotSatisfiableError(error))
         }
     }
@@ -104,8 +104,17 @@ class PlaybackFailureClassificationTest {
     }
 
     @Test
+    fun `load policy hands typed 401 403 404 and 410 to the bounded player path`() {
+        for (code in listOf(401, 403, 404, 410)) {
+            assertEquals(C.TIME_UNSET, loadRetryDelay(IOException("Loader", httpResponse(code))))
+        }
+        val provider404 = InnerTubeHttpException("player:WEB_REMIX", HttpStatusCode.NotFound)
+        assertEquals(2_000L, loadRetryDelay(IOException("Loader", provider404)))
+    }
+
+    @Test
     fun `a changed representation is reopened by player recovery instead of retried on the old loader`() {
-        assertEquals(C.TIME_UNSET, loadRetryDelay(PlaybackRepresentationChangedException()))
+        assertEquals(C.TIME_UNSET, loadRetryDelay(IOException("Loader", PlaybackRepresentationChangedException())))
     }
 
     @Test

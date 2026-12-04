@@ -26,6 +26,7 @@ import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.crossfadeGaplessKey
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
@@ -919,6 +920,65 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         verify(exactly = 0) { replacement.player.prepare() }
         val incomingItem = incoming.player.currentMediaItem
         verify(exactly = 1) { service.onMediaItemTransition(incomingItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) }
+    }
+
+    @Test
+    fun `parental policy recreates a later remote source while the allowed prepared crossfade still hands off`() {
+        val outgoing = Target("aaaaaaaaaaa", 41)
+        val allowed = Target("bbbbbbbbbbb", 42)
+        val blocked = Target("ccccccccccc", 43)
+        val items = listOf(outgoing, allowed, blocked).map { target ->
+            MediaItem.Builder().setMediaId(target.id).setUri(target.id).setCustomCacheKey(target.id).build().also {
+                every { target.player.currentMediaItem } returns it
+            }
+        }
+        configureScheduledCrossfade(outgoing, allowed, blocked)
+        every { service["createCrossfadeExoPlayer"]() } returns allowed.player
+        every { allowed.player.currentTimeline } returns Timeline.EMPTY
+        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
+
+        fun timeline(blockedWindow: Any): Timeline = mockk {
+            val uids = listOf("outgoing-period", "allowed-period", blockedWindow)
+            every { windowCount } returns items.size
+            every { getNextWindowIndex(any(), any(), any()) } answers { (firstArg<Int>() + 1) % items.size }
+            every { getWindow(any(), any()) } answers {
+                val index = firstArg<Int>()
+                secondArg<Timeline.Window>().apply {
+                    uid = uids[index]
+                    mediaItem = items[index]
+                    isPlaceholder = false
+                }
+            }
+        }
+
+        var currentTimeline = timeline("old-blocked-period")
+        every { outgoing.player.currentTimeline } answers { currentTimeline }
+        every { outgoing.player.removeMediaItems(2, 3) } answers {
+            currentTimeline = timeline("without-blocked-period")
+        }
+        every { outgoing.player.addMediaItems(2, listOf(items.last())) } answers {
+            currentTimeline = timeline("new-blocked-period")
+        }
+        field("committedPlaybackMarkers").set(service, mapOf(outgoing.id to false, allowed.id to false, blocked.id to true))
+
+        invoke("scheduleCrossfade")
+        scheduler.runCurrent()
+        assertSame(allowed.player, field("secondaryPlayer").get(service))
+
+        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        service.onSharedPreferenceChanged(service.preferences, parentalControlEnabledKey)
+        verify(exactly = 1) { outgoing.player.removeMediaItems(2, 3) }
+        verify(exactly = 1) { outgoing.player.addMediaItems(2, listOf(items.last())) }
+        assertSame(allowed.player, field("secondaryPlayer").get(service))
+
+        currentTimeline = timeline("new-blocked-period")
+        service.onTimelineChanged(currentTimeline, Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
+        scheduler.advanceTimeBy(2_000L)
+        scheduler.runCurrent()
+
+        assertSame(allowed.player, service.player)
+        verify(exactly = 1) { allowed.player.prepare() }
+        verify(exactly = 0) { allowed.player.release() }
     }
 
     @Test

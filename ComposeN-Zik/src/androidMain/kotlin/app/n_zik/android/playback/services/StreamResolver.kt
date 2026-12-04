@@ -892,20 +892,23 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                             )
                         }
                     } else null
+                    val stream = CachedStreamUrl(
+                        url = streamUrl,
+                        requestHeaders = playbackData.streamHeaders.toMap(),
+                        clientName = playbackData.streamClient,
+                        requireBoundedRange = playbackData.requireBoundedRange,
+                        rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
+                        useRangeChunks = playbackData.useRangeChunks,
+                        contentLength = contentLength,
+                        playbackRendition = rendition,
+                    )
                     val published = synchronized(streamMetadataLock) {
                         updateStreamNetworkScope()
                         val accepted = streamUrlCache.put(
                             mediaId = videoId,
-                            url = streamUrl,
-                            requestHeaders = playbackData.streamHeaders,
-                            clientName = playbackData.streamClient,
-                            expiresInSeconds = playbackData.streamExpiresInSeconds,
-                            requireBoundedRange = playbackData.requireBoundedRange,
-                            rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
-                            useRangeChunks = playbackData.useRangeChunks,
-                            contentLength = contentLength,
-                            playbackRendition = rendition,
+                            stream = stream,
                             quality = audioQuality,
+                            expiresInSeconds = playbackData.streamExpiresInSeconds,
                             expectedGeneration = expectedGeneration,
                         )
                         if (!accepted) throw StaleStreamResolutionException()
@@ -956,16 +959,7 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                     if (streamUrlCache.generation(videoId) != expectedGeneration) {
                         throw StaleStreamResolutionException()
                     }
-                    CachedStreamUrl(
-                        url = streamUrl,
-                        requestHeaders = playbackData.streamHeaders,
-                        clientName = playbackData.streamClient,
-                        requireBoundedRange = playbackData.requireBoundedRange,
-                        rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
-                        useRangeChunks = playbackData.useRangeChunks,
-                        contentLength = contentLength,
-                        playbackRendition = rendition,
-                    )
+                    stream
                 },
                 onFailure = { error ->
                     Timber.tag(STREAM_RESOLVER_TAG).w(error, "InnerTubeX failed for $videoId")

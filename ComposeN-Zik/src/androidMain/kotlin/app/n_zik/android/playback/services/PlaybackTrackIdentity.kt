@@ -11,7 +11,6 @@ import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Info
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
@@ -86,7 +85,7 @@ internal fun MediaItem.withCurrentTrackIdentity(
     val title = storedTitle ?: metadata.title?.toString().trackTag().takeUnless { hasTitleFallback }
     if (storedTitle != null || local) {
         extras.putBoolean("isTitleModified", row.song.title.startsWith(MODIFIED_PREFIX, ignoreCase = true))
-        val explicit = if (local) row.song.title.isExplicitPlaybackTitle() else row.song.title.hasExplicitPrefix()
+        val explicit = row.song.title.isExplicitPlaybackTitle()
         extras.putBoolean(EXPLICIT_BUNDLE_TAG, explicit)
         extras.putBoolean("androidx.media3.session.EXTRAS_KEY_IS_EXPLICIT", explicit)
     }
@@ -165,7 +164,7 @@ internal fun Player.bindPlaybackIdentity(
     unknownArtist: () -> String,
     originalId: (String) -> String?,
     onCurrentItem: (MediaItem?) -> Unit,
-    onLocalMarkersChanged: (Map<String, Boolean>) -> Unit,
+    onPlaybackMarkers: (markers: Map<String, Boolean>, changed: Map<String, Boolean>) -> Unit,
 ) = scope.launch(NzikDispatchers.UI) {
     var observedIds = emptyList<String>()
     var rows = emptyMap<String, PlaybackTrackRow>()
@@ -214,7 +213,13 @@ internal fun Player.bindPlaybackIdentity(
         }
 
         fun sendTrackIds() {
-            val ids = (0 until mediaItemCount).map { getMediaItemAt(it).sessionArtistTrackId() }.distinct()
+            val ids = buildSet {
+                for (index in 0 until mediaItemCount) {
+                    val item = getMediaItemAt(index)
+                    add(item.sessionArtistTrackId())
+                    item.playbackPolicyKey()?.let(::add)
+                }
+            }.toList()
             if (ids == observedIds && rows.isNotEmpty()) {
                 // A caller can replace a snapshot in place without changing the set of track IDs.
                 scheduleProjection()
@@ -247,13 +252,13 @@ internal fun Player.bindPlaybackIdentity(
             .flowOn(NzikDispatchers.DATA)
             .catch { error -> Timber.tag("PlaybackTrackIdentity").w(error, "Unable to observe playback identity") }
             .collectLatest { latest ->
-                val markers = changedLocalPlaybackMarkers(committedRows, latest)
+                val changed = changedPlaybackMarkers(committedRows, latest)
                 committedRows = latest
                 rows = latest
-                if (markers.isNotEmpty() && ownsProfile()) {
+                if (ownsProfile()) {
                     projectingQueue = true
                     try {
-                        onLocalMarkersChanged(markers)
+                        onPlaybackMarkers(latest.mapValues { it.value.song.title.isExplicitPlaybackTitle() }, changed)
                     } finally {
                         projectingQueue = false
                     }
@@ -263,15 +268,15 @@ internal fun Player.bindPlaybackIdentity(
     }
 }
 
-internal fun changedLocalPlaybackMarkers(
+internal fun changedPlaybackMarkers(
     previous: Map<String, PlaybackTrackRow>,
     latest: Map<String, PlaybackTrackRow>,
 ): Map<String, Boolean> = buildMap {
     for ((id, row) in latest) {
-        if (!id.isCanonicalLocalPlaybackKey()) continue
-        val before = previous[id]?.song?.title ?: continue
+        if (!id.isCanonicalLocalPlaybackKey() && !id.isCanonicalRemotePlaybackKey()) continue
+        val before = previous[id]?.song?.title?.isExplicitPlaybackTitle() ?: false
         val explicit = row.song.title.isExplicitPlaybackTitle()
-        if (explicit != before.isExplicitPlaybackTitle()) put(id, explicit)
+        if (explicit != before) put(id, explicit)
     }
 }
 

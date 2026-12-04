@@ -35,17 +35,11 @@ internal class PlaybackLoadErrorPolicy(
     override fun getRetryDelayMsFor(
         loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo
     ): Long {
-        // Invalidate cached stream URL on every retry so we fetch fresh URLs
-        val mediaId = runCatching<String?> {
-            loadErrorInfo.loadEventInfo.dataSpec.key
-                ?: loadErrorInfo.loadEventInfo.dataSpec.uri.toString().substringAfter("watch?v=", "").takeIf { it.isNotEmpty() }
-        }.getOrNull()
-        if (mediaId != null) {
-            streamUrlCache.invalidate(mediaId)
-        }
-
         val count = loadErrorInfo.errorCount
         val event = loadErrorInfo.loadEventInfo
+        val mediaId = event.dataSpec.key
+            ?: event.dataSpec.uri.toString().substringAfter("watch?v=", "").takeIf { it.isNotEmpty() }
+        val failure = loadErrorInfo.exception
         val firstFailure = firstFailureByTask.putIfAbsent(event.loadTaskId, event.elapsedRealtimeMs)
             ?: event.elapsedRealtimeMs
         val retryElapsed = event.elapsedRealtimeMs - firstFailure
@@ -59,7 +53,7 @@ internal class PlaybackLoadErrorPolicy(
         val staleMonitorOffline = isStaleMonitorOfflineFailure(loadErrorInfo.exception)
 
         val delayMs: Long
-        if (loadErrorInfo.exception.isFatalCustomException()) {
+        if (failure.isFatalCustomException() || failure.isPlaybackCancellation()) {
             delayMs = C.TIME_UNSET
         } else if (isOfflineLoadFailure(loadErrorInfo.exception, isNetworkAvailable()) ||
             staleMonitorOffline
@@ -73,8 +67,8 @@ internal class PlaybackLoadErrorPolicy(
                 mediaId,
             )
             return C.TIME_UNSET
-        } else if (isRangeNotSatisfiableError(loadErrorInfo.exception) || isExpiredUrlError(loadErrorInfo.exception) ||
-            loadErrorInfo.exception is PlaybackRepresentationChangedException
+        } else if (isRangeNotSatisfiableError(failure) || failure.isExpiredUrlError() ||
+            failure.isPlaybackRepresentationChange()
         ) {
             // These failures need a fresh source under the service's per-item budget.
             delayMs = C.TIME_UNSET
@@ -82,6 +76,7 @@ internal class PlaybackLoadErrorPolicy(
             onRetryExhausted(loadErrorInfo.exception)
             delayMs = C.TIME_UNSET
         } else {
+            // Same-period retries keep their selected representation.
             delayMs = nextRetryDelay
         }
 

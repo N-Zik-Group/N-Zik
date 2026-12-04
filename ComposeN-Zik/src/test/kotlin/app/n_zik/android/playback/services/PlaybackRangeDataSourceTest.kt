@@ -5,12 +5,14 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import java.io.EOFException
 import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -76,6 +78,34 @@ class PlaybackRangeDataSourceTest {
         }
     }
 
+    @Test
+    fun `stale second chunk keeps delivered bytes pinned and requests refresh without opening a backup`() {
+        val remote = RangeFixture(rejectedAt = 4L)
+        var invalidated = 0
+        val source = PlaybackAudioSource { spec, _ ->
+            PlaybackAudioSource.Selection(
+                PlaybackRangeDataSource(remote), spec, "test-song", "verified",
+                onUrlRejected = { invalidated++ },
+                completeCacheFallback = { throw AssertionError("Cannot change sources during read") },
+                onFullRenditionRead = { throw AssertionError("A rejected range is incomplete") },
+                renditionLength = 11L,
+            )
+        }
+        try {
+            assertEquals(11L, source.open(request()))
+            val bytes = ByteArray(4)
+            assertEquals(4, source.read(bytes, 0, bytes.size))
+            assertArrayEquals(remote.audio.copyOfRange(0, 4), bytes)
+            val failure = assertThrows(IOException::class.java) { source.read(bytes, 0, bytes.size) }
+            assertTrue(failure.isExpiredUrlError())
+            assertEquals(410, getHttpResponseCode(failure))
+            assertEquals(1, invalidated)
+            assertEquals(listOf(0L, 4L), remote.positions)
+        } finally {
+            source.close()
+        }
+    }
+
     private fun request(position: Long = 0, length: Long = C.LENGTH_UNSET.toLong()): DataSpec =
         DataSpec.Builder()
             .setUri("https://media.example/audio")
@@ -99,6 +129,7 @@ class PlaybackRangeDataSourceTest {
         private val wrongStart: Boolean = false,
         private val truncated: Boolean = false,
         private val unknownTotal: Boolean = false,
+        private val rejectedAt: Long? = null,
     ) : DataSource {
         val audio = ByteArray(11) { it.toByte() }
         val positions = mutableListOf<Long>()
@@ -108,6 +139,9 @@ class PlaybackRangeDataSourceTest {
 
         override fun open(dataSpec: DataSpec): Long {
             positions.add(dataSpec.position)
+            if (dataSpec.position == rejectedAt) throw HttpDataSource.InvalidResponseCodeException(
+                410, null, null, emptyMap(), dataSpec, ByteArray(0),
+            )
             val start = dataSpec.position.toInt()
             if (start == audio.size) {
                 headers = mapOf("Content-Range" to listOf("bytes */${audio.size}"))

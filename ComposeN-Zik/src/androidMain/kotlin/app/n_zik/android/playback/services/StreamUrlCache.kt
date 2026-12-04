@@ -14,7 +14,10 @@ internal data class CachedStreamUrl(
     val contentLength: Long? = null,
     val downloadFormat: DownloadStreamFormat? = null,
     val playbackRendition: PlaybackRendition? = null,
-)
+) {
+    // Unverified audio can only reopen while it still has the same resolution.
+    val playbackIdentity = Any()
+}
 
 internal fun DataSpec.withResolvedStream(stream: CachedStreamUrl): DataSpec {
     val resolved =
@@ -85,6 +88,30 @@ internal class StreamUrlCache(
         expectedGeneration: Long = generation(mediaId),
         downloadFormat: DownloadStreamFormat? = null,
         playbackRendition: PlaybackRendition? = null,
+    ): Boolean = put(
+        mediaId = mediaId,
+        stream = CachedStreamUrl(
+            url = url,
+            requestHeaders = requestHeaders.toMap(),
+            clientName = clientName,
+            requireBoundedRange = requireBoundedRange,
+            rangeChunkSizeBytes = rangeChunkSizeBytes,
+            useRangeChunks = useRangeChunks,
+            contentLength = contentLength,
+            downloadFormat = downloadFormat,
+            playbackRendition = playbackRendition,
+        ),
+        quality = quality,
+        expiresInSeconds = expiresInSeconds,
+        expectedGeneration = expectedGeneration,
+    )
+
+    fun put(
+        mediaId: String,
+        stream: CachedStreamUrl,
+        quality: InnerTubeXAudioQuality,
+        expiresInSeconds: Int,
+        expectedGeneration: Long,
     ): Boolean {
         val now = currentTimeMillis()
         val ttlMillis = expiresInSeconds.coerceAtLeast(0).toLong() * 1_000L
@@ -94,23 +121,7 @@ internal class StreamUrlCache(
 
         synchronized(entries) {
             if ((generations[mediaId] ?: defaultGeneration) != expectedGeneration) return false
-            entries[mediaId] =
-                Entry(
-                    stream =
-                        CachedStreamUrl(
-                            url = url,
-                            requestHeaders = requestHeaders.toMap(),
-                            clientName = clientName,
-                            requireBoundedRange = requireBoundedRange,
-                            rangeChunkSizeBytes = rangeChunkSizeBytes,
-                            useRangeChunks = useRangeChunks,
-                            contentLength = contentLength,
-                            downloadFormat = downloadFormat,
-                            playbackRendition = playbackRendition,
-                        ),
-                    quality = quality,
-                    expiresAtMillis = expiresAtMillis,
-                )
+            entries[mediaId] = Entry(stream, quality, expiresAtMillis)
             return true
         }
     }
@@ -120,6 +131,13 @@ internal class StreamUrlCache(
             entries.remove(mediaId)
             advanceGeneration(mediaId)
         }
+    }
+
+    fun invalidateIfCurrent(mediaId: String, stream: CachedStreamUrl): Boolean = synchronized(entries) {
+        if (entries[mediaId]?.stream !== stream) return@synchronized false
+        entries.remove(mediaId)
+        advanceGeneration(mediaId)
+        true
     }
 
     fun clear() {

@@ -258,7 +258,6 @@ import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.crossfadeGaplessKey
@@ -313,13 +312,11 @@ internal fun mediaCacheLocation(context: Context): MediaCacheLocation {
 }
 
 @UnstableApi
-internal fun handleLocalExplicitPlaybackRefusal(
+internal fun handleExplicitPlaybackRefusal(
     error: PlaybackException,
     player: Player,
-    isLocal: Boolean,
     showWarning: () -> Unit,
 ): Boolean {
-    if (!isLocal) return false
     if (!error.isExplicitPlaybackRefusal()) return false
     showWarning()
     player.pause()
@@ -960,8 +957,11 @@ class PlayerServiceModern : MediaLibraryService(),
             unknownArtist = { appTextResources().getString(R.string.metadata_unknown_artist) },
             originalId = { preferences.getString("old_browse_id_$it", null) },
             onCurrentItem = { item -> refreshCurrentTrackIdentity(item, sessionPlayer) },
-            onLocalMarkersChanged = { markers ->
-                if (preferences.getBoolean(parentalControlEnabledKey, false)) refreshLocalParentalPolicy(true, markers)
+            onPlaybackMarkers = { markers, changed ->
+                committedPlaybackMarkers = markers
+                if (changed.isNotEmpty() && preferences.getBoolean(parentalControlEnabledKey, false)) {
+                    refreshParentalPlaybackPolicy(true, changed)
+                }
             },
         )
     }
@@ -1100,6 +1100,7 @@ class PlayerServiceModern : MediaLibraryService(),
             cancelDelayedPlaybackRetry()
             if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
                 player.playbackState == Player.STATE_BUFFERING && !currentMediaIsLocal &&
+                !refreshingPlaybackSources &&
                 !listenTogetherGuestLock.value
             ) {
                 stoppedWhileBuffering = player
@@ -1120,7 +1121,7 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
-        if (refreshingLocalPlaybackSources) return
+        if (refreshingPlaybackSources) return
         refreshTrackBoundaryPause()
         scheduleCrossfade()
         updateDefaultNotification()
@@ -1483,7 +1484,7 @@ class PlayerServiceModern : MediaLibraryService(),
             fullOfflineModeKey -> refreshSessionAccess()
             pauseBetweenSongsKey -> refreshTrackBoundaryPause()
             parentalControlEnabledKey -> if (sharedPreferences != null) {
-                refreshLocalParentalPolicy(sharedPreferences.getBoolean(parentalControlEnabledKey, false))
+                refreshParentalPlaybackPolicy(sharedPreferences.getBoolean(parentalControlEnabledKey, false))
             }
             crossfadeEnabledKey, crossfadeDurationKey, crossfadeGaplessKey -> {
                 if (key == crossfadeEnabledKey) refreshTrackBoundaryPause()
@@ -1616,8 +1617,11 @@ class PlayerServiceModern : MediaLibraryService(),
             Timber.tag("NZik_Network").i("onMediaItemTransition - Network: $networkQuality | Audio: $effectiveAudio | Image: $effectiveImage | Download: $effectiveDownload")
         }
 
-        // Clear recovery counter for the new media item (fresh start)
-        mediaItem?.mediaId?.let { recoveryAttempts.remove(it) }
+        val recoveryWindow = player.playbackWindowUid()
+        if (recoveryWindow != lastRecoveryWindow || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+            lastRecoveryWindow = recoveryWindow
+            mediaItem?.mediaId?.let { recoveryAttempts.remove(it) }
+        }
 
         // S2 (Phase 1 download fix, 2026-10-21): a track may be marked downloaded in
         // the index while its files were wiped by the OS/OEM (see DownloadValidator) —
@@ -1729,9 +1733,9 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-        if (refreshingLocalPlaybackSources) return
+        if (refreshingPlaybackSources) return
         refreshTrackBoundaryPause()
-        scheduleCrossfade()
+        armCrossfade(reusePendingPreparation = reason == Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
         if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
             persistentQueue.onPlaylistChanged()
             maybeSavePlayerQueue(saveEmpty = true)
@@ -1833,6 +1837,7 @@ class PlayerServiceModern : MediaLibraryService(),
      * Key = mediaId, Value = number of recovery attempts already made.
      */
     private val recoveryAttempts = mutableMapOf<String, Int>()
+    private var lastRecoveryWindow: Any? = null
     private val exhaustedPlaybackLoad = AtomicReference<IOException?>()
     private val MAX_RECOVERY_ATTEMPTS = 3
     private val MAX_RETRY_PER_SONG = 3
@@ -1886,26 +1891,26 @@ class PlayerServiceModern : MediaLibraryService(),
             !isNetworkConnected(applicationContext)
 
     override fun onPlayerError(error: PlaybackException) {
-        if (!player.playWhenReady && stoppedWhileBuffering === player) return
         val errorPeriodUid = (error as? ExoPlaybackException)?.mediaPeriodId?.periodUid
         if (!matchesPlaybackErrorPeriod(player, errorPeriodUid)) return
+        if (!player.playWhenReady && stoppedWhileBuffering === player && !error.isExplicitPlaybackRefusal()) return
 
         trackBoundaryPause.cancel()
         offlinePlaybackRecovery.cancel()
         cancelDelayedPlaybackRetry()
         super.onPlayerError(error)
 
-        val errorDetail = error.message
-            ?: error.cause?.message
-            ?: error.cause?.cause?.message
-            ?: error.errorCodeName
-        Timber.tag("PlayerServiceModern").e("onPlayerError code=${error.errorCode} (${error.errorCodeName}) detail=[$errorDetail] cause=${error.cause} rootCause=${error.cause?.cause}")
+        Timber.tag("PlayerServiceModern").e(
+            "onPlayerError code=%s detail=%s", error.errorCodeName, diagnosticExceptionSummary(error),
+        )
 
-        if (handleLocalExplicitPlaybackRefusal(error, player, currentMediaIsLocal) {
+        if (handleExplicitPlaybackRefusal(error, player) {
             Toaster.w(R.string.parental_control_is_enabled)
         }) return
+        if (error.isPlaybackCancellation()) return
 
         val currentMediaId = player.currentMediaItem?.mediaId
+        val playbackKey = player.currentMediaItem?.playbackPolicyKey() ?: currentMediaId
 
         val dnsFailure = isDnsFailure(error)
         val staleMonitorOffline = isStaleMonitorOfflineFailure(error, player.currentMediaItem?.isLocal != true)
@@ -1941,7 +1946,7 @@ class PlayerServiceModern : MediaLibraryService(),
         if (currentMediaId != null && hasExceededRetryLimit(currentMediaId)) {
             Timber.tag("PlayerServiceModern").w("Song $currentMediaId exceeded retry limit")
             markSongAsFailed(currentMediaId)
-            if (preferences.getBoolean(skipMediaOnErrorKey, false) && player.hasNextMediaItem()) {
+            if (player.playWhenReady && preferences.getBoolean(skipMediaOnErrorKey, false) && player.hasNextMediaItem()) {
                 player.playNext()
             } else {
                 player.pause()
@@ -1950,9 +1955,6 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         if (error.cause.isFatalCustomException()) {
-            if (generateSequence<Throwable>(error) { it.cause }.any { it is ExplicitContentException }) {
-                Toaster.w(R.string.parental_control_is_enabled)
-            }
             val unmatchedCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull { it is UnmatchedSongException }
             if (unmatchedCause != null) {
                 Toaster.w(R.string.player_matching_required_message)
@@ -1995,22 +1997,15 @@ class PlayerServiceModern : MediaLibraryService(),
 
             if (attempts < MAX_RECOVERY_ATTEMPTS) {
                 recoveryAttempts[currentMediaId] = attempts + 1
-                Timber.tag("PlayerServiceModern").e("onPlayerError attempting recovery ${attempts + 1}/$MAX_RECOVERY_ATTEMPTS for ${error.errorCodeName} cause ${error.cause?.cause}")
+                Timber.tag("PlayerServiceModern").e(
+                    "Playback recovery %d/%d for %s", attempts + 1, MAX_RECOVERY_ATTEMPTS, error.errorCodeName,
+                )
 
                 when {
                     // A media response only describes the signed stream request.
-                    isExpiredUrlError(error) -> {
-                        val httpCode = getHttpResponseCode(error)
-                        Timber.tag("PlayerServiceModern").d("Handling $httpCode expired URL error for $currentMediaId")
-                        streamUrlCache.invalidate(currentMediaId)
-                        val streamClient = playbackDataCache[currentMediaId]?.streamClient ?: "WEB_REMIX"
-                        markClientFailed(streamClient, currentMediaId)
-                        coroutineScope.launch {
-                            if (InnerTubeXPlayer.refreshAfterStreamRejection()) {
-                                clearAllFailures()
-                            }
-                        }
-                        markClientFailed("WEB_REMIX", currentMediaId)
+                    error.isExpiredUrlError() -> {
+                        // The source invalidated the exact rejected URL. Reprepare at the saved timestamp.
+                        Timber.tag("PlayerServiceModern").d("Preparing after media HTTP %s for %s", getHttpResponseCode(error), playbackKey)
                     }
 
                     isRangeNotSatisfiableError(error) -> {
@@ -2018,27 +2013,9 @@ class PlayerServiceModern : MediaLibraryService(),
                         performAggressiveCacheClear(currentMediaId)
                     }
 
-                    isPageReloadError(error) -> {
-                        Timber.tag("PlayerServiceModern").d("Handling page reload error for $currentMediaId")
-                        performAggressiveCacheClear(currentMediaId)
-                    }
-
-                    isRemotePlaybackError(error) -> {
-                        Timber.tag("PlayerServiceModern").d("Handling remote playback error for $currentMediaId - treating as expired URL")
-                        streamUrlCache.invalidate(currentMediaId)
-                        val streamClient = playbackDataCache[currentMediaId]?.streamClient ?: "WEB_REMIX"
-                        markClientFailed(streamClient, currentMediaId)
-                        coroutineScope.launch {
-                            if (InnerTubeXPlayer.refreshAfterStreamRejection()) {
-                                clearAllFailures()
-                            }
-                        }
-                        markClientFailed("WEB_REMIX", currentMediaId)
-                    }
-
                     isAudioRendererError(error) -> {
                         Timber.tag("PlayerServiceModern").d("Handling audio renderer error for $currentMediaId - extra delay")
-                        streamUrlCache.invalidate(currentMediaId)
+                        streamUrlCache.invalidate(playbackKey ?: currentMediaId)
                     }
 
                     isFileNotFoundError(error) -> {
@@ -2046,18 +2023,11 @@ class PlayerServiceModern : MediaLibraryService(),
                         performAggressiveCacheClear(currentMediaId)
                     }
 
-                    // Generic recoverable error
-                    else -> {
-                        performAggressiveCacheClear(currentMediaId)
-                    }
+                    // Resolver, representation and generic failures can retry without discarding audio.
+                    else -> streamUrlCache.invalidate(playbackKey ?: currentMediaId)
                 }
 
-                // Delay varies by error type: audio renderer needs longer, page reload needs 2x
-                val retryDelay = when {
-                    isAudioRendererError(error) -> RETRY_DELAY_MS * 3
-                    isPageReloadError(error) -> RETRY_DELAY_MS * 2
-                    else -> RETRY_DELAY_MS
-                }
+                val retryDelay = if (isAudioRendererError(error)) RETRY_DELAY_MS * 3 else RETRY_DELAY_MS
 
                 // 416 and file-not-found: seek to 0 to avoid range issues
                 val seekToZero = isRangeNotSatisfiableError(error) || isFileNotFoundError(error)
@@ -2078,7 +2048,7 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         // Non-recoverable, non-network error: only skip if the option is ON
-        if (!preferences.getBoolean(skipMediaOnErrorKey, false) || !player.hasNextMediaItem()) {
+        if (!player.playWhenReady || !preferences.getBoolean(skipMediaOnErrorKey, false) || !player.hasNextMediaItem()) {
             if (exhaustedLoad) player.pause()
             Toaster.e(R.string.player_error_unknown)
             return
@@ -3030,22 +3000,31 @@ class PlayerServiceModern : MediaLibraryService(),
         delayedPlaybackRetryJob = null
     }
 
-    private var refreshingLocalPlaybackSources = false
+    private var refreshingPlaybackSources = false
+    private var committedPlaybackMarkers = emptyMap<String, Boolean>()
 
-    private fun refreshLocalParentalPolicy(enabled: Boolean, changedMarkers: Map<String, Boolean>? = null) {
+    private fun refreshParentalPlaybackPolicy(enabled: Boolean, changedMarkers: Map<String, Boolean>? = null) {
         if (isDestroying || !::player.isInitialized) return
-        val secondaryKey = secondaryPlayer?.currentMediaItem?.canonicalLocalPlaybackKey()
-        val hadLocalCrossfade = secondaryKey != null && (changedMarkers == null || secondaryKey in changedMarkers)
-        if (hadLocalCrossfade) discardCrossfadePreparation()
+        fun affected(item: MediaItem) = item.isAffectedByPlaybackPolicy(changedMarkers, committedPlaybackMarkers)
+        fun newlyBlocked(item: MediaItem?): Boolean =
+            item != null && affected(item) && item.playbackExplicitMarker(committedPlaybackMarkers) == true
 
-        refreshingLocalPlaybackSources = true
+        if (enabled && isCrossfading && (newlyBlocked(player.currentMediaItem) || newlyBlocked(fadingPlayer?.currentMediaItem))) {
+            cancelCrossfadeAndReset()
+        }
+        val secondary = secondaryPlayer
+        val discardedPreparation = secondary?.currentMediaItem?.let(::affected) == true
+        if (discardedPreparation) discardCrossfadePreparation()
+
+        refreshingPlaybackSources = true
         val recreated = try {
-            player.refreshLocalPlaybackPolicy(enabled, changedMarkers)
+            if (!discardedPreparation) secondary?.refreshPendingPlaybackSources(::affected)
+            player.refreshPlaybackPolicy(enabled, changedMarkers, committedPlaybackMarkers)
         } finally {
-            refreshingLocalPlaybackSources = false
+            refreshingPlaybackSources = false
         }
         if (recreated) refreshTrackBoundaryPause()
-        if (recreated || hadLocalCrossfade) armCrossfade(reusePendingPreparation = true)
+        if (discardedPreparation || recreated) armCrossfade(reusePendingPreparation = true)
     }
 
     private val secondaryPlayerListener = object : Player.Listener {
@@ -3089,6 +3068,16 @@ class PlayerServiceModern : MediaLibraryService(),
 
         if (!ownsPreviousSchedule) discardCrossfadePreparation()
         val timeline = owner.currentTimeline
+        val window = Timeline.Window()
+        fun Timeline.windowUidAt(index: Int): Any? =
+            if (index in 0 until windowCount) getWindow(index, window).uid else null
+        val currentWindowUid = timeline.windowUidAt(currentIndex)
+        val nextWindowUid = timeline.windowUidAt(next)
+        fun ownsWindows(): Boolean {
+            val updated = owner.currentTimeline
+            return updated === timeline || (currentWindowUid != null && nextWindowUid != null &&
+                updated.windowUidAt(currentIndex) == currentWindowUid && updated.windowUidAt(next) == nextWindowUid)
+        }
         val artwork = owner.getMediaItemAt(next).mediaMetadata.artworkUri?.toString()
         crossfadePositionScheduler.arm(
             scope = coroutineScope,
@@ -3097,8 +3086,8 @@ class PlayerServiceModern : MediaLibraryService(),
             speed = { owner.playbackParameters.speed },
             isStillOwner = {
                 player === owner && owner.isPlaying && !listenTogetherGuestLock.value &&
-                    owner.currentTimeline === timeline && owner.currentMediaItemIndex == currentIndex &&
-                    owner.repeatMode == repeatMode && owner.shuffleModeEnabled == shuffle && nextIndex() == next
+                    owner.currentMediaItemIndex == currentIndex && owner.repeatMode == repeatMode &&
+                    owner.shuffleModeEnabled == shuffle && nextIndex() == next && ownsWindows()
             },
             prepareAudio = ::preloadCrossfade,
             prefetchArtwork = {
@@ -3236,9 +3225,9 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         val nextPlayer = secondaryPlayer ?: return
-        if (nextPlayer.currentMediaItem?.isLocal == true && !secondaryPreparedWithParentalControl &&
-            preferences.getBoolean(parentalControlEnabledKey, false)
-        ) {
+        val incoming = nextPlayer.currentMediaItem
+        if (incoming != null && preferences.getBoolean(parentalControlEnabledKey, false) &&
+            incoming.blocksPreparedPlayback(committedPlaybackMarkers, secondaryPreparedWithParentalControl)) {
             return discardCrossfadePreparation()
         }
         if (nextPlayer.playbackState != Player.STATE_READY || nextPlayer.playerError != null) {
