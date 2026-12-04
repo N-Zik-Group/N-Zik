@@ -17,22 +17,27 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.download.utils.DownloadValidator
+import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.download.utils.downloadAttemptCacheKey
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.download.utils.recoverCompletedDownloadFormat
 import app.n_zik.android.download.utils.stageReplacement
+import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
 import app.n_zik.android.download.utils.publishCachedDownloadFormat
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.saveFormatSafe
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -143,7 +148,7 @@ class FormatDownloadQualityTest {
     }
 
     @Test
-    fun `startup repairs completed attempts and preserves a different Room stream format`() = runTest {
+    fun `startup repairs stale Room fields from a different completed rendition with the same quality`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val provider = StandaloneDatabaseProvider(context)
         val cache = SimpleCache(temp.root, NoOpCacheEvictor(), provider)
@@ -152,22 +157,26 @@ class FormatDownloadQualityTest {
         try {
             every { DatabaseInitializer.Instance } returns db
             val stream = Format(songId = "ABXtWqmArUU", itag = 140, mimeType = "audio/mp4",
-                contentLength = 21L, bitrate = 111L, lastModified = 987L, downloadQuality = "Low")
+                contentLength = 21L, bitrate = 111L, lastModified = 987L, downloadQuality = "High",
+                playbackUrl = "https://example.test/different-rendition")
             insertSong(stream.songId)
             formatDao.upsert(stream)
             val first = completedAttempt(cache, "ABXtWqmArUV", "251|audio/webm|8|123456789")
             val streamed = completedAttempt(cache, stream.songId, "251|audio/webm|8|123456789", promoted = true)
             val wrongBytes = completedAttempt(cache, "ABXtWqmArUW", "250|audio/webm|9|123456790")
-            listOf(first, streamed, wrongBytes).forEach { index.putDownload(it) }
+            val attempts = listOf(first, streamed, wrongBytes)
+            attempts.forEach { index.putDownload(it) }
 
-            for (download in listOf(first, streamed, wrongBytes)) {
+            for (download in attempts) {
                 val length = checkNotNull(DownloadValidator.validatedDownloadLength(
                     cache, download.request.cacheKey, download.contentLength,
                 ))
                 recoverCompletedDownloadFormat(cache, index, download, length) { true }
             }
 
-            assertEquals(stream.copy(downloadQuality = "High"), formatDao.findBySongIdDirect(stream.songId))
+            assertEquals(Format(songId = stream.songId, itag = 251, mimeType = "audio/webm",
+                contentLength = 8L, lastModified = 123456789L, downloadQuality = "High"),
+                formatDao.findBySongIdDirect(stream.songId))
             assertEquals(Format(songId = first.request.id, itag = 251, mimeType = "audio/webm",
                 contentLength = 8L, lastModified = 123456789L, downloadQuality = "High"),
                 formatDao.findBySongIdDirect(first.request.id))
@@ -178,11 +187,75 @@ class FormatDownloadQualityTest {
         }
     }
 
-    private fun completedAttempt(cache: SimpleCache, id: String, descriptor: String, promoted: Boolean = false): Download {
+    @Test
+    fun `streaming preserves a present download and updates technical fields after removal`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val cache = SimpleCache(temp.root, NoOpCacheEvictor(), StandaloneDatabaseProvider(context))
+        val id = "ABXtWqmArUY"
+        val durable = Format(id, itag = 251, mimeType = "audio/webm", contentLength = 8L, downloadQuality = "High")
+        val stream = Format(id, itag = 140, mimeType = "audio/mp4", contentLength = 14L)
+        val current = MutableStateFlow(mapOf(id to completedAttempt(cache, id, "251|audio/webm|8|123456789")))
+        mockkObject(DatabaseInitializer.Companion, MyDownloadHelper)
+        try {
+            every { DatabaseInitializer.Instance } returns db
+            every { MyDownloadHelper.downloads } returns current
+            insertSong(id)
+            formatDao.upsert(durable)
+
+            saveFormatSafe(stream, isCurrent = { true })
+            assertEquals(durable, formatDao.findBySongIdDirect(id))
+            current.value = emptyMap()
+            saveFormatSafe(stream, isCurrent = { true })
+            assertEquals(stream.copy(downloadQuality = "High"), formatDao.findBySongIdDirect(id))
+        } finally {
+            unmockkObject(DatabaseInitializer.Companion, MyDownloadHelper)
+            cache.release()
+        }
+    }
+
+    @Test
+    fun `completed legacy request saves verified fields without inheriting an unrelated format or quality`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val provider = StandaloneDatabaseProvider(context)
+        val cache = SimpleCache(temp.root, NoOpCacheEvictor(), provider)
+        val index = DefaultDownloadIndex(provider)
+        mockkObject(DatabaseInitializer.Companion)
+        try {
+            every { DatabaseInitializer.Instance } returns db
+            val id = "ABXtWqmArUY"
+            val identity = "251|audio/webm|8|123456789"
+            val download = completedAttempt(cache, id, identity, quality = null)
+            index.putDownload(download)
+            val actual = Format(id, itag = 251, mimeType = "audio/webm", contentLength = 8L,
+                lastModified = 123456789L, bitrate = 150_000L)
+            val differentCopy = actual.copy(bitrate = 99L, loudnessDb = -17f, downloadQuality = "High")
+            insertSong(id)
+            cache.storeDownloadTechnicalFormat(download.request.cacheKey, identity, actual)
+
+            formatDao.upsert(differentCopy)
+            recoverCompletedDownloadFormat(cache, index, download, 8L) { true }
+            assertEquals(actual, formatDao.findBySongIdDirect(id))
+
+            formatDao.upsert(differentCopy)
+            assertTrue(publishCachedDownloadFormat(cache, download) { true })
+            assertEquals(actual, formatDao.findBySongIdDirect(id))
+        } finally {
+            unmockkObject(DatabaseInitializer.Companion)
+            cache.release()
+        }
+    }
+
+    private fun completedAttempt(
+        cache: SimpleCache,
+        id: String,
+        descriptor: String,
+        promoted: Boolean = false,
+        quality: DownloadQualityFormat? = DownloadQualityFormat.High,
+    ): Download {
         val token = "12345678-1234-1234-1234-123456789abc"
         val initial = DownloadRequest.Builder(id, Uri.parse("https://example.test/$id"))
             .setCustomCacheKey(downloadAttemptCacheKey(id, token))
-            .setData(encodeDownloadDisplayName("Track", token, DownloadQualityFormat.High))
+            .setData(encodeDownloadDisplayName("Track", token, quality))
             .build()
         val request = if (promoted) initial.stageReplacement().copyWithId(id) else initial
         val key = request.cacheKey
@@ -200,7 +273,7 @@ class FormatDownloadQualityTest {
     }
 
     @Test
-    fun `a verified cache-only completion publishes the pinned quality without replacing streaming fields`() = runBlocking {
+    fun `a verified cache-only completion publishes both the rendition and pinned quality`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val cache = SimpleCache(temp.root, NoOpCacheEvictor(), StandaloneDatabaseProvider(context))
         mockkObject(DatabaseInitializer.Companion)
@@ -231,10 +304,10 @@ class FormatDownloadQualityTest {
             }
             reports.forEach { publishCachedDownloadFormat(cache, it) { true } }
 
-            assertEquals(existing.copy(downloadQuality = "High"), formatDao.findBySongIdDirect(existing.songId))
             val fromCache = Format(songId = "first-download", itag = 251, mimeType = "audio/webm",
                 contentLength = 8L, lastModified = 123456789L, downloadQuality = "High")
             assertEquals(fromCache, formatDao.findBySongIdDirect(fromCache.songId))
+            assertEquals(fromCache.copy(songId = existing.songId), formatDao.findBySongIdDirect(existing.songId))
         } finally {
             unmockkObject(DatabaseInitializer.Companion)
             cache.release()

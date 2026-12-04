@@ -48,6 +48,8 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.scheduler.Requirements
 import app.n_zik.android.utils.artistTextOrDb
+import app.n_zik.android.playback.services.preserveLegacyDownloadFormat
+import app.n_zik.android.playback.services.withStoredDownloadTracking
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.DownloadStreamFormat
 import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
@@ -380,7 +382,7 @@ object MyDownloadHelper {
                         val upstream = createDownloadDataSourceFactory(
                             videoId, effectiveQuality, cache, request.cacheKey, verifyResumedRanges = restored,
                         ) { resolved ->
-                            cache.storeDownloadTechnicalFormat(request.cacheKey, resolved)
+                            cache.storeDownloadTechnicalFormat(request.cacheKey, videoId, resolved)
                             resolvedDownloadFormats[request] = resolved
                         }
                         val source = CacheDataSource.Factory()
@@ -539,6 +541,15 @@ object MyDownloadHelper {
     }
 
     internal fun isBoundDownloadOwner(owner: ProfileDownloadCommands): Boolean = downloadManagerOwner == owner
+
+    internal fun ownsPlaybackFormatPublication(songId: String, expected: Download?): Boolean {
+        val index = startupManager.value?.downloadIndex ?: return false
+        val current = index.getDownload(songId)
+        if (expected == null) return current?.state != Download.STATE_COMPLETED
+        return current?.state == Download.STATE_COMPLETED && !current.hasNotificationCancellation() &&
+            current.request == expected.request && current.startTimeMs == expected.startTimeMs &&
+            current.updateTimeMs == expected.updateTimeMs && current.contentLength == expected.contentLength
+    }
 
     internal fun isNotificationCancellationPending(id: String): Boolean =
         ::notificationCancellation.isInitialized && notificationCancellation.isPending(id)
@@ -920,24 +931,23 @@ object MyDownloadHelper {
     ) {
         val id = download.request.id
         val resolved = resolvedDownloadFormats.remove(sourceRequest)
+        val cache = downloadCache
         fun isPublished(): Boolean = downloads.value[id]?.let {
             it.state == Download.STATE_COMPLETED && it.request == download.request
         } == true && owner != null && owner == ProfileDownloadCommands.capture(context)
         val quality = downloadRequestQuality(download.request.data)?.name
-        if (resolved == null) {
-            if (attemptIndex.wasRestored(sourceRequest)) {
-                coroutineScope.launch { publishCachedDownloadFormat(downloadCache, download, ::isPublished) }
-            }
-            return
-        }
         coroutineScope.launch(NzikDispatchers.PLAYBACK) {
             if (!isPublished()) return@launch
-            upsertSongInfo(id)
-            upsertSongFormat(
-                id, resolved.format, resolved.perceptualLoudnessDb, resolved.playbackUrl, resolved.loudnessDb,
-                downloadQuality = quality,
-                isCurrent = ::isPublished,
-            )
+            val length = cache.playbackDownloadLength(download) ?: return@launch
+            if (resolved != null) upsertSongInfo(id)
+            if (!publishCachedDownloadFormat(cache, download, resolved?.playbackUrl, ::isPublished) &&
+                resolved != null && resolved.representation == null
+            ) {
+                upsertSongFormat(
+                    id, resolved.format.copy(contentLength = length), resolved.perceptualLoudnessDb,
+                    resolved.playbackUrl, resolved.loudnessDb, downloadQuality = quality, isCurrent = ::isPublished,
+                )
+            }
         }
     }
 
@@ -1431,13 +1441,24 @@ internal suspend fun initDownloadManagerOffMain(context: Context) {
 
 
 @UnstableApi
-internal suspend fun publishCachedDownloadFormat(cache: Cache, download: Download, isPublished: () -> Boolean) {
-    val quality = downloadRequestQuality(download.request.data)?.name ?: return
-    if (!isPublished()) return
+internal suspend fun publishCachedDownloadFormat(
+    cache: Cache,
+    download: Download,
+    playbackUrl: String? = null,
+    isPublished: () -> Boolean,
+): Boolean {
+    val quality = downloadRequestQuality(download.request.data)?.name
+    if (!isPublished()) return false
     val id = download.request.id
-    val length = cache.playbackDownloadLength(download) ?: return
-    val format = cache.playbackDownloadFormat(id, download.request.cacheKey, length) ?: return
-    publishDownloadMetadata(format, quality, isPublished)
+    val length = cache.playbackDownloadLength(download) ?: return false
+    val key = download.request.cacheKey
+    if (cache.playbackDownloadFormat(id, key, length) == null) return false
+    publishDownloadMetadata(
+        quality,
+        isPublished = isPublished,
+        readFormat = { cache.playbackDownloadFormat(id, key, length)?.copy(playbackUrl = playbackUrl) },
+    )
+    return true
 }
 
 /** Repairs Room from the completed attempt whose exact cache files already passed startup validation. */
@@ -1451,12 +1472,11 @@ internal suspend fun recoverCompletedDownloadFormat(
 ) {
     val request = download.request
     if (download.state != Download.STATE_COMPLETED || !request.hasPublishedAttemptKey() || !isOwnerCurrent()) return
-    val quality = downloadRequestQuality(request.data)?.name ?: return
+    val quality = downloadRequestQuality(request.data)?.name
     val key = request.cacheKey
     val metadata = cache.getContentMetadata(key)
     val revision = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
         ?.takeIf { it.substringAfterLast('|').isNotBlank() } ?: return
-    val format = cache.playbackDownloadFormat(request.id, key, verifiedLength) ?: return
 
     fun isPublished(): Boolean {
         if (!isOwnerCurrent()) return false
@@ -1472,24 +1492,35 @@ internal suspend fun recoverCompletedDownloadFormat(
             (cacheLength <= 0L || cacheLength == verifiedLength)
     }
 
-    if (!isPublished() || Database.formatTable.findBySongIdDirect(request.id)?.downloadQuality == quality) return
-    publishDownloadMetadata(format, quality, ::isPublished)
+    if (!isPublished()) return
+    publishDownloadMetadata(
+        quality,
+        recovering = true,
+        isPublished = ::isPublished,
+        readFormat = { cache.playbackDownloadFormat(request.id, key, verifiedLength) },
+    )
 }
 
-private suspend fun publishDownloadMetadata(format: Format, quality: String, isPublished: () -> Boolean) {
+private suspend fun publishDownloadMetadata(
+    quality: String?,
+    recovering: Boolean = false,
+    isPublished: () -> Boolean,
+    readFormat: () -> Format?,
+) {
     try {
         Database.awaitWriteBatch {
             transaction {
                 if (!isPublished()) return@transaction
+                val format = readFormat() ?: return@transaction
                 val id = format.songId
                 val previous = formatTable.findBySongIdDirect(id)
-                if (previous?.downloadQuality == quality || !isPublished()) return@transaction
-                if (previous == null) {
-                    songTable.insertIgnore(Song.makePlaceholder(id))
-                    formatTable.upsert(format.copy(downloadQuality = quality))
-                } else {
-                    formatTable.updateDownloadQuality(id, quality)
+                if (recovering && previous != null && preserveLegacyDownloadFormat(previous, format, quality)) {
+                    return@transaction
                 }
+                if (previous == null) songTable.insertIgnore(Song.makePlaceholder(id))
+                val published = format.withStoredDownloadTracking(previous, quality)
+                    .copy(downloadQuality = quality)
+                if (previous != published) formatTable.upsert(published)
                 if (!isPublished()) throw DownloadMetadataSuperseded()
             }
         }

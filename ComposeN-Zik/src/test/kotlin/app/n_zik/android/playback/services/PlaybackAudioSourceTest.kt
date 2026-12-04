@@ -4,6 +4,7 @@ import java.io.Closeable
 import java.io.IOException
 import android.provider.MediaStore
 import android.content.ContentUris
+import androidx.media3.common.Format as TrackFormat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ByteArrayDataSource
@@ -86,6 +87,49 @@ class PlaybackAudioSourceTest {
     }
 
     @Test
+    fun `late enrichment cannot label a replaced source of the same song`() {
+        val id = "same-song"
+        val session = PlaybackSourceSession()
+        val period = SourcePeriodFixture(session, 1)
+        val oldFormat = Format(id, itag = 251)
+        val cached = PlaybackAudioSourceInfo(
+            id, PlaybackSourceType.Cached, oldFormat, storedRepresentation = "251|audio/webm|10|444",
+        )
+        val downloaded = PlaybackAudioSourceInfo(
+            id, PlaybackSourceType.Downloaded, Format(id, itag = 140),
+            downloadCacheKey = "replacement", storedRepresentation = "140|audio/mp4|11|445",
+        )
+        session.selectPeriod(1)
+        period.publish(cached)
+        period.enrich(cached, oldFormat.copy(bitrate = 160_000L))
+        assertEquals(160_000L, session.selected.value?.format?.bitrate)
+
+        period.publish(downloaded)
+        period.enrich(cached, oldFormat.copy(bitrate = 161_000L))
+        assertEquals(downloaded, session.selected.value)
+
+        period.release()
+        period.enrich(downloaded, Format(id, bitrate = 128_000L))
+        assertEquals(downloaded, session.selected.value)
+    }
+
+    @Test
+    fun `decoder properties take priority without changing rendition identity or loudness`() {
+        val known = Format(
+            "same", itag = 251, mimeType = "audio/webm", codecs = "opus", contentLength = 100L,
+            sampleRate = 44_100, audioChannels = 1, loudnessDb = -4f,
+        )
+        val measured = TrackFormat.Builder()
+            .setSampleMimeType("audio/opus")
+            .setSampleRate(48_000)
+            .setChannelCount(2)
+            .build()
+        val result = PlaybackAudioSourceInfo("same", PlaybackSourceType.Cached, known)
+            .withMeasuredFormat(measured)
+        assertEquals(known.copy(sampleRate = 48_000, audioChannels = 2), result.format)
+    }
+
+    @Test
     fun `local selection reports the opened size instead of cache progress`() {
         val request = DataSpec.Builder().setUri("file:///music/test.wav").setKey("local:7").build()
         var opened: PlaybackAudioSourceInfo? = null
@@ -132,6 +176,46 @@ class PlaybackAudioSourceTest {
         } finally {
             playerSource.close()
         }
+    }
+
+    @Test
+    fun `a seek retains the pinned download quality after canonical replacement`() {
+        val id = "test-song"
+        val originalKey = "download:original"
+        val replacementKey = "download:replacement"
+        var canonicalKey = originalKey
+        val published = mutableListOf<PlaybackAudioSourceInfo>()
+        val source = PlaybackAudioSource({ published.add(it) }) { request, pin ->
+            val selectedKey = pin?.identity ?: canonicalKey
+            val itag = if (selectedKey == originalKey) 251 else 140
+            val quality = when (selectedKey) {
+                canonicalKey -> if (canonicalKey == originalKey) "High" else "Low"
+                else -> null
+            }
+            val bytes = if (selectedKey == originalKey) byteArrayOf(7, 8) else byteArrayOf(1, 2)
+            PlaybackAudioSource.Selection(
+                ByteArrayDataSource(bytes), request, id, selectedKey,
+                info = PlaybackAudioSourceInfo(
+                    id, PlaybackSourceType.Downloaded,
+                    Format(id, itag = itag, downloadQuality = quality),
+                    downloadCacheKey = selectedKey.toString(),
+                ),
+            )
+        }
+        val spec = DataSpec.Builder().setUri("https://media.example/audio").setKey(id).build()
+        source.open(spec)
+        source.close()
+
+        canonicalKey = replacementKey
+        assertEquals(1L, source.open(spec.subrange(1)))
+        val buffer = ByteArray(1)
+        assertEquals(1, source.read(buffer, 0, 1))
+        source.close()
+
+        assertEquals(8.toByte(), buffer.single())
+        assertEquals(listOf(originalKey, originalKey), published.map { it.downloadCacheKey })
+        assertEquals(listOf(251, 251), published.map { it.format?.itag })
+        assertEquals(listOf("High", "High"), published.map { it.format?.downloadQuality })
     }
 
     @Test
@@ -294,9 +378,12 @@ class PlaybackAudioSourceTest {
 internal class SourcePeriodFixture(session: PlaybackSourceSession, sequence: Long) {
     lateinit var publish: (PlaybackAudioSourceInfo) -> Unit
         private set
+    lateinit var enrich: (PlaybackAudioSourceInfo, Format) -> Unit
+        private set
     private val child = mockk<MediaSource>(relaxed = true) {
         every { createPeriod(any(), any(), any()) } answers {
             publish = session.publisherForCreatingPeriod()
+            enrich = session.metadataPublisherForCreatingPeriod()
             mockk<MediaPeriod>()
         }
     }

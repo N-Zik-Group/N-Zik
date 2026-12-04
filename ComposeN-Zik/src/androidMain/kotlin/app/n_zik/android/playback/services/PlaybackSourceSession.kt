@@ -57,7 +57,8 @@ internal class ActivePlaybackSourceSessions {
 internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) {
     private class PeriodSource(val sequence: Long) {
         var info: PlaybackAudioSourceInfo? = null
-        var track: TrackFormat? = null
+        var downstreamTrack: TrackFormat? = null
+        var decoderTrack: TrackFormat? = null
     }
 
     private val creatingPeriod = ThreadLocal<PeriodSource>()
@@ -123,6 +124,23 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
     fun publisherForCreatingPeriod(): (PlaybackAudioSourceInfo) -> Unit =
         creatingPeriod.get()?.let(::publisherFor) ?: {}
 
+    fun metadataPublisherForCreatingPeriod(): (PlaybackAudioSourceInfo, Format) -> Unit {
+        val source = creatingPeriod.get() ?: return { _, _ -> }
+        return { observed, format ->
+            synchronized(periods) {
+                val current = source.info
+                if (periods[source.sequence] === source && current != null &&
+                    current.songId == observed.songId && current.type == observed.type &&
+                    current.downloadCacheKey == observed.downloadCacheKey &&
+                    current.storedRepresentation == observed.storedRepresentation
+                ) {
+                    source.info = current.copy(format = current.format?.withMissingPlaybackFields(format))
+                    if (source.sequence == selectedSequence) publishSelected()
+                }
+            }
+        }
+    }
+
     private fun registerPeriod(sequence: Long): PeriodSource = synchronized(periods) {
         PeriodSource(sequence).also { periods[sequence] = it }
     }
@@ -159,10 +177,13 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
         val period = periods[selectedSequence]
         current.value = period?.info?.let { info ->
             val transport = info.streamTransport
-            if (period.track == null && (transport == PlaybackTransportKind.Hls || transport == PlaybackTransportKind.Sabr)) {
+            val track = period.decoderTrack ?: period.downstreamTrack
+            if (track == null && (transport == PlaybackTransportKind.Hls || transport == PlaybackTransportKind.Sabr)) {
                 return@let null
             }
-            period.track?.let { info.withMeasuredFormat(it) } ?: info
+            track?.let {
+                info.withMeasuredFormat(it).copy(bitDepth = (period.downstreamTrack ?: it).sourceBitDepth())
+            } ?: info
         }
     }
 
@@ -170,24 +191,23 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
         val sequence = eventTime.mediaPeriodId?.windowSequenceNumber ?: return
         synchronized(periods) {
             val period = periods[sequence] ?: return
-            if (decoderInput && period.info?.streamTransport != PlaybackTransportKind.Hls) return
-            period.track = track
+            if (decoderInput) period.decoderTrack = track else period.downstreamTrack = track
             if (sequence == selectedSequence) publishSelected()
         }
     }
 }
 
-private fun PlaybackAudioSourceInfo.withMeasuredFormat(track: TrackFormat): PlaybackAudioSourceInfo {
+internal fun PlaybackAudioSourceInfo.withMeasuredFormat(track: TrackFormat): PlaybackAudioSourceInfo {
     val known = format ?: Format(songId)
     return copy(
         format = known.copy(
             mimeType = known.mimeType ?: if (streamTransport == PlaybackTransportKind.Hls) {
                 track.containerMimeType?.takeUnless { it == MimeTypes.APPLICATION_M3U8 } ?: track.sampleMimeType
             } else track.containerMimeType,
-            codecs = known.codecs ?: track.codecs ?: track.sampleMimeType?.substringAfter('/'),
-            bitrate = known.bitrate ?: track.averageBitrate.takeIf { it > 0 }?.toLong(),
-            sampleRate = known.sampleRate ?: track.sampleRate.takeIf { it > 0 },
-            audioChannels = known.audioChannels ?: track.channelCount.takeIf { it > 0 },
+            codecs = track.codecs ?: known.codecs ?: track.sampleMimeType?.substringAfter('/'),
+            bitrate = track.averageBitrate.takeIf { it > 0 }?.toLong() ?: known.bitrate,
+            sampleRate = track.sampleRate.takeIf { it > 0 } ?: known.sampleRate,
+            audioChannels = track.channelCount.takeIf { it > 0 } ?: known.audioChannels,
         ),
     )
 }

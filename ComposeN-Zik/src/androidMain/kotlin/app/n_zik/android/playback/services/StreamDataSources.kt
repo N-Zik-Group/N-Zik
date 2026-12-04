@@ -86,7 +86,14 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
     val cachedStream = CacheDataSource.Factory().setCache(cache).setCacheWriteDataSinkFactory(null)
     val streaming = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(rangeSourceFactory)
     return DataSource.Factory {
-        PlaybackAudioSource(sourceSession?.publisherForCreatingPeriod() ?: {}) select@{ dataSpec, pin ->
+        val publishSource = sourceSession?.publisherForCreatingPeriod()
+        val publishMetadata = sourceSession?.metadataPublisherForCreatingPeriod()
+        PlaybackAudioSource({ source ->
+            publishSource?.invoke(source)
+            if (publishMetadata != null) {
+                storedPlaybackMetadata?.request(source) { publishMetadata(source, it) }
+            }
+        }) select@{ dataSpec, pin ->
             selectLocalPlaybackAudio(dataSpec, upstreamFactory) {
                 appContext().preferences.getBoolean(parentalControlEnabledKey, false)
             }?.let { return@select it }
@@ -120,6 +127,8 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
                                         ?.let { downloadRequestQuality(it.data)?.name },
                                 ),
                                 downloadCacheKey = downloadKey,
+                                storedRepresentation = downloadCache.getContentMetadata(downloadKey)
+                                    .get(DOWNLOAD_REPRESENTATION_KEY, null as String?),
                             ),
                         )
                     }
@@ -165,6 +174,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
                 lease, PlaybackAudioSourceInfo(
                     videoId, PlaybackSourceType.Stream, stream.playbackFormat, stream.clientName,
                     streamTransport = PlaybackTransportKind.Progressive,
+                    storedRepresentation = rendition?.identity?.takeIf { lease != null },
                 ),
                 pinnedQuality,
                 onUrlRejected = { responseCode ->
@@ -214,6 +224,7 @@ internal fun selectCompleteStreamingPlayback(
         factory.createDataSource(), dataSpec.forCompleteCache(videoId, length), videoId, identity, lease,
         PlaybackAudioSourceInfo(
             videoId, PlaybackSourceType.Cached, rendition?.format ?: Format(videoId, contentLength = length),
+            storedRepresentation = rendition?.identity,
         ),
         pinnedQuality,
     )

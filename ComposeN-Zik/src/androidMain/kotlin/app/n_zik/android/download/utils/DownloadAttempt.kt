@@ -5,6 +5,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Downloader
+import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.DownloadRepresentationMismatch
 import app.n_zik.android.playback.services.DownloadStreamFormat
@@ -43,8 +44,22 @@ internal fun DownloadRequest.hasPublishedAttemptKey(): Boolean =
 
 /** Stores technical fields for the representation that the download actually opened. */
 @UnstableApi
-internal fun Cache.storeDownloadTechnicalFormat(key: String, resolved: DownloadStreamFormat) {
+internal fun Cache.storeDownloadTechnicalFormat(key: String, songId: String, resolved: DownloadStreamFormat) {
     val representation = resolved.representation ?: return
+    storeDownloadTechnicalFormat(
+        key, representation, Format(
+            songId = songId,
+            bitrate = resolved.format.bitrate.toLong(),
+            sampleRate = resolved.format.audioSampleRate,
+            audioChannels = resolved.format.audioChannels,
+            loudnessDb = resolved.loudnessDb ?: resolved.format.loudnessDb?.toFloat(),
+            perceptualLoudnessDb = resolved.perceptualLoudnessDb,
+        ),
+    )
+}
+
+@UnstableApi
+internal fun Cache.storeDownloadTechnicalFormat(key: String, representation: String, format: Format) {
     val metadata = getContentMetadata(key)
     if (metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?) != representation) return
     val fields = ContentMetadataMutations()
@@ -52,9 +67,9 @@ internal fun Cache.storeDownloadTechnicalFormat(key: String, resolved: DownloadS
     var changed = !sameRepresentation
     fields.set(DOWNLOAD_FORMAT_REPRESENTATION_KEY, representation)
     val measurements = mapOf(
-        DOWNLOAD_BITRATE_KEY to resolved.format.bitrate.toLong(),
-        DOWNLOAD_SAMPLE_RATE_KEY to (resolved.format.audioSampleRate?.toLong() ?: 0L),
-        DOWNLOAD_AUDIO_CHANNELS_KEY to (resolved.format.audioChannels?.toLong() ?: 0L),
+        DOWNLOAD_BITRATE_KEY to (format.bitrate ?: 0L),
+        DOWNLOAD_SAMPLE_RATE_KEY to (format.sampleRate?.toLong() ?: 0L),
+        DOWNLOAD_AUDIO_CHANNELS_KEY to (format.audioChannels?.toLong() ?: 0L),
     )
     for ((field, value) in measurements) {
         if (value > 0) {
@@ -65,8 +80,8 @@ internal fun Cache.storeDownloadTechnicalFormat(key: String, resolved: DownloadS
         }
     }
     val levels = mapOf(
-        DOWNLOAD_LOUDNESS_KEY to (resolved.loudnessDb ?: resolved.format.loudnessDb?.toFloat()),
-        DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY to resolved.perceptualLoudnessDb,
+        DOWNLOAD_LOUDNESS_KEY to format.loudnessDb,
+        DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY to format.perceptualLoudnessDb,
     )
     for ((field, level) in levels) {
         if (level != null && level.isFinite()) {

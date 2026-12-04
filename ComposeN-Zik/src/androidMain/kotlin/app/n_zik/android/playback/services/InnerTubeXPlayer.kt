@@ -74,6 +74,7 @@ object InnerTubeXPlayer {
         allowBoundedRange: Boolean = true,
         allowHls: Boolean = false,
         allowSabr: Boolean = false,
+        forStoredMetadata: Boolean = false,
     ): Result<PlaybackData> =
         try {
             Timber.tag(TAG).d("playerResponseForPlayback: starting for videoId=$videoId, audioQuality=$audioQuality")
@@ -88,7 +89,7 @@ object InnerTubeXPlayer {
                     allowSabr = allowSabr,
                     allowBoundedRange = allowBoundedRange,
                 )
-            val excludedClients = getFailedClientNames(videoId).also {
+            val excludedClients = (if (forStoredMetadata) emptySet() else getFailedClientNames(videoId)).also {
                 if (it.isNotEmpty()) {
                     Timber.tag(TAG).d("playerResponseForPlayback: excluding failed clients for $videoId: $it")
                 }
@@ -96,7 +97,7 @@ object InnerTubeXPlayer {
             Timber.tag(TAG).d("playerResponseForPlayback: calling InnerTubeX extractor for $videoId")
             val stream =
                 requireNotNull(
-                    bundle().extractor.extract(
+                    bundle().extractorFor(forStoredMetadata).extract(
                         videoId = videoId,
                         hints = hints,
                         excludedClients = excludedClients,
@@ -157,7 +158,7 @@ object InnerTubeXPlayer {
 
             val remoteStore = RemotePlayerConfigStore(latestTransport.httpClient, configRepository, logger)
             val cipherService = YouTubeCipherService(latestTransport.httpClient, remoteStore, logger)
-            val extractor =
+            ExtractionBundle(latestTransport.generation, cipherService) {
                 InnerTubeExtractor(
                     configParser =
                         YtConfigParserImpl(
@@ -171,7 +172,7 @@ object InnerTubeXPlayer {
                     tokenProvider = tokenProvider,
                     logger = logger,
                 )
-            ExtractionBundle(latestTransport.generation, cipherService, extractor).also { currentBundle = it }
+            }.also { currentBundle = it }
         }
     }
 
@@ -237,11 +238,18 @@ object InnerTubeXPlayer {
         val transport: PlaybackTransport = PlaybackTransport.Progressive,
     )
 
-    private data class ExtractionBundle(
+    internal class ExtractionBundle(
         val transportGeneration: Long,
         val cipherService: YouTubeCipherService,
-        val extractor: InnerTubeExtractor,
-    )
+        createExtractor: () -> InnerTubeExtractor,
+    ) {
+        val extractor = createExtractor()
+        private val metadataExtractor by lazy(createExtractor)
+
+        /** Uses a separate client director so background probes cannot train playback's client health. */
+        fun extractorFor(forStoredMetadata: Boolean): InnerTubeExtractor =
+            if (forStoredMetadata) metadataExtractor else extractor
+    }
 
     private class AndroidPlayerConfigRepository(context: Context) : PlayerConfigRepository {
         private val preferences = context.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE)

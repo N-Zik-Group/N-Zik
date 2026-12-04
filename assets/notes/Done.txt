@@ -2769,6 +2769,11 @@ Fixed:
   - Play HLS as audio through a dedicated loader and read SABR media chunks with bounded wait and cancellation. Keep manifests and protocol responses out of the progressive cache.
   - Renew expired stream URLs and SABR bootstraps once before trying the progressive path. Expose the selected transport and measured audio format in Nerds.
   - Keep download quality and restoration independent of playback transport. Verify live HLS, progressive, Cached and Downloaded playback on Pixel.
+- fix(playback): preserve verified Nerds metadata
+  - Recover Cached and Downloaded format fields from their exact audio representation and keep stale results from replacing newer data.
+  - Publish verified metadata for completed legacy downloads without assigning a quality preset that was never recorded.
+  - Display channel count, source bit depth, fractional sample rates and partial streaming cache coverage when verified.
+  - Verify the three playback sources on Pixel and cover every Media3 linear PCM encoding in the focused tests.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

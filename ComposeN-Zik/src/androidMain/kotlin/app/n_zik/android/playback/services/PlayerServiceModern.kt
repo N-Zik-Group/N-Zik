@@ -705,6 +705,9 @@ class PlayerServiceModern : MediaLibraryService(),
             }
         streamingCacheChanges.observe(cache, coroutineScope)
         downloadCache = MyDownloadHelper.getDownloadCache(applicationContext)
+        storedPlaybackMetadata = owner?.let {
+            StoredPlaybackMetadata(applicationContext, coroutineScope, it, cache, downloadCache)
+        }
 
         // Pre-load persisted stream client data into playbackDataCache
         // Keep saved metadata available to the library after a stream cache wipe.
@@ -2246,6 +2249,9 @@ class PlayerServiceModern : MediaLibraryService(),
                 }
         }
     }
+
+    internal var storedPlaybackMetadata: StoredPlaybackMetadata? = null
+        private set
 
     private fun createMediaSourceFactory(sourceSession: PlaybackSourceSession): MediaSource.Factory {
         return createAudioTransportFactory(

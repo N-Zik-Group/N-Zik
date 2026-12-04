@@ -71,6 +71,11 @@ internal class StreamUrlCache(
             entry.stream
         }
 
+    fun matchingRendition(mediaId: String, identity: String): PlaybackRendition? =
+        synchronized(entries) {
+            entries[mediaId]?.stream?.playbackRendition?.takeIf { it.identity == identity }
+        }
+
     fun clientName(mediaId: String): String? =
         synchronized(entries) { entries[mediaId]?.stream?.clientName }
 

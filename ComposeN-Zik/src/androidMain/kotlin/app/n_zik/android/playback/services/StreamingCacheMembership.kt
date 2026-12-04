@@ -3,6 +3,10 @@ package app.n_zik.android.playback.services
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import timber.log.Timber
 import app.n_zik.android.download.utils.DownloadValidator
 
 /** Verifies coverage against the cache's rendition or legacy Media3 content length. */
@@ -14,3 +18,34 @@ internal fun Cache.completeStreamingLength(key: String, rendition: PlaybackRendi
 
 @UnstableApi
 internal fun Cache.hasCompleteStreamingEntry(key: String): Boolean = completeStreamingLength(key) != null
+
+internal data class PlaybackCacheCoverage(val songId: String, val identity: String, val length: Long)
+
+internal fun PlaybackAudioSourceInfo.progressiveCacheCoverage(): PlaybackCacheCoverage? {
+    if (type != PlaybackSourceType.Stream || streamTransport != PlaybackTransportKind.Progressive) return null
+    val identity = storedRepresentation ?: return null
+    val length = format?.contentLength?.takeIf { it > 0L } ?: return null
+    return PlaybackCacheCoverage(songId, identity, length)
+}
+
+@UnstableApi
+internal fun Cache.observePlaybackCacheCoverage(
+    revisions: Flow<StreamingCacheChanges.Snapshot?>,
+    coverage: PlaybackCacheCoverage,
+    ownsStorage: () -> Boolean,
+): Flow<Long?> = revisions.map { snapshot ->
+    if (snapshot == null || !ownsStorage()) null else try {
+        synchronized(this) {
+            val rendition = streamingRendition(coverage.songId)
+            if (rendition?.identity != coverage.identity || rendition.format.contentLength != coverage.length) {
+                null
+            } else {
+                getCachedBytes(coverage.songId, 0L, coverage.length)
+                    .coerceAtMost(coverage.length).takeIf { it > 0L }
+            }
+        }
+    } catch (failure: IllegalStateException) {
+        Timber.tag("StreamingCacheMembership").d("Streaming cache closed before coverage could be measured")
+        null
+    }
+}.distinctUntilChanged()

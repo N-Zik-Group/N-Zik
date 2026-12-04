@@ -57,7 +57,7 @@ internal data class PlaybackTransportSession(
 
 internal class PlaybackTransportSessionChangedException : IOException("The audio transport session changed")
 
-private fun capturePlaybackTransportSession(): PlaybackTransportSession = synchronized(Innertube) {
+internal fun capturePlaybackTransportSession(): PlaybackTransportSession = synchronized(Innertube) {
     PlaybackTransportSession(
         Innertube.extractionTransport().generation,
         Innertube.browseSessionGeneration.value,

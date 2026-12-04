@@ -1,6 +1,8 @@
 package app.n_zik.android.ui.screens.player
 
-import app.n_zik.android.utils.percentLabel
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.roundToInt
 
 import android.text.format.Formatter
 import androidx.annotation.StringRes
@@ -30,7 +32,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.Placeholder
@@ -53,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -64,6 +70,8 @@ import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlaybackSourceType
 import app.n_zik.android.playback.services.PlaybackTransportKind
+import app.n_zik.android.playback.services.observePlaybackCacheCoverage
+import app.n_zik.android.playback.services.progressiveCacheCoverage
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.IconButton
@@ -72,6 +80,7 @@ import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.utils.blackgradientKey
 import app.n_zik.android.utils.color
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.playerBackgroundColorsKey
@@ -81,7 +90,7 @@ import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.statsfornerdsKey
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
-import kotlin.math.roundToInt
+import app.n_zik.android.utils.percentLabel
 import androidx.compose.ui.geometry.Offset
 import app.n_zik.android.uiRoundnessShape
 
@@ -107,11 +116,30 @@ fun StatsForNerds(
         val selected = session?.selected?.collectAsStateWithLifecycle()?.value
         val source = selected?.takeIf { it.songId == cleanMediaId }
         val format = source?.format
+        val bitDepth = source?.bitDepth?.let { stringResource(R.string.player_statistics_bit_depth_value, it) }
+        val channels = format?.audioChannels?.takeIf { it > 0 }?.toString() ?: stringResource(R.string.audio_quality_format_unknown)
+        val cacheCoverage = source?.progressiveCacheCoverage()?.takeIf { isDisplayed }
+        val cacheBytes = cacheCoverage?.let { coverage ->
+            val cached = remember(binder, coverage) {
+                binder.cache.observePlaybackCacheCoverage(binder.streamingCacheTotals, coverage) {
+                    binder.service.storedPlaybackMetadata?.ownsStorage() == true
+                }
+            }
+            key(coverage) {
+                cached.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA).value
+            }
+        }
+        val cachedSize = cacheBytes?.let { cacheSizeText(it, cacheCoverage.length) }
+        val volume = if (isDisplayed) {
+            val player = key(binder.playerUpdateTrigger.collectAsStateWithLifecycle().value) { binder.player }
+            nerdsVolumeLabel(player)
+        } else ""
         val showFormatShimmer = forceLoadingShimmerPreview()
         val formatIsLocal = source?.type == PlaybackSourceType.OnDevice ||
             (source == null && cleanMediaId.startsWith(LOCAL_KEY_PREFIX))
         val isDownloaded = source?.type == PlaybackSourceType.Downloaded
         val unknown = stringResource(R.string.audio_quality_format_unknown)
+        val sampleRate = format?.sampleRate?.let { sampleRateText(it) } ?: unknown
         val sourceLabel = stringResource(playbackSourceLabelResource(source?.type))
         val transportLabel = when (source?.streamTransport) {
             PlaybackTransportKind.Progressive -> stringResource(R.string.player_statistics_transport_progressive)
@@ -120,8 +148,7 @@ fun StatsForNerds(
             null -> null
         }
         val sourceDetail = transportLabel?.let { "$sourceLabel ($it)" } ?: sourceLabel
-        val streamClient = source?.takeIf { it.type == PlaybackSourceType.Stream }?.streamClient
-            ?.takeUnless(String::isBlank) ?: unknown
+        val streamClient = streamClientDisplayValue(source?.type, source?.streamClient, unknown)
         val sourceSize = format?.contentLength?.takeIf { it > 0 }?.let { length ->
             when (source.type) {
                 PlaybackSourceType.Cached, PlaybackSourceType.Downloaded -> cacheSizeText(length, length)
@@ -176,16 +203,19 @@ fun StatsForNerds(
                     .nestedScroll(scrollConnection)
                     .verticalScroll(rememberScrollState())
             ) {
+            val columnMaxWidth = 100.dp
+            val columnSpacing = 24.dp
             Row(
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalArrangement = Arrangement.spacedBy(columnSpacing),
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier
                     .wrapContentSize(Alignment.Center)
                     .padding(all = 16.dp)
+                    .widthIn(max = columnMaxWidth * 2f + columnSpacing)
             ) {
                 Column(
                     horizontalAlignment = Alignment.Start,
-                    modifier = Modifier.widthIn(max = 100.dp)
+                    modifier = Modifier.weight(1f)
                 ) {
                     BasicText(
                         text = stringResource(R.string.player_statistics_media_id_label),
@@ -289,12 +319,39 @@ fun StatsForNerds(
                         style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                     )
                     BasicText(
-                        text = stringResource(R.string.network_stream_client),
+                        text = stringResource(R.string.player_statistics_audio_channels_label),
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         overflow = TextOverflow.Visible,
                         style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                     )
+                    if (bitDepth != null) {
+                        BasicText(
+                            text = stringResource(R.string.player_statistics_bit_depth_label),
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            overflow = TextOverflow.Visible,
+                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+                        )
+                    }
+                    if (cachedSize != null) {
+                        BasicText(
+                            text = stringResource(R.string.player_statistics_streaming_cache_label),
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            overflow = TextOverflow.Visible,
+                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+                        )
+                    }
+                    if (streamClient != null) {
+                        BasicText(
+                            text = stringResource(R.string.network_stream_client),
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            overflow = TextOverflow.Visible,
+                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+                        )
+                    }
                     if (formatIsLocal == false) {
                         BasicText(
                             text = stringResource(R.string.player_statistics_volume_label),
@@ -308,7 +365,7 @@ fun StatsForNerds(
 
                 Column(
                     horizontalAlignment = Alignment.Start,
-                    modifier = Modifier.wrapContentSize()
+                    modifier = Modifier.weight(1f)
                 ) {
                     BasicText(
                         text = mediaId,
@@ -424,22 +481,49 @@ fun StatsForNerds(
                     )
                     MediaFormatStatText(
                         loading = showFormatShimmer,
-                        text = format?.sampleRate?.let { stringResource(R.string.player_statistics_kilohertz, it / 1000) } ?: stringResource(R.string.audio_quality_format_unknown),
+                        text = sampleRate,
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         overflow = TextOverflow.Visible,
                         style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                     )
                     BasicText(
-                        text = streamClient,
+                        text = channels,
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         overflow = TextOverflow.Visible,
                         style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
                     )
+                    if (bitDepth != null) {
+                        BasicText(
+                            text = bitDepth,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            overflow = TextOverflow.Visible,
+                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+                        )
+                    }
+                    if (cachedSize != null) {
+                        BasicText(
+                            text = cachedSize,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            overflow = TextOverflow.Visible,
+                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+                        )
+                    }
+                    if (streamClient != null) {
+                        BasicText(
+                            text = streamClient,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            overflow = TextOverflow.Visible,
+                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+                        )
+                    }
                     if (formatIsLocal == false) {
                         BasicText(
-                            text = percentLabel((binder.player.volume * 100).roundToInt()),
+                            text = volume,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             overflow = TextOverflow.Visible,
@@ -684,7 +768,7 @@ fun StatsForNerds(
                                     MediaFormatStatText(
                                         loading = showFormatShimmer,
                                         label = stringResource(R.string.player_statistics_sample_rate_label),
-                                        text = format?.sampleRate?.let { stringResource(R.string.player_statistics_kilohertz, it / 1000) } ?: stringResource(R.string.audio_quality_format_unknown),
+                                        text = sampleRate,
                                         maxLines = 1,
                                         modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
                                         overflow = TextOverflow.Visible,
@@ -708,7 +792,6 @@ fun StatsForNerds(
                                }
                                 }
                        }
-                       // Row 4: Stream Client
                        Row(
                            verticalAlignment = Alignment.CenterVertically,
                            horizontalArrangement = Arrangement.Center,
@@ -717,22 +800,40 @@ fun StatsForNerds(
                                .padding(vertical = 5.dp)
                                .fillMaxWidth(if (isLandscape) 0.8f else 1f)
                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = modifier.weight(1f)
-                            ) {
-                                 BasicText(
-                                     text = stringResource(
-                                         R.string.player_statistics_field_value,
-                                         stringResource(R.string.network_stream_client),
-                                         streamClient,
-                                     ),
-                                     maxLines = 1,
-                                     modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
-                                     overflow = TextOverflow.Visible,
-                                     style = typography().xs.medium.color(colorPalette().text)
-                                 )
-                            }
+                           NerdsField(R.string.player_statistics_audio_channels_label, channels, Modifier.weight(1f))
+                           if (bitDepth != null) {
+                               NerdsField(R.string.player_statistics_bit_depth_label, bitDepth, Modifier.weight(1f))
+                           }
+                           if (cachedSize != null) {
+                               NerdsField(R.string.player_statistics_streaming_cache_label, cachedSize, Modifier.weight(1f))
+                           }
+                       }
+                       if (streamClient != null) {
+                           Row(
+                               verticalAlignment = Alignment.CenterVertically,
+                               horizontalArrangement = Arrangement.Center,
+                               modifier = modifier
+                                   .background(colorPalette().background2.copy(alpha = if ((transparentBackgroundActionBarPlayer) || ((playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient) || (playerBackgroundColors == PlayerBackgroundColors.ThemeColorGradient)) && blackgradient) 0.0f else 0.7f))
+                                   .padding(vertical = 5.dp)
+                                   .fillMaxWidth(if (isLandscape) 0.8f else 1f)
+                           ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = modifier.weight(1f)
+                                ) {
+                                     BasicText(
+                                         text = stringResource(
+                                             R.string.player_statistics_field_value,
+                                             stringResource(R.string.network_stream_client),
+                                             streamClient,
+                                         ),
+                                         maxLines = 1,
+                                         modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
+                                         overflow = TextOverflow.Visible,
+                                         style = typography().xs.medium.color(colorPalette().text)
+                                     )
+                                }
+                           }
                        }
                        // Row 5: Volume only (Player Hash and Cipher Since removed — InnerTubeX handles cipher internally)
                        if (formatIsLocal == false) {
@@ -752,7 +853,7 @@ fun StatsForNerds(
                                      text = stringResource(
                                          R.string.player_statistics_field_value,
                                          stringResource(R.string.player_statistics_volume_label),
-                                         percentLabel((binder.player.volume * 100).roundToInt()),
+                                         volume,
                                      ),
                                      maxLines = 1,
                                      modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
@@ -817,6 +918,48 @@ private fun MediaFormatStatText(
 }
 
 @Composable
+private fun nerdsVolumeLabel(player: Player): String {
+    var selectedVolume by remember(player) { mutableStateOf(player.volume) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onVolumeChanged(volume: Float) {
+                selectedVolume = volume
+            }
+        }
+        player.addListener(listener)
+        selectedVolume = player.volume
+        onDispose { player.removeListener(listener) }
+    }
+    return percentLabel((selectedVolume * 100).roundToInt())
+}
+
+@Composable
+private fun sampleRateText(hertz: Int): String {
+    if (hertz % 1000 == 0) return stringResource(R.string.player_statistics_kilohertz, hertz / 1000)
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    return stringResource(R.string.player_statistics_fractional_kilohertz, fractionalKilohertz(hertz, locale))
+}
+
+internal fun fractionalKilohertz(hertz: Int, locale: Locale): String =
+    NumberFormat.getNumberInstance(locale).apply {
+        maximumFractionDigits = 3
+        isGroupingUsed = false
+    }.format(hertz / 1000.0)
+
+@Composable
+private fun NerdsField(@StringRes label: Int, value: String, modifier: Modifier) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier) {
+        BasicText(
+            text = stringResource(R.string.player_statistics_field_value, stringResource(label), value),
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
+            overflow = TextOverflow.Visible,
+            style = typography().xs.medium.color(colorPalette().text),
+        )
+    }
+}
+
+@Composable
 private fun cacheSizeText(bytes: Long, totalBytes: Long?): String {
     val size = Formatter.formatShortFileSize(LocalContext.current, bytes)
     if (totalBytes == null || totalBytes <= 0) return size
@@ -830,6 +973,9 @@ private fun getContainer(format: Format): String? =
 private fun getCodec(format: Format): String? =
     format.codecs?.takeUnless(String::isBlank)
         ?: format.mimeType?.substringAfter("codecs=", "")?.removeSurrounding("\"")?.takeUnless(String::isBlank)
+
+internal fun streamClientDisplayValue(source: PlaybackSourceType?, client: String?, unknown: String): String? =
+    if (source == PlaybackSourceType.Stream) client?.takeUnless(String::isBlank) ?: unknown else null
 
 @StringRes
 internal fun playbackSourceLabelResource(type: PlaybackSourceType?): Int = when (type) {

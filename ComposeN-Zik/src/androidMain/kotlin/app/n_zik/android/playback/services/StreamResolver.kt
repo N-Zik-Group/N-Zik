@@ -531,11 +531,12 @@ private suspend fun fetchAndSaveAlbumSongs(albumId: String, owner: ProfileStorag
  * (song not yet committed when format arrives) and retrying after 5 s.
  * Mirrors [saveLyricsSafe] in LyricsFetcher.
  */
-private suspend fun saveFormatSafe(
+internal suspend fun saveFormatSafe(
     format: Format,
     isCurrent: () -> Boolean,
     acceptsPrevious: (Format?) -> Boolean = { true },
     createPlaceholder: Boolean = false,
+    fromCompletedDownload: Boolean = false,
 ) {
     val owner = boundProcessStorageIdentity()
     fun canWrite() = boundProcessStorageIdentity() == owner && isCurrent()
@@ -546,10 +547,12 @@ private suspend fun saveFormatSafe(
                     if (!canWrite()) return@transaction
                     val previous = formatTable.findBySongIdDirect(format.songId)
                     if (!acceptsPrevious(previous) || !canWrite()) return@transaction
+                    if (!fromCompletedDownload && completedDownload(format.songId) != null) return@transaction
                     if (createPlaceholder && songTable.countById(format.songId) == 0) {
                         songTable.insertIgnore(Song.makePlaceholder(format.songId))
                     }
-                    formatTable.upsert(format.copy(downloadQuality = format.downloadQuality ?: previous?.downloadQuality))
+                    val quality = if (fromCompletedDownload) format.downloadQuality else previous?.downloadQuality
+                    formatTable.upsert(format.copy(downloadQuality = quality))
                     if (!canWrite()) throw CancellationException("The audio format is no longer current")
                 }
             }
@@ -771,7 +774,7 @@ internal suspend fun upsertSongFormat(
             playbackUrl = playbackUrl,
             downloadQuality = downloadQuality
         )
-        saveFormatSafe(formatToSave, isCurrent, createPlaceholder = true)
+        saveFormatSafe(formatToSave, isCurrent, createPlaceholder = true, fromCompletedDownload = true)
         justInserted = videoId
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -963,17 +966,14 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         val owner = boundProcessStorageIdentity()
                         scope.launch(NzikDispatchers.PLAYBACK) {
                             if (streamUrlCache.generation(videoId) != expectedGeneration) return@launch
-                            upsertSongFormat(
-                                videoId,
-                                playbackData.format,
-                                playbackData.audioConfig?.perceptualLoudnessDb,
-                                playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
-                                playbackData.audioConfig?.loudnessDb,
+                            saveFormatSafe(
+                                selectedFormat.copy(playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl),
                                 isCurrent = {
                                     streamUrlCache.generation(videoId) == expectedGeneration &&
                                         playbackDataCache[videoId] === published &&
                                         boundProcessStorageIdentity() == owner
                                 },
+                                createPlaceholder = true,
                             )
                         }
                     }
@@ -1055,6 +1055,13 @@ private suspend fun resolveStreamUriInternal(
  */
 internal val streamUrlCache = StreamUrlCache()
 private val streamMetadataLock = Any()
+
+internal fun resolvedTechnicalFormat(songId: String, representation: String): Format? =
+    synchronized(streamMetadataLock) {
+        updateStreamNetworkScope()
+        streamUrlCache.matchingRendition(songId, representation)?.format
+    }
+
 private data class StreamNetworkScope(
     val network: Network?,
     val proxy: ProxyInfo?,
