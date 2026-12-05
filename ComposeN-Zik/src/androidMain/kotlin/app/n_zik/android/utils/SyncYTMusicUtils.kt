@@ -13,9 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.InnertubeHttpException
 import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.requests.LibraryContinuationPage
@@ -76,71 +74,7 @@ import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
 import app.n_zik.android.core.utils.PropUtils
 
-private const val UnlinkedYouTubePlaylistPrefix = "youtubeUnlinkedPlaylist:"
 private val youtubeSyncVideoId = Regex("[A-Za-z0-9_-]{11}")
-
-internal fun pendingYouTubePlaylistMarker(generation: String, accountKey: String, playlistId: Long): String =
-    "$UnlinkedYouTubePlaylistPrefix$generation:$accountKey:$playlistId"
-
-internal fun pendingYouTubePlaylistRemoteId(
-    key: String,
-    value: String,
-    generation: String,
-    accountKey: String?,
-): String? {
-    if (!key.startsWith(UnlinkedYouTubePlaylistPrefix)) return null
-    val record = key.removePrefix(UnlinkedYouTubePlaylistPrefix)
-    val scope = record.substringBefore(':')
-    if (scope != generation && !scope.startsWith("$generation~")) return null
-    val parts = record.substringAfter(':', "").split(':')
-    val remote = when {
-        parts.size == 1 && scope == generation && parts[0].toLongOrNull() != null -> value
-        parts.size == 2 && parts[0] == accountKey && parts[1].toLongOrNull() != null ->
-            PendingYouTubePlaylist.decode(value)?.remoteId
-        else -> null
-    }
-    return remote?.removePrefix("VL")?.takeIf(String::isNotBlank)
-}
-
-internal fun isDefinitivePlaylistCreationRejection(error: Throwable): Boolean =
-    error is InnertubeHttpException && error.operation == "createPlaylist" &&
-        error.status.value in setOf(400, 401, 403, 404, 405, 413, 422)
-
-internal data class PendingYouTubePlaylist(val remoteId: String, val confirmedCount: Int) {
-    fun encode(): String = "$remoteId:$confirmedCount"
-
-    companion object {
-        fun decode(value: String): PendingYouTubePlaylist? {
-            val remoteId = value.substringBefore(':')
-            val confirmedCount = value.substringAfter(':', "").toIntOrNull() ?: return null
-            return PendingYouTubePlaylist(remoteId, confirmedCount)
-                .takeIf { remoteId.isNotBlank() && confirmedCount >= 0 }
-        }
-    }
-}
-
-/** A prior upload is safe to extend only if the remote order is the exact published prefix. */
-internal fun recoverYouTubePlaylistOccurrences(
-    expectedIds: List<String>,
-    remoteOccurrences: List<Pair<String, String?>>,
-    confirmedCount: Int,
-): Map<String, String?>? {
-    if (confirmedCount < 0 || remoteOccurrences.size !in confirmedCount..expectedIds.size ||
-        remoteOccurrences.indices.any { remoteOccurrences[it].first != expectedIds[it] } ||
-        remoteOccurrences.distinctBy { it.first }.size != remoteOccurrences.size
-    ) return null
-    return remoteOccurrences.toMap()
-}
-
-internal fun canResumeYouTubePlaylist(
-    remote: PlaylistPage,
-    expectedTitle: String?,
-    authenticatedChannelId: String?,
-): Boolean =
-    !authenticatedChannelId.isNullOrBlank() &&
-        remote.playlist.channel?.endpoint?.browseId == authenticatedChannelId &&
-        remote.isEditable == true && (expectedTitle == null || remote.playlist.title == expectedTitle) &&
-        (remote.songs.isNotEmpty() || remote.explicitlyEmpty)
 
 internal fun isYouTubeSyncLike(songId: String, likedAt: Long?): Boolean =
     (likedAt ?: 0) > 0 && youtubeSyncVideoId.matches(songId)
@@ -993,7 +927,7 @@ private suspend fun publishLocalYouTubePlaylists(
                 YtMusic.withPlaylistPublisher(session) {
                     val scope = PlaylistRestoreState.publicationScope(context, owner.id, owner.generation, playlist.id)
                     val marker = pendingYouTubePlaylistMarker(scope, accountKey, playlist.id)
-                    val markerPrefix = "$UnlinkedYouTubePlaylistPrefix$scope:"
+                    val markerPrefix = "$UNLINKED_YOUTUBE_PLAYLIST_PREFIX$scope:"
                     val legacyMarker = "$markerPrefix${playlist.id}"
                     check(secure.all.keys.none { key ->
                         key != marker && key != legacyMarker && key.startsWith(markerPrefix) && key.endsWith(":${playlist.id}")

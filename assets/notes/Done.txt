@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playlists): separate YouTube publication bookkeeping
+  - Move marker encoding, publication rejection classification and continuation validation to the publication state owner.
+  - Keep wire prefixes, old marker compatibility, account checks and playlist mutations unchanged.
 - refactor(rescue): separate profile action cards
   - Move the profile database and settings cards into RescueProfileSections.kt.
   - Keep the same availability and labels while retaining profile capture, guards and mutation callbacks in RescueScreen.
