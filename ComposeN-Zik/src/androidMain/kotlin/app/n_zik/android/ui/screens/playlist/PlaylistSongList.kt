@@ -7,7 +7,6 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,15 +14,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,19 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.util.UnstableApi
@@ -72,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.offline.Download
 import timber.log.Timber
 
-import app.n_zik.android.components.glass.GlassArtworkBackdrop
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
@@ -88,8 +77,6 @@ import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.resize
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.innertube.Innertube
@@ -111,20 +98,15 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.themed.AutoResizeText
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.FontSizeRange
 import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
-import app.n_zik.android.components.ui.screens.CollectionArtworkTopAction
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.collectionToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
@@ -147,8 +129,6 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
@@ -161,11 +141,8 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.fadingEdge
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.rememberPreference
@@ -176,7 +153,6 @@ import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.shuffleButtonIcon
@@ -192,7 +168,6 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -708,123 +683,22 @@ internal fun PlaylistSongList(
                     item(
                         key = "header"
                     ) {
-                    val modifierArt = Modifier.fillMaxWidth()
-
-                    GlassArtworkBackdrop(hasArtwork = !isLandscape && playlistPage != null && !forceSongPlaceholders) { artworkBackdrop ->
-                    Box(
-                        modifier = modifierArt
-                    ) {
-                        if (headerPlaylist != null || isInitialLoading) {
-                            if (!isLandscape && showSongPlaceholders) {
-                                ArtworkShimmerPlaceholder()
-                            } else if (!isLandscape)
-                                Box {
-                                    ImageCacheFactory.AsyncImage(
-                                        shape = null,
-                                        thumbnailUrl = playlistPage?.playlist?.thumbnail?.url?.resize(
-                                            1000,
-                                            1000
-                                        ),
-                                        contentDescription = stringResource(R.string.accessibility_loading),
-                                        modifier = Modifier.then(artworkBackdrop)
-                                            .fillMaxWidth()
-                                            .align(Alignment.Center)
-                                            .fadingEdge(
-                                                top = WindowInsets.systemBars
-                                                    .asPaddingValues()
-                                                    .calculateTopPadding() + Dimensions.fadeSpacingTop,
-                                                bottom = Dimensions.fadeSpacingBottom
-                                            )
-                                    )
-                                }
-                                Image(
-                                    painter = when {
-                                        browseId?.startsWith("SPOTIFY_IMPORT") == true -> painterResource(R.drawable.spotify)
-                                        browseId?.startsWith("RIPLAY_IMPORT") == true -> painterResource(R.drawable.riplay)
-                                        browseId.isNullOrEmpty() -> painterResource(R.drawable.musical_notes)
-                                        else -> painterResource(R.drawable.ytmusic)
-                                    },
-                                    contentDescription = null,
-                                    colorFilter = when {
-                                        browseId?.startsWith("SPOTIFY_IMPORT") == true || browseId?.startsWith("RIPLAY_IMPORT") == true -> null
-                                        else -> ColorFilter.tint(Color.Red.copy(0.75f).compositeOver(Color.White))
-                                    },
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .offset(5.dp, 5.dp)
-                                )
-
-                            val headerTitle = localPlaylist?.cleanName() ?: headerPlaylist?.title
-                            if (showSongPlaceholders && headerTitle.isNullOrBlank()) {
-                                ItemTextPlaceholder(
-                                    text = null,
-                                    style = typography().l.semiBold.copy(fontSize = 38.sp),
-                                    modifier = Modifier.align(Alignment.BottomCenter)
-                                        .padding(horizontal = 30.dp)
-                                        .padding(bottom = 20.dp),
-                                )
-                            } else AutoResizeText(
-                                text = headerTitle.orEmpty(),
-                                style = typography().l.semiBold,
-                                fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                fontWeight = typography().l.semiBold.fontWeight,
-                                fontFamily = typography().l.semiBold.fontFamily,
-                                color = typography().l.semiBold.color,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                shimmer = showSongPlaceholders,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(horizontal = 30.dp)
-                                    .padding(bottom = 20.dp)
-                            )
-
-                            val playlistSummary = if (isInitialLoading) {
-                                if (loadedSongsCount > 0) {
-                                    pluralStringResource(R.plurals.album_loading_song_count, loadedSongsCount, loadedSongsCount)
-                                } else stringResource(R.string.common_loading_message)
-                            } else {
-                                val songCount = trackRows.size
-                                pluralStringResource(
-                                    R.plurals.library_song_count_with_duration,
-                                    songCount,
-                                    songCount,
-                                    formatAsTime(visibleDuration),
-                                )
-                            }
-                            if (!isInitialLoading && showSongPlaceholders) {
-                                ItemTextPlaceholder(
-                                    text = playlistSummary,
-                                    style = typography().xs.medium,
-                                    modifier = Modifier.align(Alignment.BottomCenter),
-                                    width = 0.32f,
-                                )
-                            } else Row(
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                BasicText(
-                                    text = playlistSummary,
-                                    style = if (isInitialLoading) typography().xs.medium.copy(color = colorPalette().textSecondary)
-                                        else typography().xs.medium,
-                                    maxLines = 1,
-                                )
-                                CollectionSmartShuffleCount(smartShuffle.active, smartShuffle.loading, visibleRecommendationCount, startPadding = 10.dp)
-                            }
-
-
-                            CollectionArtworkTopAction {
-                                CollectionArtworkShareButton(
-                                    ExternalUris.youtubeMusicPlaylist(browseId.removePrefix(MODIFIED_PREFIX).removePrefix("VL")),
-                                )
-                            }
-
-                        }
+                        OnlinePlaylistHeader(
+                            browseId = browseId,
+                            artworkUrl = playlistPage?.playlist?.thumbnail?.url,
+                            hasLoadedArtwork = playlistPage != null && !forceSongPlaceholders,
+                            hasHeaderContent = headerPlaylist != null || isInitialLoading,
+                            title = { localPlaylist?.cleanName() ?: headerPlaylist?.title },
+                            isInitialLoading = isInitialLoading,
+                            showSongPlaceholders = showSongPlaceholders,
+                            loadedSongsCount = { loadedSongsCount },
+                            songCount = trackRows.size,
+                            visibleDuration = visibleDuration,
+                            smartShuffleActive = smartShuffle.active,
+                            smartShuffleLoading = smartShuffle.loading,
+                            visibleRecommendationCount = visibleRecommendationCount,
+                        )
                     }
-                    }
-
-                }
 
                 item(
                     key = "actions",
