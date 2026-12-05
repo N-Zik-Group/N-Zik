@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(metadata): keep native tag projection with editable fields
+  - Move the projection of native tags and fallback fields to the existing owner.
+  - Keep I/O, tag precedence, and cover handling.
 - refactor(playlists): separate online continuation footer
   - Move the playlist continuation loader and retry presentation.
   - Keep request ownership, offline guard and footer key.

@@ -67,7 +67,6 @@ import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.components.dialog.common.FfmpegPreparation
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
@@ -840,37 +839,7 @@ class EditMetadataDialog internal constructor(
                     }
                 }
 
-                val COVER_ART_TAG_KEYS = setOf("METADATA_BLOCK_PICTURE", "COVR", "APIC", "COVERART")
-                tags.forEach { (key, value) ->
-                    val upperKey = key.uppercase()
-                    if (upperKey in COVER_ART_TAG_KEYS) return@forEach
-                    val tagKey = when (upperKey) {
-                        "TITLE" -> "TITLE"
-                        "ARTIST" -> "ARTIST"
-                        "ALBUM" -> "ALBUM"
-                        "DATE", "YEAR" -> "DATE"
-                        "TRACK", "TRACKNUMBER" -> "TRACK"
-                        "DISC", "DISCNUMBER", "TPOS", "DISK" -> "DISC_NUMBER"
-                        "ALBUMARTIST", "ALBUM_ARTIST", "TPE2" -> "ALBUM_ARTIST"
-                        "GENRE" -> "GENRE"
-                        "COMPOSER" -> "COMPOSER"
-                        "COPYRIGHT" -> "COPYRIGHT"
-                        "COMMENT" -> "COMMENT"
-                        "ENCODER" -> "ENCODER"
-                        "EXPORTED" -> "EXPORTED"
-                        "BPM", "TBPM", "TMPO" -> "BPM"
-                        "ISRC", "TSRC" -> "ISRC"
-                        "PUBLISHER", "LABEL", "TPUB" -> "PUBLISHER"
-                        "LYRICIST", "TEXT" -> "LYRICIST"
-                        "CONDUCTOR", "TPE3" -> "CONDUCTOR"
-                        "REMIXER", "TPE4" -> "REMIXER"
-                        else -> upperKey
-                    }
-                    if (tagKey !in seen && value.isNotEmpty()) {
-                        seen += tagKey
-                        result.add(EditableField(tagKey, key, TextFieldValue(value), true))
-                    }
-                }
+                appendEditableMetadataTags(tags, seen, result)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -912,20 +881,7 @@ class EditMetadataDialog internal constructor(
                 }
             }
 
-            result.add(EditableField("COVERART", "covr", TextFieldValue(""), true, isCoverArt = true))
-
-            STANDARD_TAGS.forEach { defaultKey ->
-                if (defaultKey !in seen) {
-                    val fallback = when (defaultKey) {
-                        "TITLE" -> cleanPrefix(song.title)
-                        "ARTIST" -> song.artistsText?.let { cleanPrefix(it) } ?: ""
-                        "EXPORTED" -> "N-Zik"
-                        else -> ""
-                    }
-                    val ffmpegKey = FFMPEG_KEY_MAP.getValue(defaultKey)
-                    result.add(EditableField(defaultKey, ffmpegKey, TextFieldValue(fallback), true))
-                }
-            }
+            appendDefaultMetadataFields(song, seen, result)
 
             Timber.tag("EditMetadata").i("Total fields: ${result.size}")
             result.forEach { Timber.tag("EditMetadata").d("  [${it.key}] ${it.value.text.take(80)}") }
