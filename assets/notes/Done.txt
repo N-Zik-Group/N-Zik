@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(youtube): separate playlist publication
+  - Move existing playlist publication and retry coordination into one owner.
+  - Keep profile and session checks, lock order and durable markers. Omit the playlist name from the warning.
 - refactor(themes): separate the submission summary presentation
   - Move the theme summary preview and detail cards into a sibling file.
   - Keep preview selection, on-demand size reads, draft state and publishing operations on the existing path.
