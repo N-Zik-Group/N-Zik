@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(navigation): separate app screen destinations
+  - Keep app screen route registrations together outside AppNavigation.
+  - Retain transition hosts, route order, arguments and callbacks. Omit the query text from the existing debug event.
 - refactor(startup): separate activity system bar appearance
   - Move activity system bar application and restoration into ActivitySystemBars.kt.
   - Keep the window facade, update timing and precedence between the page and the player.
