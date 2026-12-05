@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(discord): keep presence visuals with activity construction
+  - Move image, tooltip and timestamp calculations to the existing activity builder.
+  - Keep manager reconnect, listeners, jobs and publication order.
 - refactor(menu): separate the song grid menu
   - Move the current song grid layout into the same menu package.
   - Keep original section order, indices, source and Last.fm or Listen Together guards.

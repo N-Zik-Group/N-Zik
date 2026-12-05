@@ -12,7 +12,6 @@ import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.core.utils.Toaster
 import com.metrolist.music.discordrpc.DiscordRpc
 import com.metrolist.music.discordrpc.DiscordRpcConnection
-import com.metrolist.music.discordrpc.entities.Timestamps
 import com.metrolist.music.discordrpc.ActivityType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -166,14 +165,6 @@ class DiscordPresenceManager(
     /** Item 9: clears the durable error when a fresh connection is created for a new token (or after the idle close) — a (re)established session is the moment the banner can safely disappear. */
     private fun onConnectionRecreated() {
         DiscordRpcErrorState.clear()
-    }
-
-    private fun getSmallImageUrl(): String {
-        return "https://raw.githubusercontent.com/N-Zik-Group/N-Zik/main/assets/discord/fallback_app.png?v=2"
-    }
-
-    private fun getLargeImageFallback(): String {
-        return "https://raw.githubusercontent.com/N-Zik-Group/N-Zik/main/assets/discord/fallback_album.png?v=2"
     }
 
     /**
@@ -401,55 +392,15 @@ class DiscordPresenceManager(
             onConnectionRecreated()
         }
 
-        val rawUri = mediaItem?.mediaMetadata?.artworkUri?.toString()
-        // Per-section visibility (advanced mode only — normal mode keeps its frozen
-        // identity). A disabled section is sent as null: the module omits the field
-//
-        // from the JSON entirely (no empty line, no asset, no progress bar).
-        val advanced = settings.advancedMode
-        val largeImageUrl = if (advanced && !settings.showArtwork) {
-            null
-        } else if (rawUri != null && rawUri.startsWith("http")) {
-            rawUri
-        } else {
-            getLargeImageFallback()
-        }
-        val smallImageUrl = if (advanced && !settings.showSmallImage) null else getSmallImageUrl()
-        // Image tooltips: advanced mode can override each one with a template (empty =
-        // the built-in default); `{app.version}` resolves to the app version name.
-        val str = discordStrings()
-        val renderImageText: (String) -> String = { template ->
-            DiscordTemplateRenderer.render(
-                template, info.title, info.artist, info.albumName, info.songId, str.unknownAlbum, str.appVersion,
-            )
-        }
-        val largeTextValue = largeImageUrl?.let {
-            val defaultText = if (content.state.isNotBlank()) "${content.details} - ${content.state}" else content.details
-            val text = if (advanced && settings.largeImageTextTemplate.isNotBlank()) {
-                renderImageText(settings.largeImageTextTemplate)
-            } else {
-                // Built-in default: the album value when the app knows it (metadata or DB),
-                // otherwise the previous "details - state" combination.
-                info.albumName?.takeIf { it.isNotBlank() } ?: defaultText
-            }
-            text.takeIf { it.isNotBlank() }
-        }
-        val smallTextValue = smallImageUrl?.let {
-            val text = if (advanced && settings.smallImageTextTemplate.isNotBlank()) {
-                renderImageText(settings.smallImageTextTemplate)
-            } else {
-                "v${str.appVersion}"
-            }
-            text.takeIf { it.isNotBlank() }
-        }
-        val timestampsValue = if (advanced && !settings.showTimestamps) {
-            null
-        } else {
-            Timestamps(
-                start = start,
-                end = if (end > 0L) end else null
-            )
-        }
+        val visuals = DiscordActivityBuilder.buildVisuals(
+            rawUri = mediaItem?.mediaMetadata?.artworkUri?.toString(),
+            content = content,
+            info = info,
+            start = start,
+            end = end,
+            settings = settings,
+            strings = ::discordStrings,
+        )
 
         runCatching {
             rpc?.setActivity(
@@ -458,11 +409,11 @@ class DiscordPresenceManager(
                 details = content.details.takeIf { it.isNotBlank() },
                 state = content.state.takeIf { it.isNotBlank() },
                 type = resolveActivityType(settings),
-                timestamps = timestampsValue,
-                largeImage = largeImageUrl,
-                smallImage = smallImageUrl,
-                largeText = largeTextValue,
-                smallText = smallTextValue,
+                timestamps = visuals.timestamps,
+                largeImage = visuals.largeImage,
+                smallImage = visuals.smallImage,
+                largeText = visuals.largeText,
+                smallText = visuals.smallText,
                 buttons = content.buttons,
                 status = DISCORD_STATUS_ONLINE,
                 since = 0L

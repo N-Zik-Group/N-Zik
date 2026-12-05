@@ -1,6 +1,7 @@
 package app.n_zik.android.extensions.discord
 
 import com.metrolist.music.discordrpc.entities.Button
+import com.metrolist.music.discordrpc.entities.Timestamps
 
 /**
  * Media info needed to render a presence line (title/artist/album/song id).
@@ -18,13 +19,20 @@ data class DiscordMediaInfo(
 
 /**
  * Rendered presence content: activity name, state line, details line and buttons.
- * Images/timestamps are resolved by the caller (the manager), not here.
  */
 data class DiscordPresenceContent(
     val name: String,
     val state: String,
     val details: String,
     val buttons: List<Button>,
+)
+
+internal data class DiscordPresenceVisuals(
+    val largeImage: String?,
+    val smallImage: String?,
+    val largeText: String?,
+    val smallText: String?,
+    val timestamps: Timestamps?,
 )
 
 /**
@@ -192,5 +200,76 @@ object DiscordActivityBuilder {
             )
         }
         return if (info.isLocal) buttons.filterNot { it.url.startsWith(URL_YOUTUBE_WATCH) } else buttons
+    }
+
+    internal fun buildVisuals(
+        rawUri: String?,
+        content: DiscordPresenceContent,
+        info: DiscordMediaInfo,
+        start: Long,
+        end: Long,
+        settings: DiscordAdvancedSettings,
+        strings: () -> DiscordStrings,
+    ): DiscordPresenceVisuals {
+        // Omit disabled sections in advanced mode.
+        val advanced = settings.advancedMode
+        val largeImageUrl = if (advanced && !settings.showArtwork) {
+            null
+        } else if (rawUri != null && rawUri.startsWith("http")) {
+            rawUri
+        } else {
+            getLargeImageFallback()
+        }
+        val smallImageUrl = if (advanced && !settings.showSmallImage) null else getSmallImageUrl()
+        // Image tooltips: advanced mode can override each one with a template (empty =
+        // the built-in default); `{app.version}` resolves to the app version name.
+        val str = strings()
+        val renderImageText: (String) -> String = { template ->
+            DiscordTemplateRenderer.render(
+                template, info.title, info.artist, info.albumName, info.songId, str.unknownAlbum, str.appVersion,
+            )
+        }
+        val largeTextValue = largeImageUrl?.let {
+            val defaultText = if (content.state.isNotBlank()) "${content.details} - ${content.state}" else content.details
+            val text = if (advanced && settings.largeImageTextTemplate.isNotBlank()) {
+                renderImageText(settings.largeImageTextTemplate)
+            } else {
+                // Built-in default: the album value when the app knows it (metadata or DB),
+                // otherwise the previous "details - state" combination.
+                info.albumName?.takeIf { it.isNotBlank() } ?: defaultText
+            }
+            text.takeIf { it.isNotBlank() }
+        }
+        val smallTextValue = smallImageUrl?.let {
+            val text = if (advanced && settings.smallImageTextTemplate.isNotBlank()) {
+                renderImageText(settings.smallImageTextTemplate)
+            } else {
+                "v${str.appVersion}"
+            }
+            text.takeIf { it.isNotBlank() }
+        }
+        val timestampsValue = if (advanced && !settings.showTimestamps) {
+            null
+        } else {
+            Timestamps(
+                start = start,
+                end = if (end > 0L) end else null
+            )
+        }
+        return DiscordPresenceVisuals(
+            largeImage = largeImageUrl,
+            smallImage = smallImageUrl,
+            largeText = largeTextValue,
+            smallText = smallTextValue,
+            timestamps = timestampsValue,
+        )
+    }
+
+    private fun getSmallImageUrl(): String {
+        return "https://raw.githubusercontent.com/N-Zik-Group/N-Zik/main/assets/discord/fallback_app.png?v=2"
+    }
+
+    private fun getLargeImageFallback(): String {
+        return "https://raw.githubusercontent.com/N-Zik-Group/N-Zik/main/assets/discord/fallback_album.png?v=2"
     }
 }
