@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(rewind): separate deck page rendering
+  - Move the existing deck pager and its pages into RewindDeckPager.kt.
+  - Keep page keys and order, timing, shader preload, side effects and capture state.
 - refactor(rewind): separate the finale export menu
   - Move the finale export menu and icon presentation into their own file.
   - Keep export order, list and grid styling and the existing capture and regeneration guards.
