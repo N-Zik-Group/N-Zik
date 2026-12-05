@@ -220,6 +220,9 @@
     <string name="downloads_failed">Download non riuscito</string>
     <string name="downloads_in_progress">%1$d in corso</string>
     <string name="downloads_nothing_to_delete">Nulla da eliminare</string>
+    <string name="downloads_offline_batch_completed">Salvato dalla cache: %1$d</string>
+    <string name="downloads_offline_batch_partial">Salvato dalla cache: %1$d. Saltato: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">Nessuna traccia può essere salvata dalla cache alla qualità di download selezionata.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Qualità download</string>
     <string name="downloads_quality_format">Qualità Download</string>
