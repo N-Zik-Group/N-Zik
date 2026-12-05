@@ -65,7 +65,7 @@ class UpdateSongDialogConfirmationTest {
         every { appContext() } returns context
         mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
         every { getActiveProfile(any()) } returns "active"
-        mockkStatic("app.n_zik.android.components.dialog.song.UpdateSongDialogKt")
+        mockkStatic("app.n_zik.android.components.dialog.song.SongUpdateOperationsKt")
         coEvery { runSongUpdate(any(), any(), capture(selection), any()) } returns Unit
         mockkObject(NzikDispatchers)
         every { NzikDispatchers.fireAndForget(any<kotlinx.coroutines.CoroutineDispatcher>()) } returns
