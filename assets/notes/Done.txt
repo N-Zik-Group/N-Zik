@@ -565,6 +565,7 @@ Refactor:
 - refactor(media): separate download, cache and Android Auto responsibilities
   - Separate quality refresh, download controls, cached artwork and lyrics reads, Android Auto publication and device library access.
   - Retain the existing cache and download ownership, Android Auto queue limits and request ordering.
+  - Move Android Auto selection resolution into AutoSelectionResolver while the callback retains request invalidation, limits and queue application.
 - refactor(integrations): separate provider, Bridge and room operations
   - Split Innertube playlist parsing, Home browsing and the chart and podcast models. Separate Bridge payloads, handlers and downloaded audio reads.
   - Isolate Listen Together role actions, track mapping, wake locks and queue operations alongside the existing room code.
