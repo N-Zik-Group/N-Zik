@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(settings): extract slider entry and input parsing
+  - Keep slider rendering with its numeric input and locale-specific parsing.
+  - Preserve callbacks, row defaults and input rules.
 - refactor(backup): extract automatic backup document operations
   - Keep document writes, verified retention and failed write cleanup alongside automatic backups.
   - Preserve profile ownership and the existing orchestration.
