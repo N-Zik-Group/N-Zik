@@ -23,8 +23,6 @@ import app.n_zik.innertube.utils.from
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import timber.log.Timber
 
 /**
@@ -734,115 +732,6 @@ internal fun artistPageMatchesGroup(pageName: String?, groupName: String): Boole
     pageName?.equals(groupName, ignoreCase = true) == true
 
 private val VIDEO_ID_IN_THUMB = Regex("/vi/([A-Za-z0-9_-]{11})/")
-
-/**
- * The remembered composition of a judged group (see [SkipStore]).
- *
- * @param rows the row ids of the group at verdict time
- * @param songs the selected fallback songs of the YouTube rows — null when the
- * group was judged by the PRIMARY artist search; non-null when judged by the
- * song fallback, where the selected songs are part of the composition
- */
-internal data class RememberedComposition(
-    val rows: Set<String>,
-    val songs: Set<String>? = null,
-)
-
-/**
- * Memory of groups that were judged but could not be fully resolved (rows left
- * flagged, possible homonyms), so they are not re-searched on every launch.
- *
- * The composition is song-aware (see [RememberedComposition]): primary-judged
- * groups remember rows only; fallback-judged groups remember rows + their
- * selected songs, so a changed selection is new evidence and re-opens the group.
- */
-internal interface SkipStore {
-
-    /** The remembered composition of [groupName], null when it is not remembered. */
-    fun rememberedComposition(groupName: String): RememberedComposition?
-
-    /** Remembers [composition] for [groupName]; null forgets the entry (the group is fully resolved). */
-    fun remember(groupName: String, composition: RememberedComposition?)
-}
-
-/**
- * [SkipStore] backed by SharedPreferences: a single small JSON blob
- * (group name -> composition), no schema involved.
- *
- * Current format: one JSON object per group — `{"rows": [...], "songs":
- * [...]}`, the `songs` key omitted when it is null (primary-judged group).
- * A present-but-malformed `songs` key (not a JSON array) is read as UNKNOWN
- * song state (`songs = emptySet()`); only an ABSENT key means `songs = null`.
- * Legacy format (rows-only key): a plain JSON array of row ids per group.
- * Such an entry was judged by a build that did not track songs — the song
- * state is unknown, so it is read as rows + `songs = emptySet()` (NOT null,
- * whose primary semantics would keep a group judged by an old fallback run
- * deferred forever). The group is then re-judged on the next launch and
- * rewritten in the object format — except when its rows currently select no
- * songs at all: the empty selection matches the remembered empty set and the
- * group stays deferred (nothing to re-prove; it re-opens as soon as a
- * qualifying song is linked).
- */
-internal class PrefsSkipStore(context: Context) : SkipStore {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    override fun rememberedComposition(groupName: String): RememberedComposition? = load()[groupName]
-
-    override fun remember(groupName: String, composition: RememberedComposition?) {
-        val map = load().toMutableMap()
-        if (composition == null) map.remove(groupName) else map[groupName] = composition
-        prefs.edit().putString(KEY_REMEMBERED, toJson(map)).apply()
-    }
-
-    private fun load(): Map<String, RememberedComposition> = runCatching {
-        val json = JSONObject(prefs.getString(KEY_REMEMBERED, "{}") ?: "{}")
-        buildMap {
-            json.keys().forEach { name ->
-                when (val value = json.get(name)) {
-                    is JSONObject -> put(
-                        name,
-                        RememberedComposition(
-                            rows = stringSetOf(value.optJSONArray("rows")),
-                            // Absent key = songs null (primary-judged); present
-                            // but malformed = UNKNOWN -> emptySet() (the group
-//
-                            // is re-judged once, then rewritten)
-                            songs = if (value.has("songs")) value.optJSONArray("songs")?.let(::stringSetOf) ?: emptySet() else null,
-                        )
-                    )
-                    // Legacy entry: a plain array of row ids, judged by a
-                    // build that did not track songs -> songs unknown ->
-//
-                    // emptySet() (one re-judgment, then rewritten), never
-                    // null (primary semantics would defer it forever)
-                    is JSONArray -> put(name, RememberedComposition(stringSetOf(value), emptySet()))
-                    else -> {} // Malformed entry: dropped, the group is re-judged
-                }
-            }
-        }
-    }.getOrDefault(emptyMap())
-
-    private fun toJson(map: Map<String, RememberedComposition>): String {
-        val json = JSONObject()
-        map.forEach { (name, composition) ->
-            val entry = JSONObject().put("rows", jsonArrayOf(composition.rows))
-            composition.songs?.let { entry.put("songs", jsonArrayOf(it)) }
-            json.put(name, entry)
-        }
-        return json.toString()
-    }
-
-    private fun stringSetOf(array: JSONArray?): Set<String> = buildSet(array?.length() ?: 0) {
-        if (array != null) for (i in 0 until array.length()) add(array.getString(i))
-    }
-
-    private fun jsonArrayOf(ids: Set<String>): JSONArray = JSONArray().apply { ids.forEach(::put) }
-
-    private companion object {
-        const val PREFS_NAME = "same_name_artist_dedup"
-        const val KEY_REMEMBERED = "remembered_groups"
-    }
-}
 
 /**
  * Sweep summary.
