@@ -576,6 +576,7 @@ Refactor:
 - refactor(storage): separate profile, backup and maintenance operations
   - Extract profile media validation, database reads, rescue file operations and maintenance presentation beside their owning modules.
   - Keep archival and restore transaction ordering, storage boundaries and active-profile checks.
+  - Move provider artist resolution and evidence out of the Room merge coordinator while retaining the same matches and transaction.
   - Separate backup artwork reference handling and relocation while preserving legacy columns and publication order.
   - Move captured storage cleanup plans and execution out of the settings screen, keeping profile identity, reader protection and atomic exclusion.
   - Separate rescue profile deletion, reset and restoration while retaining the mutation guard and boot-time deletion journal recovery.

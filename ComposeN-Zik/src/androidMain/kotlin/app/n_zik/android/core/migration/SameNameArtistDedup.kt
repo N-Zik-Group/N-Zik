@@ -1,11 +1,12 @@
 package app.n_zik.android.core.migration
 
 import android.content.Context
-import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
 import app.n_zik.android.R
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database
@@ -14,88 +15,14 @@ import app.n_zik.android.core.maintenance.DedupGroupRecord
 import app.n_zik.android.core.maintenance.DedupGroupStatus
 import app.n_zik.android.core.maintenance.DedupSkipReason
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.innertube.requests.searchPage
-import app.n_zik.innertube.utils.from
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
-/**
- * Global dedup of same-name artist rows, re-run on every app launch (self-healing).
- *
- * YTM attributes the same artist to several different browse ids depending on the
- * playback context (topic pages, dead channels, empty shells), so one real artist
- * accumulates several same-name [Artist] rows, each collecting its own song links.
- * This sweep merges them back into a single canonical row per group.
- *
- * Decision per group (the YTM search browse id is the arbiter for every group,
- * followed ones included — a followed row can itself be a topic page):
- * 1. Search YTM for the group name -> its artist's browse id is the truth.
- * 2. A stored row whose id equals that browse id IS the truth row: it is kept,
- *    and its name is pinned to the group name with the `modified:` custom prefix.
- * 3. No stored row matches -> the canonical row is created (browse id, group name
- *    with the `modified:` prefix, search thumbnail) and the other rows are merged
- *    into it. No rich data is carried over — background fetches fill it in later.
- * 4. The artist search finds NOTHING -> song-based fallback ([SongTruthResolver]):
- *    each row proves itself with a bounded per-row budget of songs
- *    ([SONGS_PER_ROW], non-blank cleaned title). The merge needs UNANIMOUS
- *    agreement — every row yields a candidate and all of them point to one
- *    single browse id. A single row no song can prove (unattributed UGC,
- *    unconfirmable) freezes the WHOLE group until its composition or song
- *    selection changes — by design, the fallback never merges a subset.
- *
- * Merging a duplicate row is atomic: its songs are re-linked onto the truth row
- * first, the user's follow/dislike move onto the truth row when the truth does not
- * carry them yet, and only then the row is deleted — no song can be left orphaned.
- *
- * Image safety (in case of doubt, never merge): rows are judged against the images
- * of the OTHER STORED rows, not the search thumbnail — YTM search returns a
- * differently sized/cropped photo of the same artist (round avatar vs banner), so
- * a raw URL comparison against it flags even identical pictures. The truth row's
- * image is the reference when it has one; otherwise the group's strict-majority
- * image is. A tie, or a lone row without image in a conflicting group, means
- * doubt -> flagged, not merged.
- *
- * Other safety rules:
- * - `LOCAL_ARTIST_` rows (user-localized, no browse id) are never a source nor a
- *   target of the merge — the YouTube rows of the group are still deduplicated;
- * - a group whose whole name carries the `modified:` prefix is custom user data:
- *   untouchable;
- * - a group already judged but not fully resolved (rows left flagged — possible
- *   homonyms) is remembered with its composition: on the next launch, an
- *   unchanged composition is skipped without any network search, and a changed
- *   composition is re-searched; fully resolved groups forget their entry. The
- *   composition carries the row ids and — for groups judged by the song
- *   fallback — also the selected songs (primary-judged groups remember rows
- *   only);
- * - an offline launch -> the group is skipped and retried on the next launch,
- *   never remembered. The primary artist search answers null both when it
- *   matches nothing AND when the search itself fails (its contract is a single
- *   null), so BOTH cases run the song-based fallback (step 4): only a fallback
- *   that ends WITHOUT unanimous candidate (disagreement between rows, or a row
- *   no song can prove) is skipped with its composition remembered like flagged
- *   rows. A failure of the fallback's OWN network calls (song search, artist
- *   page fetch) still PROPAGATES -> the group is skipped, not remembered, and
- *   retried on the next launch.
- *
- * The `modified:` name on the canonical row is what protects it downstream:
- * StreamResolver's background fetch keeps custom names (`retainIfModified`), and
- * DbCleanup never judges the links of a `modified:` artist — so the re-linked
- * songs survive both of those sweeps.
- *
- * Network searches are rate-limited with a random 1-5 s gap between two
- * searches without a per-launch cap so a polluted
- * database converges in a single launch; the runs are idempotent, so a launch
- * with nothing to do is a cheap no-op.
- *
- * Wired in [MainApplication] onCreate as the SECOND pass of the sequential
- * artist-data boot chain (`DbCleanup` -> same-name dedup -> name convergence).
- */
+/** Merges same-name artist rows only after verifying a canonical identity for the group. */
 object SameNameArtistDedup {
     /** Shared log tag (the [InnertubeSongTruthResolver] uses it too). */
     internal const val TAG = "SameNameArtistDedup"
@@ -104,10 +31,7 @@ object SameNameArtistDedup {
     /** Songs per row the song-based fallback may try (network budget). */
     private const val SONGS_PER_ROW = 3
 
-    /**
-     * Schedules the sweep on [NzikDispatchers.DATA] and logs failures.
-     * Runs on every launch, so a failed attempt retries on the next one.
-     */
+    /** Schedules the sweep on [NzikDispatchers.DATA] and retries on a later launch if it fails. */
     fun run(context: Context) {
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             runCatching { runPass(context) }
@@ -117,13 +41,7 @@ object SameNameArtistDedup {
         }
     }
 
-    /**
-     * The dedup pass, called from the sequential boot chain in [MainApplication]
-     * (`DbCleanup` -> same-name dedup -> name convergence) or from [run].
-     *
-     * @return the [DedupResult] of the run (counters + the per-group records) so
-     * the boot chain can persist the last successful run
-     */
+    /** Returns the per-group results for the maintenance record written by the boot chain. */
     internal suspend fun runPass(context: Context): DedupResult {
         val result = runDedup(
             artistTable = Database.artistTable,
@@ -150,17 +68,7 @@ object SameNameArtistDedup {
         return result
     }
 
-    /**
-     * The sweep core, parameterized by the DAOs and the resolver so it can be
-     * exercised in unit tests against an in-memory database with a fake resolver.
-     *
-     * @param songTruthResolver song-based fallback, used only when the primary
-     * artist search finds nothing (see the class KDoc)
-     * @param skipStore memory of groups already judged but not fully resolved
-     * (null disables the memory, e.g. in unit tests)
-     * @param online whether a network is available (offline: no new resolution,
-     * the groups are retried on the next launch)
-     */
+    /** Sweeps Room rows using the supplied artist resolver and per-row song fallback. */
     internal suspend fun runDedup(
         artistTable: ArtistTable,
         mapTable: SongArtistMapTable,
@@ -180,8 +88,7 @@ object SameNameArtistDedup {
         var deferred = 0
         var localKept = 0
         // Per-group outcome captured in every terminal branch (name, status, merge/flag
-        // counters or skip reason) so the boot chain can persist it — the per-group
-//
+        // counters or skip reason) so the boot chain can persist it - the per-group
         // detail exists only in the Timber logs otherwise.
         val records = mutableListOf<DedupGroupRecord>()
 
@@ -214,9 +121,7 @@ object SameNameArtistDedup {
             }
             // A group already judged, whose composition did not change, keeps its
             // verdict: its remaining rows were flagged on purpose (possible
-//
             // homonyms), re-searching them would only burn the network budget.
-//
             // A fallback-judged composition also carries the selected songs:
             // a changed selection is new evidence and re-opens the group.
             val remembered = skipStore?.rememberedComposition(groupName)
@@ -250,12 +155,10 @@ object SameNameArtistDedup {
                 }
                 // Song-based fallback: the primary artist search found nothing,
                 // so each row is proven by its own songs. A merge needs the
-//
                 // UNANIMOUS agreement of every row on one single browse id.
                 Timber.tag(TAG).d("group '%s': no artist match or failed artist search, proving each row by its songs", groupName)
                 // Resolve the rows one by one and stop as soon as unanimity is
                 // impossible (a row with no candidate, or a row whose browse id
-//
                 // differs from the first): the remaining rows' songs never
                 // reach the network.
                 var truth: ResolvedArtist? = null
@@ -272,8 +175,7 @@ object SameNameArtistDedup {
                 if (truth == null) {
                     // Disagreement between rows (homonyms), or a row no song can
                     // prove (unattributed UGC): nothing moves, and the
-//
-                    // composition is remembered like flagged rows — a pure
+                    // composition is remembered like flagged rows - a pure
                     // network failure is NOT remembered (onFailure below).
                     skipped++
                     records += DedupGroupRecord(
@@ -319,8 +221,8 @@ object SameNameArtistDedup {
     /**
      * The songs the song-based fallback may try for [artistId]: at most
      * [SONGS_PER_ROW], songs with a non-blank CLEANED title (prefixes can make
-     * a raw title look non-blank while its query degenerates — "e:" cleans to
-     * ""), in Song.ROWID order — the order of [SongArtistMapTable.allSongsByDirect].
+     * a raw title look non-blank while its query degenerates - "e:" cleans to
+     * ""), in Song.ROWID order - the order of [SongArtistMapTable.allSongsByDirect].
      *
      * The [Song.isYoutubeSong] flag is deliberately NOT part of the filter: it is
      * never set to true anywhere in production (defaults to false, no setter
@@ -378,14 +280,13 @@ object SameNameArtistDedup {
         val canonicalName = "$MODIFIED_PREFIX$groupName"
         // The truth row can also already exist UNDER A DIFFERENT NAME (its real
         // channel name, outside the same-name group): it is still the truth by
-//
         // id, and it must be found for the name pin below.
         val existingTruth = rows.firstOrNull { it.id == truthId }
             ?: artistTable.findByIdDirect(truthId)
 
         if (existingTruth == null) {
             // The canonical artist is missing from the DB: create it. No rich data
-            // carry-over — background fetches fill it in afterwards.
+            // carry-over - background fetches fill it in afterwards.
             Database.transaction {
                 artistTable.insertIgnore(
                     Artist(
@@ -398,7 +299,6 @@ object SameNameArtistDedup {
         } else if (existingTruth.name?.startsWith(MODIFIED_PREFIX) != true && existingTruth.name != canonicalName) {
             // Pin the truth row's name to the group name, marked custom:
             // StreamResolver then keeps it (retainIfModified) and DbCleanup never
-//
             // judges its links. A name the user already customized is left alone.
             Database.transaction {
                 artistTable.upsert(existingTruth.copy(name = canonicalName))
@@ -407,7 +307,6 @@ object SameNameArtistDedup {
 
         // Image safety on the stored images (see the class KDoc for the rule):
         // the truth row's picture is the reference when it has one, otherwise the
-//
         // group's strict-majority picture; a tie or a lone row without picture in
         // a conflicting group is doubt -> flagged, never merged.
         val truthImage = existingTruth?.thumbnailUrl
@@ -429,7 +328,6 @@ object SameNameArtistDedup {
             val isFlagged = when {
                 // D4: a row without a picture is neutral only in a group with no
                 // image conflict; in a conflicting group it is doubt -> flagged,
-//
                 // whatever the truth row carries.
                 rowImage == null -> imagesConflict
                 truthImage != null -> rowImage != truthImage
@@ -452,7 +350,6 @@ object SameNameArtistDedup {
                 }
                 // A song already linked to the truth row keeps that link: drop the
                 // duplicate link first, otherwise the re-link UPDATE below would
-//
                 // violate the (songId, artistId) primary key.
                 mapTable.dropLinksAlreadyOn(row.id, truthId)
                 // Re-link every remaining song of the duplicate row onto the truth
@@ -483,150 +380,7 @@ object SameNameArtistDedup {
     }
 }
 
-/**
- * Song-based truth resolution, used ONLY when the primary artist search finds
- * nothing (some artists are indexed by YTM only through their songs — topic
- * pages, channels absent from the artist search). Each row proves itself with
- * its own songs; a candidate is valid only when the artist page reached from
- * the confirmed song's byline entry exists and its name equals the group name
- * — the byline alone can be a wrong topic/channel attribution, and the page
- * (name + browse id + image) is the truth, never the byline.
- */
-internal interface SongTruthResolver {
-
-    /**
-     * Proves [row] by [songs] — a bounded per-row budget (see `SONGS_PER_ROW`
-     * in [SameNameArtistDedup]), each with a non-blank cleaned title.
-     *
-     * @return a valid candidate (the artist page reached from a confirmed
-     * song's byline entry, whose page name equals [groupName]) or null when no
-     * song yields one; a network failure PROPAGATES instead, so the group is
-     * skipped without being remembered and retried on the next launch
-     */
-    suspend fun resolveSongs(groupName: String, row: Artist, songs: List<Song>): ResolvedArtist?
-}
-
-/**
- * The [SongTruthResolver] backed by the YTM song search + artist page APIs.
- * For each song (in order, bounded per-row budget — see [SameNameArtistDedup]'s
- * `SONGS_PER_ROW`):
- * 1. precise YTM song search (cleaned local title, + the group name when the
- *    title does not carry it);
- * 2. same-song confirmation (see [pickConfirmedSong]);
- * 3. navigation to the artist page from the byline entry named after the
- *    group; the page name must equal the group name ("X - Topic" is rejected).
- *
- * Network calls are rate-limited with the same random 1-5 s gap as the artist
- * search. A failed call propagates (pure network failure -> retried on the
- * next launch, never remembered); an empty page or a missing byline entry is
- * a legitimate "no candidate" answer for the song.
- */
-internal class InnertubeSongTruthResolver : SongTruthResolver {
-
-    override suspend fun resolveSongs(groupName: String, row: Artist, songs: List<Song>): ResolvedArtist? {
-        Timber.tag(SameNameArtistDedup.TAG).d(
-            "group '%s' row %s: proving with %d song(s) %s",
-            groupName, row.id, songs.size,
-            if (songs.isEmpty()) "(none)" else songs.joinToString { it.cleanTitle() },
-        )
-        for (song in songs) {
-            val candidate = candidateFromSong(groupName, song)
-            if (candidate != null) {
-                Timber.tag(SameNameArtistDedup.TAG).d(
-                    "row %s: candidate %s from song %s",
-                    row.id, candidate.browseId, song.id,
-                )
-                return candidate
-            }
-        }
-        return null
-    }
-
-    private suspend fun candidateFromSong(groupName: String, song: Song): ResolvedArtist? {
-        val title = song.cleanTitle()
-        val query = if (title.contains(groupName, ignoreCase = true)) title else "$title $groupName"
-        delay((1000L..5000L).random())
-        Timber.tag(SameNameArtistDedup.TAG).d(
-            "group '%s' song %s ('%s'): searching '%s'",
-            groupName, song.id, title, query,
-        )
-        val page = Innertube.searchPage<Innertube.SongItem>(
-            query = query,
-            params = Innertube.SearchFilter.Song.value,
-        ) { Innertube.SongItem.from(it) } ?: return null
-        // Only the FIRST page of results is consulted (the continuation is
-        // never followed): a song not on the first page yields no candidate
-//
-        // for this song.
-        if (!page.isSuccess) {
-            // A failed page (network error) propagates: the group is then
-            // skipped WITHOUT being remembered and retried on the next launch.
-            Timber.tag(SameNameArtistDedup.TAG).d(
-                "group '%s' song %s: search failed (network) — the group is aborted (retried next launch, not remembered)",
-                groupName, song.id,
-            )
-            page.getOrThrow() // throws the actual network exception
-        }
-        // A successful page with no items is a legitimate "no candidate"
-        // answer for the song.
-        val items = page.getOrThrow()?.items.orEmpty()
-        Timber.tag(SameNameArtistDedup.TAG).d(
-            "group '%s' song %s: %d search result(s)",
-            groupName, song.id, items.size,
-        )
-        val match = pickConfirmedSong(song, items) ?: run {
-            Timber.tag(SameNameArtistDedup.TAG).d(
-                "group '%s' song %s ('%s'): no same-song match among the results (exact title + image, or video id), no candidate",
-                groupName, song.id, title,
-            )
-            return null
-        }
-        val browseId = bylineBrowseId(match, groupName) ?: run {
-            Timber.tag(SameNameArtistDedup.TAG).d(
-                "group '%s' song %s: confirmed but the byline has no entry named '%s', no candidate",
-                groupName, song.id, groupName,
-            )
-            return null
-        }
-        delay((1000L..5000L).random())
-        val artistPageResult = Innertube.artistPage(browseId) ?: return null
-        if (!artistPageResult.isSuccess) {
-            Timber.tag(SameNameArtistDedup.TAG).d(
-                "group '%s' song %s: artist page '%s' fetch failed (network) — the group is aborted (retried next launch, not remembered)",
-                groupName, song.id, browseId,
-            )
-            artistPageResult.getOrThrow() // throws the actual network exception
-        }
-        val artistPage = artistPageResult.getOrThrow()
-        if (!artistPageMatchesGroup(artistPage.name, groupName)) {
-            Timber.tag(SameNameArtistDedup.TAG).d(
-                "artist page '%s' for song %s is not the group '%s', no candidate",
-                artistPage.name, song.id, groupName,
-            )
-            return null
-        }
-        return ResolvedArtist(
-            browseId = browseId,
-            name = artistPage.name,
-            thumbnailUrl = artistPage.thumbnail?.url,
-        )
-    }
-}
-
-/**
- * Sweep summary.
- *
- * Counters: [groups] the same-name groups identified (at least 2 rows per name), [resolved]
- * the groups fully resolved by the primary artist search (merge completed), [songResolved]
- * the groups resolved by the song-based fallback (artist search found nothing — disjoint from
- * [resolved]), [merged] the duplicate rows re-linked and deleted (both resolution paths),
- * [flagged] the rows left in place because their image conflicts with the group,
- * [localKept] the `LOCAL_ARTIST_` rows excluded from the merge.
- *
- * @param skipped groups left untouched (offline, custom name, song fallback without unanimous candidate, or a network failure during the fallback's OWN calls; a failed PRIMARY artist search is not a direct skip, it enters the fallback)
- * @param deferred groups skipped because already judged with an unchanged composition
- * @param records per-group outcome captured in every terminal branch (name, status, merge/flag counters or skip reason) — persisted by the boot chain so the Maintenance sheet can show the last run's detail
- */
+/** Records each group's terminal outcome and the totals for the Maintenance sheet. */
 internal data class DedupResult(
     val groups: Int,
     val resolved: Int,
