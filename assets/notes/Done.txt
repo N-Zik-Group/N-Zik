@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(updater): separate release selection
+  - Move selection by build type, version and release into one file.
+  - Preserve public facades, channel and ABI order, default settings and request lifecycle.
 - refactor(settings): keep search results with search rows
   - Move categorized setting search results into the existing row file.
   - Keep item keys, section order and history, storage selection and navigation callbacks.

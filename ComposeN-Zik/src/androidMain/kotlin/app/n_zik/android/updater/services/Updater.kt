@@ -43,10 +43,7 @@ import okhttp3.Request
 import timber.log.Timber
 import java.net.UnknownHostException
 import java.nio.file.NoSuchFileException
-import kotlin.math.pow
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import kotlinx.coroutines.CancellationException
@@ -313,45 +310,10 @@ object Updater {
     internal fun downloadForRelease(release: GithubRelease): Pair<String, String>? =
         if (githubRelease === release && ::build.isInitialized) build.downloadUrl to getDisplayVersion() else null
 
-    /**
-     * The APK build types a user on [currentVersion] can install, in
-     * priority order, given their beta preference.
-     *
-     * Shared by [extractBuild] (asset selection) and [findBestRelease]
-     * (releases must ship at least one of these assets). Empty for unknown
-     * flavors — they target the non-existent "-unknown" tag, so no release
-     * is ever offered to them. Visible for testing (`UpdaterReleaseTagTest`).
-     */
     internal fun targetBuildTypes(
         currentVersion: String,
         checkBetaUpdates: Boolean
-    ): List<String> {
-        return when (extractVersionSuffix(currentVersion)) {
-            // Dev users: only their own ABI's dev asset (both ABIs share the releases)
-            UpdaterConstants.SUFFIX_CHAR_DEV64 -> listOf(UpdaterConstants.TYPE_DEV64)
-            UpdaterConstants.SUFFIX_CHAR_DEV32 -> listOf(UpdaterConstants.TYPE_DEV32)
-            // Release users: the beta channel first when enabled, then their own release asset
-            UpdaterConstants.SUFFIX_CHAR_RELEASE64 ->
-                if (checkBetaUpdates) listOf(UpdaterConstants.TYPE_BETA64, UpdaterConstants.TYPE_RELEASE64)
-                else listOf(UpdaterConstants.TYPE_RELEASE64)
-            UpdaterConstants.SUFFIX_CHAR_RELEASE32 ->
-                if (checkBetaUpdates) listOf(UpdaterConstants.TYPE_BETA32, UpdaterConstants.TYPE_RELEASE32)
-                else listOf(UpdaterConstants.TYPE_RELEASE32)
-            // Beta users: the beta channel first when enabled, otherwise the release channel
-            UpdaterConstants.SUFFIX_CHAR_BETA64 ->
-                if (checkBetaUpdates) listOf(UpdaterConstants.TYPE_BETA64, UpdaterConstants.TYPE_RELEASE64)
-                else listOf(UpdaterConstants.TYPE_RELEASE64)
-            UpdaterConstants.SUFFIX_CHAR_BETA32 ->
-                if (checkBetaUpdates) listOf(UpdaterConstants.TYPE_BETA32, UpdaterConstants.TYPE_RELEASE32)
-                else listOf(UpdaterConstants.TYPE_RELEASE32)
-            // Minified users: only the minified assets
-            UpdaterConstants.SUFFIX_CHAR_MINIFIED64 -> listOf(UpdaterConstants.TYPE_MINIFIED64)
-            UpdaterConstants.SUFFIX_CHAR_MINIFIED32 -> listOf(UpdaterConstants.TYPE_MINIFIED32)
-            // Unknown flavor — no targeted asset, and the "-unknown" tag
-            // gate in findBestRelease keeps every release out
-            else -> emptyList()
-        }
-    }
+    ): List<String> = eligibleUpdaterBuildTypes(currentVersion, checkBetaUpdates)
 
     /**
      * Visible for testing: selects the APK build matching the current flavor
@@ -400,37 +362,8 @@ object Updater {
         throw NoSuchFileException("")
     }
 
-    /**
-     * Compares two version strings and returns true if version1 is newer than version2
-     */
-    fun isVersionNewer(version1: String, version2: String): Boolean {
-        val v1 = version1.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-        val v2 = version2.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-        
-        val v1Parts = v1.split(".").map { it.toIntOrNull() ?: 0 }
-        val v2Parts = v2.split(".").map { it.toIntOrNull() ?: 0 }
-        
-        val maxLength = maxOf(v1Parts.size, v2Parts.size)
-        
-        for (i in 0 until maxLength) {
-            val v1Part = v1Parts.getOrNull(i) ?: 0
-            val v2Part = v2Parts.getOrNull(i) ?: 0
-            
-            when {
-                v1Part > v2Part -> return true
-                v1Part < v2Part -> return false
-            }
-        }
-        
-        // Base versions are equal — compare date suffix for dev builds
-        // Dev tag format: "v7.3.2-dev-20260806", dev versionName: "7.3.2-dev"
-        val date1 = version1.removePrefix(UpdaterConstants.PREFIX_VERSION)
-            .split("-").getOrNull(2)?.toIntOrNull() ?: 0
-        val date2 = version2.removePrefix(UpdaterConstants.PREFIX_VERSION)
-            .split("-").getOrNull(2)?.toIntOrNull() ?: 0
-        
-        return date1 > date2
-    }
+    fun isVersionNewer(version1: String, version2: String): Boolean =
+        isNewerUpdaterVersion(version1, version2)
 
     /**
      * Sends out requests to Github for latest version.
@@ -551,107 +484,11 @@ object Updater {
         }
     }
 
-    /**
-     * Finds the best release based on current version and beta preferences
-     */
-    // Visible for testing (see `UpdaterReleaseTagTest`)
     internal fun findBestRelease(
         releases: List<GithubRelease>,
         checkBetaUpdates: Boolean,
         currentVersion: String = BuildConfig.VERSION_NAME
-    ): GithubRelease? {
-        val currentSuffix = extractVersionSuffix(currentVersion)
-
-        // Unrecognized flavors (e.g. debug) target the non-existent
-        // "-unknown" tag in the channel check below, so the updater reports
-        // a clean "no update" instead of silently defaulting to stable
-        if (!isKnownFlavor(currentVersion)) {
-            Timber.tag("Updater").d("Unknown version suffix '$currentSuffix' — targeting the unknown tag, no update is offered")
-        }
-
-        // Assets this user can actually install (empty for unknown flavors,
-        // which the "-unknown" tag gate below keeps out anyway)
-        val installableAssets = targetBuildTypes(currentVersion, checkBetaUpdates)
-            .map { "${BuildConfig.APP_NAME}-$it.apk" }
-
-        // Filter releases based on current build type and beta preferences
-        val eligibleReleases = releases.filter { release ->
-            val releaseSuffix = extractVersionSuffix(release.tagName)
-
-            val channelOk = when {
-                // Dev users (dev64 + dev32): only accept the dev channel
-                isDevFamily(currentVersion) -> releaseSuffix.startsWith(UpdaterConstants.SUFFIX_CHAR_DEV_TAG)
-                // Release users with beta enabled: accept both beta and stable tags
-                currentSuffix in listOf(UpdaterConstants.SUFFIX_CHAR_RELEASE64, UpdaterConstants.SUFFIX_CHAR_RELEASE32) && checkBetaUpdates ->
-                    releaseSuffix == "" || releaseSuffix == UpdaterConstants.SUFFIX_CHAR_BETA_TAG
-                // Release users with beta disabled: only stable tags
-                currentSuffix in listOf(UpdaterConstants.SUFFIX_CHAR_RELEASE64, UpdaterConstants.SUFFIX_CHAR_RELEASE32) && !checkBetaUpdates ->
-                    releaseSuffix == ""
-                // Beta users with beta enabled: accept both beta and stable tags
-                isBetaFamily(currentVersion) && checkBetaUpdates ->
-                    releaseSuffix == UpdaterConstants.SUFFIX_CHAR_BETA_TAG || releaseSuffix == ""
-                // Beta users with beta disabled: only stable tags
-                isBetaFamily(currentVersion) && !checkBetaUpdates -> releaseSuffix == ""
-                // Stable users (minified and plain stable): only stable tags
-                isStableFamily(currentVersion) -> releaseSuffix == ""
-                // Unrecognized flavor: only the non-existent "-unknown" tag —
-                // no release matches, so the updater reports a clean "no update"
-                else -> releaseSuffix == UpdaterConstants.SUFFIX_CHAR_UNKNOWN
-            }
-
-            // Skip releases that ship none of the user's installable assets
-            // (e.g. a 32-bit user facing a beta release published without the
-//
-            // matching 32-bit asset, or a docs-only release) — the user then
-            // falls back to the best release that does ship one. Unknown
-//
-            // flavors have no installable list, so the asset filter passes
-            // for them (the "-unknown" tag gate above already excludes every
-            // real release).
-            val shipsInstallableAsset = installableAssets.isEmpty() ||
-                release.builds.any { it.name in installableAssets }
-
-            channelOk && shipsInstallableAsset
-        }
-
-        if (eligibleReleases.isEmpty()) return null
-        
-        // Find the release with the highest version number
-        // Find the maximum number of version parts to normalize all versions
-        val maxParts = eligibleReleases.maxOf { release ->
-            val version = release.tagName.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-            version.split(".").size
-        }
-        
-        val bestRelease = eligibleReleases.maxByOrNull { release ->
-            val version = release.tagName.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-            val parts = version.split(".").map { it.toIntOrNull() ?: 0 }
-            
-            // Pad the parts array to have the same length as maxParts
-            val normalizedParts = parts.toMutableList()
-            while (normalizedParts.size < maxParts) {
-                normalizedParts.add(0)
-            }
-            
-            // Base comparable version number (e.g., 1.2.3 -> 1002003)
-            val baseScore = normalizedParts.foldIndexed(0L) { index, acc, part ->
-                acc + (part * (1000.0.pow(maxParts - 1 - index)).toLong())
-            }
-            
-            // For dev releases, add the date as a fractional bonus
-            // Dev tag format: "v7.3.2-dev-20260806"
-            val dateBonus = if (isDevFamily(currentVersion)) {
-                val dateStr = release.tagName.split("-").lastOrNull()?.toLongOrNull() ?: 0L
-                dateStr  // e.g., 20260806 — enough to sort by date
-            } else {
-                0L
-            }
-            
-            baseScore * 100_000_000L + dateBonus
-        }
-        
-        return bestRelease
-    }
+    ): GithubRelease? = selectUpdaterRelease(releases, checkBetaUpdates, currentVersion)
 
     private inline fun withCurrentCheck(checkId: Long, action: () -> Unit): Boolean = synchronized(this) {
         if (checkGeneration != checkId) return@synchronized false
