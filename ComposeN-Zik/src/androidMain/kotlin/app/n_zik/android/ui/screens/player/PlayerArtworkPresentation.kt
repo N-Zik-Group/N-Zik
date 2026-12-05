@@ -1,5 +1,15 @@
 package app.n_zik.android.ui.screens.player
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.player.BlurAdjuster
+import app.n_zik.android.components.player.PlayerCoverFrame
+import app.n_zik.android.components.player.PlayerCoverIdentity
+import app.n_zik.android.components.player.PlayerCurrentCover
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.PagerState
@@ -112,4 +122,36 @@ internal fun PagerState.AttachPlayerArtworkPager(
         delayMillis = settleDelayMillis,
         transportMoveInProgress = { carouselButtons?.isMoving == true },
     )
+}
+
+@Composable
+internal fun PlayerBlurredCoverArtwork(
+    thumbnailUrl: String,
+    blurAdjuster: BlurAdjuster,
+    showThumbnail: Boolean,
+    noBlur: Boolean,
+    isShowingLyrics: Boolean,
+    isShowingVisualizer: Boolean,
+    modifier: Modifier,
+    publishArtworkColors: Boolean,
+    captureLayer: LayerBackdrop?,
+    allowOwnRotation: Boolean,
+    committedRevision: Long?,
+    presentationMediaId: String?,
+    onArtworkPresented: ((PlayerCoverIdentity) -> Unit)?,
+    onBackdropSettled: ((PlayerCoverFrame<Painter>?) -> Unit)?,
+) {
+    // Sampling and Glass may toggle during sheet motion; the cover must retain its identity.
+    Box(Modifier.fillMaxSize().then(
+        if (captureLayer != null) Modifier.layerBackdrop(captureLayer) else Modifier
+    )) {
+        PlayerCurrentCover(thumbnailUrl, thumbnailUrl, blurAdjuster, showThumbnail, noBlur,
+            isShowingLyrics, isShowingVisualizer, modifier, publishArtworkColors,
+            allowOwnRotation = allowOwnRotation,
+            committedRevision = committedRevision,
+            presentationMediaId = presentationMediaId,
+            onArtworkPresented = onArtworkPresented,
+            onBackdropSettled = onBackdropSettled,
+        )
+    }
 }

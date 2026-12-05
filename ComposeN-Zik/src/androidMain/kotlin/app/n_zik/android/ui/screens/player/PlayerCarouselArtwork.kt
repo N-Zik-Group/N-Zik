@@ -1,5 +1,13 @@
 package app.n_zik.android.ui.screens.player
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import app.n_zik.android.components.player.PlayerCoverIdentity
+import app.n_zik.android.components.player.ReportFirstPresentedPlayerCover
+import app.n_zik.android.components.player.ReportPresentedPlayerCover
+import app.n_zik.android.components.player.rememberPlayerCoverIdentity
+import app.n_zik.android.core.coil.ImageCacheFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,4 +71,45 @@ internal fun PlayerCarouselArtwork(
             }
         }
     }
+}
+
+@Composable
+internal fun rememberPlayerCarouselPageCover(
+    pageItem: MediaItem?,
+    coverUrl: (MediaItem?) -> String?,
+    publishArtworkColors: () -> Boolean,
+    onArtworkDrawn: (MutableState<Boolean>) -> Unit,
+    isActiveCoverPage: (PlayerCoverIdentity) -> Boolean,
+    isMotionSettled: () -> Boolean,
+    coverOccurrence: Long,
+    canReportFirstCover: Boolean,
+    onCoverSettled: (Long, PlayerCoverIdentity) -> Unit,
+    onFirstCoverPresented: (Long, PlayerCoverIdentity) -> Unit,
+): Painter {
+    val pageCover = rememberPlayerCoverIdentity(pageItem?.mediaId.orEmpty(), coverUrl(pageItem).orEmpty())
+    val artworkDrawn = remember(pageCover) { mutableStateOf(false) }
+    val coverPainter = ImageCacheFactory.Painter(
+        thumbnailUrl = pageCover.artworkUri,
+        publishArtworkColors = publishArtworkColors(),
+        onArtworkDrawn = { onArtworkDrawn(artworkDrawn) },
+        playerArtworkMediaId = pageItem?.mediaId,
+    )
+    val activeCoverPage = isActiveCoverPage(pageCover)
+    ReportPresentedPlayerCover(
+        identity = pageCover,
+        ready = artworkDrawn.value,
+        active = activeCoverPage,
+        motionSettled = isMotionSettled(),
+        occurrence = coverOccurrence,
+    ) { onCoverSettled(coverOccurrence, pageCover) }
+    if (canReportFirstCover) {
+        ReportFirstPresentedPlayerCover(
+            occurrence = coverOccurrence,
+            identity = pageCover,
+            ready = artworkDrawn.value,
+            active = activeCoverPage,
+            onPresented = onFirstCoverPresented,
+        )
+    }
+    return coverPainter
 }

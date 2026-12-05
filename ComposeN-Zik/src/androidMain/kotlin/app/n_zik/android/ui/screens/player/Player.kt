@@ -317,14 +317,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.player.PlayerCurrentCover
 import app.n_zik.android.components.player.PlayerCoverFrame
 import app.n_zik.android.components.player.PlayerCoverIdentity
 import app.n_zik.android.components.player.rememberPlayerCoverIdentity
 import app.n_zik.android.components.player.PlayerM3EOccurrences
 import app.n_zik.android.components.player.m3ePlaybackIsActive
-import app.n_zik.android.components.player.ReportFirstPresentedPlayerCover
-import app.n_zik.android.components.player.ReportPresentedPlayerCover
 import androidx.compose.ui.graphics.painter.Painter
 import app.n_zik.android.components.glass.rememberGlassArtwork
 import app.n_zik.android.components.player.rememberArtworkDisplayResult
@@ -1098,27 +1095,24 @@ fun Player(
         committedRevision: Long? = null,
         fullscreenPresentationMediaId: String? = null,
     ) {
-        // Sampling and Glass may toggle during sheet motion; the cover must retain its identity.
-        Box(Modifier.fillMaxSize().then(
-            if (capturePlayerBackground && captureBackdrop) Modifier.layerBackdrop(playerCoverBackground) else Modifier
-        )) {
-            val presentationMediaId = fullscreenPresentationMediaId
-                ?: backgroundArtwork.mediaId.takeIf { captureBackdrop && backdropOwnsPresentation }
-            PlayerCurrentCover(thumbnailUrl, thumbnailUrl, blurAdjuster, showThumbnail, noBlur,
-                isShowingLyrics, isShowingVisualizer, modifier, publishArtworkColors,
-                allowOwnRotation = allowOwnRotation,
-                committedRevision = committedRevision,
-                presentationMediaId = presentationMediaId,
-                onArtworkPresented = when {
-                    fullscreenPresentationMediaId != null -> { identity -> presentedCover = identity }
-                    presentationMediaId != null -> { identity -> presentedBackdrop = identity }
-                    else -> null
-                },
-                onBackdropSettled = if (captureBackdrop && waitForBlurredCover) {
-                    { settledBackdrop = it }
-                } else null,
-            )
-        }
+        val presentationMediaId = fullscreenPresentationMediaId
+            ?: backgroundArtwork.mediaId.takeIf { captureBackdrop && backdropOwnsPresentation }
+        PlayerBlurredCoverArtwork(
+            thumbnailUrl, blurAdjuster, showThumbnail, noBlur, isShowingLyrics,
+            isShowingVisualizer, modifier, publishArtworkColors,
+            captureLayer = playerCoverBackground.takeIf { capturePlayerBackground && captureBackdrop },
+            allowOwnRotation = allowOwnRotation,
+            committedRevision = committedRevision,
+            presentationMediaId = presentationMediaId,
+            onArtworkPresented = when {
+                fullscreenPresentationMediaId != null -> { identity -> presentedCover = identity }
+                presentationMediaId != null -> { identity -> presentedBackdrop = identity }
+                else -> null
+            },
+            onBackdropSettled = if (captureBackdrop && waitForBlurredCover) {
+                { settledBackdrop = it }
+            } else null,
+        )
     }
 
     var containerModifier = Modifier
@@ -1453,34 +1447,24 @@ fun Player(
         carouselGeometry: PlayerCarouselGeometry,
         showDragIndicator: () -> Boolean,
     ) {
-        val pageItem = mediaItems.getOrNull(pageIndex)
-        val pageCover = rememberPlayerCoverIdentity(pageItem?.mediaId.orEmpty(), coverUrl(pageItem).orEmpty())
-        val artworkDrawn = remember(pageCover) { mutableStateOf(false) }
-        val coverPainter = ImageCacheFactory.Painter(
-            thumbnailUrl = pageCover.artworkUri,
-            publishArtworkColors = visiblePlayerArtwork && carouselOwnsArtwork &&
-                !fullscreenPagerOwnsArtwork && pageIndex == pagerState.currentPage,
-            onArtworkDrawn = { reportCarouselArtworkDrawn(artworkDrawn) },
-            playerArtworkMediaId = pageItem?.mediaId,
+        val coverPainter = rememberPlayerCarouselPageCover(
+            pageItem = mediaItems.getOrNull(pageIndex),
+            coverUrl = ::coverUrl,
+            publishArtworkColors = {
+                visiblePlayerArtwork && carouselOwnsArtwork &&
+                    !fullscreenPagerOwnsArtwork && pageIndex == pagerState.currentPage
+            },
+            onArtworkDrawn = ::reportCarouselArtworkDrawn,
+            isActiveCoverPage = { pageCover ->
+                expectsForegroundCover && pageCover == targetCover &&
+                    pageIndex == player.currentMediaItemIndex && pageIndex == pagerState.currentPage
+            },
+            isMotionSettled = { pageIndex == pagerState.settledPage && !pagerState.isScrollInProgress },
+            coverOccurrence = coverOccurrence,
+            canReportFirstCover = canReportFirstCover,
+            onCoverSettled = ::onCoverSettled,
+            onFirstCoverPresented = ::onFirstCoverPresented,
         )
-        val activeCoverPage = expectsForegroundCover && pageCover == targetCover &&
-            pageIndex == player.currentMediaItemIndex && pageIndex == pagerState.currentPage
-        ReportPresentedPlayerCover(
-            identity = pageCover,
-            ready = artworkDrawn.value,
-            active = activeCoverPage,
-            motionSettled = pageIndex == pagerState.settledPage && !pagerState.isScrollInProgress,
-            occurrence = coverOccurrence,
-        ) { onCoverSettled(coverOccurrence, pageCover) }
-        if (canReportFirstCover) {
-            ReportFirstPresentedPlayerCover(
-                occurrence = coverOccurrence,
-                identity = pageCover,
-                ready = artworkDrawn.value,
-                active = activeCoverPage,
-                onPresented = ::onFirstCoverPresented,
-            )
-        }
 
         val coverModifier = Modifier.playerThumbnailCover(
             pagerState = pagerState,
