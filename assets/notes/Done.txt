@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(glass): separate the backdrop renderer node
+  - Separate the modifier API from its backdrop rendering element and nodes.
+  - Keep the capture timing, node ownership, invalidations and layer lifetime together.
 - refactor(lyrics): separate menu translation entries
   - Move the translation entries for both menu layouts.
   - Keep preferences in the existing menu, the same deferred reads and write order.
