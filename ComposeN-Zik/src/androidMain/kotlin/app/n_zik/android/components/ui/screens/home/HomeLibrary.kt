@@ -193,7 +193,6 @@ import app.n_zik.android.typography
 import kotlinx.coroutines.withContext
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.utils.DataStoreUtils
@@ -518,45 +517,13 @@ fun HomeLibrary(
     // START: Additional playlists
     val homePlaylistsOrderPref by rememberPreference(homePlaylistsOrderKey, "")
 
-    // YT playlists can come from imports (not only live sync), so the tab
-    // visibility follows the showYtPlaylists setting alone.
-    val toggleMap = mapOf(
-        "on_device" to showOnDevice,
-        "yt_playlists" to showYtPlaylists,
-        "pinned_playlists" to showPinnedPlaylists,
-        "rewind" to showRewind
+    val buttonsList = rememberHomeLibraryPlaylistChips(
+        homePlaylistsOrderPref = homePlaylistsOrderPref,
+        showOnDevice = showOnDevice,
+        showYtPlaylists = showYtPlaylists,
+        showPinnedPlaylists = showPinnedPlaylists,
+        showRewind = showRewind,
     )
-    val typeMap = mapOf(
-        "on_device" to PlaylistsType.OnDevice,
-        "yt_playlists" to PlaylistsType.YTPlaylist,
-        "pinned_playlists" to PlaylistsType.PinnedPlaylist,
-        "rewind" to PlaylistsType.MonthlyPlaylist
-    )
-    val allLabel = stringResource(R.string.common_option_all)
-    val ytLabel = stringResource(R.string.library_youtube_playlists_label)
-    val pinnedLabel = stringResource(R.string.playlist_pinned_title)
-    val rewindLabel = stringResource(R.string.rewind_title)
-    val onDeviceLabel = stringResource(R.string.library_on_device_title)
-    val labelMap = mapOf(
-        "on_device" to onDeviceLabel,
-        "yt_playlists" to ytLabel,
-        "pinned_playlists" to pinnedLabel,
-        "rewind" to rewindLabel
-    )
-    val buttonsList = remember(showOnDevice, onDeviceLabel, showPinnedPlaylists, showRewind, showYtPlaylists, homePlaylistsOrderPref, allLabel, ytLabel, pinnedLabel, rewindLabel) {
-        val order = libraryPlaylistChipOrder(homePlaylistsOrderPref)
-        val result = mutableListOf<Pair<PlaylistsType, String>>()
-        result.add(PlaylistsType.Playlist to allLabel)
-        for (id in order) {
-            if (id == "all") continue
-            if (toggleMap[id] == true) {
-                val type = typeMap[id] ?: continue
-                val label = labelMap[id] ?: continue
-                result.add(type to label)
-            }
-        }
-        result
-    }
     // END - Additional playlists
 
     LaunchedEffect(showPinnedPlaylists, showRewind, showYtPlaylists, showOnDevice, playlistType) {
@@ -741,42 +708,29 @@ fun HomeLibrary(
                     )
                 }
 
-                Column {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(bottom = 8.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Box {
-                            GlassHomeChips(
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 28.dp),
-                                chips = buttonsList,
-                                currentValue = playlistType,
-                                onValueUpdate = { playlistType = it },
-                                modifier = Modifier
-                            )
+                HomeLibraryPlaylistFilters(
+                    chips = buttonsList,
+                    selected = playlistType,
+                    onSelectionChange = { playlistType = it },
+                    subfilterKind = {
+                        when {
+                            playlistType == PlaylistsType.YTPlaylist -> HomeLibrarySubfilter.YouTube
+                            showRewind && playlistType == PlaylistsType.MonthlyPlaylist &&
+                                RewindPlaylists.rowVisible(rewindMonthlyPlaylistEnabled, rewindYearlyPlaylistEnabled) ->
+                                HomeLibrarySubfilter.Rewind
+                            else -> null
+                        }
+                    },
+                ) { kind ->
+                    when (kind) {
+                        HomeLibrarySubfilter.YouTube -> YouTubeLibraryFilterChip(youtubeLibraryFilter) {
+                            youtubeLibraryFilter = it
+                        }
+                        HomeLibrarySubfilter.Rewind -> RewindLibraryFilterChip(rewindPlaylistsFilter) {
+                            rewindPlaylistsFilter = it
                         }
                     }
-                    val subfilterKind = when {
-                        playlistType == PlaylistsType.YTPlaylist -> HomeLibrarySubfilter.YouTube
-                        showRewind && playlistType == PlaylistsType.MonthlyPlaylist &&
-                            RewindPlaylists.rowVisible(rewindMonthlyPlaylistEnabled, rewindYearlyPlaylistEnabled) ->
-                            HomeLibrarySubfilter.Rewind
-                        else -> null
-                    }
-                    HomeLibrarySubfilterRow(subfilterKind) { kind ->
-                        when (kind) {
-                            HomeLibrarySubfilter.YouTube -> YouTubeLibraryFilterChip(youtubeLibraryFilter) {
-                                youtubeLibraryFilter = it
-                            }
-                            HomeLibrarySubfilter.Rewind -> RewindLibraryFilterChip(rewindPlaylistsFilter) {
-                                rewindPlaylistsFilter = it
-                            }
-                        }
-                    }
-                    }
+                }
                 }
             }
 

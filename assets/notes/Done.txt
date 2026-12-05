@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(library): separate playlist filter presentation
+  - Move the playlist filter choices and chip rows into HomeLibraryPlaylistFilters.kt.
+  - Keep the current order, availability, preference updates and subfilter decisions.
 - refactor(playlists): separate local playlist header summary
   - Move the existing playlist counts, duration and loading placeholders into the header summary.
   - Keep the same row weight, projection readiness and recommendation inputs.
