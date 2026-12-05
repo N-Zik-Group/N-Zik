@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(youtube): separate liked songs import operations
+  - Move import and local removal with their shared mutex and owner checks.
+  - Keep the entry points and omit user values from moved failure diagnostics.
 - refactor(bridge): separate library write request handlers
   - Move library write handlers and bounded body reading into a neighboring file.
   - Keep route registration, authorization and response contracts.
