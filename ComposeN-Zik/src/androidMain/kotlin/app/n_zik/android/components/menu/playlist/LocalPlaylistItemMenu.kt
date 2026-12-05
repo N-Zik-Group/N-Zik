@@ -202,8 +202,6 @@ class LocalPlaylistItemMenu private constructor(
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
         val mgmtEnd = if (hasExternalPlaylistUrl) buttons.size - 1 else buttons.size
         for (i in 3 until mgmtEnd) {
-            // idx 3 = download_all (network)
-            if (offlineMode && !onDevice && i == 3) continue
             buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
         }
 
@@ -238,8 +236,6 @@ class LocalPlaylistItemMenu private constructor(
         }
         val mgmtEnd = if (hasExternalPlaylistUrl) buttons.size - 1 else buttons.size
         for (i in 3 until mgmtEnd) {
-            // idx 3 = download_all (network)
-            if (offlineMode && !onDevice && i == 3) continue
             buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         }
 
@@ -452,9 +448,8 @@ class LocalPlaylistItemMenu private constructor(
         val insertionDialog = PlaylistInsertionDialog { playlistPreview.playlist }
         var playlistToDelete by remember { mutableStateOf<Playlist?>(null) }
 
-        val downloadAllDialog = DownloadAllSongsDialog { songs ?: emptyList() }
+        val downloadAllDialog = DownloadAllSongsDialog.forCollection { songs.orEmpty() }
         val downloadAll = downloadAllDialog.withMenuClick {
-            if (OfflineMode.enabled(context)) return@withMenuClick
             val currentSongs = songs
             when {
                 currentSongs == null -> ToastRelay.loadingWarning()

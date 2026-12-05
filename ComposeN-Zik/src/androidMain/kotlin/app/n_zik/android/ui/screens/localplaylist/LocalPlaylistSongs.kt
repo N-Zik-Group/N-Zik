@@ -543,7 +543,7 @@ fun LocalPlaylistSongs(
         owner = profileOwner,
         available = preview == null && playlist?.id == playlistId && playlistTracks.size >= 2,
     )
-    val downloadAllDialog = DownloadAllSongsDialog ( ::getSongs )
+    val downloadAllDialog = DownloadAllSongsDialog.forCollection(::getSongs)
     val deleteDownloadsDialog = DeleteAllDownloadedSongsDialog ( ::getSongs )
     val pinPlaylist = rememberUpdatedState(playlist)
     val pin = PinPlaylist { pinPlaylist.value }
@@ -1032,7 +1032,7 @@ fun LocalPlaylistSongs(
                                 (matchAction.isRunning || (membershipEditable && !offlineMode && hasUnmatchedSongs))
                             ) add(itemSelector.guard(matchAction.button) { matchAction.isRunning || getSongs().any(Song::isUnmatched) })
                             "renumber" -> if ( !onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist ) add( renumberDialog )
-                            "download_all" -> if (canManageDownloads && !offlineMode) add(
+                            "download_all" -> if (canManageDownloads) add(
                                 downloadAllDialog.withMenuClick(canDownloadAction, downloadAllDialog::onShortClick),
                             )
                             "delete_downloads" -> if (canManageDownloads) add(

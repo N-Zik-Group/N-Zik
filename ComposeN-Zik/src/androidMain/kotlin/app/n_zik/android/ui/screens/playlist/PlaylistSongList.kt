@@ -569,7 +569,7 @@ internal fun PlaylistSongList(
             else search,
         ToolbarControl.DOWNLOAD to collectionToolbarAction(
             ToolbarControl.DOWNLOAD,
-            enabled = !toolbarLoading && !offlineMode && actionSongs.any {
+            enabled = !toolbarLoading && actionSongs.any {
                 it.key !in dislikedSongs && canStartManualDownload(downloadsMapState[it.key]?.state)
             },
             dismissMenu = false,
@@ -641,10 +641,6 @@ internal fun PlaylistSongList(
             dismissOnConfirm = false,
             onConfirm = {
                 if (!ownsBrowse() || pendingDownloadSongs !== capturedSongs) return@ConfirmationDialog
-                if (!isNetworkConnected(context)) {
-                    Toaster.noInternet()
-                    return@ConfirmationDialog
-                }
                 val requests = MyDownloadHelper.downloads.value
                 val songs = capturedSongs.filter { canStartManualDownload(requests[it.key]?.state) }
                 pendingDownloadSongs = null
@@ -1246,7 +1242,6 @@ internal suspend fun processPlaylistBatch(
     if (songs.isNullOrEmpty()) return
 
     if (!requestAllowed()) return
-    if (!downloadState && !isNetworkConnected(context)) return Toaster.noInternet()
     val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(
         if (downloadState) R.string.downloads_removal_request_failed else R.string.common_error_title,
     )
@@ -1257,6 +1252,10 @@ internal suspend fun processPlaylistBatch(
     val downloads = MyDownloadHelper.downloads.value
     val eligible = songs.filter { canStartManualDownload(downloads[it.key]?.state) }.distinctBy(Innertube.SongItem::key)
     if (eligible.isEmpty()) return
+    if (!isNetworkConnected(context)) {
+        MyDownloadHelper.copyCachedDownloadBatch(context, eligible.map(Innertube.SongItem::asMediaItem), owner, requestAllowed)
+        return
+    }
     val submitted = mutableSetOf<String>()
     MyDownloadHelper.startBatchDownload(eligible.size)
     try {

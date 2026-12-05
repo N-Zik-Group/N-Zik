@@ -151,6 +151,33 @@ class OfflineDownloadPromotionTest {
         }
     }
 
+    @Test
+    fun `a mixed collection only publishes its complete High rendition`() = runTest {
+        val provider = StandaloneDatabaseProvider(ApplicationProvider.getApplicationContext<Context>())
+        val high = request()
+        val low = request(songId = "lmnopqrstuv")
+        val partial = request(songId = "wxyz0123456")
+        val partialBytes = AUDIO.copyOf(2)
+        withCache(folder.newFolder("streaming"), provider) { streaming ->
+            seed(streaming, "HIGH", AUDIO, high.id)
+            seed(streaming, "LOW", AUDIO, low.id)
+            seed(streaming, "HIGH", partialBytes, partial.id)
+            withCache(folder.newFolder("downloads"), provider) { downloads ->
+                val index = index(provider, downloads)
+                val copied = listOf(low, high, partial).filter { promote(streaming, downloads, index, it) }
+
+                assertEquals(listOf(high), copied)
+                assertEquals(Download.STATE_COMPLETED, index.getDownload(high.id)?.state)
+                assertNull(index.getDownload(low.id))
+                assertNull(index.getDownload(partial.id))
+                assertEquals(AUDIO.size.toLong(), downloads.cacheSpace)
+                assertArrayEquals(AUDIO, bytes(downloads, high.cacheKey))
+                assertArrayEquals(AUDIO, bytes(streaming, low.id))
+                assertArrayEquals(partialBytes, bytes(streaming, partial.id))
+            }
+        }
+    }
+
     private suspend fun promote(
         streaming: Cache,
         downloads: Cache,
@@ -160,7 +187,7 @@ class OfflineDownloadPromotionTest {
         claim: () -> Boolean = { true },
     ): Boolean {
         var rendition: PlaybackRendition? = null
-        val source = selectPromotionSource(streaming, SONG_ID, "HIGH", onOpened = { rendition = it }) { true }
+        val source = selectPromotionSource(streaming, request.id, "HIGH", onOpened = { rendition = it }) { true }
             ?: return false
         try {
             source.open(DataSpec.Builder().setUri(Uri.EMPTY).build())
@@ -173,10 +200,10 @@ class OfflineDownloadPromotionTest {
         }
     }
 
-    private fun seed(cache: Cache, quality: String, audio: ByteArray) {
-        write(cache, SONG_ID, audio)
+    private fun seed(cache: Cache, quality: String, audio: ByteArray, songId: String = SONG_ID) {
+        write(cache, songId, audio)
         val identity = "251|audio/webm|${AUDIO.size}|444"
-        cache.storeStreamingRendition(SONG_ID, PlaybackRendition(identity, quality, checkNotNull(formatFromRepresentation(SONG_ID, identity))))
+        cache.storeStreamingRendition(songId, PlaybackRendition(identity, quality, checkNotNull(formatFromRepresentation(songId, identity))))
     }
 
     private fun write(cache: Cache, key: String, audio: ByteArray) {
@@ -197,9 +224,9 @@ class OfflineDownloadPromotionTest {
     private fun index(provider: StandaloneDatabaseProvider, cache: Cache): DownloadAttemptIndex =
         DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache) { true }
 
-    private fun request(token: String = TOKEN): DownloadRequest =
-        DownloadRequest.Builder(SONG_ID, Uri.parse("https://example.test/unused"))
-            .setCustomCacheKey(downloadAttemptCacheKey(SONG_ID, token))
+    private fun request(token: String = TOKEN, songId: String = SONG_ID): DownloadRequest =
+        DownloadRequest.Builder(songId, Uri.parse("https://example.test/unused"))
+            .setCustomCacheKey(downloadAttemptCacheKey(songId, token))
             .setData(encodeDownloadDisplayName("Track", token, DownloadQualityFormat.High, AudioQuality.HIGH))
             .build()
 

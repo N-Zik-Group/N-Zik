@@ -231,11 +231,7 @@ internal fun OnlineAlbumToolbar(
     radioActive: Boolean = false,
 ) {
     val offlineMode by OfflineMode.rememberEnabled()
-    val availableActions = when {
-        !offlineMode -> actions
-        radioActive -> actions - ToolbarControl.DOWNLOAD
-        else -> actions - ToolbarControl.DOWNLOAD - ToolbarControl.RADIO
-    }
+    val availableActions = if (offlineMode && !radioActive) actions - ToolbarControl.RADIO else actions
     CollectionButtonToolbar(
         bookmark = bookmark,
         buttons = ToolbarSurface.ALBUM_ONLINE.ordered(availableActions),
@@ -622,7 +618,7 @@ fun AlbumDetails(
     )
 
     val deleteAllDownloadsDialog = DeleteAllDownloadedSongsDialog(::getSongs)
-    val downloadALlDialog = DownloadAllSongsDialog(::getSongs)
+    val downloadALlDialog = DownloadAllSongsDialog.forCollection(::getSongs)
     val shuffle = SongShuffler.fromMediaItems(::getMediaItems)
     val radio = Radio.fromMediaItem { getSongs().randomOrNull()?.let(::albumMediaItem) }
     val trackRows = remember(visibleTracks, smartShuffle.recommendations, query) { smartShuffle.trackRows(visibleTracks, query) }

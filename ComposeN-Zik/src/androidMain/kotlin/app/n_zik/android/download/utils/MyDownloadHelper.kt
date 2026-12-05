@@ -167,6 +167,8 @@ object MyDownloadHelper {
 
     private val offlineLock = Any()
     private val offlineCopies = mutableMapOf<Pair<ProfileDownloadCommands, String>, OfflineCopy>()
+    private class OfflineBatch(val owner: ProfileDownloadCommands, val pending: MutableSet<String>)
+    private val offlineBatches = mutableSetOf<OfflineBatch>()
     private val pausedOfflineOwners = mutableSetOf<ProfileDownloadCommands>()
     private var exiting = false
     private val cachedCleanupJobs = ConcurrentHashMap.newKeySet<DownloadRequest>()
@@ -832,11 +834,62 @@ object MyDownloadHelper {
         return scheduled
     }
 
-    private fun canEnqueueDownload(context: Context, mediaItem: MediaItem, owner: ProfileDownloadCommands): Boolean {
+    /** Copies already available audio without opening the Room writer or starting a Media3 batch. */
+    internal suspend fun copyCachedDownloadBatch(
+        context: Context,
+        items: List<MediaItem>,
+        owner: ProfileDownloadCommands,
+        requestAllowed: () -> Boolean = { true },
+    ) = withContext(NzikDispatchers.DATA) {
+        if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) return@withContext
+        val targets = items.filterNot { it.isLocal }.distinctBy { it.mediaId }
+        if (targets.isEmpty()) return@withContext
+        val quality = context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
+        val metered = context.isConnectionMetered()
+        val admission = OfflineBatch(owner, targets.mapTo(mutableSetOf()) { it.mediaId })
+        synchronized(offlineLock) {
+            if (exiting || owner in pausedOfflineOwners || owner.isPaused(context)) return@withContext
+            admission.pending.removeAll { id -> offlineCleanups.any { it.matches(owner, id) } }
+            offlineBatches += admission
+        }
+        try {
+            var copied = 0
+            for (item in targets) {
+                if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) break
+                val id = item.mediaId
+                fun mayCopy() = requestAllowed() && synchronized(offlineLock) { id in admission.pending }
+                if (!mayCopy()) continue
+                val accepted = withDownloadCommand(owner, id) {
+                    if (!mayCopy()) return@withDownloadCommand false
+                    promoteOfflineDownload(
+                        context, item, owner, announceRejection = false,
+                        requestedQuality = quality, metered = metered, requestAllowed = ::mayCopy,
+                    )
+                }
+                synchronized(offlineLock) { admission.pending.remove(id) }
+                if (accepted) copied++
+            }
+            if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) return@withContext
+            when (copied) {
+                targets.size -> Toaster.s(R.string.downloads_offline_batch_completed, formatArgs = arrayOf(copied))
+                0 -> Toaster.i(R.string.downloads_offline_batch_unavailable)
+                else -> Toaster.w(R.string.downloads_offline_batch_partial, copied, targets.size - copied)
+            }
+        } finally {
+            synchronized(offlineLock) { offlineBatches.remove(admission) }
+        }
+    }
+
+    private fun canEnqueueDownload(
+        context: Context,
+        mediaItem: MediaItem,
+        owner: ProfileDownloadCommands,
+        announceRejection: Boolean = true,
+    ): Boolean {
         if (mediaItem.isLocal || owner != ProfileDownloadCommands.capture(context)) return false
 
         if (context.preferences.getBoolean(parentalControlEnabledKey, false) && isExplicitDownloadItem(mediaItem)) {
-            Toaster.w(R.string.parental_control_is_enabled)
+            if (announceRejection) Toaster.w(R.string.parental_control_is_enabled)
             return false
         }
 
@@ -917,49 +970,55 @@ object MyDownloadHelper {
         context: Context,
         mediaItem: MediaItem,
         owner: ProfileDownloadCommands,
-    ) {
+        announceRejection: Boolean = true,
+        requestedQuality: DownloadQualityFormat? = null,
+        metered: Boolean = context.isConnectionMetered(),
+        requestAllowed: () -> Boolean = { true },
+    ): Boolean {
         val id = mediaItem.mediaId
-        if (downloads.value[id]?.state == Download.STATE_COMPLETED || owner.isPaused(context)) return
+        if (!requestAllowed() || downloads.value[id]?.state == Download.STATE_COMPLETED || owner.isPaused(context)) {
+            return false
+        }
         if (!id.matches(canonicalVideoId) || downloadCacheLocation(context).dir == null ||
             LegacyMediaAccess.isProtected(context, owner.consumer.id, ProfileDataItem.DOWNLOADS)
         ) {
-            Toaster.noInternet()
-            return
+            if (announceRejection) Toaster.noInternet()
+            return false
         }
 
         val token = UUID.randomUUID().toString()
         val key = owner to id
         val admission = OfflineCopy()
         synchronized(this) {
-            if (key in pendingDownloadAdds || key in pendingDownloadRemovals) return
+            if (key in pendingDownloadAdds || key in pendingDownloadRemovals) return false
             synchronized(offlineLock) {
                 if (exiting || owner in pausedOfflineOwners || key in offlineCopies ||
                     offlineCleanups.any { it.matches(owner, id) }
-                ) return
+                ) return false
                 offlineCopies[key] = admission
             }
         }
-        fun isAdmitted(): Boolean = synchronized(offlineLock) { offlineCopies[key] === admission }
+        fun isAdmitted(): Boolean = requestAllowed() && synchronized(offlineLock) { offlineCopies[key] === admission }
         fun isCurrent(): Boolean = isAdmitted() && owner == ProfileDownloadCommands.capture(context) && !owner.isPaused(context)
 
         try {
             val index = getDownloadManager(context).downloadIndex
-            if (!isBoundDownloadOwner(owner) || !isCurrent()) return
+            if (!isBoundDownloadOwner(owner) || !isCurrent()) return false
             val indexed = index.getDownload(id)
             if (indexed != null) {
-                if (indexed.state != Download.STATE_COMPLETED) Toaster.noInternet()
-                return
+                if (announceRejection && indexed.state != Download.STATE_COMPLETED) Toaster.noInternet()
+                return false
             }
-            if (!canEnqueueDownload(context, mediaItem, owner)) return
+            if (!canEnqueueDownload(context, mediaItem, owner, announceRejection)) return false
             val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
             if (parental && Database.songTable.findByIdDirect(id)?.title?.isExplicitPlaybackTitle() == true) {
-                Toaster.w(R.string.parental_control_is_enabled)
-                return
+                if (announceRejection) Toaster.w(R.string.parental_control_is_enabled)
+                return false
             }
 
-            val request = createDownloadRequest(context, mediaItem, token, replacementQuality = null)
+            val request = createDownloadRequest(context, mediaItem, token, requestedQuality, metered)
                 .withCacheKey(downloadAttemptCacheKey(id, token))
-            val quality = downloadRequestEffectiveQuality(request.data)?.name ?: return
+            val quality = downloadRequestEffectiveQuality(request.data)?.name ?: return false
             var parentalAtPublication = parental
             var blocked = false
             val copied = DownloadCachePromotion.withOfflineSource(context, id, quality) { source, rendition, ownsSource ->
@@ -968,7 +1027,7 @@ object MyDownloadHelper {
                     parentalAtPublication = context.preferences.getBoolean(parentalControlEnabledKey, false)
                     blocked = parentalAtPublication && (isExplicitDownloadItem(mediaItem) ||
                         Database.songTable.findByIdDirect(id)?.title?.isExplicitPlaybackTitle() == true)
-                    if (blocked) Toaster.w(R.string.parental_control_is_enabled)
+                    if (blocked && announceRejection) Toaster.w(R.string.parental_control_is_enabled)
                     !blocked
                 }) { download, onPublished ->
                     fun mayPublish(): Boolean = isCurrent() && ownsSource() && parentalAtPublication ==
@@ -1004,16 +1063,18 @@ object MyDownloadHelper {
                                 index.getDownload(id)?.let { it.state == Download.STATE_COMPLETED && it.request == request } == true
                         })
                     }
-            } else if (!blocked && isCurrent()) {
+            } else if (announceRejection && !blocked && isCurrent()) {
                 Toaster.noInternet()
             }
+            return copied
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             Timber.tag("MyDownloadHelper").w(error, "Unable to save the cached download")
-            if (isCurrent()) {
+            if (announceRejection && isCurrent()) {
                 if (error is Cache.CacheException) Toaster.e(R.string.downloads_failed) else Toaster.noInternet()
             }
+            return false
         } finally {
             synchronized(offlineLock) { offlineCopies.remove(key, admission) }
         }
@@ -1022,12 +1083,18 @@ object MyDownloadHelper {
     /** Consumes removal immediately or forwards it once the claimed row reaches Media3. */
     internal fun cancelOfflineDownloadCopy(owner: ProfileDownloadCommands, id: String): Boolean = synchronized(offlineLock) {
         val key = owner to id
+        offlineBatches.forEach { if (it.owner == owner) it.pending.remove(id) }
         val admission = offlineCopies[key] ?: return@synchronized false
         if (admission.publicationClaimed) admission.removeAfterPublication = true else offlineCopies.remove(key)
         true
     }
 
     private fun cancelOfflineDownloadCopies(owner: ProfileDownloadCommands, ids: Set<String>? = null) = synchronized(offlineLock) {
+        offlineBatches.forEach { batch ->
+            if (batch.owner == owner) {
+                if (ids == null) batch.pending.clear() else batch.pending.removeAll(ids)
+            }
+        }
         offlineCopies.entries.removeAll { (key, admission) ->
             !admission.publicationClaimed && owner == key.first && (ids == null || key.second in ids)
         }
@@ -1050,12 +1117,15 @@ object MyDownloadHelper {
     internal fun cancelOfflineDownloadsForExit() {
         synchronized(offlineLock) {
             exiting = true
+            offlineBatches.forEach { it.pending.clear() }
             offlineCopies.entries.removeAll { !it.value.publicationClaimed }
         }
     }
 
     internal fun hasOfflineDownloadCopies(owner: ProfileDownloadCommands): Boolean =
-        synchronized(offlineLock) { offlineCopies.keys.any { it.first == owner } }
+        synchronized(offlineLock) {
+            offlineCopies.keys.any { it.first == owner } || offlineBatches.any { it.owner == owner && it.pending.isNotEmpty() }
+        }
 
     internal fun beginOfflineDownloadCleanup(owner: ProfileDownloadCommands, ids: Set<String>? = null): Closeable =
         synchronized(offlineLock) {
@@ -1397,6 +1467,7 @@ object MyDownloadHelper {
         mediaItem: MediaItem,
         token: String,
         replacementQuality: DownloadQualityFormat?,
+        metered: Boolean = context.isConnectionMetered(),
     ): DownloadRequest {
         val artistTextRaw = mediaItem.artistTextOrDb()
         val artistText = if (artistTextRaw == "null" || artistTextRaw.isBlank()) context.getString(R.string.metadata_unknown_artist) else artistTextRaw
@@ -1415,7 +1486,7 @@ object MyDownloadHelper {
             .setCustomCacheKey(mediaItem.mediaId)
             .setData(encodeDownloadDisplayName(
                 notificationTitle, token, requestedQuality,
-                downloadQualityToInnerTubeX(requestedQuality, context.isConnectionMetered()),
+                downloadQualityToInnerTubeX(requestedQuality, metered),
             ))
             .build()
     }

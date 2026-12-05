@@ -167,7 +167,7 @@ class AlbumItemMenu private constructor(
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
         buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        if (!offlineMode) buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
+        buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
         for (i in (buttons.size - trailingManagementActions) until buttons.size) {
             buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
@@ -214,7 +214,7 @@ class AlbumItemMenu private constructor(
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
         buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        if (!offlineMode) buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         for (i in (buttons.size - trailingManagementActions) until buttons.size) {
             buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
@@ -407,7 +407,7 @@ class AlbumItemMenu private constructor(
             if (availableSongs == null) ToastRelay.loadingWarning() else action.onShortClick()
         }
 
-        val downloadAll = DownloadAllSongsDialog { playbackSongs.orEmpty() }
+        val downloadAll = DownloadAllSongsDialog.forCollection { playbackSongs.orEmpty() }
         val deleteAll = DeleteAllDownloadedSongsDialog { songs }
         val (playNext, enqueue) = collectionQueueActions(appContext(), menuState, { binder?.captureMenuQueueEdit() }, playbackSongs, queueAvailable = binder != null) {
             albumMediaItem(it)

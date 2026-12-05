@@ -31,6 +31,7 @@ class DownloadAllSongsDialog internal constructor(
     binder: PlayerServiceModern.Binder?,
     private val pendingOwner: MutableState<ProfileDownloadCommands?> = mutableStateOf(null),
     private val requirePlayer: Boolean = true,
+    private val allowOffline: Boolean = false,
     private val unavailableIds: () -> Set<String> = { MyDownloadHelper.downloads.value.unavailableBatchDownloadIds() },
 ) : MediaDownloadDialog(pendingSongs, { sourceSongs().filterNot { it.isLocal } }, binder), MenuIcon, Descriptive {
 
@@ -41,12 +42,21 @@ class DownloadAllSongsDialog internal constructor(
         ): DownloadAllSongsDialog = invoke(requirePlayer = true, getSongs = getSongs)
 
         @Composable
-        internal operator fun invoke(requirePlayer: Boolean, getSongs: () -> List<Song>): DownloadAllSongsDialog {
+        internal fun forCollection(getSongs: () -> List<Song>): DownloadAllSongsDialog =
+            invoke(requirePlayer = true, allowOffline = true, getSongs = getSongs)
+
+        @Composable
+        internal operator fun invoke(
+            requirePlayer: Boolean,
+            allowOffline: Boolean = false,
+            getSongs: () -> List<Song>,
+        ): DownloadAllSongsDialog {
             val downloads = MyDownloadHelper.downloads.collectAsStateWithLifecycle()
             return DownloadAllSongsDialog(
                 remember { mutableStateOf(null) }, getSongs, LocalPlayerServiceBinder.current,
                 pendingOwner = remember { mutableStateOf(null) },
                 requirePlayer = requirePlayer,
+                allowOffline = allowOffline,
                 unavailableIds = { downloads.value.unavailableBatchDownloadIds() },
             )
         }
@@ -118,11 +128,12 @@ class DownloadAllSongsDialog internal constructor(
             Toaster.e(R.string.common_error_title)
             return
         }
-        if (!isNetworkConnected(context)) {
+        val online = isNetworkConnected(context)
+        if (!online && !allowOffline) {
             Toaster.noInternet()
             return
         }
-        confirmDownload(owner, requirePlayer)
+        confirmDownload(owner, requirePlayer, online)
     }
 }
 

@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,9 +55,34 @@ class MediaDownloadBatchOffMainTest {
             id == "accepted"
         }
 
-        withContext(NzikDispatchers.DATA) { runAdmittedDownloadBatch(context, songs, owner) }
+        withContext(NzikDispatchers.DATA) { runAdmittedDownloadBatch(context, songs, owner, online = true) }
 
         assertEquals(listOf("accepted", "rejected"), requests)
         coVerify(exactly = 0) { formats.deleteBySongId(any()) }
+    }
+
+    @Test
+    fun `offline media batch copies outside the database writer and Media3 queue`() = runBlocking {
+        val caller = Thread.currentThread()
+        val context = mockk<Context>()
+        val owner = mockk<ProfileDownloadCommands>()
+        val songs = listOf("abcdefghijk", "lmnopqrstuv").map { id ->
+            Song(id = id, title = id, durationText = null, thumbnailUrl = "https://example.com/cover.jpg")
+        }
+        mockkObject(Database, MyDownloadHelper)
+        coEvery { MyDownloadHelper.copyCachedDownloadBatch(context, any(), owner) } coAnswers {
+            assertNotEquals(caller, Thread.currentThread())
+            assertTrue(Thread.currentThread().name.startsWith("DefaultDispatcher-worker-"))
+        }
+
+        withContext(NzikDispatchers.DATA) { runAdmittedDownloadBatch(context, songs, owner, online = false) }
+
+        coVerify(exactly = 1) {
+            MyDownloadHelper.copyCachedDownloadBatch(context, match { items ->
+                items.map(MediaItem::mediaId) == songs.map(Song::id)
+            }, owner)
+        }
+        coVerify(exactly = 0) { Database.awaitWriteBatch<Unit>(1, any()) }
+        coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any()) }
     }
 }

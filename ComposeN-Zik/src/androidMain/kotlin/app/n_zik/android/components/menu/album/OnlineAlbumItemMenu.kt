@@ -149,10 +149,10 @@ class OnlineAlbumItemMenu private constructor(
     override var menuStyle: MenuStyle by styleState
 
     @Composable
-    override fun ListMenu() = ListMenu(buttons, OfflineMode.rememberEnabled().value)
+    override fun ListMenu() = ListMenu(buttons)
 
     @Composable
-    private fun ListMenu(buttons: List<Button>, offlineMode: Boolean) = ListMenu.Menu(title = null, showDragHandle = false) {
+    private fun ListMenu(buttons: List<Button>) = ListMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
@@ -162,7 +162,7 @@ class OnlineAlbumItemMenu private constructor(
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
         buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        if (!offlineMode) buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
+        buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
         for (i in (buttons.size - 4) until buttons.size) {
             buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
@@ -179,10 +179,10 @@ class OnlineAlbumItemMenu private constructor(
     }
 
     @Composable
-    override fun GridMenu() = GridMenu(buttons, OfflineMode.rememberEnabled().value)
+    override fun GridMenu() = GridMenu(buttons)
 
     @Composable
-    private fun GridMenu(buttons: List<Button>, offlineMode: Boolean) = GridMenu.Menu(title = null, showDragHandle = false) {
+    private fun GridMenu(buttons: List<Button>) = GridMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
@@ -196,7 +196,7 @@ class OnlineAlbumItemMenu private constructor(
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
         buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        if (!offlineMode) buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         for (i in (buttons.size - 4) until buttons.size) {
             buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
@@ -503,9 +503,10 @@ class OnlineAlbumItemMenu private constructor(
         val downloadableSongs by rememberUpdatedState(
             resolveMenuSongs(menuSongs, savedMenuSongs, parentalControlEnabled),
         )
-        val downloadAllDialog = DownloadAllSongsDialog { downloadableSongs.orEmpty() }
-        val downloadAll = downloadAllDialog.withMenuClick(enabledWhen = { downloadableSongs?.isEmpty() != true }) {
-            if (OfflineMode.enabled(context)) return@withMenuClick
+        val downloadAllDialog = DownloadAllSongsDialog.forCollection { downloadableSongs.orEmpty() }
+        val downloadAll = downloadAllDialog.withMenuClick(enabledWhen = {
+            if (offlineMode) !downloadableSongs.isNullOrEmpty() else downloadableSongs?.isEmpty() != true
+        }) {
             val currentSongs = downloadableSongs
             when {
                 currentSongs == null -> warnAlbumSongsUnavailable()
@@ -608,9 +609,9 @@ class OnlineAlbumItemMenu private constructor(
             )
 
             if (menuStyle == MenuStyle.List)
-                ListMenu(updatedButtons, offlineMode)
+                ListMenu(updatedButtons)
             else
-                GridMenu(updatedButtons, offlineMode)
+                GridMenu(updatedButtons)
         }
     }
 

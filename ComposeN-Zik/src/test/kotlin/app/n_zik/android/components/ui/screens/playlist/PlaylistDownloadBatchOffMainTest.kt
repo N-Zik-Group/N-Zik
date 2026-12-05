@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -163,23 +164,31 @@ class PlaylistDownloadBatchOffMainTest {
     }
 
     @Test
-    fun `an offline download preserves the streaming cache`() = runBlocking {
-        val cache = mockk<Cache>()
+    fun `offline playlist offers each eligible id once outside the database writer and Media3 queue`() = runBlocking {
         val context = mockk<Context>(relaxed = true)
-        mockkObject(NetworkQualityHelper, MyDownloadHelper, Toaster)
-        every { MyDownloadHelper.downloads } returns MutableStateFlow(emptyMap())
+        val owner = removalOwner(context)
+        mockkObject(NetworkQualityHelper, MyDownloadHelper, Database)
+        every { MyDownloadHelper.downloads } returns MutableStateFlow(mapOf(
+            "id_3" to download("id_3", Download.STATE_COMPLETED),
+        ))
         every { NetworkQualityHelper.isNetworkConnected(context) } returns false
-        every { Toaster.noInternet() } just Runs
-        stubWriteBatch()
-
-        withContext(NzikDispatchers.DATA) {
-            processPlaylistBatch(songs(2), context, downloadState = false)
+        coEvery { MyDownloadHelper.copyCachedDownloadBatch(context, any(), owner, any()) } coAnswers {
+            assertNotEquals(callerThread, Thread.currentThread())
+            assertTrue(Thread.currentThread().name.startsWith("DefaultDispatcher-worker-"))
         }
 
-        verify(exactly = 0) { cache.removeResource(any()) }
+        withContext(NzikDispatchers.DATA) {
+            processPlaylistBatch(songs(3) + songs(1), context, downloadState = false)
+        }
+
+        coVerify(exactly = 1) {
+            MyDownloadHelper.copyCachedDownloadBatch(context, match { items ->
+                items.map(MediaItem::mediaId) == listOf("id_1", "id_2")
+            }, owner, any())
+        }
+        coVerify(exactly = 0) { Database.awaitWriteBatch<Unit>(1, any()) }
         coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any()) }
         verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
-        verify(exactly = 1) { Toaster.noInternet() }
     }
 
     @Test
@@ -208,7 +217,7 @@ class PlaylistDownloadBatchOffMainTest {
         }
 
         withContext(NzikDispatchers.DATA) {
-            runAdmittedDownloadBatch(context, tracks, owner)
+            runAdmittedDownloadBatch(context, tracks, owner, online = true)
         }
 
         verify(exactly = 0) { cache.removeResource(any()) }

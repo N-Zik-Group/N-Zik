@@ -227,6 +227,9 @@
     <string name="downloads_failed">Download failed</string>
     <string name="downloads_in_progress">%1$d in progress</string>
     <string name="downloads_nothing_to_delete">Nothing to Delete</string>
+    <string name="downloads_offline_batch_completed">Saved from cache: %1$d</string>
+    <string name="downloads_offline_batch_partial">Saved from cache: %1$d. Skipped: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">No tracks could be saved from cache at the selected download quality.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Download quality</string>
     <string name="downloads_quality_format">Download Quality</string>

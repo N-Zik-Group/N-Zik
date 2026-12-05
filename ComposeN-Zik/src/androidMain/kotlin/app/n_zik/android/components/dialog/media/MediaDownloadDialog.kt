@@ -44,7 +44,7 @@ abstract class MediaDownloadDialog(
 
     open fun onBatchStart( count: Int ) {}
 
-    internal fun confirmDownload(owner: ProfileDownloadCommands, requirePlayer: Boolean) {
+    internal fun confirmDownload(owner: ProfileDownloadCommands, requirePlayer: Boolean, online: Boolean) {
         val allSongs = confirmationSongs
         val downloads = MyDownloadHelper.downloads.value
         val songsToDownload = allSongs.filter { song -> canStartManualDownload(downloads[song.id]?.state) }
@@ -55,15 +55,16 @@ abstract class MediaDownloadDialog(
             return
         }
 
-        if (requirePlayer && binder == null) {
+        val context = appContext()
+        if (online && requirePlayer && binder == null) {
             Toaster.e(R.string.common_error_title)
             return
         }
 
-        onBatchStart(songsToDownload.size)
+        if (online) onBatchStart(songsToDownload.size)
         onDismiss()
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            runAdmittedDownloadBatch(appContext(), songsToDownload, owner)
+            runAdmittedDownloadBatch(context, songsToDownload, owner, online)
         }
     }
 }
@@ -74,8 +75,13 @@ internal suspend fun runAdmittedDownloadBatch(
     context: Context,
     songs: List<Song>,
     owner: ProfileDownloadCommands,
+    online: Boolean,
 ) {
     if (songs.isEmpty()) return
+    if (!online) {
+        MyDownloadHelper.copyCachedDownloadBatch(context, songs.map(Song::asMediaItem), owner)
+        return
+    }
     Database.awaitWriteBatch(retries = 1) {
         songs.forEach { song ->
             MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner)

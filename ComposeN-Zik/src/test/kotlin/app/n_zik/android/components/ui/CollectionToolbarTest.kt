@@ -332,9 +332,9 @@ class CollectionToolbarTest {
         compose.onNodeWithContentDescription("radio", useUnmergedTree = true).assertIsEnabled()
 
         compose.runOnIdle { prefs.edit().putBoolean(fullOfflineModeKey, true).apply() }
-        compose.onNodeWithContentDescription("download", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("download", useUnmergedTree = true).assertIsEnabled()
         compose.onNodeWithContentDescription("radio", useUnmergedTree = true).assertDoesNotExist()
-        assertTrue(centerX("enqueue") < centerX("shuffle"))
+        assertTrue(centerX("enqueue") < centerX("download") && centerX("download") < centerX("shuffle"))
 
         compose.runOnIdle { prefs.edit().putBoolean(fullOfflineModeKey, false).apply() }
         assertTrue(centerX("enqueue") < centerX("download"))

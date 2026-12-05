@@ -2807,6 +2807,10 @@ Fixed:
 - fix(downloads): refresh progress and completed rows promptly
   - Wake the existing progress sampler when a transfer starts while retaining idle backoff.
   - Filter Downloaded from the current completion set without restarting the song query, and verify completed badge state independently of retained streaming bytes.
+- fix(downloads): save cached collections offline
+  - Reuse verified single-track promotion for albums and playlists while preserving the requested download quality.
+  - Report one batch result and keep local copies outside the Media3 network queue. Keep incompatible and partial copies available for existing cache playback.
+  - Verify offline promotion, restart playback, and profile-scoped cleanup and totals on Pixel.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

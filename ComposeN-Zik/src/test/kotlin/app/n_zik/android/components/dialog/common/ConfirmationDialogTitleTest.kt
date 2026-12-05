@@ -348,7 +348,7 @@ class ConfirmationDialogTitleTest {
             every { Toaster.noInternet() } just Runs
             every { Toaster.e(R.string.common_error_title) } just Runs
             every { MyDownloadHelper.startBatchDownload(any()) } just Runs
-            coEvery { runAdmittedDownloadBatch(context, listOf(original), owner) } coAnswers {
+            coEvery { runAdmittedDownloadBatch(context, listOf(original), owner, online = true) } coAnswers {
                 admitted.set(true)
             }
             composeRule.setContent {
@@ -377,7 +377,47 @@ class ConfirmationDialogTitleTest {
             confirm.performClick()
             composeRule.runOnIdle { assertTrue(!dialog.isActive) }
             io.mockk.verify(exactly = 1) { MyDownloadHelper.startBatchDownload(1) }
-            coVerify(exactly = 1) { runAdmittedDownloadBatch(any(), any(), any()) }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(any(), any(), any(), any()) }
+        } finally {
+            unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
+            unmockkStatic(::appContext, ::runAdmittedDownloadBatch)
+        }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    @Test fun `offline collection confirms without a player or network batch counter`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val songs = listOf(Song.makePlaceholder("cached-first"), Song.makePlaceholder("cached-second"))
+        val profile = ProfileStorageIdentity("profile", "generation")
+        val owner = ProfileDownloadCommands(profile, profile)
+        val admitted = AtomicBoolean(false)
+        lateinit var dialog: DownloadAllSongsDialog
+        mockkStatic(::appContext, ::runAdmittedDownloadBatch)
+        mockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
+        try {
+            every { appContext() } returns context
+            every { ProfileDownloadCommands.capture(context) } returns owner
+            every { MyDownloadHelper.downloads } returns kotlinx.coroutines.flow.MutableStateFlow(emptyMap())
+            every { NetworkQualityHelper.isNetworkConnected(context) } returns false
+            every { Toaster.noInternet() } just Runs
+            every { MyDownloadHelper.startBatchDownload(any()) } just Runs
+            coEvery { runAdmittedDownloadBatch(context, songs, owner, online = false) } coAnswers {
+                admitted.set(true)
+            }
+
+            composeRule.setContent {
+                CompositionLocalProvider(LocalAppearance provides appearance, LocalPlayerServiceBinder provides null) {
+                    dialog = DownloadAllSongsDialog.forCollection { songs }
+                    dialog.Render()
+                }
+            }
+            composeRule.runOnIdle { dialog.onShortClick() }
+            composeRule.onNodeWithText(context.getString(R.string.downloads_title)).performClick()
+            composeRule.waitUntil(5_000) { admitted.get() }
+            composeRule.runOnIdle { assertTrue(!dialog.isActive) }
+            io.mockk.verify(exactly = 0) { Toaster.noInternet() }
+            io.mockk.verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(context, songs, owner, online = false) }
         } finally {
             unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
             unmockkStatic(::appContext, ::runAdmittedDownloadBatch)
@@ -410,7 +450,7 @@ class ConfirmationDialogTitleTest {
             every { NetworkQualityHelper.isNetworkConnected(context) } answers { online }
             every { Toaster.noInternet() } just Runs
             every { MyDownloadHelper.startBatchDownload(2) } just Runs
-            coEvery { runAdmittedDownloadBatch(context, listOf(failed, stopped), owner) } coAnswers {
+            coEvery { runAdmittedDownloadBatch(context, listOf(failed, stopped), owner, online = true) } coAnswers {
                 admitted.set(true)
             }
             composeRule.setContent {
@@ -429,12 +469,12 @@ class ConfirmationDialogTitleTest {
             confirm.assertIsDisplayed()
             io.mockk.verify(exactly = 1) { Toaster.noInternet() }
             io.mockk.verify(exactly = 0) { MyDownloadHelper.startBatchDownload(any()) }
-            coVerify(exactly = 0) { runAdmittedDownloadBatch(any(), any(), any()) }
+            coVerify(exactly = 0) { runAdmittedDownloadBatch(any(), any(), any(), any()) }
 
             online = true
             confirm.performClick()
             composeRule.waitUntil(5_000) { admitted.get() }
-            coVerify(exactly = 1) { runAdmittedDownloadBatch(context, listOf(failed, stopped), owner) }
+            coVerify(exactly = 1) { runAdmittedDownloadBatch(context, listOf(failed, stopped), owner, online = true) }
         } finally {
             unmockkObject(ProfileDownloadCommands.Companion, NetworkQualityHelper, Toaster, MyDownloadHelper)
             unmockkStatic(::appContext, ::runAdmittedDownloadBatch)

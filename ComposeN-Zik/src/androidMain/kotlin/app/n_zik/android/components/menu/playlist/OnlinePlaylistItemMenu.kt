@@ -513,9 +513,8 @@ class OnlinePlaylistItemMenu private constructor(
             finalAction = { menuState.hide() }
         )
 
-        val downloadAllDialog = DownloadAllSongsDialog { songs ?: emptyList() }
+        val downloadAllDialog = DownloadAllSongsDialog.forCollection { songs.orEmpty() }
         val downloadAll = downloadAllDialog.withMenuClick {
-            if (OfflineMode.enabled(context)) return@withMenuClick
             val currentSongs = songs
             when {
                 currentSongs == null -> warnPlaylistSongsUnavailable(contentUnavailable)
@@ -648,7 +647,7 @@ class OnlinePlaylistItemMenu private constructor(
                 R.string.library_management_section_title,
                 buildList {
                     add(addToPlaylist)
-                    if (!offlineMode) add(downloadAll)
+                    if (!offlineMode || !songs.isNullOrEmpty()) add(downloadAll)
                     add(deleteAll)
                     if (localPlaylist != null) {
                         add(rename)
