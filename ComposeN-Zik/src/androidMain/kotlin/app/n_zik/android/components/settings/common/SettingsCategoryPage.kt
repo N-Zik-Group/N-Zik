@@ -663,48 +663,26 @@ fun SettingsCategoryPage(
                             }
                         }
                     }
-                    items(exactInterfacePageMatches, key = { "page:${it.labelRes}" }, contentType = { "page" }) { item ->
-                        SettingsResultCard(testTag = "settings.category.result.page.${item.route}", modifier = Modifier.animateItem()) {
-                            GlobalPageItemRow(item, showSearchLocation = true, onItemSelected = {
-                                recordQuery()
-                                openInterfaceDestination(item)
-                            })
-                        }
-                    }
-                    items(entryMatches, key = { "entry:${it.id}" }, contentType = { "entry" }) { entry ->
-                        SettingsEntryResultRow(
-                            result = entry,
-                            surfaceTag = "settings.category.result.entry.${entry.id}",
-                            rowTag = "settings.category.entry.${entry.id}",
-                            modifier = Modifier.animateItem(),
-                            searchCategoryId = categoryId,
-                            onClick = {
-                                recordQuery()
-                                onSearchResultNavigate(entry.destinationRoute(context, categoryId, storageSelection.value))
-                            },
-                        )
-                    }
-                    items(otherInterfacePageMatches, key = { "page:${it.labelRes}" }, contentType = { "page" }) { item ->
-                        SettingsResultCard(testTag = "settings.category.result.page.${item.route}", modifier = Modifier.animateItem()) {
-                            GlobalPageItemRow(item, showSearchLocation = true, onItemSelected = {
-                                recordQuery()
-                                openInterfaceDestination(item)
-                            })
-                        }
-                    }
-                    items(matches, key = { "result:${it.tab}:${it.titleRes}" }, contentType = { "card_result" }) { card ->
-                        SettingsCardResultRow(
-                            card = card,
-                            surfaceTag = "settings.category.result.card.${card.tab}.${card.titleRes}",
-                            modifier = Modifier.animateItem(),
-                            rowTag = "settings.category.card.${card.tab}.${card.titleRes}",
-                            onClick = {
-                                recordQuery()
-                                val cardTarget = Uri.encode(settingsCardTargetId(context, card.tab, card.titleRes))
-                                onSearchResultNavigate("settingsCategory/${card.categoryId()}?target=$cardTarget")
-                            },
-                        )
-                    }
+                    settingsCategorySearchResults(
+                        categoryId = categoryId,
+                        exactPages = exactInterfacePageMatches,
+                        entries = entryMatches,
+                        otherPages = otherInterfacePageMatches,
+                        cards = matches,
+                        onPageSelected = { item ->
+                            recordQuery()
+                            openInterfaceDestination(item)
+                        },
+                        onEntrySelected = { entry ->
+                            recordQuery()
+                            onSearchResultNavigate(entry.destinationRoute(context, categoryId, storageSelection.value))
+                        },
+                        onCardSelected = { card ->
+                            recordQuery()
+                            val cardTarget = Uri.encode(settingsCardTargetId(context, card.tab, card.titleRes))
+                            onSearchResultNavigate("settingsCategory/${card.categoryId()}?target=$cardTarget")
+                        },
+                    )
                     items(rows, key = { (tab, title) -> "$tab:$title" }, contentType = { "card" }) { (tab, title) ->
                         CompositionLocalProvider(
                             LocalSettingsCardGroupTitle provides groupTitles[title],

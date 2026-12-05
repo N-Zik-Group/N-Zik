@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(settings): keep search results with search rows
+  - Move categorized setting search results into the existing row file.
+  - Keep item keys, section order and history, storage selection and navigation callbacks.
 - refactor(player): separate the download action
   - Move the shared player download action and its state helpers.
   - Preserve cache and offline visibility, progress, cancel and the current native or Glass action cell.

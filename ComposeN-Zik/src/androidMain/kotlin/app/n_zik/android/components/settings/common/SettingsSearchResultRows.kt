@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -139,3 +141,43 @@ internal fun SettingsResultCard(
     }
 }
 
+internal fun LazyListScope.settingsCategorySearchResults(
+    categoryId: String,
+    exactPages: List<SettingsPageItem>,
+    entries: List<SettingsEntryTarget>,
+    otherPages: List<SettingsPageItem>,
+    cards: List<SettingsCardRegistryEntry>,
+    onPageSelected: (SettingsPageItem) -> Unit,
+    onEntrySelected: (SettingsEntryTarget) -> Unit,
+    onCardSelected: (SettingsCardRegistryEntry) -> Unit,
+) {
+    items(exactPages, key = { "page:${it.labelRes}" }, contentType = { "page" }) { item ->
+        SettingsResultCard(testTag = "settings.category.result.page.${item.route}", modifier = Modifier.animateItem()) {
+            GlobalPageItemRow(item, showSearchLocation = true, onItemSelected = { onPageSelected(item) })
+        }
+    }
+    items(entries, key = { "entry:${it.id}" }, contentType = { "entry" }) { entry ->
+        SettingsEntryResultRow(
+            result = entry,
+            surfaceTag = "settings.category.result.entry.${entry.id}",
+            rowTag = "settings.category.entry.${entry.id}",
+            modifier = Modifier.animateItem(),
+            searchCategoryId = categoryId,
+            onClick = { onEntrySelected(entry) },
+        )
+    }
+    items(otherPages, key = { "page:${it.labelRes}" }, contentType = { "page" }) { item ->
+        SettingsResultCard(testTag = "settings.category.result.page.${item.route}", modifier = Modifier.animateItem()) {
+            GlobalPageItemRow(item, showSearchLocation = true, onItemSelected = { onPageSelected(item) })
+        }
+    }
+    items(cards, key = { "result:${it.tab}:${it.titleRes}" }, contentType = { "card_result" }) { card ->
+        SettingsCardResultRow(
+            card = card,
+            surfaceTag = "settings.category.result.card.${card.tab}.${card.titleRes}",
+            modifier = Modifier.animateItem(),
+            rowTag = "settings.category.card.${card.tab}.${card.titleRes}",
+            onClick = { onCardSelected(card) },
+        )
+    }
+}
