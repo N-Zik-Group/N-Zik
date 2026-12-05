@@ -1,11 +1,7 @@
 package app.n_zik.android.components.ui.screens.rewind.slides
 
-import app.n_zik.android.components.glass.glassGlobalIndication
-
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,7 +36,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.enums.MenuStyle
@@ -481,64 +476,5 @@ private fun SpotlightMetric(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-/** Vertical space (dp) reserved inside the bio area for the "SEE MORE" pill + its spacer, deducted from the line budget when the bio overflows — so the last clamped line and the pill can never collide. */
-internal const val BIO_SEE_MORE_RESERVED_DP = 28f
-
-/**
- * Lines of the bio previewed on the slide when it overflows its area: the owner
- * wants a short teaser ("quelques lignes") with the SEE MORE button right below —
- * the full text lives in the sheet. The area budget ([rewindBioMaxLines]) is
- * applied on top as the hard cap.
- */
-internal const val BIO_PREVIEW_LINES = 3
-
-/**
- * The hard area budget: how many lines the bio block can physically hold given the
- * measured area height, the line height and the reserved SEE MORE pill space. Pure
- * on purpose (see [rewindBioHalfLines]). Pinned by RewindBioFitTest.
- */
-internal fun rewindBioMaxLines(areaHeightDp: Dp, lineHeightDp: Dp, reservedDp: Dp): Int =
-    ((areaHeightDp - reservedDp).coerceAtLeast(0.dp) / lineHeightDp).toInt().coerceAtLeast(1)
-
-/**
- * The "SEE MORE" pill of the artist spotlight bio: a small cream outlined pill that
- * opens the full-bio sheet. Same visual language as the deck's outlined action pills.
- */
-@Composable
-internal fun RewindSeeMorePill(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = rewindActionShape(RoundedCornerShape(100.dp))
-    RewindActionFeedback(shape, nativeIndicationEnabled = false) { feedback, source ->
-        Row(
-            modifier = modifier.then(feedback)
-                .rewindOutlinedActionBackground(
-                    rewindColors.value.cream.copy(alpha = 0.10f),
-                    rewindColors.value.cream.copy(alpha = 0.45f),
-                    shape
-                )
-                .clickable(
-                    onClick = onClick,
-                    indication = if (source == null) glassGlobalIndication(null) else null,
-                    interactionSource = source
-                )
-                .padding(horizontal = 14.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = text,
-                color = rewindColors.value.cream,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.7.sp,
-                maxLines = 1
-            )
-        }
     }
 }
