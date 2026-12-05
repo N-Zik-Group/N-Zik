@@ -587,6 +587,7 @@ Refactor:
   - Share the extracted theme archive builder between local save and publication, with the same preview order, captions and checksums.
 - refactor(tests): organize regression suites by responsibility
   - Split six large suites while keeping their 252 test cases and the fixtures they rely on.
+  - Separate maintenance convergence, jobs and incident scenarios and retain the original 67 test cases.
   - Apply the 500 physical line review threshold to handwritten sources. The detailed entries for this decomposition remain in the history through 1224521029.
 - refactor(playlists): separate local deletion confirmation
   - Move the confirmation content and deletion action into LocalPlaylistDeletionConfirmation while the screen keeps selection and dialog visibility.
