@@ -1,7 +1,6 @@
 package app.n_zik.android.core.rescue
 
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -16,31 +15,18 @@ import androidx.annotation.StringRes
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.LyricsEditorDrafts
 import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.ui.screens.profiles.evictProfileSecurePrefs
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
-import app.n_zik.android.core.coil.ProfileArtworkCache
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.notifications.deleteProfileChannels
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
-import app.n_zik.android.core.profiles.clearProfileShareFlags
-import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.core.profiles.downloadsDir
-import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileIndexDbFile
-import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.core.profiles.waveformsDir
 import app.n_zik.android.download.utils.InactiveDownloadCleanup
 import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
@@ -53,11 +39,6 @@ import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.clearEncryptedPreferencesCache
-import app.n_zik.android.utils.clearProfileFaceEntries
-import app.n_zik.android.utils.currentProfileEntries
 import app.n_zik.android.utils.discordAvatarKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.discordUsernameKey
@@ -67,12 +48,10 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
 import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.proxyPasswordKey
 import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
-import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
 import app.n_zik.android.utils.ytAccountNameKey
@@ -82,16 +61,7 @@ import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.android.utils.ytDataSyncIdKey
 import app.n_zik.android.utils.ytVisitorDataKey
 
-/**
- * Pure file operations for the Rescue Center.
- *
- * Designed to run in the `:rescue` process where Room, `Dependencies`, `appContext()`,
- * and `context.encryptedPreferences` are NOT available. All operations use raw files
- * and [Context] only.
- *
- * Write operations (import, reset, restore, clear cache, reset settings) are gated
- * by [isMainProcessRunning] to prevent concurrent file access.
- */
+/** Owns Rescue file operations that run without Room and serializes mutations with app startup. */
 object RescueFiles {
 
     private const val TAG = "RescueFiles"
@@ -131,18 +101,12 @@ object RescueFiles {
     private const val STREAMING_CACHE_DIR = "exoplayer"
     private const val IMAGE_CACHE_DIR = "coil"
 
-    /**
-     * The directory holding every SharedPreferences XML of the app — ALWAYS the plain
-     * `shared_prefs` dir: the profile suffix lives in the FILE name
-     * (`preferences_<id>.xml`), never in the directory. A suffixed directory does not
-     * exist on Android, which would silently back up (and restore) nothing.
-     */
+    /** Android stores profile-specific preference files in the same unsuffixed directory. */
     internal const val SHARED_PREFS_DIR = "shared_prefs"
 
     // Encrypted credential keys, built from the real constants so they cannot drift
     // (const vals are inlined: no app init needed). These lists are the single source of
-//
-    // truth — BackupManager and ExportSettingsDialog must reference them, never re-declare.
+    // truth - BackupManager and ExportSettingsDialog must reference them, never re-declare.
     internal val YTB_KEYS = listOf(
         ytCookieKey, ytVisitorDataKey, ytDataSyncIdKey, ytAuthUserKey,
         ytAccountNameKey, ytAccountEmailKey, ytAccountChannelHandleKey,
@@ -151,7 +115,6 @@ object RescueFiles {
     )
     // The legacy section keys plus every advanced-mode key (item 6/7/8): a backup that
     // carries the token but not the customization is an incomplete backup. The advanced
-//
     // keys live in the same encrypted prefs, so import routing covers them too.
     internal val DISCORD_KEYS = listOf(
         discordPersonalAccessTokenKey, discordAvatarKey, discordUsernameKey,
@@ -183,7 +146,7 @@ object RescueFiles {
     }
 
     /**
-     * Sets the rescue target profile — the profile the data actions (database and
+     * Sets the rescue target profile - the profile the data actions (database and
      * settings import/export, restore) operate on. In-memory only: nothing is moved
      * and the app's active profile is never switched (switching stays an explicit
      * choice in the profiles page). Call after [initialize].
@@ -214,7 +177,7 @@ object RescueFiles {
 
     /**
      * The full credential section of a settings export: the selected groups plus, when its own
-     * flag is on, the app-owned proxy key. Single source of truth for the assembly — the manual
+     * flag is on, the app-owned proxy key. Single source of truth for the assembly - the manual
      * export dialog, the auto backup and the rescue export must all build the same entries, so
      * the user's credential selection is respected identically on every path. Empty when nothing
      * is selected.
@@ -466,7 +429,7 @@ object RescueFiles {
      * Imports the combined profile state archive from the document at [uri]: the list is
      * validated and written atomically, the display names are restored and every face is
      * materialized after a JPEG check. A legacy list-only .txt (no face lines) is still
-     * accepted — the faces are then simply absent. Returns the restored list size plus the
+     * accepted - the faces are then simply absent. Returns the restored list size plus the
      * number of faces and names actually written (a base-only archive restores 0 profiles,
      * its face and/or name); errors when the file carries no valid profile at all.
      */
@@ -488,199 +451,41 @@ object RescueFiles {
     internal fun readProfileStateEntries(context: Context, uri: Uri): List<Pair<String, String>> =
         runCatching { ProfileStateArchive.readDocumentEntries(context, uri) }.getOrDefault(emptyList())
 
-    /**
-     * Deletes the user profiles in [ids] (the base ID is ignored — the base is never
-     * deleted): the names-file line, the profile's own settings files (plain +
-     * encrypted), its database (and its WAL/SHM/journal), its face entries (display
-     * name + last use), its face files, and its 6 notification channels + pending
-     * notifications (no orphan channel or surviving notification left behind).
-     *
-     * When the ACTIVE profile is among [ids], the active slot is switched to the base
-     * first, so the next launch starts on a valid profile — the app must be relaunched
-     * for the deletion to take effect. The caller must ensure the main process is not
-     * running (RescueScreen.guardWrite): a live main process would commit its
-     * in-memory preferences back over the deleted files.
-     *
-     * Returns the number of profiles actually deleted.
-     */
+    /** Deletes non-base profiles after taking the Rescue mutation lock. */
     internal fun deleteProfiles(context: Context, ids: List<String>): Result<Int> =
         runRescueMutation(context) {
             ids.distinct().count { deleteRegisteredProfile(context, it, allowSelected = true) }
         }
 
     internal fun deleteRegisteredProfile(context: Context, id: String, allowSelected: Boolean = false): Boolean =
-        DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            if (id == DEFAULT_PROFILE_ID || id !in context.readProfileIds() ||
-                (!allowSelected && isProcessStorageProfile(context, id))
-            ) return@withProfileStorageMutation false
-            if (ProfileResetSnapshot.hasPendingOperation(context.filesDir.resolve("$RESCUE_BACKUPS_DIR/profiles"))) {
-                throw ActionUnavailableException(R.string.recovery_finish_pending_profile_operation)
-            }
-            val directory = profileDeletionDirectory(context)
-            check(directory.canonicalFile == directory && (directory.isDirectory || directory.mkdirs()))
-            val marker = directory.resolve(id)
-            check(marker.isFile || marker.createNewFile()) { "Could not record the profile deletion" }
-            finishProfileDeletion(context, marker)
-            true
-        }
+        RescueProfileOperations.deleteRegisteredProfile(context, id, allowSelected)
 
     /** Called under the storage lock before opening or registering profiles. */
-    internal fun resumeProfileDeletions(context: Context, beforeStorageBound: Boolean = false) {
-        val directory = profileDeletionDirectory(context)
-        if (!directory.exists()) return
-        check(directory.canonicalFile == directory && directory.isDirectory)
-        checkNotNull(directory.listFiles()).sortedBy { it.name }.forEach { marker ->
-            check(beforeStorageBound || !isProcessStorageProfile(context, marker.name)) {
-                "Cannot finish deleting the bound profile"
-            }
-            finishProfileDeletion(context, marker)
-        }
-    }
+    internal fun resumeProfileDeletions(context: Context, beforeStorageBound: Boolean = false) =
+        RescueProfileOperations.resumeProfileDeletions(context, beforeStorageBound)
 
-    private fun profileDeletionDirectory(context: Context): File =
-        context.filesDir.canonicalFile.resolve("profile-deletions")
+    internal fun requireUnoccupiedProfileId(context: Context, id: String) =
+        RescueProfileOperations.requireUnoccupiedProfileId(context, id)
 
-    private fun finishProfileDeletion(context: Context, marker: File) {
-        val id = marker.name
-        check(id != DEFAULT_PROFILE_ID && id.isNotBlank() && isProfileIdSafe(id))
-        check(marker.canonicalFile == marker && marker.isFile)
-        if (id == getActiveProfile(context)) {
-            check(context.profilePreferences.edit().putString(activeProfileKey, DEFAULT_PROFILE_ID).commit()) {
-                "Could not detach the profile selected for deletion"
-            }
-        }
-        val paths = profileDeletionPaths(context, id)
-        paths.forEach(ProfileResetSnapshot::validateTree)
-        deleteProfileSettingsFiles(context, id)
-        paths.forEach(ProfileResetSnapshot::deleteVerifiedTree)
-        context.clearProfileShareFlags(id)
-        context.clearProfileFaceEntries(id)
-        if (id in context.readProfileIds()) {
-            invalidateProfileStorageIdentity(context, id)
-            check(context.writeProfileEntries(context.currentProfileEntries().filterNot { it.first == id })) {
-                "Could not update $PROFILE_NAMES_FILE_NAME"
-            }
-        }
-        runCatching { deleteProfileChannels(context, id) }
-            .onFailure { Timber.tag(TAG).w(it, "Could not purge profile notification channels") }
-        check(marker.delete()) { "Could not complete the profile deletion" }
-    }
-
-    internal fun requireUnoccupiedProfileId(context: Context, id: String) {
-        check(profileDeletionPaths(context, id).all { !it.exists() && it.canonicalFile == it }) {
-            "The imported profile ID already owns unregistered data"
-        }
-    }
-
-    private fun profileDeletionPaths(context: Context, id: String): List<File> =
-        RescueProfileResetFiles.profileResetPaths(context, id).values.toList() + profileRegenerableCachePaths(context, id)
-
-    private fun profileRegenerableCachePaths(context: Context, id: String): List<File> {
-        val owner = ProfileStorageIdentity(id, profileStorageGeneration(context, id))
-        val preferences = File(context.applicationInfo.dataDir, SHARED_PREFS_DIR).canonicalFile
-        return NetworkClientFactory.profileCacheRoots(context).map { root ->
-            NetworkClientFactory.profileCacheDirectory(root, id)
-        } + ProfileArtworkCache.profileMetadataFiles(owner).map(preferences::resolve)
-    }
-
-    /**
-     * Factory-resets the profiles in [ids] (the base included — it is never a
-     * names-file line, so it simply starts empty like the others, with its display
-     * name back to the app default): each profile's database, its settings files
-     * (plain + encrypted, so the account credentials too), its face files and its
-     * face entries (display name + last use) are deleted — after [backupProfileData]
-     * has moved them to the profile's reset-backup directory, so the reset is
-     * reversible ([restoreProfiles], the same pattern as the database and settings
-     * resets). Unlike [deleteProfiles], the profiles are NOT removed from the list:
-     * their names-file line survives, so the profiles stay switchable — they simply
-     * start empty.
-     *
-     * Because the display names are cleared, the names file (which mirrors the store)
-     * is rewritten afterwards so the reset profiles' lines lose their name portion (a
-     * no-op for the base, which is never a line). The active slot is untouched: a reset
-     * profile still exists, so the next launch stays valid. The app must be relaunched
-     * afterwards (the caller shows it — the settings and the database are re-read at
-     * startup). The caller must ensure the main process is not running
-     * (RescueScreen.guardWrite): a live main process would commit its in-memory
-     * preferences back over the deleted files.
-     *
-     * Returns the number of profiles actually reset.
-     */
+    /** Resets profiles after saving their data in a reversible snapshot. */
     internal fun resetProfiles(context: Context, ids: List<String>): Result<Int> =
-        runRescueMutation(context) {
-            val toReset = ids.distinct()
-            if (toReset.isNotEmpty()) {
-                toReset.forEach { id ->
-                    check(id == DEFAULT_PROFILE_ID || id in context.readProfileIds()) { "Profile no longer exists" }
-                    check(GlassProfilePreferences.preferences(context, id).edit().commit()) { "Could not flush Glass settings" }
-                    val paths = RescueProfileResetFiles.profileResetPaths(context, id)
-                    val caches = profileRegenerableCachePaths(context, id)
-                    caches.forEach(ProfileResetSnapshot::validateTree)
-                    ProfileResetSnapshot(RescueProfileResetFiles.profileBackupDir(context, id)).reset(paths, { RescueProfileResetFiles.faceEntries(context, id) }) {
-                        // Keep regenerable data out of the backup and retry its purge while the reset is pending.
-                        caches.forEach(ProfileResetSnapshot::deleteVerifiedTree)
-                        deleteProfileSettingsFiles(context, id)
-                        if (id != DEFAULT_PROFILE_ID) {
-                            context.clearProfileShareFlags(id)
-                        }
-                        context.clearProfileFaceEntries(id)
-                        check(context.writeProfileEntries(context.currentProfileEntries())) {
-                            "Could not update the profile registry after reset"
-                        }
-                    }
-                }
-
-            }
-            Timber.tag(TAG).i("Reset %d profile(s) to factory state", toReset.size)
-            toReset.size
-        }
-
-    // Profile reset backups + restore (the reset is reversible, like the
-    // database and settings resets)
+        runRescueMutation(context) { RescueProfileOperations.resetProfiles(context, ids) }
 
     /** True when [profileId] carries a backup from a previous reset. */
     fun hasProfileBackup(context: Context, profileId: String): Boolean =
-        RescueProfileResetFiles.hasProfileBackup(context, profileId)
+        RescueProfileOperations.hasProfileBackup(context, profileId)
 
-    /** The profile IDs that carry a reset backup (the non-empty `rescue_backups/profiles/` subdirectories) — the restore actions' availability. */
+    /** Lists registered profiles with a reset backup. */
     fun profileBackupIds(context: Context): Set<String> =
-        (context.readProfileIds() + DEFAULT_PROFILE_ID).filterTo(mutableSetOf()) {
-            hasProfileBackup(context, it)
-        }
+        RescueProfileOperations.profileBackupIds(context)
 
-    /**
-     * Restores the profiles in [ids] from their reset backups (created by
-     * [resetProfiles] — the base included): their database is swapped with the live
-     * one, their settings files replace the live ones, their face files are brought
-     * back and their face entries (display name + last use) are re-applied. IDs
-     * without a backup are skipped (the base has none until it is reset at least
-     * once). The names file is rewritten afterwards so the restored display names
-     * are mirrored again (a no-op for the base, which is never a line). The app must
-     * be relaunched afterwards (the caller shows it). The caller must ensure the main
-     * process is not running (RescueScreen.guardWrite).
-     *
-     * Returns the number of profiles actually restored.
-     */
+    /** Restores the selected profiles under the Rescue mutation lock. */
     internal fun restoreProfiles(
         context: Context,
         ids: List<String>,
         beforeRestore: () -> Unit = {},
     ): Result<Int> =
-        runRescueMutation(context) {
-            val toRestore = ids.distinct()
-                .filter { hasProfileBackup(context, it) }
-            if (toRestore.isNotEmpty()) {
-                beforeRestore()
-                toRestore.forEach { id -> RescueProfileResetFiles.restoreProfileData(context, id) }
-                // The restored display names are back in the store: mirror them again
-                // in the names file.
-                if (!context.writeProfileEntries(context.currentProfileEntries())) {
-                    throw IOException("Could not update $PROFILE_NAMES_FILE_NAME")
-                }
-            }
-            Timber.tag(TAG).i("Restored %d profile(s) from their reset backups", toRestore.size)
-            toRestore.size
-        }
+        runRescueMutation(context) { RescueProfileOperations.restoreProfiles(context, ids, beforeRestore) }
 
     internal fun recoverProtectedProfileHistory(
         context: Context,
@@ -692,67 +497,9 @@ object RescueFiles {
         }
     }
 
-    /**
-     * Deletes the settings files of [profileId] (plain + encrypted — the base uses
-     * the unsuffixed names, same rule as `Context.preferences`). A missing file is
-     * not an error: the profile may have never written settings.
-     */
-    private fun deleteProfileSettingsFiles(context: Context, profileId: String) {
-        try {
-            GlassProfilePreferences.delete(context, profileId)
-            val suffix = if (profileId == DEFAULT_PROFILE_ID) "" else "_$profileId"
-            // The same names the app itself uses: plain settings + encrypted settings
-            // (secure_preferences — the account credentials) for the selected profile.
-            listOf("preferences$suffix", "secure_preferences$suffix", "github_account_profile_$profileId",
-                LyricsEditorDrafts.preferencesName(profileId)).forEach { name ->
-                // deleteSharedPreferences (API 24+) removes the shared_prefs XML from disk.
-                if (!context.deleteSharedPreferences(name)) {
-                    Timber.tag(TAG).w("Could not delete %s.xml (it may be missing)", name)
-                }
-            }
-        } finally {
-            evictProfileSecurePrefs(profileId)
-            clearEncryptedPreferencesCache()
-        }
-    }
-
-    // Per-profile data dirs (spec-profile-data-separation: the SEPARATE data of a
-    // profile is wiped with the profile — the shared items are NEVER touched, they
-//
-    // belong to the base)
-
-    /**
-     * Deletes the data of [profileId]'s OWN namespace: its suffixed directories
-     * (downloads, streaming cache, covers, Coil image cache, waveforms) and its
-     * suffixed index database. The suffixed names are the profile's own whatever its
-     * sharing flags say now (the base keeps the unsuffixed ones, NEVER touched), so
-     * the wipe is UNCONDITIONAL: it also removes the stale suffixed data left behind
-     * when an item the profile now shares used to be separate (spec-profile-data-separation).
-     * A no-op for the base (its locations are the unsuffixed base ones). A missing
-     * file is not an error: the profile may have never written data.
-     *
-     * Returns the number of files removed.
-     */
-    internal fun deleteProfileDataFiles(context: Context, profileId: String): Int {
-        if (profileId == DEFAULT_PROFILE_ID) return 0
-        val own = resolveProfileDataDirNames(profileId, emptySet())
-        var deletedCount = 0
-        // Downloads / media cache / Coil live under the profile's location setting
-        // (System → cacheDir, Private → filesDir): walk BOTH bases — the setting may
-//
-        // have changed since the data was written (a Disabled cache wrote none).
-        listOf(own.downloadsDir, own.mediaCacheDir, own.imageCacheDir).forEach { name ->
-            deletedCount += safeDeleteDir(File(context.cacheDir, name))
-            deletedCount += safeDeleteDir(File(context.filesDir, name))
-        }
-        // Covers + waveforms always live under filesDir.
-        deletedCount += safeDeleteDir(File(context.filesDir, own.coversDir))
-        deletedCount += safeDeleteDir(File(context.filesDir, own.waveformsDir))
-        // The suffixed index is the profile's own database (a shared cache points at
-        // the base one, never touched) — stale when the profile shares both caches now.
-        deletedCount += RescueDatabaseFiles.deleteWithSideFiles(profileIndexDbFile(context, profileId))
-        return deletedCount
-    }
+    /** Removes the profile's own data from both storage locations. */
+    internal fun deleteProfileDataFiles(context: Context, profileId: String): Int =
+        RescueProfileOperations.deleteProfileDataFiles(context, profileId)
 
     /** Both physical image cache roots of every registered non-base profile. */
     private fun profileImageCaches(context: Context): List<File> =
@@ -779,7 +526,7 @@ object RescueFiles {
      *
      * Pure (unit-tested without Android): the backup timestamp
      * (`yyyy-MM-dd_HHmmss`) anchors the match from the end, the app name anchors
-     * the prefix — everything between them is the profile ID.
+     * the prefix - everything between them is the profile ID.
      */
     internal fun backupProfileTagOf(fileName: String, appName: String): String? {
         val match = BACKUP_TAG_SUFFIX.find(fileName) ?: return null
@@ -824,7 +571,7 @@ object RescueFiles {
         )
         imageTargets.forEach(ProfileResetSnapshot::validateTree)
         val streamingFiles = cleanClosedMedia(context, InactiveDownloadCleanup.Kind.STREAMING)
-        streamingFiles + imageTargets.sumOf(::safeDeleteDir)
+        streamingFiles + imageTargets.sumOf(::deleteRescueDirectory)
     }
 
     /** Clears only recognized cache roots. Older unattributed files are retained. */
@@ -835,7 +582,7 @@ object RescueFiles {
         includeStreaming: Boolean = true,
     ): Int = cacheTargets(cacheDir, filesDir, profileCacheDirs, includeStreaming).let { targets ->
         targets.forEach(ProfileResetSnapshot::validateTree)
-        targets.sumOf(::safeDeleteDir)
+        targets.sumOf(::deleteRescueDirectory)
     }
 
     private fun cacheTargets(
@@ -854,10 +601,6 @@ object RescueFiles {
         return (known + profileCacheDirs).distinct()
     }
 
-    private fun safeDeleteDir(dir: File): Int {
-        val parent = checkNotNull(dir.parentFile).canonicalFile
-        return ProfileResetSnapshot.deleteVerifiedTree(parent.resolve(dir.name))
-    }
 
     /** Clears offline records and spans without replacing the rest of the Media3 index. */
     fun deleteDownloads(context: Context): Result<Int> = runRescueMutation(context) {
@@ -1082,7 +825,7 @@ object RescueFiles {
             Timber.tag(TAG).d("No backups directory found to delete")
             return
         }
-        val deletedCount = safeDeleteDir(backupDir)
+        val deletedCount = deleteRescueDirectory(backupDir)
         check(!backupDir.exists()) { "Failed to delete the backups directory" }
         Timber.tag(TAG).i("Deleted backups directory (%d items)", deletedCount)
     }
@@ -1098,4 +841,9 @@ internal fun moveRescueFileReplacing(source: File, target: File) {
     if (source.renameTo(target)) return
     source.copyTo(target, overwrite = true)
     check(source.delete()) { "Cannot remove ${source.name} after copying it" }
+}
+
+internal fun deleteRescueDirectory(dir: File): Int {
+    val parent = checkNotNull(dir.parentFile).canonicalFile
+    return ProfileResetSnapshot.deleteVerifiedTree(parent.resolve(dir.name))
 }

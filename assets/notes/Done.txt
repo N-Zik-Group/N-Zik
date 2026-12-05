@@ -576,6 +576,7 @@ Refactor:
 - refactor(storage): separate profile, backup and maintenance operations
   - Extract profile media validation, database reads, rescue file operations and maintenance presentation beside their owning modules.
   - Keep archival and restore transaction ordering, storage boundaries and active-profile checks.
+  - Separate rescue profile deletion, reset and restoration while retaining the mutation guard and boot-time deletion journal recovery.
 - refactor(ui): separate theme, settings and shared presentation
   - Split Theme Store discovery and filtering, creator publication documents, Glass drawing, settings search, navigation and startup presentation.
   - Extract Rewind presentation and widget layouts and intents while preserving the original actions and rendering rules.
