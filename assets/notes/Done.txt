@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(player): separate Nerds overlay and bar
+  - Keep source, cache and volume observation through the shared dismissal fade.
+  - Preserve both layouts, field rules, scroll, and expansion.
 - refactor(accounts): extract YouTube channel picker
   - Keep channel choice, account header and sign-out rendering together.
   - Preserve login stages, account isolation and all callbacks.
