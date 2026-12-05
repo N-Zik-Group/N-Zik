@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(auto): separate library publication notifications
+  - Move shared browse result notifications to their own owner.
+  - Keep profile checks and publication ordering.
 - refactor(downloads): separate audio quality refresh selection
   - Move quality refresh target selection and media item lookup together.
   - Keep profile guards, stored download quality and command order.

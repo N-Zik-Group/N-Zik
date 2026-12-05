@@ -54,7 +54,6 @@ import app.n_zik.android.utils.LikedSongsImportOwner
 import app.n_zik.android.utils.autosyncLikesKey
 import app.n_zik.android.utils.importYTMLikedSongs
 import app.n_zik.android.utils.showFavoritesPlaylistKey
-import app.n_zik.android.playback.services.automotive.browse.handlers.autoHomeTabIds
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPlaybackAlbum
@@ -185,14 +184,7 @@ class AutoSessionCallback(
     }
 
     private fun notifySavedPlaylistChildren(session: MediaLibrarySession, profile: String) {
-        if (getActiveProfile(context) != profile) return
-        autoBrowseTree.invalidateSavedPlaylistContent()
-        val playlistParents = synchronized(browsedParents) {
-            browsedParents.keys.filter { parent ->
-                isAutoSavedPlaylistParent(AutoMediaIdContract.parsePage(parent)?.parentId ?: parent)
-            }.onEach { browsedParents[it] = Int.MAX_VALUE }
-        }
-        playlistParents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+        publishAutoSavedPlaylistChildren(session, profile, context, autoBrowseTree, browsedParents)
     }
 
     private fun refreshPlaylistOnVisit(
@@ -266,30 +258,13 @@ class AutoSessionCallback(
     }
 
     internal suspend fun refreshChangedArtwork(session: MediaLibrarySession) {
-        val profile = getActiveProfile(context)
-        val changes = withContext(NzikDispatchers.DATA) { autoBrowseTree.refreshChangedArtwork() }
-        if (getActiveProfile(context) != profile) return
-        changes.forEach { change ->
-            val browser = change.browser as? MediaSession.ControllerInfo ?: return@forEach
-            session.notifyChildrenChanged(browser, change.parentId, change.itemCount, null)
-        }
+        publishChangedAutoArtwork(session, context, autoBrowseTree)
     }
 
     private fun notifyKnownChildren(session: MediaLibrarySession, accessChanged: Boolean = false) {
         val parents = synchronized(browsedParents) { browsedParents.toMutableMap() }
         val online = accessPolicy().online
-        if (accessChanged || PlayerServiceModern.ROOT in parents) {
-            parents[PlayerServiceModern.ROOT] = autoHomeTabIds(context).size
-        }
-        // Offline direct requests may have recorded zero. Discovery is invalidated on
-        // reconnect/art refresh; never advertise that stale zero as the online item count.
-        parents.replaceAll { parent, count ->
-            val actualParent = AutoMediaIdContract.parsePage(parent)?.parentId ?: parent
-            if (actualParent == ID_QUICK_PICKS) {
-                if (online) Int.MAX_VALUE else 0
-            } else count
-        }
-        parents.forEach { (parent, count) -> session.notifyChildrenChanged(parent, count, null) }
+        publishAutoKnownChildren(session, context, parents, online, accessChanged)
     }
 
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
