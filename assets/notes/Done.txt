@@ -560,6 +560,7 @@ Refactor:
 - refactor(player): separate controls, artwork and lyrics presentation
   - Move the artwork, landscape placement, action bar geometry, waveform, lyrics editor and lyrics overlay effects into focused files.
   - Preserve the player layout settings, gesture targets, Glass motion and overlay save and restore order.
+  - Separate Compose artwork and player painter continuity from artwork requests, bitmap loads and cache invalidation.
 - refactor(library): separate collection screens, menus and playlist actions
   - Extract album, artist, podcast and playlist headers, song grid menus, collection filters and playlist picker destination rules.
   - Keep selection, pagination, sorting and provider-specific actions on their existing paths.

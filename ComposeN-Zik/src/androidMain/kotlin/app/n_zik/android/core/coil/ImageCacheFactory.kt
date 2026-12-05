@@ -1,106 +1,68 @@
 package app.n_zik.android.core.coil
 
-import app.n_zik.android.appTextResources
+import java.io.File
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.collection.LruCache
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import app.n_zik.android.R
-import app.n_zik.android.components.image.keepsOriginalArtwork
-import app.n_zik.android.components.glass.glassImageRim
-import app.n_zik.android.components.player.ArtworkSource
-import app.n_zik.android.components.player.DisplayedArtwork
-import app.n_zik.android.components.player.DisplayedArtworkResult
-import app.n_zik.android.components.player.SharedArtworkColors
-import app.n_zik.android.utils.profilePreferences
-import coil3.BitmapImage
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
-import coil3.compose.AsyncImage
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.SideEffect
-import kotlinx.coroutines.launch
 import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImagePainter.State
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.asPainter
-import coil3.compose.rememberAsyncImagePainter
 import coil3.decode.DataSource
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
-import coil3.request.ErrorResult
 import coil3.request.CachePolicy
-import coil3.size.Precision
-import coil3.size.Scale
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.request.crossfade
-import coil3.request.SuccessResult
+import coil3.size.Precision
+import coil3.size.Scale
 import coil3.toBitmap
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Request
+import timber.log.Timber
+
+import app.n_zik.android.R
 import app.n_zik.android.appContext
+import app.n_zik.android.appTextResources
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.components.image.keepsOriginalArtwork
+import app.n_zik.android.components.player.ArtworkSource
+import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.concurrent.TimeUnit
-import app.n_zik.android.core.network.client.GlobalNetworkLogger
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import androidx.compose.foundation.Image
-import okhttp3.Request
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import timber.log.Timber
-
-private class PlayerArtworkContinuity(var painter: Painter? = null)
+import app.n_zik.android.utils.getActiveProfile
 
 @OptIn(ExperimentalCoilApi::class)
 object ImageCacheFactory {
 
-    private val launcherArtwork = lazy {
-        val options = BitmapFactory.Options().apply { inScaled = false }
-        BitmapFactory.decodeResource(appContext().resources, R.drawable.ic_launcher_box, options).asImageBitmap()
-    }
-
-    /** The bundled artwork is profile-independent. Each caller owns its painter and shares pixels. */
     @Composable
     internal fun rememberArtworkResourcePainter(@DrawableRes id: Int = R.drawable.ic_launcher_box): Painter =
-        if (id == R.drawable.ic_launcher_box) remember { BitmapPainter(launcherArtwork.value) }
-        else painterResource(id)
+        ArtworkPresentation.rememberArtworkResourcePainter(id)
 
     /** Builds the Coil loader used before application dependencies are initialized. */
     internal fun bootstrapLoader(context: Context): ImageLoader = ImageLoader.Builder(context).build()
@@ -143,7 +105,9 @@ object ImageCacheFactory {
     private val cooldownMap = ArtworkQualityCooldown(COOLDOWN_MS)
     private val artworkCacheKeys = ArtworkCacheKeys()
     private val playerArtworkCacheEpoch = MutableStateFlow(0)
+    internal val artworkCacheEpoch: StateFlow<Int> get() = playerArtworkCacheEpoch
     private val storeVersion get() = ProfileArtworkCache.storeVersion
+    internal val artworkStoreVersion: StateFlow<Int> get() = storeVersion
     private val diskRevisions get() = ProfileArtworkCache.diskRevisions
     internal val PlaylistThumbnailStore get() = ProfileArtworkCache.PlaylistThumbnailStore
     private val cacheMetadataStore get() = ProfileArtworkCache.CacheMetadataStore
@@ -151,14 +115,7 @@ object ImageCacheFactory {
     val LOADER: ImageLoader by lazy {
         ImageLoader.Builder(appContext())
             .crossfade(true)
-            // Decode every image as a software bitmap: Coil defaults to HARDWARE on API 26+,
-            // but the Rewind share screenshot replays the view tree on a software canvas,
-//
-            // where hardware bitmaps cannot be drawn at all (IllegalArgumentException:
-            // "Software rendering doesn't support hardware bitmaps") — the legacy mini
-//
-            // player's cover goes through this factory too. loadBitmap() keeps its
-            // per-request allowHardware override.
+            // Rewind screenshots draw through a software canvas. Bitmap callers can opt in to hardware.
             .allowHardware(false)
             .memoryCache { MemoryCache.Builder().maxSizePercent(appContext(), 0.15).strongReferencesEnabled(true).build() }
             .diskCache(DISK_CACHE)
@@ -176,7 +133,7 @@ object ImageCacheFactory {
     fun generateCacheKeySync(url: String?, quality: NetworkQuality): String =
         artworkCacheKeys.generateArtworkCacheKey(url, quality, null)
 
-    private fun requestCacheKey(
+    internal fun requestCacheKey(
         url: String?,
         quality: NetworkQuality,
         profile: String,
@@ -193,25 +150,12 @@ object ImageCacheFactory {
     }
 
     @Composable
-    internal fun rememberLocalArtworkRevision(source: String?, profile: String? = null): Long {
-        if (source == null || !isLocalArtworkSource(source)) return 0L
-        return rememberArtworkRevision(source, profile)
-    }
+    internal fun rememberLocalArtworkRevision(source: String?, profile: String? = null): Long =
+        ArtworkPresentation.rememberLocalArtworkRevision(source, profile)
 
     @Composable
-    internal fun rememberArtworkRevision(source: String?, profile: String? = null): Long {
-        if (source.isNullOrBlank() || source == "null") return 0L
-        val observedProfile = profile ?: rememberArtworkProfile()
-        val changes = remember(source, observedProfile) {
-            ArtworkRevisions.changes.map { artworkSourceRevision(source, observedProfile) }.distinctUntilChanged()
-        }
-        return key(source, observedProfile) {
-            changes.collectAsStateWithLifecycle(
-                initialValue = artworkSourceRevision(source, observedProfile),
-                context = NzikDispatchers.DATA,
-            ).value
-        }
-    }
+    internal fun rememberArtworkRevision(source: String?, profile: String? = null): Long =
+        ArtworkPresentation.rememberArtworkRevision(source, profile)
 
     internal fun artworkSourceRevision(source: String?, profile: String): Long {
         val uri = source?.let(::cleanPrefix) ?: return 0L
@@ -269,29 +213,10 @@ object ImageCacheFactory {
     }
 
     @Composable
-    internal fun rememberArtworkProfile(): String {
-        val context = LocalContext.current.applicationContext
-        val preferences = context.profilePreferences
-        var profile by remember(preferences) { mutableStateOf(getActiveProfile(context)) }
-        DisposableEffect(preferences) {
-            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                if (key == null || key == activeProfileKey) profile = getActiveProfile(context)
-            }
-            preferences.registerOnSharedPreferenceChangeListener(listener)
-            profile = getActiveProfile(context)
-            onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-        }
-        return profile
-    }
+    internal fun rememberArtworkProfile(): String = ArtworkPresentation.rememberArtworkProfile()
 
     @Composable
-    internal fun ObserveDisplayedArtwork() {
-        val profile = rememberArtworkProfile()
-        DisposableEffect(profile) {
-            val remove = SharedArtworkColors.displayed.showPlayer(profile)
-            onDispose(remove)
-        }
-    }
+    internal fun ObserveDisplayedArtwork() = ArtworkPresentation.ObserveDisplayedArtwork()
 
     fun clearCacheForKey(url: String?, quality: NetworkQuality, invalidateColors: Boolean = true) {
         if (url == null) return
@@ -391,7 +316,7 @@ object ImageCacheFactory {
         }
     }
 
-    private fun thumbnailRequest(
+    internal fun thumbnailRequest(
         originalUrl: String?,
         decision: DownloadDecision,
         currentUrl: () -> String?,
@@ -436,155 +361,22 @@ object ImageCacheFactory {
             .build()
     }
 
-    @Composable
-    fun Thumbnail(
-        thumbnailUrl: String?,
-        contentDescription: String? = null,
-        contentScale: ContentScale = ContentScale.Crop,
-        modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
-        shape: Shape? = thumbnailShape(),
-        onArtworkDrawn: (() -> Unit)? = null,
-    ) {
-        val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
-        val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
-        val resolvedScale = rememberVideoArtworkContentScale(sourceUrl, contentScale)
-        val imageModifier = if (shape == null) modifier else modifier.glassImageRim(shape)
-        val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-        val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
-        val decision = getDownloadDecision(validUrl)
-        val version by storeVersion.collectAsStateWithLifecycle()
-        val localRevision = rememberLocalArtworkRevision(validUrl, requestProfile)
-        var currentUrl by remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
-            mutableStateOf(validUrl?.thumbnail(decision.sourceSize).also { modUrl ->
-                // if (validUrl != null) Timber.tag("ImageCache").d("URL: original=%s, modified=%s", validUrl, modUrl)
-            })
-        }
-
-        val loadingPainter = rememberFramedImageLoadingPainter(
-            thumbnailUrl,
-        )
-
-        if (currentUrl == null) {
-            MissingArtworkThumbnail(imageModifier, resolvedScale, loadingPainter)
-            if (onArtworkDrawn != null) SideEffect(onArtworkDrawn)
-            return
-        }
-
-        val loading = remember(currentUrl) { mutableStateOf(true) }
-
-        val request = thumbnailRequest(
-            validUrl,
-            decision,
-            currentUrl = { currentUrl },
-            onUrlChanged = { currentUrl = it },
-            retryMissingVideo = true,
-            profile = requestProfile,
-        )
-
-        val fallbackPainter = rememberArtworkResourcePainter()
-        val reportScope = if (onArtworkDrawn != null) rememberCoroutineScope() else null
-        val requestedUrl = currentUrl
-        fun presented(painter: Painter): Painter =
-            if (reportScope == null || onArtworkDrawn == null) painter else ArtworkPresentedPainter(painter) {
-                reportScope.launch { if (requestedUrl == currentUrl) onArtworkDrawn() }
-            }
-        AsyncImage(
-            model = request,
-            imageLoader = LOADER,
-            contentDescription = contentDescription,
-            contentScale = resolvedScale,
-            modifier = imageModifier.imageLoadingBackground(loadingPainter) { loading.value },
-            transform = { state ->
-                when (state) {
-                    is State.Loading -> state.copy(painter = loadingPainter)
-                    is State.Success -> if (onArtworkDrawn == null) state else state.copy(painter = presented(state.painter))
-                    is State.Error -> state.copy(painter = presented(fallbackPainter))
-                    State.Empty -> state
-                }
-            },
-            onState = { state -> loading.value = state is State.Loading || state == State.Empty },
-        )
-    }
-
-    @Composable
-    fun Painter(
-        thumbnailUrl: String?,
-        contentScale: ContentScale = ContentScale.Crop,
-        @DrawableRes placeholder: Int? = null,
-        @DrawableRes error: Int = R.drawable.ic_launcher_box,
-        @DrawableRes fallback: Int = R.drawable.ic_launcher_box,
-        onLoading: ((State.Loading) -> Unit)? = null,
-        onSuccess: ((State.Success) -> Unit)? = null,
-        onError: ((State.Error) -> Unit)? = null,
-        publishArtworkColors: Boolean = false,
-        onArtworkDrawn: (() -> Unit)? = null,
-        playerArtworkMediaId: String? = null,
-        sharePlayerArtwork: Boolean = false,
-    ): AsyncImagePainter {
-        val requestProfile = rememberArtworkProfile()
-        val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
-        val transformArtwork = rememberVideoArtworkPainterTransform(sourceUrl, contentScale)
-        val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-        val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
-        val decision = getDownloadDecision(validUrl)
-        val version by storeVersion.collectAsStateWithLifecycle()
-        val sourceRevision = rememberArtworkRevision(validUrl, requestProfile)
-        val colorSource = validUrl?.let { currentArtworkSource(it, requestProfile) }
-        var currentUrl by remember(validUrl, requestProfile, version, sourceRevision, decision.sourceSize) {
-            mutableStateOf(validUrl?.thumbnail(decision.sourceSize).also { modUrl ->
-                // if (validUrl != null) Timber.tag("ImageCache").d("URL: original=%s, modified=%s", validUrl, modUrl)
-            })
-        }
-
-        val loadingPainter = rememberThemedImageLoadingPainter(
-            thumbnailUrl,
-            placeholder,
-        )
-
-        // A null model never resolves in Coil (the placeholder would show forever). Load the
-        // fallback box as a resource so the painter settles on a drawable instead of hanging.
-        if (currentUrl == null) {
-            return rememberAsyncImagePainter(
-                model = ImageRequest.Builder(appContext())
-                    .data(R.drawable.ic_launcher_box)
-                    .build(),
-                imageLoader = LOADER,
-                contentScale = contentScale,
-                placeholder = loadingPainter,
-                error = rememberArtworkResourcePainter(error),
-                fallback = rememberArtworkResourcePainter(fallback)
-            )
-        }
-
-        val fileUrl = validUrl?.takeIf(::isFileArtwork)
-        var fileRevision by remember(fileUrl, sourceRevision) { mutableStateOf<String?>(null) }
-        if (fileUrl != null) LaunchedEffect(fileUrl, sourceRevision) {
-            fileRevision = withContext(NzikDispatchers.DATA) { artworkFileRevision(fileUrl) }
-        }
-        val attemptedUrl = currentUrl
-        val stamp = fileRevision.orEmpty()
-        val requestedData = artworkRequestData(
-            attemptedUrl.takeIf { fileUrl == null || fileRevision != null },
-            requestProfile,
-        )
-        val cacheKey = requestCacheKey(attemptedUrl, decision.quality, requestProfile, requestedData).withFileRevision(stamp)
-        val usesPlayerArtwork = sharePlayerArtwork || playerArtworkMediaId != null
-        val cacheEpoch = if (usesPlayerArtwork) playerArtworkCacheEpoch.collectAsStateWithLifecycle().value else 0
-        val retainedArtwork = if (playerArtworkMediaId != null) {
-            remember(requestProfile, playerArtworkMediaId, cacheEpoch) { PlayerArtworkContinuity() }
-        } else null
-        fun isCurrentRequest(): Boolean = requestedData != null && attemptedUrl == currentUrl &&
-            getActiveProfile(appContext()) == requestProfile &&
-            (colorSource == null || isCurrentArtworkSource(colorSource)) &&
-            requestCacheKey(attemptedUrl, decision.quality, requestProfile).withFileRevision(stamp) == cacheKey
-
-        val request = ImageRequest.Builder(appContext())
+    internal fun painterArtworkRequest(
+        requestedData: String?,
+        cacheKey: String,
+        decision: DownloadDecision,
+        validUrl: String?,
+        attemptedUrl: String?,
+        decodeScope: PlayerArtworkDecodeScope?,
+        isCurrentRequest: () -> Boolean,
+        onFallback: (String) -> Unit,
+    ): ImageRequest = ImageRequest.Builder(appContext())
             .data(requestedData)
             .diskCacheKey(cacheKey)
             .memoryCacheKey(cacheKey)
             .apply {
-                if (usesPlayerArtwork) {
-                    extras[PlayerArtworkDecodeScope.extra] = PlayerArtworkDecodeScope(requestProfile, cacheEpoch)
+                if (decodeScope != null) {
+                    extras[PlayerArtworkDecodeScope.extra] = decodeScope
                 }
             }
             .listener(
@@ -605,104 +397,57 @@ object ImageCacheFactory {
                             clearCacheForKey(attemptedUrl, decision.quality, invalidateColors = false)
                             attemptedUrl?.learnablePlaylistArtworkId()?.let(PlaylistThumbnailStore::clear)
                         }
-                        currentUrl = next
+                        onFallback(next)
                     }
                 }
             )
             .build()
 
-        // Some player backgrounds use the success callback without drawing the painter.
-        val window = LocalWindowInfo.current.containerSize
-        val displayEdge = maxOf(window.width, window.height).takeIf { it > 0 } ?: 1000
-        val sizedRequest = if (isFileArtwork(currentUrl) || decision.original) {
-            request.newBuilder().size(displayEdge, displayEdge).build()
-        } else request
-        val displayRequest = if (playerArtworkMediaId != null) {
-            sizedRequest.newBuilder().precision(Precision.INEXACT).crossfade(false).build()
-        } else sizedRequest
+    @Composable
+    fun Thumbnail(
+        thumbnailUrl: String?,
+        contentDescription: String? = null,
+        contentScale: ContentScale = ContentScale.Crop,
+        modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
+        shape: Shape? = thumbnailShape(),
+        onArtworkDrawn: (() -> Unit)? = null,
+    ) = ArtworkPresentation.Thumbnail(
+        thumbnailUrl,
+        contentDescription,
+        contentScale,
+        modifier,
+        shape,
+        onArtworkDrawn,
+    )
 
-        // Coil's CrossfadePainter freezes intrinsicSize and keeps applying its original Crop
-        // after the fade ends, preventing this painter's live Crop/Fit geometry from taking over.
-        val painterRequest = if (isVideoArtwork(sourceUrl) && contentScale == ContentScale.Crop) {
-            displayRequest.newBuilder().crossfade(false).build()
-        } else displayRequest
-        val errorPainter = rememberArtworkResourcePainter(error)
-        val reportScope = if (onArtworkDrawn != null) rememberCoroutineScope() else null
-        fun matches(result: ImageRequest): Boolean =
-            result.data == requestedData && result.memoryCacheKey == cacheKey && isCurrentRequest()
-
-        fun drawnPainter(source: androidx.compose.ui.graphics.painter.Painter, request: ImageRequest) =
-            if (reportScope != null && onArtworkDrawn != null && matches(request)) {
-                ArtworkPresentedPainter(source) {
-                    reportScope.launch { if (matches(request)) onArtworkDrawn() }
-                }
-            } else source
-
-        fun readyArtwork(): Painter? = retainedArtwork?.painter ?: if (playerArtworkMediaId != null && requestedData != null) {
-            LOADER.memoryCache?.get(MemoryCache.Key(cacheKey))?.image?.let {
-                transformArtwork(it.asPainter(appContext()))
-            }
-        } else null
-
-        val painter = rememberAsyncImagePainter(
-            model = painterRequest,
-            imageLoader = LOADER,
-            contentScale = contentScale,
-            transform = { state ->
-                when (state) {
-                    is State.Loading -> state.copy(painter = readyArtwork() ?: loadingPainter)
-                    is State.Success -> {
-                        val artwork = transformArtwork(state.painter)
-                        if (matches(state.result.request)) retainedArtwork?.painter = artwork
-                        state.copy(painter = drawnPainter(artwork, state.result.request))
-                    }
-                    is State.Error -> {
-                        val terminal = nextPainterArtwork(attemptedUrl, validUrl, state.result) == null
-                        state.copy(painter = if (terminal && onArtworkDrawn != null && matches(state.result.request)) {
-                            // Settle on the fallback frame without acknowledging the retained pixels.
-                            drawnPainter(errorPainter, state.result.request)
-                        } else readyArtwork() ?: errorPainter)
-                    }
-                    State.Empty -> readyArtwork()?.let { State.Loading(it) } ?: state
-                }
-            },
-            onState = { state ->
-                when (state) {
-                    is State.Loading -> if (state.painter === loadingPainter) onLoading?.invoke(state)
-                    is State.Success -> if (matches(state.result.request)) onSuccess?.invoke(state)
-                    is State.Error -> if (matches(state.result.request) &&
-                        nextPainterArtwork(attemptedUrl, validUrl, state.result) == null
-                    ) onError?.invoke(state)
-                    State.Empty -> Unit
-                }
-            },
-        )
-        if (publishArtworkColors && colorSource != null && requestedData != null) {
-            DisposableEffect(colorSource, painter, requestedData, cacheKey) {
-                val remove = SharedArtworkColors.displayed.register(colorSource, painter.state.mapNotNull { frame ->
-                    when (frame) {
-                        is State.Success -> if (matches(frame.result.request)) {
-                            (frame.result.image as? BitmapImage)?.let {
-                                DisplayedArtworkResult.Ready(DisplayedArtwork(it.bitmap, stamp))
-                            } ?: DisplayedArtworkResult.Unavailable
-                        } else null
-                        is State.Error -> DisplayedArtworkResult.Unavailable.takeIf {
-                            matches(frame.result.request) && nextPainterArtwork(attemptedUrl, validUrl, frame.result) == null
-                        }
-                        is State.Loading, State.Empty -> null
-                    }
-                })
-                onDispose(remove)
-            }
-        }
-        return painter
-    }
-
-    private fun nextPainterArtwork(url: String?, source: String?, result: ErrorResult): String? {
-        if (url == null) return null
-        if (url != source && url.learnablePlaylistArtworkId() != null) return source
-        return if (result.throwable.message.orEmpty().contains("404")) url.getNextYouTubeFallback() else null
-    }
+    @Composable
+    fun Painter(
+        thumbnailUrl: String?,
+        contentScale: ContentScale = ContentScale.Crop,
+        @DrawableRes placeholder: Int? = null,
+        @DrawableRes error: Int = R.drawable.ic_launcher_box,
+        @DrawableRes fallback: Int = R.drawable.ic_launcher_box,
+        onLoading: ((State.Loading) -> Unit)? = null,
+        onSuccess: ((State.Success) -> Unit)? = null,
+        onError: ((State.Error) -> Unit)? = null,
+        publishArtworkColors: Boolean = false,
+        onArtworkDrawn: (() -> Unit)? = null,
+        playerArtworkMediaId: String? = null,
+        sharePlayerArtwork: Boolean = false,
+    ): AsyncImagePainter = rememberPlayerArtworkPainter(
+        thumbnailUrl,
+        contentScale,
+        placeholder,
+        error,
+        fallback,
+        onLoading,
+        onSuccess,
+        onError,
+        publishArtworkColors,
+        onArtworkDrawn,
+        playerArtworkMediaId,
+        sharePlayerArtwork,
+    )
 
     @Composable
     fun SubcomposeImage(
@@ -712,62 +457,14 @@ object ImageCacheFactory {
         modifier: Modifier = Modifier,
         @DrawableRes error: Int = R.drawable.ic_launcher_box,
         shape: Shape = RectangleShape,
-    ) {
-        val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
-        val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
-        val resolvedScale = rememberVideoArtworkContentScale(sourceUrl, contentScale)
-        val imageModifier = modifier.glassImageRim(shape)
-        val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-        val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
-        val decision = getDownloadDecision(validUrl)
-        val version by storeVersion.collectAsStateWithLifecycle()
-        val localRevision = rememberLocalArtworkRevision(validUrl, requestProfile)
-        var currentUrl by remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
-            mutableStateOf(validUrl?.thumbnail(decision.sourceSize))
-        }
-
-        val loadingPainter = rememberFramedImageLoadingPainter(
-            thumbnailUrl,
-        )
-
-        if (currentUrl == null) {
-            MissingArtworkThumbnail(imageModifier, resolvedScale, loadingPainter)
-            return
-        }
-
-        val request = thumbnailRequest(
-            validUrl,
-            decision,
-            currentUrl = { currentUrl },
-            onUrlChanged = { currentUrl = it },
-            retryMissingVideo = false,
-            profile = requestProfile,
-        )
-
-        SubcomposeAsyncImage(
-            model = request,
-            imageLoader = LOADER,
-            contentDescription = contentDescription,
-            contentScale = resolvedScale,
-            modifier = imageModifier,
-            loading = {
-                Image(
-                    painter = loadingPainter,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize().imageLoadingBackground(loadingPainter),
-                    contentScale = resolvedScale
-                )
-            },
-            error = {
-                Image(
-                    painter = rememberArtworkResourcePainter(error),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = resolvedScale
-                )
-            }
-        )
-    }
+    ) = ArtworkPresentation.SubcomposeImage(
+        thumbnailUrl,
+        contentDescription,
+        contentScale,
+        modifier,
+        error,
+        shape,
+    )
 
     @Composable
     fun AsyncImage(
@@ -779,82 +476,18 @@ object ImageCacheFactory {
         onSuccess: ((State.Success) -> Unit)? = null,
         onError: ((State.Error) -> Unit)? = null,
         shape: Shape? = RectangleShape,
-    ) {
-        val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
-        val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
-        val resolvedScale = rememberVideoArtworkContentScale(sourceUrl, contentScale)
-        val imageModifier = if (shape == null) modifier else modifier.glassImageRim(shape)
-        val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-        val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
-        val decision = getDownloadDecision(validUrl)
-        val version by storeVersion.collectAsStateWithLifecycle()
-        val localRevision = rememberLocalArtworkRevision(validUrl, requestProfile)
-        var currentUrl by remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
-            mutableStateOf(validUrl?.thumbnail(decision.sourceSize).also { modUrl ->
-                //if (validUrl != null) Timber.tag("ImageCache").d("URL: original=%s, modified=%s", validUrl, modUrl)
-            })
-        }
+    ) = ArtworkPresentation.AsyncImage(
+        thumbnailUrl,
+        contentDescription,
+        contentScale,
+        modifier,
+        onLoading,
+        onSuccess,
+        onError,
+        shape,
+    )
 
-        val loadingPainter = rememberFramedImageLoadingPainter(
-            thumbnailUrl,
-        )
-
-        if (currentUrl == null) {
-            MissingArtworkThumbnail(imageModifier, resolvedScale, loadingPainter)
-            return
-        }
-
-        val loading = remember(currentUrl) { mutableStateOf(true) }
-
-        val request = thumbnailRequest(
-            validUrl,
-            decision,
-            currentUrl = { currentUrl },
-            onUrlChanged = { currentUrl = it },
-            retryMissingVideo = true,
-            profile = requestProfile,
-        )
-
-        AsyncImage(
-            model = request,
-            imageLoader = LOADER,
-            contentDescription = contentDescription,
-            contentScale = resolvedScale,
-            modifier = imageModifier.imageLoadingBackground(loadingPainter) { loading.value },
-            placeholder = loadingPainter,
-            error = rememberArtworkResourcePainter(),
-            fallback = rememberArtworkResourcePainter(),
-            onLoading = { state -> loading.value = true; onLoading?.invoke(state) },
-            onSuccess = { state -> loading.value = false; onSuccess?.invoke(state) },
-            onError = { state ->
-                loading.value = false
-                val errorMsg = state.result.throwable.message ?: ""
-                if (errorMsg.contains("404") && currentUrl?.contains("i.ytimg.com/vi/") == true) {
-                    val fallback = currentUrl.getNextYouTubeFallback()
-                    if (fallback != null) {
-                        // Re-trigger via currentUrl in listener above
-                        return@AsyncImage
-                    }
-                }
-                onError?.invoke(state)
-            }
-        )
-    }
-
-    /**
-     * Renders an image from a possibly-null model (typically a local file) with the
-     * app's standard null handling: while [model] is null, the [placeholder] shows for
-     * [fallbackDelayMs], after which the [fallback] drawable replaces it instead of
-     * spinning forever. Mirrors the null branch of [AsyncImage] and [Thumbnail].
-     *
-     * [cacheKey] (when provided) is used as both the memory and disk cache key, so a
-     * content replacement behind a stable path (a re-downloaded file at the same URI)
-     * forces Coil to re-read it — a bare file:// URI is string-equal across rewrites,
-     * which would otherwise keep the previously decoded bitmap.
-     * [isResolvingModel] keeps the loading frame while a caller resolves a model asynchronously.
-     * [loadIdentity] can hold that frame stable across null-to-model resolution. Cache-key
-     * changes still refresh the image request without choosing another loading glyph.
-     */
+    /** Uses a stable loading frame and a cache key for local image requests. */
     @Composable
     fun LocalAsyncImage(
         model: Any?,
@@ -870,71 +503,23 @@ object ImageCacheFactory {
         loadIdentity: Any? = model,
         crossfade: Boolean? = null,
         onSuccess: ((State.Success) -> Unit)? = null,
-    ) {
-        val imageModifier = if (shape == null) modifier else modifier.glassImageRim(shape)
-        // Visual identity is independent of request/cache invalidations and model resolution.
-        val loadingPainter = rememberFramedImageLoadingPainter(loadIdentity, placeholder)
-        if (model == null) {
-            var showFallback by remember(loadIdentity) { mutableStateOf(false) }
-            LaunchedEffect(loadIdentity, isResolvingModel, fallbackDelayMs) {
-                showFallback = false
-                if (!isResolvingModel) {
-                    kotlinx.coroutines.delay(fallbackDelayMs)
-                    showFallback = true
-                }
-            }
-            val painter = if (showFallback) fallback?.let { rememberArtworkResourcePainter(it) } else loadingPainter
-            if (painter != null) Image(
-                painter = painter,
-                contentDescription = contentDescription,
-                modifier = imageModifier.fillMaxSize().imageLoadingBackground(loadingPainter) { !showFallback },
-                contentScale = contentScale
-            )
-            return
-        }
+    ) = ArtworkPresentation.LocalAsyncImage(
+        model,
+        contentDescription,
+        contentScale,
+        modifier,
+        cacheKey,
+        placeholder,
+        fallback,
+        fallbackDelayMs,
+        shape,
+        isResolvingModel,
+        loadIdentity,
+        crossfade,
+        onSuccess,
+    )
 
-        val contentUrl = when (model) {
-            is Uri, is String -> model.toString().takeIf(::isContentArtwork)
-            else -> null
-        }
-        val profile = if (contentUrl != null) rememberArtworkProfile() else null
-        val scopedUrl = profile?.let { artworkRequestData(contentUrl, it) }
-        val scopedModel = if (profile == null) model else scopedUrl
-        val scopedKey = if (profile == null) cacheKey else {
-            val ownerKey = requestCacheKey(contentUrl, NetworkQuality.HIGH, profile, scopedUrl)
-            cacheKey?.let { "$ownerKey-$it" } ?: ownerKey
-        }
-        val loading = remember(scopedModel, scopedKey) { mutableStateOf(true) }
-
-        val request = ImageRequest.Builder(appContext())
-            .data(scopedModel)
-            .apply { if (scopedKey != null) { diskCacheKey(scopedKey); memoryCacheKey(scopedKey) } }
-            .apply { if (crossfade != null) crossfade(crossfade) }
-            .build()
-
-        AsyncImage(
-            model = request,
-            imageLoader = LOADER,
-            contentDescription = contentDescription,
-            contentScale = contentScale,
-            modifier = imageModifier.imageLoadingBackground(loadingPainter) { loading.value },
-            placeholder = loadingPainter,
-            error = fallback?.let { rememberArtworkResourcePainter(it) },
-            onLoading = { loading.value = true },
-            onSuccess = { state ->
-                loading.value = false
-                if (profile == null || getActiveProfile(appContext()) == profile) onSuccess?.invoke(state)
-            },
-            onError = { loading.value = false },
-        )
-    }
-
-    /** Loads a borrowed Coil bitmap with the shared cache and URL fallback policy.
-     * [requestSize] bounds decoding for consumers that serialize small artwork.
-     * [qualityOverride] selects source quality for this request without changing phone preferences.
-     * A consumer that caches a derived result can set [cacheDecodedBitmap] to false to avoid
-     * replacing the displayed cover in memory with a smaller decode of the same source.
-     */
+    /** Loads a borrowed Coil bitmap and optionally bounds decoding without replacing the displayed cover. */
     suspend fun loadBitmap(
         url: String?,
         allowHardware: Boolean = false,
@@ -963,7 +548,6 @@ object ImageCacheFactory {
         val fileRevision = if (isFileArtwork(url)) withContext(NzikDispatchers.DATA) {
             artworkFileRevision(url)
         } else ""
-        // Timber.tag("ImageCache").d("URL (loadBitmap): original=%s, modified=%s", url, currentUrl)
         var lastError: String? = null
 
         while (currentUrl != null) {
@@ -1009,7 +593,6 @@ object ImageCacheFactory {
             }
 
             lastError = (result as? ErrorResult)?.throwable?.message ?: appTextResources().getString(R.string.image_error_unknown)
-            //Timber.tag("ImageCache").e("Error (loadBitmap): original=%s, modified=%s, error=%s", url, currentUrl, lastError)
 
             // Un-swap fallback for loadBitmap
             val id = currentUrl.learnablePlaylistArtworkId()
@@ -1045,7 +628,6 @@ object ImageCacheFactory {
         val decision = getDownloadDecision(source.uri)
         val finalUrl = source.uri.thumbnail(decision.sourceSize)
         val decodeScope = playerDisplayEdge?.let { PlayerArtworkDecodeScope(source.profile, playerArtworkCacheEpoch.value) }
-        // Timber.tag("ImageCache").d("URL (preload): original=%s, modified=%s", thumbnailUrl, finalUrl)
 
         suspend fun executeWithFallback(url: String) {
             if (getActiveProfile(appContext()) != source.profile || !isCurrentArtworkSource(source)) return
@@ -1076,7 +658,6 @@ object ImageCacheFactory {
                 }
             } else if (result is ErrorResult) {
                 val errorMsg = result.throwable.message ?: ""
-                // Timber.tag("ImageCache").e(result.throwable, "Error (preload): original=%s, modified=%s, error=%s", thumbnailUrl, url, errorMsg)
                 if (errorMsg.contains("404") && url.contains("i.ytimg.com/vi/")) {
                     val fallback = url.getNextYouTubeFallback()
                     if (fallback != null) {
@@ -1088,12 +669,6 @@ object ImageCacheFactory {
 
         if (finalUrl != null) executeWithFallback(finalUrl)
     }
-
-    private fun isFileArtwork(url: String?): Boolean =
-        url != null && (url.startsWith("file:", ignoreCase = true) || File(url).isAbsolute)
-
-    private fun String.withFileRevision(revision: String): String =
-        if (revision.isEmpty()) this else "$this-$revision"
 
     fun getDiskCache(): DiskCache = DISK_CACHE
 
@@ -1148,4 +723,16 @@ object ImageCacheFactory {
     }
 
     fun getCacheSize(): Long = try { DISK_CACHE.size } catch (e: Exception) { 0L }
+}
+
+internal fun isFileArtwork(url: String?): Boolean =
+    url != null && (url.startsWith("file:", ignoreCase = true) || File(url).isAbsolute)
+
+internal fun String.withFileRevision(revision: String): String =
+    if (revision.isEmpty()) this else "$this-$revision"
+
+internal fun nextPainterArtwork(url: String?, source: String?, result: ErrorResult): String? {
+    if (url == null) return null
+    if (url != source && url.learnablePlaylistArtworkId() != null) return source
+    return if (result.throwable.message.orEmpty().contains("404")) url.getNextYouTubeFallback() else null
 }
