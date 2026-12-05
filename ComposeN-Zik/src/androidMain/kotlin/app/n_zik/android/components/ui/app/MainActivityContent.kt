@@ -196,6 +196,7 @@ import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.utils.enablePictureInPictureAutoKey
 import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.intents.DeliverHomeTabShortcut
+import app.n_zik.android.intents.DeliverOpenPlayerFromNotification
 import app.n_zik.android.intents.DeliverRewindTargets
 import app.n_zik.android.intents.DeliverSettingsShortcut
 import app.n_zik.android.isMiniplayerHiddenRoute
@@ -858,31 +859,16 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             onPlaylistDelivered = { rewindPlaylistTarget = null },
         )
 
-        // "Now playing" notification tap — WARM start (spec-notification-click-opens-player):
-        // present the mini-player (if the sheet is dismissed) then deploy the full
-        // player, restoring the hidden bars first — the same pacing as the existing
-        // launchedFromNotification path (presentMiniplayerThenExpand). Consumed from an
-        // effect, like the rewind targets above, and gated on onboarding the same way:
-        // while onboarding is up the NavHost is not composed, so the target is held
-        // until the flow completes and the effect re-runs. The token was already
-        // consumed off the intent in onNewIntent (one-shot contract).
-        LaunchedEffect(openPlayerFromNotificationWarm, libraryIntentDelivery, onboardingStep == null) {
-            if (onboardingStep != null) return@LaunchedEffect
-            if (openPlayerFromNotificationWarm) {
-                openPlayerFromNotificationWarm = false
-                // Anti-flicker: a sheet already above the expanded bound is left alone
-                // (a tap while the full player is open must not cause a visible
-                // collapse→expand).
-                if (playerSheetState.value < playerSheetState.expandedBound) {
-                    // On the composable's rememberCoroutineScope(), NOT this effect's
-                    // scope: the flag reset above changes the effect key → recomposition
-                    // cancels the effect scope, which would kill the delayed
-                    // launch { delay(800); expandSoft() } child before it runs
-                    // (device bug: the mini bar appeared, the expansion never did).
-                    coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
-                }
-            }
-        }
+        DeliverOpenPlayerFromNotification(
+            pending = openPlayerFromNotificationWarm,
+            delivery = libraryIntentDelivery,
+            navigationReady = onboardingStep == null,
+            coroutineScope = coroutineScope,
+            playerSheetState = playerSheetState,
+            canDeliverNow = { onboardingStep == null && openPlayerFromNotificationWarm },
+            onConsumed = { openPlayerFromNotificationWarm = false },
+            onPresent = { restoreHiddenBars() },
+        )
 
         DeliverSettingsShortcut(
             lifecycle, navController, NavRoutes.profiles, openProfilesShortcut, libraryIntentDelivery, onboardingStep == null,

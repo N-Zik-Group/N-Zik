@@ -10,13 +10,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
 import androidx.navigation.NavController
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+import app.n_zik.android.components.player.presentMiniplayerThenExpand
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @Composable
 internal fun DeliverHomeTabShortcut(
@@ -65,6 +69,28 @@ internal fun DeliverRewindTargets(
                 navController.navigate("${NavRoutes.localPlaylist.name}/$id")
             }
             onPlaylistDelivered()
+        }
+    }
+}
+
+@Composable
+internal fun DeliverOpenPlayerFromNotification(
+    pending: Boolean,
+    delivery: Long,
+    navigationReady: Boolean,
+    coroutineScope: CoroutineScope,
+    playerSheetState: PlayerSheetState,
+    canDeliverNow: () -> Boolean,
+    onConsumed: () -> Unit,
+    onPresent: () -> Unit,
+) {
+    LaunchedEffect(pending, delivery, navigationReady) {
+        if (!canDeliverNow()) return@LaunchedEffect
+
+        onConsumed()
+        if (playerSheetState.value < playerSheetState.expandedBound) {
+            // The composition scope keeps the delayed expansion alive when clearing pending restarts the effect.
+            coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = onPresent)
         }
     }
 }
