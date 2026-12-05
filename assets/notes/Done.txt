@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate the submission summary presentation
+  - Move the theme summary preview and detail cards into a sibling file.
+  - Keep preview selection, on-demand size reads, draft state and publishing operations on the existing path.
 - refactor(startup): separate activity intent delivery
   - Move the existing shortcut and presentation intent effects together.
   - Keep the same delivery order, navigation readiness, lifecycles and Samsung storage gate.

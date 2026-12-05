@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -81,7 +80,6 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.ui.NzikCheckbox
@@ -1016,47 +1014,25 @@ private fun ThemeSubmissionForm(
                             val remoteCover = if (localCover == null && existing != null && previous != null) {
                                 rememberStorePreview(existing, previous, catalog, 0)?.file
                             } else null
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                ThemeCardSurface(Modifier.widthIn(max = 208.dp)) {
-                                    Box(Modifier.fillMaxWidth().aspectRatio(StorePreviewAspectRatio)) {
-                                        StorePreviewImage(
-                                            localCover ?: remoteCover,
-                                            captionFor(summarySlot).ifBlank { submissionPreviewLabel(summarySlot) },
-                                            showImageRim = false,
-                                            fitPortraitFrame = true,
-                                        )
-                                    }
-                                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                        ThemeCardIdentity(title, localCreator ?: login, official = !localOnly && canUseReservedTags)
-                                        SettingsDescription(description, Modifier.padding(top = 8.dp))
-                                        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.CenterEnd) {
-                                            StoreText(configurationSize, secondary = true, style = typography().xxs)
-                                        }
-                                    }
-                                }
-                            }
-                            SettingsSectionCard(stringResource(R.string.theme_submission_summary), R.drawable.ui, bottomSpacing = 0.dp, content = {
-                                SubmissionSummaryRow(stringResource(R.string.theme_submission_configuration), configurationSize)
-                                SettingsCardSectionDivider()
-                                val count = readyPreviews.size
-                                val sizes = previewSizes
-                                val previewSummary = when {
-                                    sizes == null -> stringResource(R.string.theme_store_preview_size_loading, count)
-                                    sizes.isEmpty() -> stringResource(R.string.theme_store_preview_size_unavailable, count)
-                                    else -> stringResource(R.string.theme_store_preview_size_total, count,
-                                        android.text.format.Formatter.formatShortFileSize(context, sizes.values.sum()))
-                                }
-                                SubmissionSummaryRow(stringResource(R.string.theme_submission_section_previews), previewSummary)
-                                for (slot in gallerySlots.filterNot { it in automaticPreviews }) {
-                                    val sizeLabel = sizes?.get(slot)?.let {
-                                        android.text.format.Formatter.formatShortFileSize(context, it)
-                                    } ?: "-"
-                                    SubmissionSummaryRow(captionFor(slot).ifBlank { submissionPreviewLabel(slot) }, sizeLabel)
-                                }
-                                SettingsCardSectionDivider()
-                                if (!localOnly) SubmissionSummaryRow(stringResource(R.string.theme_submission_revision), revision.toString())
-                                SubmissionSummaryRow(stringResource(R.string.theme_store_submission_minimum_version), minimumVersionLabel)
-                            })
+                            ThemeSubmissionSummaryPreview(
+                                cover = localCover ?: remoteCover,
+                                caption = { captionFor(summarySlot).ifBlank { submissionPreviewLabel(summarySlot) } },
+                                title = { title },
+                                creator = localCreator ?: login,
+                                official = { !localOnly && canUseReservedTags },
+                                description = { description },
+                                configurationSize = configurationSize,
+                            )
+                            ThemeSubmissionSummaryDetails(
+                                context = context,
+                                configurationSize = configurationSize,
+                                count = readyPreviews.size,
+                                previewSizes = { previewSizes },
+                                gallerySlots = gallerySlots,
+                                captionFor = ::captionFor,
+                                revision = revision.takeUnless { localOnly },
+                                minimumVersionLabel = minimumVersionLabel,
+                            )
                             SettingsSectionCard(stringResource(R.string.theme_store_submission_included), R.drawable.ui, bottomSpacing = 0.dp, content = {
                                 included.forEach { category ->
                                     ThemeSettingsCategoryRow(
