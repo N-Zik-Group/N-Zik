@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate the download action
+  - Move the shared player download action and its state helpers.
+  - Preserve cache and offline visibility, progress, cancel and the current native or Glass action cell.
 - refactor(player): separate the grid menu presentation
   - Move the player grid menu presentation beside its owner.
   - Keep the same order, live guards, optional statistics, and delayed Last.fm action reads.
