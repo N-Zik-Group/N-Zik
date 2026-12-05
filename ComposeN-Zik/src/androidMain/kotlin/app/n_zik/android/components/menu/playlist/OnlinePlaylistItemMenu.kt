@@ -4,9 +4,7 @@ import app.n_zik.android.components.menu.MenuSectionTitle
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.components.menu.MenuMetadataText
 import app.n_zik.android.components.menu.distinctMenuMetadataSubtitle
 import app.n_zik.android.components.menu.menuMetadataValue
 import androidx.compose.runtime.Composable
@@ -31,11 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -75,14 +68,11 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import androidx.media3.common.MediaItem
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -105,7 +95,6 @@ import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.components.menu.ObserveMenuProfile
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuBookmarkBadge
 import app.n_zik.android.components.menu.MenuMediaHeader
 import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
@@ -115,7 +104,6 @@ import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.components.podcast.PodcastBookmarkOperation
 import app.n_zik.android.components.podcast.togglePodcastBookmark
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.collectionQueueActions
@@ -132,8 +120,6 @@ import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
@@ -223,58 +209,14 @@ class OnlinePlaylistItemMenu private constructor(
                         horizontal = 16.dp
                     )
             ) {
-                // Playlist's thumbnail
-                Box(
-                    Modifier.size(Dimensions.thumbnails.album / 2)
-                ) {
-                    // Clipped thumbnail content
-                    Box(
-                        modifier = Modifier
-                            .size(Dimensions.thumbnails.album / 2)
-                            .clip(thumbnailShape())
-                    ) {
-                        ImageCacheFactory.Thumbnail(
-                            thumbnailUrl = thumbnailUrl,
-                            modifier = Modifier.size(Dimensions.thumbnails.album / 2)
-                        )
-                    }
-
-                    if (isBookmarked) MenuBookmarkBadge(bookmarked = true)
-                }
-
-                // Playlist's information
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    MenuMetadataText(
-                        text = title,
-                        style = typography().xs.semiBold.copy(
-                            color = colorPalette().text,
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
-                    )
-
-                    playlistMenuAuthorSubtitle(
-                        title = title,
-                        author = authorText,
-                        missingAuthor = if (metadataLoading) null else stringResource(R.string.metadata_unknown_author),
-                    )?.let { author ->
-                        MenuMetadataText(
-                            text = author,
-                            style = typography().xs.semiBold.secondary.copy(
-                                color = colorPalette().textSecondary,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
-                        )
-                    }
-                }
+                OnlinePlaylistMenuArtworkAndMetadata(
+                    thumbnailUrl = thumbnailUrl,
+                    isBookmarked = isBookmarked,
+                    title = title,
+                    authorText = authorText,
+                    metadataLoading = metadataLoading,
+                    disableScrollingText = { disableScrollingText },
+                )
 
                 // Trailing content (Bookmark & Share)
                 val bookmarkSource = Playlist(name = "", browseId = sourceId)
@@ -377,21 +319,7 @@ class OnlinePlaylistItemMenu private constructor(
                             .size(20.dp)
                     )
 
-                    if (shareUrl != null) IconButton(
-                        icon = R.drawable.share_social,
-                        contentDescription = stringResource(R.string.player_mini_button_share),
-                        color = colorPalette().text,
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareUrl)
-                            }
-                            openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
-                        },
-                        modifier = Modifier
-                            .padding(all = 4.dp)
-                            .size(20.dp)
-                    )
+                    OnlinePlaylistMenuShare(context, shareUrl)
                 }
             }
 
