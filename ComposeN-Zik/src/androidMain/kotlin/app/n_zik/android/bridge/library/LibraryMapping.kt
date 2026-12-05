@@ -1,30 +1,36 @@
 package app.n_zik.android.bridge.library
 
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.MONTHLY_PREFIX
+import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.bridge.AlbumDto
 import app.n_zik.android.bridge.ArtistDto
 import app.n_zik.android.bridge.PlaylistDto
 import app.n_zik.android.bridge.PlaylistOrigin
 import app.n_zik.android.bridge.state.RecommendationDto
 import app.n_zik.android.bridge.state.SongRecommendationsResponse
-import app.n_zik.android.bridge.state.TrackDto
 import app.n_zik.android.bridge.state.TrackDownloadState
+import app.n_zik.android.bridge.state.TrackDto
 import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.bridge.state.TrackMapping
-import app.n_zik.android.core.database.PlaylistSongRef
 import app.n_zik.android.core.database.PlaylistLinkKind
+import app.n_zik.android.core.database.PlaylistSongRef
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.enums.AlbumSortBy
+import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.isExplicitPlaybackTitle
-import app.n_zik.android.MONTHLY_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.utils.durationTextToMillis
 
 /** Phone library visibility and wire mapping rules (contract §1.1 and §10). */
 internal object LibraryMapping {
@@ -163,7 +169,10 @@ internal object LibraryMapping {
             )
         }
 
-    /** The phone's origin icon logic (`PlaylistItem.kt` 301-333) as a wire value: the pin is a separate flag ([PlaylistDto.isPinned]); the generated rewind playlists keep their period kind (the phone's `stat_month` / `stat_year` / `musical_notes` icons, since 1.7.1), the other icons map to their origin. */
+    /**
+     * Maps the origin badge in `PlaylistItem` to the wire value.
+     * [RewindPlaylists.iconForPlaylist] distinguishes generated periods. The pin is a separate [PlaylistDto.isPinned] flag.
+     */
     fun originOf(name: String, browseId: String?, isYoutubePlaylist: Boolean): PlaylistOrigin = when {
         RewindPlaylists.isMonthly(name) -> PlaylistOrigin.REWIND_MONTHLY
         RewindPlaylists.isYearly(name) -> PlaylistOrigin.REWIND_YEARLY
@@ -177,3 +186,67 @@ internal object LibraryMapping {
         else -> PlaylistOrigin.LOCAL
     }
 }
+
+/** The phone's sort behind a wire value, so the bridge sorts exactly like the phone's own screens. */
+internal fun SongSort.songSortBy() = when (this) {
+    SongSort.TITLE -> SongSortBy.Title
+    SongSort.ARTIST -> SongSortBy.Artist
+    SongSort.ALBUM -> SongSortBy.AlbumName
+    SongSort.DURATION -> SongSortBy.Duration
+    SongSort.PLAY_COUNT -> SongSortBy.PlayCount
+    SongSort.PLAY_TIME -> SongSortBy.PlayTime
+    SongSort.RELATIVE_PLAY_TIME -> SongSortBy.RelativePlayTime
+    SongSort.DATE_ADDED -> SongSortBy.DateAdded
+    SongSort.DATE_PLAYED -> SongSortBy.DatePlayed
+    SongSort.DATE_LIKED -> SongSortBy.DateLiked
+    SongSort.DOWNLOADED -> SongSortBy.Downloaded
+    SongSort.CUSTOM -> SongSortBy.Custom
+}
+
+internal fun PlaylistSongSort.playlistSongSortBy() = when (this) {
+    PlaylistSongSort.TITLE -> PlaylistSongSortBy.Title
+    PlaylistSongSort.ARTIST -> PlaylistSongSortBy.Artist
+    PlaylistSongSort.ALBUM -> PlaylistSongSortBy.Album
+    PlaylistSongSort.ARTIST_AND_ALBUM -> PlaylistSongSortBy.ArtistAndAlbum
+    PlaylistSongSort.DURATION -> PlaylistSongSortBy.Duration
+    PlaylistSongSort.PLAY_COUNT -> PlaylistSongSortBy.PlayCount
+    PlaylistSongSort.PLAY_TIME -> PlaylistSongSortBy.PlayTime
+    PlaylistSongSort.RELATIVE_PLAY_TIME -> PlaylistSongSortBy.RelativePlayTime
+    PlaylistSongSort.DATE_ADDED -> PlaylistSongSortBy.DateAdded
+    PlaylistSongSort.DATE_PLAYED -> PlaylistSongSortBy.DatePlayed
+    PlaylistSongSort.DATE_LIKED -> PlaylistSongSortBy.DateLiked
+    PlaylistSongSort.ALBUM_YEAR -> PlaylistSongSortBy.AlbumYear
+    PlaylistSongSort.DOWNLOADED -> PlaylistSongSortBy.Downloaded
+    PlaylistSongSort.CUSTOM -> PlaylistSongSortBy.Custom
+}
+
+internal fun AlbumSort.albumSortBy() = when (this) {
+    AlbumSort.TITLE -> AlbumSortBy.Title
+    AlbumSort.ARTIST -> AlbumSortBy.Artist
+    AlbumSort.SONGS -> AlbumSortBy.Songs
+    AlbumSort.DURATION -> AlbumSortBy.Duration
+    AlbumSort.PLAY_COUNT -> AlbumSortBy.PlayCount
+    AlbumSort.LISTENING_TIME -> AlbumSortBy.ListeningTime
+    AlbumSort.DATE_ADDED -> AlbumSortBy.DateAdded
+    AlbumSort.YEAR -> AlbumSortBy.Year
+    AlbumSort.CUSTOM -> AlbumSortBy.Custom
+}
+
+internal fun ArtistSort.artistSortBy() = when (this) {
+    ArtistSort.NAME -> ArtistSortBy.Name
+    ArtistSort.PLAY_COUNT -> ArtistSortBy.PlayCount
+    ArtistSort.LISTENING_TIME -> ArtistSortBy.ListeningTime
+    ArtistSort.DATE_ADDED -> ArtistSortBy.DateAdded
+    ArtistSort.CUSTOM -> ArtistSortBy.Custom
+}
+
+internal fun PlaylistSort.playlistSortBy() = when (this) {
+    PlaylistSort.NAME -> PlaylistSortBy.Name
+    PlaylistSort.SONG_COUNT -> PlaylistSortBy.SongCount
+    PlaylistSort.LISTENING_TIME -> PlaylistSortBy.ListeningTime
+    PlaylistSort.PLAY_COUNT -> PlaylistSortBy.PlayCount
+    PlaylistSort.DATE_ADDED -> PlaylistSortBy.DateAdded
+    PlaylistSort.CUSTOM -> PlaylistSortBy.Custom
+}
+
+internal fun Boolean.sortOrder() = if (this) SortOrder.Descending else SortOrder.Ascending

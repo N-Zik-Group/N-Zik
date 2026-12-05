@@ -43,15 +43,12 @@ import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.enums.StatisticsType
@@ -506,68 +503,4 @@ internal class DatabaseLibraryProvider(
             .getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`)
             .persistentMaxBytes
     }
-
-    /** The phone's sort behind a wire value, so the bridge sorts exactly like the phone's own screens. */
-    private fun SongSort.songSortBy() = when (this) {
-        SongSort.TITLE -> SongSortBy.Title
-        SongSort.ARTIST -> SongSortBy.Artist
-        SongSort.ALBUM -> SongSortBy.AlbumName
-        SongSort.DURATION -> SongSortBy.Duration
-        SongSort.PLAY_COUNT -> SongSortBy.PlayCount
-        SongSort.PLAY_TIME -> SongSortBy.PlayTime
-        SongSort.RELATIVE_PLAY_TIME -> SongSortBy.RelativePlayTime
-        SongSort.DATE_ADDED -> SongSortBy.DateAdded
-        SongSort.DATE_PLAYED -> SongSortBy.DatePlayed
-        SongSort.DATE_LIKED -> SongSortBy.DateLiked
-        SongSort.DOWNLOADED -> SongSortBy.Downloaded
-        SongSort.CUSTOM -> SongSortBy.Custom
-    }
-
-    private fun PlaylistSongSort.playlistSongSortBy() = when (this) {
-        PlaylistSongSort.TITLE -> PlaylistSongSortBy.Title
-        PlaylistSongSort.ARTIST -> PlaylistSongSortBy.Artist
-        PlaylistSongSort.ALBUM -> PlaylistSongSortBy.Album
-        PlaylistSongSort.ARTIST_AND_ALBUM -> PlaylistSongSortBy.ArtistAndAlbum
-        PlaylistSongSort.DURATION -> PlaylistSongSortBy.Duration
-        PlaylistSongSort.PLAY_COUNT -> PlaylistSongSortBy.PlayCount
-        PlaylistSongSort.PLAY_TIME -> PlaylistSongSortBy.PlayTime
-        PlaylistSongSort.RELATIVE_PLAY_TIME -> PlaylistSongSortBy.RelativePlayTime
-        PlaylistSongSort.DATE_ADDED -> PlaylistSongSortBy.DateAdded
-        PlaylistSongSort.DATE_PLAYED -> PlaylistSongSortBy.DatePlayed
-        PlaylistSongSort.DATE_LIKED -> PlaylistSongSortBy.DateLiked
-        PlaylistSongSort.ALBUM_YEAR -> PlaylistSongSortBy.AlbumYear
-        PlaylistSongSort.DOWNLOADED -> PlaylistSongSortBy.Downloaded
-        PlaylistSongSort.CUSTOM -> PlaylistSongSortBy.Custom
-    }
-
-    private fun AlbumSort.albumSortBy() = when (this) {
-        AlbumSort.TITLE -> AlbumSortBy.Title
-        AlbumSort.ARTIST -> AlbumSortBy.Artist
-        AlbumSort.SONGS -> AlbumSortBy.Songs
-        AlbumSort.DURATION -> AlbumSortBy.Duration
-        AlbumSort.PLAY_COUNT -> AlbumSortBy.PlayCount
-        AlbumSort.LISTENING_TIME -> AlbumSortBy.ListeningTime
-        AlbumSort.DATE_ADDED -> AlbumSortBy.DateAdded
-        AlbumSort.YEAR -> AlbumSortBy.Year
-        AlbumSort.CUSTOM -> AlbumSortBy.Custom
-    }
-
-    private fun ArtistSort.artistSortBy() = when (this) {
-        ArtistSort.NAME -> ArtistSortBy.Name
-        ArtistSort.PLAY_COUNT -> ArtistSortBy.PlayCount
-        ArtistSort.LISTENING_TIME -> ArtistSortBy.ListeningTime
-        ArtistSort.DATE_ADDED -> ArtistSortBy.DateAdded
-        ArtistSort.CUSTOM -> ArtistSortBy.Custom
-    }
-
-    private fun PlaylistSort.playlistSortBy() = when (this) {
-        PlaylistSort.NAME -> PlaylistSortBy.Name
-        PlaylistSort.SONG_COUNT -> PlaylistSortBy.SongCount
-        PlaylistSort.LISTENING_TIME -> PlaylistSortBy.ListeningTime
-        PlaylistSort.PLAY_COUNT -> PlaylistSortBy.PlayCount
-        PlaylistSort.DATE_ADDED -> PlaylistSortBy.DateAdded
-        PlaylistSort.CUSTOM -> PlaylistSortBy.Custom
-    }
-
-    private fun Boolean.sortOrder() = if (this) SortOrder.Descending else SortOrder.Ascending
 }
