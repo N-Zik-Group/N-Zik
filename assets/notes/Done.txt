@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(accounts): separate GitHub account presentation
+  - Move the account card, browser presentation and clipboard controls into their own file.
+  - Keep account storage, authorization, a shared URL validator and all guarded callbacks.
 - refactor(themes): separate the catalog read cache
   - Keep the read cache, network client and invalidation helpers together.
   - Preserve one LRU, locking, TTL, asset size, hash and HTTP validation.
