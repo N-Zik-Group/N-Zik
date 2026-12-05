@@ -578,15 +578,7 @@ class AutoSessionCallback(
             isRecent = params?.isRecent == true,
             isOffline = params?.isOffline == true,
         )
-        // Media3 publishes these response flags as legacy BrowserRoot extras.
-        val resultParams = if (suggested && params?.isSuggested != true) {
-            MediaLibraryService.LibraryParams.Builder()
-                .setSuggested(true)
-                .setRecent(params?.isRecent == true)
-                .setOffline(params?.isOffline == true)
-                .setExtras(Bundle(params?.extras ?: Bundle.EMPTY))
-                .build()
-        } else params
+        val resultParams = AutoLibraryRootPolicy.responseParams(params, suggested)
         if (BuildConfig.DEBUG && Timber.treeCount > 0) {
             runCatching {
                 Timber.tag("AutoLibraryRoot").d(

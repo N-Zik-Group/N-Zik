@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(auto): keep root response parameters with browse policy
+  - Move Media3 root response parameter construction into AutoLibraryRootPolicy.kt.
+  - Keep the selected root, legacy flags, copied extras and Future response on their existing contracts.
 - refactor(innertube): separate library response projections
   - Move library page decoding and continuation projection out of the transport owner.
   - Keep the request wrappers and strict/legacy results, with fixtures for missing renderers and conflicting continuation tokens.
