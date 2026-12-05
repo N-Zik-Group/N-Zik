@@ -1,0 +1,51 @@
+package app.n_zik.android.components.settings.appearance.preview
+
+import java.text.Normalizer
+
+private val tagMarks = Regex("\\p{M}+")
+private val tagPunctuation = Regex("[^\\p{L}\\p{N}]+")
+private val tagSeparators = Regex("[\\s_-]+")
+
+internal fun canonicalStoreTag(tag: String): String {
+    val normalized = java.text.Normalizer.normalize(tag.trim(), java.text.Normalizer.Form.NFKD)
+        .replace(tagMarks, "").lowercase(java.util.Locale.ROOT)
+        .replace(tagSeparators, "-").trim('-')
+    return when (normalized.replace(tagPunctuation, "")) {
+        "stock" -> "stock"
+        "builtin" -> "built-in"
+        "audiowaves" -> "audio-waves"
+        "animatedgradient" -> "animated-gradient"
+        "darkmode" -> "dark"
+        "glasseffect" -> "glass"
+        "minimalistic" -> "minimal"
+        else -> normalized
+    }
+}
+
+internal val reservedStoreTags = setOf("stock", "built-in")
+
+internal fun Iterable<String>.canonicalStoreTags(): List<String> =
+    map(::canonicalStoreTag).filter(String::isNotEmpty).distinct()
+
+/** The index appends newly published or revised entries, breaking ties within a publication day. */
+internal fun List<StoreTheme>.mostRecentlyPublishedFirst(): List<StoreTheme> =
+    asReversed().sortedByDescending(StoreTheme::publishedOn)
+
+internal fun storeSearchTerm(query: String): String = Normalizer.normalize(query.trim(), Normalizer.Form.NFC)
+
+internal fun storeAuthorSearchTerm(query: String): String = storeSearchTerm(query).removePrefix("@")
+
+internal fun storeExploreSearchTerm(query: String): String = storeSearchTerm(query).takeUnless { it == "@" }.orEmpty()
+
+internal fun String.matchesStoreSearchTerm(term: String): Boolean =
+    Normalizer.normalize(this, Normalizer.Form.NFC).contains(term, ignoreCase = true)
+
+internal fun List<StoreTheme>.filterStoreThemes(query: String, tag: String?): List<StoreTheme> {
+    val term = storeExploreSearchTerm(query)
+    val authorTerm = storeAuthorSearchTerm(term)
+    return filter { theme ->
+        (tag == null || canonicalStoreTag(tag) in theme.tags.canonicalStoreTags()) &&
+            (theme.title.matchesStoreSearchTerm(term) ||
+                (authorTerm.isNotEmpty() && theme.author.login.matchesStoreSearchTerm(authorTerm)))
+    }
+}

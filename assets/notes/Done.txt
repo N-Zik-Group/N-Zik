@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate catalog search and tags
+  - Move canonical tags and catalog search rules to a neighboring file.
+  - Keep sort order, aliases and existing caller signatures.
 - refactor(bridge): separate downloaded audio byte source
   - Move the downloaded Media3 byte source and connection adapter together.
   - Keep cache pinning, file identity, SABR handling and download source precedence.
