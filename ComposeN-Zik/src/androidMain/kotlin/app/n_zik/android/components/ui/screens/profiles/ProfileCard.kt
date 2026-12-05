@@ -1,19 +1,12 @@
 package app.n_zik.android.components.ui.screens.profiles
 
-import app.n_zik.android.components.glass.GlassProfilePreferences
+import java.io.File
+import java.util.Date
 
-import app.n_zik.android.components.image.writeOwnedImageAtomically
-import app.n_zik.android.components.image.keepsOriginalArtwork
-import app.n_zik.android.core.backup.ProfileStateArchive
 import android.content.Context
 import android.icu.text.RelativeDateTimeFormatter
-import android.content.SharedPreferences
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,219 +35,51 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import java.io.File
-import java.io.IOException
-import java.util.Date
-import timber.log.Timber
-import app.n_zik.innertube.hasYouTubeAuthCookie
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.faceAvatarSourceKey
-import app.n_zik.android.utils.faceNameSourceKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.components.ui.iconBadgeBackground
+
 import app.n_zik.android.R
+import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.maintenance.formatBytes
 import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.glassChipBackground
 import app.n_zik.android.components.glass.PageIconButton
+import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.maintenance.formatBytes
+import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.clearProfileShareFlags
-import app.n_zik.android.core.profiles.coilImageCacheDir
-import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.core.profiles.downloadsDir
-import app.n_zik.android.core.profiles.mediaCacheDir
-import app.n_zik.android.core.profiles.totalDirectorySize
-import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.FACE_INITIALS_COLOR_COUNT
 import app.n_zik.android.utils.FACE_SOURCE_PROFILE
 import app.n_zik.android.utils.FaceAvatar
 import app.n_zik.android.utils.ProfileFace
 import app.n_zik.android.utils.RelativeUnit
+import app.n_zik.android.utils.discordAvatarKey
+import app.n_zik.android.utils.discordPersonalAccessTokenKey
+import app.n_zik.android.utils.discordUsernameKey
+import app.n_zik.android.utils.faceAvatarSourceKey
 import app.n_zik.android.utils.faceInitials
 import app.n_zik.android.utils.faceInitialsColorIndex
+import app.n_zik.android.utils.faceNameSourceKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.profileDisplayName
 import app.n_zik.android.utils.relativeTime
 import app.n_zik.android.utils.resolveFaceAvatar
 import app.n_zik.android.utils.resolveFaceName
+import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ytAccountNameKey
+import app.n_zik.android.utils.ytAccountThumbnailKey
+import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.innertube.hasYouTubeAuthCookie
 
-/** Directory of a profile's own files (its custom face photo lives at `<dir>/avatar.jpg`). */
-fun profileDataDir(context: Context, profileId: String): File =
-    File(context.filesDir, "profiles/${profileId}")
-
-/** The custom face photo file of a profile (`filesDir/profiles/<id>/avatar.jpg`). */
-fun profileAvatarFile(context: Context, profileId: String): File =
-    File(profileDataDir(context, profileId), "avatar.jpg")
-
-/** Absolute path of the profile's custom photo, null when it was never set. */
-fun Context.profileAvatarSource(profileId: String): String? =
-    profileAvatarFile(this, profileId).takeIf { it.exists() }?.absolutePath
-
-/** Purges the profile's own files (profile deletion). */
-fun deleteProfileAvatar(context: Context, profileId: String) {
-    runCatching { profileDataDir(context, profileId).deleteRecursively() }
-        .onFailure { Timber.tag("ProfileCard").w(it, "Could not purge the profile files of %s", profileId) }
-}
-
-/**
- * The profile-data purge run on profile deletion (spec-profile-data-separation): the
- * profile's SEPARATE data dirs + index are wiped with it (the shared items stay with the
- * base) and its sharing flags are forgotten. Extracted from the deletion dialog callback
- * so the purge is unit-testable without the screen.
- */
-fun purgeProfileData(context: Context, profileId: String) {
-    if (profileId != DEFAULT_PROFILE_ID) GlassProfilePreferences.delete(context, profileId)
-    RescueFiles.deleteProfileDataFiles(context, profileId)
-    context.clearProfileShareFlags(profileId)
-}
-
-/** Removes only the profile's custom photo file (the face card's "Remove photo") — never the whole files dir, which belongs exclusively to the profile-deletion purge. */
-fun removeProfileAvatarFile(context: Context, profileId: String) {
-    val removed = runCatching { profileAvatarFile(context, profileId).delete() }
-        .onFailure { Timber.tag("ProfileCard").w(it, "Could not remove the profile photo of %s", profileId) }
-    // A deleted photo changes the face: let the header re-resolve it.
-    if (removed.getOrNull() == true) profileFaceUpdateTrigger++
-}
-
-/** Bumped whenever the active profile's face can change (a photo is saved or removed, the name or the avatar source is switched, faces are restored by an import) so the always-composed app header re-resolves it — the header never leaves composition, so a profile switch or one of these edits is the only moment it refreshes. */
+/** Invalidates the always-composed header when the active profile face changes. */
 var profileFaceUpdateTrigger by mutableIntStateOf(0)
-
-/** Longest side of a re-encoded face photo (px) — the face renders at 32-64dp. */
-const val AVATAR_MAX_SIDE_PX = 512
-
-/** JPEG quality of the re-encoded face photo. */
-const val AVATAR_JPEG_QUALITY = 85
-
-/**
- * Saves the picked gallery image as the profile's face: the pick is decoded, downsized to at
- * most [AVATAR_MAX_SIDE_PX] on its longest side and re-encoded as a JPEG at
- * [AVATAR_JPEG_QUALITY] before being written to `profiles/<id>/avatar.jpg` — the face travels
- * base64 inside the profile state .txt export, so a raw multi-megabyte pick (often a PNG)
- * would bloat it; the re-encode keeps the file small and in a uniform format. Disk + decode
- * IO — run on the DATA dispatcher. Returns false when the pick could not be read, decoded or
- * written.
- */
-suspend fun saveProfileAvatarFromUri(context: Context, profileId: String, uri: Uri): Boolean =
-    runCatching {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IOException("Cannot open the picked image")
-        val file = profileAvatarFile(context, profileId)
-        if (keepsOriginalArtwork(context, profileId)) {
-            require(ProfileStateArchive.isValidAvatar(bytes)) { "Image exceeds profile backup limits or uses an unsupported format" }
-            writeOwnedImageAtomically(file) { it.write(bytes) }
-            ArtworkRevisions.invalidateFile(file)
-            profileFaceUpdateTrigger++
-            return@runCatching
-        }
-        val source = decodeLimitedBitmap(bytes, AVATAR_MAX_SIDE_PX)
-            ?: throw IOException("Cannot decode the picked image")
-        try {
-            writeOwnedImageAtomically(file) { output ->
-                check(source.compress(Bitmap.CompressFormat.JPEG, AVATAR_JPEG_QUALITY, output))
-            }
-            ArtworkRevisions.invalidateFile(file)
-            // A new photo changes the face: let the header re-resolve it.
-            profileFaceUpdateTrigger++
-        } finally {
-            source.recycle()
-        }
-    }.onFailure { Timber.tag("ProfileCard").e(it, "Could not save the profile avatar of %s", profileId) }
-        .isSuccess
-
-/**
- * Decodes [bytes] into a bitmap whose longest side is at most [maxSide]: a bounds-only
- * decode picks a power-of-two sample size (cheap for huge picks), then the full decode is
- * exactly scaled when the sampler left a margin. Null when the bytes are not an image.
- */
-internal fun decodeLimitedBitmap(bytes: ByteArray, maxSide: Int): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    val width = bounds.outWidth
-    val height = bounds.outHeight
-    if (width <= 0 || height <= 0) return null
-    val longest = maxOf(width, height)
-    var sampleSize = 1
-    while (longest / (sampleSize * 2) >= maxSide) sampleSize *= 2
-    val decoded = BitmapFactory.decodeByteArray(
-        bytes, 0, bytes.size,
-        BitmapFactory.Options().apply { inSampleSize = sampleSize }
-    ) ?: return null
-    if (decoded.width <= maxSide && decoded.height <= maxSide) return decoded
-    val scale = maxSide.toFloat() / maxOf(decoded.width, decoded.height)
-    val scaled = Bitmap.createScaledBitmap(
-        decoded,
-        (decoded.width * scale).toInt().coerceAtLeast(1),
-        (decoded.height * scale).toInt().coerceAtLeast(1),
-        true
-    ) ?: return decoded
-    decoded.recycle()
-    return scaled
-}
-
-/** Plain prefs of a profile: `preferences` for the base, `preferences_<id>` otherwise. */
-internal fun plainProfilePrefs(context: Context, profileId: String): SharedPreferences =
-    context.getSharedPreferences(
-        if (profileId == DEFAULT_PROFILE_ID) "preferences" else "preferences_$profileId",
-        Context.MODE_PRIVATE,
-    )
-
-/** The plain prefs file of a profile on disk (`shared_prefs/preferences[_<id>].xml`). */
-fun profilePrefsFile(context: Context, profileId: String): File =
-    File(context.applicationInfo.dataDir, "shared_prefs/preferences${profileFileSuffix(profileId)}.xml")
-
-/** The prefs file suffix of [profileId] (empty for the base — same rule as `Context.preferences`). */
-private fun profileFileSuffix(profileId: String): String =
-    if (profileId == DEFAULT_PROFILE_ID) "" else "_$profileId"
-
-/** Sizes in bytes of ONE profile's own data (spec-profile-data-separation): the profile's images item (Coil image cache + custom covers, merged into one toggle), its song cache and its downloads — each null ("No data") when the item is disabled (temp dir) or empty. */
-data class ProfileDataSizes(
-    val imagesBytes: Long?,
-    val songCacheBytes: Long?,
-    val downloadsBytes: Long?,
-)
-
-/**
- * Resolves the data sizes of [profileId] by walking ITS OWN directories (the
- * resolver of core/profiles — its suffixed dirs when separate, the base dirs when
- * shared): the images item (Coil dir + covers dir), the song-cache dir (null when
- * the disk cache is disabled — it then lives in a temp dir) and the downloads dir
- * (same rule). Walking the dirs instead of initializing the DownloadManager keeps
- * this off the UI's hot path. Disk IO — run on the DATA dispatcher.
- */
-fun profileDataSizes(context: Context, profileId: String): ProfileDataSizes {
-    val app = context.applicationContext
-    return ProfileDataSizes(
-        imagesBytes = runCatching {
-            totalDirectorySize(coilImageCacheDir(app, profileId)) +
-                totalDirectorySize(coversDir(app, profileId))
-        }.getOrNull()?.takeIf { it > 0L },
-        songCacheBytes = runCatching {
-            mediaCacheDir(app, profileId)?.let { totalDirectorySize(it) }
-        }.getOrNull()?.takeIf { it > 0L },
-        downloadsBytes = runCatching {
-            downloadsDir(app, profileId)?.let { totalDirectorySize(it) }
-        }.getOrNull()?.takeIf { it > 0L },
-    )
-}
 
 /**
  * Resolves the face of [profileId]: its own face sources (plain profiled prefs), its
