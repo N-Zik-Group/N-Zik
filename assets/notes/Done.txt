@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(listentogether): separate the room menu grid
+  - Move the grid presentation near the shared menu rows.
+  - Keep existing grid slots, actions and host or guest guards.
 - refactor(player): separate the speed boost badge
   - Move the temporary playback-speed indicator into its own composable.
   - Keep its animation timing, layer order and click behavior.
