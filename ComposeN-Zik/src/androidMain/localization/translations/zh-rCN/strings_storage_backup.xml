@@ -220,6 +220,9 @@
     <string name="downloads_failed">下载失败</string>
     <string name="downloads_in_progress">%1$d 正在进行</string>
     <string name="downloads_nothing_to_delete">没有要删除的内容</string>
+    <string name="downloads_offline_batch_completed">Saved from cache: %1$d</string>
+    <string name="downloads_offline_batch_partial">已从缓存中保存: %1$d. 跳过: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">在选定的下载质量的缓存中无法保存曲目。</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">下载质量</string>
     <string name="downloads_quality_format">下载质量</string>
