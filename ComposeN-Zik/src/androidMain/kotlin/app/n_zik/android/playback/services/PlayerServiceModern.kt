@@ -3,8 +3,6 @@ package app.n_zik.android.playback.services
 import kotlin.math.roundToInt
 import java.io.Closeable
 import java.io.File
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
 import java.util.IdentityHashMap
 import kotlin.system.exitProcess
 
@@ -157,7 +155,6 @@ import app.n_zik.android.playback.services.diagnostics.PlaybackServiceDiagnostic
 import app.n_zik.android.playback.services.diagnostics.discontinuityReasonName
 import app.n_zik.android.playback.utils.BitmapProvider
 import app.n_zik.android.playback.utils.NZikRadio
-import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.playback.utils.SessionBitmapLoader
@@ -443,7 +440,7 @@ class PlayerServiceModern : MediaLibraryService(),
     private var connectivityJob: Job? = null
     private val isNetworkAvailable = MutableStateFlow(true)
     private val offlinePlaybackRecovery = OfflinePlaybackRecovery()
-    private var delayedPlaybackRetryJob: Job? = null
+    private val playbackRetry = PlaybackRetry(coroutineScope, currentPlayer = { player }, currentCache = { cache })
 
     var preferredDeviceId: Int? = null
 
@@ -729,7 +726,7 @@ class PlayerServiceModern : MediaLibraryService(),
                     if (guestLocked) {
                         trackBoundaryPause.cancel()
                         offlinePlaybackRecovery.cancel()
-                        cancelDelayedPlaybackRetry()
+                        playbackRetry.cancel()
                     }
                     refreshTrackBoundaryPause()
                     scheduleCrossfade()
@@ -979,7 +976,7 @@ class PlayerServiceModern : MediaLibraryService(),
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady) {
             offlinePlaybackRecovery.cancel()
-            cancelDelayedPlaybackRetry()
+            playbackRetry.cancel()
             if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
                 player.playbackState == Player.STATE_BUFFERING && !currentMediaIsLocal &&
                 !refreshingPlaybackSources &&
@@ -1070,7 +1067,7 @@ class PlayerServiceModern : MediaLibraryService(),
         carConnection = null
         trackBoundaryPause.cancel()
         offlinePlaybackRecovery.cancel()
-        cancelDelayedPlaybackRetry()
+        playbackRetry.cancel()
         medleyJob?.cancel()
         playbackDeviceResume.unregister()
         pendingPlaybackStarts.clear()
@@ -1359,7 +1356,7 @@ class PlayerServiceModern : MediaLibraryService(),
         }
         trackBoundaryPause.cancel()
         offlinePlaybackRecovery.cancel()
-        cancelDelayedPlaybackRetry()
+        playbackRetry.cancel()
         refreshTrackBoundaryPause()
         // P16 (2026-10-23): refresh the main-thread locality snapshot read by the load gate.
         val wasLocal = currentMediaIsLocal
@@ -1386,11 +1383,7 @@ class PlayerServiceModern : MediaLibraryService(),
             Timber.tag("NZik_Network").i("onMediaItemTransition - Network: $networkQuality | Audio: $effectiveAudio | Image: $effectiveImage | Download: $effectiveDownload")
         }
 
-        val recoveryWindow = player.playbackWindowUid()
-        if (recoveryWindow != lastRecoveryWindow || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
-            lastRecoveryWindow = recoveryWindow
-            mediaItem?.mediaId?.let { recoveryAttempts.remove(it) }
-        }
+        playbackRetry.onItemTransition(player.playbackWindowUid(), mediaItem, reason)
 
         // S2 (Phase 1 download fix, 2026-10-21): a track may be marked downloaded in
         // the index while its files were wiped by the OS/OEM (see DownloadValidator) —
@@ -1492,49 +1485,6 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    /**
-     * Tracks recovery attempts per media item to prevent infinite retry loops.
-     * Key = mediaId, Value = number of recovery attempts already made.
-     */
-    private val recoveryAttempts = mutableMapOf<String, Int>()
-    private var lastRecoveryWindow: Any? = null
-    private val exhaustedPlaybackLoad = AtomicReference<IOException?>()
-    private val MAX_RECOVERY_ATTEMPTS = 3
-    private val MAX_RETRY_PER_SONG = 3
-    private val RETRY_DELAY_MS = 1000L
-    private val recentlyFailedSongs = mutableSetOf<String>()
-
-    private fun hasExceededRetryLimit(mediaId: String): Boolean {
-        val currentRetries = recoveryAttempts.getOrDefault(mediaId, 0)
-        return currentRetries >= MAX_RETRY_PER_SONG || mediaId in recentlyFailedSongs
-    }
-
-    private fun markSongAsFailed(mediaId: String) {
-        recentlyFailedSongs.add(mediaId)
-        recoveryAttempts.remove(mediaId)
-    }
-
-    private fun performAggressiveCacheClear(mediaId: String) {
-        Timber.tag("PlayerServiceModern").d("Performing aggressive cache clear for $mediaId")
-        streamUrlCache.invalidate(mediaId)
-        try {
-            StreamingCacheReaders.ifIdle(cache, setOf(mediaId)) {
-                if (!cache.hasCompleteStreamingEntry(mediaId)) {
-                    cache.removeResource(mediaId)
-                    Timber.tag("PlayerServiceModern").d("Cleared incomplete player cache for $mediaId")
-                }
-            }
-        } catch (e: Exception) {
-            Timber.tag("PlayerServiceModern").w(e, "Failed to clear player cache for $mediaId")
-        }
-        try {
-            MyDownloadHelper.songUrlCache.invalidate(mediaId)
-            Timber.tag("PlayerServiceModern").d("Cleared download URL cache for $mediaId")
-        } catch (e: Exception) {
-            Timber.tag("PlayerServiceModern").w(e, "Failed to clear download URL cache for $mediaId")
-        }
-    }
-
     // P16 (2026-10-23): main-thread snapshot of the current item's locality, read by the
     // load-gate lambda (ExoPlayer playback thread, where a player read would throw).
     @Volatile
@@ -1559,7 +1509,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         trackBoundaryPause.cancel()
         offlinePlaybackRecovery.cancel()
-        cancelDelayedPlaybackRetry()
+        playbackRetry.cancel()
         super.onPlayerError(error)
 
         Timber.tag("PlayerServiceModern").e(
@@ -1605,9 +1555,9 @@ class PlayerServiceModern : MediaLibraryService(),
             return
         }
 
-        if (currentMediaId != null && hasExceededRetryLimit(currentMediaId)) {
+        if (currentMediaId != null && playbackRetry.hasExceededRetryLimit(currentMediaId)) {
             Timber.tag("PlayerServiceModern").w("Song $currentMediaId exceeded retry limit")
-            markSongAsFailed(currentMediaId)
+            playbackRetry.markSongAsFailed(currentMediaId)
             if (player.playWhenReady && preferences.getBoolean(skipMediaOnErrorKey, false) && player.hasNextMediaItem()) {
                 player.playNext()
             } else {
@@ -1638,87 +1588,11 @@ class PlayerServiceModern : MediaLibraryService(),
             return
         }
 
-        val exhaustedLoad = exhaustedPlaybackLoad.get()?.let { failure ->
-            generateSequence<Throwable>(error) { it.cause }.take(16).any { it === failure } &&
-                exhaustedPlaybackLoad.compareAndSet(failure, null)
-        } == true
-        if (transportFailure != null) {
-            val target = PlaybackRecoveryTarget.capture(player, error)
-            if (target != null && transportFailure.shouldRetry()) {
-                Timber.tag("PlayerServiceModern").w("Retrying after %s audio transport failed", transportFailure.kind)
-                delayedPlaybackRetryJob = coroutineScope.launch(NzikDispatchers.UI) {
-                    delay(RETRY_DELAY_MS)
-                    delayedPlaybackRetryJob = null
-                    target.retry(player)
-                }
-                return
-            }
-        }
-
-        // Recoverable errors: specialized handling per error type
-        val recoverableErrors = listOf(
-            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-            PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
-            PlaybackException.ERROR_CODE_REMOTE_ERROR,
-            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
-            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
-            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
-            PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
-        )
-
-        if (!exhaustedLoad && error.errorCode in recoverableErrors && currentMediaId != null) {
-            val attempts = recoveryAttempts.getOrDefault(currentMediaId, 0)
-
-            if (attempts < MAX_RECOVERY_ATTEMPTS) {
-                recoveryAttempts[currentMediaId] = attempts + 1
-                Timber.tag("PlayerServiceModern").e(
-                    "Playback recovery %d/%d for %s", attempts + 1, MAX_RECOVERY_ATTEMPTS, error.errorCodeName,
-                )
-
-                when {
-                    // A media response only describes the signed stream request.
-                    error.isExpiredUrlError() -> {
-                        // The source invalidated the exact rejected URL. Reprepare at the saved timestamp.
-                        Timber.tag("PlayerServiceModern").d("Preparing after media HTTP %s for %s", getHttpResponseCode(error), playbackKey)
-                    }
-
-                    transportFailure == null && isRangeNotSatisfiableError(error) -> {
-                        Timber.tag("PlayerServiceModern").d("Handling 416 range error for $currentMediaId - retrying from position 0")
-                        performAggressiveCacheClear(currentMediaId)
-                    }
-
-                    isAudioRendererError(error) -> {
-                        Timber.tag("PlayerServiceModern").d("Handling audio renderer error for $currentMediaId - extra delay")
-                        streamUrlCache.invalidate(playbackKey ?: currentMediaId)
-                    }
-
-                    transportFailure == null && isFileNotFoundError(error) -> {
-                        Timber.tag("PlayerServiceModern").d("Handling file-not-found error for $currentMediaId")
-                        performAggressiveCacheClear(currentMediaId)
-                    }
-
-                    // Resolver, representation and generic failures can retry without discarding audio.
-                    else -> streamUrlCache.invalidate(playbackKey ?: currentMediaId)
-                }
-
-                val retryDelay = if (isAudioRendererError(error)) RETRY_DELAY_MS * 3 else RETRY_DELAY_MS
-
-                // 416 and file-not-found: seek to 0 to avoid range issues
-                val seekToZero = transportFailure == null && (isRangeNotSatisfiableError(error) || isFileNotFoundError(error))
-
-                PlaybackRecoveryTarget.capture(player, error)?.let { target ->
-                    delayedPlaybackRetryJob = coroutineScope.launch(NzikDispatchers.UI) {
-                        delay(retryDelay)
-                        delayedPlaybackRetryJob = null
-                        target.retry(player, seekToStart = seekToZero)
-                    }
-                    Toaster.w(R.string.network_stream_retrying_playback)
-                    return
-                }
-            } else {
-                Timber.tag("PlayerServiceModern").e("onPlayerError recovery exhausted ($MAX_RECOVERY_ATTEMPTS attempts) for $currentMediaId")
-                recoveryAttempts.remove(currentMediaId)
-            }
+        val exhaustedLoad = playbackRetry.consumeExhaustedLoad(error)
+        if (playbackRetry.retryTransport(error, transportFailure)) return
+        if (playbackRetry.retryRecoverable(error, currentMediaId, playbackKey, transportFailure, exhaustedLoad)) {
+            Toaster.w(R.string.network_stream_retrying_playback)
+            return
         }
 
         // Non-recoverable, non-network error: only skip if the option is ON
@@ -1729,10 +1603,9 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         // Clean up recovery counter for the track we're about to skip
-        currentMediaId?.let { recoveryAttempts.remove(it) }
+        currentMediaId?.let(playbackRetry::clearAttempts)
 
         val prev = player.currentMediaItem ?: return
-        //player.seekToNextMediaItem()
         player.playNext()
 
         showSmartMessage(
@@ -1830,7 +1703,7 @@ class PlayerServiceModern : MediaLibraryService(),
             sourceSession,
             PlaybackLoadErrorPolicy(
                 onRetryCount = { playbackDiagnosticsListener.diagnosticRetryCount = it },
-                onRetryExhausted = { exhaustedPlaybackLoad.set(it) },
+                onRetryExhausted = playbackRetry::recordExhaustedLoad,
                 isNetworkAvailable = { isNetworkAvailable.value },
                 isStaleMonitorOfflineFailure = { isStaleMonitorOfflineFailure(it, !currentMediaIsLocal) },
             ),
@@ -2547,12 +2420,7 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private fun cancelDelayedPlaybackRetryFor(owner: ExoPlayer) {
-        if (::player.isInitialized && player === owner) cancelDelayedPlaybackRetry()
-    }
-
-    private fun cancelDelayedPlaybackRetry() {
-        delayedPlaybackRetryJob?.cancel()
-        delayedPlaybackRetryJob = null
+        if (::player.isInitialized && player === owner) playbackRetry.cancel()
     }
 
     private var refreshingPlaybackSources = false
