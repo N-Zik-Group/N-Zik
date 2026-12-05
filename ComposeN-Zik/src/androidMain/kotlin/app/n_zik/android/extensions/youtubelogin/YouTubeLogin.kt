@@ -1,7 +1,5 @@
 package app.n_zik.android.extensions.youtubelogin
 
-import kotlin.coroutines.resume
-
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.view.View
@@ -39,7 +37,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 import app.n_zik.android.colorPalette
@@ -60,7 +57,6 @@ private const val GOOGLE_SIGN_IN =
 private const val ADD_GOOGLE_ACCOUNT =
     "https://accounts.google.com/AddSession?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com"
 private const val VERIFY_TIMEOUT = 20_000L
-private const val CAPTURE_TIMEOUT = 8_000L
 private const val GOOGLE_ORIGIN = "https://accounts.google.com/"
 
 private enum class LoginStage { Browser, Opening, Discovering, Selecting, Verifying, Failed, Finished }
@@ -477,41 +473,3 @@ fun YouTubeLogin(
         }
     }
 }
-
-private suspend fun WebView.captureYouTubeSession(
-    pageUrl: String,
-    isCurrent: () -> Boolean,
-): YouTubeSession? {
-    val cookies = youtubeLoginCookieManager()
-    var partial: YouTubeSession? = null
-    val complete = withTimeoutOrNull(CAPTURE_TIMEOUT) {
-        while (isCurrent()) {
-            val raw = suspendCancellableCoroutine<String?> { continuation ->
-                evaluateJavascript(CAPTURE_CONFIG) { result ->
-                    if (continuation.isActive) continuation.resume(result)
-                }
-            }
-            if (!isCurrent()) return@withTimeoutOrNull null
-            val cookie = cookies.getCookie(pageUrl)
-            parseYouTubePageSession(raw, pageUrl, cookie)?.let { return@withTimeoutOrNull it }
-            partial = parseYouTubePageSession(raw, pageUrl, cookie, requireRoutingFields = false)
-            delay(150)
-        }
-        null
-    }
-    return (complete ?: partial)?.takeIf { isCurrent() && cookies.getCookie(pageUrl) == it.cookie }
-}
-
-private val CAPTURE_CONFIG = """
-    (() => {
-        if (location.origin !== "https://music.youtube.com" || document.readyState !== "complete") return null;
-        const read = (key) => window.ytcfg?.get?.(key) ?? window.yt?.config_?.[key] ?? null;
-        return {
-            url: location.href,
-            loggedIn: read("LOGGED_IN"),
-            visitorData: read("VISITOR_DATA"),
-            dataSyncId: read("DATASYNC_ID"),
-            authUser: read("SESSION_INDEX")
-        };
-    })()
-""".trimIndent()

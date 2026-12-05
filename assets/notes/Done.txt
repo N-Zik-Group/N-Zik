@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(accounts): separate YouTube WebView session capture
+  - Move the existing WebView session capture callback and its wait limit to YouTubeSessionCapture.kt.
+  - Keep the original login attempts, URL checks, cancellation and credential validation in their existing paths.
 - refactor(profiles): separate legacy media verification
   - Move completed download snapshots and cache/database verification into LegacyMediaValidation.kt.
   - Keep the same side files, quotas, index and ownership checks, and publication transaction order.
