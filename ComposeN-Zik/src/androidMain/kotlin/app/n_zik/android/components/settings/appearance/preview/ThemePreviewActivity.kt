@@ -2,14 +2,11 @@ package app.n_zik.android.components.settings.appearance.preview
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -19,19 +16,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.text.style.TextAlign
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,9 +32,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import app.n_zik.android.core.coil.ImageCacheFactory
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ComposeView
@@ -70,7 +55,6 @@ import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
 import app.n_zik.android.components.CustomBottomSheet
 import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.glass.GlassMenuHostState
@@ -123,7 +107,6 @@ import app.n_zik.android.ui.screens.player.expandedAnchor
 import app.n_zik.android.ui.screens.player.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.navigationBarPositionKey
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -132,7 +115,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 open class ThemePreviewActivity : ComponentActivity() {
@@ -458,118 +440,4 @@ private fun ThemePreviewSongMenu(nav: NavController) {
     ) {
         menu.MenuComponent()
     }
-}
-
-@Composable
-internal fun GalleryActions(
-    gallery: Map<CaptureFrame, File>,
-    failed: CaptureFrame?,
-    onGenerate: () -> Unit,
-    onReplace: (CaptureFrame, File) -> Unit,
-) {
-    val context = LocalContext.current
-    var replacement by remember { mutableStateOf<CaptureFrame?>(null) }
-    var replacementUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var replacementFailed by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        replacementUri = uri
-    }
-    LaunchedEffect(replacementUri) {
-        val uri = replacementUri ?: return@LaunchedEffect
-        val target = replacement ?: return@LaunchedEffect
-        try {
-            val file = withContext(NzikDispatchers.DATA) {
-                val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
-                    android.graphics.BitmapFactory.decodeStream(input, null, options)
-                }
-                check(options.outWidth > 0 && options.outHeight > options.outWidth)
-                check(options.outWidth.toLong() * options.outHeight <= 16_000_000)
-                val image = checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
-                    checkNotNull(android.graphics.BitmapFactory.decodeStream(input))
-                }
-                val destination = checkNotNull(gallery[target])
-                val atomic = android.util.AtomicFile(destination)
-                try {
-                    val stream = atomic.startWrite()
-                    try {
-                        @Suppress("DEPRECATION")
-                        check(image.compress(Bitmap.CompressFormat.WEBP, 92, stream))
-                        atomic.finishWrite(stream)
-                    } catch (error: Exception) {
-                        atomic.failWrite(stream)
-                        throw error
-                    }
-                } finally {
-                    image.recycle()
-                }
-                destination
-            }
-            onReplace(target, file)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("ThemePreview").w(error, "Image replacement failed")
-            replacementFailed = true
-        } finally {
-            replacementUri = null
-            replacement = null
-        }
-    }
-
-    LazyColumn(
-        Modifier.fillMaxSize().appearanceBackground().statusBarsPadding().navigationBarsPadding(),
-    ) {
-        item {
-            app.n_zik.android.ui.components.themed.HeaderWithIcon(
-                title = stringResource(R.string.theme_store_title),
-                iconId = R.drawable.color_palette,
-                enabled = false,
-                showIcon = true,
-                modifier = Modifier,
-                onClick = {},
-            )
-            SettingsDescription(
-                text = stringResource(R.string.theme_preview_gallery_description),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-            )
-        }
-        item {
-            SettingsSectionCard(
-                title = stringResource(R.string.theme_store_preview_section),
-                icon = R.drawable.color_palette,
-                content = {
-                    ButtonRow(listOf(DialogButton(stringResource(R.string.theme_preview_generate), onGenerate)))
-                    if (failed != null) PreviewText(stringResource(R.string.theme_preview_scene_failed, failed.name))
-                    if (replacementFailed) PreviewText(stringResource(R.string.theme_preview_replacement_failed))
-                },
-            )
-        }
-        items(gallery.entries.toList(), key = { it.key.name }) { (target, file) ->
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                PreviewText(target.name)
-                ImageCacheFactory.LocalAsyncImage(
-                    model = file,
-                    contentDescription = target.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(260.dp),
-                    cacheKey = "${file.absolutePath}:${file.lastModified()}",
-                    fallback = null,
-                    shape = null,
-                )
-                ButtonRow(listOf(DialogButton(stringResource(R.string.theme_preview_replace), {
-                    replacementFailed = false
-                    replacement = target
-                    picker.launch("image/*")
-                })))
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun PreviewText(text: String) {
-    BasicText(text, style = typography().s.copy(color = colorPalette().text))
 }
