@@ -15,7 +15,6 @@ import app.n_zik.android.components.player.LocalPlayerTitleArtworkTransitionRunn
 import app.n_zik.android.ui.screens.player.components.InlineMusicVideo
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.playback.services.canResolvePlayerVideo
-import app.n_zik.android.playback.services.endOfSongRemainingMs
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.utils.actionExpandedKey
 
@@ -78,8 +77,6 @@ import app.n_zik.android.utils.PlayerTrackLinks
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.playerTrackLinks
 
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.SleepTimerDialog
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
@@ -147,7 +144,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
@@ -214,7 +210,6 @@ import androidx.compose.ui.unit.times
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.compose.animation.core.Transition
@@ -663,24 +658,16 @@ fun Player(
     val screenWidth = configuration.screenWidthDp.dp
     val screenHeight = configuration.screenHeightDp.dp
 
-    AboveMenuDialogPresence(menuState = menuState, visible = isShowingSleepTimerDialog) {
-        var speed by remember(player, playerUpdateTrigger) { mutableFloatStateOf(player.playbackParameters.speed) }
-        player.DisposableListener(playerUpdateTrigger) {
-            object : Player.Listener {
-                override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                    speed = playbackParameters.speed
-                }
-            }
-        }
-        SleepTimerDialog(
-            sleepTimerMillisLeft = sleepTimerMillisLeft,
-            timeRemaining = endOfSongRemainingMs(player.duration, positionAndDurationState.value.first, speed),
-            onDismiss = { isShowingSleepTimerDialog = false },
-            onCancelSleepTimer = { binder?.cancelSleepTimer() },
-            onStartSleepTimer = { time -> binder?.startSleepTimer(time) },
-            onStartAtTrackEnd = { binder?.startSleepTimerAtTrackEnd() },
-        )
-    }
+    PlayerSleepTimerDialog(
+        menuState = menuState,
+        visible = isShowingSleepTimerDialog,
+        player = player,
+        playerUpdateTrigger = playerUpdateTrigger,
+        sleepTimerMillisLeft = { sleepTimerMillisLeft },
+        position = { positionAndDurationState.value.first },
+        binder = binder,
+        onDismiss = { isShowingSleepTimerDialog = false },
+    )
 
     val color = colorPalette()
     val lightTheme = colorPaletteMode == ColorPaletteMode.Light ||

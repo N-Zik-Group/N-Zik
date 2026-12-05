@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate the sleep timer dialog
+  - Move sleep timer presentation to PlayerSleepTimerDialog.kt.
+  - Keep the active playback binding and the same dialog presence, listener and actions.
 - refactor(downloads): separate request and metadata preparation
   - Move request assembly and metadata preload into DownloadRequestPreparation.kt.
   - Keep the quality inputs, profile guards, cache keys and command order.
