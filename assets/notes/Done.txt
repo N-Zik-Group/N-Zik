@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract YouTube playback history publication
+  - Move the tracking URL lookup, client fallback and registration to YouTubePlaybackHistory.
+  - Preserve the local history transaction, sync direction checks, network gate and diagnostics.
 - refactor(playback): extract the playback renderers factory
   - Build the audio sink and its silence, speed and Bridge mute processors in PlaybackRenderersFactory.
   - Preserve separate factories for the primary and crossfade players, profile settings, and Media3 audio flags.

@@ -64,7 +64,6 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import io.ktor.client.call.body
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -130,7 +129,6 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.utils.isGenericReleaseChannel
-import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.MainActivity
 import app.n_zik.android.appContext
@@ -1133,55 +1131,7 @@ class PlayerServiceModern : MediaLibraryService(),
                 isYouTubeSyncEnabled() && canPushToYTM() && isNetworkConnected(this@PlayerServiceModern)
             ) {
                 coroutineScope.launch(NzikDispatchers.DATA) {
-                    if (!canPushToYTM()) return@launch
-                    val playbackData = playbackDataCache[songId]
-                    val streamClient = playbackData?.streamClient
-                    val originalUrl = playbackData?.playbackTracking?.videostatsPlaybackUrl?.baseUrl
-
-                    if (originalUrl == null) {
-                        Timber.tag("PlayerServiceModern").w("No playback tracking URL for $songId (streamClient=$streamClient); skipping YouTube history registration")
-                        return@launch
-                    }
-
-                    var playbackUrl = originalUrl
-
-                    // VISIONOS playback tracking URL is not compatible with WEB_REMIX registerPlayback.
-                    // When stream was resolved by non-WEB_REMIX client, re-fetch via WEB_REMIX player request.
-                    if (streamClient != "WEB_REMIX") {
-                        Timber.tag("PlayerServiceModern").d("Stream client is $streamClient for $songId, re-fetching playback URL via WEB_REMIX")
-                        runCatching {
-                            Timber.tag("PlayerServiceModern").d("onPlaybackStatsReady: calling Innertube.player for $songId")
-                            val httpResponse = Innertube.player(videoId = songId)
-                            val playerResponse = httpResponse.body<app.n_zik.innertube.models.PlayerResponse>()
-                            val remixUrl = playerResponse.playbackTracking?.videostatsPlaybackUrl?.baseUrl
-                            if (remixUrl != null) {
-                                playbackUrl = remixUrl
-                                Timber.tag("PlayerServiceModern").d("Got WEB_REMIX playback URL for $songId")
-                            } else {
-                                Timber.tag("PlayerServiceModern").w("WEB_REMIX player response has no playbackTracking for $songId, using original URL")
-                            }
-                        }.onFailure { e ->
-                            Timber.tag("PlayerServiceModern").w(e, "Failed to fetch WEB_REMIX player response for $songId, using original URL")
-                        }
-                    }
-
-                    // The tracking URL request may have suspended while the sync direction changed.
-                    if (!canPushToYTM()) return@launch
-                    Timber.tag("PlayerServiceModern").d("registerPlayback for $songId: streamClient=$streamClient")
-                    runCatching {
-                        Timber.tag("PlayerServiceModern").d("onPlaybackStatsReady: calling Innertube.registerPlayback for $songId")
-                        // playbackUrl is guaranteed non-null here: originalUrl was null-checked above (return@launch),
-                        // and the WEB_REMIX re-fetch only reassigns it when remixUrl != null
-                        val response = Innertube.registerPlayback(url = playbackUrl!!, cpn = "")
-                        val statusCode = response.status.value
-                        if (statusCode !in 200..299) {
-                            Timber.tag("PlayerServiceModern").w("registerPlayback failed for $songId: HTTP $statusCode")
-                        } else {
-                            Timber.tag("PlayerServiceModern").d("History pushed to YTM: $songId (status=$statusCode)")
-                        }
-                    }.onFailure { e ->
-                        Timber.tag("PlayerServiceModern").e(e, "registerPlayback FAILED for $songId")
-                    }
+                    publishYouTubePlaybackHistory(songId)
                 }
             }
         } catch (e: Exception) {
