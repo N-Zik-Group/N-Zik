@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(lyrics): separate editor action presentation
+  - Move the editor field and its action controls into a focused composable.
+  - Keep drafts, validation, storage and file launcher ownership in the dialog.
 - refactor(album): separate online menu header presentation
   - Move artwork and summary presentation out of the online album menu.
   - Keep account, bookmark and share guards at the original call sites.

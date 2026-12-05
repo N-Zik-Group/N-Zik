@@ -8,13 +8,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.GlassTextField as TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -31,12 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -46,16 +37,12 @@ import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InputDialogConstraints
 import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
 import app.n_zik.android.components.dialog.common.TextInputDialog
-import app.n_zik.android.components.dialog.common.dialogInputEnabled
 import app.n_zik.android.components.player.lyrics.ImportedLyrics
 import app.n_zik.android.components.glass.LocalGlassMenuHost
 import app.n_zik.android.components.glass.canHostGlassMenuSheet
@@ -69,7 +56,6 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
@@ -485,7 +471,10 @@ class EditLyricsDialog private constructor(
                     },
                 )
                 Stage.Editor -> super.Render()
-                Stage.Actions -> ActionDialog(
+                Stage.Actions -> LyricsEditorActionDialog(
+                    onDismiss = { showActions = false },
+                    onModifyText = ::showDialog,
+                    canExport = { !currentLyrics()?.data.isNullOrBlank() },
                     onImport = openPicker@{
                         if (fileActionInProgress) return@openPicker
                         showActions = false
@@ -542,61 +531,19 @@ class EditLyricsDialog private constructor(
     }
 
     @Composable
-    private fun ActionDialog(onImport: () -> Unit, onExport: () -> Unit) {
-        DialogActionList(
-            onDismiss = { showActions = false },
-            title = stringResource(R.string.lyrics_action_edit),
-            actions = listOf(
-                DialogButton(stringResource(R.string.lyrics_editor_modify_text), ::showDialog),
-                DialogButton(stringResource(R.string.lyrics_editor_import_file), onImport),
-                DialogButton(
-                    stringResource(R.string.lyrics_editor_export_file),
-                    onExport,
-                    enabled = !currentLyrics()?.data.isNullOrBlank()
-                )
-            )
-        )
-    }
-
-    @Composable
     override fun DialogBody() {
-        Column {
-            getTitle()?.takeIf(String::isNotBlank)?.let { title ->
-                Text(text = title, style = typography().s.copy(color = colorPalette().text))
-            }
-            if (isImportPreview) {
-                Text(
-                    text = stringResource(R.string.lyrics_editor_import_preview_note),
-                    style = typography().xs.copy(color = colorPalette().textSecondary),
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
-            TextField(
-                enabled = dialogInputEnabled && !saving,
-                value = value,
-                onValueChange = {
-                    value = it
-                    errorMessage = ""
-                },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.lyrics_editor_title),
-                        color = colorPalette().textDisabled
-                    )
-                },
-                maxLines = Int.MAX_VALUE,
-                singleLine = false,
-                keyboardOptions = keyboardOption,
-                modifier = Modifier.fillMaxWidth().heightIn(
-                    max = (LocalConfiguration.current.screenHeightDp * 0.4f).dp
-                ),
-                colors = InputDialog.defaultTextFieldColors(),
-                isError = errorMessage.isNotEmpty()
-            )
-            if (errorMessage.isNotEmpty()) {
-                Text(text = errorMessage, style = typography().xs.copy(color = colorPalette().text))
-            }
-        }
+        LyricsEditorBody(
+            getTitle = getTitle,
+            isImportPreview = { isImportPreview },
+            isSaving = { saving },
+            getValue = { value },
+            onValueChange = {
+                value = it
+                errorMessage = ""
+            },
+            keyboardOption = keyboardOption,
+            getErrorMessage = { errorMessage },
+        )
     }
 
     override fun hideDialog() {
