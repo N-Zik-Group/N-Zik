@@ -29,8 +29,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import app.n_zik.android.components.settings.common.UPDATER_CHANGELOG_TARGET
-import app.n_zik.android.components.settings.common.UPDATER_OPEN_OPTIONS_TARGET
-import app.n_zik.android.components.settings.common.UpdaterSettingsOption
 import app.n_zik.android.components.settings.common.SettingsBottomPanel
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -77,14 +75,11 @@ import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassMenuTrigger
-import app.n_zik.android.components.glass.GlassMenuTriggerState
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.glassContentCaptureEnabled
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.menu.DropdownMenu
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.backup.BackupManager
@@ -129,13 +124,13 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
     } else UpdateDownloadManager.DownloadState.Idle
     val colorPaletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
 
-    var checkUpdateState by rememberPreference(checkUpdateStateKey, CheckUpdateState.Enabled)
+    val checkUpdatePreference = rememberPreference(checkUpdateStateKey, CheckUpdateState.Enabled)
     // Beta builds enable the beta channel by default.
-    var checkBetaUpdates by rememberPreference(checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME))
+    val checkBetaPreference = rememberPreference(checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME))
 
     // Ignore stale channel preferences for builds without auto-update.
     val (effectiveCheckState, effectiveCheckBeta) =
-        Updater.effectiveUpdaterSettings(checkUpdateState, checkBetaUpdates, BuildConfig.IS_AUTOUPDATE)
+        Updater.effectiveUpdaterSettings(checkUpdatePreference.value, checkBetaPreference.value, BuildConfig.IS_AUTOUPDATE)
     LaunchedEffect(effectiveCheckState, effectiveCheckBeta) {
         Updater.reconcileUpdatePreferences(effectiveCheckState, effectiveCheckBeta)
     }
@@ -527,148 +522,17 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Box(modifier = Modifier.fillMaxWidth()) {
-                                Box(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                                    val requestedOption = UpdaterSettingsOption.entries.firstOrNull { it.routeKey == settingsTarget }
-                                    var showMenu by rememberSaveable(settingsTarget) {
-                                        mutableStateOf(requestedOption != null || settingsTarget == UPDATER_OPEN_OPTIONS_TARGET)
-                                    }
-                                    var highlightRequestedOption by rememberSaveable(settingsTarget) { mutableStateOf(requestedOption != null) }
-                                    val optionHighlight = DropdownMenu.Item.colors().copy(textColor = colorPalette().accent)
-                                    fun colorsFor(option: UpdaterSettingsOption) = optionHighlight.takeIf {
-                                        highlightRequestedOption && requestedOption == option
-                                    }
-                                    fun dismissOptions() {
-                                        showMenu = false
-                                        highlightRequestedOption = false
-                                    }
-                                    val menuTrigger = remember { GlassMenuTriggerState() }
-                                    GlassMenuTrigger(menuTrigger, uiRoundnessShape()) {
-                                        UpdaterIconAction(
-                                            onClick = { showMenu = true },
-                                            modifier = Modifier.size(48.dp),
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ellipsis_vertical),
-                                                contentDescription = stringResource(R.string.common_menu_label),
-                                                tint = colorPalette().text,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        }
-                                    }
-                                    val menu = DropdownMenu(
-                                        expanded = showMenu,
-                                        trigger = menuTrigger,
-                                        containerColor = surfaceColor(colorPalette().background0).copy(0.90f),
-                                        onDismissRequest = ::dismissOptions,
-                                    )
-
-                                    // Only release and beta builds can receive beta updates.
-                                    val showBetaToggle = BuildConfig.IS_AUTOUPDATE &&
-                                        Updater.supportsBetaUpdatePreference(BuildConfig.VERSION_NAME)
-                                    if (showBetaToggle) {
-                                        menu.add(
-                                            DropdownMenu.Item(
-                                                iconId = R.drawable.shield_checkmark,
-                                                customText = UpdaterSettingsOption.BetaUpdates.labelWithValue(
-                                                    stringResource(R.string.updates_beta_enabled_label),
-                                                    stringResource(if (effectiveCheckBeta) R.string.common_state_on else R.string.common_state_off),
-                                                ),
-                                                colors = colorsFor(UpdaterSettingsOption.BetaUpdates),
-                                                enabled = BuildConfig.IS_AUTOUPDATE
-                                            ) {
-                                                highlightRequestedOption = false
-                                                checkBetaUpdates = !checkBetaUpdates
-                                                Updater.reconcileUpdatePreferences(checkUpdateState, checkBetaUpdates)
-                                                Toaster.done()
-                                            }
-                                        )
-                                    }
-                                    if (BuildConfig.IS_AUTOUPDATE) {
-                                        val stateStr = when(effectiveCheckState) {
-                                            CheckUpdateState.Enabled -> stringResource(R.string.common_state_on)
-                                            CheckUpdateState.Ask -> stringResource(R.string.updates_check_mode_ask)
-                                            CheckUpdateState.Disabled -> stringResource(R.string.common_state_off)
-                                        }
-                                        menu.add(
-                                            DropdownMenu.Item(
-                                                iconId = R.drawable.update,
-                                                customText = UpdaterSettingsOption.AutomaticCheck.labelWithValue(
-                                                    stringResource(R.string.updates_automatic_check_title), stateStr,
-                                                ),
-                                                colors = colorsFor(UpdaterSettingsOption.AutomaticCheck),
-                                            ) {
-                                                highlightRequestedOption = false
-                                                checkUpdateState = when (checkUpdateState) {
-                                                    CheckUpdateState.Enabled -> CheckUpdateState.Ask
-                                                    CheckUpdateState.Ask -> CheckUpdateState.Disabled
-                                                    CheckUpdateState.Disabled -> CheckUpdateState.Enabled
-                                                }
-                                                Updater.reconcileUpdatePreferences(checkUpdateState, checkBetaUpdates)
-                                                Toaster.done()
-                                            }
-                                        )
-                                    }
-                                    menu.add(
-                                        DropdownMenu.Item(
-                                            iconId = R.drawable.translate,
-                                            customText = "${stringResource(R.string.common_translation_title)}: \n${otherLanguageApp.text}",
-                                            colors = colorsFor(UpdaterSettingsOption.Translation),
-                                        ) {
-                                            dismissOptions()
-                                            showLanguageDialog = true
-                                        }
-                                    )
-                                    if (BuildConfig.IS_AUTOUPDATE) {
-                                        val canChangeDownload = downloadState !is UpdateDownloadManager.DownloadState.Starting &&
-                                            downloadState !is UpdateDownloadManager.DownloadState.Downloading
-                                        val currentVersionStr = BuildConfig.VERSION_NAME
-                                        val currentDownloadUrl = Updater.redownloadUrl(BuildConfig.APP_NAME, currentVersionStr)
-
-                                        val downloadText = UpdaterSettingsOption.DownloadCurrentVersion.labelWithValue(
-                                            stringResource(R.string.updates_action_download_current_version), currentVersionStr,
-                                        )
-                                        menu.add(
-                                            DropdownMenu.Item(
-                                                iconId = R.drawable.download,
-                                                customText = downloadText,
-                                                colors = colorsFor(UpdaterSettingsOption.DownloadCurrentVersion),
-                                                enabled = canChangeDownload,
-                                            ) {
-                                                dismissOptions()
-                                                try {
-                                                    Timber.tag("UpdateScreen").d("Redownload URL: $currentDownloadUrl")
-                                                    UpdateDownloadManager.startDownload(
-                                                        context = context,
-                                                        apkUrl = currentDownloadUrl,
-                                                        version = currentVersionStr
-                                                    )
-                                                    Updater.fetchCurrentChangelog()
-                                                } catch (e: Exception) {
-                                                    Timber.tag("UpdateScreen").e(e, "Error fetching update")
-                                                    Toaster.w(R.string.updates_not_available_yet)
-                                                }
-                                            }
-                                        )
-                                        menu.add(
-                                            DropdownMenu.Item(
-                                                R.drawable.trash,
-                                                R.string.recovery_clear_cache,
-                                                colors = colorsFor(UpdaterSettingsOption.ClearCache),
-                                                enabled = canChangeDownload,
-                                            ) {
-                                                dismissOptions()
-                                                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                                    val cleared = clearUpdateCache(context)
-                                                    withContext(NzikDispatchers.UI) {
-                                                        if (cleared) Toaster.s(R.string.updates_cache_cleared)
-                                                        else Toaster.e(R.string.updates_cache_clear_failed)
-                                                    }
-                                                }
-                                            }
-                                        )
-                                    }
-                                    menu.Draw()
-                                }
+                                UpdaterOptions(
+                                    context = context,
+                                    settingsTarget = settingsTarget,
+                                    checkUpdatePreference = checkUpdatePreference,
+                                    checkBetaPreference = checkBetaPreference,
+                                    effectiveCheckState = effectiveCheckState,
+                                    effectiveCheckBeta = effectiveCheckBeta,
+                                    otherLanguageApp = otherLanguageApp,
+                                    downloadState = downloadState,
+                                    onShowLanguageDialog = { showLanguageDialog = true },
+                                )
 
                                 DialogPresence(visible = showLanguageDialog) {
                                     ValueSelectorDialog(

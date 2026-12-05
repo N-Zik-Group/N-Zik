@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(updater): separate the update options menu
+  - Move the existing update options menu into the updater UI package.
+  - Keep preference owners, download and cache behavior, confirmation and insets.
 - refactor(themes): separate preview capture
   - Keep capture orchestration, PixelCopy and staging publication together.
   - Preserve the Activity binding, capture mutex, cancellation and staged rollback.
