@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate the grid menu presentation
+  - Move the player grid menu presentation beside its owner.
+  - Keep the same order, live guards, optional statistics, and delayed Last.fm action reads.
 - refactor(playlists): separate picker presentation
   - Move playlist picker header, rows and filters to a focused file.
   - Retain the matching and group guards and keep add and creation operations in the current owner.
