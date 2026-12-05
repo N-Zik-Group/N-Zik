@@ -34,7 +34,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import androidx.media3.session.SessionCommands
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -184,7 +183,7 @@ class AutoSessionCallback(
 
     private fun accessPolicy() = AutoAccessPolicy(context, database, downloadHelper, if (::binder.isInitialized) binder else null)
 
-    private val connectionCommands = mutableMapOf<MediaSession.ControllerInfo, Pair<SessionCommands, Player.Commands>>()
+    private val controllerCommands = AutoControllerCommands(::accessPolicy)
 
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     internal fun observeRepository(session: MediaLibrarySession, onNetworkChange: () -> Unit) {
@@ -306,20 +305,7 @@ class AutoSessionCallback(
     }
 
     internal fun refreshAccessCommands(session: MediaLibrarySession) {
-        connectionCommands.forEach { (controller, commands) ->
-            session.setAvailableCommands(controller, commandsForAccess(commands.first), commands.second)
-        }
-    }
-
-    private fun commandsForAccess(commands: SessionCommands): SessionCommands {
-        val access = accessPolicy()
-        return commands.buildUpon().apply {
-            NETWORK_COMMANDS.filterNot { access.allowsCommand(it.customAction) }.forEach { remove(it) }
-            if (!access.online) {
-                remove(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH)
-                remove(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT)
-            }
-        }.build()
+        controllerCommands.refresh(session)
     }
 
     fun refreshArtwork(session: MediaLibrarySession) {
@@ -355,7 +341,7 @@ class AutoSessionCallback(
     }
 
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
-        connectionCommands.remove(controller)
+        controllerCommands.remove(controller)
         playlistVisits.leave(controller)
         synchronized(selectionRequestLock) {
             favoritesVisits.removeAll { it.first == controller }
@@ -403,11 +389,6 @@ class AutoSessionCallback(
         return super.onUnsubscribe(session, browser, parentId)
     }
 
-    private companion object {
-        val NETWORK_COMMANDS = listOf(AutoSessionConstants.CommandToggleDownload, AutoSessionConstants.CommandStartRadio,
-            AutoSessionConstants.CommandSearch, AutoSessionConstants.CommandToggleDiscover)
-    }
-
     fun release() {
         synchronized(selectionRequestLock) { deferredStartupRestore = null }
         synchronized(selectionRequestLock) {
@@ -420,7 +401,7 @@ class AutoSessionCallback(
         observationJob?.cancel()
         playlistObservationJob?.cancel()
         autoBrowseTree.selectionStore.clear()
-        connectionCommands.clear()
+        controllerCommands.clear()
         scope.cancel()
     }
 
@@ -440,36 +421,9 @@ class AutoSessionCallback(
                 )
             }.onFailure { Timber.tag("AutoConnection").d("Connection diagnostics unavailable") }
         }
-        // Preserve the previous controller policy; the guarded player still limits commands.
-        val defaultSessionCommands = if (session is MediaLibrarySession) {
-            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
-        } else {
-            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
-        }
+        val defaultSessionCommands = controllerCommands.defaultsFor(session)
         synchronized(selectionRequestLock) { currentContainers.remove(controller) }
-        val result = MediaSession.ConnectionResult.accept(
-            defaultSessionCommands.buildUpon()
-                .add(AutoSessionConstants.CommandToggleDownload)
-                .add(AutoSessionConstants.CommandToggleLike)
-                .add(AutoSessionConstants.CommandToggleShuffle)
-                .add(AutoSessionConstants.CommandToggleRepeatMode)
-                .add(AutoSessionConstants.CommandStartRadio)
-                .add(AutoSessionConstants.CommandSearch)
-                .add(AutoSessionConstants.CommandToggleDiscover)
-                .add(AutoSessionConstants.CommandDislikeAlbum)
-                .add(AutoSessionConstants.CommandDislikeArtist)
-                .add(AutoSessionConstants.CommandRemoveContainerDislike)
-                .build(),
-            MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-                .add(Player.COMMAND_PLAY_PAUSE)
-                .add(Player.COMMAND_PREPARE)
-                .add(Player.COMMAND_STOP)
-                .build()
-        )
-        connectionCommands[controller] = result.availableSessionCommands to result.availablePlayerCommands
-        return Futures.immediateFuture(MediaSession.ConnectionResult.accept(
-            commandsForAccess(result.availableSessionCommands), result.availablePlayerCommands
-        ))
+        return Futures.immediateFuture(controllerCommands.accept(controller, defaultSessionCommands))
     }
 
     private fun standardBrowseHints(hints: Bundle?): List<String> = listOf(
