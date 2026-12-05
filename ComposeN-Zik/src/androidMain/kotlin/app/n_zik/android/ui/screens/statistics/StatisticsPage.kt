@@ -22,7 +22,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -48,7 +47,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -62,10 +60,8 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.MaxStatisticsItems
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.StatisticsCategory
 import app.n_zik.android.enums.StatisticsType
@@ -87,10 +83,7 @@ import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
-import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.ui.items.ItemArtworkPlaceholder
-import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.components.musicbrainz.insights.RankedInsightsSongPlaceholder
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.settings.common.SettingsEntry
@@ -118,11 +111,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
-import timber.log.Timber
 import app.n_zik.android.utils.enqueue
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -547,127 +537,15 @@ fun StatisticsPage(
                     }
 
                 if (statisticsCategory == StatisticsCategory.Playlists) {
-                    items(
-                        count = playlists.count(),
-                        key = { index -> playlists[index].playlist.id },
-                    ) {
-                        if (forceShimmer) {
-                            RankedStatisticsCard(playlistThumbnailSizeDp, thumbnailShape(), it + 1) {
-                                PlaylistItemPlaceholder(
-                                    playlistThumbnailSizeDp, alternative = true, showChannel = false,
-                                    title = playlists[it].playlist.name,
-                                )
-                            }
-                            return@items
-                        }
-                        val thumbnails = rememberPlaylistSongThumbnails(
-                            playlists[it].playlist.id,
-                            playlistThumbnailSizePx / 2,
-                        )
-
-                        PlaylistItem(
-                            thumbnailContent = {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    // Base ThumbnailRenderer contract: four covers render
-                                    // the two-by-two collage, one to three a single
-                                    // full-size cover, zero nothing.
-                                    if (thumbnails == null) {
-                                        ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
-                                    } else if (thumbnails.size in 1..3) {
-                                        ImageCacheFactory.AsyncImage(
-                                            shape = null,
-                                            thumbnailUrl = thumbnails.first(),
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            onError = {error ->
-                                                Timber.tag("StatisticsPage").e("Failed AsyncImage in PlaylistItem ${error.result.throwable.stackTraceToString()}")
-                                            }
-                                        )
-                                    } else if (thumbnails.size >= 4) {
-                                        // The quadrants are sized from the actual container
-                                        // (like the base ThumbnailRenderer): the card can be
-                                        // wider than playlistThumbnailSizeDp, a fixed Dp
-                                        // left visible gaps around the four covers.
-                                        BoxWithConstraints(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                        ) {
-                                            val halfWidth = maxWidth / 2
-                                            val halfHeight = maxHeight / 2
-                                            listOf(
-                                                Alignment.TopStart,
-                                                Alignment.TopEnd,
-                                                Alignment.BottomStart,
-                                                Alignment.BottomEnd
-                                            ).forEachIndexed { index, alignment ->
-                                                val thumbnail = thumbnails.getOrNull(index)
-                                                if (thumbnail != null)
-                                                    ImageCacheFactory.AsyncImage(
-                                                        shape = null,
-                                                        thumbnailUrl = thumbnail,
-                                                        contentDescription = null,
-                                                        contentScale = ContentScale.Crop,
-                                                        modifier = Modifier
-                                                            .align(alignment)
-                                                            .size(halfWidth, halfHeight),
-                                                        onError = {error ->
-                                                            Timber.tag("StatisticsPage").e("Failed AsyncImage 1 in PlaylistItem ${error.result.throwable.stackTraceToString()}")
-                                                        }
-                                                    )
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                                // Rank number as caller overlay: sits on top of the
-                                // base composable's dark scrim instead of carrying
-                                // its own (avoids a double scrim).
-                                thumbnailOverlay = {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        BasicText(
-                                            text = "${it + 1}",
-                                            style = typography().s.semiBold.center.color(colorPalette().onOverlay),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                },
-                                songCount = playlists[it].songCount,
-                                name = playlists[it].playlist.name,
-                                channelName = null,
-                                thumbnailSizeDp = playlistThumbnailSizeDp,
-                                alternative = true,
-                                isYoutubePlaylist = playlists[it].playlist.isYoutubePlaylist,
-                                modifier = Modifier
-                                .clip(uiRoundnessShape()).combinedClickable(
-                                    onClick = {
-                                        val playlistId: String = playlists[it].playlist.id.toString()
-                                        if ( playlistId.isEmpty() ) return@combinedClickable    // Fail-safe??
-
-                                        val pBrowseId: String = cleanPrefix(playlists[it].playlist.browseId ?: "")
-                                        val route: String =
-                                            if ( pBrowseId.isNotEmpty() )
-                                                onlinePlaylistRoute(pBrowseId)
-                                            else
-                                                "${NavRoutes.localPlaylist.name}/$playlistId"
-
-                                        navController.navigate(route = route)
-                                    },
-                                    onLongClick = {
-                                        menuState.display {
-                                            LocalPlaylistItemMenu(
-                                                navController = navController,
-                                                playlistPreview = playlists[it]
-                                            ).MenuComponent()
-                                        }
-                                    }
-                                ),
-                            disableScrollingText = disableScrollingText
-                        )
-                    }
+                    statisticsPlaylistRows(
+                        playlists = playlists,
+                        playlistThumbnailSizeDp = playlistThumbnailSizeDp,
+                        playlistThumbnailSizePx = playlistThumbnailSizePx,
+                        forceShimmer = forceShimmer,
+                        disableScrollingText = { disableScrollingText },
+                        navController = navController,
+                        menuState = menuState,
+                    )
                 }
                 if (categoryLoading) {
                     items(limit.coerceIn(1, 8), key = { "stats-loading-${statisticsCategory.name}-$it" }) {
@@ -711,7 +589,7 @@ fun StatisticsPage(
 }
 
 @Composable
-private fun RankedStatisticsCard(
+internal fun RankedStatisticsCard(
     artworkSize: Dp,
     artworkShape: Shape,
     rank: Int,
