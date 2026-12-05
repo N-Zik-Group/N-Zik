@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(listen-together): separate host moderation actions
+  - Move the six existing host actions into ListenTogetherHostModeration.kt.
+  - Keep the same role check, live socket, messages and successful-send side effects.
 - refactor(library): separate playlist filter presentation
   - Move the playlist filter choices and chip rows into HomeLibraryPlaylistFilters.kt.
   - Keep the current order, availability, preference updates and subfilter decisions.

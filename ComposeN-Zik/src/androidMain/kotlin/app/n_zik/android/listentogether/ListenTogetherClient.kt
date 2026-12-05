@@ -336,6 +336,16 @@ class ListenTogetherClient internal constructor(
         private var wakeLock: PowerManager.WakeLock? = null
 
         private val roomNotifications = ListenTogetherNotifications(context)
+        private val hostModeration = ListenTogetherHostModeration(
+            isHost = { _role.value == RoomRole.HOST },
+            send = { type, payload -> sendMessage(type, payload) },
+            pendingJoinRequests = _pendingJoinRequests,
+            pendingSuggestions = _pendingSuggestions,
+            roomNotifications = roomNotifications,
+            onNotHost = { message ->
+                log(LogLevel.ERROR, message, logDetail(R.string.listen_together_log_detail_not_host))
+            },
+        )
 
         // Network connectivity monitoring
         private var isNetworkAvailable =
@@ -1260,16 +1270,7 @@ class ListenTogetherClient internal constructor(
         /**
          * Approve a join request (host only)
          */
-        fun approveJoin(userId: String): Boolean {
-            if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_approve_join, logDetail(R.string.listen_together_log_detail_not_host))
-                return false
-            }
-            if (!sendMessage(MessageTypes.APPROVE_JOIN, ApproveJoinPayload(userId))) return false
-
-            roomNotifications.cancelJoinRequest(userId)
-            return true
-        }
+        fun approveJoin(userId: String): Boolean = hostModeration.approveJoin(userId)
 
         /**
          * Reject a join request (host only)
@@ -1277,17 +1278,7 @@ class ListenTogetherClient internal constructor(
         fun rejectJoin(
             userId: String,
             reason: String? = null,
-        ): Boolean {
-            if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_reject_join, logDetail(R.string.listen_together_log_detail_not_host))
-                return false
-            }
-            if (!sendMessage(MessageTypes.REJECT_JOIN, RejectJoinPayload(userId, reason))) return false
-            _pendingJoinRequests.value = _pendingJoinRequests.value.filter { it.userId != userId }
-
-            roomNotifications.cancelJoinRequest(userId)
-            return true
-        }
+        ): Boolean = hostModeration.rejectJoin(userId, reason)
 
         /**
          * Kick a user from the room (host only)
@@ -1295,24 +1286,12 @@ class ListenTogetherClient internal constructor(
         fun kickUser(
             userId: String,
             reason: String? = null,
-        ): Boolean {
-            if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_kick_user, logDetail(R.string.listen_together_log_detail_not_host))
-                return false
-            }
-            return sendMessage(MessageTypes.KICK_USER, KickUserPayload(userId, reason))
-        }
+        ): Boolean = hostModeration.kickUser(userId, reason)
 
         /**
          * Transfer host role to another user (host only)
          */
-        fun transferHost(newHostId: String): Boolean {
-            if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_transfer_host, logDetail(R.string.listen_together_log_detail_not_host))
-                return false
-            }
-            return sendMessage(MessageTypes.TRANSFER_HOST, TransferHostPayload(newHostId))
-        }
+        fun transferHost(newHostId: String): Boolean = hostModeration.transferHost(newHostId)
 
         /**
          * Send a playback action (host only)
@@ -1384,18 +1363,7 @@ class ListenTogetherClient internal constructor(
         /**
          * Approve a suggestion (host only)
          */
-        fun approveSuggestion(suggestionId: String): Boolean {
-            if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_approve_suggestion, logDetail(R.string.listen_together_log_detail_not_host))
-                return false
-            }
-            if (!sendMessage(MessageTypes.APPROVE_SUGGESTION, ApproveSuggestionPayload(suggestionId))) return false
-            // Remove locally from pending list
-            _pendingSuggestions.value = _pendingSuggestions.value.filter { it.suggestionId != suggestionId }
-
-            roomNotifications.cancelSuggestion(suggestionId)
-            return true
-        }
+        fun approveSuggestion(suggestionId: String): Boolean = hostModeration.approveSuggestion(suggestionId)
 
         /**
          * Reject a suggestion (host only)
@@ -1403,17 +1371,7 @@ class ListenTogetherClient internal constructor(
         fun rejectSuggestion(
             suggestionId: String,
             reason: String? = null,
-        ): Boolean {
-            if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_reject_suggestion, logDetail(R.string.listen_together_log_detail_not_host))
-                return false
-            }
-            if (!sendMessage(MessageTypes.REJECT_SUGGESTION, RejectSuggestionPayload(suggestionId, reason))) return false
-            _pendingSuggestions.value = _pendingSuggestions.value.filter { it.suggestionId != suggestionId }
-
-            roomNotifications.cancelSuggestion(suggestionId)
-            return true
-        }
+        ): Boolean = hostModeration.rejectSuggestion(suggestionId, reason)
 
         /**
          * Request current playback state from server (for guest re-sync)
