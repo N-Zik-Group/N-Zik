@@ -73,6 +73,9 @@ Improved:
 - refactor(themes): extract theme reviews and reports
   - Group review and report dialogs and state in ThemeStoreReviews.kt.
   - Keep the existing account checks, permissions and retry paths.
+- refactor(maintenance): separate list presentation
+  - Move section rows, status and detail rendering into MaintenanceListContent.kt.
+  - Keep refresh, worker state and action callbacks with MaintenanceSheet.
 - refactor(rewind): extract background music policy
   - Move page, track and yield decisions away from the ExoPlayer controller.
   - Preserve focus, preloading, timing and selection rules.
