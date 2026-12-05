@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(profiles): separate legacy media verification
+  - Move completed download snapshots and cache/database verification into LegacyMediaValidation.kt.
+  - Keep the same side files, quotas, index and ownership checks, and publication transaction order.
 - refactor(themes): separate creator publication documents
   - Move six existing asset and JSON/Markdown transformations out of the publisher.
   - Keep publication guards, authenticated identity, generated paths, content bytes and requests unchanged.
