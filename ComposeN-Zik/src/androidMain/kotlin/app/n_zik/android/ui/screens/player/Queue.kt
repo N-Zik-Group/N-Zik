@@ -16,7 +16,6 @@ import app.n_zik.android.components.glass.glassQueueListBackground
 import app.n_zik.android.components.glass.queueContentBackground
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassSongRowSurface
 
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -64,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -73,7 +71,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.glance.layout.Box
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -88,7 +85,6 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.network.OfflineMode
@@ -97,7 +93,6 @@ import app.n_zik.android.enums.QueueType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
-import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.SwipeableQueueItem
@@ -106,10 +101,8 @@ import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.utils.asMediaItem
@@ -755,58 +748,3 @@ fun Queue(
         }
     }
 }
-
-@Composable
-private fun QueueSongShimmer(
-    song: Song?,
-    background: Color,
-    isCurrent: Boolean,
-    hasReorderSlot: Boolean,
-    showReorderHandle: Boolean,
-    showSelection: Boolean,
-    handleAlpha: Float,
-) {
-    val palette = colorPalette()
-    val shape = uiRoundnessShape()
-    val reorderSpace = if (hasReorderSlot) 36.dp else 0.dp
-    val selectionSpace = if (showSelection) 52.dp else 0.dp
-    GlassSongRowSurface(background, palette.favoritesOverlay.takeIf { isCurrent }, shape) { rowBackground ->
-        Box(Modifier.fillMaxWidth().clip(shape).then(rowBackground)) {
-            SongItemPlaceholder(
-                modifier = Modifier.padding(end = reorderSpace + selectionSpace),
-                title = song?.cleanTitle(),
-                artist = song?.cleanArtistsText(),
-            )
-            if (showSelection) {
-                IconButton(
-                    icon = R.drawable.unchecked_outline,
-                    color = palette.textDisabled,
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 24.dp + reorderSpace)
-                        .size(24.dp),
-                )
-            }
-            if (showReorderHandle) {
-                IconButton(
-                    icon = R.drawable.reorder,
-                    color = palette.textDisabled,
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 16.dp)
-                        .size(24.dp)
-                        .alpha(handleAlpha),
-                )
-            }
-        }
-    }
-}
-
-
-
-
-
-
-

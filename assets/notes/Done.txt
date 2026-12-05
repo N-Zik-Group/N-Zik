@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(queue): separate track loading placeholders
+  - Keep queue loading row presentation in its own composable.
+  - Retain all three loading entry points, item dimensions and the existing queue mutations.
 - refactor(player): separate mini player track content
   - Move the mini player artwork and track information into their own row content.
   - Preserve weights, artwork key, draw callbacks and layout read timing.
