@@ -676,16 +676,10 @@ object Database {
 
     // Startup and automotive resumption must see earlier submitted snapshots, even
     // while ordinary write batches perform library work or file cleanup.
-    private val savedQueueWork by lazy {
-        Channel<suspend () -> Unit>(Channel.UNLIMITED).also { queue ->
-            databaseWorkScope.launch {
-                for (work in queue) work()
-            }
-        }
-    }
+    private val savedQueueWork = SavedQueueWork { databaseWorkScope }
 
     internal fun saveQueueSnapshot(snapshot: () -> List<QueuedMediaItem>) {
-        savedQueueWork.trySend {
+        savedQueueWork.enqueue {
             runCatching {
                 runWriteBatch(retries = 3) { queueTable.replaceAll(snapshot()) }
             }.onFailure { error ->
@@ -693,7 +687,7 @@ object Database {
                     Timber.tag("Database").e(error, "Saving persistent queue failed")
                 }
             }
-        }.getOrThrow()
+        }
     }
 
     internal suspend fun readSavedQueue(): List<QueuedMediaItem> = awaitSavedQueueWork {
@@ -702,20 +696,8 @@ object Database {
     }
 
     /** Active database import joins this queue from the ordered write batch before closing Room. */
-    internal suspend fun <T> awaitSavedQueueWork(block: suspend () -> T): T {
-        val completed = CompletableDeferred<T>()
-        savedQueueWork.trySend {
-            if (completed.isActive) {
-                runCatching { block() }
-                    .fold(completed::complete, completed::completeExceptionally)
-            }
-        }.getOrThrow()
-        try {
-            return completed.await()
-        } finally {
-            completed.cancel()
-        }
-    }
+    internal suspend fun <T> awaitSavedQueueWork(block: suspend () -> T): T =
+        savedQueueWork.await(block)
 
     /** Runs an atomic Room transaction and publishes any library changes after its outer commit. */
     suspend fun transaction(block: suspend Database.() -> Unit) =

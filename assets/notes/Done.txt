@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(database): separate persisted queue work channel
+  - Move saved-queue scheduling into its own owner.
+  - Keep independent ordered work and existing transaction guards.
 - refactor(youtube): separate liked songs import operations
   - Move import and local removal with their shared mutex and owner checks.
   - Keep the entry points and omit user values from moved failure diagnostics.
