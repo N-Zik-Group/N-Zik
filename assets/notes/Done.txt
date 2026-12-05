@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract the playback renderers factory
+  - Build the audio sink and its silence, speed and Bridge mute processors in PlaybackRenderersFactory.
+  - Preserve separate factories for the primary and crossfade players, profile settings, and Media3 audio flags.
 - refactor(playback): extract audio output connection resume
   - Track connected output IDs and own the native callback in PlaybackDeviceResume.
   - Keep the current player and Listen Together guard in the service so a new eligible output resumes through the active facade.

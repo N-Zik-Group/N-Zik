@@ -45,23 +45,16 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.Timeline
-import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioOffloadSupportProvider
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain
-import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
@@ -129,10 +122,6 @@ import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.runPeriodically
-import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.bridge.BridgeServerController
-import app.n_zik.android.playback.audio.MuteAudioProcessor
-import app.n_zik.android.playback.audio.MuteAudioProcessorChain
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import app.n_zik.android.repository.QuickPicksRepository
@@ -208,14 +197,12 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.isAtLeastAndroid10
 import app.n_zik.android.utils.isAtLeastAndroid6
 import app.n_zik.android.utils.isAtLeastAndroid7
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
 import app.n_zik.android.utils.manageDownload
-import app.n_zik.android.utils.minimumSilenceDurationKey
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
 import app.n_zik.android.utils.notificationPlayerSecondIconKey
 import app.n_zik.android.utils.pauseListenHistoryKey
@@ -699,7 +686,7 @@ class PlayerServiceModern : MediaLibraryService(),
             createPlaybackEngineBuilder(
                 context = this,
                 mediaSourceFactory = createMediaSourceFactory(sourceSession),
-                renderersFactory = createRendersFactory(),
+                renderersFactory = PlaybackRenderersFactory(this),
                 handleAudioFocus = isHandleAudioFocusEnabled(),
             )
                 .setAnalyticsCollector(sourceSession)
@@ -2122,49 +2109,6 @@ class PlayerServiceModern : MediaLibraryService(),
         )
     }
 
-    private fun createRendersFactory() = object : DefaultRenderersFactory(this) {
-        override fun buildAudioSink(
-            context: Context,
-            enableFloatOutput: Boolean,
-            enableAudioTrackPlaybackParams: Boolean
-        ): AudioSink {
-            val minimumSilenceDuration = preferences.getLong(
-                minimumSilenceDurationKey, 2_000_000L
-            ).coerceIn(1000L..2_000_000L)
-
-            // Captured once per sink: the mute predicate runs on the audio thread, per buffer
-            val audioOutput = BridgeServerController.audioOutput
-            return DefaultAudioSink.Builder(applicationContext)
-                .setEnableFloatOutput(enableFloatOutput)
-                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioOffloadSupportProvider(
-                    DefaultAudioOffloadSupportProvider(applicationContext)
-                )
-                .setAudioProcessorChain(
-                    // PC bridge (contract §8.5): silent while the audio output is the PC, last in
-                    // the chain; both the main and the crossfade player are built here
-                    MuteAudioProcessorChain(
-                        DefaultAudioProcessorChain(
-                            arrayOf(),
-                            SilenceSkippingAudioProcessor(
-                                /* minimumSilenceDurationUs = */ minimumSilenceDuration,
-                                /* silenceRetentionRatio = */ 0.01f,
-                                /* maxSilenceToKeepDurationUs = */ minimumSilenceDuration,
-                                /* minVolumeToKeepPercentageWhenMuting = */ 0,
-                                /* silenceThresholdLevel = */ 256
-                            ),
-                            SonicAudioProcessor()
-                        ),
-                        MuteAudioProcessor { audioOutput.value == AudioOutput.PC }
-                    )
-                )
-                .build()
-                .apply {
-                    if (isAtLeastAndroid10) setOffloadMode(AudioSink.OFFLOAD_MODE_DISABLED)
-                }
-        }
-    }
-
     internal var storedPlaybackMetadata: StoredPlaybackMetadata? = null
         private set
 
@@ -3075,7 +3019,7 @@ class PlayerServiceModern : MediaLibraryService(),
             createPlaybackEngineBuilder(
                 context = this,
                 mediaSourceFactory = createMediaSourceFactory(sourceSession),
-                renderersFactory = createRendersFactory(),
+                renderersFactory = PlaybackRenderersFactory(this),
                 handleAudioFocus = false,
             )
                 .setAnalyticsCollector(sourceSession)
