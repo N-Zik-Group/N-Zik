@@ -6,7 +6,6 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import java.util.IdentityHashMap
-import kotlin.io.path.createTempDirectory
 import kotlin.system.exitProcess
 
 import kotlinx.coroutines.CancellationException
@@ -47,9 +46,6 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
-import androidx.media3.datasource.cache.NoOpCacheEvictor
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -144,7 +140,6 @@ import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileDataDirNames
-import app.n_zik.android.core.profiles.cacheDatabaseProvider
 import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.LegacyMediaAccess
@@ -177,7 +172,6 @@ import app.n_zik.android.utils.broadCastPendingIntent
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.closebackgroundPlayerKey
 import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
 import app.n_zik.android.utils.fadeInEffect
@@ -600,40 +594,19 @@ class PlayerServiceModern : MediaLibraryService(),
         val cacheSize =
             preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)
 
-        maxPlaybackCaptureBytes = if (cacheSize == ExoPlayerDiskCacheMaxSize.Disabled) 0L
-        else cacheSize.configuredMaxBytes(preferences.getInt(exoPlayerCustomCacheKey, 32)) ?: Long.MAX_VALUE
+        maxPlaybackCaptureBytes = playbackCaptureLimitBytes(this, cacheSize)
+        val cacheEvictor = streamingCacheEvictor(this, cacheSize)
 
-        val cacheEvictor = when (cacheSize) {
-            ExoPlayerDiskCacheMaxSize.Unlimited -> NoOpCacheEvictor()
-
-            ExoPlayerDiskCacheMaxSize.Custom -> {
-                val customCacheSize = preferences.getInt(exoPlayerCustomCacheKey, 32) * 1_000_000L
-                LeastRecentlyUsedCacheEvictor(customCacheSize)
-            }
-
-            else -> LeastRecentlyUsedCacheEvictor(cacheSize.bytes)
-        }
-
-        // The streaming cache of the ACTIVE profile (spec-profile-data-separation): its own
-        // suffixed folder + index when separate, the base folder + index when shared.
         val ownerId = getActiveProfile(applicationContext)
         val owner = profileStorageIdentity(applicationContext, ownerId)
         val location = mediaCacheLocation(applicationContext)
 
         cache = LegacyMediaAccess.reader(applicationContext, ownerId, ProfileDataItem.MEDIA_CACHE)
-            ?: run {
-                val cacheDir = location.dir ?: createTempDirectory(location.tempDirName).toFile()
-                cacheDir.mkdirs()
-                val privateRoot = location.dir?.let(ActiveStreamingCleanup::cacheRoot)
-                SimpleCache(
-                    cacheDir, streamingCacheChanges.evictor(cacheEvictor),
-                    cacheDatabaseProvider(applicationContext, location.indexDbName),
-                ).also {
-                    if (owner != null && privateRoot != null) {
-                        boundStreamingCache = ActiveStreamingCleanup.BoundCache(
-                            owner, privateRoot, it, streamingCacheChanges::originOf,
-                        )
-                    }
+            ?: openPlaybackStreamingCache(this, location, cacheEvictor, streamingCacheChanges) { newCache, privateRoot ->
+                if (owner != null) {
+                    boundStreamingCache = ActiveStreamingCleanup.BoundCache(
+                        owner, privateRoot, newCache, streamingCacheChanges::originOf,
+                    )
                 }
             }
         streamingCacheChanges.observe(cache, coroutineScope)

@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): separate streaming cache construction
+  - Move the capture limit, evictor and local streaming cache construction into PlaybackStreamingCache.kt.
+  - Keep active-profile resolution, Legacy access, cache promotion and the existing release order in the service.
 - refactor(lyrics): separate karaoke foreground drawing
   - Move word-timed foreground rendering and canvas clips into KaraokeForegroundDrawing.kt.
   - Keep the layout and position reads in the drawing phase and preserve fallback and alignment paths.
