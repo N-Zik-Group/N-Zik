@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(albums): separate track summary presentation
+  - Move the existing album track summary into AlbumTrackSummary.kt.
+  - Keep its item key, position, duration, typography and loading and Smart Shuffle states.
 - refactor(artwork): separate artwork cache keys
   - Move key calculation and its existing LRU into ArtworkCacheKeys.kt.
   - Keep cache-key facades, profile scoping and both paths that evict the same LRU.

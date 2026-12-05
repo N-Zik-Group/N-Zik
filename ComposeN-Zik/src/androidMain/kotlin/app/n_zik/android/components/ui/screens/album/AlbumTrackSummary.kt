@@ -1,0 +1,62 @@
+// Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
+package app.n_zik.android.components.ui.screens.album
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.CollectionSmartShuffleCount
+import app.n_zik.android.models.Song
+import app.n_zik.android.typography
+import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatAsTime
+import app.n_zik.android.utils.medium
+
+@Composable
+internal fun AlbumTrackSummary(
+    items: List<Song>,
+    smartShuffle: CollectionSmartShuffle,
+    initialSongsLoading: Boolean,
+    loadedSongsCount: Int,
+    forceSongPlaceholders: Boolean,
+) {
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        val totalDuration = formatAsTime(items.sumOf {
+            durationTextToMillis(it.durationText ?: "")
+        } + smartShuffle.extraDuration)
+
+        val trackCount = items.size + smartShuffle.extraCount
+        val summary = pluralStringResource(
+            R.plurals.library_song_count_with_duration, trackCount, trackCount, totalDuration,
+        )
+        val style = typography().xs.medium
+        if (initialSongsLoading) BasicText(
+            if (loadedSongsCount > 0) {
+                pluralStringResource(R.plurals.album_loading_song_count, loadedSongsCount, loadedSongsCount)
+            } else stringResource(R.string.common_loading_message),
+            style = style.copy(color = colorPalette().textSecondary),
+            maxLines = 1,
+        )
+        else if (forceSongPlaceholders) MeasuredMetadataPlaceholder(summary, style, maxLines = 1)
+        else BasicText(summary, style = style, maxLines = 1)
+        CollectionSmartShuffleCount(
+            smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
+            startPadding = 12.dp,
+        )
+    }
+}

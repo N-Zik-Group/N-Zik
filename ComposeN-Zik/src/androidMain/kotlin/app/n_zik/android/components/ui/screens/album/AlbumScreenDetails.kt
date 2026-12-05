@@ -8,11 +8,9 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextAlign
@@ -89,7 +86,6 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.CollectionRecommendationSong
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
@@ -115,7 +111,6 @@ import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
@@ -132,9 +127,7 @@ import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.otherLanguageAppAlbumKey
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -399,34 +392,13 @@ fun AlbumDetails(
                         }
 
                         item("album_details") {
-                            Row(
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                val totalDuration = formatAsTime(items.sumOf {
-                                    durationTextToMillis(it.durationText ?: "")
-                                } + smartShuffle.extraDuration)
-
-                                val trackCount = items.size + smartShuffle.extraCount
-                                val summary = pluralStringResource(
-                                    R.plurals.library_song_count_with_duration, trackCount, trackCount, totalDuration,
-                                )
-                                val style = typography().xs.medium
-                                if (initialSongsLoading) BasicText(
-                                    if (loadedSongsCount > 0) {
-                                        pluralStringResource(R.plurals.album_loading_song_count, loadedSongsCount, loadedSongsCount)
-                                    } else stringResource(R.string.common_loading_message),
-                                    style = style.copy(color = colorPalette().textSecondary),
-                                    maxLines = 1,
-                                )
-                                else if (forceSongPlaceholders) MeasuredMetadataPlaceholder(summary, style, maxLines = 1)
-                                else BasicText(summary, style = style, maxLines = 1)
-                                CollectionSmartShuffleCount(
-                                    smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
-                                    startPadding = 12.dp,
-                                )
-                            }
+                            AlbumTrackSummary(
+                                items = items,
+                                smartShuffle = smartShuffle,
+                                initialSongsLoading = initialSongsLoading,
+                                loadedSongsCount = loadedSongsCount,
+                                forceSongPlaceholders = forceSongPlaceholders,
+                            )
                         }
 
                         item("action_buttons") {
