@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(innertube): separate podcast browse menu models
+  - Keep Podcast browse menu, queue and action DTOs in a focused file.
+  - Retain their exact packages, serializers, annotations and defaults.
 - refactor(innertube): separate playlist browse decoding
   - Move decoding of the playlist first page and continuation into one parser.
   - Preserve transport and guest fallback, public fixtures and the same token priority and validation.
