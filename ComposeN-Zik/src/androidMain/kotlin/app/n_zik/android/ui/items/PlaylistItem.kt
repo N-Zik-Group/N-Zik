@@ -1,9 +1,5 @@
 package app.n_zik.android.ui.items
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.uiRoundnessShape
-
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,7 +7,6 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,130 +14,54 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.MONTHLY_PREFIX
+import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.R
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.glassImageRim
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
-import app.n_zik.innertube.Innertube
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isYouTubePlaylistSource
-import app.n_zik.android.MONTHLY_PREFIX
-import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
-
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.core.profiles.findPlaylistThumbnail
-import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
-import app.n_zik.android.core.profiles.playlistThumbnailProfile
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import app.n_zik.android.components.glass.glassImageRim
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.thumbnail
-import androidx.compose.ui.res.stringResource
-import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.ui.styling.favoritesIcon
-
-val HTTP_REGEX = Regex("^https?://.*")
-val FOUR_CORNERS = listOf( Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd )
-
-@Composable
-internal fun rememberPlaylistThumbnail(playlistId: Long): String? {
-    val context = LocalContext.current
-    val profile = playlistThumbnailProfile(context)
-    val thumbnail by remember(context, profile, playlistId) {
-        ArtworkRevisions.changes
-            .map {
-                runCatching { ownedPlaylistThumbnail(context, profile, "playlist_$playlistId") }
-                    .getOrNull()?.let { ArtworkRevisions.current(it.absolutePath) }
-            }
-            .distinctUntilChanged()
-            .map { findPlaylistThumbnail(context, playlistId, profile)?.toURI()?.toString() }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
-    return thumbnail
-}
-
-@Composable
-fun RenderThumbnail(
-    thumbnailUrl: String,
-    contentDescription: String?,
-    contentScale: ContentScale,
-    modifier: Modifier = Modifier
-) {
-    if( thumbnailUrl.matches( HTTP_REGEX ) )
-        ImageCacheFactory.Thumbnail( thumbnailUrl, contentDescription, contentScale, modifier, shape = null )
-    else
-        ImageCacheFactory.AsyncImage(
-            shape = null,
-            thumbnailUrl = thumbnailUrl,
-            contentDescription = contentDescription,
-            contentScale = contentScale,
-            modifier = modifier
-        )
-}
-
-@Composable
-private fun BoxWithConstraintsScope.ThumbnailRenderer(
-    thumbnailUrls: List<String>,
-    contentScale: ContentScale = ContentScale.Crop
-) {
-    if( thumbnailUrls.size >= 4 ) {
-        val halfWidth = maxWidth / 2
-        val halfHeight = maxHeight / 2
-
-        FOUR_CORNERS.forEachIndexed { index, corner ->
-            RenderThumbnail(
-                thumbnailUrl = thumbnailUrls[index],
-                contentDescription = null,
-                contentScale = contentScale,
-                modifier = Modifier.size( halfWidth, halfHeight )
-                                   .align( corner )
-            )
-        }
-    }
-    else if( thumbnailUrls.isNotEmpty() )
-        RenderThumbnail( thumbnailUrls.first(), null, contentScale )
-}
+import app.n_zik.innertube.Innertube
 
 @Composable
 fun PlaylistItem(
@@ -181,22 +100,6 @@ fun PlaylistItem(
         isYoutubePlaylist = isYoutubePlaylist,
         isEditable = isEditable
     )
-}
-
-/** Null while Room is loading. An empty emission means the playlist has no covers. */
-@Composable
-internal fun rememberPlaylistSongThumbnails(
-    playlistId: Long,
-    thumbnailSizePx: Int? = null,
-): List<String>? = key(playlistId, thumbnailSizePx) {
-    val thumbnails by remember(playlistId, thumbnailSizePx) {
-        Database.songPlaylistMapTable.coverThumbnailUrls(playlistId)
-            .map { covers ->
-                if (thumbnailSizePx == null) covers else covers.mapNotNull { it.thumbnail(thumbnailSizePx) }
-            }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
-    thumbnails
 }
 
 @Composable
@@ -354,10 +257,7 @@ fun PlaylistItem(
                 ) {
                     this@BoxWithConstraints.run {
                         thumbnailContent()
-                        // Full-cover dark scrim on playlist cards, paired with the song
-                        // count badge: both are excluded for online (remote) cards
-                        // (showSongsCount = false) and for icon-tile callers
-                        // (songCount = null). Caller overlays render on top of the scrim.
+                        // Pair the scrim with the song count to keep the badge legible over artwork.
                         if( name != null && songCount != null && showSongsCount ) {
                             Box(
                                 modifier = Modifier
@@ -447,8 +347,6 @@ fun PlaylistItem(
                 if (showName)
                     if (name != null) {
                         BasicText(
-                            //text = name.substringAfter(PINNED_PREFIX) ?: "",
-                            // Spec 2: localized display name for generated rewind-* playlists (no-op for other names)
                             text = context.rewindDisplayName(cleanPrefix(name)),
                             style = typography().xs.semiBold,
                             maxLines = 1,
@@ -499,7 +397,3 @@ fun PlaylistItemPlaceholder(
         }
     }
 }
-
-
-
-
