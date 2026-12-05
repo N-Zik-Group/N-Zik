@@ -1,6 +1,16 @@
 package app.n_zik.android.components.ui.screens.home
 
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.HomeScreenTabs
+import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.homeTabsOrderKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 
 /** Sentinel passed as [HomeScreen.openTabFromShortcut] when a launcher shortcut requests the search screen instead of a home tab (see MainActivity). */
 internal const val OPEN_SEARCH_SHORTCUT = -2
@@ -22,6 +32,35 @@ internal fun defaultHomePageChoices(activeTabs: List<String>): List<HomeScreenTa
     HomeScreenTabs.entries.filter { tab ->
         tab == HomeScreenTabs.Default || tab == HomeScreenTabs.Search || tabIdForIndex(tab.index) in activeTabs
     }
+
+internal fun defaultHomePageChoices(context: Context): List<HomeScreenTabs> {
+    val (order, enabled) = HomeTabsSettingsDialog.loadPrefs(context.preferences)
+    val tabs = order.zip(enabled).toMap()
+    return defaultHomePageChoices(activeHomeTabIds(
+        order,
+        quickPicks = tabs.getValue("quickpicks"),
+        songs = tabs.getValue("songs"),
+        artists = tabs.getValue("artists"),
+        albums = tabs.getValue("albums"),
+        playlists = tabs.getValue("playlists"),
+        offlineMode = OfflineMode.enabled(context),
+    ))
+}
+
+@Composable
+internal fun rememberDefaultHomePageChoices(): List<HomeScreenTabs> {
+    val homeOrder by rememberPreference(homeTabsOrderKey, "")
+    val quickPicks by rememberPreference(enableQuickPicksPageKey, true)
+    val songs by rememberPreference("hometab_songs_enabled", true)
+    val artists by rememberPreference("hometab_artists_enabled", true)
+    val albums by rememberPreference("hometab_albums_enabled", true)
+    val playlists by rememberPreference("hometab_playlists_enabled", true)
+    val offline by OfflineMode.rememberEnabled()
+    return remember(homeOrder, quickPicks, songs, artists, albums, playlists, offline) {
+        val order = HomeTabsSettingsDialog.parseOrder(homeOrder)
+        defaultHomePageChoices(activeHomeTabIds(order, quickPicks, songs, artists, albums, playlists, offline))
+    }
+}
 
 internal fun effectiveDefaultHomePage(preferred: HomeScreenTabs, choices: List<HomeScreenTabs>): HomeScreenTabs =
     preferred.takeIf(choices::contains) ?: HomeScreenTabs.Default

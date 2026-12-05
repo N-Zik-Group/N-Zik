@@ -28,7 +28,7 @@ import app.n_zik.android.components.settings.data.storageCleanupSearchLabels
 import app.n_zik.android.components.settings.ui.GlassSearchOptions
 import app.n_zik.android.components.settings.ui.GlassSearchParent
 import app.n_zik.android.components.settings.ui.GlassSectionGroupTitles
-import app.n_zik.android.components.settings.ui.defaultHomePageChoices
+import app.n_zik.android.components.ui.screens.home.defaultHomePageChoices
 import app.n_zik.android.components.settings.ui.glassSearchOption
 import app.n_zik.android.components.settings.ui.isGlassSearchLabelSupported
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsSection
