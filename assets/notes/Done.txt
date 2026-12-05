@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(rewind): separate finale stat presentation
+  - Move the existing stat and feature components from the Rewind finale.
+  - Keep artwork fallback, timings and export presentation.
 - refactor(glass): separate backdrop modifier element
   - Move the modifier element and its update policy into a neighboring file.
   - Keep capture, draw cache and renderer lifetime in the node.
