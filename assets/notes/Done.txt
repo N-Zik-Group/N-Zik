@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(maintenance): separate primary artist provider resolution
+  - Move the primary search resolver and matching predicates.
+  - Keep provider calls and their static test names, and retain fallback and merge ownership.
 - refactor(themes): separate preview gallery actions
   - Move gallery actions and text presentation near the preview environment.
   - Keep the file validation, UI scope, limits and callbacks.
