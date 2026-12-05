@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playlists): separate online continuation footer
+  - Move the playlist continuation loader and retry presentation.
+  - Keep request ownership, offline guard and footer key.
 - refactor(library): separate playlist deletion confirmation
   - Move playlist deletion confirmation presentation.
   - Keep target validation, profile owner and selection completion in the library.

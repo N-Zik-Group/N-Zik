@@ -135,7 +135,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.SongItem
@@ -891,22 +890,11 @@ internal fun PlaylistSongList(
                     !(isMix && continuationStop == PlaylistContinuationStop.RepeatedToken)
                 ) {
                     item("playlist-continuation") {
-                        if (continuationLoading) {
-                            SongItemPlaceholders(count = 1)
-                        } else {
-                            val canLoadMore = isMix && continuationStop != PlaylistContinuationStop.RequestFailed
-                            Column(
-                                Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                if (!canLoadMore) {
-                                    BasicText(stringResource(R.string.common_load_failed), style = typography().s.secondary)
-                                }
-                                UiButton(onClick = { if (!OfflineMode.enabled(context)) retryLoad++ }) {
-                                    Text(stringResource(if (canLoadMore) R.string.common_action_show_more else R.string.common_action_retry))
-                                }
-                            }
-                        }
+                        OnlinePlaylistContinuationFooter(
+                            isLoading = { continuationLoading },
+                            canLoadMore = { isMix && continuationStop != PlaylistContinuationStop.RequestFailed },
+                            onRetry = { if (!OfflineMode.enabled(context)) retryLoad++ },
+                        )
                     }
                 }
             }
