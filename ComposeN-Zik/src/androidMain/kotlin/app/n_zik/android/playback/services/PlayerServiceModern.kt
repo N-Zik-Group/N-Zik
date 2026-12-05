@@ -108,7 +108,6 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewi
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
@@ -160,7 +159,6 @@ import app.n_zik.android.extensions.lastfm.LastFmScrobbleManager
 import app.n_zik.lastfm.LastFm
 import app.n_zik.android.isHandleAudioFocusEnabled
 import app.n_zik.android.isPauseOnHeadphoneDisconnectEnabled
-import app.n_zik.android.models.Event
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
@@ -203,7 +201,6 @@ import app.n_zik.android.utils.loudnessBaseGainKey
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
 import app.n_zik.android.utils.notificationPlayerSecondIconKey
-import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.playNext
 import app.n_zik.android.utils.playbackFadeAudioDurationKey
@@ -1086,45 +1083,7 @@ class PlayerServiceModern : MediaLibraryService(),
             val minTimeForEvent =
                 preferences.getEnum(exoPlayerMinTimeForEventKey, ExoPlayerMinTimeForEvent.`20s`)
 
-            val pauseHistory = preferences.getBoolean(pauseListenHistoryKey, false)
-
-            // Local DB history (gated by pauseListenHistoryKey; Listen Together items are
-            // recorded only when the user enabled the LT history option — their metadata
-//
-            // belongs to the host app, so only a browseId-only placeholder Song row is
-            // written for the Event foreign key, no host metadata)
-            val isListenTogether = ListenTogetherPlayerBridge.isListenTogetherItem(mediaItem)
-            val listenTogetherHistoryEnabled =
-                DataStoreUtils.getBoolean(this, ListenTogetherClient.PREF_HISTORY, false)
-
-            if (ListenTogetherPlayerBridge.shouldRecordLocalHistory(
-                    isListenTogether, pauseHistory, listenTogetherHistoryEnabled
-                )
-            ) {
-                Database.asyncTransaction {
-                    if ( totalPlayTimeMs > 5000 ) {
-                        songTable.updateTotalPlayTime( songId, totalPlayTimeMs, true )
-                    }
-
-                    if ( totalPlayTimeMs > minTimeForEvent.asMillis ) {
-                        if (isListenTogether) {
-                            // Event has an FK to Song: ensure a browseId-only row exists
-                            // (the app's own metadata repair fills in the names later)
-                            songTable.insertIgnore( Song.makePlaceholder( songId ) )
-                        } else {
-                            insertIgnore(mediaItem)
-                        }
-
-                        eventTable.insertIgnore(
-                            Event(
-                                songId = songId,
-                                timestamp = System.currentTimeMillis(),
-                                playTime = totalPlayTimeMs
-                            )
-                        )
-                    }
-                }
-            }
+            recordLocalPlaybackHistory(this, mediaItem, songId, totalPlayTimeMs, minTimeForEvent.asMillis)
 
             val pushHistoryEnabled = preferences.getBoolean(syncPushHistoryKey, false)
             if (totalPlayTimeMs > minTimeForEvent.asMillis && pushHistoryEnabled &&

@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract local playback history
+  - Move the listening history decision and queued Room writes to LocalPlaybackHistory.
+  - Keep the time thresholds and Listen Together placeholder handling, and queue the local writes before YouTube publication.
 - refactor(playback): extract YouTube playback history publication
   - Move the tracking URL lookup, client fallback and registration to YouTubePlaybackHistory.
   - Preserve the local history transaction, sync direction checks, network gate and diagnostics.
