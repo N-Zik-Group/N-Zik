@@ -8,7 +8,6 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,9 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -62,7 +59,6 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.appTextResources
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
@@ -76,7 +72,6 @@ import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.album.albumMenuPlaybackSongs
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
@@ -102,7 +97,6 @@ import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
 import app.n_zik.android.components.ui.trackRows
 import app.n_zik.android.compose.persist.PersistMapCleanup
-import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
@@ -111,7 +105,6 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Album
@@ -122,18 +115,14 @@ import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.ItemsList
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.items.AlbumItem
-import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.align
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.center
@@ -609,63 +598,16 @@ fun AlbumDetails(
 
                         if (visibleAlternatives.isNotEmpty())
                             item("alternatives") {
-                                BasicText(
-                                    text = stringResource(R.string.album_alternative_versions),
-                                    style = typography().m.semiBold,
-                                    maxLines = 1,
-                                    modifier = Modifier.animateItem().padding(all = 16.dp)
-                                )
-
-                                val altAlbumKeys = remember(visibleAlternatives) { visibleAlternatives.map { it.key } }
-                                val altBookmarkStatesMap by remember(altAlbumKeys) {
-                                    BookmarkStateManager.getAlbumBookmarkStates(altAlbumKeys)
-                                }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-
-                                ItemsList(
-                                    tag = "album/$browseId/alternatives_list",
+                                AlbumAlternativeVersions(
+                                    browseId = browseId,
+                                    visibleAlternatives = visibleAlternatives,
+                                    navController = navController,
+                                    menuState = menuState,
+                                    hapticFeedback = hapticFeedback,
+                                    thumbnailAlbumSizePx = thumbnailAlbumSizePx,
+                                    thumbnailAlbumSizeDp = thumbnailAlbumSizeDp,
+                                    disableScrollingText = disableScrollingText,
                                     modifier = Modifier.animateItem(),
-                                    headerContent = {},
-                                    initialPlaceholderCount = visibleAlternatives.size,
-                                    continuationPlaceholderCount = 1,
-                                    emptyItemsText = stringResource(R.string.album_no_alternative_version),
-                                    knownItems = visibleAlternatives,
-                                    itemContent = { album ->
-                                        AlbumItem(
-                                            alternative = true,
-                                            album = album,
-                                            thumbnailSizePx = thumbnailAlbumSizePx,
-                                            thumbnailSizeDp = thumbnailAlbumSizeDp,
-                                            bookmarkState = altBookmarkStatesMap[album.key],
-                                            observeBookmarkState = false,
-                                            modifier = Modifier
-                                                .animateItem()
-                                                .clip(uiRoundnessShape()).combinedClickable(
-                                                    onClick = {
-                                                        navController.navigate(route = "${NavRoutes.album.name}/${album.key}")
-                                                    },
-                                                    onLongClick = {
-                                                        menuState.display {
-                                                            OnlineAlbumItemMenu(
-                                                                navController = navController,
-                                                                album = album
-                                                            ).MenuComponent()
-                                                        }
-                                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    }
-                                                ),
-                                            disableScrollingText = disableScrollingText
-                                        )
-                                    },
-                                    itemPlaceholderContent = { index ->
-                                        val alternative = visibleAlternatives.getOrNull(index)
-                                        AlbumItemPlaceholder(
-                                            thumbnailSizeDp = thumbnailAlbumSizeDp,
-                                            alternative = true,
-                                            metadataLines = if (alternative?.year.isNullOrBlank()) 0 else 1,
-                                            title = alternative?.info?.name?.let(::cleanPrefix),
-                                            metadata = alternative?.year?.let(::listOf),
-                                        )
-                                    }
                                 )
                             }
                     }

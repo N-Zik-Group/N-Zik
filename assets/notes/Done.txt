@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(albums): separate alternate edition presentation
+  - Move the alternate edition list into AlbumAlternativeVersions.kt.
+  - Keep its LazyColumn key, card animation, bookmark observations and navigation behavior.
 - refactor(player): separate initial mini-player presentation
   - Move the initial player presentation effect and its existing listener into MainActivityPlayerPresentation.kt.
   - Keep the initialization save slot, cold notification token handling and player listener ordering.
