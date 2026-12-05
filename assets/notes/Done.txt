@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(player): separate audio device menu presentation
+  - Group the list and grid options, battery labels and loading and retry states.
+  - Keep device discovery and selection in AudioDeviceMenu.kt.
 - refactor(playback): separate download data sources
   - Keep playback sources, cache reader reservations and slot retirement together.
   - Move download resolution, retries and restored representation checks beside their factory.
