@@ -9,9 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -20,7 +18,6 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 private const val ACTIVE_PLAYBACK_SYNC_TOLERANCE_MS = 2_000L
@@ -70,27 +67,15 @@ class ListenTogetherManager(
     private var eventCollectorJob: Job? = null
     private var guestLockJob: Job? = null
 
-    /**
-     * Host volume sync toggle (settings card + room menu); guests apply the host volume
-     * only when enabled. Seeded from the persisted preference (default ON = pre-fix
-     * behavior) so the user's choice survives an app restart, and written back on every
-     * change through [setSyncHostVolumeEnabled] — both UI call sites go through it.
-     */
-    val syncHostVolumeEnabled =
-        MutableStateFlow(readSyncHostVolumePreference())
+    private val hostVolume = ListenTogetherHostVolume(context)
 
-    internal fun refreshSyncHostVolumePreference() {
-        syncHostVolumeEnabled.value = readSyncHostVolumePreference()
-    }
+    /** Reflects the persisted host volume sync setting for the settings card and room menu. */
+    val syncHostVolumeEnabled = hostVolume.enabled
 
-    private fun readSyncHostVolumePreference(): Boolean =
-        DataStoreUtils.getBoolean(context, PREF_SYNC_HOST_VOLUME, true)
+    internal fun refreshSyncHostVolumePreference() = hostVolume.refresh()
 
-    fun setSyncHostVolumeEnabled(enabled: Boolean) {
-        syncHostVolumeEnabled.value = enabled
-        DataStoreUtils.saveBoolean(context, PREF_SYNC_HOST_VOLUME, enabled)
-        Timber.tag(TAG).i("Sync host volume -> $enabled")
-    }
+    /** Persists whether guests should apply the host volume. */
+    fun setSyncHostVolumeEnabled(enabled: Boolean) = hostVolume.setEnabled(enabled)
 
     private var lastRole: RoomRole = RoomRole.NONE
 
