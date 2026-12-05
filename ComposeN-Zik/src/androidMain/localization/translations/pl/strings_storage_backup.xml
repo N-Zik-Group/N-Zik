@@ -220,6 +220,9 @@
     <string name="downloads_failed">Pobieranie nie powiodło się</string>
     <string name="downloads_in_progress">%1$d w toku</string>
     <string name="downloads_nothing_to_delete">Nic do usunięcia</string>
+    <string name="downloads_offline_batch_completed">Zapisano z pamięci: %1$d</string>
+    <string name="downloads_offline_batch_partial">Zapisano z pamięci: %1$d. Pominięto: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">Żadne utwory nie mogą zostać zapisane z pamięci podręcznej w wybranej jakości pobierania.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Jakość pobierania</string>
     <string name="downloads_quality_format">Jakość pobierania</string>

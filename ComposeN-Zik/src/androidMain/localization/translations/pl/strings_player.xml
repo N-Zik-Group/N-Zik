@@ -338,8 +338,14 @@
     <string name="player_statistics_media_id_label">Id</string>
     <string name="player_statistics_perceptual_loudness_label">Percepcyjna głośność</string>
     <string name="player_statistics_sample_rate_label">Częstotliwość próbkowania</string>
+    <string name="player_statistics_audio_channels_label">Kanały</string>
+    <string name="player_statistics_bit_depth_label">Głębokość bitów</string>
+    <string name="player_statistics_bit_depth_value">%1$d-bit</string>
+    <string name="player_statistics_streaming_cache_label">Bajty pamięci podręcznej</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s: %2$s</string>
+    <string name="player_statistics_transport_progressive">Postęp</string>
+    <string name="player_statistics_source_label">Źródło</string>
     <string name="player_statistics_volume_label">Objętość</string>
     <string name="player_swap_controls_with_timeline">Zamień urządzenia sterujące na oś czasu</string>
     <string name="player_swipe_sensitivity">Czułość przewijania gracza</string>
@@ -430,6 +436,7 @@
     <string name="player_video_pause">Wstrzymaj</string>
     <string name="player_statistics_kilobits_per_second">%1$d kbps</string>
     <string name="player_statistics_kilohertz">%1$d kHz</string>
+    <string name="player_statistics_fractional_kilohertz">%1$s kHz</string>
     <string name="player_statistics_field_value">%1$s: %2$s</string>
     <string name="audio_output_devices_unavailable">Nie można załadować urządzeń audio.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>

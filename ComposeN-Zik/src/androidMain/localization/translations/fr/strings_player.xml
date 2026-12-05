@@ -318,8 +318,8 @@
     <string name="player_restart_service_unavailable_message">Le lecteur n\'est pas disponible. Les modifications seront prises en compte lors du prochain démarrage.</string>
     <string name="player_restart_disconnect_android_auto_message">Déconnectez Android Auto pour redémarrer le lecteur.</string>
     <string name="player_rotating_buttons">Boutons rotatifs</string>
-    <string name="player_seek_backward_five_seconds">Revenir en arrière de 5 secondes</string>
-    <string name="player_seek_backward_thirty_seconds">Rembobine 30 secondes</string>
+    <string name="player_seek_backward_five_seconds">Reculer de 5 secondes</string>
+    <string name="player_seek_backward_thirty_seconds">Reculer de 30 secondes</string>
     <string name="player_seek_buttons_visible_description">Afficher les boutons pour chercher vers l\'arrière et vers l\'avant dans une piste.</string>
     <string name="player_show_next_songs_in_player_description">Afficher un aperçu des pistes à venir dans le lecteur.</string>
     <string name="player_show_player_top_actions_bar_description">Affiche la ligne des actions du joueur au-dessus du contenu principal.</string>
@@ -338,8 +338,14 @@
     <string name="player_statistics_media_id_label">Identifiant</string>
     <string name="player_statistics_perceptual_loudness_label">Intensité sonore perçue</string>
     <string name="player_statistics_sample_rate_label">Fréquence d\'échantillonnage</string>
+    <string name="player_statistics_audio_channels_label">Chaînes</string>
+    <string name="player_statistics_bit_depth_label">Nombre de bits</string>
+    <string name="player_statistics_bit_depth_value">%1$d bits</string>
+    <string name="player_statistics_streaming_cache_label">Octets mis en cache</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s : %2$s</string>
+    <string name="player_statistics_transport_progressive">Progressif</string>
+    <string name="player_statistics_source_label">Source</string>
     <string name="player_statistics_volume_label">Volume</string>
     <string name="player_swap_controls_with_timeline">Échanger les contrôles avec la barre de lecture</string>
     <string name="player_swipe_sensitivity">Sensibilité du balayage du lecteur</string>
@@ -430,6 +436,7 @@
     <string name="player_video_pause">Mettre en pause</string>
     <string name="player_statistics_kilobits_per_second">%1$d kbps</string>
     <string name="player_statistics_kilohertz">%1$d kHz</string>
+    <string name="player_statistics_fractional_kilohertz">%1$s kHz</string>
     <string name="player_statistics_field_value">%1$s : %2$s</string>
     <string name="audio_output_devices_unavailable">Impossible de charger les périphériques audio.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>

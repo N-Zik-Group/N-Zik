@@ -10,8 +10,8 @@
     <string name="glass_effect_common_cards_description">L\'aspect habituel des cartes et des panneaux. Les choix proposés dans les autres groupes peuvent le remplacer.</string>
     <string name="glass_effect_common_current_track">En cours de lecture dans les listes de chansons</string>
     <string name="glass_effect_common_current_track_description">Le passage en surbrillance correspond au morceau en cours de lecture. Les autres morceaux restent inchangés.</string>
-    <string name="glass_effect_common_discovery_cards">Cartes Discovery et Rewind</string>
-    <string name="glass_effect_common_discovery_cards_description">Le style habituel des cartes « Ambiance » et « Retour en arrière ». Les choix proposés dans les autres groupes peuvent le remplacer.</string>
+    <string name="glass_effect_common_discovery_cards">Cartes « Découverte » et « Rétrospective »</string>
+    <string name="glass_effect_common_discovery_cards_description">Le style habituel des cartes « Ambiance » et « Rétrospective ». Les choix proposés dans les autres groupes peuvent le remplacer.</string>
     <string name="glass_effect_custom_color">Couleur de verre personnalisée</string>
     <string name="glass_effect_depth_enabled">Profondeur</string>
     <string name="glass_effect_destination_navigation">Navigation</string>
@@ -113,10 +113,10 @@
     <string name="glass_effect_role_queue_actions_description">Les boutons en bas de la file d\'attente, tels que Recherche et Verrouillage.</string>
     <string name="glass_effect_role_queue_surface">File d\'attente · panneau et barre d\'outils</string>
     <string name="glass_effect_role_queue_surface_description">L\'arrière-plan autour des boutons en bas de la file d\'attente. La liste des morceaux conserve l\'arrière-plan choisi.</string>
-    <string name="glass_effect_role_rewind_actions">Revenir en arrière · actions</string>
-    <string name="glass_effect_role_rewind_actions_description">Les boutons utilisés pour ouvrir, jouer et partager votre Rewind.</string>
-    <string name="glass_effect_role_rewind_cards">Revenir · cartes</string>
-    <string name="glass_effect_role_rewind_cards_description">Les cartes utilisées pour parcourir votre Rewind.</string>
+    <string name="glass_effect_role_rewind_actions">Rétrospective · actions</string>
+    <string name="glass_effect_role_rewind_actions_description">Les boutons permettant d\'ouvrir, de lire et de partager votre Rétrospective.</string>
+    <string name="glass_effect_role_rewind_cards">Rétrospective · cartes</string>
+    <string name="glass_effect_role_rewind_cards_description">Les cartes permettant de parcourir votre Rétrospective.</string>
     <string name="glass_effect_role_search_actions">Recherche · actions de résultat et d\'historique</string>
     <string name="glass_effect_role_search_actions_description">Les boutons à côté des résultats de recherche, des suggestions et des recherches enregistrées.</string>
     <string name="glass_effect_role_settings_actions">Paramètres et profils · actions</string>
