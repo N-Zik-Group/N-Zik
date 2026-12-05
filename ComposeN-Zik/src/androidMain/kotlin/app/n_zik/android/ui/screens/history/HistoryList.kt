@@ -1,8 +1,6 @@
 package app.n_zik.android.ui.screens.history
 
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.components.history.historyArtistGroups
-import app.n_zik.android.components.history.historyTitleGroups
 
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.navigation.TopOverlayContentPadding
@@ -99,7 +97,6 @@ import app.n_zik.android.utils.semiBold
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -120,10 +117,6 @@ import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.settingsSearchDescription
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.SongItem
@@ -145,10 +138,6 @@ import app.n_zik.android.utils.historySortMenuOrderKey
 import androidx.compose.foundation.text.BasicText
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.typography
-import java.time.ZoneId
-import java.time.Instant
-import java.time.temporal.ChronoUnit
-import java.time.LocalDate
 import timber.log.Timber
 
 @kotlin.OptIn(ExperimentalTextApi::class)
@@ -230,43 +219,7 @@ fun HistoryList(
                 .allWithSong()
                 .distinctUntilChanged()
                 .combine(deviceIds) { list, availableIds ->
-                    val filtered = list.filter { !parentalControlEnabled || !it.song.title.startsWith( EXPLICIT_PREFIX, true ) }
-                    val sorted = when (sort.sortOrder) {
-                        SortOrder.Ascending -> filtered
-                        SortOrder.Descending -> filtered.reversed()
-                    }
-                    when (sort.sortBy) {
-                        HistorySortOrder.DATE -> {
-                            val today = LocalDate.now()
-                            val yesterday = today.minusDays(1)
-                            sorted.groupBy { event ->
-                                val eventDate = Instant.ofEpochMilli(event.event.timestamp)
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDate()
-                                val daysBetween = ChronoUnit.DAYS.between(eventDate, today)
-                                when {
-                                    eventDate.isEqual(today) -> context.getString(R.string.calendar_today)
-                                    eventDate.isEqual(yesterday) -> context.getString(R.string.calendar_yesterday)
-                                    daysBetween in 2..7 -> context.getString(R.string.calendar_days_ago, daysBetween.toInt())
-                                    daysBetween in 8..14 -> context.getString(R.string.calendar_last_week)
-                                    eventDate.year == today.year && eventDate.monthValue == today.monthValue -> context.getString(R.string.calendar_this_month)
-                                    eventDate.year == today.year -> SimpleDateFormat("MMMM", Locale.getDefault()).format(Date(event.event.timestamp)).replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-                                    eventDate.year == today.year - 1 -> context.getString(R.string.calendar_last_year)
-                                    else -> SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(event.event.timestamp)).replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-                                }
-                            }
-                        }
-                        HistorySortOrder.ALPHABETICAL -> {
-                            historyTitleGroups(sorted, sort.sortOrder)
-                        }
-                        HistorySortOrder.OnDevice -> {
-                            val ordered = filtered.groupByDeviceAvailability(sort.sortOrder) { it.song.id in availableIds }
-                            ordered.groupBy { "" }
-                        }
-                        HistorySortOrder.ARTIST -> {
-                            historyArtistGroups(sorted, sort.sortOrder)
-                        }
-                    }
+                    projectLocalHistory(context, list, availableIds, sort) { parentalControlEnabled }
                 }
                 .map { Result.success(it) }
                 .catch { error ->
