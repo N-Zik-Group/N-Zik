@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(rewind): extract background music policy
+  - Move page, track and yield decisions away from the ExoPlayer controller.
+  - Preserve focus, preloading, timing and selection rules.
 - refactor(bridge): separate the library implementation
   - Separate the Room-backed library implementation from the Bridge interface.
   - Preserve wire responses and clients, and remove the stale file count from the ownership entry.
