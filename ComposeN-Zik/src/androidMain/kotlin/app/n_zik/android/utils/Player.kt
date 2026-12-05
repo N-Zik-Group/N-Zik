@@ -31,24 +31,6 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.upsertSongInfo
 import app.n_zik.android.playback.services.launchStoredDurationSelection
 
-var GlobalVolume: Float = 0.5f
-
-fun Player.restoreGlobalVolume() {
-    volume = GlobalVolume
-}
-
-fun Player.saveGlobalVolume() {
-    GlobalVolume = volume
-}
-
-fun Player.setGlobalVolume(v: Float) {
-    GlobalVolume = v
-}
-
-fun Player.getGlobalVolume(): Float {
-    return GlobalVolume
-}
-
 fun Player.isNowPlaying(mediaId: String): Boolean {
     val cleanId = mediaId.split("/").lastOrNull() ?: mediaId
     val cleanCurrentId = currentMediaItem?.mediaId?.split("/")?.lastOrNull() ?: currentMediaItem?.mediaId

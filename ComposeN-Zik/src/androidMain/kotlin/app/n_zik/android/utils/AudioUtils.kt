@@ -7,14 +7,9 @@ import android.content.Context
 import android.content.Context.AUDIO_SERVICE
 import android.media.AudioManager
 import androidx.annotation.MainThread
-import androidx.annotation.OptIn
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import kotlinx.coroutines.delay
-import timber.log.Timber
 
 var volume = 0f
 
@@ -35,6 +30,24 @@ fun setDeviceVolume(context: Context, volume: Float) {
 
 internal fun AudioManager.setMusicStreamVolumeLevel(level: Float, flags: Int) {
     setStreamVolume(AudioManager.STREAM_MUSIC, round(level).toInt(), flags)
+}
+
+var GlobalVolume: Float = 0.5f
+
+fun Player.restoreGlobalVolume() {
+    volume = GlobalVolume
+}
+
+fun Player.saveGlobalVolume() {
+    GlobalVolume = volume
+}
+
+fun Player.setGlobalVolume(v: Float) {
+    GlobalVolume = v
+}
+
+fun Player.getGlobalVolume(): Float {
+    return GlobalVolume
 }
 
 @MainThread

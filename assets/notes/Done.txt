@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(audio): keep global player volume with audio utilities
+  - Move the global player volume and its four extensions beside the audio fade functions.
+  - Preserve the 0.5 default, audio callers and the queue facade used by existing tests.
 - refactor(player): separate sheet geometry and fade calculations
   - Move the existing card geometry, sheet offset and fade calculations to PlayerSheetGeometry.kt.
   - Keep the gestures, clip shape and rendering in the sheet with the same calculation calls.
