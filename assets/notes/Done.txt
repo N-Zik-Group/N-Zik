@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playlists): separate playlist picker destination rules
+  - Move pure picker visibility and grouping rules to a neighboring file.
+  - Keep selection, mutations and navigation in the menu.
 - refactor(themes): separate catalog search and tags
   - Move canonical tags and catalog search rules to a neighboring file.
   - Keep sort order, aliases and existing caller signatures.
