@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playlists): separate application playlist action host
+  - Move presentation of the add and import playlist requests from the root Activity content.
+  - Keep request ownership, launch timing and return to the parent menu.
 - refactor(themes): separate submission preview gallery
   - Move the gallery and expanded preview presentation into one file.
   - Keep capture, import, current tab and publication state in the form.

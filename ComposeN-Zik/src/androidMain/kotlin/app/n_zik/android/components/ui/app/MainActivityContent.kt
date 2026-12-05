@@ -168,7 +168,6 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
 import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
 import app.n_zik.android.components.menu.playlist.LocalPlaylistAddChoice
-import app.n_zik.android.components.menu.playlist.PlaylistImportAddDialog
 import app.n_zik.android.components.menu.playlist.PlaylistActionsRequest
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
 import app.n_zik.android.components.menu.video.VideoItemMenu
@@ -880,7 +879,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                 }
 
             } else {
-                    var playlistActions by remember { mutableStateOf<PlaylistActionsRequest?>(null) }
+                    val playlistActions = remember { mutableStateOf<PlaylistActionsRequest?>(null) }
                     CompositionLocalProvider(LocalGlassMenuHost provides glassMenuHost) {
                     val queueSmartShuffle = app.n_zik.android.components.ui.screens.player.rememberQueueSmartShuffle(binder)
                     val importMenu = rememberLibraryPlaylistImportMenu(offlineMode)
@@ -888,7 +887,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     LocalMenuState provides menuState,
                     LocalLibraryPlaylistImport provides importMenu,
                     app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle provides queueSmartShuffle,
-                    LocalPlaylistAddChoice provides { playlistActions = it },
+                    LocalPlaylistAddChoice provides { playlistActions.value = it },
                     LocalIndication provides ripple(bounded = true),
                     app.n_zik.android.components.glass.LocalGlassPlayerOverlayActive provides
                         (!playerSheetState.isDismissed && !playerSheetState.isCollapsed),
@@ -1146,28 +1145,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
                     val menuSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
                     AppAppearanceMenu(menuState, menuSheetState)
-                    val activePlaylistActions = playlistActions
-                    LaunchedEffect(activePlaylistActions, menuState.isDisplayed) {
-                        if (activePlaylistActions?.parentMenu != null && !menuState.isDisplayed) {
-                            playlistActions = null
-                        }
-                    }
-                    PlaylistImportAddDialog(
-                        menuState = menuState,
-                        visible = activePlaylistActions?.isOnSource(menuState) == true && !importMenu.isOpen,
-                        canAdd = playlistActions?.openPicker != null,
-                        canImport = playlistActions?.canImportFiles == true,
-                        onDismiss = { playlistActions = null },
-                        onImport = { importMenu.open { playlistActions = null } },
-                        onAdd = {
-                            val request = playlistActions
-                            if (request?.parentMenu == null) playlistActions = null
-                            val onReturn = if (request != null && request.parentMenu == null) {
-                                { playlistActions = request }
-                            } else null
-                            request?.openPicker?.invoke(onReturn)
-                        },
-                    )
+                    AppPlaylistActionsHost(menuState, playlistActions, importMenu)
 
                     }
                     }
