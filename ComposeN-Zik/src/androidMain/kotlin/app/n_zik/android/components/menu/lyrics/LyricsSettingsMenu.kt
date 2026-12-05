@@ -5,9 +5,7 @@ import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.animatedMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
@@ -461,74 +459,20 @@ class LyricsSettingsMenu private constructor(
                 )
             }
 
-            // Section: Actions
-            MenuSectionTitle(stringResource(R.string.lyrics_actions_section_title))
-
-            // Edit Lyrics
-            ActionSettingEntry(
-                title = stringResource(R.string.lyrics_action_edit),
-                icon = R.drawable.title_edit,
-                onClick = onEditLyrics,
+            LyricsListActions(
+                menuState = menuState,
+                isOffline = { offlineMode },
+                renderedType = renderedType,
+                lyricsType = { lyricsType },
+                onEditLyrics = onEditLyrics,
+                canCopyLyrics = canCopyLyrics,
+                onCopyLyrics = onCopyLyrics,
+                onSearchLyricsOnline = onSearchLyricsOnline,
+                canRefetchLyrics = canRefetchLyrics,
+                onFetchLyricsAgain = onFetchLyricsAgain,
+                onShowOffsetDialog = onShowOffsetDialog,
+                onPickFromLrcLib = onPickFromLrcLib,
             )
-
-            // Copy Lyrics
-            ActionSettingEntry(
-                title = stringResource(R.string.lyrics_action_copy),
-                icon = R.drawable.copy,
-                enabled = canCopyLyrics(),
-                onClick = {
-                    if (!canCopyLyrics()) return@ActionSettingEntry
-                    menuState.hide()
-                    onCopyLyrics()
-                }
-            )
-
-            // Search Lyrics Online
-            if (!offlineMode) {
-                ActionSettingEntry(
-                    title = stringResource(R.string.search_lyrics_online),
-                    icon = R.drawable.search,
-                    onClick = {
-                        onSearchLyricsOnline()
-                    }
-                )
-            }
-
-            // Fetch Lyrics Again (network)
-            if (!offlineMode) {
-                ActionSettingEntry(
-                    title = stringResource(R.string.lyrics_action_refetch),
-                    icon = R.drawable.sync,
-                    enabled = canRefetchLyrics(),
-                    onClick = {
-                        if (canRefetchLyrics()) {
-                            menuState.hide()
-                            onFetchLyricsAgain()
-                        }
-                    }
-                )
-            }
-
-            AnimatedMenuContent(visible = renderedType != LyricsType.Unsynced) {
-                // Lyrics Offset
-                ActionSettingEntry(
-                    title = stringResource(R.string.lyrics_offset),
-                    icon = R.drawable.time,
-                    onClick = onShowOffsetDialog,
-                )
-            }
-
-            // Pick from LrcLib (network)
-            AnimatedMenuContent(visible = !offlineMode && (lyricsType == LyricsType.Synced || lyricsType == LyricsType.Unsynced)) {
-                ActionSettingEntry(
-                    title = stringResource(R.string.lyrics_provider_picker_label, stringResource(R.string.lyrics_brand_lrclib)),
-                    icon = R.drawable.search,
-                    onClick = onPickFromLrcLib
-                )
-            }
-
-            // Spacer
-            Spacer(modifier = Modifier.height(16.dp))
         }
 
         // Settings content for grid (each item in its own block)
@@ -822,88 +766,21 @@ class LyricsSettingsMenu private constructor(
                 )
             }
 
-            // Section: Actions
-            animatedMenuItem(R.string.lyrics_actions_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_actions_section_title)) }
-
-            // Edit Lyrics
-            animatedMenuItem(R.string.lyrics_action_edit) {
-                ActionSettingEntry(
-                    title = stringResource(R.string.lyrics_action_edit),
-                    icon = R.drawable.title_edit,
-                    onClick = onEditLyrics,
-                )
-            }
-
-            // Copy Lyrics
-            animatedMenuItem(R.string.lyrics_action_copy) {
-                ActionSettingEntry(
-                    title = stringResource(R.string.lyrics_action_copy),
-                    icon = R.drawable.copy,
-                    enabled = canCopyLyrics(),
-                    onClick = {
-                        if (!canCopyLyrics()) return@ActionSettingEntry
-                        menuState.hide()
-                        onCopyLyrics()
-                    }
-                )
-            }
-
-            // Search Lyrics Online
-            if (!offlineMode) {
-                animatedMenuItem(R.string.search_lyrics_online) {
-                    ActionSettingEntry(
-                        title = stringResource(R.string.search_lyrics_online),
-                        icon = R.drawable.search,
-                        onClick = {
-                            onSearchLyricsOnline()
-                        }
-                    )
-                }
-            }
-
-            // Fetch Lyrics Again (network)
-            if (!offlineMode) {
-                animatedMenuItem(R.string.lyrics_action_refetch) {
-                    ActionSettingEntry(
-                        title = stringResource(R.string.lyrics_action_refetch),
-                        icon = R.drawable.sync,
-                        enabled = canRefetchLyrics(),
-                        onClick = {
-                            if (canRefetchLyrics()) {
-                                menuState.hide()
-                                onFetchLyricsAgain()
-                            }
-                        }
-                    )
-                }
-            }
-
-            if (renderedType != LyricsType.Unsynced) {
-                // Lyrics Offset
-                animatedMenuItem(R.string.lyrics_offset) {
-                    ActionSettingEntry(
-                        title = stringResource(R.string.lyrics_offset),
-                        icon = R.drawable.time,
-                        onClick = onShowOffsetDialog,
-                    )
-                }
-            }
-
-            // Pick from LrcLib (network)
-            if (lyricsType == LyricsType.Synced || lyricsType == LyricsType.Unsynced) {
-                if (!offlineMode) {
-                    animatedMenuItem(R.string.lyrics_provider_picker_label) {
-                        ActionSettingEntry(
-                            title = stringResource(R.string.lyrics_provider_picker_label, stringResource(R.string.lyrics_brand_lrclib)),
-                            icon = R.drawable.search,
-                            onClick = onPickFromLrcLib
-                        )
-                    }
-                }
-            }
-
-            // Spacer
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+            lyricsGridActions(
+                menu = this@LyricsSettingsMenu,
+                menuState = menuState,
+                isOffline = { offlineMode },
+                renderedType = renderedType,
+                lyricsType = { lyricsType },
+                onEditLyrics = onEditLyrics,
+                canCopyLyrics = canCopyLyrics,
+                onCopyLyrics = onCopyLyrics,
+                onSearchLyricsOnline = onSearchLyricsOnline,
+                canRefetchLyrics = canRefetchLyrics,
+                onFetchLyricsAgain = onFetchLyricsAgain,
+                onShowOffsetDialog = onShowOffsetDialog,
+                onPickFromLrcLib = onPickFromLrcLib,
+            )
         }
 
         // Show menu based on style preference

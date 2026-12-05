@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(lyrics): separate list and grid action presentation
+  - Move lyrics action presentation into one neighboring file.
+  - Keep the variants, callback order and capability reads.
 - refactor(themes): separate downloaded theme grid
   - Move the downloaded themes grid presentation.
   - Keep category and search selection, ordering and stable keys.
