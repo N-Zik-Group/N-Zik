@@ -1,26 +1,14 @@
 package app.n_zik.android.components.onboarding
 
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.semantics.Role
-import app.n_zik.android.components.dialog.common.SettingsChoiceRadio
-import app.n_zik.android.components.settings.common.CardCategoryLabel
-import app.n_zik.android.components.settings.common.LocalSettingsCardRowOutset
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsCardAlignedInset
-import app.n_zik.android.components.settings.common.settingsCardRowHorizontalPadding
-import app.n_zik.android.components.ui.horizontalLayoutOutset
-import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.glass.PageIconButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,8 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.faceAvatarSource
 import app.n_zik.android.utils.faceNameSource
@@ -79,8 +64,6 @@ import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.ui.screens.profiles.AccountLoginState
-import app.n_zik.android.components.ui.screens.profiles.faceSourceIcon
-import app.n_zik.android.components.ui.screens.profiles.faceSourceLabel
 import app.n_zik.android.components.ui.screens.profiles.loadAccountLoginState
 import app.n_zik.android.components.ui.screens.profiles.profileAvatarSource
 import app.n_zik.android.components.ui.screens.profiles.removeProfileAvatarFile
@@ -523,92 +506,3 @@ fun OnboardingProfileScreen(
         )
     }
 }
-
-/** The four face sources, in selector order â€” the name source and the avatar
- * source share the same options, labels and icons as the settings face card. */
-private val faceSources = listOf(
-    FACE_SOURCE_PROFILE,
-    FACE_SOURCE_YOUTUBE,
-    FACE_SOURCE_DISCORD,
-    FACE_SOURCE_LASTFM,
-)
-
-@Composable
-private fun FaceSourceOptions(
-    title: String,
-    selection: String,
-    lockedSources: Set<String>,
-    marqueeEnabled: Boolean,
-    onSelect: (String) -> Unit,
-) {
-    CardCategoryLabel(title, Modifier.padding(top = 8.dp))
-    Column(Modifier.selectableGroup()) {
-        faceSources.forEach { option ->
-            FaceSourceOptionRow(
-                option = option,
-                selected = selection == option,
-                locked = option in lockedSources,
-                marqueeEnabled = marqueeEnabled,
-                onSelect = { onSelect(option) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun FaceSourceOptionRow(
-    option: String,
-    selected: Boolean,
-    locked: Boolean,
-    marqueeEnabled: Boolean,
-    onSelect: () -> Unit,
-) {
-    val palette = colorPalette()
-    val outset = LocalSettingsCardRowOutset.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .horizontalLayoutOutset(outset)
-            .fillMaxWidth()
-            .clip(uiRoundnessShape())
-            .selectable(selected = selected, enabled = !locked, role = Role.RadioButton, onClick = onSelect)
-            .alpha(if (locked) 0.5f else 1f)
-            .conditional(selected) { background(palette.accent.copy(alpha = 0.1f)) }
-            .padding(horizontal = settingsCardRowHorizontalPadding(outset), vertical = 8.dp)
-    ) {
-        Icon(
-            painter = painterResource(faceSourceIcon(option)),
-            contentDescription = null,
-            tint = palette.accent,
-            modifier = Modifier.size(32.dp)
-                .iconBadgeBackground(palette.accent.copy(alpha = 0.1f), uiRoundnessShape())
-                .padding(8.dp)
-        )
-
-        Text(
-            text = faceSourceLabel(option),
-            style = typography().xs.semiBold,
-            color = palette.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).profileMarquee(marqueeEnabled)
-        )
-
-        if (locked) {
-            Text(
-                text = stringResource(R.string.profile_identity_source_not_connected),
-                style = typography().xxs,
-                color = palette.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.5f, fill = false).profileMarquee(marqueeEnabled)
-            )
-        } else {
-            SettingsChoiceRadio(selected = selected)
-        }
-    }
-}
-
-private fun Modifier.profileMarquee(enabled: Boolean): Modifier =
-    conditional(enabled) { basicMarquee(iterations = Int.MAX_VALUE) }

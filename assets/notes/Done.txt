@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(onboarding): separate profile identity choices
+  - Move the source choices and their shared marquee modifier.
+  - Keep availability, selection, saving and form state in the onboarding screen.
 - refactor(maintenance): separate artist name convergence rules
   - Move the pure name comparison and tokenization rules.
   - Keep rename, linked-row checks and database mutations at their entry points.
