@@ -1,23 +1,5 @@
 package app.n_zik.android.components.ui.screens.rewind
 
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Event
-import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.models.Song
-import app.n_zik.android.core.database.EventTable
-import app.n_zik.android.core.database.ext.RewindYearMonthStat
-import app.n_zik.android.core.database.ext.RewindYearStat
-import app.n_zik.android.core.database.ext.SongListeningStat
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.YtMusic
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.Month
@@ -27,155 +9,25 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-// Data classes for rewind stats
-data class TopSong(
-    val song: Song,
-    val minutes: Long,
-    val playCount: Int
-)
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
-data class TopArtist(
-    val artist: Artist,
-    val minutes: Long,
-    val songCount: Int
-)
-
-data class TopAlbum(
-    val album: Album,
-    val minutes: Long,
-    val songCount: Int
-)
-
-data class TopPlaylist(
-    val playlist: PlaylistPreview,
-    val minutes: Long,
-    val songCount: Int
-)
-
-data class MonthlyStat(
-    val month: String,
-    val minutes: Long,
-    val plays: Int
-)
-
-data class CalendarDayStat(
-    val day: Int,
-    val minutes: Long,
-    val plays: Int
-)
-
-data class DailyStat(
-    val dayOfWeek: String,
-    val minutes: Long,
-    val plays: Int
-)
-
-data class HourlyStat(
-    val hour: String,
-    val minutes: Long,
-    val plays: Int
-)
-
-data class ListeningStats(
-    val totalPlays: Int,
-    val totalMinutes: Long,
-    val mostActiveDay: DailyStat?,
-    val mostActiveHour: HourlyStat?,
-    val mostActiveMonth: MonthlyStat?,
-    val averageDailyMinutes: Double,
-    val firstPlayDate: String?,
-    val lastPlayDate: String?
-)
-
-data class RewindData(
-    // Top items with minutes
-    val topSongs: List<TopSong>,
-    val topArtists: List<TopArtist>,
-    val topAlbums: List<TopAlbum>,
-    val topPlaylists: List<TopPlaylist>,
-
-    // Listening stats
-    val stats: ListeningStats,
-
-    // Monthly breakdown
-    val monthlyStats: List<MonthlyStat>,
-
-    // Daily breakdown
-    val dailyStats: List<DailyStat>,
-
-    // Hourly breakdown
-    val hourlyStats: List<HourlyStat>,
-
-    // Counts
-    val totalUniqueSongs: Int,
-    val totalUniqueArtists: Int,
-    val totalUniqueAlbums: Int,
-    val totalUniquePlaylists: Int,
-
-    // Period info
-    val period: RewindPeriod,
-    val daysWithMusic: Int,
-
-    // Period label for the kickers: "2026" for the annual deck, "JANV. 2026" for a month
-    val periodLabel: String,
-    // Calendar days in the period: drives the listening-days ratio and the average
-    val daysInPeriod: Int,
-    // One entry per calendar day of the month (month deck only): the day-by-day chart
-    val calendarDayStats: List<CalendarDayStat> = emptyList()
-)
+import app.n_zik.android.core.database.EventTable
+import app.n_zik.android.core.database.ext.RewindYearMonthStat
+import app.n_zik.android.core.database.ext.RewindYearStat
+import app.n_zik.android.core.database.ext.SongListeningStat
+import app.n_zik.android.models.Event
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.YtMusic
 
 /**
- * The most-played items of one rewind window (a month, a year or the all-time
- * period) for the home page collage: the top song, top artist and top album
- * artwork URLs, plus the top playlist itself (its cover is resolved by the UI).
- * A category is null when the window has no plays or the item has no artwork.
- */
-data class TopArtworks(
-    val song: String?,
-    val artist: String?,
-    val album: String?,
-    val playlist: PlaylistPreview?
-)
-
-/** One year of the rewind home page: totals plus the 12-month breakdown (months without events stay at zero plays so the grid can grey them out) and each month's top items collage. */
-data class RewindHomeYear(
-    val year: Int,
-    val minutes: Long,
-    val plays: Int,
-    val months: List<MonthlyStat>,
-    // One collage set per calendar month (12, calendar order)
-    val monthTopArtworks: List<TopArtworks>,
-    // The year's own top items, shown in the year row
-    val topArtworks: TopArtworks
-)
-
-/**
- * The all-time ("ALL TIME") row of the rewind home page: lifetime totals plus
- * the lifetime top items collage. Null when the history has no plays at all.
- */
-data class RewindHomeGlobal(
-    val minutes: Long,
-    val plays: Int,
-    val topArtworks: TopArtworks
-)
-
-/** Everything the "My Rewind" home page needs: one row per year that has events (newest first) plus the all-time row. */
-data class RewindHomeData(
-    val years: List<RewindHomeYear>,
-    val global: RewindHomeGlobal?
-)
-
-/**
- * Loads Rewind data from the [EventTable] play journal. Ranking, discovery counts and
- * the year/month home totals come from windowed SQL; the month / day / hour breakdowns
- * aggregate the windowed event rows in memory — bounded by the period for year/month
- * decks, and by the entire play journal for the all-time deck (accepted trade-off: the
- * journal of a music app stays far below the OOM line, and all the work runs on the
- * DATA dispatcher so the UI thread never blocks — spec GH-275, patch "Data loading",
- * re-review: KDoc corrected to match the actual load path).
- *
- * Both entry points never throw for data errors: they log and return an empty
- * payload, so a screen can always render a readable empty state.
+ * Windowed SQL supplies the rankings and counts. Event breakdowns run on the data dispatcher.
+ * Data failures return an empty snapshot. Cancellation still propagates.
  */
 internal class RewindDataFetcher(
     private val source: EventTable
@@ -337,8 +189,7 @@ internal class RewindDataFetcher(
     private fun getMonthlyStats(period: RewindPeriod, events: List<Event>): List<MonthlyStat> {
         val zone = ZoneId.systemDefault()
         return when (period) {
-            // Global: one row per year (ascending), the year itself as the label —
-            // the deck renders it as a per-year chart on the years slide
+            // The all-time deck renders this breakdown as a chart by year.
             is RewindPeriod.Global -> events
                 .groupBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).year }
                 .toList()
@@ -439,12 +290,7 @@ internal class RewindDataFetcher(
             .format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.getDefault()))
     }
 
-    /**
-     * Everything the "My Rewind" home page needs in a single pass, windowed SQL only:
-     * one row per year that has events (newest first), each with its 12-month grid and
-     * per-month tops, plus the all-time row. Same source as the deck fetcher, so the
-     * home page and the deck cannot disagree.
-     */
+    /** Queries home totals and collages from the same listening windows as the deck. */
     suspend fun getRewindHomeData(): RewindHomeData =
         withContext(NzikDispatchers.DATA) {
             try {
@@ -526,11 +372,7 @@ internal class RewindDataFetcher(
         )
     }
 
-    /**
-     * The all-time home row from the year rows already fetched (minutes = sum of raw
-     * ms / 60000, plays summed) plus the windowed tops over `[0, now]`. Null when no
-     * year has data.
-     */
+    /** Sums raw durations before converting to minutes to avoid per-year rounding. */
     private suspend fun buildHomeGlobal(yearRows: List<RewindYearStat>): RewindHomeGlobal? {
         if (yearRows.isEmpty()) return null
         return RewindHomeGlobal(
@@ -541,13 +383,7 @@ internal class RewindDataFetcher(
     }
 }
 
-/**
- * Ranks songs by play count, then minutes listened, then song id. The single
- * shared comparator of the deck (top 10, top 5, deep cuts, finale) and the home
- * collages, so the home's #1 can never disagree with the deck's #1 on a tie
- * (spec GH-275, patch "Top-song tie-break"). No truncation: callers take what
- * they need.
- */
+/** Shares the same play count, duration and song-ID tie-break for deck and home rankings. */
 internal fun rankTopSongs(stats: List<SongListeningStat>): List<TopSong> =
     stats
         .map { stat ->
@@ -563,11 +399,7 @@ internal fun rankTopSongs(stats: List<SongListeningStat>): List<TopSong> =
                 .thenBy { it.song.id }
         )
 
-/**
- * Calendar days spanned by an all-time event set (0 for empty): first play to
- * last play, inclusive. Drives the global period, whose fixed [RewindPeriod.daysInPeriod]
- * is 0.
- */
+/** Inclusive listening-history span for all time, which has no fixed period length. */
 internal fun allTimeDaysInPeriod(events: List<Event>): Int {
     if (events.isEmpty()) return 0
     val first = events.minOf { it.timestamp }

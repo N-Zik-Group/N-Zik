@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(rewind): separate Rewind result models
+  - Place the 14 Rewind result and home model declarations in RewindDataModels.kt.
+  - Keep all model types, SQL and coroutine ownership, rankings and empty states on their existing contracts.
 - refactor(player): separate playback menu sliders
   - Move existing list and grid slider presentation with dialog, reset feedback and device-volume observation.
   - Keep binder writes, preferences, slider bounds and existing entry points with PlaybackSettingsMenu.
