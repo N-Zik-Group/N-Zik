@@ -2,12 +2,10 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,10 +35,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,24 +56,16 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
-import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.MainApplication
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.LocalRecommandationsNumber
-import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.WelcomeMessage
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
@@ -138,7 +125,6 @@ import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.navigation.TopOverlayContentPadding
 import androidx.compose.ui.unit.Dp
 import app.n_zik.android.components.OfflineContent
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.typography
@@ -147,15 +133,10 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.queue
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.components.pullrefresh.OfflineGatedPullRefresh
-import android.content.Context
 import org.json.JSONArray
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -284,29 +265,6 @@ fun HomeQuickPicks(
     }
 }
 
-@Composable
-private fun <T> collectQuickPicksLocalShelf(
-    slot: String,
-    revision: Int,
-    cache: MutableState<T?>,
-    flow: Flow<T>,
-): T? {
-    val completedRevision = persist("home/quickpicks/local/$slot/revision", 0)
-    val result = key(revision) {
-        flow.collectAsStateWithLifecycle<T?>(
-            initialValue = cache.value.takeIf { completedRevision.value == revision },
-            context = NzikDispatchers.DATA,
-        ).value
-    }
-    LaunchedEffect(revision, result) {
-        if (result != null) {
-            cache.value = result
-            completedRevision.value = revision
-        }
-    }
-    return result
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -410,15 +368,7 @@ fun HomeQuickPicksContent(
             val displayedSectionTitles = remember(manualRevision) { mutableSetOf<String>() }
             val ytmSections = state.homePageInit.value?.sections.orEmpty()
 
-            val artistsState = persist<List<Artist>?>("home/quickpicks/local/artists")
-            val artistsFlow = remember(preview) {
-                if (preview != null) kotlinx.coroutines.flow.flowOf(emptyList())
-                else Database.artistTable.sortFollowingByName().distinctUntilChanged().catch { error ->
-                    Timber.tag("HomeQuickPicks").w(error, "Could not read followed artists")
-                    emit(artistsState.value.orEmpty())
-                }
-            }
-            val artistsResult = collectQuickPicksLocalShelf("artists", manualRevision, artistsState, artistsFlow)
+            val artistsResult = rememberQuickPicksFollowedArtists(preview, manualRevision)
             val artists = artistsResult.orEmpty()
 
             val newReleaseAlbumsFiltered = remember(state.discoverPageInit.value, artists) {
@@ -427,20 +377,7 @@ fun HomeQuickPicksContent(
                 }.orEmpty()
             }
 
-            val maxTopPlaylistItems by rememberPreference(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
-            val maxTopPlaylistItemsCustomValue by rememberPreference(MaxTopPlaylistItemsCustomValueKey, 10)
-            val myTopSongsState = persist<List<Song>?>("home/quickpicks/local/myTopSongs")
-            val myTopSongsFlow = remember(preview, maxTopPlaylistItems, maxTopPlaylistItemsCustomValue) {
-                if (preview != null) kotlinx.coroutines.flow.flowOf(ThemePreviewDemo.songs.take(8))
-                else Database.eventTable.findSongsMostPlayedBetween(
-                    from = 0L,
-                    limit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue),
-                ).catch { error ->
-                    Timber.tag("HomeQuickPicks").w(error, "Could not read top songs")
-                    emit(myTopSongsState.value.orEmpty())
-                }
-            }
-            val myTopSongsResult = collectQuickPicksLocalShelf("myTopSongs", manualRevision, myTopSongsState, myTopSongsFlow)
+            val myTopSongsResult = rememberQuickPicksTopSongs(preview, manualRevision)
             val myTopSongs = myTopSongsResult.orEmpty()
 
             val showRewindPlaylists by rememberPreference(showMonthlyPlaylistsKey, true)
@@ -448,24 +385,7 @@ fun HomeQuickPicksContent(
             val rewindMonthlyEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED, true)
             val rewindYearlyEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_ENABLED, true)
             val showRewind = rewindEnabled && showRewindPlaylists
-            val rewindState = persist<List<PlaylistPreview>?>("home/quickpicks/local/rewind")
-            val rewindFlow = remember(preview) {
-                if (preview != null) kotlinx.coroutines.flow.flowOf(emptyList())
-                else Database.playlistTable.sortPreviewsByName()
-                    .map { list ->
-                        list.filter { item ->
-                            !item.playlist.isYoutubePlaylist &&
-                                !item.playlist.name.startsWith(PINNED_PREFIX, true) &&
-                                RewindPlaylists.isRewind(item.playlist.name)
-                        }
-                    }
-                    .distinctUntilChanged()
-                    .catch { error ->
-                        Timber.tag("HomeQuickPicks").w(error, "Could not read Rewind playlists")
-                        emit(rewindState.value.orEmpty())
-                    }
-            }
-            val rewindResult = collectQuickPicksLocalShelf("rewind", manualRevision, rewindState, rewindFlow)
+            val rewindResult = rememberQuickPicksRewindPlaylists(preview, manualRevision)
             val rewindPlaylists = rewindResult.orEmpty().filter { item ->
                 RewindPlaylists.visibleInLibrary(item.playlist.name, rewindEnabled, rewindMonthlyEnabled, rewindYearlyEnabled)
             }

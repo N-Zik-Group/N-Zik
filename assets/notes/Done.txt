@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(home): separate Quick Picks local shelves
+  - Move the three local shelf collectors next to Quick Picks.
+  - Preserve IDs, selected limits, preview, dispatcher and the cache-before-revision publication.
 - refactor(database): separate library write tracking
   - Keep the Bridge write proxy and transaction tracking in one owner.
   - Retain DAO facades, nested Room transactions, cancellation and publication after commit.
