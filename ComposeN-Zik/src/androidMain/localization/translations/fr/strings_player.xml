@@ -318,8 +318,8 @@
     <string name="player_restart_service_unavailable_message">Le lecteur n\'est pas disponible. Les modifications seront prises en compte lors du prochain démarrage.</string>
     <string name="player_restart_disconnect_android_auto_message">Déconnectez Android Auto pour redémarrer le lecteur.</string>
     <string name="player_rotating_buttons">Boutons rotatifs</string>
-    <string name="player_seek_backward_five_seconds">Revenir en arrière de 5 secondes</string>
-    <string name="player_seek_backward_thirty_seconds">Rembobine 30 secondes</string>
+    <string name="player_seek_backward_five_seconds">Reculer de 5 secondes</string>
+    <string name="player_seek_backward_thirty_seconds">Reculer de 30 secondes</string>
     <string name="player_seek_buttons_visible_description">Afficher les boutons pour chercher vers l\'arrière et vers l\'avant dans une piste.</string>
     <string name="player_show_next_songs_in_player_description">Afficher un aperçu des pistes à venir dans le lecteur.</string>
     <string name="player_show_player_top_actions_bar_description">Affiche la ligne des actions du joueur au-dessus du contenu principal.</string>
