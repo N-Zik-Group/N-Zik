@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(home): extract home tab and shortcut policy
+  - Move shared home tab and shortcut decisions beside the Home host.
+  - Preserve launcher restoration, offline order, default choice and callers.
 - refactor(player): extract Modern metadata layout
   - Give the Modern metadata block and its glyphs a separate owner.
   - Preserve the existing header geometry, actions, and transport behavior.
