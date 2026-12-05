@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(auto): keep search categories with browsing
+  - Move the seven Android Auto search category definitions into SearchBrowseHandler.kt.
+  - Keep the guards, folder order, notification, pagination and session lock.
 - refactor(player): separate the sleep timer dialog
   - Move sleep timer presentation to PlayerSleepTimerDialog.kt.
   - Keep the active playback binding and the same dialog presence, listener and actions.

@@ -72,6 +72,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHo
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoDeviceFolderParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoDeviceFolder
+import app.n_zik.android.playback.services.automotive.browse.handlers.autoSearchCategories
 import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -81,7 +82,6 @@ import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylist
 import app.n_zik.android.playback.services.automotive.browse.showsUnavailableLibraryTracks
 import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
@@ -94,8 +94,6 @@ import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.R
-import app.n_zik.android.appTextResources
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
@@ -435,7 +433,7 @@ class AutoSessionCallback(
         if (!accessPolicy().online) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
         Timber.tag("AutoSessionCallback").d("onSearch: $query")
         autoBrowseTree.clearCache()
-        session.notifySearchResultChanged(browser, query, searchCategories(query).size, params)
+        session.notifySearchResultChanged(browser, query, autoSearchCategories(context, query).size, params)
         return Futures.immediateFuture(LibraryResult.ofVoid(params))
     }
 
@@ -451,23 +449,10 @@ class AutoSessionCallback(
         if (!accessPolicy().online) return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.of(), params))
         return synchronized(selectionRequestLock) {
             val profile = getActiveProfile(context)
-            val results = PaginationHelper.slice(searchCategories(query), page, pageSize)
+            val results = PaginationHelper.slice(autoSearchCategories(context, query), page, pageSize)
             autoBrowseTree.retainFolders(results, profile)
             Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(results), params))
         }
-    }
-
-    private fun searchCategories(query: String): List<MediaItem> {
-        val labels = appTextResources()
-        return listOf(
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_SONGS}/$query", labels.getString(R.string.library_songs_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.musical_notes), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_ALBUMS}/$query", labels.getString(R.string.library_albums_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.album), MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS),
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_ARTISTS}/$query", labels.getString(R.string.library_artists_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.people), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_VIDEOS}/$query", labels.getString(R.string.search_videos_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.video), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_PLAYLISTS}/$query", labels.getString(R.string.library_playlists_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.library), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_FEATURED}/$query", labels.getString(R.string.search_featured_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.featured_playlist), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
-            AutoMediaItemMapper.browsableMediaItem("${AutoSessionConstants.ID_SEARCH_PODCASTS}/$query", labels.getString(R.string.podcast_title), null, AutoMediaItemMapper.drawableUri(context, R.drawable.podcast), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-        )
     }
 
     override fun onCustomCommand(

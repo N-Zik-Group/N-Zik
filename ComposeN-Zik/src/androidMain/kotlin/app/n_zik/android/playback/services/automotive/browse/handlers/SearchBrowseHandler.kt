@@ -23,6 +23,7 @@ import app.n_zik.android.playback.services.isLocal
 
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.R
+import app.n_zik.android.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchWindowStore
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
@@ -130,6 +131,61 @@ class SearchBrowseHandler(
         }
         else -> AutoSearchWindowStore.Batch(emptyList(), null)
     }
+}
+
+internal fun autoSearchCategories(context: Context, query: String): List<MediaItem> {
+    val labels = appTextResources()
+    return listOf(
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_SONGS}/$query",
+            labels.getString(R.string.library_songs_title),
+            null,
+            drawableUri(context, R.drawable.musical_notes),
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+        ),
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_ALBUMS}/$query",
+            labels.getString(R.string.library_albums_title),
+            null,
+            drawableUri(context, R.drawable.album),
+            MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS,
+        ),
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_ARTISTS}/$query",
+            labels.getString(R.string.library_artists_title),
+            null,
+            drawableUri(context, R.drawable.people),
+            MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
+        ),
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_VIDEOS}/$query",
+            labels.getString(R.string.search_videos_title),
+            null,
+            drawableUri(context, R.drawable.video),
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+        ),
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_PLAYLISTS}/$query",
+            labels.getString(R.string.library_playlists_title),
+            null,
+            drawableUri(context, R.drawable.library),
+            MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
+        ),
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_FEATURED}/$query",
+            labels.getString(R.string.search_featured_title),
+            null,
+            drawableUri(context, R.drawable.featured_playlist),
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+        ),
+        browsableMediaItem(
+            "${AutoSessionConstants.ID_SEARCH_PODCASTS}/$query",
+            labels.getString(R.string.podcast_title),
+            null,
+            drawableUri(context, R.drawable.podcast),
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+        ),
+    )
 }
 
 internal fun autoSearchPlaylistRow(item: Innertube.PlaylistItem): MediaItem? {
