@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(listentogether): separate connection wake lock
+  - Move the connection wake lock and its acquire and release operations together.
+  - Keep lazy allocation, timeout renewal and invocation points.
 - refactor(playlists): separate local playlist reorder handling
   - Move the reorderable list state and update callback into a neighboring file.
   - Keep visible row updates before the same guarded Room mutation.

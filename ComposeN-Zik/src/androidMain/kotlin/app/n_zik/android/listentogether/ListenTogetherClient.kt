@@ -11,11 +11,9 @@ import java.util.concurrent.atomic.AtomicLong
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.core.app.ActivityCompat
-import androidx.core.content.getSystemService
 import com.google.protobuf.MessageLite
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -333,7 +331,7 @@ class ListenTogetherClient internal constructor(
         private var pendingActionServerUrl: HttpUrl? = null
 
         // Wake lock to keep connection alive when in a room
-        private var wakeLock: PowerManager.WakeLock? = null
+        private val wakeLock = ListenTogetherWakeLock(context) { message -> log(LogLevel.DEBUG, message) }
 
         private val roomNotifications = ListenTogetherNotifications(context)
         private val hostModeration = ListenTogetherHostModeration(
@@ -590,7 +588,7 @@ class ListenTogetherClient internal constructor(
         @Synchronized
         fun disconnect() {
             log(LogLevel.INFO, R.string.listen_together_log_event_disconnecting_from_server)
-            releaseWakeLock() // Release wake lock when disconnecting
+            wakeLock.release() // Release wake lock when disconnecting
             pingJob?.cancel()
             pingJob = null
             serverClock.reset()
@@ -632,7 +630,7 @@ class ListenTogetherClient internal constructor(
 //
                         // long sessions with the screen off, allowing the CPU to throttle and
                         // causing the WebSocket to degrade, resulting in choppy audio.
-                        acquireWakeLock()
+                        wakeLock.acquire()
                         sendTimeSyncPing()
                         delay(PING_INTERVAL_MS)
                     }
@@ -663,39 +661,6 @@ class ListenTogetherClient internal constructor(
                 val current = lastPlaybackRevision.get()
                 if (revision < current) return false
                 if (revision == current || lastPlaybackRevision.compareAndSet(current, revision)) return true
-            }
-        }
-
-        @Suppress("DEPRECATION")
-        private fun acquireWakeLock() {
-            if (wakeLock == null) {
-                val powerManager = context.getSystemService<PowerManager>()
-                wakeLock =
-                    powerManager?.newWakeLock(
-                        PowerManager.PARTIAL_WAKE_LOCK,
-                        "NZik:ListenTogether",
-                    )
-            }
-            // Always release before acquiring so that the timeout is reset on each call.
-            // This is safe because the ping job calls acquireWakeLock() every PING_INTERVAL_MS
-//
-            // (25 s), ensuring the lock is refreshed well before the 10-minute window elapses.
-            // Without the release-and-reacquire pattern the first acquire() sets the countdown
-//
-            // and subsequent calls while isHeld is true are no-ops, so the lock would still
-//
-            // expire after 10 minutes of continuous screen-off sessions.
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
-            }
-            wakeLock?.acquire(10 * 60 * 1000L)
-            log(LogLevel.DEBUG, R.string.listen_together_log_event_wake_lock_acquired)
-        }
-
-        private fun releaseWakeLock() {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
-                log(LogLevel.DEBUG, R.string.listen_together_log_event_wake_lock_released)
             }
         }
 
@@ -825,7 +790,7 @@ class ListenTogetherClient internal constructor(
                         // Save session to persistent storage
                         savePersistedSession()
 
-                        acquireWakeLock() // Keep connection alive while in room
+                        wakeLock.acquire() // Keep connection alive while in room
                         log(LogLevel.INFO, R.string.listen_together_log_event_room_created, logDetail(R.string.listen_together_log_detail_room_code, payload.roomCode))
                         emitEvent(ListenTogetherEvent.RoomCreated(payload.roomCode, payload.userId))
                         // App custom toast (info variant, app pattern) for room creation so the host sees it regardless of UI
@@ -881,7 +846,7 @@ class ListenTogetherClient internal constructor(
                         // Save session to persistent storage
                         savePersistedSession()
 
-                        acquireWakeLock() // Keep connection alive while in room
+                        wakeLock.acquire() // Keep connection alive while in room
                         log(LogLevel.INFO, R.string.listen_together_log_event_joined_room, logDetail(R.string.listen_together_log_detail_room_code, payload.roomCode))
                         emitEvent(ListenTogetherEvent.JoinApproved(payload.roomCode, payload.userId, payload.state))
                     }
@@ -939,7 +904,7 @@ class ListenTogetherClient internal constructor(
                     MessageTypes.KICKED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? KickedPayload ?: return
                         log(LogLevel.WARNING, R.string.listen_together_log_event_kicked_from_room, logReason(payload.reason))
-                        releaseWakeLock() // Release wake lock when kicked
+                        wakeLock.release() // Release wake lock when kicked
                         sessionCredential = null
                         clearPersistedSession()
                         _roomState.value = null
@@ -1124,7 +1089,7 @@ class ListenTogetherClient internal constructor(
                         // Reset reconnection attempts on successful reconnection
                         reconnectAttempts = 0
 
-                        acquireWakeLock() // Re-acquire wake lock after reconnection
+                        wakeLock.acquire() // Re-acquire wake lock after reconnection
                         log(
                             LogLevel.INFO,
                             R.string.listen_together_log_event_successfully_reconnected_to_room,
@@ -1264,7 +1229,7 @@ class ListenTogetherClient internal constructor(
             // Clear from persistent storage
             clearPersistedSession()
 
-            releaseWakeLock()
+            wakeLock.release()
         }
 
         /**
