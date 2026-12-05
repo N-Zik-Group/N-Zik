@@ -2,7 +2,6 @@ package app.n_zik.android.ui.screens.localplaylist
 
 import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.utils.enqueue
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -69,7 +68,6 @@ import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
-
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MODIFIED_PREFIX
@@ -106,13 +104,11 @@ import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassControlOverflowColumn
 import app.n_zik.android.components.glass.GlassToolbarButtons
-import app.n_zik.android.components.glass.GlassToolbarColumn
 import app.n_zik.android.components.glass.GlassToolbarRow
 import app.n_zik.android.components.glass.glassGlobalIndication
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
 import app.n_zik.android.components.playlist.PinPlaylist
 import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.RefreshPlaylistOnOpening
@@ -121,13 +117,11 @@ import app.n_zik.android.components.playlist.canEditPlaylistMembershipInView
 import app.n_zik.android.components.playlist.canOfferPlaylistDeleteAction
 import app.n_zik.android.components.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.components.playlist.launchSavedPlaylistBookmarkToggle
-import app.n_zik.android.components.playlist.localPlaylistHeaderSurface
 import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.podcast.launchSavedPodcastBookmarkToggle
 import app.n_zik.android.components.rememberSongRowMetadata
-
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.search.SearchNoResults
@@ -200,7 +194,6 @@ import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Bookmark
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.ListenOnYouTube
 import app.n_zik.android.ui.components.themed.PlayNext
@@ -218,7 +211,6 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
@@ -845,100 +837,50 @@ fun LocalPlaylistSongs(
                 contentType = 0
             ) {
                 GlassControlOverflowColumn {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                ) {
-
-                    HeaderWithIcon(
-                        title = context.rewindDisplayName(cleanPrefix(playlist?.name ?: "")),
-                        iconId = R.drawable.playlist,
-                        enabled = true,
-                        showIcon = false,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        onClick = {}
-                    )
-
-                }
-
-                LocalPlaylistHeaderSurfaceScope(glassSettings) { exported ->
-                Row(
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        //.background(colorPalette().background4)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .localPlaylistHeaderSurface(glassSettings, exported)
-                ) {
-
-                    if (forceShimmer || playlistResult == null) {
-                        ItemContainer(
-                            alternative = true,
-                            thumbnailSizeDp = playlistThumbnailSizeDp,
-                        ) {
-                            ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
+                LocalPlaylistHeader(
+                    title = { context.rewindDisplayName(cleanPrefix(playlist?.name ?: "")) },
+                    glassSettings = glassSettings,
+                    glassActions = glassActions,
+                    bookmark = { bookmark.takeIf { canBookmarkPlaylist(playlist) } },
+                    shuffle = shuffle,
+                    recommendation = recommendationButton.takeIf { showRecommendationButton },
+                    artwork = {
+                        if (forceShimmer || playlistResult == null) {
+                            ItemContainer(
+                                alternative = true,
+                                thumbnailSizeDp = playlistThumbnailSizeDp,
+                            ) {
+                                ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
+                            }
+                        } else playlist?.let {
+                            Playlist(
+                                playlist = it,
+                                songCount = items.size,
+                                thumbnailSizeDp = playlistThumbnailSizeDp,
+                                thumbnailSizePx = playlistThumbnailSizePx,
+                                alternative = true,
+                                showName = false,
+                                disableScrollingText = disableScrollingText,
+                                thumbnailUrl = thumbnailUrl.value.takeIf(String::isNotEmpty),
+                                coverOverlay = {
+                                    if (preview == null && (forceOnDevice || deviceOnlyPlaylist)) {
+                                        OnDeviceCoverBadge(Modifier.align(Alignment.TopEnd))
+                                    }
+                                },
+                            )
                         }
-                    } else playlist?.let {
-                        Playlist(
-                            playlist = it,
-                            songCount = items.size,
-                            thumbnailSizeDp = playlistThumbnailSizeDp,
-                            thumbnailSizePx = playlistThumbnailSizePx,
-                            alternative = true,
-                            showName = false,
-                            disableScrollingText = disableScrollingText,
-                            thumbnailUrl = thumbnailUrl.value.takeIf(String::isNotEmpty),
-                            coverOverlay = {
-                                if (preview == null && (forceOnDevice || deviceOnlyPlaylist)) {
-                                    OnDeviceCoverBadge(Modifier.align(Alignment.TopEnd))
-                                }
-                            },
+                    },
+                    summary = {
+                        LocalPlaylistHeaderSummary(
+                            itemsOnDisplay = itemsOnDisplay,
+                            recommendationsOnDisplay = recommendationsOnDisplay,
+                            songProjectionReady = songProjectionReady,
+                            isPreview = preview != null,
+                            isRecommendationEnabled = isRecommendationEnabled,
+                            isRecommendationsLoading = { isRecommendationsLoading },
                         )
-                    }
-
-
-                    LocalPlaylistHeaderSummary(
-                        itemsOnDisplay = itemsOnDisplay,
-                        recommendationsOnDisplay = recommendationsOnDisplay,
-                        songProjectionReady = songProjectionReady,
-                        isPreview = preview != null,
-                        isRecommendationEnabled = isRecommendationEnabled,
-                        isRecommendationsLoading = { isRecommendationsLoading },
-                    )
-
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(end = 12.dp)
-                    ) {
-                        if (canBookmarkPlaylist(playlist)) {
-                            if (glassActions) {
-                                GlassToolbarRow(actionCount = 1, settings = glassSettings) {
-                                    bookmark.ToolBarButton()
-                                }
-                            } else {
-                                bookmark.ToolBarButton()
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
-                        }
-                        if (glassActions) {
-                            GlassToolbarColumn(actionCount = if (showRecommendationButton) 2 else 1, settings = glassSettings) {
-                                shuffle.ToolBarButton()
-                                if (showRecommendationButton) recommendationButton.ToolBarButton()
-                            }
-                        } else {
-                            shuffle.ToolBarButton()
-                            if (showRecommendationButton) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                recommendationButton.ToolBarButton()
-                            }
-                        }
-                    }
-                }
-                }
+                    },
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 

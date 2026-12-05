@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playlists): separate the local playlist header layout
+  - Keep title and Glass or native header controls in LocalPlaylistHeader.kt.
+  - Retain the same section and surface, artwork and summary scope, callbacks and control order.
 - refactor(extensions): separate installed and marketplace tab content
   - Move extension tab content and cards into ExtensionsTabs.kt.
   - Keep sheet state, module state delivery, selection, dialogs and transfer callbacks in place.
