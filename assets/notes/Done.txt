@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(search): separate recognized track presentation
+  - Give the recognized song card and its Glass styling a dedicated presentation file.
+  - Keep the recognition flow, actions and semantics in their existing call paths.
 - refactor(rewind): separate home card artwork
   - Group the launcher fallback, collage and thumbnails in RewindHomeArtwork.kt.
   - Preserve the year and month card layout and interactions.
