@@ -5,7 +5,6 @@ import app.n_zik.android.components.glass.glassGlobalIndication
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,12 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,21 +40,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.components.glass.SampledMenuSheet
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.components.menu.GridMenu
-import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.ui.screens.rewind.RewindData
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
 import app.n_zik.android.components.ui.screens.rewind.rewindCaptureMode
-import app.n_zik.android.uiRoundnessShape
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Finale slide of the Rewind deck.
@@ -76,7 +62,6 @@ import kotlinx.coroutines.launch
  * UPDATED" for 2 s only on a successful write (count > 0) — an empty window is a silent
  * no-op.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RewindFinaleCard(
     data: RewindData,
@@ -530,155 +515,18 @@ fun RewindFinaleCard(
         }
     }
 
-    // The measured surface is capped in both hosts; List/Grid retain their own scrolling.
-    SampledMenuSheet(
-        showSheet = showExportMenu && !rewindShareCaptureActive.value,
-        onDismissRequest = { showExportMenu = false },
-        maxHeightFraction = 0.5f,
-        containerColor = Color.Transparent,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-            RoundedCornerShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomStart = CornerSize(0.dp),
-                bottomEnd = CornerSize(0.dp)
-            )
-        } ?: uiRoundnessShape(),
-    ) {
-        // The same style toggle as the song item menu (settings: list or grid) — the
-        // entries are defined once and rendered in whichever layout the user picked.
-        val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
-        val exportTitle = stringResource(R.string.rewind_finale_export_options)
-        val regenLabel = stringResource(
-            if (regenConfirmed) R.string.rewind_finale_playlist_updated
-            else if (onRegeneratePlaylist != null) R.string.rewind_finale_action_regenerate_playlist
-            else R.string.rewind_finale_action_regenerate_all_time
-        )
-        val onExportPage: (() -> Unit)? = onShareSlide?.let {
-            {
-                showExportMenu = false
-                it()
-            }
-        }
-        val onRegenerateAction: (() -> Unit)? = onRegenerate?.let {
-            {
-                regenScope.launch {
-                    val count = it()
-                    if (count > 0) {
-                        regenConfirmed = true
-                        delay(2_000)
-                        regenConfirmed = false
-                    }
-                }
-            }
-        }
-        if (menuStyle == MenuStyle.List) {
-            ListMenu.Menu(title = exportTitle) {
-                if (onExportPage != null) {
-                    ListMenu.Entry(
-                        text = stringResource(R.string.rewind_finale_export_page),
-                        icon = { ExportMenuIcon(R.drawable.share_social) },
-                        onClick = onExportPage
-                    )
-                }
-                if (onRegenerateAction != null) {
-                    ListMenu.Entry(
-                        text = regenLabel,
-                        icon = { ExportMenuIcon(R.drawable.refresh) },
-                        onClick = onRegenerateAction
-                    )
-                }
-                ListMenu.Entry(
-                    text = stringResource(R.string.rewind_finale_share),
-                    icon = { ExportMenuIcon(R.drawable.share_social) },
-                    onClick = {
-                        showExportMenu = false
-                        onShare()
-                    }
-                )
-                ListMenu.Entry(
-                    text = stringResource(R.string.rewind_finale_play_again),
-                    icon = { ExportMenuIcon(R.drawable.refresh) },
-                    onClick = {
-                        showExportMenu = false
-                        onRestart()
-                    }
-                )
-            }
-        } else {
-            GridMenu.Menu(title = exportTitle) {
-                if (onExportPage != null) {
-                    item {
-                        GridMenu.Entry(
-                            iconHasOwnBackground = true,
-                            text = stringResource(R.string.rewind_finale_export_page),
-                            icon = { ExportMenuIcon(R.drawable.share_social) },
-                            onClick = onExportPage
-                        )
-                    }
-                }
-                if (onRegenerateAction != null) {
-                    item {
-                        GridMenu.Entry(
-                            iconHasOwnBackground = true,
-                            text = regenLabel,
-                            icon = { ExportMenuIcon(R.drawable.refresh) },
-                            onClick = onRegenerateAction
-                        )
-                    }
-                }
-                item {
-                    GridMenu.Entry(
-                        iconHasOwnBackground = true,
-                        text = stringResource(R.string.rewind_finale_share),
-                        icon = { ExportMenuIcon(R.drawable.share_social) },
-                        onClick = {
-                            showExportMenu = false
-                            onShare()
-                        }
-                    )
-                }
-                item {
-                    GridMenu.Entry(
-                        iconHasOwnBackground = true,
-                        text = stringResource(R.string.rewind_finale_play_again),
-                        icon = { ExportMenuIcon(R.drawable.refresh) },
-                        onClick = {
-                            showExportMenu = false
-                            onRestart()
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * The icon chip of the export-options menu, styled exactly like the song item menu's
- * MenuIcon.SettingIcon: a 32dp rounded chip (accent @ 10%) with an 18dp accent icon —
- * the "coloured button + logo" look of the app-standard menus. Wrapped by the Entry
- * icon lambdas of both the list and the grid variant.
- */
-@Composable
-private fun ExportMenuIcon(iconRes: Int) {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .iconBadgeBackground(
-                colorPalette().accent.copy(alpha = 0.1f),
-                uiRoundnessShape()
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = colorPalette().accent,
-            modifier = Modifier.size(18.dp)
-        )
-    }
+    RewindFinaleExportMenu(
+        showExportMenu = showExportMenu,
+        onDismiss = { showExportMenu = false },
+        regenConfirmed = { regenConfirmed },
+        onRegenerationConfirmation = { regenConfirmed = it },
+        regeneratesPeriodPlaylist = onRegeneratePlaylist != null,
+        onRegenerate = onRegenerate,
+        regenScope = regenScope,
+        onShareSlide = onShareSlide,
+        onShare = onShare,
+        onRestart = onRestart,
+    )
 }
 
 @Composable
