@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(library): separate song filters and storage indicator
+  - Move the home song chips, origin filter and storage usage into HomeSongsFilters.kt.
+  - Keep header placement, filter reads at menu display and the same preference defaults.
 - refactor(navigation): separate app screen destinations
   - Keep app screen route registrations together outside AppNavigation.
   - Retain transition hosts, route order, arguments and callbacks. Omit the query text from the existing debug event.

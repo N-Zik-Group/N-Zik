@@ -11,33 +11,18 @@ import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -58,25 +43,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.CacheType
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.themed.CacheSpaceIndicator
-import app.n_zik.android.ui.components.themed.rememberDownloadCacheLimit
-import app.n_zik.android.ui.components.themed.rememberStreamingCacheLimit
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
@@ -87,7 +65,6 @@ import app.n_zik.android.utils.Preference
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.builtInPlaylistKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
@@ -95,26 +72,17 @@ import app.n_zik.android.utils.homeSongsDislikedToolbarOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.showCachedPlaylistKey
-import app.n_zik.android.utils.showDownloadedPlaylistKey
-import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.showMyTopPlaylistKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.components.menu.FilterMenu
-import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.utils.filterByKey
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.LikedSongsImportOwner
 import app.n_zik.android.utils.runLikedSongsToolbarAction
@@ -152,11 +120,9 @@ import app.n_zik.android.core.matching.SongMatchRequest
 import app.n_zik.android.core.matching.SongMatchStatus
 import app.n_zik.android.core.matching.loadSongMatchFailures
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.innertube.requests.playlistPage
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -181,7 +147,6 @@ import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.song.UpdateSongDialog
 import app.n_zik.android.components.song.PeriodSelector
-import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.utils.homeSongsDownloadedToolbarOrderKey
@@ -193,8 +158,6 @@ import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRe
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.utils.homeSongsTopToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOfflineToolbarOrderKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.enums.DislikeMode
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -749,120 +712,14 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
 
                     GlassToolbarButtons( buttons )
 
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding( bottom = 8.dp )
-                            .fillMaxWidth()
-                    ) {
-                        Column {
-                            val showFavoritesPlaylist by rememberPreference( showFavoritesPlaylistKey, true )
-                            val showCachedPlaylist by rememberPreference( showCachedPlaylistKey, true )
-                            val showMyTopPlaylist by rememberPreference( showMyTopPlaylistKey, true )
-                            val showDownloadedPlaylist by rememberPreference( showDownloadedPlaylistKey, true )
-                            val showDislikedChip by rememberPreference( excludeDislikedSongsKey, DislikeMode.Enabled )
-                            val homeSongsOrderPref by rememberPreference( homeSongsOrderKey, "" )
-                            val chips = remember( showFavoritesPlaylist, showCachedPlaylist, showMyTopPlaylist, showDownloadedPlaylist, showOnDeviceChip, showDislikedChip, homeSongsOrderPref ) {
-                                val songsDefaultOrder = listOf("all", "favorites", "disliked", "cached", "downloaded", "top", "on_device")
-                                val toggleMap = mapOf(
-                                    "favorites" to showFavoritesPlaylist,
-                                    "cached" to showCachedPlaylist,
-                                    "downloaded" to showDownloadedPlaylist,
-                                    "top" to showMyTopPlaylist,
-                                    "on_device" to showOnDeviceChip,
-                                    "disliked" to showDislikedChip.isEnabled
-                                )
-                                val builtinMap = mapOf(
-                                    "all" to BuiltInPlaylist.All,
-                                    "favorites" to BuiltInPlaylist.Favorites,
-                                    "cached" to BuiltInPlaylist.Offline,
-                                    "downloaded" to BuiltInPlaylist.Downloaded,
-                                    "top" to BuiltInPlaylist.Top,
-                                    "on_device" to BuiltInPlaylist.OnDevice,
-                                    "disliked" to BuiltInPlaylist.Disliked
-                                )
-                                val order = try {
-                                    val arr = JSONArray(homeSongsOrderPref)
-                                    val parsed = (0 until arr.length()).map { arr.getString(it) }
-                                    val valid = parsed.filter { it in songsDefaultOrder }.toMutableList()
-                                    for (id in songsDefaultOrder) { if (id !in valid) valid.add(id) }
-                                    valid
-                                } catch (_: Exception) { songsDefaultOrder }
-                                buildList {
-                                    for (id in order) {
-                                        if (id == "all" || toggleMap[id] == true) {
-                                            builtinMap[id]?.let { add(it) }
-                                        }
-                                    }
-                                }
-                            }
-
-                            GlassHomeChips(
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 28.dp),
-                                chips = chips,
-                                currentValue = builtInPlaylist,
-                                onValueUpdate = { builtInPlaylist = it },
-                                modifier = Modifier
-                            )
-
-                            androidx.compose.animation.AnimatedVisibility(
-                                modifier = Modifier.padding(start = 16.dp),
-                                visible = showOriginFilter,
-                                enter = androidx.compose.animation.fadeIn(animationSpec = tween(200)) + androidx.compose.animation.expandVertically(animationSpec = tween(200)),
-                                exit = androidx.compose.animation.fadeOut(animationSpec = tween(200)) + androidx.compose.animation.shrinkVertically(animationSpec = tween(200))
-                            ) {
-                                val menuState = LocalMenuState.current
-                                GlassHomeFilterChip(
-                                    label = {
-                                        Text(
-                                            text = stringResource(filterBy.originLabelRes)
-                                        )
-                                    },
-                                    selected = true,
-                                    shape = uiRoundnessShape(),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = colorPalette().background1,
-                                        labelColor = colorPalette().text,
-                                        selectedContainerColor = colorPalette().accent,
-                                        selectedLabelColor = colorPalette().onAccent,
-                                    ),
-                                    onClick = {
-                                        menuState.display {
-                                            FilterMenu(selected = filterBy) { selected ->
-                                                filterBy = selected
-                                                menuState.hide()
-                                            }
-                                        }
-                                    }
-                                )
-                            }
-
-                            val streamingCacheLimit = rememberStreamingCacheLimit()
-                            val downloadCacheLimit = rememberDownloadCacheLimit()
-
-                            val showCacheIndicator = when (builtInPlaylist) {
-                                BuiltInPlaylist.Offline -> streamingCacheLimit.bytes != null
-                                BuiltInPlaylist.Downloaded -> downloadCacheLimit.persistentMaxBytes != null
-                                else -> false
-                            }
-
-                            androidx.compose.animation.AnimatedVisibility(
-                                modifier = Modifier.padding(start = 16.dp),
-                                visible = showCacheIndicator
-                            ) {
-                                CacheSpaceIndicator(
-                                    cacheType = when (builtInPlaylist) {
-                                        BuiltInPlaylist.Downloaded -> CacheType.DownloadedSongs
-                                        BuiltInPlaylist.Offline -> CacheType.CachedSongs
-                                        else -> CacheType.CachedSongs
-                                    },
-                                    downloadCacheLimit = downloadCacheLimit,
-                                    streamingCacheLimit = streamingCacheLimit,
-                                )
-                            }
-                        }
-                    }
+                    HomeSongsFilters(
+                        builtInPlaylist = builtInPlaylist,
+                        showOnDeviceChip = showOnDeviceChip,
+                        showOriginFilter = showOriginFilter,
+                        filterBy = { filterBy },
+                        onPlaylistChanged = { builtInPlaylist = it },
+                        onFilterChanged = { filterBy = it },
+                    )
                     search.SearchBar( columnScope = this@Column )
                 }
     }
