@@ -1,0 +1,121 @@
+package app.n_zik.android.components.settings.appearance.preview
+
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.typography
+
+@Composable
+internal fun ThemeSubmissionPreviewViewer(
+    slots: List<String>,
+    initialPage: Int,
+    existing: StoreTheme?,
+    catalog: ThemeStoreCatalog,
+    previews: Map<String, String>,
+    publishedPreviews: Map<String, StorePreview>,
+    captionFor: (String) -> String,
+    onDismiss: () -> Unit,
+) {
+    ThemePreviewGalleryDialog(
+        previews = slots,
+        initialPage = initialPage,
+        onDismiss = onDismiss,
+        itemKey = { it },
+        caption = { captionFor(it).ifBlank { submissionPreviewLabel(it) } },
+    ) { slot ->
+        val previous = publishedPreviews[slot]
+        val remote = if (existing != null && previous != null && slot !in previews) {
+            rememberStorePreview(existing, previous, catalog, 0)
+        } else null
+        val model = previews[slot]?.let(Uri::parse) ?: remote?.file
+        ImageCacheFactory.LocalAsyncImage(
+            model = model,
+            contentDescription = captionFor(slot).ifBlank { submissionPreviewLabel(slot) },
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            shape = null,
+        )
+    }
+}
+
+@Composable
+internal fun ThemeSubmissionPreviewThumbnails(
+    labels: List<String>,
+    previewTab: Int,
+    slots: List<String>,
+    selected: String,
+    existing: StoreTheme?,
+    catalog: ThemeStoreCatalog,
+    previews: Map<String, String>,
+    publishedPreviews: Map<String, StorePreview>,
+    captionFor: (String) -> String,
+    onTabSelected: (Int) -> Unit,
+    onSelect: (String, Boolean) -> Unit,
+) {
+    SettingsDialogTabRow(
+        labels = labels, selectedTabIndex = previewTab,
+        equalWidthWhenFitting = true, followNestedTarget = false,
+    ) { onTabSelected(it) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = (maxWidth - 16.dp) / 3
+        key(previewTab) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(slots, key = { it }) { slot ->
+                    val previous = publishedPreviews[slot]
+                    val remote = if (existing != null && previous != null && slot !in previews) {
+                        rememberStorePreview(existing, previous, catalog, 0)
+                    } else null
+                    val model = previews[slot]?.let(Uri::parse) ?: remote?.file
+                    val label = submissionPreviewLabel(slot)
+                    Column(Modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ThemeCardSurface(
+                            modifier = Modifier.fillMaxWidth().aspectRatio(remote?.aspectRatio ?: 9f / 20f),
+                            onClick = {
+                                onSelect(slot, model != null)
+                            },
+                        ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                if (model == null) {
+                                    StorePreviewImage(null, label, showImageRim = false)
+                                } else {
+                                    ImageCacheFactory.LocalAsyncImage(model = model,
+                                        contentDescription = label, modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit)
+                                }
+                            }
+                        }
+                        Text(captionFor(slot).ifBlank { label },
+                            modifier = Modifier.fillMaxWidth().clickable { onSelect(slot, false) },
+                            style = typography().xs,
+                            textAlign = TextAlign.Center,
+                            color = if (slot == selected) colorPalette().accent else colorPalette().text,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}

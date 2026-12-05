@@ -6,23 +6,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -42,11 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -64,7 +54,6 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
-import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.glass.GlassRenderer
@@ -84,7 +73,6 @@ import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.typography
@@ -889,72 +877,33 @@ private fun ThemeSubmissionForm(
                                 val selected = selectedPreview?.takeIf { it in slots } ?: slots.first()
                                 val selectedLabel = submissionPreviewLabel(selected)
                                 val availableGallery = slots.filter { it in readyPreviews }
-                                ThemePreviewGalleryDialog(
-                                    previews = availableGallery,
+                                ThemeSubmissionPreviewViewer(
+                                    slots = availableGallery,
                                     initialPage = expandedPreview?.let(availableGallery::indexOf) ?: -1,
+                                    existing = existing,
+                                    catalog = catalog,
+                                    previews = previews,
+                                    publishedPreviews = publishedPreviews,
+                                    captionFor = ::captionFor,
                                     onDismiss = { expandedPreview = null },
-                                    itemKey = { it },
-                                    caption = { captionFor(it).ifBlank { submissionPreviewLabel(it) } },
-                                ) { slot ->
-                                    val previous = publishedPreviews[slot]
-                                    val remote = if (existing != null && previous != null && slot !in previews) {
-                                        rememberStorePreview(existing, previous, catalog, 0)
-                                    } else null
-                                    val model = previews[slot]?.let(android.net.Uri::parse) ?: remote?.file
-                                    ImageCacheFactory.LocalAsyncImage(
-                                        model = model,
-                                        contentDescription = captionFor(slot).ifBlank { submissionPreviewLabel(slot) },
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Fit,
-                                        shape = null,
-                                    )
-                                }
+                                )
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    SettingsDialogTabRow(
-                                        labels = variants, selectedTabIndex = previewTab,
-                                        equalWidthWhenFitting = true, followNestedTarget = false,
-                                    ) { previewTab = it }
-                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                        val width = (maxWidth - 16.dp) / 3
-                                        key(previewTab) {
-                                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                items(slots, key = { it }) { slot ->
-                                                    val previous = publishedPreviews[slot]
-                                                    val remote = if (existing != null && previous != null && slot !in previews) {
-                                                        rememberStorePreview(existing, previous, catalog, 0)
-                                                    } else null
-                                                    val model = previews[slot]?.let(android.net.Uri::parse) ?: remote?.file
-                                                    val label = submissionPreviewLabel(slot)
-                                                    Column(Modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                        ThemeCardSurface(
-                                                            modifier = Modifier.fillMaxWidth().aspectRatio(remote?.aspectRatio ?: 9f / 20f),
-                                                            onClick = {
-                                                                selectedPreview = slot
-                                                                if (model != null) expandedPreview = slot
-                                                            },
-                                                        ) {
-                                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                                                if (model == null) {
-                                                                    StorePreviewImage(null, label, showImageRim = false)
-                                                                } else {
-                                                                    ImageCacheFactory.LocalAsyncImage(model = model,
-                                                                        contentDescription = label, modifier = Modifier.fillMaxSize(),
-                                                                        contentScale = ContentScale.Fit)
-                                                                }
-                                                            }
-                                                        }
-                                                        Text(captionFor(slot).ifBlank { label },
-                                                            modifier = Modifier.fillMaxWidth().clickable { selectedPreview = slot },
-                                                            style = typography().xs,
-                                                            textAlign = TextAlign.Center,
-                                                            color = if (slot == selected) colorPalette().accent else colorPalette().text,
-                                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                    ThemeSubmissionPreviewThumbnails(
+                                        labels = variants,
+                                        previewTab = previewTab,
+                                        slots = slots,
+                                        selected = selected,
+                                        existing = existing,
+                                        catalog = catalog,
+                                        previews = previews,
+                                        publishedPreviews = publishedPreviews,
+                                        captionFor = ::captionFor,
+                                        onTabSelected = { previewTab = it },
+                                        onSelect = { slot, showPreview ->
+                                            selectedPreview = slot
+                                            if (showPreview) expandedPreview = slot
+                                        },
+                                    )
                                     PageButton(
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !importingPreview,

@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate submission preview gallery
+  - Move the gallery and expanded preview presentation into one file.
+  - Keep capture, import, current tab and publication state in the form.
 - refactor(artwork): keep global disk purge with profile cache operations
   - Move disk purge behind the existing artwork cache owner.
   - Keep the common lock, invalidation sequence and success or failure signal.
