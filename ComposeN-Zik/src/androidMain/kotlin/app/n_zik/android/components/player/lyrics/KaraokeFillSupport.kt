@@ -1,19 +1,12 @@
 package app.n_zik.android.components.player.lyrics
 
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLayoutResult
 
 /** Preference key for the karaoke clip-rects debug overlay (red = fill envelope, green = per-character clip, blue = text layout bounds). */
 const val karaokeClipRectsDebugKey = "karaokeClipRectsDebug"
 
-/**
- * Minimal layout access used to collect the per-physical-line geometry of an active karaoke word.
- *
- * Production code adapts [TextLayoutResult] to this interface; tests fake it from static
- * tables. Keeping the collection logic off [TextLayoutResult] (a final class) makes the
- * reading-order mapping directly testable on the JVM.
- */
+/** Adapts [TextLayoutResult] so the reading-order geometry can be tested on the JVM. */
 interface ActiveFillLayout {
     /** The 0-origin line containing [offset]. */
     fun getLineForOffset(offset: Int): Int
@@ -28,11 +21,7 @@ interface ActiveFillLayout {
     fun getBoundingBox(offset: Int): Rect
 }
 
-/**
- * Per-physical-line geometry of a word range within a text layout.
- *
- * All arrays hold one entry per physical line, in reading order.
- */
+/** Geometry in reading order, with one entry per physical line in every array. */
 data class ActiveFillLineGeometry(
     val lineCharCounts: IntArray,
     val lineLefts: FloatArray,
@@ -44,16 +33,7 @@ data class ActiveFillLineGeometry(
     val lineCount: Int get() = lineCharCounts.size
 }
 
-/**
- * Collects the [ActiveFillLineGeometry] of the inclusive character range [startIdx, endIdx]:
- * for each physical line the range crosses, the in-range character count plus the bounds of
- * the first and last in-range character of the line (left / right / top / bottom), read from
- * [layout].
- *
- * @param startIdx inclusive first character index of the word
- * @param endIdx inclusive last character index of the word
- * @return one entry per physical line, in reading order
- */
+/** Collects the first and last glyph bounds and character count per line for the inclusive range [startIdx]..[endIdx]. */
 fun collectActiveFillGeometry(layout: ActiveFillLayout, startIdx: Int, endIdx: Int): ActiveFillLineGeometry {
     val firstLine = layout.getLineForOffset(startIdx)
     val lastLine = layout.getLineForOffset(endIdx)
@@ -82,18 +62,7 @@ fun collectActiveFillGeometry(layout: ActiveFillLayout, startIdx: Int, endIdx: I
     return ActiveFillLineGeometry(lineCharCounts, lineLefts, lineRights, lineTops, lineBottoms)
 }
 
-/**
- * Clip rect of the active-word fill envelope on one physical line.
- *
- * All edges are in px: [top] is the line content top edge minus headroom and padding,
- * [bottom] the bottom edge plus headroom and padding. The fields are only meaningful while
- * [revealed] is true — unrevealed rects (lines the sweep has not reached yet, or lines with
- * zero in-range characters) carry undefined coordinates.
- *
- * @param left left edge of the line content minus padding (px)
- * @param right current sweep position within the line, plus padding (px)
- * @param revealed whether the sweep has reached this line (only revealed rects are clipped)
- */
+/** Clip envelope in pixels for one physical line. Coordinates are meaningful only when [revealed] is true. */
 data class FillLineRect(
     val left: Float,
     val top: Float,
@@ -102,31 +71,7 @@ data class FillLineRect(
     val revealed: Boolean
 )
 
-/**
- * Computes the per-physical-line clip rects of the karaoke active-word fill sweep.
- *
- * The legacy envelope was one rect from the word's first to last character box — correct
- * only while the word stays on ONE physical line. When the word wraps (typically a CJK
- * line merged into one word: `mergeSpansIntoWords` has no boundaries without spaces), the
- * rect spans every wrapped line and reveals them all at once (GH #820).
- *
- * The eased sweep progress is mapped onto the reading order: progress becomes a character
- * position, each physical line is swept left-to-right with the legacy in-line formula, so
- * for `progress > 0f` the single-line result is exactly the legacy rect (non-regression by
- * construction) and wrapped lines fill sequentially. At `progress == 0f` every line is
- * unrevealed (the legacy 16dp start sliver is intentionally gone: nothing sung, one frame).
- *
- * All five geometry arrays must have the same size — one entry per physical line, in reading
- * order, in px: [lineCharCounts] the in-range character count, [lineLefts] / [lineRights] the
- * first / last in-range character x, [lineTops] / [lineBottoms] the first / last in-range
- * character y of the line. [topHeadroom] is the headroom above the line content (wave
- * amplitude + rise), [bottomHeadroom] below it (wave amplitude); [padding] is the constant
- * padding (8dp in the view).
- *
- * @param progress eased sweep progress, 0..1
- * @param padding constant padding, in px (8dp in the view)
- * @return one rect per physical line; only rects with [FillLineRect.revealed] == true must be clipped
- */
+/** Sweeps wrapped lines in character order (GH #820). Clip only rects with [FillLineRect.revealed] set. */
 fun computeActiveFillRects(
     lineCharCounts: IntArray,
     lineLefts: FloatArray,
@@ -174,19 +119,7 @@ fun computeActiveFillRects(
     }
 }
 
-/**
- * Per-physical-line character ranges of an active word, in reading order.
- *
- * Returns one [IntRange] per physical line crossed by the inclusive range [startIdx]..[endIdx];
- * offsets are relative to [startIdx], so `startIdx + charIdx` is the layout offset of the
- * character (matching `word.charStartIndex + charIdx` in the view). A line holding no
- * in-range character carries an empty range.
- *
- * Used to gate the per-line reveal of a wrapped active word (GH #820 residual): the per-line
- * fill rects overlap vertically (headroom exceeds the CJK line spacing), so the union
- * envelope alone lights up a sliver of the next line's characters as soon as the previous
- * line is fully filled. Each line's characters must be drawn within that line's own rect.
- */
+/** Returns line ranges relative to [startIdx] so overlapping fill envelopes cannot reveal the next line early (GH #820). */
 fun activeWordLineCharRanges(layout: ActiveFillLayout, startIdx: Int, endIdx: Int): List<IntRange> {
     val firstLine = layout.getLineForOffset(startIdx)
     val lastLine = layout.getLineForOffset(endIdx)
@@ -197,20 +130,7 @@ fun activeWordLineCharRanges(layout: ActiveFillLayout, startIdx: Int, endIdx: In
     }
 }
 
-/**
- * Per-line reveal gate for an active line's characters: the line's fill rect with its
- * horizontal padding stripped.
- *
- * The fill rect's horizontal padding exists so the union envelope covers chars in motion
- * near the sweep frontier. Reusing those padded edges would open a short final physical
- * line (often a single CJK char) already half-revealed when the previous line closes —
- * the visible flash at the end of a wrapped active word; insetting back to the true
- * frontier keeps the reveal strictly progressive. Vertical edges keep the full headroom.
- *
- * @param lineRect the fill rect of the line (must be [FillLineRect.revealed])
- * @param horizontalPadding the pad that [computeActiveFillRects] added on left/right (px)
- * @return the clip rect for the line's characters
- */
+/** Insets the clip to the true horizontal sweep frontier, keeping the vertical headroom. */
 fun activeLineGateRect(lineRect: FillLineRect, horizontalPadding: Float): Rect =
     Rect(
         left = lineRect.left + horizontalPadding,
@@ -218,299 +138,3 @@ fun activeLineGateRect(lineRect: FillLineRect, horizontalPadding: Float): Rect =
         right = lineRect.right - horizontalPadding,
         bottom = lineRect.bottom
     )
-
-/**
- * Indices of the karaoke lines whose time window contains [currentPositionMs].
- *
- * A line is active while the position lies within `[timeMs - 50ms, lineEndMs]`, where
- * lineEndMs is the latest word endMs, or — for a line without words — the following
- * line's start time. In a gap (finished/blank line, gap window, or after a background
- * line ended) NO line is active: the previous line must not be force-selected and kept
- * fully lit until the next line starts (that fallback showed up as a flash at the closing
- * of a wrapped line and as the selection snapping back after a chorus line ended).
- *
- * @param lines all karaoke lines in order
- * @param currentPositionMs playback position in ms
- * @return the active line indices (empty inside gaps)
- */
-fun computeActiveLineIndices(lines: List<KaraokeLine>, currentPositionMs: Long): Set<Int> {
-    val active = mutableSetOf<Int>()
-    for (i in lines.indices) {
-        val line = lines[i]
-        if (line.timeMs > currentPositionMs + 50L) break
-        val lineEndMs = if (line.words.isNotEmpty()) {
-            line.words.maxOf { it.endMs }
-        } else {
-            lines.getOrNull(i + 1)?.timeMs ?: Long.MAX_VALUE
-        }
-        if (currentPositionMs <= lineEndMs) {
-            active.add(i)
-        }
-    }
-    return active
-}
-
-/**
- * The line the scroll index should point at.
- *
- * The furthest active MAIN (non-background) line wins — the center follows the sung main
- * line while several agents can be active at once. When only a chorus (background) line is
- * active the index switches to it, so the chorus advances to the center exactly like a main
- * line and retreats when the next main line takes over. When no line is active (gap, before
- * the first line) the last passed non-background line is kept.
- *
- * @param lines all karaoke lines in order
- * @param activeIndices the indices from [computeActiveLineIndices] at [currentPositionMs]
- * @return the line index the scroll should target (0 for an empty list)
- */
-fun primaryLyricsIndex(lines: List<KaraokeLine>, activeIndices: Set<Int>, currentPositionMs: Long): Int {
-    if (lines.isEmpty()) return 0
-    val nonBgActive = activeIndices.filter { lines[it].isBackground.not() }
-    if (nonBgActive.isNotEmpty()) return nonBgActive.max()
-    val bgActive = activeIndices.filter { lines[it].isBackground }
-    if (bgActive.isNotEmpty()) return bgActive.max()
-    var lastNonBg = 0
-    for (i in lines.indices) {
-        if (lines[i].timeMs > currentPositionMs) break
-        if (!lines[i].isBackground) lastNonBg = i
-    }
-    return lastNonBg
-}
-
-/**
- * Item index of every lyric line inside the lyrics list layout.
- *
- * The list starts with the header spacer, then the optional initial gap loader
- * ([hasInitialLoader]), then each lyric line item ([lineCount] lines), each followed by its
- * gap-loader item when the line owns a gap window and the indicator is enabled (the loaders
- * are separate items, so the scroll index can switch to one). Returns the item index of each
- * line so the re-centering can target the right item even with interleaved gap loaders.
- *
- * @param gapWindows the per-line gap windows from `computeKaraokeGapWindows`
- * @param showIntervalIndicator whether gap loaders are enabled
- * @return the list-item index of each lyric line
- */
-fun lyricsLineItemIndices(
-    lineCount: Int,
-    gapWindows: Map<Int, Pair<Long, Long>>,
-    showIntervalIndicator: Boolean,
-    hasInitialLoader: Boolean
-): IntArray {
-    val base = 1 + (if (showIntervalIndicator && hasInitialLoader) 1 else 0)
-    val indices = IntArray(lineCount)
-    var next = base
-    for (i in 0 until lineCount) {
-        indices[i] = next
-        next++ // the line item itself
-        if (showIntervalIndicator && gapWindows.containsKey(i)) next++ // its gap-loader item
-    }
-    return indices
-}
-
-/**
- * The line whose gap-loader window contains [currentPositionMs], or null when
- * no gap window is active.
- *
- * The gap loaders are separate list items (not part of the previous line's
- * item), so the scroll index can switch to one: while a gap runs and no line
- * is active, the re-centering targets that line's loader item instead of
- * staying on the previous line.
- *
- * @param gapWindows the per-line gap windows from `computeKaraokeGapWindows`
- * @param currentPositionMs playback position in ms
- * @return the line index owning the active gap window, or null
- */
-fun activeGapLine(gapWindows: Map<Int, Pair<Long, Long>>, currentPositionMs: Long): Int? =
-    gapWindows.entries.firstOrNull { currentPositionMs in it.value.first until it.value.second }?.key
-
-/**
- * Target opacity of a karaoke line in the item `graphicsLayer`.
- *
- * Chorus/background lines are HIDDEN (0f) before their reveal, shown at 0.8f while sung or
- * settling, and — once fully in the past state ([isPastState]) — fade to 0.35f, the same
- * dimmed level as regular past lines. The layout slot is kept either way: the opacity
- * hides/dims the text, it does not remove the line. Regular lines keep the existing
- * behavior: opaque (1f) when active, dimmed (0.35f) when idle.
- *
- * @param isBackground whether the line is a chorus/background line
- * @param isShown whether the line is currently revealed
- * @return the target opacity
- */
-fun karaokeLineOpacity(isBackground: Boolean, isShown: Boolean, isPastState: Boolean): Float = when {
-    isBackground -> when {
-        !isShown -> 0f
-        isPastState -> 0.35f
-        else -> 0.8f
-    }
-    isShown -> 1f
-    else -> 0.35f
-}
-
-/**
- * Whether [line] is fully in its past state.
- *
- * Lines with words are in the past state once their sung settling tail
- * ([KARAOKE_SUNG_FADE_MS] after the last word) is over. Lines without words
- * (no per-word settling exists) are in the past state from the next line's
- * start onwards — the end of the window [computeActiveLineIndices] keeps
- * them active.
- *
- * @param line the karaoke line
- * @param currentPositionMs playback position in ms
- * @param nextLineStartMs start time of the following line, or null when there is none
- */
-fun isKaraokeLineInPastState(line: KaraokeLine, currentPositionMs: Long, nextLineStartMs: Long?): Boolean {
-    if (line.words.isNotEmpty()) {
-        return currentPositionMs >= line.words.maxOf { it.endMs } + KARAOKE_SUNG_FADE_MS
-    }
-    return nextLineStartMs != null && currentPositionMs >= nextLineStartMs
-}
-
-/**
- * Target scale of a karaoke line in the item `graphicsLayer`.
- *
- * Only the sung (active) regular line gets the "pop" (scale up to 1.08); idle
- * regular lines stay at 1.0. Chorus lines NEVER scale — the pop/de-pop would
- * visibly shift their text (the scale transform is anchored at the content
- * center), so the chorus follows the interval loader behavior instead: height
- * collapse/expand plus opacity only, at a constant 0.85 scale.
- *
- * @param isBackground whether the line is a chorus/background line
- * @param isActive whether the line is currently in its sung window
- * @return the target scale
- */
-fun karaokeLineScale(isBackground: Boolean, isActive: Boolean): Float = when {
-    isBackground -> 0.85f
-    isActive -> 1.08f
-    else -> 1f
-}
-
-/**
- * How long (ms) a sung word keeps decaying after its end (the wave/rise fade of
- * long words in the karaoke branch). A line must stay in the animated karaoke
- * branch for this long after its last word ended, otherwise the in-progress
- * lift animation is cut off the moment the active line changes.
- */
-const val KARAOKE_SUNG_FADE_MS = 1200L
-
-/**
- * How long (ms) a chorus line starts appearing BEFORE its first word is sung.
- * The chorus does not pop in exactly at its line start; it fades/expands in a
- * few seconds before, so the reveal is gradual and anticipated.
- */
-const val CHORUS_LEAD_IN_MS = 2000L
-
-/**
- * Whether [line] should be shown (expanded slot, revealed) at [currentPositionMs].
- *
- * Regular lines are always shown. Chorus lines appear starting
- * [CHORUS_LEAD_IN_MS] before their first word — they reveal a few seconds
- * before being sung, instead of popping in exactly at the line start. Once
- * sung, a chorus STAYS shown: its slot is kept and it is rendered in the past
- * state (like a finished regular line) — it never de-pops back, so the canvas
- * is not shifted again after the reveal.
- *
- * @param line the karaoke line
- * @param currentPositionMs playback position in ms
- * @return true while the line should be revealed
- */
-fun isChorusLineShown(line: KaraokeLine, currentPositionMs: Long): Boolean {
-    if (!line.isBackground) return true
-    val lineStartMs = line.words.firstOrNull()?.startMs ?: line.timeMs
-    return currentPositionMs >= lineStartMs - CHORUS_LEAD_IN_MS
-}
-
-/**
- * Indices of the chorus (background) lines currently shown (expanded slot)
- * at [currentPositionMs].
- *
- * The view uses this list as a change detector: when an entry appears or
- * disappears, a chorus slot is popping in or de-popping out, and its 200ms
- * height animation shifts the active line's scroll position — the view
- * re-centers on the active line once the height animation has settled so
- * the sung line stays put (the canvas shift is absorbed by the scroll).
- *
- * @param lines all karaoke lines in order
- * @param currentPositionMs playback position in ms
- * @return the indices of the currently shown chorus lines (empty when none)
- */
-fun chorusShownIndices(lines: List<KaraokeLine>, currentPositionMs: Long): List<Int> =
-    lines.indices.filter { i -> lines[i].isBackground && isChorusLineShown(lines[i], currentPositionMs) }
-
-/**
- * Target height fraction (0..1) of a karaoke line's item slot.
- *
- * Chorus lines collapse their slot to zero height while not sung and expand it
- * back to full height while sung — the same show/hide behavior as the interval
- * loader (gap removed when hidden, place taken back when shown). Regular lines
- * always keep their full slot.
- *
- * @param isBackground whether the line is a chorus/background line
- * @param isActive whether the line is currently in its sung window
- * @return the target height fraction
- */
-fun karaokeLineHeightFraction(isBackground: Boolean, isActive: Boolean): Float =
-    if (isBackground) (if (isActive) 1f else 0f) else 1f
-
-/**
- * Whether [line] must keep rendering in the animated karaoke branch even though it is no
- * longer the active line, because its sung fade (wave/rise + per-word color settle) is still
- * running: the fade runs [KARAOKE_SUNG_FADE_MS] after the line's last word, and without it
- * the last word would pop from full accent to the dimmed past-line color on the switch.
- * Chorus lines qualify too: once sung they stay revealed in the past state, so their last
- * word must finish settling before the branch flips to the static text.
- *
- * @param line the karaoke line
- * @param currentPositionMs playback position in ms
- * @return true while the line is inside its sung-fade tail (deactivated, but the
- * fade has not completed yet)
- */
-fun isKaraokeLineStillAnimating(line: KaraokeLine, currentPositionMs: Long): Boolean {
-    if (line.words.isEmpty()) return false
-    val lineEndMs = line.words.maxOf { it.endMs }
-    return currentPositionMs in (lineEndMs + 1L)..(lineEndMs + KARAOKE_SUNG_FADE_MS)
-}
-
-/**
- * How long (ms) a sung word's color takes to settle from the full accent to
- * the dimmed past-line accent after the word ended.
- *
- * Much shorter than the motion decay ([KARAOKE_SUNG_FADE_MS]): the color must
- * settle quickly so the line stays visually uniform — a slow per-word color
- * fade shows up as a brightness gradient across the words (some words
- * brighter than others), both during playback and in the background.
- */
-const val KARAOKE_SUNG_COLOR_SETTLE_MS = 300L
-
-/**
- * Multiplier of the text size used as the `lineHeight` of every karaoke line,
- * in every branch (animated and static alike).
- *
- * Both branches must lay a line out at exactly the same height: a line enters
- * the animated branch when sung and leaves it after the sung-fade tail, so
- * different line heights would resize the LazyColumn item on each switch and
- * visibly jump the whole list — on both the activation and the leave. One
- * shared multiplier keeps the layout bit-identical across the switches.
- */
-const val KARAOKE_LINE_HEIGHT_MULTIPLIER = 1.4f
-
-/**
- * Color of a sung karaoke word while it settles after its end, from [accent] at full
- * intensity.
- *
- * Every word fades per-word from the full accent to the dimmed past-line accent the static
- * branch uses (0.5 alpha) over [KARAOKE_SUNG_COLOR_SETTLE_MS] after the word ended, with the
- * same smoothstep easing as the long-word motion decay. Settling per-word — instead of when
- * the line deactivates — keeps the background free of pops: a word sung early is already
- * dimmed while the line is still active, and once the fade tail is over the branch switch is
- * seamless.
- *
- * @param wordEndMs end time of the word, in ms
- * @param currentPositionMs playback position in ms
- * @return the word color at [currentPositionMs]: [accent] just after the word ended, `accent.copy(alpha = 0.5f)` once the settle is done
- */
-fun karaokeSungWordSettleColor(accent: Color, wordEndMs: Long, currentPositionMs: Long): Color {
-    val fadeProgress = ((currentPositionMs - wordEndMs).toFloat() / KARAOKE_SUNG_COLOR_SETTLE_MS).coerceIn(0f, 1f)
-    val settleFactor = 1f - (fadeProgress * fadeProgress * (3f - 2f * fadeProgress))
-    return accent.copy(alpha = 0.5f + 0.5f * settleFactor)
-}

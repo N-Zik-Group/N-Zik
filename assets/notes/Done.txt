@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(lyrics): separate karaoke line timing
+  - Move line selection, chorus timing and animation calculations into KaraokeLineTiming.kt.
+  - Keep fill geometry and clipping in the existing renderer support.
 - refactor(player): separate audio device menu presentation
   - Group the list and grid options, battery labels and loading and retry states.
   - Keep device discovery and selection in AudioDeviceMenu.kt.
