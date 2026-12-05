@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(glass): separate backdrop modifier element
+  - Move the modifier element and its update policy into a neighboring file.
+  - Keep capture, draw cache and renderer lifetime in the node.
 - refactor(test): separate radio preference and guest scenarios
   - Move radio preferences, reminders and guest guards to their own suite.
   - Keep transport and scheduler behavior with the same test fixtures.
