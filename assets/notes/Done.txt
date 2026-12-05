@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(innertube): separate podcast navigation models
+  - Move the podcast navigation and continuation models together.
+  - Keep the same serialized fields, aliases and enum values.
 - refactor(innertube): separate chart filter models
   - Move the chart filters and form models as one group.
   - Keep their Kotlin package, serialized fields and defaults.
