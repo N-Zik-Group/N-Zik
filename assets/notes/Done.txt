@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): reuse the shared playback setting icon
+  - Remove the duplicate private SettingIcon that conflicts with the package function on a full compilation.
+  - Both slider calls resolve to the original shared badge with the same icon and content description.
 - refactor(playlists): separate local deletion confirmation
   - Move the confirmation content and deletion action into LocalPlaylistDeletionConfirmation while the screen keeps selection and dialog visibility.
   - Preserve the captured playlist and profile, membership edits and the guard that controls post-deletion navigation.

@@ -64,9 +64,6 @@ internal fun rememberDeviceVolume(context: Context): MutableFloatState {
     return volume
 }
 
-@Composable
-private fun SettingIcon(icon: Int) = LeadingIconBadge(icon, contentDescription = null)
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ListSliderMenuItem(
