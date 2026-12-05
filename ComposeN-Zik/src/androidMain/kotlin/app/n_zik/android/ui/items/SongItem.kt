@@ -5,7 +5,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.utils.artistTextWithFallback
 import app.n_zik.android.utils.titleWithFallback
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -13,29 +12,20 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.graphics.drawscope.Stroke
 import app.n_zik.android.utils.getDownloadProgress
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.components.glass.explicitBadgeIconId
-import app.n_zik.android.components.glass.glassExplicitBadgeBackground
 import app.n_zik.android.components.glass.GlassSongRowSurface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -47,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,12 +62,10 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
-import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.downloadedStateMedia
 import app.n_zik.android.utils.getLikeState
@@ -88,14 +75,12 @@ import app.n_zik.android.utils.playlistindicatorKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.core.coil.size
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
-import timber.log.Timber
 import androidx.compose.ui.platform.LocalDensity
 
 
@@ -695,94 +680,3 @@ fun SongItem(
     }
     }
 }
-
-internal const val FullSongListPlaceholderCount = 12
-
-@Composable
-internal fun SongItemPlaceholders(count: Int, modifier: Modifier = Modifier, showThumbnail: Boolean = true) {
-    Column(modifier) {
-        repeat(count) { index ->
-            SongItemPlaceholder(trackNumber = if (showThumbnail) null else index + 1)
-        }
-    }
-}
-
-/** New component that more closely resembles the final SongItem currently in use. */
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-fun SongItemPlaceholder(
-    modifier: Modifier = Modifier,
-    trackNumber: Int? = null,
-    title: String? = null,
-    artist: String? = null,
-    onDevice: Boolean = false,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy( 12.dp ),
-        modifier = modifier.fillMaxWidth()
-                           .padding(
-                               vertical = Dimensions.itemsVerticalPadding,
-                               horizontal = 16.dp
-                           )
-    ) {
-        val artworkSlot = Modifier.size(Dimensions.thumbnails.song)
-        if (trackNumber == null) {
-            Box(artworkSlot.clip(thumbnailShape()).shimmerEffect())
-        } else {
-            Box(artworkSlot, contentAlignment = Alignment.Center) {
-                BasicText(trackNumber.toString(), style = typography().s.semiBold.copy(color = colorPalette().textDisabled))
-            }
-        }
-
-        Column(
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            val titleStyle = typography().xs.semiBold
-            Box(Modifier.fillMaxWidth()) {
-                if (title == null) {
-                    BasicText("", style = titleStyle, maxLines = 1,
-                        modifier = Modifier.fillMaxWidth(0.7f).clip(uiRoundnessShape()).shimmerEffect())
-                } else {
-                    MeasuredMetadataPlaceholder(title, titleStyle, maxLines = 1)
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val artistStyle = typography().xs.semiBold.secondary
-                Box(Modifier.weight(1f)) {
-                    if (artist == null) {
-                        BasicText("", style = artistStyle, maxLines = 1,
-                            modifier = Modifier.fillMaxWidth(0.3f).clip(uiRoundnessShape()).shimmerEffect())
-                    } else {
-                        MeasuredMetadataPlaceholder(artist, artistStyle, maxLines = 1)
-                    }
-                }
-
-                BasicText(
-                    text = "--:--",
-                    style = typography().xxs.secondary.medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp, start = 5.dp)
-                )
-
-                Spacer(modifier = Modifier.padding( horizontal = 4.dp ))
-
-                IconButton(
-                    onClick = {},
-                    icon = if (onDevice) R.drawable.folder else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED.iconId,
-                    color = colorPalette().textDisabled,
-                    modifier = Modifier.size( 20.dp ),
-                    enabled = false
-                )
-            }
-        }
-    }
-}
-
-
-
-
-
