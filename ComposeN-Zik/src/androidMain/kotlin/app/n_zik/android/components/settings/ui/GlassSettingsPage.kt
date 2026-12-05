@@ -1,30 +1,21 @@
 package app.n_zik.android.components.settings.ui
 
-import app.n_zik.android.components.glass.glassProfileDefaults
-
-import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.precisePercentLabel
 import kotlin.math.roundToInt
 
 import android.graphics.Color as AndroidColor
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,12 +34,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -56,15 +44,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
+import app.n_zik.android.components.glass.glassProfileDefaults
+import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.precisePercentLabel
 import app.n_zik.android.components.settings.common.SettingsPageTitle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.R
@@ -74,16 +62,10 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.GlassQuality
 import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.GlassRippleProvider
 import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.glassArtworkColor
-import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.glassOptimizationEnabledKey
 import app.n_zik.android.components.glass.glassAmountKey
 import app.n_zik.android.components.glass.glassBlurKey
@@ -103,8 +85,6 @@ import app.n_zik.android.components.glass.glassVibrancyKey
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.glass.rememberGlassStore
-import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.components.navigation.nav.GlassNavigationPlayerGap
 import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
 import app.n_zik.android.components.search.SearchHeaderVisibility
 import app.n_zik.android.components.search.SearchHistorySection
@@ -135,6 +115,7 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
+
 
 // Effect controls adapted from Square GlassSettings (Convx Project, GPL-3.0); see NOTICE-square.txt.
 /** Dedicated native settings page with a live preview independent of the master switch. */
@@ -452,73 +433,6 @@ private fun GlassSettingsHeading(config: GlassSettings, pinPreview: Boolean) {
         SettingsPageTitle(stringResource(R.string.glass_effect_title), R.drawable.droplet, showBetaBadge = true)
         SettingsPageDescription(stringResource(R.string.glass_effect_summary))
         if (!pinPreview) GlassPreview(config)
-    }
-}
-
-/** Simultaneous comparison, using native components with only the local master value changed. */
-@Composable
-internal fun GlassPreview(config: GlassSettings, maxPaneHeight: Dp = 166.dp) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)
-            .testTag("settings.glass.preview"),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        listOf(true, false).forEach { enabled ->
-            val label = stringResource(if (enabled) R.string.common_state_on else R.string.common_state_off)
-            Column(
-                Modifier.weight(1f).testTag("settings.glass.preview.$enabled")
-                    .semantics { stateDescription = label },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(label, color = colorPalette().text, style = typography().xs)
-                GlassPreviewPane(config.copy(enabled = enabled), maxPaneHeight)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GlassPreviewPane(config: GlassSettings, maxPaneHeight: Dp) {
-    // Only the stage is recorded. Sampling its foreground would create a RenderNode cycle.
-    val stage = rememberLayerBackdrop()
-    val accent = glassArtworkColor() ?: colorPalette().accent
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(uiRoundnessShape())) {
-        val nativeWidth = 360.dp
-        val verticalPadding = 12.dp
-        val nativeHeight = Dimensions.miniPlayerHeight + GlassNavigationBarHeight +
-            GlassNavigationPlayerGap + verticalPadding * 2
-        val scale = minOf(maxWidth / nativeWidth, maxPaneHeight / nativeHeight, 1f)
-        Box(Modifier.fillMaxWidth().height(nativeHeight * scale), contentAlignment = Alignment.Center) {
-            Box(Modifier.matchParentSize()
-                .then(if (glassRenderer(config) != GlassRenderer.Tint) Modifier.layerBackdrop(stage) else Modifier)
-                .background(Brush.linearGradient(listOf(accent, Color(0xFFFF7A45), Color(0xFF2ED3C6), Color(0xFF1B1B1B))))) {
-                Column(Modifier.matchParentSize().padding(vertical = 6.dp), verticalArrangement = Arrangement.SpaceEvenly) {
-                    repeat(6) { index ->
-                        Box(Modifier.fillMaxWidth(if (index % 2 == 0) .94f else .7f).height(5.dp)
-                            .background(if (index % 2 == 0) Color.White.copy(alpha = .85f) else Color.Black.copy(alpha = .5f)))
-                    }
-                }
-            }
-            CompositionLocalProvider(LocalGlassBackdrop provides stage, LocalGlassPreviewSettings provides config) {
-                // Both bars are measured at their native size before the preview transform.
-                Box(Modifier.requiredSize(nativeWidth, nativeHeight).graphicsLayer { scaleX = scale; scaleY = scale }) {
-                    GlassRippleProvider(config) {
-                        Column(
-                            Modifier.fillMaxSize().padding(vertical = verticalPadding),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            GlassMiniPlayerPreview(config = config, modifier = Modifier.padding(horizontal = 8.dp))
-                            GlassNavigationPreview(
-                                config = config,
-                                modifier = Modifier.padding(top = GlassNavigationPlayerGap)
-                                    .testTag("settings.glass.navigationPreview"),
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
