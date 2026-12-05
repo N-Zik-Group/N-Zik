@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(glass): separate measured player foreground state
+  - Move the existing measured foreground frame model and ink state together.
+  - Retain the memo, calls and contrast, alpha and transition calculations on their existing paths.
 - refactor(bridge): separate library contract payloads
   - Move library response models and enums together in BridgeLibraryPayloads.kt.
   - Keep DTO package, field names, defaults, values and serialization annotations intact.
