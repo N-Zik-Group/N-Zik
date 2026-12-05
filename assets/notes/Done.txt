@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(innertube): separate isolated home page browse
+  - Move the home query and isolated transport cleanup into their own file.
+  - Keep the existing browse entry point and session checks around the response.
 - refactor(listentogether): apply canonical queue in the guest queue owner
   - Move guest queue replacement beside its existing generation and mutation state.
   - Keep track-mismatch resync and protocol event guards in the manager.

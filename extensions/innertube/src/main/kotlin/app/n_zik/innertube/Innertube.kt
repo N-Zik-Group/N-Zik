@@ -1009,37 +1009,8 @@ object Innertube {
         return HomeBrowseScope(transport, transport.sessionSnapshot(), setLogin)
     }
 
-    internal suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse {
-        val (transport, session, setLogin) = scope
-        fun checkSession() {
-            check(extractionTransport().innerTube === transport && transport.sessionSnapshot() == session) {
-                "YouTube Home browse session changed"
-            }
-        }
-
-        checkSession()
-        val isolated = transport.createIsolatedSession(includeAccount = false)
-        return try {
-            // Home's section names are matched in English. Bind the locale and credentials to the token's session.
-            isolated.locale = session.locale.copy(hl = "en")
-            isolated.regionOverrideActive = session.regionOverrideActive
-            isolated.replaceSession(
-                cookie = session.cookie.takeIf { setLogin },
-                visitorData = session.visitorData,
-                dataSyncId = session.dataSyncId.takeIf { setLogin },
-                authUser = session.authUser.takeIf { setLogin } ?: "0",
-                useLoginForBrowse = session.useLoginForBrowse && setLogin,
-            )
-            isolated.browse(
-                client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
-                browseId = "FEmusic_home".takeIf { continuation == null },
-                continuation = continuation,
-                setLogin = setLogin,
-            ).body<BrowseResponse>().also { checkSession() }
-        } finally {
-            isolated.close()
-        }
-    }
+    internal suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
+        browseYouTubeHomePage(scope, continuation) { extractionTransport().innerTube }
 
     suspend fun library(browseId: String, tabIndex: Int = 0, requireLibraryRenderer: Boolean = false) = runCatching {
         val response = browse(
