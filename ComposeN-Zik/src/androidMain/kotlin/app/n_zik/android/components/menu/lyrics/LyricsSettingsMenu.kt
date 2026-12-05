@@ -16,9 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
@@ -29,7 +27,6 @@ import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.appContext
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.settings.common.CoverDimmingSlider
@@ -49,7 +46,6 @@ import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.clickOnLyricsTextKey
-import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey
 import app.n_zik.android.utils.landscapeControlsKey
 import app.n_zik.android.utils.lyricsAlignmentKey
@@ -164,9 +160,9 @@ class LyricsSettingsMenu private constructor(
             }
         }
         var lyricsOutline by rememberPreference(lyricsOutlineKey, LyricsOutline.None)
-        var romanizationEnabled by rememberPreference(romanizationEnabledKey, true)
+        val romanization = rememberPreference(romanizationEnabledKey, true)
         var showIntervalIndicator by rememberPreference(lyricsIntervalIndicatorKey, true)
-        var showSecondLine by rememberPreference(showSecondLineKey, false)
+        val secondLine = rememberPreference(showSecondLineKey, false)
         var lyricsSizeAnimate by rememberPreference(lyricsSizeAnimateKey, false)
         var lyricsHighlight by rememberPreference(lyricsHighlightKey, LyricsHighlight.None)
         var lyricsBackground by rememberPreference(lyricsBackgroundKey, LyricsBackground.Black)
@@ -184,7 +180,7 @@ class LyricsSettingsMenu private constructor(
         var showBackgroundLyrics by rememberPreference(showBackgroundLyricsKey, false)
         var playerEnableLyricsPopupMessage by rememberPreference(playerEnableLyricsPopupMessageKey, true)
         var karaokeRespectAgentPosition by rememberPreference(karaokeRespectAgentPositionKey, true)
-        var otherLanguageApp by rememberPreference(otherLanguageAppLyricsKey, Languages.System)
+        val translationLanguage = rememberPreference(otherLanguageAppLyricsKey, Languages.System)
 
         @Composable
         fun providerSettingsEntry() {
@@ -457,45 +453,11 @@ class LyricsSettingsMenu private constructor(
             )
 
             if (!offlineMode) {
-                // Section: Translation
-                MenuSectionTitle(stringResource(R.string.lyrics_translation_section_title))
-
-                // Translate Toggle
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_action_translate_to_language_format, otherLanguageApp.text),
-                    subtitle = otherLanguageApp.text,
-                    icon = R.drawable.translate,
-                    isChecked = translateEnabled.value,
-                    onCheckedChange = { translateEnabled.value = it }
-                )
-
-                // Translate Language
-                EnumSettingEntry(
-                    title = stringResource(R.string.lyrics_action_choose_translation_language),
-                    icon = R.drawable.translate,
-                    selectedValue = otherLanguageApp,
-                    values = contentTranslationChoices,
-                    valueText = { it.text },
-                    onValueSelected = { lang ->
-                        otherLanguageApp = lang
-                        translateEnabled.value = true
-                    }
-                )
-
-                // Romanization
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_action_toggle_romanization),
-                    icon = R.drawable.text,
-                    isChecked = romanizationEnabled,
-                    onCheckedChange = { romanizationEnabled = it }
-                )
-
-                // Show Second Line
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_translation_second_line_label),
-                    icon = R.drawable.close,
-                    isChecked = showSecondLine,
-                    onCheckedChange = { showSecondLine = it }
+                LyricsTranslationListEntries(
+                    translateEnabled = translateEnabled,
+                    translationLanguage = translationLanguage,
+                    romanization = romanization,
+                    secondLine = secondLine,
                 )
             }
 
@@ -851,54 +813,13 @@ class LyricsSettingsMenu private constructor(
             }
 
             if (!offlineMode) {
-                // Section: Translation
-                animatedMenuItem(R.string.lyrics_translation_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_translation_section_title)) }
-
-                // Translate Toggle
-                animatedMenuItem(R.string.lyrics_action_translate_to_language_format) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.lyrics_action_translate_to_language_format, otherLanguageApp.text),
-                        subtitle = otherLanguageApp.text,
-                        icon = R.drawable.translate,
-                        isChecked = translateEnabled.value,
-                        onCheckedChange = { translateEnabled.value = it }
-                    )
-                }
-
-                // Translate Language
-                animatedMenuItem(R.string.lyrics_action_choose_translation_language) {
-                    EnumSettingEntry(
-                        title = stringResource(R.string.lyrics_action_choose_translation_language),
-                        icon = R.drawable.translate,
-                        selectedValue = otherLanguageApp,
-                        values = contentTranslationChoices,
-                        valueText = { it.text },
-                        onValueSelected = { lang ->
-                            otherLanguageApp = lang
-                            translateEnabled.value = true
-                        }
-                    )
-                }
-
-                // Romanization
-                animatedMenuItem(R.string.lyrics_action_toggle_romanization) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.lyrics_action_toggle_romanization),
-                        icon = R.drawable.text,
-                        isChecked = romanizationEnabled,
-                        onCheckedChange = { romanizationEnabled = it }
-                    )
-                }
-
-                // Show Second Line
-                animatedMenuItem(R.string.lyrics_translation_second_line_label) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.lyrics_translation_second_line_label),
-                        icon = R.drawable.close,
-                        isChecked = showSecondLine,
-                        onCheckedChange = { showSecondLine = it }
-                    )
-                }
+                lyricsTranslationGridEntries(
+                    menu = this@LyricsSettingsMenu,
+                    translateEnabled = translateEnabled,
+                    translationLanguage = translationLanguage,
+                    romanization = romanization,
+                    secondLine = secondLine,
+                )
             }
 
             // Section: Actions

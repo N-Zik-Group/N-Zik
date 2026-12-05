@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(lyrics): separate menu translation entries
+  - Move the translation entries for both menu layouts.
+  - Keep preferences in the existing menu, the same deferred reads and write order.
 - refactor(themes): separate portable player fields
   - Move player and mini-player declarations into ThemePlayerFields.kt.
   - Keep one traversal for import and export with identical field order, types, defaults and compatibility.
