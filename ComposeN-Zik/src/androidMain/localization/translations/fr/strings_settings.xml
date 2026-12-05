@@ -88,7 +88,7 @@
     <string name="permissions_feature_pc_pairing">Scanner QR de l\'appairage PC</string>
     <string name="permissions_feature_pc_server">Serveur PC local</string>
     <string name="permissions_feature_playback">Notifications de lecture</string>
-    <string name="permissions_feature_rewind">Rewind reminders</string>
+    <string name="permissions_feature_rewind">Rappels de rétrospective</string>
     <string name="permissions_feature_visualizer">Visualiseur audio</string>
     <string name="permissions_feature_voice_search">Recherche vocale</string>
     <string name="permissions_journal_busy">L\'historique des permissions est occupé. Veuillez essayer de le vider à nouveau.</string>
@@ -167,7 +167,7 @@
     <string name="settings_category_audio">Audio</string>
     <string name="settings_category_behavior">Comportement</string>
     <string name="settings_category_interface">Thème &amp; Interface</string>
-    <string name="settings_category_maintenance">Extensions de maintenance &amp;</string>
+    <string name="settings_category_maintenance">Maintenance &amp; Extensions</string>
     <string name="settings_category_player">Lecteur</string>
     <string name="settings_category_privacy">Confidentialité</string>
     <string name="settings_category_services">Services</string>
