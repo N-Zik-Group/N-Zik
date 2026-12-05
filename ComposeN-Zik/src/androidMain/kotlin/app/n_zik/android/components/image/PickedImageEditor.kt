@@ -31,7 +31,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.coverSourceCandidates
+import app.n_zik.android.core.coil.readCachedCover
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import okhttp3.Request
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -223,7 +224,7 @@ internal object PickedImageEditor {
 
     private suspend fun copyRemoteImage(url: String, directory: File, name: String): Pair<File, String> {
         try {
-            val cached = ImageCacheFactory.readCachedCover(url) { input ->
+            val cached = readCachedCover(url) { input ->
                 try {
                     copyImage(directory, name) { input }
                 } catch (error: IOException) {
@@ -236,7 +237,7 @@ internal object PickedImageEditor {
             Timber.tag(TAG).w(error, "Could not read the artwork disk cache")
         }
 
-        for (candidate in ImageCacheFactory.coverSourceCandidates(url)) {
+        for (candidate in coverSourceCandidates(url)) {
             val copied = fetchRemoteImage(candidate, directory, name)
             if (copied != null) return copied
         }
