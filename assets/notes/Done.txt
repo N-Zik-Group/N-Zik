@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(test): separate radio preference and guest scenarios
+  - Move radio preferences, reminders and guest guards to their own suite.
+  - Keep transport and scheduler behavior with the same test fixtures.
 - refactor(test): separate artist provider resolver scenarios
   - Move pure and provider resolution scenarios beside the merge suite.
   - Keep all method names, mocks and verification.

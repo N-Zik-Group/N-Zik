@@ -1,10 +1,5 @@
 package app.n_zik.android.playback.utils
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.net.NetworkInfo
 import android.net.Uri
 import android.os.Bundle
 import app.n_zik.android.core.utils.Toaster
@@ -12,16 +7,10 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongPlaylistMapTable
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.renamedSongTitle
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.preferences
 import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -41,14 +30,11 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.nextPage
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -63,82 +49,23 @@ import timber.log.Timber
 @OptIn(ExperimentalCoroutinesApi::class)
 class NZikRadioTest {
 
-    private lateinit var context: Context
-    private lateinit var sharedPreferences: SharedPreferences
-    private lateinit var editor: SharedPreferences.Editor
-    private lateinit var binder: PlayerServiceModern.Binder
-    private lateinit var mockPlayer: ExoPlayer
-    private lateinit var nZikRadio: NZikRadio
-    private var shuffleOrder: IntArray? = null
-
-    @BeforeEach
-    fun setup() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        context = mockk(relaxed = true)
-        sharedPreferences = mockk(relaxed = true)
-        editor = mockk(relaxed = true)
-        // Mock binder and player
-        binder = mockk(relaxed = true)
-        mockPlayer = mockk<ExoPlayer>(relaxed = true)
-        every { binder.player } returns mockPlayer
-        every { mockPlayer.currentMediaItem } returns null
-
-        // F4 (offline audit, 2026-10-22): the fetch guard in `fetchAndInject` reads the REAL
-        // isNetworkConnected — model an ONLINE context (validated network) so the fetch tests
+    private val fixture = NZikRadioTestFixture()
+    private val sharedPreferences get() = fixture.sharedPreferences
+    private val mockPlayer get() = fixture.mockPlayer
+    private val nZikRadio get() = fixture.nZikRadio
+    private val shuffleOrder get() = fixture.shuffleOrder
 
-        // exercise the fetch itself, not the offline skip (a mocked context reads offline).
-        val connectivity = mockk<ConnectivityManager>()
-        val capabilities = mockk<NetworkCapabilities>()
-        every { context.getSystemService(Context.CONNECTIVITY_SERVICE) } returns connectivity
-        every { connectivity.activeNetwork } returns mockk(relaxed = true)
-        every { connectivity.getNetworkCapabilities(any()) } returns capabilities
-        every { capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } returns true
-        every { capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) } returns true
-        val networkInfo = mockk<NetworkInfo>()
-        every { connectivity.activeNetworkInfo } returns networkInfo
-        every { networkInfo.isConnected } returns true
-
-        // Mock static extension property Context.preferences
-        mockkStatic("app.n_zik.android.utils.PreferencesKt")
-        every { context.preferences } returns sharedPreferences
-        every { sharedPreferences.edit() } returns editor
-        every { editor.putBoolean(any(), any()) } returns editor
-        every { editor.apply() } just Runs
-
-        // The blocked-op toast throttle is process-wide real-time state; reset it
-        // so each guest-lock test starts with a clean 2s window.
-        ListenTogetherGuestGuardPlayer.clearUiBlockedOpThrottleForTests()
-
-        // Mock Toaster object
-        mockkObject(Toaster)
-        every { Toaster.i(any<Int>()) } just Runs
-        every { Toaster.i(any<String>()) } just Runs
-        every { Toaster.e(any<Int>()) } just Runs
-
-        nZikRadio = NZikRadio(context, binder, CoroutineScope(Dispatchers.Unconfined)) { order ->
-            shuffleOrder = order
-        }
-    }
-
-    @AfterEach
-    fun teardown() {
-        nZikRadio.stopRadio()
-        // Restores the real Main dispatcher (no-op when setupFetchHarness was never used).
-        Dispatchers.resetMain()
-        unmockkAll()
-    }
-
-    private fun setupState(autoFillEnabled: Boolean, discoverEnabled: Boolean) {
-        every { sharedPreferences.getBoolean(autoLoadSongsInQueueKey, true) } returns autoFillEnabled
-        every { sharedPreferences.getBoolean(discoverKey, false) } returns discoverEnabled
-    }
-
-    private fun createMediaItem(): MediaItem {
-        return MediaItem.Builder().setMediaId("test_id").build()
-    }
-
-    // --- ISSUE #880 DETERMINISTIC HARNESS ---
-
+    @BeforeEach
+    fun setup() = fixture.setup()
+
+    @AfterEach
+    fun teardown() = fixture.teardown()
+
+    private fun setupState(autoFillEnabled: Boolean, discoverEnabled: Boolean) =
+        fixture.setupState(autoFillEnabled, discoverEnabled)
+
+    private fun createMediaItem() = fixture.createMediaItem()
+
     private fun mediaItem(id: String) = MediaItem.Builder().setMediaId(id).build()
 
     /**
@@ -531,145 +458,13 @@ class NZikRadioTest {
 
     // --- AUTO-CORRECTION AND ERROR CASES ---
 
-    @Test
-    fun `toggleDiscover when Radio OFF and AutoFill OFF shows error`() {
-        setupState(autoFillEnabled = false, discoverEnabled = false)
-
-        nZikRadio.toggleDiscover()
-
-        verify { Toaster.e(R.string.radio_discovery_requires_radio_or_autofill_message) }
-        verify(exactly = 0) { editor.putBoolean(discoverKey, any()) } // State shouldn't change
-    }
-
-    @Test
-    fun `toggleDiscover enables discovery silently`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
+    // --- ISSUE #880: reliable stop on the first tap + queue that really gets replaced ---
 
-        nZikRadio.toggleDiscover()
-
-        verify { editor.putBoolean(discoverKey, true) }
-        verify(exactly = 0) { Toaster.i(any<Int>()) }
-    }
-
-    @Test
-    fun `toggleDiscover disables discovery silently`() {
-        setupState(autoFillEnabled = true, discoverEnabled = true)
-
-        nZikRadio.toggleDiscover()
-
-        verify { editor.putBoolean(discoverKey, false) }
-        verify(exactly = 0) { Toaster.i(any<Int>()) }
-    }
-
-    // Reminder matrix: AutoPlay ON + Discover ON -> Reminder: Auto-play is ON
-    @Test
-    fun `showReminderIfNeeded with AutoPlay ON and Discover ON`() {
-        setupState(autoFillEnabled = true, discoverEnabled = true)
-
-        nZikRadio.showReminderIfNeeded()
-
-        verify { Toaster.i(R.string.radio_discovery_active_reminder) }
-    }
-
-    // Reminder matrix: AutoPlay OFF + Discover ON -> Auto-correction (Option C)
-    @Test
-    fun `showReminderIfNeeded with AutoPlay OFF and Discover ON triggers AutoCorrection`() {
-        setupState(autoFillEnabled = false, discoverEnabled = true)
-
-        nZikRadio.showReminderIfNeeded()
-
-        // Verifies no toast is shown
-        verify(exactly = 0) { Toaster.i(any<Int>()) }
-        // Verifies Auto-Correction happened (Discover turned OFF)
-        verify { editor.putBoolean(discoverKey, false) }
-    }
-
-    // --- GUEST LOCK (spec-listen-together-guest-lock-hardening) ---
-
-    @Test
-    fun `startRadio while guest locked is a no-op (RADIO_GUEST)`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        listenTogetherGuestLock.value = true
-
-        try {
-            nZikRadio.startRadio(createMediaItem(), isExplicit = true)
-
-            assertFalse(nZikRadio.isRadioActive, "no radio state change for a locked guest")
-            // No "Radio ON" toast, only the shared blocked toast (String overload).
-            verify(exactly = 0) { Toaster.i(any<Int>()) }
-            verify { Toaster.i(any<String>()) }
-            // The blocked op stays atomic: no forcePlay, no queue injection.
-            verify(exactly = 0) { mockPlayer.setMediaItem(any()) }
-            verify(exactly = 0) { mockPlayer.addMediaItems(any()) }
-        } finally {
-            listenTogetherGuestLock.value = false
-        }
-    }
-
-    @Test
-    fun `toggleDiscover while guest locked is a no-op (DISCOVER_GUEST)`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        listenTogetherGuestLock.value = true
-
-        try {
-            nZikRadio.toggleDiscover()
-
-            // Only the shared blocked toast is expected.
-            verify(exactly = 0) { editor.putBoolean(discoverKey, any()) }
-            verify(exactly = 0) { Toaster.i(any<Int>()) }
-            verify { Toaster.i(any<String>()) }
-        } finally {
-            listenTogetherGuestLock.value = false
-        }
-    }
-
-    @Test
-    fun `autoFillQueue while guest locked skips the fetch and injection (QUIET_GUEST)`() {
-        // The silent guard returns before any Innertube fetch / queue injection — in a room the
-        // host owns the queue, and the auto-fill would only be no-op'd by the central guard
-
-        // (a toast + a wasted fetch on every host-side track transition).
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        every { mockPlayer.currentMediaItem } returns createMediaItem()
-        listenTogetherGuestLock.value = true
-
-        try {
-            nZikRadio.autoFillQueue()
-
-            verify(exactly = 0) { mockPlayer.addMediaItems(any()) }
-            verify(exactly = 0) { mockPlayer.setMediaItem(any()) }
-            verify(exactly = 0) { Toaster.i(any<Int>()) }
-            verify(exactly = 0) { Toaster.i(any<String>()) }
-        } finally {
-            listenTogetherGuestLock.value = false
-        }
-    }
-
-    @Test
-    fun `showReminderIfNeeded while guest locked performs no auto-correction (QUIET_GUEST)`() {
-        // Discover ON + AutoFill OFF is the auto-correction case (it would flip the host-owned
-        // Discover setting off) — a locked guest must get no state change and no toast at all.
-        setupState(autoFillEnabled = false, discoverEnabled = true)
-        listenTogetherGuestLock.value = true
-
-        try {
-            nZikRadio.showReminderIfNeeded()
-
-            verify(exactly = 0) { editor.putBoolean(discoverKey, any()) }
-            verify(exactly = 0) { Toaster.i(any<Int>()) }
-            verify(exactly = 0) { Toaster.i(any<String>()) }
-        } finally {
-            listenTogetherGuestLock.value = false
-        }
-    }
-
-    // --- ISSUE #880: reliable stop on the first tap + queue that really gets replaced ---
-
-    /**
-     * STOP_FROM_OTHER_SONG — regression for #880 scene 2: the "Stop radio" entry from ANOTHER
-     * song's menu must stop the radio on the very first tap. The old mediaId equality check
-     * re-started the radio on the tapped song instead (the first tap "did nothing").
-     */
+    /**
+     * STOP_FROM_OTHER_SONG — regression for #880 scene 2: the "Stop radio" entry from ANOTHER
+     * song's menu must stop the radio on the very first tap. The old mediaId equality check
+     * re-started the radio on the tapped song instead (the first tap "did nothing").
+     */
     @Test
     fun `radio ON stops on the first tap from another song menu`() {
         setupState(autoFillEnabled = true, discoverEnabled = false)
