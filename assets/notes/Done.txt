@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(themes): keep preview preparation together
+  - Move the shared preview label and imported preview file preparation next to existing preview handling.
+  - Keep WebP dimensions, byte limits, GIF handling, URI launchers and atomic file writes intact.
 - refactor(themes): separate the store creator panel
   - Move the creator panel and its profile/submission dialogs to ThemeStoreCreator.kt.
   - Keep its selection, saved fields and scrolling targets in the same store panel.

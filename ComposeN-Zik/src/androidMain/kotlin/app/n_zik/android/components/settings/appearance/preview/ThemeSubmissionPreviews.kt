@@ -1,19 +1,28 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.graphics.BitmapFactory
-import android.net.Uri
-import androidx.lifecycle.ViewModel
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
 import java.io.InputStream
+import java.util.UUID
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.AtomicFile
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.json.JSONObject
 import timber.log.Timber
+
+import app.n_zik.android.R
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal const val SubmissionPreviewMaxEdge = 1920
 
@@ -94,6 +103,34 @@ internal fun requireDecodableSubmissionGif(bytes: ByteArray) {
     bitmap.recycle()
 }
 
+internal fun prepareSubmissionPreview(context: Context, source: File): File {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(source.path, options)
+    require(options.outWidth > 0 && options.outHeight > 0)
+    options.inJustDecodeBounds = false
+    while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize.coerceAtLeast(1) > SubmissionPreviewMaxEdge) {
+        options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
+    }
+    val bitmap = checkNotNull(BitmapFactory.decodeFile(source.path, options))
+    try {
+        val buffer = ByteArrayOutputStream()
+        @Suppress("DEPRECATION")
+        check(bitmap.compress(Bitmap.CompressFormat.WEBP, 85, buffer))
+        require(buffer.size() in 1..SubmissionPreviewLimit)
+        return writeSubmissionPreview(context, "webp", buffer.toByteArray())
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+internal fun writeSubmissionPreview(context: Context, extension: String, bytes: ByteArray): File {
+    val folder = File(context.filesDir, "theme-submission-imports")
+    check(folder.isDirectory || folder.mkdirs() || folder.isDirectory)
+    val file = AtomicFile(File(folder, "${UUID.randomUUID()}.$extension"))
+    writeThemeFile(file, bytes)
+    return file.baseFile
+}
+
 internal fun submissionPreviewUris(previews: JSONObject?): Set<String> =
     previews?.keys()?.asSequence()?.mapNotNull { previews.opt(it) as? String }?.toSet().orEmpty()
 
@@ -149,4 +186,34 @@ internal fun pruneSubmissionPreviewFiles(filesDir: File, candidates: Iterable<Fi
             parent.delete()
         }
     }
+}
+
+@Composable
+internal fun submissionPreviewLabel(slot: String): String {
+    val scene = slot.removeSuffix("-normal").removeSuffix("-glass")
+    val label = stringResource(when (scene.removeSuffix("-light").removeSuffix("-dark")) {
+        "player" -> R.string.theme_store_scene_player
+        "queue" -> R.string.theme_store_scene_queue
+        "lyrics" -> R.string.theme_store_scene_lyrics
+        "home" -> R.string.theme_store_scene_home
+        "navigation" -> R.string.theme_store_scene_navigation
+        "album" -> R.string.theme_store_scene_album
+        "artist" -> R.string.theme_store_scene_artist
+        "playlist" -> R.string.theme_store_scene_playlist
+        "local-playlist" -> R.string.theme_store_scene_local_playlist
+        "search" -> R.string.theme_store_scene_search
+        "search-albums" -> R.string.theme_store_scene_search_albums
+        "search-artists" -> R.string.theme_store_scene_search_artists
+        "player-playing" -> R.string.theme_store_scene_player_playing
+        "miniplayer-playing" -> R.string.theme_store_scene_miniplayer_playing
+        "menu" -> R.string.theme_store_scene_menu
+        "dialog" -> R.string.theme_store_scene_dialog
+        else -> R.string.theme_store_scene_extra
+    })
+    val palette = when {
+        scene.endsWith("-light") -> stringResource(R.string.settings_theme_light_mode_label)
+        scene.endsWith("-dark") -> stringResource(R.string.settings_theme_dark_mode_label)
+        else -> return label
+    }
+    return stringResource(R.string.theme_store_scene_palette_format, label, palette)
 }

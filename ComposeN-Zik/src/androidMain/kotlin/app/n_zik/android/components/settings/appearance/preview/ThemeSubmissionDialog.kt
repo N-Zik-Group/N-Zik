@@ -1108,69 +1108,11 @@ private fun ThemeSubmissionForm(
     }
 }
 
-@Composable
-internal fun submissionPreviewLabel(slot: String): String {
-    val scene = slot.removeSuffix("-normal").removeSuffix("-glass")
-    val label = stringResource(when (scene.removeSuffix("-light").removeSuffix("-dark")) {
-        "player" -> R.string.theme_store_scene_player
-        "queue" -> R.string.theme_store_scene_queue
-        "lyrics" -> R.string.theme_store_scene_lyrics
-        "home" -> R.string.theme_store_scene_home
-        "navigation" -> R.string.theme_store_scene_navigation
-        "album" -> R.string.theme_store_scene_album
-        "artist" -> R.string.theme_store_scene_artist
-        "playlist" -> R.string.theme_store_scene_playlist
-        "local-playlist" -> R.string.theme_store_scene_local_playlist
-        "search" -> R.string.theme_store_scene_search
-        "search-albums" -> R.string.theme_store_scene_search_albums
-        "search-artists" -> R.string.theme_store_scene_search_artists
-        "player-playing" -> R.string.theme_store_scene_player_playing
-        "miniplayer-playing" -> R.string.theme_store_scene_miniplayer_playing
-        "menu" -> R.string.theme_store_scene_menu
-        "dialog" -> R.string.theme_store_scene_dialog
-        else -> R.string.theme_store_scene_extra
-    })
-    val palette = when {
-        scene.endsWith("-light") -> stringResource(R.string.settings_theme_light_mode_label)
-        scene.endsWith("-dark") -> stringResource(R.string.settings_theme_dark_mode_label)
-        else -> return label
-    }
-    return stringResource(R.string.theme_store_scene_palette_format, label, palette)
-}
-
 private fun ThemeCategory.submissionLabel(): Int = when (this) {
     ThemeCategory.COLORS -> R.string.theme_store_group_colors
     ThemeCategory.PLAYER_AND_QUEUE -> R.string.theme_store_group_player_queue
     ThemeCategory.NAVIGATION -> R.string.theme_store_group_navigation
     ThemeCategory.GLASS -> R.string.theme_store_preview_glass
-}
-
-private fun prepareSubmissionPreview(context: android.content.Context, source: File): File {
-    val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    android.graphics.BitmapFactory.decodeFile(source.path, options)
-    require(options.outWidth > 0 && options.outHeight > 0)
-    options.inJustDecodeBounds = false
-    while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize.coerceAtLeast(1) > SubmissionPreviewMaxEdge) {
-        options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
-    }
-    val bitmap = checkNotNull(android.graphics.BitmapFactory.decodeFile(source.path, options))
-    try {
-        val buffer = java.io.ByteArrayOutputStream()
-        @Suppress("DEPRECATION")
-        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.WEBP, 85, buffer))
-        require(buffer.size() in 1..SubmissionPreviewLimit)
-        return writeSubmissionPreview(context, "webp", buffer.toByteArray())
-    } finally {
-        bitmap.recycle()
-    }
-}
-
-private fun writeSubmissionPreview(context: android.content.Context, extension: String, bytes: ByteArray): File {
-    val folder = File(context.filesDir, "theme-submission-imports")
-    check(folder.isDirectory || folder.mkdirs() || folder.isDirectory)
-    val file = android.util.AtomicFile(File(folder, "${UUID.randomUUID()}.$extension"))
-    writeThemeFile(file, bytes)
-    return file.baseFile
 }
 
 private fun ThemeCategory.submissionIcon(): Int = when (this) {
