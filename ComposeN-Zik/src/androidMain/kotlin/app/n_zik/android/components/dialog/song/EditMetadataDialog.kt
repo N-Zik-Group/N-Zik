@@ -2,7 +2,6 @@ package app.n_zik.android.components.dialog.song
 
 import app.n_zik.android.appTextResources
 import android.content.ContentUris
-import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
@@ -75,7 +74,6 @@ import app.n_zik.android.core.utils.Toaster
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
-import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -91,7 +89,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import app.n_zik.android.appContext
-import app.n_zik.android.components.dialog.export.ExportCacheDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.material3.ButtonDefaults
@@ -102,7 +99,6 @@ import com.arthenica.ffmpegkit.FFprobeKit
 import java.nio.ByteOrder
 import android.app.RecoverableSecurityException
 import java.nio.ByteBuffer
-import com.arthenica.ffmpegkit.FFmpegKit
 import android.content.Context
 import android.util.Base64
 import app.n_zik.android.utils.getActiveProfile
@@ -191,7 +187,6 @@ class EditMetadataDialog internal constructor(
 
     companion object {
         private val mediaStoreWriteMutex = Mutex()
-        private val oggExtensions = setOf("ogg", "opus", "oga", "spx")
 
         val STANDARD_TAGS = listOf(
             "TITLE", "ARTIST", "ALBUM", "GENRE", "DATE", "TRACK", "DISC_NUMBER",
@@ -548,7 +543,6 @@ class EditMetadataDialog internal constructor(
         val path = filePath ?: run { Toaster.e(R.string.metadata_file_path_unavailable); return }
         val request = captureSaveRequest(path) ?: return
         val song = request.song
-        val selectedCoverBytes = request.coverBytes
         val replaceCover = coverChanged
         if (!replaceCover && request.fields.isEmpty()) {
             Toaster.done()
@@ -573,77 +567,15 @@ class EditMetadataDialog internal constructor(
             val ext = originalFile.extension
             Timber.tag("EditMetadata").i("saveToFile: song=${song.title}, path=$path, ext=$ext")
 
-            val tempExt = if (ext.equals("opus", ignoreCase = true) || ext.equals("ogg", ignoreCase = true)) "ogg" else ext
-            val tempId = UUID.randomUUID()
-            var tempFile = File(cacheDir, "edit_meta_$tempId.$tempExt")
+            val artifact = MetadataArtifact(cacheDir, originalFile)
             var retainedForPermission = false
             val mediaStoreId = song.id.substringAfter(LOCAL_KEY_PREFIX).toLongOrNull()
             val mediaStoreUri = mediaStoreId?.let {
                 ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it)
             }
 
-            var coverFile: File? = null
-
             try {
-                val arguments = mutableListOf("-y", "-nostdin", "-i", originalFile.absolutePath)
-                var isOgg = tempExt.lowercase() in oggExtensions
-
-                if (!isOgg) {
-                    try {
-                        val probeSession = FFprobeKit.getMediaInformation(originalFile.absolutePath)
-                        val codec = probeSession.mediaInformation?.streams?.firstOrNull()?.codec
-                        Timber.tag("EditMetadata").i("Probed codec: $codec")
-                        if (codec?.contains("opus", ignoreCase = true) == true) {
-                            isOgg = true
-                            tempFile = File(cacheDir, "edit_meta_$tempId.ogg")
-                            Timber.tag("EditMetadata").w("Extension mismatch: file contains Opus but ext=$ext. Overriding, tempFile=${tempFile.name}")
-                        }
-                    } catch (e: Exception) {
-                        Timber.tag("EditMetadata").w(e, "Failed to probe file codec, using extension")
-                    }
-                }
-
-                Timber.tag("EditMetadata").i("isOgg=$isOgg, hasCover=${selectedCoverBytes != null}, mediaStoreUri=$mediaStoreUri")
-
-                if (replaceCover && selectedCoverBytes != null && !isOgg) {
-                    val bytes = selectedCoverBytes
-                    val imgOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, imgOpts)
-                    val imgCodec = when {
-                        imgOpts.outMimeType?.contains("png") == true -> "png"
-                        imgOpts.outMimeType?.contains("webp") == true -> "webp"
-                        else -> "mjpeg"
-                    }
-                    coverFile = File(cacheDir, "temp_cover_$tempId.jpg")
-                    coverFile.writeBytes(bytes)
-                    Timber.tag("EditMetadata").i("Cover file created: ${coverFile.absolutePath} (${bytes.size} bytes, codec=$imgCodec)")
-                    arguments += listOf("-i", coverFile.absolutePath, "-map", "0:a", "-map", "1:v")
-                    arguments += listOf("-c:v", imgCodec, "-disposition:v", "attached_pic")
-                } else {
-                    arguments += listOf("-map", "0:a")
-                    if (!isOgg) {
-                        // Preserve attached artwork without copying regular video streams.
-                        arguments += listOf("-map", "0:v?", "-map", "-0:V?", "-c:v", "copy")
-                    }
-                }
-
-                arguments += listOf("-c:a", "copy")
-                arguments += metadataTagArguments(request.fields, isOgg)
-
-                if (isOgg && selectedCoverBytes != null) {
-                    val flacPicBase64 = ExportCacheDialog.generateFlacPictureBase64(selectedCoverBytes)
-                    arguments += listOf("-metadata:s:a", "METADATA_BLOCK_PICTURE=$flacPicBase64")
-                }
-
-                arguments += tempFile.absolutePath
-                val session = FFmpegKit.executeWithArguments(arguments.toTypedArray())
-                val returnCode = session.returnCode
-                if (!ReturnCode.isSuccess(returnCode)) {
-                    val logs = session.allLogsAsString
-                    Timber.tag("EditMetadata").e("FFmpeg failed with return code $returnCode. Logs: $logs")
-                    throw Exception("FFmpeg failed to write tags: $logs")
-                }
-                Timber.tag("EditMetadata").i("FFmpeg success! Tags written to ${tempFile.absolutePath}")
+                val tempFile = artifact.encode(request, replaceCover, mediaStoreUri)
 
                 coroutineContext.ensureActive()
                 if (!currentTarget(request)) return@launchSave
@@ -684,10 +616,7 @@ class EditMetadataDialog internal constructor(
                 Timber.tag("EditMetadata").e(e, "Failed to write tags")
                 withContext(NzikDispatchers.UI) { Toaster.e(R.string.metadata_save_failed) }
             } finally {
-                if (!retainedForPermission) {
-                    tempFile.delete()
-                }
-                coverFile?.delete()
+                artifact.release(retainedForPermission)
             }
         }
     }
@@ -849,7 +778,7 @@ class EditMetadataDialog internal constructor(
 
             if (cover == null) {
                 try {
-                    if (File(path).extension.lowercase() in oggExtensions) {
+                    if (hasOggMetadataExtension(File(path).extension)) {
                         val session = FFprobeKit.getMediaInformation(path)
                         val mbpTag = session.mediaInformation?.tags?.optString("METADATA_BLOCK_PICTURE", null)
                             ?: session.mediaInformation?.streams?.firstOrNull()?.tags?.optString("METADATA_BLOCK_PICTURE", null)
