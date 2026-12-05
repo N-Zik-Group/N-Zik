@@ -464,9 +464,7 @@ object RescueFiles {
         if (!ProfileStateArchive.hasState(context)) {
             throw ActionUnavailableException(R.string.recovery_no_profile_state)
         }
-        context.contentResolver.openOutputStream(uri)?.use { outStream ->
-            ProfileStateArchive.writeArchive(context, outStream)
-        } ?: error("Failed to open output stream for profile state export")
+        ProfileStateArchive.writeDocument(context, uri)
         Timber.tag(TAG).i("Profile state exported")
     }
 
@@ -489,27 +487,12 @@ object RescueFiles {
     }
 
     internal fun readProfileState(context: Context, uri: Uri): ProfileStateArchive.Archive =
-        context.contentResolver.openInputStream(uri)?.use(ProfileStateArchive::readArchive)
+        ProfileStateArchive.readDocument(context, uri)
             ?: error("Failed to open input stream for profile state import")
 
-    /**
-     * The `(id, display name)` pairs carried by the profile state archive at [uri], read
-     * WITHOUT applying it — the import-target dialog offers these as import targets so
-     * every profile a bundle carries is visible before anything is written. The entries
-     * are already validated by [ProfileStateArchive.readArchive] (unsafe lines dropped).
-     * The base profile is never a list line, so it is only carried here when the archive
-     * explicitly holds its renamed name (the `__name__default` line). Returns an empty
-     * list when the file is unreadable or lists no valid profile.
-     */
+    /** Previews the archive's import targets, including the base profile only if it was renamed. */
     internal fun readProfileStateEntries(context: Context, uri: Uri): List<Pair<String, String>> =
-        runCatching {
-            context.contentResolver.openInputStream(uri)?.use { inStream ->
-                val archive = ProfileStateArchive.readArchive(inStream)
-                archive.names[DEFAULT_PROFILE_ID]?.let { baseName ->
-                    archive.entries + (DEFAULT_PROFILE_ID to baseName)
-                } ?: archive.entries
-            } ?: emptyList()
-        }.getOrDefault(emptyList())
+        runCatching { ProfileStateArchive.readDocumentEntries(context, uri) }.getOrDefault(emptyList())
 
     /**
      * Deletes the user profiles in [ids] (the base ID is ignored — the base is never

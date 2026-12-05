@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(rescue): keep profile archive document IO together
+  - Move profile archive document reads, preview and write into ProfileStateArchive.kt.
+  - Keep Rescue's guards and error handling, including preview computation inside the stream lifetime.
 - refactor(auto): keep search categories with browsing
   - Move the seven Android Auto search category definitions into SearchBrowseHandler.kt.
   - Keep the guards, folder order, notification, pagination and session lock.

@@ -2,6 +2,7 @@ package app.n_zik.android.core.backup
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
@@ -77,6 +78,23 @@ object ProfileStateArchive {
         if (context.profileDisplayName(DEFAULT_PROFILE_ID)?.isNotBlank() == true) return true
         return faceCandidateIds(context).any { profileAvatarFile(context, it).exists() }
     }
+
+    internal fun writeDocument(context: Context, uri: Uri) {
+        context.contentResolver.openOutputStream(uri)?.use { outStream ->
+            writeArchive(context, outStream)
+        } ?: error("Failed to open output stream for profile state export")
+    }
+
+    internal fun readDocument(context: Context, uri: Uri): Archive? =
+        context.contentResolver.openInputStream(uri)?.use(::readArchive)
+
+    internal fun readDocumentEntries(context: Context, uri: Uri): List<Pair<String, String>> =
+        context.contentResolver.openInputStream(uri)?.use { inStream ->
+            val archive = readArchive(inStream)
+            archive.names[DEFAULT_PROFILE_ID]?.let { baseName ->
+                archive.entries + (DEFAULT_PROFILE_ID to baseName)
+            } ?: archive.entries
+        } ?: emptyList()
 
     /** Writes [context]'s current profile state into [out] as a single text file: the list lines first, then one face line per profile that has a custom face, then one name line for the base profile when it was renamed (it is never listed, so its custom name would otherwise be lost by an export). */
     fun writeArchive(context: Context, out: OutputStream) {
