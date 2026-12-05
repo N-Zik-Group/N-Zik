@@ -45,8 +45,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -74,6 +72,8 @@ import app.n_zik.android.components.onboarding.persistNextOnboardingStep
 import app.n_zik.android.components.onboarding.readOnboardingStep
 import app.n_zik.android.components.glass.GlassMenuHostState
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreAlertWorker
+import app.n_zik.android.components.theme.ActivitySystemBars
+import app.n_zik.android.components.theme.SystemBarAppearance
 import app.n_zik.android.components.theme.configuredApplicationAppearance
 import app.n_zik.android.components.ui.app.MainActivityContent
 import app.n_zik.android.components.ui.screens.home.initialShortcutAction
@@ -142,8 +142,6 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.invokeOnReady
-import app.n_zik.android.utils.isAtLeastAndroid6
-import app.n_zik.android.utils.isAtLeastAndroid8
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.readProfileIds
@@ -921,10 +919,10 @@ class MainActivity :
             .apply()
     }
 
-    private val systemBarAppearanceOwner = app.n_zik.android.components.theme.SystemBarAppearanceOwner()
-    private data class PlayerSystemBarWindowState(val statusColor: Int, val navigationColor: Int,
-        val statusContrast: Boolean, val navigationContrast: Boolean)
-    private var playerSystemBarWindowState: PlayerSystemBarWindowState? = null
+    private val systemBars = ActivitySystemBars(
+        currentWindow = { window },
+        readHideStatusBar = { preferences.getBoolean(hideStatusBarKey, false) },
+    )
 
     private fun setInterfaceContent(content: @Composable () -> Unit) {
         setContent { InterfaceLayoutDirection(content) }
@@ -941,63 +939,11 @@ class MainActivity :
         val dark = app.n_zik.android.components.glass.neutralForeground(
             glassMenuHost.dialogs.systemBarSurface(background),
         ) == Color.White
-        SideEffect { setSystemBarAppearance(dark) }
+        SideEffect { systemBars.setPageAppearance(dark) }
     }
 
-    private fun setSystemBarAppearance(isDark: Boolean) {
-        systemBarAppearanceOwner.updatePage(isDark)?.let { applySystemBarAppearance(it, updateVisibility = true) }
-    }
-
-    @Suppress("DEPRECATION") // Pre-edge-to-edge Android versions still honor these window colors.
-    internal fun setPlayerSystemBarAppearance(appearance: app.n_zik.android.components.theme.SystemBarAppearance?) {
-        if (appearance != null && playerSystemBarWindowState == null) {
-            playerSystemBarWindowState = PlayerSystemBarWindowState(window.statusBarColor, window.navigationBarColor,
-                Build.VERSION.SDK_INT >= 29 && window.isStatusBarContrastEnforced,
-                Build.VERSION.SDK_INT >= 29 && window.isNavigationBarContrastEnforced)
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            if (Build.VERSION.SDK_INT >= 29) {
-                window.isStatusBarContrastEnforced = false
-                window.isNavigationBarContrastEnforced = false
-            }
-        } else if (appearance == null) {
-            playerSystemBarWindowState?.let { previous ->
-                window.statusBarColor = previous.statusColor
-                window.navigationBarColor = previous.navigationColor
-                if (Build.VERSION.SDK_INT >= 29) {
-                    window.isStatusBarContrastEnforced = previous.statusContrast
-                    window.isNavigationBarContrastEnforced = previous.navigationContrast
-                }
-            }
-            playerSystemBarWindowState = null
-        }
-        systemBarAppearanceOwner.updatePlayer(appearance)?.let { applySystemBarAppearance(it, updateVisibility = false) }
-    }
-
-    private fun applySystemBarAppearance(appearance: app.n_zik.android.components.theme.SystemBarAppearance, updateVisibility: Boolean) {
-        val hideStatusBar = preferences.getBoolean(hideStatusBarKey, false)
-        with(WindowCompat.getInsetsController(window, window.decorView)) {
-            isAppearanceLightStatusBars = !appearance.statusIsDark
-            isAppearanceLightNavigationBars = !appearance.navigationIsDark
-            if (updateVisibility && hideStatusBar) {
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                hide(WindowInsetsCompat.Type.statusBars())
-            } else if (updateVisibility) {
-                show(WindowInsetsCompat.Type.statusBars())
-            }
-        }
-
-        if (!isAtLeastAndroid6) {
-            @Suppress("DEPRECATION")
-            window.statusBarColor =
-                (if (appearance.statusIsDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
-        }
-
-        if (!isAtLeastAndroid8) {
-            @Suppress("DEPRECATION")
-            window.navigationBarColor =
-                (if (appearance.navigationIsDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
-        }
+    internal fun setPlayerSystemBarAppearance(appearance: SystemBarAppearance?) {
+        systemBars.setPlayerAppearance(appearance)
     }
 
     companion object {

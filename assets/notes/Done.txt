@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(startup): separate activity system bar appearance
+  - Move activity system bar application and restoration into ActivitySystemBars.kt.
+  - Keep the window facade, update timing and precedence between the page and the player.
 - refactor(albums): separate track summary presentation
   - Move the existing album track summary into AlbumTrackSummary.kt.
   - Keep its item key, position, duration, typography and loading and Smart Shuffle states.
