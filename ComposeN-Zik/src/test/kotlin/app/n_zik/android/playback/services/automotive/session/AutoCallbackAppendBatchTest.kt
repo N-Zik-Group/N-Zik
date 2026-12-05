@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session
 
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -9,16 +11,7 @@ import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaSession
-import app.n_zik.android.appContext
 import io.mockk.mockkStatic
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -26,6 +19,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -36,7 +30,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -136,7 +139,7 @@ class AutoCallbackAppendBatchTest {
         coVerify(exactly = 2) { songs.getAllDislikedIds() }
     }
 
-    @Test fun `append rechecks scanned local tracks and preserves the other requested occurrences`() {
+    @Test fun `mixed append rechecks scanned tracks and preserves direct and captured occurrences`() {
         val context = RuntimeEnvironment.getApplication()
         mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
         var scannedIds = setOf("local:42", "local:43")
@@ -149,12 +152,14 @@ class AutoCallbackAppendBatchTest {
             AutoSessionConstants.ID_SONGS_ALL, listOf(track("local:42"), track("local:43")),
         )
         val remote = tree.selectionStore.capture("album/A", listOf(track("kept"))).single()
-        val request = mutableListOf(remote, scanned[0], scanned[1], remote)
+        every { songs.findById("blocked") } returns flowOf(null)
+        val direct = track("blocked")
+        val request = mutableListOf(remote, scanned[0], direct, scanned[1], remote, direct)
         fun append() = callback.onAddMediaItems(mockk(), mockk(), request)
             .get(15, TimeUnit.SECONDS).map(MediaItem::mediaId)
 
-        assertEquals(listOf("kept", "local:42", "local:43", "kept"), append())
+        assertEquals(listOf("kept", "local:42", "blocked", "local:43", "kept", "blocked"), append())
         scannedIds = setOf("local:43")
-        assertEquals(listOf("kept", "local:43", "kept"), append())
+        assertEquals(listOf("kept", "blocked", "local:43", "kept", "blocked"), append())
     }
 }

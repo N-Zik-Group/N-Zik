@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(auto): extract queue append resolution
+  - Move Android Auto append resolution into AutoQueueAppend.kt and keep the Media3 callback responsible for readiness, dispatch and request ownership.
+  - Preserve order, duplicates, playlist membership, local availability and publication-time policy checks.
 - refactor(home): separate Quick Picks recommendation and provider shelves
   - Keep the recommendation header, grid and loading slots in QuickPicksRecommendations.kt.
   - Move the YouTube shelves into QuickPicksYouTubeSections.kt and retain provider and list keys.

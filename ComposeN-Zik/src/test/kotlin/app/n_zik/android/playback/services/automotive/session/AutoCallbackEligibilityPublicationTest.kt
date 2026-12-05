@@ -5,13 +5,14 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.CancellationException
+import java.util.concurrent.TimeUnit
+
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import java.util.concurrent.CancellationException
-import java.util.concurrent.TimeUnit
 import android.app.Application
 import android.content.Context
 import androidx.media3.common.MediaItem
@@ -20,20 +21,6 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionResult
-import app.n_zik.android.models.QueuedMediaItem
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.QueuedMediaItemTable
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -56,6 +43,23 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.models.QueuedMediaItem
+import app.n_zik.android.models.Song
+import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.persistentQueueKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.QueuedMediaItemTable
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 
 /** Pins ownership after the final suspending eligibility check of each public callback. */
 @RunWith(RobolectricTestRunner::class)
@@ -139,6 +143,39 @@ class AutoCallbackEligibilityPublicationTest {
     @Test fun `scoped item rejects capture cleared during eligibility`() = assertPublication(Operation.SCOPED_ITEM, Change.CAPTURE)
     @Test fun `set queue rejects capture cleared during final eligibility`() = assertPublication(Operation.SET, Change.CAPTURE)
     @Test fun `unchanged append remains publishable after delayed eligibility`() = assertPublication(Operation.APPEND, Change.NONE)
+    @Test fun `append applies parental control enabled during eligibility`() {
+        val preferences = context.preferences
+        val previous = preferences.takeIf { it.contains(parentalControlEnabledKey) }
+            ?.getBoolean(parentalControlEnabledKey, false)
+        check(preferences.edit().putBoolean(parentalControlEnabledKey, false).commit())
+        try {
+            coEvery { anyConstructed<AutoAccessPolicy>().eligible(any(), any()) } coAnswers {
+                entered.countDown()
+                releaseEligibility.await()
+                firstArg<List<MediaItem>>().withIndex().toList()
+            }
+            val clean = row()
+            val explicit = clean.buildUpon()
+                .setMediaId("explicit").setCustomCacheKey("explicit")
+                .setMediaMetadata(clean.mediaMetadata.buildUpon().setTitle("${EXPLICIT_PREFIX}Explicit").build())
+                .build()
+            val shown = tree.selectionStore.capture(parent, listOf(clean, explicit)).toMutableList()
+            val pending = callback.onAddMediaItems(mockk(), mockk(), shown)
+
+            assertTrue("Callback did not reach eligibility", entered.await(15, TimeUnit.SECONDS))
+            assertFalse("Eligibility must still be suspended", pending.isDone)
+            check(preferences.edit().putBoolean(parentalControlEnabledKey, true).commit())
+            releaseEligibility.complete(Unit)
+
+            assertEquals(listOf("selected"), pending.get(15, TimeUnit.SECONDS).map(MediaItem::mediaId))
+        } finally {
+            val editor = preferences.edit()
+            previous?.let { editor.putBoolean(parentalControlEnabledKey, it) }
+                ?: editor.remove(parentalControlEnabledKey)
+            check(editor.commit())
+        }
+    }
+
     @Test fun `unchanged scoped item remains publishable after delayed eligibility`() = assertPublication(Operation.SCOPED_ITEM, Change.NONE)
     @Test fun `unchanged direct item remains publishable after delayed eligibility`() = assertPublication(Operation.DIRECT_ITEM, Change.NONE)
     @Test fun `unchanged resumption preserves position after delayed eligibility`() = assertPublication(Operation.RESUME, Change.NONE)

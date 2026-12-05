@@ -1,0 +1,92 @@
+package app.n_zik.android.playback.services.automotive.session
+
+import android.content.Context
+import androidx.compose.ui.util.fastMap
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.first
+import timber.log.Timber
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.withoutControllerTitleDecisions
+import app.n_zik.android.utils.getActiveProfile
+
+/** Resolves eligible additions in controller request order. */
+@UnstableApi
+internal suspend fun resolveAutoQueueAppend(
+    context: Context,
+    database: Database,
+    mediaItems: List<MediaItem>,
+    requestProfile: String,
+    epoch: Long,
+    selectionStore: AutoSelectionStore,
+    playlistPlaybackSource: AutoPlaylistPlaybackSource,
+    accessPolicy: () -> AutoAccessPolicy,
+    currentAccessEpoch: () -> Long,
+): MutableList<MediaItem> {
+    val retained = mutableListOf<Pair<String, List<MediaItem>>>()
+    val mappedItems = mediaItems.fastMap { item ->
+        val songId = item.mediaId.split('/').lastOrNull() ?: item.mediaId
+        if (AutoMediaIdContract.isScopedSelection(item.mediaId)) {
+            val selection = selectionStore.resolve(item.mediaId)
+            if (selection == null) null else {
+                retained += item.mediaId to selection.items
+                val selected = selection.items[selection.startIndex]
+                selected to selection.parentId
+            }
+        } else {
+            (database.songTable.findById(songId).first()?.let(SessionMediaItemMapper::baseMediaItem)
+                ?: item.withoutControllerTitleDecisions().buildUpon().setMediaId(songId).build()) to null
+        }
+    }.filterNotNull()
+    // Parent policies have two eligibility classes. Filter each class once, then restore
+    // request indices rather than regrouping output (which would reorder duplicates).
+    val accepted = BooleanArray(mappedItems.size)
+    val policy = accessPolicy()
+    mappedItems.withIndex().groupBy { (_, entry) ->
+        entry.second?.let(AutoAccessPolicy::reappliesExclusions) == true
+    }.values.forEach { group ->
+        policy.eligible(group.map { it.value.first }, group.first().value.second).forEach {
+            accepted[group[it.index].index] = true
+        }
+    }
+    val playlistMembership = mutableMapOf<String, Set<String>>()
+    val eligibleItems = mappedItems.withIndex().mapNotNull { (index, entry) ->
+        if (!accepted[index]) return@mapNotNull null
+        val (item, parentId) = entry
+        val playlistId = parentId?.let(::savedPlaylistPlaybackId)
+        if (playlistId != null) {
+            val currentIds = playlistMembership.getOrPut(parentId) {
+                playlistPlaybackSource.currentSavedSongIds(parentId, playlistId)
+            }
+            if (AutoAccessPolicy.canonicalId(item) !in currentIds) return@mapNotNull null
+        }
+        IndexedValue(index, item)
+    }
+    val (scannedTracks, otherTracks) = eligibleItems.partition { (index, _) ->
+        mappedItems[index].second?.let(::usesScannedAutoTracks) == true
+    }
+    val availableTracks = retainScannedAutoTracks(context, scannedTracks) +
+        retainAvailableLocalTracks(context, otherTracks)
+    val credited = refreshAutoArtistCredits(
+        context, database, requestProfile, availableTracks.sortedBy { it.index }.map { it.value },
+    )
+    if (getActiveProfile(context) != requestProfile || epoch != currentAccessEpoch() || retained.any { (id, items) ->
+            selectionStore.resolve(id)?.items !== items
+        }) {
+        Timber.tag("AutoSessionCallback").w("Profile or capture changed before automotive append publication")
+        return mutableListOf()
+    }
+    val parentalControl = AutoParentalControl(context)
+    return credited.filter(parentalControl::allowsItem).toMutableList()
+}
+
+internal fun savedPlaylistPlaybackId(parentId: String): Long? =
+    savedPlaylistDetailId(parentId) ?: parentId
+        .takeIf { it.substringBefore('/') == AutoSessionConstants.ID_PLAYLISTS_LOCAL }
+        ?.substringAfter('/', missingDelimiterValue = "")
+        ?.toLongOrNull()

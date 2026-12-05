@@ -1,15 +1,11 @@
 package app.n_zik.android.playback.services.automotive.session
 
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
-import app.n_zik.android.playback.services.withSessionDisplayTitle
-import app.n_zik.android.playback.services.withoutControllerTitleDecisions
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.media.MediaBrowserService.BrowserRoot
 import androidx.annotation.OptIn
-import androidx.compose.ui.util.fastMap
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -25,15 +21,10 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.relatedPage
-import app.n_zik.innertube.utils.from
-import app.n_zik.innertube.YtMusic
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +42,14 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.withSessionDisplayTitle
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.relatedPage
+import app.n_zik.innertube.utils.from
+import app.n_zik.innertube.YtMusic
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
@@ -100,7 +99,6 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
@@ -1201,12 +1199,6 @@ class AutoSessionCallback(
         return limit == DurationInMinutes.Disabled || !item.isExcludedByDuration(limit)
     }
 
-    private fun savedPlaylistPlaybackId(parentId: String): Long? =
-        savedPlaylistDetailId(parentId) ?: parentId
-            .takeIf { it.substringBefore('/') == AutoSessionConstants.ID_PLAYLISTS_LOCAL }
-            ?.substringAfter('/', missingDelimiterValue = "")
-            ?.toLongOrNull()
-
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -1215,61 +1207,10 @@ class AutoSessionCallback(
         playbackReady?.await()
         val requestProfile = getActiveProfile(context)
         val epoch = accessEpoch.get()
-        val retained = mutableListOf<Pair<String, List<MediaItem>>>()
-        val mappedItems = mediaItems.fastMap { item ->
-            val songId = item.mediaId.split('/').lastOrNull() ?: item.mediaId
-            if (AutoMediaIdContract.isScopedSelection(item.mediaId)) {
-                val selection = autoBrowseTree.selectionStore.resolve(item.mediaId)
-                if (selection == null) null else {
-                    retained += item.mediaId to selection.items
-                    val selected = selection.items[selection.startIndex]
-                    selected to selection.parentId
-                }
-            } else {
-                (database.songTable.findById(songId).first()?.let(SessionMediaItemMapper::baseMediaItem)
-                    ?: item.withoutControllerTitleDecisions().buildUpon().setMediaId(songId).build()) to null
-            }
-        }.filterNotNull()
-        // Parent policies have two eligibility classes. Filter each class once, then restore
-        // request indices rather than regrouping output (which would reorder duplicates).
-        val accepted = BooleanArray(mappedItems.size)
-        val policy = accessPolicy()
-        mappedItems.withIndex().groupBy { (_, entry) ->
-            entry.second?.let(AutoAccessPolicy::reappliesExclusions) == true
-        }.values.forEach { group ->
-            policy.eligible(group.map { it.value.first }, group.first().value.second).forEach {
-                accepted[group[it.index].index] = true
-            }
-        }
-        val playlistMembership = mutableMapOf<String, Set<String>>()
-        val eligibleItems = mappedItems.withIndex().mapNotNull { (index, entry) ->
-            if (!accepted[index]) return@mapNotNull null
-            val (item, parentId) = entry
-            val playlistId = parentId?.let(::savedPlaylistPlaybackId)
-            if (playlistId != null && parentId != null) {
-                val currentIds = playlistMembership.getOrPut(parentId) {
-                    playlistPlaybackSource.currentSavedSongIds(parentId, playlistId)
-                }
-                if (AutoAccessPolicy.canonicalId(item) !in currentIds) return@mapNotNull null
-            }
-            IndexedValue(index, item)
-        }
-        val (scannedTracks, otherTracks) = eligibleItems.partition { (index, _) ->
-            mappedItems[index].second?.let(::usesScannedAutoTracks) == true
-        }
-        val availableTracks = retainScannedAutoTracks(context, scannedTracks) +
-            retainAvailableLocalTracks(context, otherTracks)
-        val credited = refreshAutoArtistCredits(
-            context, database, requestProfile, availableTracks.sortedBy { it.index }.map { it.value },
+        resolveAutoQueueAppend(
+            context, database, mediaItems, requestProfile, epoch, autoBrowseTree.selectionStore,
+            playlistPlaybackSource, ::accessPolicy, accessEpoch::get,
         )
-        if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get() || retained.any { (id, items) ->
-                autoBrowseTree.selectionStore.resolve(id)?.items !== items
-            }) {
-            Timber.tag("AutoSessionCallback").w("Profile or capture changed before automotive append publication")
-            return@future mutableListOf()
-        }
-        val parentalControl = AutoParentalControl(context)
-        credited.filter(parentalControl::allowsItem).toMutableList()
     }
     @Deprecated("Deprecated in Java")
     override fun onPlaybackResumption(
