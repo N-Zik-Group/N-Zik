@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(library): separate home song row overlays
+  - Move the decorative and information overlays of song rows.
+  - Preserve lazy placement, playback, drag and read timing for sort and position.
 - refactor(storage): separate the cleanup choice presentation
   - Move the cleanup selection and review UI beside its owner.
   - Keep its selected identity, search targets, ownership and cleanup execution order.

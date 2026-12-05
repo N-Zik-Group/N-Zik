@@ -2,13 +2,11 @@ package app.n_zik.android.components.ui.screens.home
 
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.utils.compactPlayTimeLabel
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
-
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,13 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.util.fastFilter
@@ -61,10 +56,6 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.draw.clip
 import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_DISLIKED_SORT_BY
@@ -85,8 +76,6 @@ import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
@@ -102,7 +91,6 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.playlistindicatorKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -119,7 +107,6 @@ import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.tab.HiddenSongs
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
@@ -135,8 +122,6 @@ import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.relatedSongs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -665,49 +650,21 @@ fun HomeSongs(
                                     sourceMediaItem = if (isRecommended) ({ mediaItem }) else null,
                                     modifier = Modifier.animateItem(),
                                     trailingContent = {
-                                        if (preview == null && song.isUnmatched) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.alert),
-                                                contentDescription = stringResource(R.string.song_matching_unmatched_label),
-                                                tint = Color(0xFFFF9800),
-                                                modifier = Modifier.padding(start = 8.dp).size(18.dp)
-                                            )
-                                        }
-                                        if( builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() && songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending )
-                                            Box( Modifier.width( 24.dp ) )
+                                        HomeSongTrailingOverlay(
+                                            showUnmatchedWarning = { preview == null && song.isUnmatched },
+                                            reserveDragHandle = {
+                                                builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() &&
+                                                    songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending
+                                            },
+                                        )
                                     },
                                     thumbnailOverlay = {
-                                        if ( songSort.sortBy == SongSortBy.PlayTime || songSort.sortBy == SongSortBy.RelativePlayTime || songSort.sortBy == SongSortBy.PlayCount || builtInPlaylist == BuiltInPlaylist.Top ) {
-                                            var text = if (songSort.sortBy == SongSortBy.PlayCount) {
-                                                song.playCount.toString()
-                                            } else {
-                                                compactPlayTimeLabel(song.totalPlayTimeMs)
-                                            }
-                                            var typography = typography().xxs
-                                            var alignment = Alignment.BottomCenter
-                                            if( builtInPlaylist == BuiltInPlaylist.Top ) {
-                                                text = (index + 1).toString()
-                                                typography = typography().m
-                                                alignment = Alignment.Center
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(thumbnailShape())
-                                                    .background(colorPalette().overlay)
-                                            ) {
-                                                BasicText(
-                                                    text = text,
-                                                    style = typography.semiBold.center.color(colorPalette().onOverlay),
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                                        .align(alignment)
-                                                )
-                                            }
-                                        }
+                                        HomeSongThumbnailOverlay(
+                                            song = song,
+                                            index = index,
+                                            builtInPlaylist = builtInPlaylist,
+                                            sortBy = { songSort.sortBy },
+                                        )
                                     },
                                     onClick = {
                                         search.hideIfEmpty()
