@@ -1,19 +1,9 @@
 package app.n_zik.android.ui.screens.playlist
 
-import app.n_zik.android.components.glass.GlassArtworkBackdrop
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import java.util.Locale
+
 import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.uiRoundnessShape
-
-
 import android.annotation.SuppressLint
-import android.content.Context
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -39,8 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.GlassDescriptionExpansion
-import app.n_zik.android.components.glass.GlassDescriptionTranslate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,12 +39,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.compositeOver
@@ -72,9 +58,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import dev.rebelonion.translator.Language
+import dev.rebelonion.translator.Translator
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.exoplayer.offline.Download
+import timber.log.Timber
+
+import app.n_zik.android.components.glass.GlassArtworkBackdrop
+import app.n_zik.android.components.ui.screens.CollectionPageStatus
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.components.glass.GlassDescriptionExpansion
+import app.n_zik.android.components.glass.GlassDescriptionTranslate
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
@@ -89,8 +96,6 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.components.dialog.tab.requestBatchDownloadRemoval
 import app.n_zik.android.download.utils.canStartManualDownload
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPlaylistBookmarked
@@ -98,9 +103,7 @@ import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
 import app.n_zik.android.LocalPlayerServiceBinder
-
 import app.n_zik.android.colorPalette
-import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Song
@@ -148,7 +151,6 @@ import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
@@ -164,7 +166,6 @@ import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.rememberPreference
@@ -174,15 +175,8 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.ExternalUris
-import dev.rebelonion.translator.Language
-import dev.rebelonion.translator.Translator
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.shuffleButtonIcon
@@ -198,21 +192,15 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.exoplayer.offline.Download
-import timber.log.Timber
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.rememberSongRowMetadata
-
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
-import java.util.Locale
 
 
 @ExperimentalTextApi
@@ -227,7 +215,6 @@ internal fun PlaylistSongList(
     browseId: String,
     browseScope: PlaylistBrowseScope?,
 ) {
-    // Context
     val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
     val binder = LocalPlayerServiceBinder.current
     val currentBinder by rememberUpdatedState(binder)
@@ -241,11 +228,8 @@ internal fun PlaylistSongList(
 
     // Listen Together guest lock (spec-listen-together-guest-lock-hardening): the
     // playlist radio control is a host-owned stateful control.
-
-    // Grayed out and non-interactive for a guest.
     val ltGuestLocked = rememberListenTogetherGuestLock()
 
-    // Settings
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
@@ -695,7 +679,6 @@ internal fun PlaylistSongList(
         Box(
             modifier = Modifier
                 .background(colorPalette().background0)
-                //.fillMaxSize()
                 .fillMaxHeight()
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -712,7 +695,6 @@ internal fun PlaylistSongList(
                     }
                 }
             } else {
-                // Hoisted swipe action preferences
                 val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
                 val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
@@ -1219,73 +1201,7 @@ private fun DisabledPlaylistAction(icon: Int) {
 internal fun PlaylistPage?.shouldShowEmptyTracks(visibleRows: Int, loading: Boolean): Boolean =
     this != null && !loading && songsContinuation == null && continuation == null && visibleRows == 0
 
-internal fun List<Innertube.SongItem>.removablePlaylistDownloads(requestIds: Set<String>): Sequence<Innertube.SongItem> =
-    asSequence().filter { it.key in requestIds }.distinctBy { it.key }
-
 internal fun PlaylistSwipeAction.withQueueAvailability(available: Boolean): PlaylistSwipeAction =
     if (!available && (this == PlaylistSwipeAction.PlayNext || this == PlaylistSwipeAction.Enqueue)) {
         PlaylistSwipeAction.NoAction
     } else this
-
-/**
- * Runs the download batch on the caller's dispatcher so all songs share one scope.
- *
- * @param downloadState `false` queues downloads and `true` removes them.
- */
-@UnstableApi
-internal suspend fun processPlaylistBatch(
-    songs: List<Innertube.SongItem>?,
-    context: Context,
-    downloadState: Boolean,
-    requestAllowed: () -> Boolean = { true },
-) {
-    if (songs.isNullOrEmpty()) return
-
-    if (!requestAllowed()) return
-    val owner = ProfileDownloadCommands.capture(context) ?: return Toaster.e(
-        if (downloadState) R.string.downloads_removal_request_failed else R.string.common_error_title,
-    )
-    if (downloadState) {
-        requestBatchDownloadRemoval(context, songs.map(Innertube.SongItem::asMediaItem), owner, requestAllowed = requestAllowed)
-        return
-    }
-    val downloads = MyDownloadHelper.downloads.value
-    val eligible = songs.filter { canStartManualDownload(downloads[it.key]?.state) }.distinctBy(Innertube.SongItem::key)
-    if (eligible.isEmpty()) return
-    if (!isNetworkConnected(context)) {
-        MyDownloadHelper.copyCachedDownloadBatch(context, eligible.map(Innertube.SongItem::asMediaItem), owner, requestAllowed)
-        return
-    }
-    val submitted = mutableSetOf<String>()
-    MyDownloadHelper.startBatchDownload(eligible.size)
-    try {
-        Database.awaitWriteBatch(retries = 1) {
-            for (songItem in eligible) {
-                if (!requestAllowed()) break
-                if (!isNetworkConnected(context)) {
-                    Toaster.noInternet()
-                    break
-                }
-                val mediaItem = songItem.asMediaItem
-                val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner)
-                if (scheduled) submitted += songItem.key
-            }
-        }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Timber.tag("PlaylistSongList").e(error, "Unable to submit playlist downloads")
-        Toaster.e(R.string.downloads_failed)
-    } finally {
-        if (submitted.isEmpty()) MyDownloadHelper.resetBatch()
-        else MyDownloadHelper.skipBatchCompleted(eligible.size - submitted.size)
-    }
-}
-
-
-
-
-
-
-
-

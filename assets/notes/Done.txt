@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playlists): extract playlist download batches
+  - Keep submission, removal and offline cache-copy helpers in PlaylistBatchDownloads.
+  - Preserve the toolbar and deferred action callers, profile binding, cancellation and progress counters.
 - refactor(downloads): isolate completed format publication
   - Move verified download format publication and startup recovery to DownloadFormatPublication.
   - Keep the request identity, cache revision and ownership checks, legacy format protection and rollback guard.
