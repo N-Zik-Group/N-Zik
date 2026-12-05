@@ -1,8 +1,26 @@
 package app.n_zik.android.core.rescue
 
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+
 import android.content.Context
 import android.content.SharedPreferences
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import org.json.JSONObject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
 import app.n_zik.android.extensions.discord.discordAdvancedShowStateKey
 import app.n_zik.android.extensions.discord.discordAdvancedStateTemplateKey
 import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
@@ -24,18 +42,6 @@ import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.ytAuthUserKey
 import app.n_zik.android.utils.ytCookieKey
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /**
  * Unit tests for the parts of [RescueFiles] that do not need the Android framework.
@@ -46,6 +52,23 @@ import java.io.File
  * file-based cores of the destructive actions (clear cache, delete downloads) on temp dirs.
  */
 class RescueFilesTest {
+
+    private val githubIdentityFixture = """{"id":123,"login":"fixture-user"}"""
+
+    private fun applySettingsWithGitHubFixture(
+        rows: List<Triple<String, String, String>>,
+        plain: SharedPreferences.Editor,
+        encrypted: SharedPreferences.Editor,
+    ): RescueFiles.SettingsImportStats {
+        mockkStatic(::parseGitHubBackupIdentity)
+        return try {
+            every { parseGitHubBackupIdentity(githubIdentityFixture) } returns mockk<JSONObject>()
+            RescueFiles.applySettingRows(rows, plain, encrypted)
+        } finally {
+            unmockkStatic(::parseGitHubBackupIdentity)
+        }
+    }
+
 
     @Test
     fun `importing a legacy YouTube cookie clears the previous auth user`() {
@@ -285,14 +308,16 @@ class RescueFilesTest {
             Triple<String, String, Any>("Long", "lastSyncMillis", 1_729_000_000_000L),
             Triple<String, String, Any>("Float", "playbackSpeed", 1.5),
             Triple<String, String, Any>("Boolean", "persistentQueue", true)
-        ) + RescueFiles.ALL_ENCRYPTED_KEYS.map { key -> Triple<String, String, Any>("String", key, "credential") }
+        ) + RescueFiles.ALL_ENCRYPTED_KEYS.map { key ->
+            Triple<String, String, Any>("String", key, if (key == "githubBackupIdentity") githubIdentityFixture else "credential")
+        }
 
         val csvRows = roundTrip(rows)
         assertEquals(rows.size, csvRows.size)
 
         val plain = editor()
         val encrypted = editor()
-        val stats = RescueFiles.applySettingRows(csvRows, plain, encrypted)
+        val stats = applySettingsWithGitHubFixture(csvRows, plain, encrypted)
 
         assertEquals(
             RescueFiles.SettingsImportStats(imported = rows.size, encryptedSkipped = 0),
@@ -309,6 +334,7 @@ class RescueFilesTest {
         verify(exactly = 1) { plain.putFloat(any(), any()) }
         verify(exactly = 1) { plain.putBoolean(any(), any()) }
         verify(exactly = RescueFiles.ALL_ENCRYPTED_KEYS.size) { encrypted.putString(any(), any()) }
+        verify { encrypted.putString("githubBackupIdentity", githubIdentityFixture) }
     }
 
     // Encrypted key routing
@@ -662,7 +688,9 @@ class RescueFilesTest {
 
     @Test
     fun `full encrypted round trip exports every encrypted key and restores it to the encrypted store`() {
-        val samples: Map<String, Any> = RescueFiles.ALL_ENCRYPTED_KEYS.associateWith { "sample-value" }
+        val samples: Map<String, Any> = RescueFiles.ALL_ENCRYPTED_KEYS.associateWith { key ->
+            if (key == "githubBackupIdentity") githubIdentityFixture else "sample-value"
+        }
 
         // The export assembly every export path (settings dialog, rescue, auto-backup) builds:
         // the credential groups plus the app-owned proxy key and the optional GitHub identity.
@@ -679,7 +707,7 @@ class RescueFilesTest {
         // must land in the encrypted editor, none in the plain one.
         val plain = editor()
         val encrypted = editor()
-        val stats = RescueFiles.applySettingRows(rows, plain, encrypted)
+        val stats = applySettingsWithGitHubFixture(rows, plain, encrypted)
 
         assertEquals(
             RescueFiles.SettingsImportStats(imported = RescueFiles.ALL_ENCRYPTED_KEYS.size, encryptedSkipped = 0),
@@ -688,6 +716,7 @@ class RescueFilesTest {
         verify(exactly = 0) { plain.putString(any(), any()) }
         verify { encrypted.putString(discordAdvancedStateTemplateKey, "sample-value") }
         verify { encrypted.putString(proxyPasswordEncryptedKey, "sample-value") }
+        verify { encrypted.putString("githubBackupIdentity", githubIdentityFixture) }
     }
 
     @Test

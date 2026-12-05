@@ -1,0 +1,100 @@
+package app.n_zik.android.core.rescue
+
+import android.content.SharedPreferences
+import timber.log.Timber
+
+import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
+import app.n_zik.android.core.backup.SettingsPreferencesBridge
+import app.n_zik.android.core.migration.RemovedSettingsMigration
+import app.n_zik.android.core.rescue.RescueFiles.ALL_ENCRYPTED_KEYS
+import app.n_zik.android.core.rescue.RescueFiles.SettingsImportStats
+import app.n_zik.android.utils.ytAuthUserKey
+import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.utils.ytDataSyncIdKey
+import app.n_zik.android.utils.ytVisitorDataKey
+
+internal object RescueSettingRows {
+    private const val TAG = "RescueFiles"
+
+    fun hasImportableSettings(
+        rows: List<Triple<String, String, String>>,
+        stats: SettingsImportStats,
+        hasSnapshots: Boolean,
+    ): Boolean = stats.imported > 0 || hasSnapshots ||
+        rows.any { RemovedSettingsMigration.isRemovedKey(it.second) }
+
+    /**
+     * Stages [rows] into the editors: credential keys go to [encryptedEditor], everything else to
+     * [plainEditor]. Credential keys are skipped (never written to plain preferences) when
+     * [encryptedEditor] is null. Nothing is committed here.
+     */
+    fun applySettingRows(
+        rows: List<Triple<String, String, String>>,
+        plainEditor: SharedPreferences.Editor,
+        encryptedEditor: SharedPreferences.Editor?,
+        strictValues: Boolean,
+        stageStorage: (String, String) -> Unit,
+    ): SettingsImportStats {
+        var imported = 0
+        var encryptedSkipped = 0
+        RemovedSettingsMigration.stageRemoval(plainEditor)
+        val importedStrings = rows.filter { it.first.equals("string", ignoreCase = true) }.map { it.second }.toSet()
+        val sessionRoutingKeys = setOf(ytDataSyncIdKey, ytAuthUserKey)
+
+        SettingsPreferencesBridge.normalizeStorageRows(rows).forEach { (type, key, value) ->
+            if (SettingsPreferencesBridge.isSnapshotRecord(type)) return@forEach
+            if (RemovedSettingsMigration.isRemovedKey(key)) return@forEach
+            if (key in sessionRoutingKeys && ytCookieKey !in importedStrings) return@forEach
+            if (SettingsPreferencesBridge.isStorageSetting(key)) {
+                stageStorage(key, value)
+                imported++
+                return@forEach
+            }
+            val targetEditor = if (key in ALL_ENCRYPTED_KEYS) {
+                if (encryptedEditor == null) {
+                    encryptedSkipped++
+                    Timber.tag(TAG).d("Skipping encrypted key '%s' (keystore unavailable)", key)
+                    return@forEach
+                }
+                encryptedEditor
+            } else {
+                SettingsPreferencesBridge.validatePlainRow(type, key, value)
+                plainEditor
+            }
+            if (key == "githubBackupIdentity") {
+                require(type.equals("string", ignoreCase = true) && parseGitHubBackupIdentity(value) != null) {
+                    "Invalid GitHub identity"
+                }
+            }
+
+            runCatching {
+                when (type.lowercase()) {
+                    "string" -> {
+                        if (key == ytCookieKey) {
+                            (sessionRoutingKeys + ytVisitorDataKey)
+                                .filterNot(importedStrings::contains)
+                                .forEach(targetEditor::remove)
+                        }
+                        targetEditor.putString(key, value)
+                    }
+                    "int", "integer" -> targetEditor.putInt(key, value.toInt())
+                    "long" -> targetEditor.putLong(key, value.toLong())
+                    "float" -> targetEditor.putFloat(key, value.toFloat().also { if (strictValues) require(it.isFinite()) })
+                    "boolean" -> targetEditor.putBoolean(key, if (strictValues) value.lowercase().toBooleanStrict() else value.toBoolean())
+                    else -> {
+                        Timber.tag(TAG).w("Unknown type '%s' for key '%s', skipping", type, key)
+                        return@forEach
+                    }
+                }
+                imported++
+            }.onFailure { e ->
+                // Neither the value nor the exception message: NumberFormatException quotes the
+                // input, and the value may be a credential (cookie, token).
+                Timber.tag(TAG).e("Failed to import key '%s' (type=%s): %s", key, type, e.javaClass.simpleName)
+                if (strictValues) throw IllegalArgumentException("Invalid typed setting")
+            }
+        }
+
+        return SettingsImportStats(imported, encryptedSkipped)
+    }
+}

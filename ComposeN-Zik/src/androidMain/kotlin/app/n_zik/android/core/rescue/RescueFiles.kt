@@ -1,26 +1,66 @@
 package app.n_zik.android.core.rescue
 
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+
 import android.app.ActivityManager
-import app.n_zik.android.core.backup.SettingsPreferencesBridge
-import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
-import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.ui.screens.profiles.evictProfileSecurePrefs
-import app.n_zik.android.utils.clearEncryptedPreferencesCache
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.migration.RemovedSettingsMigration
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.os.Build
 import android.os.Process
+import android.provider.DocumentsContract
 import androidx.annotation.StringRes
+import timber.log.Timber
+
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.song.LyricsEditorDrafts
+import app.n_zik.android.components.glass.GlassProfilePreferences
+import app.n_zik.android.components.ui.screens.profiles.evictProfileSecurePrefs
+import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.SettingsPreferencesBridge
+import app.n_zik.android.core.coil.ProfileArtworkCache
+import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.notifications.deleteProfileChannels
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProtectedProfileHistory
+import app.n_zik.android.core.profiles.clearProfileShareFlags
+import app.n_zik.android.core.profiles.coversDir
+import app.n_zik.android.core.profiles.downloadsDir
+import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
+import app.n_zik.android.core.profiles.isLegacyStorageShared
+import app.n_zik.android.core.profiles.isProcessStorageProfile
+import app.n_zik.android.core.profiles.privateProfileMediaPaths
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileIndexDbFile
+import app.n_zik.android.core.profiles.profileSharedItems
+import app.n_zik.android.core.profiles.profileStorageGeneration
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.profiles.resolveProfileDataDirNames
+import app.n_zik.android.core.profiles.waveformsDir
+import app.n_zik.android.download.utils.InactiveDownloadCleanup
+import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
+import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
+import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
+import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
+import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
+import app.n_zik.android.extensions.lastfm.lastfmMaxScrobbleDelaySecondsKey
+import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
+import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
+import app.n_zik.android.extensions.lastfm.lastfmSessionKey
+import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.clearEncryptedPreferencesCache
 import app.n_zik.android.utils.clearProfileFaceEntries
 import app.n_zik.android.utils.currentProfileEntries
+import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.utils.discordAvatarKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.discordUsernameKey
@@ -44,51 +84,10 @@ import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
 import app.n_zik.android.utils.ytAccountNameKey
 import app.n_zik.android.utils.ytAccountThumbnailKey
+import app.n_zik.android.utils.ytAuthUserKey
 import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.utils.ytAuthUserKey
 import app.n_zik.android.utils.ytVisitorDataKey
-import app.n_zik.android.appContext
-import app.n_zik.android.core.backup.DatabaseBackup
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.ProfileStateArchive
-import app.n_zik.android.core.coil.ProfileArtworkCache
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.notifications.deleteProfileChannels
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.download.utils.InactiveDownloadCleanup
-import app.n_zik.android.core.profiles.ProtectedProfileHistory
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.clearProfileShareFlags
-import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.core.profiles.downloadsDir
-import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
-import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.core.profiles.isProcessStorageProfile
-import app.n_zik.android.core.profiles.privateProfileMediaPaths
-import app.n_zik.android.core.profiles.profileIndexDbFile
-import app.n_zik.android.core.profiles.profileSharedItems
-import app.n_zik.android.core.profiles.profileStorageGeneration
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.core.profiles.waveformsDir
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
-import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
-import app.n_zik.android.extensions.lastfm.lastfmMaxScrobbleDelaySecondsKey
-import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
-import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
-import app.n_zik.android.extensions.lastfm.lastfmSessionKey
-import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import app.n_zik.android.components.dialog.song.LyricsEditorDrafts
-import timber.log.Timber
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 
 /**
  * Pure file operations for the Rescue Center.
@@ -440,8 +439,8 @@ object RescueFiles {
         rows: List<Triple<String, String, String>>,
         stats: SettingsImportStats,
         hasSnapshots: Boolean,
-    ): Boolean = stats.imported > 0 || hasSnapshots ||
-        rows.any { RemovedSettingsMigration.isRemovedKey(it.second) }
+    ): Boolean =
+        RescueSettingRows.hasImportableSettings(rows, stats, hasSnapshots)
 
     /**
      * Stages [rows] into the editors: credential keys go to [encryptedEditor], everything else to
@@ -454,72 +453,10 @@ object RescueFiles {
         encryptedEditor: SharedPreferences.Editor?,
         strictValues: Boolean = false,
         stageStorage: (String, String) -> Unit = { _, _ -> error("No storage migration target") },
-    ): SettingsImportStats {
-        var imported = 0
-        var encryptedSkipped = 0
-        RemovedSettingsMigration.stageRemoval(plainEditor)
-        val importedStrings = rows.filter { it.first.equals("string", ignoreCase = true) }.map { it.second }.toSet()
-        val sessionRoutingKeys = setOf(ytDataSyncIdKey, ytAuthUserKey)
+    ): SettingsImportStats =
+        RescueSettingRows.applySettingRows(rows, plainEditor, encryptedEditor, strictValues, stageStorage)
 
-        SettingsPreferencesBridge.normalizeStorageRows(rows).forEach { (type, key, value) ->
-            if (SettingsPreferencesBridge.isSnapshotRecord(type)) return@forEach
-            if (RemovedSettingsMigration.isRemovedKey(key)) return@forEach
-            if (key in sessionRoutingKeys && ytCookieKey !in importedStrings) return@forEach
-            if (SettingsPreferencesBridge.isStorageSetting(key)) {
-                stageStorage(key, value)
-                imported++
-                return@forEach
-            }
-            val targetEditor = if (key in ALL_ENCRYPTED_KEYS) {
-                if (encryptedEditor == null) {
-                    encryptedSkipped++
-                    Timber.tag(TAG).d("Skipping encrypted key '%s' (keystore unavailable)", key)
-                    return@forEach
-                }
-                encryptedEditor
-            } else {
-                SettingsPreferencesBridge.validatePlainRow(type, key, value)
-                plainEditor
-            }
-            if (key == "githubBackupIdentity") {
-                require(type.equals("string", ignoreCase = true) && parseGitHubBackupIdentity(value) != null) {
-                    "Invalid GitHub identity"
-                }
-            }
-
-            runCatching {
-                when (type.lowercase()) {
-                    "string" -> {
-                        if (key == ytCookieKey) {
-                            (sessionRoutingKeys + ytVisitorDataKey)
-                                .filterNot(importedStrings::contains)
-                                .forEach(targetEditor::remove)
-                        }
-                        targetEditor.putString(key, value)
-                    }
-                    "int", "integer" -> targetEditor.putInt(key, value.toInt())
-                    "long" -> targetEditor.putLong(key, value.toLong())
-                    "float" -> targetEditor.putFloat(key, value.toFloat().also { if (strictValues) require(it.isFinite()) })
-                    "boolean" -> targetEditor.putBoolean(key, if (strictValues) value.lowercase().toBooleanStrict() else value.toBoolean())
-                    else -> {
-                        Timber.tag(TAG).w("Unknown type '%s' for key '%s', skipping", type, key)
-                        return@forEach
-                    }
-                }
-                imported++
-            }.onFailure { e ->
-                // Neither the value nor the exception message: NumberFormatException quotes the
-                // input, and the value may be a credential (cookie, token).
-                Timber.tag(TAG).e("Failed to import key '%s' (type=%s): %s", key, type, e.javaClass.simpleName)
-                if (strictValues) throw IllegalArgumentException("Invalid typed setting")
-            }
-        }
-
-        return SettingsImportStats(imported, encryptedSkipped)
-    }
-
-    // Profile state (list + faces) — the archive the auto backup writes, managed
-    // here by the manual import/export
+    // Manual import and export use the same profile state archive as automatic backup.
 
     /**
      * Exports the combined profile state archive (the list + the base64 face of every
