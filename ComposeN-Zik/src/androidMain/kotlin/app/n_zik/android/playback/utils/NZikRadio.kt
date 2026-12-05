@@ -23,13 +23,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.enums.DislikeMode
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.nextPage
@@ -41,7 +37,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.utils.asMediaItem
@@ -54,8 +49,6 @@ import androidx.compose.ui.util.fastMap
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.mediaItems
 import timber.log.Timber
-
-private const val DISCOVER_QUERY_CHUNK_SIZE = 900
 
 @OptIn(UnstableApi::class)
 class NZikRadio(
@@ -507,50 +500,12 @@ class NZikRadio(
             binder.player.mediaItems.fastMap { it.mediaId }
         }
 
-        // Deduplicate
-        var filtered = items.filter { it.mediaId !in currentQueueIds }
-
-        // Apply Discover Filter (remove known songs)
-        if (isDiscoverEnabled) {
-            val knownIds = HashSet<String>()
-            val candidateIds = filtered.map { it.mediaId }.distinct()
-            for (ids in candidateIds.chunked(DISCOVER_QUERY_CHUNK_SIZE)) {
-                knownIds += Database.songPlaylistMapTable.songsInPlaylists(ids).first()
-                val remainingIds = ids.filterNot { it in knownIds }
-                if (remainingIds.isNotEmpty()) {
-                    knownIds += Database.songTable.findLikedIdsDirect(remainingIds)
-                }
-            }
-            filtered = filtered.filterNot { it.mediaId in knownIds }
-        }
-
-        // Apply Dislike Filter
-        val preferences = context.preferences
-        val excludeDislikedSongs = preferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-        if (excludeDislikedSongs.isEnabled) {
-            val dislikedSongIds = Database.songTable.getAllDislikedIds()
-            if (dislikedSongIds.isNotEmpty()) {
-                filtered = filtered.filter { !dislikedSongIds.contains(it.mediaId) }
-            }
-        }
-
-        val excludeDislikedArtists = preferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-        if (excludeDislikedArtists.isEnabled) {
-            val dislikedArtistSongIds = Database.songTable.getSongsByDislikedArtists()
-            if (dislikedArtistSongIds.isNotEmpty()) {
-                filtered = filtered.filter { !dislikedArtistSongIds.contains(it.mediaId) }
-            }
-        }
-
-        val excludeDislikedAlbums = preferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-        if (excludeDislikedAlbums.isEnabled) {
-            val dislikedAlbumSongIds = Database.songTable.getSongsByDislikedAlbums()
-            if (dislikedAlbumSongIds.isNotEmpty()) {
-                filtered = filtered.filter { !dislikedAlbumSongIds.contains(it.mediaId) }
-            }
-        }
-
-        return Shuffler.shuffle(filtered)
+        return filterRadioCandidates(
+            items,
+            currentQueueIds,
+            discoverEnabled = { isDiscoverEnabled },
+            readPreferences = { context.preferences },
+        )
     }
 
     @MainThread

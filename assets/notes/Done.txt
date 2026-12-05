@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(radio): separate radio candidate filtering
+  - Move the Discover and dislike filters together.
+  - Keep the queue snapshot, request ownership and preference read order.
 - refactor(bridge): separate audio source memoization
   - Move the audio source memo, expiry and pin ownership together.
   - Keep the cache identity, keyed locks and source order.
