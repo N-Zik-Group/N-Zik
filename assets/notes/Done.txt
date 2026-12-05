@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate action bar geometry
+  - Move spacing, sparse anchors and visible bounds into the action bar geometry owner.
+  - Keep measure order, state and gesture wiring at their current call sites.
 - refactor(maintenance): separate primary artist provider resolution
   - Move the primary search resolver and matching predicates.
   - Keep provider calls and their static test names, and retain fallback and merge ownership.
