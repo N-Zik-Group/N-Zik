@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(menu): separate video list and grid presentation
+  - Move both video menu layouts together.
+  - Keep their individual action order and deferred host state reads.
 - refactor(player): separate modern ribbed play content
   - Move the ribbed cover, glyph and progress rendering together.
   - Keep rotation, Android capability checks, gesture and interaction ownership.

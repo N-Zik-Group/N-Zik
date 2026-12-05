@@ -1,6 +1,5 @@
 package app.n_zik.android.components.menu.video
 
-import app.n_zik.android.components.menu.MenuSectionTitle
 import android.content.Intent
 import app.n_zik.android.components.menu.openExternalMenuLink
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -38,7 +36,6 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
@@ -98,7 +95,6 @@ import app.n_zik.android.components.menu.song.unlinkedTrackMenuArtistNames
 import app.n_zik.android.components.song.GoToArtist
 import app.n_zik.android.components.song.chooseTrackArtist
 import app.n_zik.android.components.song.rememberTrackAlbumLink
-import app.n_zik.android.components.menu.song.trackRadioAction
 import app.n_zik.android.components.tab.Radio
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
@@ -149,49 +145,13 @@ class VideoItemMenu private constructor(
     private fun ListMenu(
         buttons: List<Button>,
         listenTogetherActions: List<MenuIcon>,
-    ) = ListMenu.Menu(title = null, showDragHandle = false) {
-        val lastFmSectionSize = if (showLastFmSection) 2 else 0
-        // Section: Info
-        MenuSectionTitle(stringResource(R.string.common_information_title))
-        buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        // Section: Playback
-        MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-        buttons.trackRadioAction(offlineMode)?.ListMenuItem()
-        buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(6)?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        // Section: Listen Together (room menu, then suggest-to-host for guests in a room)
-        if (listenTogetherActions.isNotEmpty()) {
-            MenuSectionTitle(stringResource(R.string.listen_together_title))
-            listenTogetherActions.forEach { it.ListMenuItem() }
-        }
-
-        // Section: Management
-        MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        buttons.getOrNull(1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(2)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { it.ListMenuItem() }
-        buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { it.ListMenuItem() }
-        buttons.getOrNull(7)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        refreshBtn?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        // Section: Navigation
-        MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-        for (i in 10 until buttons.size - lastFmSectionSize) {
-            val btn = buttons.getOrNull(i)
-            if (btn is ChangeAlbumBrowseIdDialog || btn is ChangeArtistBrowseIdDialog) continue
-            btn?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
-
-        if (showLastFmSection && !offlineMode) {
-            // Section: Last.fm
-            MenuSectionTitle(stringResource(R.string.settings_lastfm_title))
-            buttons.getOrNull(buttons.size - 2)?.let { if (it is MenuIcon) it.ListMenuItem() }
-            buttons.getOrNull(buttons.size - 1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
-    }
+    ) = VideoItemListMenu(
+        buttons = buttons,
+        listenTogetherActions = listenTogetherActions,
+        showLastFmSection = { showLastFmSection },
+        offlineMode = { offlineMode },
+        refreshButton = { refreshBtn },
+    )
 
     @Composable
     override fun GridMenu() = GridMenu(buttons, rememberListenTogetherTrackMenuActions(song, menuState))
@@ -200,61 +160,13 @@ class VideoItemMenu private constructor(
     private fun GridMenu(
         buttons: List<Button>,
         listenTogetherActions: List<MenuIcon>,
-    ) = GridMenu.Menu(title = null, showDragHandle = false) {
-        val lastFmSectionSize = if (showLastFmSection) 2 else 0
-        // Section: Info
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            MenuSectionTitle(stringResource(R.string.common_information_title))
-        }
-        buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-        // Section: Playback
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-        }
-        buttons.trackRadioAction(offlineMode)?.let { action -> item { action.GridMenuItem() } }
-        buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(6)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-        // Section: Listen Together (room menu, then suggest-to-host for guests in a room)
-        if (listenTogetherActions.isNotEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.listen_together_title))
-            }
-            listenTogetherActions.forEach { action -> item { action.GridMenuItem() } }
-        }
-
-        // Section: Management
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        }
-        buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-        buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-        buttons.getOrNull(7)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        refreshBtn?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-        // Section: Navigation
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-        }
-        for (i in 10 until buttons.size - lastFmSectionSize) {
-            val btn = buttons.getOrNull(i)
-            if (btn is ChangeAlbumBrowseIdDialog || btn is ChangeArtistBrowseIdDialog) continue
-            btn?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
-
-        if (showLastFmSection && !offlineMode) {
-            // Section: Last.fm
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.settings_lastfm_title))
-            }
-            buttons.getOrNull(buttons.size - 2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(buttons.size - 1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
-    }
+    ) = VideoItemGridMenu(
+        buttons = buttons,
+        listenTogetherActions = listenTogetherActions,
+        showLastFmSection = { showLastFmSection },
+        offlineMode = { offlineMode },
+        refreshButton = { refreshBtn },
+    )
 
     @Composable
     override fun MenuComponent() {
