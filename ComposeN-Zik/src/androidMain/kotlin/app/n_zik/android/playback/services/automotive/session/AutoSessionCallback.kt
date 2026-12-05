@@ -26,17 +26,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.Job
@@ -83,16 +72,13 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHo
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoDeviceFolderParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoDeviceFolder
-import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
 import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
 import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
-import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId
 import app.n_zik.android.playback.services.automotive.browse.showsUnavailableLibraryTracks
-import app.n_zik.android.playback.services.automotive.browse.savedPlaylistMetadataChanges
 import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
@@ -122,9 +108,7 @@ class AutoSessionCallback(
 ) : MediaLibrarySession.Callback {
     private val scope = NzikDispatchers.fireAndForget(NzikDispatchers.UI)
     private var observationJob: Job? = null
-    private var playlistObservationJob: Job? = null
-    private data class PlaylistBrowseScope(val profile: String, val detailIds: Set<Long>)
-    private val playlistBrowseScope = MutableStateFlow<PlaylistBrowseScope?>(null)
+    private val savedPlaylistObserver = AutoSavedPlaylistObserver(scope, database, activeProfile = { getActiveProfile(context) })
     private val playlistVisits = AutoPlaylistVisits<MediaSession.ControllerInfo>()
     private val openingPlaylistRefreshes = mutableSetOf<Pair<String, Long>>()
     private val selectionRequestLock = Any()
@@ -183,10 +167,9 @@ class AutoSessionCallback(
 
     private val controllerCommands = AutoControllerCommands(::accessPolicy)
 
-    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     internal fun observeRepository(session: MediaLibrarySession, onNetworkChange: () -> Unit) {
         observationJob?.cancel()
-        playlistObservationJob?.cancel()
+        savedPlaylistObserver.stop()
         var online = accessPolicy().online
         // A controller may have connected before the real player and network observer were installed.
         refreshAccessCommands(session)
@@ -200,34 +183,7 @@ class AutoSessionCallback(
                 }
             }
         }
-        playlistObservationJob = scope.launch {
-            playlistBrowseScope.map { it?.profile }.distinctUntilChanged().collectLatest { profile ->
-                if (profile == null) return@collectLatest
-                val metadataChanges = playlistBrowseScope.map { browse ->
-                    browse?.takeIf { it.profile == profile }?.detailIds.orEmpty()
-                }.distinctUntilChanged().flatMapLatest { ids ->
-                    if (ids.isEmpty()) emptyFlow() else database.songPlaylistMapTable.observeSavedPlaylistSongMetadata(ids)
-                }.savedPlaylistMetadataChanges().flowOn(NzikDispatchers.DATA)
-                merge(
-                    database.observeSavedPlaylistChanges().map { Unit },
-                    localSongRefreshRequests.forProfile(profile).drop(1).map { Unit },
-                    metadataChanges,
-                ).collect {
-                    notifySavedPlaylistChildren(session, profile)
-                }
-            }
-        }
-    }
-
-    private fun observePlaylistBrowse(profile: String, actualParentId: String) {
-        if (!isAutoSavedPlaylistParent(actualParentId) || getActiveProfile(context) != profile) return
-        val detailId = savedPlaylistDetailId(actualParentId)
-        playlistBrowseScope.update { browse ->
-            val detailIds = browse?.takeIf { it.profile == profile }?.detailIds.orEmpty()
-            val updatedIds = if (detailId == null || detailId in detailIds) detailIds
-                else (detailIds + detailId).toList().takeLast(32).toSet()
-            PlaylistBrowseScope(profile, updatedIds)
-        }
+        savedPlaylistObserver.start { profile -> notifySavedPlaylistChildren(session, profile) }
     }
 
     private fun notifySavedPlaylistChildren(session: MediaLibrarySession, profile: String) {
@@ -365,7 +321,7 @@ class AutoSessionCallback(
             if (result.resultCode != LibraryResult.RESULT_SUCCESS) {
                 playlistVisits.leave(browser, parentId)
             } else if (getActiveProfile(context) == profile && accessEpoch.get() == epoch) {
-                observePlaylistBrowse(profile, parentId)
+                savedPlaylistObserver.recordBrowse(profile, parentId)
                 // Saved rows render independently of the network refresh.
                 if (playlistId != null && playlistVisits.contains(browser, parentId)) {
                     refreshPlaylistOnVisit(playlistId, profile, epoch)
@@ -397,7 +353,7 @@ class AutoSessionCallback(
         }
         queueApplicationOwner.release()
         observationJob?.cancel()
-        playlistObservationJob?.cancel()
+        savedPlaylistObserver.stop()
         autoBrowseTree.selectionStore.clear()
         controllerCommands.clear()
         scope.cancel()
@@ -690,7 +646,7 @@ class AutoSessionCallback(
                 context.preferences.getBoolean(autosyncLikesKey, false) &&
                 context.preferences.getBoolean(showFavoritesPlaylistKey, true) && accessPolicy().online
             ) LikedSongsImportOwner.capture(context)?.takeIf { it.profile.id == requestProfile } else null
-            observePlaylistBrowse(requestProfile, actualParentId)
+            savedPlaylistObserver.recordBrowse(requestProfile, actualParentId)
             repeat(2) { attempt ->
                 if (getActiveProfile(context) != requestProfile) {
                     return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)

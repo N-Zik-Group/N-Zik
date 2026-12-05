@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(auto): separate saved playlist observation
+  - Keep the saved playlist observer state and job together in AutoSavedPlaylistObserver.kt.
+  - Preserve browse limits, profile cancellation and Media3 notification order.
 - refactor(playback): separate catalogue enrichment
   - Move track, artist and album enrichment into PlaybackCatalogueEnrichment.kt.
   - Keep the stream resolver entry point and preserve profile and duplicate request checks.
