@@ -38,10 +38,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -64,9 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -96,7 +92,6 @@ import app.n_zik.android.MainActivity.Companion.action_songs
 import app.n_zik.android.MainActivity.Companion.actions_artists
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.CustomBottomSheet
-import app.n_zik.android.components.dialog.common.triggerSamsungStorageAdvice
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassMenuHostState
@@ -191,10 +186,6 @@ import app.n_zik.android.extensions.pip.setAutoEnterPip
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.utils.enablePictureInPictureAutoKey
 import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.intents.DeliverHomeTabShortcut
-import app.n_zik.android.intents.DeliverOpenPlayerFromNotification
-import app.n_zik.android.intents.DeliverRewindTargets
-import app.n_zik.android.intents.DeliverSettingsShortcut
 import app.n_zik.android.isMiniplayerHiddenRoute
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.shouldDisablePlayerSheetDismiss
@@ -840,48 +831,14 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             else -> -1
         }
         val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-        DeliverHomeTabShortcut(navController, shortcutIntentAction, openTabFromShortcut, libraryIntentDelivery, currentRoute) {
-            shortcutIntentAction = null
-        }
-        DeliverRewindTargets(
-            lifecycle = lifecycle,
+        DeliverActivityIntents(
             navController = navController,
-            deck = rewindDeckTarget,
-            playlist = rewindPlaylistTarget,
-            delivery = libraryIntentDelivery,
-            navigationReady = onboardingStep == null,
-            onDeckDelivered = { rewindDeckTarget = null },
-            onPlaylistDelivered = { rewindPlaylistTarget = null },
-        )
-
-        DeliverOpenPlayerFromNotification(
-            pending = openPlayerFromNotificationWarm,
-            delivery = libraryIntentDelivery,
-            navigationReady = onboardingStep == null,
+            openTabFromShortcut = openTabFromShortcut,
+            currentRoute = currentRoute,
             coroutineScope = coroutineScope,
             playerSheetState = playerSheetState,
-            canDeliverNow = { onboardingStep == null && openPlayerFromNotificationWarm },
-            onConsumed = { openPlayerFromNotificationWarm = false },
-            onPresent = { restoreHiddenBars() },
+            restoreHiddenBars = ::restoreHiddenBars,
         )
-
-        DeliverSettingsShortcut(
-            lifecycle, navController, NavRoutes.profiles, openProfilesShortcut, libraryIntentDelivery, onboardingStep == null,
-        ) { openProfilesShortcut = false }
-        DeliverSettingsShortcut(
-            lifecycle, navController, NavRoutes.updater, openUpdaterShortcut, libraryIntentDelivery, onboardingStep == null,
-        ) { openUpdaterShortcut = false }
-
-        // One-time Samsung storage advice (spec-samsung-storage-advice-dialog):
-        // the effect re-runs only when its key (onboardingStep == null) changes;
-        // the Samsung/shown/location gate is evaluated inside
-        // triggerSamsungStorageAdvice (pure Samsung check before any I/O), and the
-        // shown flag is persisted when the dialog is shown, so a re-run is a no-op
-        // and keeping system storage never re-triggers it.
-        LaunchedEffect(onboardingStep == null) {
-            if (onboardingStep != null) return@LaunchedEffect
-            triggerSamsungStorageAdvice(applicationContext)
-        }
 
                 val offlineMode by OfflineMode.rememberEnabled()
                 val positionClock = binder?.takeUnless { pipState.value }?.let { service ->

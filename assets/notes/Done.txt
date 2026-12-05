@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(startup): separate activity intent delivery
+  - Move the existing shortcut and presentation intent effects together.
+  - Keep the same delivery order, navigation readiness, lifecycles and Samsung storage gate.
 - refactor(rescue): separate credential export choices
   - Move the credential export options to a sibling dialog.
   - Keep the five selection states, SAF launcher, access guards and confirmation order in RescueScreen.
