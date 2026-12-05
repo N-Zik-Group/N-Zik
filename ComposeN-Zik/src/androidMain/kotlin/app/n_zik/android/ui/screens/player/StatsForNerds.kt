@@ -118,7 +118,7 @@ fun StatsForNerds(
         val format = source?.format
         val bitDepth = source?.bitDepth?.let { stringResource(R.string.player_statistics_bit_depth_value, it) }
         val channels = format?.audioChannels?.takeIf { it > 0 }?.toString() ?: stringResource(R.string.audio_quality_format_unknown)
-        val cacheCoverage = source?.progressiveCacheCoverage()?.takeIf { isDisplayed }
+        val cacheCoverage = source?.progressiveCacheCoverage()
         val cacheBytes = cacheCoverage?.let { coverage ->
             val cached = remember(binder, coverage) {
                 binder.cache.observePlaybackCacheCoverage(binder.streamingCacheTotals, coverage) {
@@ -130,10 +130,8 @@ fun StatsForNerds(
             }
         }
         val cachedSize = cacheBytes?.let { cacheSizeText(it, cacheCoverage.length) }
-        val volume = if (isDisplayed) {
-            val player = key(binder.playerUpdateTrigger.collectAsStateWithLifecycle().value) { binder.player }
-            nerdsVolumeLabel(player)
-        } else ""
+        val player = key(binder.playerUpdateTrigger.collectAsStateWithLifecycle().value) { binder.player }
+        val volume = nerdsVolumeLabel(player)
         val showFormatShimmer = forceLoadingShimmerPreview()
         val formatIsLocal = source?.type == PlaybackSourceType.OnDevice ||
             (source == null && cleanMediaId.startsWith(LOCAL_KEY_PREFIX))

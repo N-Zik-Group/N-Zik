@@ -2801,6 +2801,9 @@ Fixed:
 - fix(playback): preserve stored format on metadata refresh
   - In StreamResolver.fetchFormatIfMissing, skip re-fetching metadata for a completed download with a recorded quality.
   - Preserve the Room format when the fallback response supplies a different itag, MIME type or revision.
+- fix(player): keep Nerds rows visible during dismissal
+  - Keep cache coverage and volume in the mounted overlay until its existing exit fade completes.
+  - Verify dismissal and reopening with the Compose animation clock.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
