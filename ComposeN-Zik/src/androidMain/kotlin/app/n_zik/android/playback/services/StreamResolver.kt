@@ -1,15 +1,8 @@
 package app.n_zik.android.playback.services
 
-import app.n_zik.android.core.migration.NameConvergence
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.components.song.isArtistIdForSong
-import app.n_zik.android.components.song.searchExactTrackSongs
-import app.n_zik.android.utils.isGenericReleaseChannel
-import app.n_zik.android.utils.splitArtistNames
-import app.n_zik.android.utils.usableTrackArtistName
-
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import java.io.IOException
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -18,67 +11,47 @@ import android.net.ProxyInfo
 import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
-
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.network.client.Store
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-
-import app.n_zik.android.core.security.potoken.PoTokenGenerator
+import androidx.media3.common.util.UnstableApi
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.hasYouTubeAuthCookie
 import app.n_zik.innertube.models.PlayerResponse
-import app.n_zik.innertube.requests.nextPage
-import app.n_zik.innertube.requests.song
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.android.appContext
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.models.Format
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException
-import app.n_zik.android.playback.exceptions.UnplayableException
-import app.n_zik.android.playback.exceptions.UnmatchedSongException
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.ArtistMappingReconcile
-
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
-import java.io.IOException
-import org.jetbrains.annotations.NonBlocking
-import java.util.Collections
-import io.ktor.client.call.body
-import timber.log.Timber
-import app.n_zik.android.LOCAL_KEY_PREFIX
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.core.database.storeAlbumSourceMembership
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.MODIFIED_PREFIX
-import java.util.concurrent.ConcurrentHashMap
-import app.n_zik.android.core.utils.PropUtils
-import app.n_zik.android.utils.selectOnlinePlaybackAlbumId
-import app.n_zik.innertube.YtMusic
-import android.database.sqlite.SQLiteConstraintException
-
-import okhttp3.Request
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
+import io.ktor.client.call.body
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okhttp3.Request
+import org.jetbrains.annotations.NonBlocking
+import timber.log.Timber
+
+import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.network.client.Store
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.security.potoken.PoTokenGenerator
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Format
+import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException
+import app.n_zik.android.playback.exceptions.UnmatchedSongException
+import app.n_zik.android.playback.exceptions.UnplayableException
+import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 
 internal const val STREAM_RESOLVER_TAG = "StreamResolver"
 
@@ -92,13 +65,7 @@ internal const val RESOLUTION_SLOW_THRESHOLD_MS = 10_000L
 private val PARTIAL_CONTENT_RANGE = Regex("""bytes\s+0-0/(\d+)""", RegexOption.IGNORE_CASE)
 private val UNSATISFIED_CONTENT_RANGE = Regex("""bytes\s+\*/(\d+)""", RegexOption.IGNORE_CASE)
 
-/**
- * Process-lifetime scope for background tasks (caching, metadata upsert).
- * SupervisorJob (via NzikDispatchers.fireAndForget) so one unhandled failure
- * cannot cancel it for the process lifetime;
- * must never be cancelled from component lifecycle code (Activity/Service onDestroy).
- * Internal for testing only — production callers stay within this file.
- */
+/** Shared process-lifetime scope for stream work and catalogue enrichment. */
 internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.PLAYBACK)
 
 // PoTokenGenerator for metadata-only requests (playerResponseForMetadata).
@@ -143,11 +110,6 @@ private val webRemixFailedIds = Collections.synchronizedSet(mutableSetOf<String>
 private val clientFailedIds = ConcurrentHashMap<String, MutableMap<String, Long>>()
 private const val CLIENT_FAILURE_TTL_MS = 5 * 60 * 1000L // 5 minutes
 
-// Track ongoing background fetches to prevent concurrent duplicate API calls
-private val fetchingSongInfos = Collections.synchronizedSet(mutableSetOf<String>())
-private val fetchingArtists = Collections.synchronizedSet(mutableSetOf<String>())
-private val fetchingAlbums = Collections.synchronizedSet(mutableSetOf<String>())
-
 // Delay before retrying stream resolution after an InnerTube session change
 private const val SESSION_CHANGE_RETRY_DELAY_MS = 200L
 
@@ -190,337 +152,13 @@ fun getFailedClientNames(videoId: String): Set<String> {
     }
 }
 
-/**
- * Store id of song just added to the database to reduce load to Room.
- */
-@set:Synchronized
-private var justInserted: String = ""
-
-/**
- * Merges a fetched page value into the stored value for the artist/album
- * cache upserts (single merge point of both caches).
- *
- * A null or blank [fetched] means "no data" (e.g. a classic channel page
- * without a music header — `artistPage(name = null)`) and is NOT an empty
- * value to write: the [stored] value is kept as-is. Only a non-blank
- * [fetched] overwrites [stored], and even then a stored value prefixed
- * `modified:` (manual user edit) is always retained, via
- * [PropUtils.retainIfModified].
- *
- * [stored] null + [fetched] non-blank therefore restores a wiped row
- * (recovery); a non-empty page always wins for unmodified values.
- */
-internal fun mergePageValue(stored: String?, fetched: String?): String? =
-    if (fetched.isNullOrBlank()) stored
-    else PropUtils.retainIfModified(stored, fetched) ?: fetched
-
-/**
- * S5 (offline gate, 2026-10-22): the network check behind the [upsertSongInfo] offline
- * skip. A seam (not an inline call) so the plain-JVM tests in StreamResolverPageCacheTest
- * can force it online — they exercise the upsert body without a device context.
- */
-internal var upsertSongInfoNetworkCheck: () -> Boolean =
-    { NetworkQualityHelper.isNetworkConnected(appContext()) }
-
-/** S5 (offline gate, 2026-10-22): the network check behind [fetchFormatIfMissing]'s offline skip — a seam (not an inline call) so the plain-JVM FetchFormatIfMissingGateTest can force it online without a device context (same pattern as [upsertSongInfoNetworkCheck]). */
+/** Allows JVM tests to exercise format fetching without a device context. */
 internal var fetchFormatIfMissingNetworkCheck: () -> Boolean =
     { NetworkQualityHelper.isNetworkConnected(appContext()) }
 
 internal suspend fun upsertSongInfo(videoId: String, preferredAlbumId: String? = null): Album? {
     if (videoId == justInserted) return null
-    // S5 (offline gate, 2026-10-22): pure network work (Innertube nextPage) — skipped
-    // while offline so no call site can launch DNS-failing calls. The guard lives in the
-//
-    // body (not only at call sites) because the legacy Player.forcePlayAtIndex pre-fetch
-    // (READ-ONLY) is a call site no wrapper can cover; the next online playback re-runs it.
-    if (!upsertSongInfoNetworkCheck()) {
-        Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo skipped for $videoId: no network")
-        return null
-    }
-    if (!fetchingSongInfos.add(videoId)) {
-        Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo already in progress for $videoId, skipping duplicate.")
-        return null
-    }
-
-    var exactTrackAlbum: Album? = null
-    val owner = boundProcessStorageIdentity()
-    try {
-        Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: calling Innertube.nextPage for $videoId")
-        val next = Innertube.nextPage(videoId = videoId)?.onFailure { error ->
-            if (error is CancellationException) throw error
-            Timber.tag(STREAM_RESOLVER_TAG).w(error, "upsertSongInfo: nextPage failed for %s", videoId)
-        }?.getOrNull()
-        if (boundProcessStorageIdentity() != owner) return null
-        val songItem = next?.itemsPage?.items?.firstOrNull { it.info?.endpoint?.videoId == videoId }
-        if (songItem != null) {
-            exactTrackAlbum = songItem.album?.let { album ->
-                album.endpoint?.browseId?.takeIf(String::isNotBlank)?.let { Album(id = it, title = album.name) }
-            }
-            Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: got songItem '%s' for %s", songItem.info?.name, videoId)
-            Database.upsert(songItem)
-            yield()
-        } else {
-            Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: nextPage did not contain %s", videoId)
-        }
-
-        // Read IDs from DB (retry up to 3 times if empty)
-        var artistIdsFromDb = emptyList<Artist>()
-        var storedAlbums = emptyList<Album>()
-        for (attempt in 1..3) {
-            kotlinx.coroutines.delay(3000L * attempt)
-            artistIdsFromDb = Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
-                .filterNot { isGenericReleaseChannel(it.name) }
-            storedAlbums = Database.songAlbumMapTable.findAlbumsOf(videoId).firstOrNull().orEmpty()
-            val needsAlbum = preferredAlbumId == null && exactTrackAlbum == null && storedAlbums.isEmpty()
-            if (attempt == 1 && (artistIdsFromDb.isEmpty() || needsAlbum) &&
-                boundProcessStorageIdentity() == owner
-            ) {
-                val storedSong = Database.songTable.findByIdDirect(videoId)
-                if (storedSong != null) {
-                    val matches = searchExactTrackSongs(storedSong)
-                    Timber.tag(STREAM_RESOLVER_TAG).d("[Track credits] %s: %d exact title-search results", videoId, matches.size)
-                    val storedByline = usableTrackArtistName(storedSong.artistsText).splitArtistNames()
-                    val needsArtist = artistIdsFromDb.isEmpty()
-                    val titleCredits = if (needsArtist) {
-                        matchingPlaybackArtists(matches.flatMap { it.authors.orEmpty() }, storedByline)
-                    } else emptyList()
-                    val details = if (needsArtist && titleCredits.isEmpty() || needsAlbum && matches.none { it.album != null }) {
-                        Innertube.song(videoId)?.onFailure { error ->
-                            if (error is CancellationException) throw error
-                        }?.getOrNull()?.takeIf { it.key == videoId }
-                    } else null
-                    val detailNames = ArtistMappingReconcile.parseAuthorEntries(details?.authors)
-                        .mapNotNull { usableTrackArtistName(it.first) }.distinct()
-                    val byline = storedByline.ifEmpty { detailNames }
-                    val exactCredits = titleCredits.ifEmpty { matchingPlaybackArtists(details?.authors.orEmpty(), byline) }
-                    val artists = if (needsArtist && exactCredits.isEmpty()) {
-                        val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
-                            ?.takeIf { it.startsWith("MPRE") }
-                        val page = albumId?.let {
-                            YtMusic.getAlbum(it).onFailure { error ->
-                                if (error is CancellationException) throw error
-                            }.getOrNull()
-                        }
-                        val track = page?.songs?.firstOrNull { it.key == videoId }
-                        if (track == null) emptyList()
-                        else matchingPlaybackArtists(track.authors.orEmpty(), byline).ifEmpty {
-                            if (byline.isEmpty()) emptyList()
-                            else matchingPlaybackArtists(page.album.authors.orEmpty(), byline)
-                        }
-                    } else exactCredits
-                    val album = (matches + listOfNotNull(details)).mapNotNull { match ->
-                        val credit = match.album ?: return@mapNotNull null
-                        val id = credit.endpoint?.browseId?.takeIf { it.startsWith("MPRE") }
-                        id?.let { Album(it, credit.name) }
-                    }.distinctBy(Album::id).singleOrNull()
-                    Database.transaction {
-                        if (boundProcessStorageIdentity() != owner) return@transaction
-                        val current = songTable.findByIdDirect(videoId) ?: return@transaction
-                        if (current.artistsText == storedSong.artistsText) {
-                            if (artists.isNotEmpty()) {
-                                val linked = artistTable.findBySongIdDirect(videoId)
-                                if (linked.all { isGenericReleaseChannel(it.name) && !it.id.startsWith(MODIFIED_PREFIX) }) {
-                                    artists.forEach { mapIgnore(it, current) }
-                                    linked.forEach { songArtistMapTable.deletePairDirect(videoId, it.id) }
-                                }
-                            }
-                            val refreshedNames = detailNames.ifEmpty { artists.mapNotNull(Artist::name) }
-                            if (refreshedNames.isNotEmpty() && usableTrackArtistName(current.artistsText) == null) {
-                                songTable.updateArtists(videoId, refreshedNames.joinToString(", "))
-                            }
-                        }
-                        if (needsAlbum && album != null && songAlbumMapTable.findAlbumsOfDirect(videoId).isEmpty()) {
-                            mapIgnore(album, current)
-                        }
-                    }
-                }
-                artistIdsFromDb = Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
-                    .filterNot { isGenericReleaseChannel(it.name) }
-                storedAlbums = Database.songAlbumMapTable.findAlbumsOf(videoId).firstOrNull().orEmpty()
-                if (artistIdsFromDb.isEmpty() && boundProcessStorageIdentity() == owner) {
-                    resolveVideoArtistFallback(
-                        videoId = videoId,
-                        queueTitle = songItem?.info?.name,
-                        dbTitle = storedSong?.title,
-                        stillCurrent = { boundProcessStorageIdentity() == owner },
-                    )
-                    artistIdsFromDb = Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
-                        .filterNot { isGenericReleaseChannel(it.name) }
-                }
-            }
-            if (artistIdsFromDb.isNotEmpty() || storedAlbums.isNotEmpty()) break
-            Timber.tag(STREAM_RESOLVER_TAG).d("[IDs] attempt $attempt/3: no artist/album IDs for $videoId, retrying...")
-        }
-        if (artistIdsFromDb.isEmpty() && storedAlbums.isEmpty() && exactTrackAlbum == null) {
-            Timber.tag(STREAM_RESOLVER_TAG).w("[IDs] No artist/album IDs for $videoId after 3 retries, skipping.")
-        }
-
-        // Artist cache — read IDs from DB
-        artistIdsFromDb.forEach { artist ->
-            val artistId = artist.id
-            if (!artistId.isNullOrBlank()) {
-                val dbArtist = Database.artistTable.findByIdDirect(artistId)
-                val currentTime = System.currentTimeMillis()
-                val lastFetchTime = dbArtist?.lastFetch
-                val isArtistRecentlyFetched = lastFetchTime?.let { currentTime - it < 2592000000L } == true
-
-                if (isArtistRecentlyFetched) {
-                    val msAgo = currentTime - (lastFetchTime ?: currentTime)
-                    val daysAgo = msAgo / 86400000L
-                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId was fetched $daysAgo days ago ($msAgo ms), skipping.")
-                } else if (fetchingArtists.add(artistId)) {
-                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId outdated, fetching in background.")
-                    scope.launch(NzikDispatchers.PLAYBACK) {
-                        try {
-                            Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: fetching artist page for $artistId")
-                            val artistPage = Innertube.artistPage(browseId = artistId)?.getOrNull()
-                            if (artistPage != null) {
-                                Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: got artist page '${artistPage.name}' for $artistId")
-                                Database.asyncTransaction {
-                                    transaction {
-                                        if (boundProcessStorageIdentity() != owner) return@transaction
-                                        val existing = artistTable.findByIdDirect(artistId)
-                                        if (existing != null) {
-                                            if (artistPage.name.isNullOrBlank()) {
-                                                // Page is empty (classic channel, no music header): stored
-                                                // name/thumbnail are kept, lastFetch still updated so the
-//
-                                                // TTL (30 days) does not re-trigger the fetch on every
-                                                // playback. Only logged here — inside the existing-row guard —
-//
-                                                // because that is where the write actually happens (a row
-//
-                                                // deleted between the TTL check and the fetch is a no-op).
-                                                Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId page empty — keeping stored name/thumbnail, lastFetch updated")
-                                            }
-                                            val name = mergePageValue(existing.name, artistPage.name)
-                                            artistTable.upsert(existing.copy(
-                                                name = name,
-                                                thumbnailUrl = mergePageValue(existing.thumbnailUrl, artistPage.thumbnail?.url),
-                                                lastFetch = System.currentTimeMillis()
-                                            ))
-                                            if (name != null && existing.name != null && name != existing.name) {
-                                                NameConvergence.propagateRename(this, artistId, existing.name, name)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Timber.tag(STREAM_RESOLVER_TAG).w(e, "Failed to fetch artist $artistId")
-                        } finally {
-                            fetchingArtists.remove(artistId)
-                        }
-                    }
-                }
-            }
-        }
-
-        val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
-            ?.takeUnless { it.startsWith("LOCAL_ALBUM_") }
-
-        if (!albumId.isNullOrBlank()) {
-            val dbAlbum = Database.albumTable.findByIdDirect(albumId)
-            val currentTime = System.currentTimeMillis()
-            val lastFetchTime = dbAlbum?.lastFetch
-            val isRecentlyFetched = lastFetchTime?.let { currentTime - it < 2592000000L } == true
-
-            if (isRecentlyFetched) {
-                val msAgo = currentTime - (lastFetchTime ?: currentTime)
-                val daysAgo = msAgo / 86400000L
-                Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId fetched $daysAgo days ago ($msAgo ms), skipping.")
-            } else if (fetchingAlbums.add(albumId)) {
-                Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId outdated, fetching songs.")
-                scope.launch(NzikDispatchers.PLAYBACK) {
-                    try {
-                        val savedCount = fetchAndSaveAlbumSongs(albumId, owner)
-                        if (savedCount < 2) {
-                            Timber.tag(STREAM_RESOLVER_TAG).w("[Album Cache] $albumId: only $savedCount songs saved")
-                        }
-                    } finally {
-                        fetchingAlbums.remove(albumId)
-                    }
-                }
-            }
-        } else {
-            Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] No album found for $videoId, skipping album fetch")
-        }
-    } finally {
-        fetchingSongInfos.remove(videoId)
-    }
-    return exactTrackAlbum
-}
-
-internal fun matchingPlaybackArtists(
-    credits: List<Innertube.Info<NavigationEndpoint.Endpoint.Browse>>,
-    byline: List<String>,
-): List<Artist> = credits.mapNotNull { author ->
-    val id = author.endpoint?.browseId?.takeIf { isArtistIdForSong(it, false) }
-    val name = usableTrackArtistName(author.name)
-    if (id != null && name != null && (byline.isEmpty() || byline.any { it.equals(name, ignoreCase = true) })) {
-        Artist(id, name)
-    } else null
-}.distinctBy(Artist::id).groupBy { it.name.orEmpty().lowercase() }.values.mapNotNull { it.singleOrNull() }
-
-/**
- * Fetches all songs from an album and saves them to the database.
- * Called in parallel when streaming a song to fill the album for shuffle.
- */
-private suspend fun fetchAndSaveAlbumSongs(albumId: String, owner: ProfileStorageIdentity?): Int {
-    try {
-        Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] Fetching album page from network for $albumId")
-        val onlineAlbum = YtMusic.getAlbum(albumId.removePrefix(MODIFIED_PREFIX), true).getOrNull()
-        if (onlineAlbum == null) {
-            Timber.tag(STREAM_RESOLVER_TAG).w("Album page is null for $albumId")
-            return 0
-        }
-        val albumPage = onlineAlbum.album
-        val songs = onlineAlbum.songs
-        if (songs.isEmpty() && !onlineAlbum.songsComplete) {
-            Timber.tag(STREAM_RESOLVER_TAG).d("No songs found in album $albumId")
-            return 0
-        }
-
-        Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] Saving ${songs.size} songs from album $albumId to database")
-        for (song in songs) {
-            if (boundProcessStorageIdentity() != owner) return 0
-            Database.upsert(song)
-        }
-        val ids = songs.map { it.key.removePrefix(MODIFIED_PREFIX) }
-        suspend fun saveAlbumCache() = Database.transaction {
-            if (boundProcessStorageIdentity() != owner) return@transaction
-            albumTable.findByIdDirect(albumId)?.let { existingAlbum ->
-                albumTable.upsert(existingAlbum.copy(
-                    title = mergePageValue(existingAlbum.title, albumPage.title),
-                    thumbnailUrl = mergePageValue(existingAlbum.thumbnailUrl, albumPage.thumbnail?.url),
-                    authorsText = mergePageValue(existingAlbum.authorsText, albumPage.authors.artistEntryNames().joinToString(", ")),
-                    year = mergePageValue(existingAlbum.year, albumPage.year),
-                    shareUrl = mergePageValue(existingAlbum.shareUrl, onlineAlbum.url),
-                    lastFetch = if (onlineAlbum.songsComplete) System.currentTimeMillis() else existingAlbum.lastFetch,
-                ))
-            }
-            storeAlbumSourceMembership(albumId, ids, onlineAlbum.songsComplete)
-        }
-
-        Database.asyncTransaction {
-            try {
-                saveAlbumCache()
-            } catch (error: SQLiteConstraintException) {
-                Timber.tag(STREAM_RESOLVER_TAG).w(error, "Album tracks are not ready, retrying in 5s")
-                scope.launch(NzikDispatchers.DATA) {
-                    kotlinx.coroutines.delay(5000)
-                    Database.asyncTransaction { saveAlbumCache() }
-                }
-            }
-        }
-        Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] Finished saving ${songs.size} songs from album $albumId with correct ordering")
-        return songs.size
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.tag(STREAM_RESOLVER_TAG).w(e, "[Album Cache] Failed to fetch and save album songs for $albumId")
-        return 0
-    }
+    return enrichPlaybackCatalogue(videoId, preferredAlbumId)
 }
 
 /**
@@ -696,6 +334,10 @@ fun downloadQualityToInnerTubeX(
     DownloadQualityFormat.Low -> InnerTubeXAudioQuality.LOW
     else -> if (connectionMetered) InnerTubeXAudioQuality.LOW else InnerTubeXAudioQuality.AUTO
 }
+
+/** Skips catalogue enrichment for the last song format saved by a completed download. */
+@set:Synchronized
+private var justInserted: String = ""
 
 @NonBlocking
 internal suspend fun upsertSongFormat(
