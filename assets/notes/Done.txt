@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(widget): separate playlist widget player layout
+  - Extract the playlist widget player subtree without changing the expanded view tree.
+  - Verify RemoteViews click and timing targets on both test SDKs.
 - refactor(database): separate persisted queue work channel
   - Move saved-queue scheduling into its own owner.
   - Keep independent ordered work and existing transaction guards.
