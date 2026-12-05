@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(home): separate Quick Picks recommendation and provider shelves
+  - Keep the recommendation header, grid and loading slots in QuickPicksRecommendations.kt.
+  - Move the YouTube shelves into QuickPicksYouTubeSections.kt and retain provider and list keys.
 - refactor(rewind): extract background music policy
   - Move page, track and yield decisions away from the ExoPlayer controller.
   - Preserve focus, preloading, timing and selection rules.
