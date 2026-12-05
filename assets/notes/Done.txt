@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(backup): separate playlist metadata reads
+  - Move read-only playlist metadata and column inspection to a neighboring file.
+  - Keep SQLite snapshots, cursor ownership and restore policy.
 - refactor(profiles): separate the profile state action card
   - Move profile state action presentation to a neighboring component.
   - Keep profile switches, SAF launchers and guard conditions in the screen.
