@@ -43,6 +43,7 @@ import app.n_zik.android.core.migration.MonthlyPlaylistCleanup
 import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.core.migration.RemovedSettingsMigration
 import app.n_zik.android.core.migration.SameNameArtistDedup
+import app.n_zik.android.core.migration.migrateCredentialsToEncrypted
 import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.core.network.client.NetworkGate
 import app.n_zik.android.core.network.client.Store
@@ -72,17 +73,11 @@ import app.n_zik.android.playback.services.InnerTubeXPlayer
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.installStartupDiagnostics
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
 import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.mbCircuitFailuresKey
 import app.n_zik.android.utils.mbCircuitOpenUntilKey
 import app.n_zik.android.utils.preferences
@@ -93,16 +88,8 @@ import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
-import app.n_zik.android.utils.ytAccountChannelHandleKey
-import app.n_zik.android.utils.ytAccountEmailKey
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
-import app.n_zik.android.utils.ytAuthUserKey
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.utils.ytVisitorDataKey
 import app.n_zik.android.widget.WidgetAppearance
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
@@ -402,48 +389,6 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         scheduleRewindWork(this)
 
         installStartupDiagnostics()
-    }
-
-    private fun migrateCredentialsToEncrypted() {
-        val keysToMigrateString = listOf(
-            ytCookieKey, ytVisitorDataKey, ytDataSyncIdKey, ytAuthUserKey, ytAccountNameKey, ytAccountEmailKey,
-            ytAccountChannelHandleKey, ytAccountThumbnailKey, discordPersonalAccessTokenKey,
-            discordAvatarKey, discordUsernameKey
-        )
-        val keysToMigrateBoolean = listOf(
-            enableYouTubeLoginKey, enableYouTubeSyncKey, useYtLoginOnlyForBrowseKey,
-            isDiscordPresenceEnabledKey, isDiscordBrowsingEnabledKey
-        )
-
-        val edit = preferences.edit()
-        val encryptedEdit = encryptedPreferences.edit()
-        var migrated = false
-
-        for (key in keysToMigrateString) {
-            if (preferences.contains(key)) {
-                val value = preferences.getString(key, null)
-                if (value != null) {
-                    encryptedEdit.putString(key, value)
-                    edit.remove(key)
-                    migrated = true
-                }
-            }
-        }
-        
-        for (key in keysToMigrateBoolean) {
-            if (preferences.contains(key)) {
-                val value = preferences.getBoolean(key, false)
-                encryptedEdit.putBoolean(key, value)
-                edit.remove(key)
-                migrated = true
-            }
-        }
-
-        if (migrated) {
-            encryptedEdit.commit()
-            edit.commit()
-            Timber.tag("MainApplication").i("Migrated credentials to encryptedPreferences")
-        }
     }
 
     private var shortcutLocaleTags: String? = null
