@@ -3,10 +3,6 @@ package app.n_zik.android.components.player.lyrics
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.player.LocalPlayerCoverOverlay
 import app.n_zik.android.components.player.coverDimmingAlpha
-import app.n_zik.android.components.player.PlayerTransportControlMotion
-import app.n_zik.android.components.player.playerTransportFeedback
-import app.n_zik.android.components.player.playerTransportIndication
-import app.n_zik.android.components.player.playerTransportFilledBackground
 
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
@@ -16,11 +12,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.with
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import app.n_zik.android.components.ui.nativeControlIndication
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -47,13 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
@@ -63,7 +52,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -101,7 +89,6 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.PureBlackColorPalette
-import app.n_zik.android.utils.align
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.colorPaletteModeKey
@@ -109,8 +96,6 @@ import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.expandedplayerKey
 import app.n_zik.android.utils.jumpPreviousKey
-import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
-import app.n_zik.android.playback.utils.shouldRestartTrackOnPrevious
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey
 import app.n_zik.android.utils.landscapeControlsKey
 import app.n_zik.android.utils.lyricsAlignmentKey
@@ -126,8 +111,6 @@ import app.n_zik.android.utils.lyricsSizeKey
 import app.n_zik.android.utils.lyricsSizeLKey
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
-import app.n_zik.android.utils.playNext
-import app.n_zik.android.utils.playPrevious
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
 import app.n_zik.android.utils.rememberPreference
@@ -146,14 +129,12 @@ import app.n_zik.android.components.dialog.song.EditLyricsDialog
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.glass.overlayViewportShape
 import app.n_zik.android.thumbnailShape
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.saveable.TolerantStringStateSaver
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.utils.playbackPositionClock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.emptyFlow
 import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.resolvePlayerTrackName
@@ -663,128 +644,20 @@ fun LyricsScreen(
             }
 
             }, controls = {
-            if (trailingContent != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = if (thumbnailShape() == CircleShape) 80.dp else 0.dp)
-                        .fillMaxWidth(0.4f)
-                ) {
-                    trailingContent()
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(bottom = if (thumbnailShape() == CircleShape) 16.dp else 0.dp)
-                    .fillMaxWidth(if (thumbnailShape() == CircleShape) 0.5f else if (trailingContent == null) 0.30f else 0.22f)
-            ) {
-                if (isLandscape && !showlyricsthumbnail)
-                    IconButton(
-                        icon = R.drawable.chevron_back,
-                        color = colorPalette().accent,
-                        enabled = true,
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .padding(all = 8.dp)
-                            .align(Alignment.BottomStart)
-                            .size(30.dp)
-                    )
-
-
-            }
-            if (!showlyricsthumbnail && isLandscape && landscapeControls) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { transportHeightPx = it.height }
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 10.dp)
-                ){
-                    val previousInteraction = remember { MutableInteractionSource() }
-                    val playInteraction = remember { MutableInteractionSource() }
-                    val nextInteraction = remember { MutableInteractionSource() }
-                    Image(
-                        painter = painterResource(R.drawable.play_skip_back),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(colorPalette().text),
-                        modifier = Modifier
-                            .playerTransportFeedback(previousInteraction)
-                            .clip(uiRoundnessShape()).clickable(
-                                indication = playerTransportIndication(nativeControlIndication()),
-                                interactionSource = previousInteraction,
-                                onClick = {
-                                    playback?.let {
-                                        val threshold = parsePreviousTrackThreshold(jumpPrevious) ?: 0
-                                        if (shouldRestartTrackOnPrevious(it.hasPreviousMediaItem(), it.currentPosition, threshold)) {
-                                            it.seekTo(0)
-                                        } else {
-                                            it.playPrevious()
-                                        }
-                                    }
-                                    if (effectRotationEnabled) isRotated = !isRotated
-                                }
-                            )
-                            .rotate(rotationAngle)
-                            .padding(horizontal = 15.dp)
-                            .size(30.dp)
-
-                    )
-                    PlayerTransportControlMotion(playInteraction) {
-                        Box(modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(45.dp)
-                            .playerTransportFilledBackground(colorPalette().accent)
-                        ){}
-                        Image(
-                            painter = painterResource(if (playback?.isPlaying == true) R.drawable.pause else R.drawable.play),
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(lerp(colorPalette().text, Color.Black, lyricsBlackInk)),
-                            modifier = Modifier
-                                .playerTransportFeedback(playInteraction)
-                                .clip(uiRoundnessShape()).clickable(
-                                    indication = playerTransportIndication(nativeControlIndication()),
-                                    interactionSource = playInteraction,
-                                    onClick = {
-                                        if (playback?.isPlaying == true) {
-                                            binder?.gracefulPause()
-                                        } else {
-                                            playback?.play()
-                                        }
-                                    },
-                                )
-                                .align(Alignment.Center)
-                                .rotate(rotationAngle)
-                                .padding(horizontal = 15.dp)
-                                .size(36.dp)
-
-                        )
-                    }
-                    Image(
-                        painter = painterResource(R.drawable.play_skip_forward),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(colorPalette().text),
-                        modifier = Modifier
-                            .playerTransportFeedback(nextInteraction)
-                            .clip(uiRoundnessShape()).clickable(
-                                indication = playerTransportIndication(nativeControlIndication()),
-                                interactionSource = nextInteraction,
-                                onClick = {
-                                    playback?.playNext()
-                                    if (effectRotationEnabled) isRotated = !isRotated
-                                }
-                            )
-                            .rotate(rotationAngle)
-                            .padding(horizontal = 15.dp)
-                            .size(30.dp)
-
-                    )
-                }
-
-            }
+            LyricsOverlayTransportControls(
+                trailingContent = trailingContent,
+                isLandscape = isLandscape,
+                showlyricsthumbnail = showlyricsthumbnail,
+                landscapeControls = { landscapeControls },
+                onDismiss = onDismiss,
+                playback = playback,
+                jumpPrevious = { jumpPrevious },
+                onRotate = { if (effectRotationEnabled) isRotated = !isRotated },
+                rotationAngle = { rotationAngle },
+                lyricsBlackInk = lyricsBlackInk,
+                onPause = { binder?.gracefulPause() },
+                onTransportHeightChanged = { transportHeightPx = it },
+            )
             Box(Modifier.fillMaxWidth().align(Alignment.BottomEnd)) {
                 GlassOverlayControls(
                     showThumbnail = showlyricsthumbnail,

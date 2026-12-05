@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(lyrics): separate overlay transport controls
+  - Move the overlay transport and dismissal controls into their own file.
+  - Retain the same layout scope, measured height, playback guards and click-time reads.
 - refactor(updater): separate the update options menu
   - Move the existing update options menu into the updater UI package.
   - Keep preference owners, download and cache behavior, confirmation and insets.
