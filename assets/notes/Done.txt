@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate portable player fields
+  - Move player and mini-player declarations into ThemePlayerFields.kt.
+  - Keep one traversal for import and export with identical field order, types, defaults and compatibility.
 - refactor(metadata): separate editor field preparation
   - Separate field ordering, change detection and tag argument preparation.
   - Keep file reading, loading, saving and the existing field model and concurrency in the dialog.
