@@ -27,11 +27,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.backup.BackupContentOption
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -43,7 +41,6 @@ import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.SettingsPlayerRestart
-import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.components.ui.screens.rewind.withRewindCaptures
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -306,7 +303,8 @@ internal fun DataStorageCleanup(
     var choosing by remember(selected?.identity) { mutableStateOf(false) }
     val eligibleActions = CleanupAction.entries.filter { it != CleanupAction.ALL && (it != CleanupAction.THEMES || selected == null) }
     val cacheActions = eligibleActions.filterNot { it == CleanupAction.DOWNLOADS || it == CleanupAction.DIAGNOSTIC_LOGS }.toSet()
-    var choices by remember(selected?.identity) { mutableStateOf(emptySet<CleanupAction>()) }
+    val cleanupChoices = remember(selected?.identity) { mutableStateOf(emptySet<CleanupAction>()) }
+    var choices by cleanupChoices
     var planning by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<StorageCleanupPlan?>(null) }
     val inProgress by cleanupInProgress.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
@@ -527,50 +525,13 @@ internal fun DataStorageCleanup(
     )
 
     DialogPresence(visible = choosing) {
-        DialogFrame(
-            title = stringResource(R.string.storage_cleanup_picker_title),
+        StorageCleanupPicker(
+            selection = cleanupChoices,
+            eligibleActions = eligibleActions,
+            cacheActions = cacheActions,
             onDismiss = { choosing = false },
-            footer = {
-                ButtonRow(listOf(
-                    DialogButton(stringResource(R.string.common_action_cancel), { choosing = false }, danger = true),
-                    DialogButton(
-                        text = stringResource(R.string.storage_cleanup_review_selection),
-                        onClick = { planCleanup(choices) },
-                        enabled = choices.isNotEmpty(), primary = true,
-                    ),
-                ))
-            },
-        ) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                BackupContentOption(
-                    R.string.storage_cleanup_select_caches, R.string.storage_cleanup_select_caches_description,
-                    selected = choices.containsAll(cacheActions),
-                ) {
-                    choices = if (choices.containsAll(cacheActions)) choices - cacheActions else choices + cacheActions
-                }
-                BackupContentOption(
-                    R.string.storage_cleanup_select_everything, R.string.storage_cleanup_select_everything_description,
-                    selected = choices.containsAll(eligibleActions),
-                    modifier = Modifier.settingsSearchTarget(CleanupAction.ALL.searchTargetId),
-                ) {
-                    choices = if (choices.containsAll(eligibleActions)) emptySet() else eligibleActions.toSet()
-                }
-                CardCategoryLabel(stringResource(R.string.storage_cleanup_cache_group))
-                for (action in eligibleActions.filter { it in cacheActions }) {
-                    BackupContentOption(action.selectionLabel(), action.description, action in choices,
-                        modifier = Modifier.settingsSearchTarget(action.searchTargetId)) {
-                        choices = if (action in choices) choices - action else choices + action
-                    }
-                }
-                CardCategoryLabel(stringResource(R.string.storage_cleanup_delete_group))
-                for (action in eligibleActions.filterNot { it in cacheActions }) {
-                    BackupContentOption(action.selectionLabel(), action.description, action in choices,
-                        modifier = Modifier.settingsSearchTarget(action.searchTargetId)) {
-                        choices = if (action in choices) choices - action else choices + action
-                    }
-                }
-            }
-        }
+            onReview = { planCleanup(choices) },
+        )
     }
 
     DialogPresence(target = confirmation) { plan ->

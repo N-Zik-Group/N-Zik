@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(storage): separate the cleanup choice presentation
+  - Move the cleanup selection and review UI beside its owner.
+  - Keep its selected identity, search targets, ownership and cleanup execution order.
 - refactor(playlists): separate the online menu header presentation
   - Move existing artwork, title, author and sharing presentation out of the online playlist menu.
   - Keep bookmark, fetch, profile and generation guards with the menu.
