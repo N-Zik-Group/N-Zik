@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(insights): separate album presentation components
+  - Move the album header, ranked presentation and stats displays into AlbumInsightsPresentation.kt.
+  - Keep existing screen and statistics calls, loading inputs and RiPlay attribution.
 - refactor(bridge): separate library read handlers
   - Move six library read handlers and their response helpers into LibraryReadHandlers.kt.
   - Keep the same provider, route guards, pagination, response shapes and artwork headers.

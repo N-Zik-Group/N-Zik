@@ -4,16 +4,11 @@ package app.n_zik.android.components.musicbrainz.insights
 import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,25 +30,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.tab.ItemSize
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -68,14 +53,10 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.typography
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.center
-import app.n_zik.android.utils.compactPlayTimeLabel
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.uiRoundnessShape
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -421,130 +402,5 @@ fun AlbumInsightsScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun AlbumHeader(
-    album: Album?,
-    artist: Artist?,
-    onArtistClick: (() -> Unit)?
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        val artworkModifier = Modifier.size(200.dp)
-        val artworkShape = thumbnailShape()
-        if (album == null) {
-            Spacer(artworkModifier.clip(artworkShape).shimmerEffect())
-        } else {
-            InsightsThumbnail(album.thumbnailUrl, artworkShape, artworkModifier)
-        }
-        Spacer(Modifier.height(16.dp))
-
-        val titleStyle = typography().l.semiBold
-        if (album == null) {
-            ItemTextPlaceholder(text = null, style = titleStyle, width = 0.65f)
-        } else {
-            InsightsText(
-                text = cleanPrefix(album.title.orEmpty()),
-                style = titleStyle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Spacer(Modifier.height(4.dp))
-
-        if (album == null) {
-            ItemTextPlaceholder(text = null, style = typography().m, width = 0.4f)
-            Spacer(Modifier.height(8.dp))
-            return@Column
-        }
-
-        val artistName = cleanPrefix(artist?.name ?: album.authorsText.orEmpty())
-        if (onArtistClick != null && !forceLoadingShimmerPreview()) {
-            Text(
-                text = artistName,
-                style = typography().m,
-                color = colorPalette().textSecondary,
-                modifier = Modifier.clip(uiRoundnessShape()).clickable(onClick = onArtistClick),
-            )
-        } else {
-            InsightsText(text = artistName, style = typography().m, color = colorPalette().textSecondary)
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        val infoText = buildList {
-            (album.originalYear?.toString() ?: album.year)?.let { add(it) }
-            album.albumType?.let { add(it) }
-        }.joinToString(" • ")
-
-        if (infoText.isNotBlank()) {
-            InsightsText(
-                text = infoText,
-                style = typography().s,
-                color = colorPalette().textSecondary
-            )
-        }
-    }
-}
-
-@Composable
-internal fun RankedInsightsSongPlaceholder(song: Song?, rank: Int) {
-    Box(Modifier.fillMaxWidth()) {
-        SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText())
-        RankedInsightsArtworkOverlay(
-            rank = rank,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp)
-                .size(Dimensions.thumbnails.song),
-        )
-    }
-}
-
-@Composable
-internal fun RankedInsightsArtworkOverlay(rank: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.clip(thumbnailShape()).background(colorPalette().overlay),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            text = rank.toString(),
-            style = typography().s.semiBold.center.color(colorPalette().onOverlay),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun AlbumStatsRow(stats: AlbumStats) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        StatItem(stringResource(R.string.metadata_musicbrainz_stat_songs), stats.tracksCount.toString())
-        StatItem(stringResource(R.string.metadata_musicbrainz_stat_listens), stats.playCount.toString())
-        StatItem(stringResource(R.string.metadata_musicbrainz_stat_liked_songs), stats.likedSongsCount.toString())
-        StatItem(stringResource(R.string.metadata_musicbrainz_stat_time), compactPlayTimeLabel(stats.totalPlayTimeMs))
-    }
-}
-
-@Composable
-private fun StatItem(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        InsightsText(
-            text = value,
-            style = typography().xs.semiBold
-        )
-        InsightsText(
-            text = label,
-            style = typography().xxs,
-            color = colorPalette().textSecondary
-        )
     }
 }
