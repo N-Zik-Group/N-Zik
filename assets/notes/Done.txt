@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(themes): extract portable Glass fields
+  - Keep portable Glass field declaration with the theme preview codec and preserve field order, keys and defaults.
+  - Exercise optional action-bar settings in the existing label coverage fixture.
 - refactor(auto): extract controller command publication
   - Keep baseline commands and access filtering for each controller in AutoControllerCommands.
   - Preserve session defaults, connection order and offline command restoration.

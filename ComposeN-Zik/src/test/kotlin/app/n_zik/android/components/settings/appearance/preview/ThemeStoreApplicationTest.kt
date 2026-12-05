@@ -3,10 +3,22 @@ package app.n_zik.android.components.settings.appearance.preview
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.glass.glassEnabledKey
 import app.n_zik.android.utils.animatedGradientKey
+import app.n_zik.android.utils.actionspacedevenlyKey
+import app.n_zik.android.utils.playerActionBarWidthKey
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
@@ -21,6 +33,7 @@ import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.CarouselSize
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.utils.carouselKey
 import app.n_zik.android.utils.carouselSizeKey
 import app.n_zik.android.utils.expandedplayerKey
@@ -40,14 +53,6 @@ import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.showButtonPlayerLyricsKey
 import app.n_zik.android.utils.showTopActionsBarKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -98,7 +103,15 @@ class ThemeStoreApplicationTest {
     fun customizeCanLabelEveryPortableSettingIncludingGlass() {
         val v1 = appearance.groups.values.flatMap { it.plain.keys + it.glass.keys }
         val v2 = parseThemeAppearance(defaultThemeAppearanceDocument()).values.flatMap { it.plain.keys + it.glass.keys }
-        val v3Document = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+        val v3Document = encodeThemeAppearance(
+            mapOf(
+                actionspacedevenlyKey to true,
+                playerActionBarWidthKey to PlayerActionBarWidth.Big.name,
+                playerActionBarFollowsTimelineKey to true,
+            ),
+            emptyMap<String, Any>(),
+            schemaVersion = ThemeAppearanceV3,
+        )
         val v3 = parseThemeAppearance(v3Document).values.flatMap { it.plain.keys + it.glass.keys }
         val keys = (v1 + v2 + v3 + setOf(
             m3eAlwaysShowShapesKey, "playerActionBarTopSlots", "playerActionBarBottomAudioVideo",
