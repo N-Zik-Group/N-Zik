@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(extensions): separate installed and marketplace tab content
+  - Move extension tab content and cards into ExtensionsTabs.kt.
+  - Keep sheet state, module state delivery, selection, dialogs and transfer callbacks in place.
 - refactor(on-device): separate the permission denied state
   - Move the denied-permission presentation into OnDevicePermissionDenied.kt.
   - Keep the lazy item, Settings launch, scan and playback handling on their existing paths.
