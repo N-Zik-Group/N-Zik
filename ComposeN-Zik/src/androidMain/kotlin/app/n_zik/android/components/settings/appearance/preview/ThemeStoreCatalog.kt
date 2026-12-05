@@ -6,7 +6,6 @@ import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
 import java.text.Normalizer
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -17,12 +16,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import timber.log.Timber
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
-private const val CatalogBase = "https://raw.githubusercontent.com/N-Zik-Group/N-Zik-Theme-Store/refs/heads/main/"
 internal const val ThemeMetadataLimit = 512 * 1024
 private const val CatalogSnapshotLimit = 16 * 1024 * 1024
 private val catalogSnapshotLock = Any()
@@ -231,7 +227,7 @@ private data class CatalogSnapshot(val index: String, val manifests: List<String
 internal data class ThemeCatalogState(val themes: List<StoreTheme>, val syncedAt: Long?)
 
 private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-private val hash = Regex("[0-9a-f]{64}")
+internal val themeStoreSha256Pattern = Regex("[0-9a-f]{64}")
 private val login = Regex("[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 private val creatorAssetPath = Regex("[a-z0-9][a-z0-9_-]{0,63}[.](webp|png|jpg)")
 private val previewPath = Regex("previews/[a-z0-9][a-z0-9_-]{0,79}[.](jpg|png|webp|gif)")
@@ -243,7 +239,7 @@ internal fun String.takeThemeText(limit: Int): String =
 
 private fun validateCatalogEntries(entries: List<CatalogEntry>) {
     require(entries.distinctBy { it.themeId }.size == entries.size)
-    require(entries.all { uuid.matches(it.themeId) && it.revision > 0 && hash.matches(it.manifestSha256) })
+    require(entries.all { uuid.matches(it.themeId) && it.revision > 0 && themeStoreSha256Pattern.matches(it.manifestSha256) })
 }
 
 private fun parseCatalogIndex(source: String): CatalogIndex =
@@ -298,11 +294,11 @@ internal fun parseStoreTheme(
             require(root.getValue("compatibility").jsonObject["minVersionCode"] == JsonPrimitive(theme.compatibility.minVersionCode))
             require(theme.previews.size <= 128)
         }
-        require(theme.appearance.path == "appearance.json" && hash.matches(theme.appearance.sha256))
+        require(theme.appearance.path == "appearance.json" && themeStoreSha256Pattern.matches(theme.appearance.sha256))
         require(previewLimit == null || theme.previews.size <= previewLimit)
         require(theme.previews.distinctBy { it.path }.size == theme.previews.size)
         require(theme.previews.all { preview ->
-            previewPath.matches(preview.path) && hash.matches(preview.sha256) &&
+            previewPath.matches(preview.path) && themeStoreSha256Pattern.matches(preview.sha256) &&
                 preview.role in setOf("player", "queue", "navigation", "other") &&
                 preview.caption?.themeTextLength?.let { it in 1..160 } != false
         })
@@ -565,7 +561,7 @@ internal class ThemeStoreCatalog(
         )
         require(index.schemaVersion == 1 && index.creators.distinctBy { it.githubId }.size == index.creators.size)
         index.creators.map { entry ->
-            require(entry.githubId > 0 && hash.matches(entry.profileSha256))
+            require(entry.githubId > 0 && themeStoreSha256Pattern.matches(entry.profileSha256))
             val bytes = fetch("catalog/creators/${entry.githubId}/profile.json?sha=${entry.profileSha256}", ThemeMetadataLimit)
             require(bytes.sha256() == entry.profileSha256)
             Json.decodeFromString<CreatorProfile>(bytes.decodeToString(throwOnInvalidSequence = true)).also {
@@ -578,7 +574,7 @@ internal class ThemeStoreCatalog(
     suspend fun creatorImage(profile: CreatorProfile, media: CreatorMedia): Any? {
         if (media.source == "github") return "https://avatars.githubusercontent.com/u/${profile.githubId}"
         val asset = media.asset ?: return null
-        if (media.source != "custom" || !creatorAssetPath.matches(asset.path) || !hash.matches(asset.sha256)) return null
+        if (media.source != "custom" || !creatorAssetPath.matches(asset.path) || !themeStoreSha256Pattern.matches(asset.sha256)) return null
         return runInterruptible(NzikDispatchers.DATA) {
             val file = File(directory, "${asset.sha256}.${asset.path.substringAfterLast('.')}")
             if (file.isFile && file.inputStream().use { it.readThemeBytes(PreviewLimit) }.sha256() == asset.sha256) return@runInterruptible file
@@ -650,66 +646,6 @@ internal fun themeStoreCatalog(context: android.content.Context, offline: Boolea
     }
 
 private val catalogPreviewLocks = List(8) { Mutex() }
-private data class CachedStoreFile(val bytes: ByteArray?, val loadedAt: Long)
-private val storeReads = object : android.util.LruCache<String, CachedStoreFile>(8 * 1024 * 1024) {
-    override fun sizeOf(key: String, value: CachedStoreFile): Int =
-        maxOf(64 * 1024, 256 + key.length * 2 + (value.bytes?.size ?: 0))
-}
-private val storeReadLocks = List(16) { Any() }
-private const val StoreReadTtlMs = 5 * 60 * 1000L
-
-internal fun expireThemeStoreIndex() {
-    storeReads.remove(ThemeCatalogV1Path)
-    storeReads.remove(ThemeCatalogV2Path)
-    storeReads.remove(ThemeCatalogV3Path)
-}
-
-internal fun expireThemeStoreReviews(theme: StoreTheme) {
-    storeReads.remove(theme.directory + "reviews.json")
-}
-
-internal fun expireThemeStoreReads() {
-    storeReads.evictAll()
-}
-
-private val catalogClient = OkHttpClient.Builder()
-    .followRedirects(false)
-    .callTimeout(10, TimeUnit.SECONDS)
-    .build()
-
-internal class StoreFileNotFound : java.io.IOException()
-
-internal fun fetchStoreFile(path: String, limit: Int): ByteArray =
-    synchronized(storeReadLocks[(path.hashCode() and Int.MAX_VALUE) % storeReadLocks.size]) {
-        val now = android.os.SystemClock.elapsedRealtime()
-        storeReads.get(path)?.takeIf { now - it.loadedAt < StoreReadTtlMs }?.let {
-            return@synchronized it.bytes?.also { bytes -> require(bytes.size <= limit) } ?: throw StoreFileNotFound()
-        }
-        val expectedHash = path.substringAfter("?sha=", "").takeIf { hash.matches(it) }
-        try {
-            fetchStoreFileFromNetwork(path, limit).also { bytes ->
-                require(expectedHash == null || bytes.sha256() == expectedHash)
-                storeReads.put(path, CachedStoreFile(bytes, android.os.SystemClock.elapsedRealtime()))
-            }
-        } catch (missing: StoreFileNotFound) {
-            if (expectedHash == null) {
-                storeReads.put(path, CachedStoreFile(null, android.os.SystemClock.elapsedRealtime()))
-            }
-            throw missing
-        }
-    }
-
-private fun fetchStoreFileFromNetwork(path: String, limit: Int): ByteArray {
-    val request = Request.Builder().url(CatalogBase + path)
-        .header("Cache-Control", "no-cache")
-        .build()
-    return catalogClient.newCall(request).execute().use { response ->
-        if (response.code == 404) throw StoreFileNotFound()
-        check(response.isSuccessful) { "Theme Store HTTP ${response.code}" }
-        checkNotNull(response.body).byteStream().use { it.readThemeBytes(limit) }
-    }
-}
-
 internal fun InputStream.readThemeBytes(limit: Int): ByteArray {
     val output = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(8192)

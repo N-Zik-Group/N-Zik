@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate the catalog read cache
+  - Keep the read cache, network client and invalidation helpers together.
+  - Preserve one LRU, locking, TTL, asset size, hash and HTTP validation.
 - refactor(playlists): separate membership writes
   - Move playlist writes and their ownership policy into one file.
   - Keep the public and mockable facades, guards, lock order and safe diagnostic events.
