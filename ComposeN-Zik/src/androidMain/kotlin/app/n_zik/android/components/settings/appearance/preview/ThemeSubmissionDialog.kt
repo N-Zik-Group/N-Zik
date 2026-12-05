@@ -581,49 +581,15 @@ private fun ThemeSubmissionForm(
             "This theme requires Android version code $schemaMinimum"
         }
         val compatibility = StoreCompatibility(checkNotNull(minimumVersionCode))
-        val files = mutableMapOf<String, ByteArray>()
-        val appearanceBytes = appearance.encodeToByteArray()
-        parseThemeAppearance(appearance, allowEmptyCategories = false, advertisedMinVersionCode = compatibility.minVersionCode)
-        files["appearance.json"] = appearanceBytes
-        files["reviews.json"] = """{"schemaVersion":1,"reviews":[]}""".encodeToByteArray()
-        val gallery = packagedSlots.map { slot ->
-            val previous = publishedPreviews[slot]
-            val caption = captionFor(slot).trim().takeIf(String::isNotEmpty)
-            if (slot !in previews && previous != null && existing != null) {
-                val file = checkNotNull(catalog.preview(existing, previous))
-                files[previous.path] = file.inputStream().use { it.readThemeBytes(4 * 1024 * 1024) }
-                return@map previous.copy(caption = caption)
-            }
-            val uri = android.net.Uri.parse(previews.getValue(slot))
-            val resolver = context.contentResolver
-            val mimeType = if (uri.scheme == "file") {
-                when (File(checkNotNull(uri.path)).extension) {
-                    "gif" -> "image/gif"
-                    "webp" -> "image/webp"
-                    else -> error("Unsupported preview image")
-                }
-            } else resolver.getType(uri)
-            val extension = when (mimeType) {
-                "image/jpeg" -> "jpg"
-                "image/png" -> "png"
-                "image/webp" -> "webp"
-                "image/gif" -> "gif"
-                else -> error("Unsupported preview image")
-            }
-            val bytes = checkNotNull(resolver.openInputStream(uri)).use { it.readThemeBytes(4 * 1024 * 1024) }
-            require(bytes.isNotEmpty())
-            val path = "previews/$slot.$extension"
-            files[path] = bytes
-            val scene = slot.substringBeforeLast('-').removeSuffix("-light").removeSuffix("-dark")
-            StorePreview(path, if (scene in listOf("player", "queue", "navigation")) scene else "other", bytes.sha256(), caption)
+        createThemeSubmissionPackage(
+            context, appearance, compatibility, packagedSlots, previews, publishedPreviews,
+            existing, catalog, previewLimit, ::captionFor,
+        ) { appearanceFile, gallery ->
+            StoreTheme(manifestSchema, themeId, revision, title.trim(), description.trim(),
+                if (login == "local") StoreAuthor(0, login) else StoreAuthor(id, login), submissionTags,
+                compatibility, appearanceFile, gallery,
+                localCreatorName = localCreator)
         }
-        require(gallery.size <= checkNotNull(previewLimit))
-        val theme = StoreTheme(manifestSchema, themeId, revision, title.trim(), description.trim(),
-            if (login == "local") StoreAuthor(0, login) else StoreAuthor(id, login), submissionTags,
-            compatibility, StoreFile("appearance.json", appearanceBytes.sha256()), gallery,
-            localCreatorName = localCreator)
-        files["manifest.json"] = Json.encodeToString(StoreTheme.serializer(), theme).encodeToByteArray()
-        theme to files
     }
     fun saveLocalTheme() {
         busy = true

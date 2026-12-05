@@ -577,6 +577,7 @@ Refactor:
 - refactor(ui): separate theme, settings and shared presentation
   - Split Theme Store discovery and filtering, creator publication documents, Glass drawing, settings search, navigation and startup presentation.
   - Extract Rewind presentation and widget layouts and intents while preserving the original actions and rendering rules.
+  - Share the extracted theme archive builder between local save and publication, with the same preview order, captions and checksums.
 - refactor(tests): organize regression suites by responsibility
   - Split six large suites while keeping their 252 test cases and the fixtures they rely on.
   - Apply the 500 physical line review threshold to handwritten sources. The detailed entries for this decomposition remain in the history through 1224521029.
