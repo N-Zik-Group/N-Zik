@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(metadata): separate editor field preparation
+  - Separate field ordering, change detection and tag argument preparation.
+  - Keep file reading, loading, saving and the existing field model and concurrency in the dialog.
 - refactor(library): separate song filters and storage indicator
   - Move the home song chips, origin filter and storage usage into HomeSongsFilters.kt.
   - Keep header placement, filter reads at menu display and the same preference defaults.
