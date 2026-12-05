@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(player): separate action surface presentation
+  - Move legacy video control rendering and bottom action surface sampling into PlayerActionPresentation.kt.
+  - Keep action filtering, orientation, Glass alignment and the action bar call in the same layout scopes.
 - refactor(listen-together): separate settings sheets
   - Move the server and username sheets with their existing preference keys, focus and callbacks.
   - Keep server manager interactions with the card and omit the username value from logs.

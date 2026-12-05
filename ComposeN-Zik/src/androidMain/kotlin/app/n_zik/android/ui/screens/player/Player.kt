@@ -12,7 +12,6 @@ import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.player.PlayerBottomActionCellHeight
 import app.n_zik.android.components.glass.GlassActionCellHeight
 import app.n_zik.android.components.player.LocalPlayerTitleArtworkTransitionRunning
-import app.n_zik.android.components.player.rememberPlayerActionSlots
 import app.n_zik.android.ui.screens.player.components.InlineMusicVideo
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.playback.services.canResolvePlayerVideo
@@ -166,7 +165,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
@@ -184,16 +182,13 @@ import app.n_zik.android.components.glass.LocalForegroundSourcePalette
 import app.n_zik.android.components.glass.LocalNeutralForegroundTransition
 import app.n_zik.android.components.glass.LocalPlayerFollowsPaletteInk
 import app.n_zik.android.components.glass.LocalPlayerGlyphCorrection
-import app.n_zik.android.components.glass.SurfaceForegroundContent
 import app.n_zik.android.components.player.LocalPlayerArtworkUnderControls
 import app.n_zik.android.components.player.LocalPlayerBackdropSampling
 import app.n_zik.android.components.player.LocalPlayerContrastTarget
 import app.n_zik.android.components.player.LocalPlayerPaletteTransitioning
-import app.n_zik.android.components.player.rememberPlayerBackdropRegionColor
 import app.n_zik.android.components.player.rememberPlayerBackdropSampling
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.boundsInWindow
 import app.n_zik.android.components.player.PlayerFluidColors
 import app.n_zik.android.components.player.rememberPlayerGradientFade
 import app.n_zik.android.components.player.LocalPlayerArtworkPaint
@@ -1716,24 +1711,14 @@ fun Player(
         }
 
         @Composable
-        fun LegacyVideoControl(enabled: Boolean, modifier: Modifier) {
-            val slots = rememberPlayerActionSlots(
-                listOfNotNull(audioVideoAction.takeIf { enabled }), artworkTransitionRunning, atTop = true,
-            )
-            if (slots.isNotEmpty()) Box(modifier, contentAlignment = Alignment.Center) {
-                slots.forEach { it.content() }
-            }
-        }
-
-        @Composable
         fun ActionsBar() {
             val bottomActions = playerActions.filterNot { it.id in movedActionIds }
             val availableActions = if (isShowingStandaloneLyrics && !showActionsInFullscreenLyrics) {
                 bottomActions.filter { it.id == ToolbarAction.MENU.id }
             } else bottomActions
-            val visibleActions = rememberPlayerActionSlots(availableActions, artworkTransitionRunning, atTop = false)
-            if (visibleActions.isEmpty()) return
-            val bar: @Composable BoxScope.() -> Unit = {
+            val modifier = if (glassSettings.enabled)
+                Modifier.align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter) else Modifier
+            PlayerBottomActionsSurface(availableActions, artworkTransitionRunning, modifier) { visibleActions ->
                 ActionBar(
                     mediaItems = mediaItems,
                     showQueueState = showQueueState,
@@ -1741,15 +1726,7 @@ fun Player(
                     playerActions = visibleActions,
                 )
             }
-            var region by remember { mutableStateOf<Rect?>(null) }
-            val surface = rememberPlayerBackdropRegionColor(region, useLocalSample = true)
-            val modifier = if (glassSettings.enabled)
-                Modifier.align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter) else Modifier
-            Box(modifier.onGloballyPositioned { region = it.boundsInWindow() }) {
-                SurfaceForegroundContent(surface) { bar() }
-            }
         }
-
 
         Box(Modifier.fillMaxSize()
             .onSizeChanged { backdropViewportSize = it }
@@ -2093,7 +2070,12 @@ fun Player(
                     if (activeTopSlots) {
                         TopActions(useTopPadding = false)
                     } else {
-                        LegacyVideoControl(showLegacyVideoFallback, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                        PlayerLegacyVideoControl(
+                            audioVideoAction,
+                            showLegacyVideoFallback,
+                            artworkTransitionRunning,
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        )
                     }
                     val landscapeLyricsState = rememberOverlayTransition(isShowingLyrics && !showLandscapeArtworkColumn)
                     val landscapeVisualizerState = rememberOverlayTransition(isShowingVisualizer && !showLandscapeArtworkColumn)
@@ -2529,10 +2511,14 @@ fun Player(
               }
                 }
             )
-            LegacyVideoControl(!showTopActionsBar && showLegacyVideoFallback,
+            PlayerLegacyVideoControl(
+                audioVideoAction,
+                !showTopActionsBar && showLegacyVideoFallback,
+                artworkTransitionRunning,
                 Modifier.align(Alignment.TopCenter)
                     .padding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues())
-                    .height(44.dp))
+                    .height(44.dp),
+            )
            }
         }
 
