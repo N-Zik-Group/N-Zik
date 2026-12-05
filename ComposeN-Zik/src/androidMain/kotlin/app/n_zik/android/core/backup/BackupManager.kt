@@ -1,11 +1,12 @@
 package app.n_zik.android.core.backup
 
-import app.n_zik.android.components.dialog.backup.BackupContent
-import app.n_zik.android.components.settings.appearance.preview.BundledThemeId
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.themeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.writeThemeCollectionArchive
-import app.n_zik.android.core.network.fullOfflineModeKey
+import java.io.File
+import java.time.LocalDateTime
+import java.time.Year
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -14,28 +15,25 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
-import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.profileDataPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.components.dialog.backup.BackupContent
+import app.n_zik.android.components.settings.appearance.preview.BundledThemeId
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.writeThemeCollectionArchive
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.proxyPasswordKey
-import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
-import java.time.Year
 
 object BackupManager {
     const val PREF_INTERVAL = "autoBackupIntervalKey"
@@ -160,10 +158,10 @@ object BackupManager {
                 val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
                 val dayOfMonth = calendarPreference(PREF_SCHEDULE_DAY_OF_MONTH, 1)
                 targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
-                
+
                 val maxDays = targetTime.month.length(Year.isLeap(targetTime.year.toLong()))
                 targetTime = targetTime.withDayOfMonth(minOf(dayOfMonth, maxDays))
-                
+
                 if (!targetTime.isAfter(now)) {
                     targetTime = targetTime.plusMonths(1)
                     val nextMaxDays = targetTime.month.length(Year.isLeap(targetTime.year.toLong()))
@@ -252,13 +250,10 @@ object BackupManager {
                 val includeGitHub = prefs.getBoolean(PREF_INCLUDE_GITHUB, false)
                 val includeProxy = prefs.getBoolean(PREF_INCLUDE_PROXY, false)
                 Timber.tag("AutoBackup").d("executeBackup settings: Target=$target, IncludeYtb=$includeYtb, IncludeDiscord=$includeDiscord, IncludeLastfm=$includeLastfm, IncludeProxy=$includeProxy")
-                
+
                 var success = true
                 val date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"))
-                // Every backup file carries the active profile ID in its name: a backup
-                // taken under one profile must stay recognizable as such, so it can never
-//
-                // be mistaken for another profile's data when it is imported later.
+                // Keep the owner identifiable when a backup is imported later.
                 val profile = owner.id
                 val parts = backupPartsOf(target)
 
@@ -312,7 +307,7 @@ object BackupManager {
                         it.theme != null && it.theme.themeId != BundledThemeId
                     }
                     if (themes.isNotEmpty()) {
-                        val staged = java.io.File.createTempFile("theme-autobackup-", ".zip", context.cacheDir)
+                        val staged = File.createTempFile("theme-autobackup-", ".zip", context.cacheDir)
                         try {
                             val offline = prefs.getBoolean(fullOfflineModeKey, false)
                             staged.outputStream().use {
@@ -336,11 +331,7 @@ object BackupManager {
 
                 if (parts.profileState) {
                     ensureActive()
-                    // The profile state that neither the database nor the settings CSV carries:
-                    // the list of profile IDs and the base64 face of every profile that has one,
-//
-                    // in a single .txt. Nothing to archive (a fresh install) is not a failure —
-                    // the backup simply carries no copy of it.
+                    // A fresh install can lack profile state without failing the backup.
                     Timber.tag("AutoBackup").d("Starting profile state backup...")
                     check(ProfileWorkOwner.exists(context, owner))
                     if (ProfileStateArchive.hasState(context)) {
@@ -366,92 +357,6 @@ object BackupManager {
         }
     }
 
-    private fun recordBackupOutputs(
-        context: Context,
-        owner: ProfileStorageIdentity,
-        treeUri: Uri,
-        outputs: List<OwnedAutoBackupRetention.Output>,
-        maximum: Int,
-    ) {
-        runCatching { OwnedAutoBackupRetention.recordAndPrune(context, owner, treeUri, outputs, maximum) }
-            .onFailure { Timber.tag("AutoBackup").w(it, "Verified backup retention could not finish") }
-    }
-
-    private suspend fun writeBackupDocument(
-        context: Context,
-        tree: Uri,
-        mimeType: String,
-        name: String,
-        write: suspend (Uri) -> Unit,
-    ): Uri? {
-        val resolver = context.contentResolver
-        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val uri = DocumentsContract.createDocument(resolver, parent, mimeType, name) ?: return null
-        var complete = false
-        try {
-            write(uri)
-            complete = true
-            return uri
-        } finally {
-            if (!complete) {
-                runCatching { check(DocumentsContract.deleteDocument(resolver, uri)) }
-                    .onFailure { Timber.tag("AutoBackup").w(it, "Could not remove an incomplete backup document") }
-            }
-        }
-    }
-
-    private suspend fun exportSettings(
-        context: Context,
-        uri: Uri,
-        owner: ProfileStorageIdentity,
-        includeYtb: Boolean,
-        includeDiscord: Boolean,
-        includeLastfm: Boolean,
-        includeProxy: Boolean,
-        includeGitHub: Boolean,
-    ) {
-        val (entries, credentials) = DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            check(ProfileWorkOwner.exists(context, owner))
-            val preferences = profileDataPrefs(context, owner.id)
-            val settings = SettingsPreferencesBridge.export(context, preferences, owner.id)
-            val secrets = if (includeYtb || includeDiscord || includeLastfm || includeProxy || includeGitHub) {
-                RescueFiles.buildCredentialExport(
-                    profileSecurePrefs(context, owner.id).all,
-                    includeYtb,
-                    includeDiscord,
-                    includeLastfm,
-                    includeProxy,
-                    includeGitHub,
-                    legacyProxyPassword = if (includeProxy) preferences.all[proxyPasswordKey] as? String else null,
-                )
-            } else emptyList()
-            settings to secrets
-        }
-
-        Timber.tag("AutoBackup").d("exportSettings: Base settings count: ${entries.size}")
-
-        entries.addAll(credentials)
-
-        Timber.tag("AutoBackup").d("exportSettings: Final settings count to write: ${entries.size} (Include Ytb: $includeYtb, Include Discord: $includeDiscord, Include Lastfm: $includeLastfm, Include Proxy: $includeProxy)")
-
-        checkNotNull(context.contentResolver.openOutputStream(uri)) { "Cannot open the settings backup destination" }.use { outStream ->
-            csvWriter().open(outStream) {
-                writeRow("Type", "Key", "Value")
-                flush()
-                entries.forEach { writeRow(it.first, it.second, it.third) }
-                close()
-            }
-        }
-    }
-
-    /** Writes the installed profile registry and faces as a single document. */
-    private suspend fun backupProfileState(context: Context, treeUri: Uri, profile: String, date: String): Uri? {
-        val fileName = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.PROFILE_STATE)
-        return writeBackupDocument(context, treeUri, "text/plain", fileName) { uri ->
-            checkNotNull(context.contentResolver.openOutputStream(uri)).use { ProfileStateArchive.writeArchive(context, it) }
-        }
-    }
-
     suspend fun verifyBackupLocation(context: Context) {
         val owner = ProfileWorkOwner.capture(context) ?: return
         if (!ProfileWorkOwner.isBound(context, owner)) return
@@ -465,7 +370,7 @@ object BackupManager {
             val docUri = DocumentsContract.buildDocumentUriUsingTree(
                 treeUri, DocumentsContract.getTreeDocumentId(treeUri)
             )
-            
+
             var exists = false
             try {
                 val cursor = withContext(NzikDispatchers.DATA) {
@@ -485,7 +390,6 @@ object BackupManager {
             if (!exists) {
                 Timber.tag("AutoBackup").w("Backup location is invalid or missing. Resetting PREF_URI.")
                 prefs.edit().putString(PREF_URI, "").apply()
-                // Stop the backup from running and reset interval to avoid silent failures
                 prefs.edit().putInt(PREF_INTERVAL, INTERVAL_NONE).apply()
                 val workManager = WorkManager.getInstance(context)
                 workManager.cancelUniqueWork(workName)
@@ -510,11 +414,7 @@ internal enum class AutoBackupKind(val infix: String, val extension: String) {
     THEMES("_Themes", "zip");
 }
 
-/**
- * Name of an auto-backup file: app name, active profile ID, timestamp, kind. The profile ID is
- * part of every name so a backup taken under one profile stays recognizable when it is imported
- * later.
- */
+/** Includes the profile ID so the owner can be recognized on import. */
 internal fun autoBackupFileName(
     appName: String,
     profile: String,
