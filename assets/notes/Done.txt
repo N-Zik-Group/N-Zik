@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(themes): separate creator publication documents
+  - Move six existing asset and JSON/Markdown transformations out of the publisher.
+  - Keep publication guards, authenticated identity, generated paths, content bytes and requests unchanged.
 - refactor(widgets): separate widget pending intents
   - Move the eight existing widget PendingIntent factories into their own file.
   - Keep every request code, target receiver, action and flag in the same widget calls.
