@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(innertube): separate charts browse menu models
+  - Keep Charts browse menu and like DTOs in a focused file.
+  - Retain class identities, defaults and the shared service endpoint type.
 - refactor(innertube): separate podcast browse menu models
   - Keep Podcast browse menu, queue and action DTOs in a focused file.
   - Retain their exact packages, serializers, annotations and defaults.
