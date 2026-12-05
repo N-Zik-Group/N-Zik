@@ -895,54 +895,7 @@ class ListenTogetherManager(
                         // Cancel any pending "smart" sync in favor of this authoritative queue
                         activeSyncJob?.cancel()
 
-                        val p = ListenTogetherPlayerBridge.player ?: return
-
-                        val mediaItems =
-                            queue.map { track ->
-                                ListenTogetherPlayerBridge.trackToMediaItem(track)
-                            }
-
-                        val currentId = localTrackId()
-                        var newIndex = -1
-                        if (currentId != null) {
-                            newIndex = mediaItems.indexOfFirst { it.mediaId == currentId }
-                        }
-
-                        val currentPos = p.currentPosition
-                        val wasPlaying = p.isPlaying
-
-                        ListenTogetherPlayerBridge.allowInternalSync = true
-                        try {
-                            if (newIndex != -1) {
-                                p.setMediaItems(mediaItems, newIndex, currentPos)
-                            } else {
-                                val hostCurrentId = roomState.value?.currentTrackOrNull?.id
-                                val hostIdx =
-                                    if (hostCurrentId != null) {
-                                        mediaItems.indexOfFirst { it.mediaId == hostCurrentId }
-                                    } else {
-                                        -1
-                                    }
-                                val hostPos = roomState.value?.position?.coerceAtLeast(0L) ?: 0L
-                                if (hostIdx >= 0) {
-                                    Timber
-                                        .tag(TAG)
-                                        .d("SYNC_QUEUE: aligning to host current index=$hostIdx from room state")
-                                    p.setMediaItems(mediaItems, hostIdx, hostPos)
-                                } else {
-                                    Timber
-                                        .tag(TAG)
-                                        .w("SYNC_QUEUE: host current track not in queue; defaulting to start")
-                                    p.setMediaItems(mediaItems, 0, 0L)
-                                }
-                            }
-                        } finally {
-                            ListenTogetherPlayerBridge.allowInternalSync = false
-                        }
-
-                        if (wasPlaying && !p.isPlaying) {
-                            ListenTogetherPlayerBridge.play()
-                        }
+                        guestQueue.replaceLegacy(queue, ::localTrackId, roomState)
                     }
                 }
             }

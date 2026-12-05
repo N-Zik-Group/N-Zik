@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(listen-together): separate legacy guest queue replacement
+  - Keep the legacy queue replacement with the existing guest queue logic.
+  - Keep cancellation and canonical queue handling in the manager. Verify that legacy replacement preserves the active song and position.
 - refactor(downloads): separate completed audio verification
   - Move the completed audio length and SABR digest scan into DownloadValidator.kt.
   - Keep the ownership guard, interrupted scan behavior, command locks and stale download updates on their original path.

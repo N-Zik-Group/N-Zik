@@ -337,6 +337,30 @@ class GuestLocalPauseSyncTest {
         assertNull(readPrivate(manager, "bufferCompleteReceivedForTrack"))
     }
 
+    @Test
+    fun `legacy queue sync keeps the guest track and its position`() {
+        val firstTrack = TrackInfo(id = "track-2", title = "first", artist = "artist", duration = 0L)
+        val position = 12_345L
+        every { mockPlayer.currentMediaItem } returns MediaItem.Builder().setMediaId(TRACK_ID).build()
+        every { mockPlayer.currentPosition } returns position
+        every { mockPlayer.isPlaying } returns false
+
+        invokePrivate(
+            newManager(),
+            "handlePlaybackSync",
+            PlaybackActionPayload(action = PlaybackActions.SYNC_QUEUE, queue = listOf(firstTrack, track()), revision = 0L),
+        )
+
+        verify(exactly = 1) {
+            mockPlayer.setMediaItems(
+                match { items -> items.map { it.mediaId } == listOf(firstTrack.id, TRACK_ID) },
+                1,
+                position,
+            )
+        }
+        verify(exactly = 0) { mockPlayer.play() }
+    }
+
     private fun track(): TrackInfo =
         TrackInfo(id = TRACK_ID, title = "title", artist = "artist", duration = 0L)
 
