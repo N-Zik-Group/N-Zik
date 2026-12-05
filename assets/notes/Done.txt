@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(test): separate Glass settings search scenarios
+  - Move Glass search scenarios into a focused suite.
+  - Keep search paths, fixture state and all assertions.
 - refactor(test): separate settings reset scenarios
   - Move category reset and restart paths to their own suite.
   - Keep test names, state, setup and Compose frame handling.

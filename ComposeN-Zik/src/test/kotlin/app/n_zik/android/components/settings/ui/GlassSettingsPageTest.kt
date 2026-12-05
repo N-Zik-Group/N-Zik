@@ -1,15 +1,9 @@
 package app.n_zik.android.components.settings.ui
 
 import androidx.compose.foundation.layout.WindowInsets
-
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-
 import android.app.Application
 import android.content.Context
-import android.os.Looper
-import java.time.Duration
-import org.robolectric.Shadows
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
@@ -17,14 +11,12 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.DelegatableNode
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.Text
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -32,17 +24,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasContentDescription
@@ -52,12 +41,10 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
@@ -66,24 +53,11 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.showMiniPlayerAudioOutputKey
 import app.n_zik.android.utils.showMiniPlayerSkipBackKey
 import app.n_zik.android.utils.showMiniPlayerSkipForwardKey
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.common.LocalSettingsSearchMessage
-import app.n_zik.android.components.settings.common.SettingsTargetId
-import app.n_zik.android.components.settings.common.SettingsTargetHighlighted
-import app.n_zik.android.components.settings.common.locationDescription
-import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.R
 import app.n_zik.android.components.onboarding.OnboardingGlassScreen
 import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
@@ -111,16 +85,13 @@ import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.GlassStore
 import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.glassEnabledKey
 import app.n_zik.android.components.glass.glassFilmKey
 import app.n_zik.android.components.glass.glassNavKey
 import app.n_zik.android.components.glass.glassProfileDefaults
 import app.n_zik.android.components.glass.mode
 import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.utils.pauseSearchHistoryKey
 import io.mockk.every
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -141,21 +112,10 @@ class GlassSettingsPageTest {
     @get:Rule val composeRule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val store by lazy { GlassStore(context) }
-    private val appearance = Appearance(
-        colorPalette = DefaultDarkColorPalette,
-        typography = typographyOf(Color.White, true, false, FontType.Rubik),
-        thumbnailShape = RoundedCornerShape(12.dp), uiRoundnessShape = RoundedCornerShape(16.dp),
-        artistThumbnailShape = RoundedCornerShape(12.dp),
-    )
+    private val appearance = glassSettingsPageTestAppearance()
 
     @Before fun setUp() {
-        setActiveProfile("default", context)
-        context.preferences.edit().clear().putBoolean(glassEnabledKey, false).commit()
-        context.getSharedPreferences("nzik_square_glass_v2", Context.MODE_PRIVATE).edit().clear().commit()
-        val application = mockk<MainApplication>()
-        every { application.applicationContext } returns context
-        Dependencies.init(application)
-        store.setProfile(GlassQuality.Performance)
+        resetGlassSettingsPageTestPreferences(context, store)
     }
 
     @Test fun `standalone Glass stays active when the outgoing settings page leaves the shared host`() {
@@ -186,287 +146,6 @@ class GlassSettingsPageTest {
         composeRule.runOnIdle { assertFalse(host.standaloneSettings) }
     }
 
-    @Test fun `scrolling up from distant Glass controls offers a return to search`() {
-        composeRule.mainClock.autoAdvance = false
-        showPage()
-        val list = composeRule.onNodeWithTag("settings.glass.controls")
-        val arrow = composeRule.onNode(hasAnyAncestor(hasTestTag("settings.glass.scrollToTop")) and hasClickAction())
-        list.performScrollToKey("destination.Pages")
-        composeRule.mainClock.advanceTimeBy(600)
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -150f) }
-        pumpSearchUntil { runCatching { arrow.assertIsDisplayed() }.isSuccess }
-        arrow.performClick()
-        pumpSearchUntil {
-            runCatching { composeRule.onNodeWithTag("settings.glass.search").assertIsDisplayed() }.isSuccess
-        }
-    }
-
-    @Test fun `switch destination search target reveals all four persistent modes`() {
-        showPage(target = "glass.destination.Shared.Switches")
-        composeRule.onNodeWithTag("settings.glass.mode.Switches").performScrollTo().performClick()
-        listOf(R.string.glass_effect_mode_disabled, R.string.glass_effect_mode_contour_only,
-            R.string.glass_effect_mode_glass_only, R.string.glass_effect_mode_glass_and_contour).forEach { label ->
-            composeRule.onAllNodesWithText(context.getString(label)).onLast().assertIsDisplayed()
-        }
-        composeRule.onAllNodesWithText(context.getString(R.string.glass_effect_mode_contour_only)).onLast().performClick()
-        composeRule.runOnIdle {
-            assertEquals(GlassAreaMode.ContourOnly, GlassStore(context).read().mode(GlassArea.Switches))
-            assertTrue(store.read().optimizationEnabled)
-            assertEquals("destination.Shared", requireNotNull(glassSearchOption("glass.destination.Shared.Switches")).section)
-        }
-    }
-
-    @Test fun `optimization search reveals its card and warning before disabling`() {
-        showPage(target = "glass.optimization")
-        composeRule.onNodeWithTag("settings.glass.optimization").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.glass_effect_optimization_description)).assertIsDisplayed()
-        composeRule.onNodeWithTag("settings.glass.optimization").performClick()
-        composeRule.runOnIdle {
-            assertFalse(GlassStore(context).read().optimizationEnabled)
-            assertEquals("material", requireNotNull(glassSearchOption("glass.optimization")).section)
-        }
-    }
-
-    @Test fun `global interaction controls persist independently without removing the preview`() {
-        showPage()
-        composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("interactions")
-        composeRule.onNodeWithTag("settings.glass.ripple.enabled").performScrollTo().performClick()
-        composeRule.runOnIdle { assertFalse(store.read().rippleEnabled) }
-        composeRule.onNodeWithTag("settings.glass.jelly.enabled").performScrollTo().performClick()
-        composeRule.runOnIdle {
-            assertFalse(store.read().jellyEnabled)
-            assertFalse(store.read().rippleEnabled)
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("settings.glass.ripple.intensity").assertDoesNotExist()
-        composeRule.onNodeWithTag("settings.glass.ripple.size").assertDoesNotExist()
-        composeRule.onNodeWithTag("settings.glass.jelly.intensity").assertDoesNotExist()
-        composeRule.onNodeWithTag("settings.glass.ripple.enabled").performScrollTo().performClick()
-        composeRule.onNodeWithTag("settings.glass.jelly.enabled").performScrollTo().performClick()
-        listOf("ripple.intensity" to .35f, "ripple.size" to 1.5f, "jelly.intensity" to .6f).forEach { (tag, value) ->
-            composeRule.onNodeWithTag("settings.glass.$tag").performScrollTo()
-            composeRule.onNode(
-                SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress) and
-                    hasAnyAncestor(hasTestTag("settings.glass.$tag")), useUnmergedTree = true,
-            ).performSemanticsAction(SemanticsActions.SetProgress) { it(value) }
-        }
-        composeRule.runOnIdle {
-            val reloaded = GlassStore(context).read()
-            assertEquals(.35f, reloaded.rippleIntensity, .01f)
-            assertEquals(1.5f, reloaded.rippleSize, .01f)
-            assertEquals(.6f, reloaded.jellyIntensity, .01f)
-            assertFalse(context.preferences.getBoolean(glassEnabledKey, false))
-        }
-        composeRule.onNodeWithTag("settings.glass.preview.true").assertIsDisplayed()
-        composeRule.onNodeWithTag("settings.glass.preview.false").assertIsDisplayed()
-    }
-
-    @Test fun `global search reaches every Glass option with its actual subgroup location`() {
-        val targets = GlassSearchOptions.map { it.target }
-        assertEquals(targets.size, targets.map { it.id }.toSet().size)
-        GlassSearchOptions.forEach { option ->
-            val results = app.n_zik.android.components.settings.common.searchSettingsEntries(context, context.getString(option.target.labelRes))
-            assertTrue("Missing ${option.target.id}", results.any { it.id == option.target.id })
-            val location = option.target.locationDescription(context)
-            assertTrue(location.startsWith("${context.getString(R.string.settings_title)} › ${context.getString(R.string.glass_effect_title)}"))
-            assertFalse(location.contains(context.getString(R.string.settings_category_interface)))
-            assertTrue(location.contains(context.getString(R.string.glass_effect_title)))
-            assertTrue(location.contains(context.getString(option.sectionTitle)))
-        }
-        GlassDestinationGroup.entries.forEach { group ->
-            glassDestinationRows(group).forEach { row ->
-                assertEquals("destination.${group.name}", glassSearchOption(row.searchId)?.section)
-            }
-        }
-    }
-
-    @Test fun `Glass group headings find their options and the Glass settings page`() {
-        val groupTitles = GlassSectionGroupTitles + GlassDestinationGroup.entries.associate {
-            it.title to R.string.settings_group_glass_surface_modes
-        }
-        groupTitles.values.distinct().forEach { heading ->
-            val query = context.getString(heading)
-            val expected = GlassSearchOptions.filter { groupTitles[it.sectionTitle] == heading }.map { it.target }
-            assertTrue("Missing indexed controls for $query", expected.isNotEmpty())
-            assertTrue(searchSettingsEntries(context, query).containsAll(expected))
-            assertTrue(heading in glassDestinationKeywordResources())
-        }
-    }
-
-    @Test fun `search opens a collapsed scoped destination and highlights the exact row without writes`() {
-        assertSearchRevealsMode("glass.destination.Onboarding.SettingsCards", "Onboarding.SettingsCards")
-    }
-
-    @Test fun `restoring a Glass destination keeps its current scroll without replaying the search`() {
-        val target = "glass.destination.Onboarding.SettingsCards"
-        val restoration = StateRestorationTester(composeRule)
-        composeRule.mainClock.autoAdvance = false
-        showPage(target = target, restoration = restoration)
-        val targetRow = composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, target), useUnmergedTree = true)
-        pumpSearchUntil {
-            runCatching { targetRow.assertIsDisplayed().assert(SemanticsMatcher.expectValue(SettingsTargetHighlighted, true)) }.isSuccess
-        }
-        val search = composeRule.onNodeWithTag("settings.glass.search")
-        composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("header")
-        search.assertIsDisplayed()
-
-        restoration.emulateSavedInstanceStateRestore()
-        repeat(10) {
-            composeRule.mainClock.advanceTimeBy(350)
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350))
-            composeRule.waitForIdle()
-        }
-        search.assertIsDisplayed()
-    }
-
-    @Test fun `search opens the exact loading indicator selector`() {
-        val row = glassDestinationRows(GlassDestinationGroup.Shared).single { it.area == GlassArea.LoadingIndicators }
-        assertSearchRevealsMode(row.searchId, row.area.name)
-    }
-
-    @Test fun `search opens the exact pull to refresh selector`() {
-        val row = glassDestinationRows(GlassDestinationGroup.Shared).single { it.area == GlassArea.PullToRefresh }
-        assertSearchRevealsMode(row.searchId, row.area.name)
-    }
-
-    private fun assertSearchRevealsMode(target: String, tag: String) {
-        val before = context.preferences.all.toMap()
-        composeRule.mainClock.autoAdvance = false
-        showPage(target = target)
-        pumpSearchUntil {
-            runCatching {
-                composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, target), useUnmergedTree = true)
-                    .assertIsDisplayed().assert(SemanticsMatcher.expectValue(SettingsTargetHighlighted, true))
-            }.isSuccess
-        }
-        composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, target), useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithTag("settings.glass.mode.$tag").assertIsDisplayed()
-        assertEquals(before, context.preferences.all)
-    }
-
-    @Test fun `search highlights the switch for an inactive Glass interaction`() {
-        store.setBoolean(app.n_zik.android.components.glass.glassJellyEnabledKey, false)
-        val messages = mutableListOf<String>()
-        val before = context.preferences.all.toMap()
-        composeRule.mainClock.autoAdvance = false
-        showPage(target = "glass.jelly.intensity", onSearchMessage = { messages.add(it) })
-        val switch = composeRule.onNode(
-            SemanticsMatcher.expectValue(SettingsTargetId, "glass.jelly.enabled"),
-            useUnmergedTree = true,
-        )
-        pumpSearchUntil {
-            runCatching {
-                switch.assertIsDisplayed().assert(SemanticsMatcher.expectValue(SettingsTargetHighlighted, true))
-            }.isSuccess
-        }
-        composeRule.onNodeWithTag("settings.glass.jelly.intensity").assertDoesNotExist()
-        val prerequisite = "${context.getString(R.string.glass_effect_jelly_enabled)} › ${context.getString(R.string.common_state_on)}"
-        assertEquals(listOf(context.getString(R.string.settings_target_prerequisite, prerequisite)), messages)
-        assertFalse(store.read().jellyEnabled)
-        assertEquals(before, context.preferences.all)
-    }
-
-    @Test fun `page search selects and highlights a Glass control while keeping the comparison pinned`() {
-        store.setBoolean(app.n_zik.android.components.glass.glassRippleEnabledKey, true)
-        val before = store.read()
-        showPage()
-        val preview = composeRule.onNodeWithTag("settings.glass.preview")
-        val initialBounds = preview.fetchSemanticsNode().boundsInRoot
-        val search = composeRule.onNodeWithTag("settings.glass.search")
-        search.performClick().performTextReplacement(context.getString(R.string.glass_effect_ripple_size))
-        val target = "glass.ripple.size"
-        val result = composeRule.onNodeWithTag("settings.glass.entry.$target")
-        result.assertIsDisplayed()
-        assertEquals(initialBounds, preview.fetchSemanticsNode().boundsInRoot)
-        composeRule.mainClock.autoAdvance = false
-        result.performClick()
-        pumpSearchUntil {
-            runCatching {
-                composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, target), useUnmergedTree = true)
-                    .assertIsDisplayed().assert(SemanticsMatcher.expectValue(SettingsTargetHighlighted, true))
-            }.isSuccess
-        }
-        assertEquals(initialBounds, preview.fetchSemanticsNode().boundsInRoot)
-        assertEquals(before, store.read())
-        result.assertDoesNotExist()
-        composeRule.mainClock.autoAdvance = true
-        composeRule.onNodeWithTag("settings.glass.ripple.enabled").performScrollTo().performClick()
-        composeRule.onNodeWithTag("settings.glass.ripple.intensity").assertDoesNotExist()
-        composeRule.onNodeWithTag("settings.glass.ripple.size").assertDoesNotExist()
-        composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("header")
-        search.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
-    }
-
-    @Test fun `page search gives empty feedback for a setting outside Glass`() {
-        val messages = mutableListOf<String>()
-        showPage(onSearchMessage = { messages.add(it) })
-        val search = composeRule.onNodeWithTag("settings.glass.search")
-        search.performClick().performTextReplacement(context.getString(R.string.settings_audio_crossfade_label))
-        composeRule.onNodeWithTag("settings.glass.entry.general.playback.crossfade").assertDoesNotExist()
-        pumpSearchUntil { messages.isNotEmpty() }
-        assertEquals(listOf(context.getString(R.string.search_no_results_message)), messages)
-        search.performTextReplacement("")
-        composeRule.onNodeWithTag("settings.glass.master").assertIsNotDisplayed()
-    }
-
-    @Test fun `page search highlights rendering quality when refraction is unavailable`() {
-        val messages = mutableListOf<String>()
-        store.setProfile(GlassQuality.Performance)
-        val before = store.read()
-        showPage(onSearchMessage = { messages.add(it) })
-        val query = context.getString(R.string.glass_effect_refraction_depth)
-        composeRule.onNodeWithTag("settings.glass.search").performClick().performTextReplacement(query)
-        val result = composeRule.onNodeWithTag("settings.glass.entry.glass.refractionDepth")
-        result.assertIsDisplayed()
-        composeRule.mainClock.autoAdvance = false
-        result.performClick()
-        pumpSearchUntil {
-            runCatching {
-                composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, "glass.quality"), useUnmergedTree = true)
-                    .assertIsDisplayed().assert(SemanticsMatcher.expectValue(SettingsTargetHighlighted, true))
-            }.isSuccess
-        }
-        val quality = context.getString(R.string.glass_effect_rendering_quality)
-        val balanced = context.getString(R.string.glass_effect_quality_balanced)
-        val high = context.getString(R.string.glass_effect_quality_high)
-        val prerequisite = "$quality › $balanced / $high"
-        assertEquals(listOf(context.getString(R.string.settings_target_prerequisite, prerequisite)), messages)
-        assertEquals(before, store.read())
-        assertEquals(listOf(query), SearchHistoryStore.all(context.preferences, SearchHistoryStore.PAGE_SETTINGS_GLASS))
-    }
-
-    @Test fun `page search history honors pause and global clearing`() {
-        val page = SearchHistoryStore.PAGE_SETTINGS_GLASS
-        val query = context.getString(R.string.glass_effect_ripple_enabled)
-        val pausedQuery = context.getString(R.string.glass_effect_jelly_enabled)
-        showPage()
-        val search = composeRule.onNodeWithTag("settings.glass.search")
-        search.performClick().performTextReplacement(query)
-        search.performImeAction()
-        composeRule.runOnIdle {
-            assertEquals(listOf(query), SearchHistoryStore.all(context.preferences, page))
-            assertEquals(1, SearchHistoryStore.countAll(context.preferences))
-            context.preferences.edit().putBoolean(pauseSearchHistoryKey, true).apply()
-        }
-        search.performClick().performTextReplacement(pausedQuery)
-        search.performImeAction()
-        composeRule.runOnIdle {
-            assertEquals(listOf(query), SearchHistoryStore.all(context.preferences, page))
-            SearchHistoryStore.clearAll(context.preferences)
-            assertEquals(0, SearchHistoryStore.countAll(context.preferences))
-        }
-    }
-
-    private fun pumpSearchUntil(condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < deadline) {
-            composeRule.mainClock.advanceTimeBy(50)
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
-            if (condition()) return
-        }
-        assertTrue("The exact Glass option must become visible and highlighted", condition())
-    }
-
     private fun scrollToArea(area: GlassArea) {
         val group = GlassDestinationGroup.entries.single { destination ->
             glassDestinationRows(destination).any { it.area == area && it.scope == GlassScope.Shared }
@@ -478,7 +157,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `destination cards animate opening and closing without changing saved modes`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("destination.Navigation")
         val group = composeRule.onNodeWithTag("settings.glass.group.Navigation")
         val toggle = composeRule.onNodeWithTag("settings.glass.group.Navigation.toggle")
@@ -527,7 +206,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `each Glass choice explains its purpose instead of showing inheritance jargon`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("destination.Pages")
         composeRule.onNodeWithTag("settings.glass.group.Pages.toggle").performClick()
         val description = context.getString(R.string.glass_effect_role_home_actions_description)
@@ -545,7 +224,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `player choices persist and matching the general choice needs no extra setting`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("destination.Playback")
         composeRule.onNodeWithTag("settings.glass.group.Playback.toggle").performClick()
         composeRule.onNodeWithTag("settings.glass.mode.PlayerTransport.ActionButtons").performScrollTo().performClick()
@@ -565,7 +244,7 @@ class GlassSettingsPageTest {
 
     @Test fun `queue surface offers every material mode and restores Glass after disabling`() {
         store.setAreaMode(GlassArea.Menus, GlassAreaMode.GlassOnly)
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("destination.Playback")
         composeRule.onNodeWithTag("settings.glass.group.Playback.toggle").performClick()
         val selector = composeRule.onNodeWithTag("settings.glass.mode.Queue.Menus")
@@ -591,7 +270,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `title favorite selector changes its own policy while panel and transport stay independent`() {
-        showPage(target = "glass.destination.PlayerFavorite.ActionButtons")
+        showGlassSettingsTestPage(composeRule, appearance, target = "glass.destination.PlayerFavorite.ActionButtons")
         val selector = composeRule.onNodeWithTag("settings.glass.mode.PlayerFavorite.ActionButtons")
         selector.performScrollTo().performClick()
         composeRule.onAllNodesWithText(context.getString(R.string.glass_effect_mode_disabled)).onLast().performClick()
@@ -601,28 +280,6 @@ class GlassSettingsPageTest {
         assertEquals(GlassAreaMode.GlassAndContour, reloaded.contextMode(GlassScope.PlayerHeader, GlassArea.ActionButtons))
         assertEquals(GlassAreaMode.GlassAndContour, reloaded.contextMode(GlassScope.PlayerInformation, GlassArea.ActionButtons))
         assertEquals(GlassAreaMode.GlassAndContour, reloaded.contextMode(GlassScope.PlayerTransport, GlassArea.ActionButtons))
-    }
-
-    private fun showPage(
-        onboarding: Boolean = false,
-        headerInset: Dp = 0.dp,
-        target: String = "",
-        onSearchMessage: ((String) -> Unit)? = null,
-        restoration: StateRestorationTester? = null,
-    ) {
-        val content: @Composable () -> Unit = {
-            CompositionLocalProvider(
-                LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
-                LocalAppearance provides appearance,
-                LocalGlassArtworkColor provides Color.Magenta,
-                LocalAppHeaderContentInset provides { headerInset },
-                LocalAppHeaderOverlayInset provides { headerInset },
-                LocalSettingsSearchMessage provides (onSearchMessage ?: LocalSettingsSearchMessage.current),
-            ) {
-                if (onboarding) OnboardingGlassScreen(onComplete = {}) else GlassSettingsPage(target = target)
-            }
-        }
-        if (restoration != null) restoration.setContent(content) else composeRule.setContent(content)
     }
 
     /** Matches the activity's onboarding scene: AppNavigation has not installed its page backdrop. */
@@ -746,7 +403,7 @@ class GlassSettingsPageTest {
             .putBoolean(showMiniPlayerSkipForwardKey, false)
             .putBoolean(showMiniPlayerAudioOutputKey, false)
             .commit()
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         listOf(true, false).forEach { enabled ->
             val paneTag = "settings.glass.preview.$enabled"
             val pane = composeRule.onNodeWithTag(paneTag).fetchSemanticsNode().boundsInRoot
@@ -858,7 +515,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `comparison stays in one fixed position while scrolling all Glass controls`() {
-        showPage(headerInset = 56.dp)
+        showGlassSettingsTestPage(composeRule, appearance, headerInset = 56.dp)
         val preview = composeRule.onNodeWithTag("settings.glass.preview")
         val initialBounds = preview.fetchSemanticsNode().boundsInRoot
         assertTrue("Preview clears the app header", initialBounds.top >= with(composeRule.density) { 56.dp.toPx() })
@@ -878,7 +535,7 @@ class GlassSettingsPageTest {
     @Test
     @Config(qualifiers = "w800dp-h360dp-land")
     fun `short landscape keeps both previews visible and the final area reachable`() {
-        showPage(headerInset = 56.dp)
+        showGlassSettingsTestPage(composeRule, appearance, headerInset = 56.dp)
         val controls = composeRule.onNodeWithTag("settings.glass.controls")
         scrollToArea(GlassArea.SearchBars)
         composeRule.onNodeWithTag("settings.glass.mode.SearchBars").assertIsDisplayed().performClick()
@@ -907,7 +564,7 @@ class GlassSettingsPageTest {
 
     private fun assertCompleteGlassSurface(onboarding: Boolean) {
         val before = store.read()
-        showPage(onboarding)
+        showGlassSettingsTestPage(composeRule, appearance, onboarding)
         listOf(true, false).forEach { enabled ->
             composeRule.onNodeWithTag("settings.glass.preview.$enabled")
                 .assertIsDisplayed()
@@ -941,7 +598,7 @@ class GlassSettingsPageTest {
     fun `comparison renders different native mini player material without persisting forced modes`() {
         store.setFloat(glassFilmKey, .1f)
         val before = store.read()
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         fun pixels(enabled: Boolean) = composeRule.onNode(
             hasTestTag("settings.glass.miniPlayer") and
                 hasAnyAncestor(hasTestTag("settings.glass.preview.$enabled")),
@@ -977,12 +634,12 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `Glass page shows its description below the title`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithText(context.getString(R.string.glass_effect_summary)).assertIsDisplayed()
     }
 
     @Test fun `readability sliders save dialog and menu dimming independently while master is off`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         val dialogLabel = context.getString(R.string.glass_effect_dialog_dimming)
         val menuLabel = context.getString(R.string.glass_effect_menu_dimming)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("readability")
@@ -1057,7 +714,7 @@ class GlassSettingsPageTest {
     @Test fun masterIsAvailableWithoutChangingFineMaterialPreferences() {
         store.setFloat(glassFilmKey, .263f)
         val before = store.read()
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.preview").assertIsDisplayed()
         composeRule.onNodeWithTag("settings.glass.master").performClick()
         confirmEnableWarning()
@@ -1125,7 +782,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `enable warning can be cancelled without changing Glass preferences`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         val before = store.read()
         composeRule.onNodeWithTag("settings.glass.master").performClick()
         composeRule.onNodeWithText(context.getString(R.string.glass_effect_enable_warning_description)).assertIsDisplayed()
@@ -1142,7 +799,7 @@ class GlassSettingsPageTest {
 
     @Test fun nativeNumericDialogRoundTripPreservesFineMaterialValue() {
         store.setFloat(glassFilmKey, .263f)
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("colour")
         scrollControlsToText(context.getString(R.string.glass_effect_film))
         composeRule.onNodeWithText(context.getString(R.string.glass_effect_film)).performClick()
@@ -1154,7 +811,7 @@ class GlassSettingsPageTest {
 
     @Test fun `area picker offers all four modes while the master stays disabled`() {
         store.setFloat(glassFilmKey, .263f)
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         scrollToArea(GlassArea.Nav)
         val modes = listOf(
             R.string.glass_effect_mode_disabled to GlassAreaMode.Disabled,
@@ -1180,7 +837,7 @@ class GlassSettingsPageTest {
     @Test fun choosingAProfilePreservesItsDefaultsAndLeavesMasterDisabled() {
         store.setFloat(glassFilmKey, .263f)
         store.setBoolean(glassNavKey, false)
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("material")
         composeRule.onNodeWithTag("settings.glass.quality").performClick()
         composeRule.onAllNodesWithText(context.getString(R.string.glass_effect_quality_high)).onLast().performClick()
@@ -1192,7 +849,7 @@ class GlassSettingsPageTest {
 
     @Test fun `shared area choices remain independently editable across destination groups`() {
         val before = store.read()
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         GlassArea.entries.forEach { area ->
             scrollToArea(area)
             composeRule.onNodeWithTag("settings.glass.area.${area.name}").assertExists()
@@ -1208,7 +865,7 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `images offer only disabled or contour and explain their sharp interior`() {
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         scrollToArea(GlassArea.Images)
         composeRule.onNodeWithTag("settings.glass.mode.Images").performClick()
         composeRule.onAllNodesWithText(context.getString(R.string.glass_effect_mode_disabled)).onLast().assertIsDisplayed()
@@ -1225,7 +882,7 @@ class GlassSettingsPageTest {
 
     @Test fun nativeTintSourceDialogExposesDynamicArtworkWithoutChangingMaterialValues() {
         store.setFloat(glassFilmKey, .263f)
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("colour")
         composeRule.onNodeWithTag("settings.glass.tintSource").performClick()
         composeRule.onNodeWithText(context.getString(R.string.common_color_source_artwork)).performClick()
@@ -1236,7 +893,7 @@ class GlassSettingsPageTest {
 
     @Test fun hueAndColourPickerAreOnlyAvailableForCustomSource() {
         store.setTint(GlassTintSource.Custom)
-        showPage()
+        showGlassSettingsTestPage(composeRule, appearance)
         composeRule.onNodeWithTag("settings.glass.controls").performScrollToKey("colour")
         composeRule.onNodeWithTag("settings.glass.hue").assertExists()
         composeRule.onNodeWithTag("settings.glass.tint").assertExists()
