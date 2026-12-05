@@ -1,22 +1,18 @@
 package app.n_zik.innertube
 
+import java.net.Proxy
+import kotlin.concurrent.Volatile
+
+import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.compression.ContentEncoding
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.api.SendingRequest
-import io.ktor.client.plugins.api.createClientPlugin
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.request.get
-import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.HttpHeaders
-import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
-import io.ktor.http.content.TextContent
-import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.Serializable
+import okhttp3.Authenticator
+import okhttp3.Cache
+
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.AccountInfo
 import app.n_zik.innertube.models.AccountMenuResponse
@@ -25,416 +21,111 @@ import app.n_zik.innertube.models.MusicNavigationButtonRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
 import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.utils.InnertubeLogger
-import app.n_zik.innertube.utils.parseCookieString
-import app.n_zik.innertube.utils.sha1
-import kotlin.concurrent.Volatile
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import java.net.Proxy
-import java.util.Locale
 import app.n_zik.innertube.models.SectionListRenderer
-import com.metrolist.innertubex.InnerTube
-import com.metrolist.innertubex.models.YouTubeClient
-import okhttp3.ConnectionPool
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.Cache
-
-
-internal val WebRemixBrowseContinuation = createClientPlugin("WebRemixBrowseContinuation") {
-    on(SendingRequest) { request, content ->
-        if (content !is TextContent ||
-            request.headers["X-YouTube-Client-Name"] != YouTubeClient.WEB_REMIX.clientId ||
-            request.url.host != "music.youtube.com" ||
-            request.url.encodedPath != "/youtubei/v1/browse" ||
-            "continuation" in request.url.parameters
-        ) return@on
-
-        val payload = Json.parseToJsonElement(content.text) as? JsonObject ?: return@on
-        val token = (payload["continuation"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-        // WEB_REMIX can return metadata alone when the continuation is only in the body.
-        if (!token.isNullOrBlank()) request.url.parameters["continuation"] = token
-    }
-}
+import app.n_zik.innertube.models.Thumbnail
 
 object Innertube {
 
-    private const val YOUTUBE_MUSIC_HOST = "music.youtube.com"
     const val DEFAULT_VISITOR_DATA = "CgtMN0FkbDFaWERfdyi8t4u7BjIKCgJWThIEGgAgWQ%3D%3D"
 
-    /**
-     * Root-level offline gate, wired by the app at startup (MainApplication).
-     * When non-null and it returns false, every outbound request short-circuits
-     * with a synthetic 503 before leaving the process. Read live per request, so
-     * no transport rebuild is needed when the app sets it. Null until wired keeps
-     * the module self-contained for standalone/tests use.
-     */
-    @Volatile
-    var offlineGate: (() -> Boolean)? = null
+    private val transport = InnertubeTransport(this)
 
-    private var transportCache: Cache? = null
-    private var transportProxy: Proxy? = null
-    private var transportProxyAuthenticator: okhttp3.Authenticator = okhttp3.Authenticator.NONE
+    /** Gates outbound transport requests when the app is offline. */
+    var offlineGate: (() -> Boolean)?
+        get() = transport.offlineGate
+        set(value) { transport.offlineGate = value }
 
     /** The host owns the proxy and cache for the current profile. */
     @Synchronized
-    fun configureTransport(proxy: Proxy?, proxyAuthenticator: okhttp3.Authenticator, cache: Cache?) {
-        if (transportProxy == proxy && transportProxyAuthenticator == proxyAuthenticator && transportCache === cache) return
-        transportProxy = proxy
-        transportProxyAuthenticator = proxyAuthenticator
-        transportCache = cache
-        recreateTransport()
-    }
+    fun configureTransport(proxy: Proxy?, proxyAuthenticator: Authenticator, cache: Cache?) =
+        transport.configureTransport(proxy, proxyAuthenticator, cache)
 
-    private fun createClient() = HttpClient(OkHttp) {
-        expectSuccess = false
-        install(WebRemixBrowseContinuation)
+    val client: HttpClient
+        get() = transport.client
 
-        install(ContentNegotiation) {
-            json(Json {
-                ignoreUnknownKeys = true
-                explicitNulls = false
-                encodeDefaults = true
-            })
-        }
+    internal var innerTubeX: InnerTube
+        get() = transport.innerTubeX
+        set(value) { transport.innerTubeX = value }
 
-        install(ContentEncoding) {
-            gzip(0.9F)
-            deflate(0.8F)
-        }
+    var regionOverrideActive: Boolean
+        get() = transport.regionOverrideActive
+        set(value) { transport.regionOverrideActive = value }
 
-        install(io.ktor.client.plugins.HttpTimeout) {
-            requestTimeoutMillis = 60_000
-            connectTimeoutMillis = 30_000
-            socketTimeoutMillis = 60_000
-        }
-
-        engine {
-            proxy = transportProxy
-            config {
-                proxyAuthenticator(transportProxyAuthenticator)
-                // Enable HTTP/2 for better compatibility with YouTube servers
-                protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
-                // Retry on connection failure (like Metrolist)
-                retryOnConnectionFailure(true)
-                // Connection pool for better performance (like Metrolist)
-                connectionPool(okhttp3.ConnectionPool(10, 5, java.util.concurrent.TimeUnit.MINUTES))
-                cache(transportCache)
-                // OkHttp-level timeouts (like Metrolist)
-                connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-                readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-                writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-                // Root-level offline gate (app-wired): short-circuits before the logging
-                // interceptor so a blocked request produces exactly one log line.
-                addInterceptor { chain ->
-                    val gate = offlineGate
-                    if (gate != null && !gate()) {
-                        val request = chain.request()
-                        InnertubeLogger.d("Innertube", "offline: short-circuited ${request.method} ${request.url.encodedPath}")
-                        return@addInterceptor Response.Builder()
-                            .request(request)
-                            .protocol(Protocol.HTTP_1_1)
-                            .code(503)
-                            .message("No network connection")
-                            .build()
-                    }
-                    chain.proceed(chain.request())
-                }
-                // Network logging interceptor
-                addInterceptor { chain ->
-                    val request = chain.request()
-                    val url = request.url
-                    val method = request.method
-                    val startTime = System.currentTimeMillis()
-                    InnertubeLogger.d("Innertube", "→ $method ${url.encodedPath}")
-                    val response = chain.proceed(request)
-                    val elapsed = System.currentTimeMillis() - startTime
-                    InnertubeLogger.d("Innertube", "← $method ${url.encodedPath} ${response.code} (${elapsed}ms)")
-                    response
-                }
-            }
-        }
-
-        defaultRequest {
-            url("https://music.youtube.com/youtubei/v1/")
-            header("Accept", "application/json")
-            header("Cache-Control", "no-cache")
-        }
-    }
-
-    var client = createClient()
-        private set
-
-    // internal (not private) so module-internal tests can inject an InnertubeX stub —
-    // the app module cannot reach it, so the module's public API is unchanged
-    internal var innerTubeX = com.metrolist.innertubex.InnerTube(client)
-    private var transportGeneration = 0L
-
-    var regionOverrideActive: Boolean = false
-        set(value) {
-            if (field == value) return
-            field = value
-            // Don't propagate to innerTubeX.regionOverrideActive —
-            // that flag strips visitor data from browse requests, causing 400 errors.
-            // We only use it locally for locale override in applyLocale().
-            if (value) applyLocale()
-        }
-
-    var regionOverride: String = ""
-        set(value) {
-            if (field == value) return
-            field = value
-            if (regionOverrideActive) applyLocale()
-        }
-
-    private val mutableBrowseSessionGeneration = MutableStateFlow(0L)
+    var regionOverride: String
+        get() = transport.regionOverride
+        set(value) { transport.regionOverride = value }
 
     /** Changes when playlist browse credentials or the authenticated browse mode change. */
-    val browseSessionGeneration = mutableBrowseSessionGeneration.asStateFlow()
+    val browseSessionGeneration = transport.browseSessionGeneration
 
     var useLoginForBrowse: Boolean
-        get() = innerTubeX.useLoginForBrowse
-        set(value) {
-            synchronized(this) {
-                if (innerTubeX.useLoginForBrowse != value) {
-                    innerTubeX.useLoginForBrowse = value
-                    mutableBrowseSessionGeneration.value++
-                }
-            }
-        }
+        get() = transport.useLoginForBrowse
+        set(value) { transport.useLoginForBrowse = value }
 
-    // When false, [search] sends guest requests (no account cookie/auth/dataSyncId)
-    // even while an account session is loaded — keeps searches out of the account
-    // history/suggestions. Restored from the app's settings at startup (MainApplication).
-    // @Volatile: written on the main thread (startup restore, toggle click) and read by
-    // [search] on a background dispatcher.
+    /** Sends searches as a guest when disabled, even with an active account. */
     @Volatile
     var useLoginForSearch: Boolean = true
 
-    @Synchronized
-    private fun recreateTransport() {
-        val session = innerTubeX.sessionSnapshot()
-        innerTubeX.close()
-        client.close()
-        client = createClient()
-        innerTubeX = com.metrolist.innertubex.InnerTube(client).also { replacement ->
-            replacement.locale = session.locale
-            replacement.replaceSession(
-                cookie = session.cookie,
-                visitorData = session.visitorData,
-                dataSyncId = session.dataSyncId,
-                authUser = session.authUser,
-                useLoginForBrowse = session.useLoginForBrowse,
-            )
-            replacement.regionOverrideActive = session.regionOverrideActive
-        }
-        transportGeneration++
-    }
-
     class ExtractionTransport internal constructor(
-        val innerTube: com.metrolist.innertubex.InnerTube,
+        val innerTube: InnerTube,
         val httpClient: HttpClient,
         val generation: Long,
     )
 
     @Synchronized
-    fun extractionTransport(): ExtractionTransport =
-        ExtractionTransport(
-            innerTube = innerTubeX,
-            httpClient = client,
-            generation = transportGeneration,
-        )
+    fun extractionTransport(): ExtractionTransport = transport.extractionTransport()
 
     var locale: YouTubeLocale
-        get() = YouTubeLocale(
-            gl = innerTubeX.locale.gl,
-            hl = innerTubeX.locale.hl
-        )
-        set(value) {
-            innerTubeX.locale = com.metrolist.innertubex.models.YouTubeLocale(
-                gl = value.gl,
-                hl = value.hl
-            )
-        }
+        get() = transport.locale
+        set(value) { transport.locale = value }
 
     var visitorData: String?
-        get() = innerTubeX.visitorData
-        set(value) { innerTubeX.visitorData = value }
+        get() = transport.visitorData
+        set(value) { transport.visitorData = value }
 
     var dataSyncId: String?
-        get() = innerTubeX.dataSyncId
-        set(value) {
-            synchronized(this) {
-                if (innerTubeX.dataSyncId != value) {
-                    innerTubeX.dataSyncId = value
-                    mutableBrowseSessionGeneration.value++
-                }
-            }
-        }
+        get() = transport.dataSyncId
+        set(value) { transport.dataSyncId = value }
 
     var cookie: String?
-        get() = innerTubeX.cookie
-        set(value) {
-            synchronized(this) {
-                if (innerTubeX.cookie != value) {
-                    innerTubeX.cookie = value
-                    cookieMap = value?.let(::parseCookieString).orEmpty()
-                    mutableBrowseSessionGeneration.value++
-                }
-            }
-        }
+        get() = transport.cookie
+        set(value) { transport.cookie = value }
 
-    var cookieMap = emptyMap<String, String>()
+    var cookieMap: Map<String, String>
+        get() = transport.cookieMap
+        set(value) { transport.cookieMap = value }
 
     @Synchronized
-    fun youtubeSessionSnapshot(): YouTubeSession = innerTubeX.sessionSnapshot().let { session ->
-        YouTubeSession(session.cookie, session.visitorData, session.dataSyncId, session.authUser)
-    }
+    fun youtubeSessionSnapshot(): YouTubeSession = transport.youtubeSessionSnapshot()
 
     @Synchronized
-    fun replaceYouTubeSession(session: YouTubeSession) {
-        innerTubeX.replaceSession(
-            cookie = session.cookie,
-            visitorData = session.visitorData,
-            dataSyncId = session.dataSyncId,
-            authUser = session.authUser ?: "0",
-            useLoginForBrowse = innerTubeX.useLoginForBrowse,
-        )
-        cookieMap = session.cookie?.let(::parseCookieString).orEmpty()
-        mutableBrowseSessionGeneration.value++
-    }
+    fun replaceYouTubeSession(session: YouTubeSession) = transport.replaceYouTubeSession(session)
 
     @Synchronized
-    internal fun isolatedPlaylistBrowseSession(generation: Long): InnerTube? {
-        if (browseSessionGeneration.value != generation) return null
-        return innerTubeX.createIsolatedSession(includeAccount = true)
-    }
+    internal fun isolatedPlaylistBrowseSession(generation: Long): InnerTube? =
+        transport.isolatedPlaylistBrowseSession(generation)
 
     @Synchronized
-    internal fun playlistBrowseVisitorData(generation: Long, candidate: String?): String? {
-        if (browseSessionGeneration.value != generation) return candidate
-        return innerTubeX.visitorData?.takeIf(String::isNotBlank)
-            ?: candidate?.also { innerTubeX.visitorData = it }
-    }
+    internal fun playlistBrowseVisitorData(generation: Long, candidate: String?): String? =
+        transport.playlistBrowseVisitorData(generation, candidate)
 
     @Synchronized
-    internal fun isolatedYouTubeSession(session: YouTubeSession) =
-        innerTubeX.createIsolatedSession(includeAccount = false).apply {
-            replaceSession(
-                cookie = session.cookie,
-                visitorData = session.visitorData,
-                dataSyncId = session.dataSyncId,
-                authUser = session.authUser ?: "0",
-                useLoginForBrowse = true,
-            )
-        }
+    internal fun isolatedYouTubeSession(session: YouTubeSession): InnerTube =
+        transport.isolatedYouTubeSession(session)
 
-    suspend fun discoverYouTubeChannels(session: YouTubeSession): List<YouTubeChannel> {
-        val candidate = isolatedYouTubeSession(session)
-        try {
-            val response = candidate.accountsList(com.metrolist.innertubex.models.YouTubeClient.WEB)
-            val body = response.bodyAsText()
-            if (!response.status.isSuccess()) throw InnertubeHttpException("accountsList", response.status)
-            return parseYouTubeChannels(body)
-        } finally {
-            candidate.close()
-        }
-    }
+    suspend fun discoverYouTubeChannels(session: YouTubeSession): List<YouTubeChannel> =
+        transport.discoverYouTubeChannels(session)
 
-    suspend fun verifyYouTubeSession(session: YouTubeSession): YouTubeAccountDetails? {
-        val candidate = isolatedYouTubeSession(session)
-        try {
-            if (!candidate.hasSapCookieAuth(candidate.sessionSnapshot())) return null
-            val response = candidate.accountMenu(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX)
-            val body = response.bodyAsText()
-            if (!response.status.isSuccess()) return null
-            return parseYouTubeAccountDetails(body)
-        } finally {
-            candidate.close()
-        }
-    }
+    suspend fun verifyYouTubeSession(session: YouTubeSession): YouTubeAccountDetails? =
+        transport.verifyYouTubeSession(session)
 
     suspend fun fetchYouTubeChannelEmail(session: YouTubeSession, account: YouTubeAccountDetails): String? =
-        fetchYouTubeAccountSwitcher(session)?.channelEmail(account.channelId, account.info.channelHandle)
+        transport.fetchYouTubeChannelEmail(session, account)
 
-    suspend fun fetchYouTubeChannelEmails(session: YouTubeSession, channels: List<YouTubeChannel>): List<YouTubeChannel> {
-        if (channels.all { it.email != null }) return channels
-        val accounts = fetchYouTubeAccountSwitcher(session) ?: return channels
-        return fillYouTubeChannelEmails(channels, accounts)
-    }
+    suspend fun fetchYouTubeChannelEmails(session: YouTubeSession, channels: List<YouTubeChannel>): List<YouTubeChannel> =
+        transport.fetchYouTubeChannelEmails(session, channels)
 
-    private suspend fun fetchYouTubeAccountSwitcher(session: YouTubeSession): List<YouTubeChannel>? {
-        val cookie = session.cookie ?: return null
-        val cookieValues = parseCookieString(cookie)
-        val sapisid = cookieValues["SAPISID"] ?: cookieValues["__Secure-3PAPISID"]
-            ?: cookieValues["__Secure-1PAPISID"] ?: return null
-        val origin = "https://$YOUTUBE_MUSIC_HOST"
-        val seconds = System.currentTimeMillis() / 1000
-        val hash = sha1("$seconds $sapisid $origin")
-        val requestClient = client.config { followRedirects = false }
-        try {
-            val response = requestClient.get("$origin/getAccountSwitcherEndpoint") {
-                header(HttpHeaders.Cookie, cookie)
-                header(HttpHeaders.Authorization, "SAPISIDHASH ${seconds}_$hash")
-                header(HttpHeaders.Origin, origin)
-                header(HttpHeaders.CacheControl, "no-store")
-                header("X-Goog-AuthUser", session.authUser ?: "0")
-            }
-            return if (response.status.isSuccess()) {
-                parseYouTubeChannels(response.bodyAsText())
-            } else null
-        } finally {
-            requestClient.close()
-        }
-    }
-
-    // YouTube Music supported countries (same as Metrolist's CountryCodeToName)
-    // ISO-valid but YT-unsupported regions (e.g. MM) cause 400 errors
-    private val YOUTUBE_COUNTRIES = setOf(
-        "DZ", "AR", "AU", "AT", "AZ", "BH", "BD", "BY", "BE", "BO", "BA", "BR", "BG",
-        "KH", "CA", "CL", "HK", "CO", "CR", "HR", "CY", "CZ", "DK", "DO", "EC", "EG",
-        "SV", "EE", "FI", "FR", "GE", "DE", "GH", "GR", "GT", "HN", "HU", "IS", "IN",
-        "ID", "IQ", "IE", "IL", "IT", "JM", "JP", "JO", "KZ", "KE", "KR", "KW", "LA",
-        "LV", "LB", "LY", "LI", "LT", "LU", "MK", "MY", "MT", "MX", "ME", "MA", "NP",
-        "NL", "NZ", "NI", "NG", "NO", "OM", "PK", "PA", "PG", "PY", "PE", "PH", "PL",
-        "PT", "PR", "QA", "RO", "RU", "SA", "SN", "RS", "SG", "SK", "SI", "ZA", "ES",
-        "LK", "SE", "CH", "TW", "TZ", "TH", "TN", "TR", "UG", "UA", "AE", "GB", "US",
-        "UY", "VE", "VN", "YE", "ZW"
-    )
-
-    init {
-        applyLocale()
-    }
-
-    private fun applyLocale() {
-        val gl = if (regionOverrideActive && regionOverride.isNotBlank()) {
-            regionOverride.uppercase()
-        } else {
-            val rawGl = Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
-            rawGl.takeIf { it in YOUTUBE_COUNTRIES } ?: "US"
-        }
-        val hl = Locale.getDefault().toLanguageTag()
-            .takeIf { it.length >= 2 }?.substringBefore("-") ?: "en"
-        innerTubeX.locale = com.metrolist.innertubex.models.YouTubeLocale(
-            gl = gl,
-            hl = hl
-        )
-    }
-
-    suspend fun ensureVisitorData() {
-        if (visitorData.isNullOrBlank()) {
-            runCatching {
-                visitorData = innerTubeX.fetchFreshVisitorData()
-            }
-        }
-    }
+    suspend fun ensureVisitorData() = transport.ensureVisitorData()
 
     @Serializable
     data class Info<T : NavigationEndpoint.Endpoint>(
@@ -856,10 +547,6 @@ object Innertube {
         return this
     }
 
-    /*******************************************
-     * NEW CODE
-     */
-
     suspend fun createPlaylist(
         client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
         title: String,
@@ -1109,17 +796,6 @@ object Innertube {
     ) = innerTubeX.player(client, videoId, playlistId, signatureTimestamp, poToken)
 }
 
-/**
- * Maps the [Innertube.useLoginForSearch] setting to the `setLogin` argument of
- * `InnerTube.search` (innertubex).
- *
- * `true` (setting ON) -> `null`: the library default, i.e. an authenticated request
- * when a session is loaded — the pre-existing behavior, kept exactly (including any
- * future upstream evolution of that default).
- * `false` (setting OFF) -> `false`: an explicit guest request — no account cookie,
- * no X-Goog-AuthUser/SAPISIDHASH and a null dataSyncId in the body context
- * (visitorData is still sent, as in any innertubex request).
- */
+/** Returns null to preserve the upstream login default, or false for an explicit guest search. */
 internal fun searchSetLogin(useLoginForSearch: Boolean): Boolean? =
     if (useLoginForSearch) null else false
-

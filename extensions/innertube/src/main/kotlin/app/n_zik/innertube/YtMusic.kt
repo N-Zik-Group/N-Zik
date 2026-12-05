@@ -1,19 +1,12 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.clients.YouTubeLocale
 import com.metrolist.innertubex.InnerTube
-import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.call.body
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import app.n_zik.innertube.utils.InnertubeLogger
-import app.n_zik.innertube.utils.collectPlaylistSongs
+
+import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.CreatePlaylistResponse
 import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.Runs
@@ -29,179 +22,85 @@ import app.n_zik.innertube.requests.HomePage
 import app.n_zik.innertube.requests.NewReleaseAlbumPage
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
-
+import app.n_zik.innertube.utils.InnertubeLogger
 
 object YtMusic {
 
     const val PLAYLIST_SIZE_LIMIT = 5000
 
-    suspend fun createPlaylist(title: String) = runCatching {
-        Innertube.createPlaylist(title = title).body<CreatePlaylistResponse>().playlistId
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "createPlaylist error", it)
-    }
+    suspend fun createPlaylist(title: String) =
+        YouTubePublicationCommands.createPlaylist(title)
 
-    suspend fun deletePlaylist(playlistId: String) = runCatching {
-        Innertube.deletePlaylist(playlistId = playlistId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "deletePlaylist error", it)
-    }
+    suspend fun deletePlaylist(playlistId: String) =
+        YouTubePublicationCommands.deletePlaylist(playlistId)
 
-    suspend fun renamePlaylist(playlistId: String, name: String) = runCatching {
-        Innertube.renamePlaylist(playlistId = playlistId, name = name)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "renamePlaylist error", it)
-    }
+    suspend fun renamePlaylist(playlistId: String, name: String) =
+        YouTubePublicationCommands.renamePlaylist(playlistId, name)
 
-    suspend fun addToPlaylist(playlistId: String, videoId: String) = runCatching {
-        Innertube.addToPlaylist(playlistId = playlistId, videoId = videoId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "addToPlaylist(single) error", it)
-    }
+    suspend fun addToPlaylist(playlistId: String, videoId: String) =
+        YouTubePublicationCommands.addToPlaylist(playlistId, videoId)
 
-    suspend fun addPlaylistOccurrence(playlistId: String, videoId: String): Result<String?> = runCatching {
-        val response = Innertube.addToPlaylist(playlistId = playlistId, videoId = videoId).body<JsonObject>()
-        confirmedAddedOccurrence(response)
-    }
+    suspend fun addPlaylistOccurrence(playlistId: String, videoId: String): Result<String?> =
+        YouTubePublicationCommands.addPlaylistOccurrence(playlistId, videoId)
 
     /** Keeps mutations on the account captured before the upload, even if the UI switches accounts. */
     suspend fun <T> withPlaylistPublisher(session: YouTubeSession, publish: suspend PlaylistPublisher.() -> T): T =
-        withIsolatedSession(session) { source -> PlaylistPublisher(source).publish() }
+        YouTubePublicationCommands.withIsolatedSession(session) { source -> PlaylistPublisher(source).publish() }
 
     suspend fun <T> withFavoriteSession(session: YouTubeSession, change: suspend FavoriteSession.() -> T): T =
-        withIsolatedSession(session) { source -> FavoriteSession(source).change() }
-
-    private suspend fun <T> withIsolatedSession(session: YouTubeSession, action: suspend (InnerTube) -> T): T {
-        val source = Innertube.isolatedYouTubeSession(session)
-        return try {
-            action(source)
-        } finally {
-            source.close()
-        }
-    }
+        YouTubePublicationCommands.withIsolatedSession(session) { source -> FavoriteSession(source).change() }
 
     class FavoriteSession internal constructor(private val source: InnerTube) {
         suspend fun changeSong(videoId: String, like: Boolean): Result<Unit> =
-            runCatching { Innertube.changeFavoriteSong(source, videoId, like) }
+            YouTubePublicationCommands.changeSong(source, videoId, like)
 
         suspend fun changePlaylist(playlistId: String, like: Boolean): Result<Unit> =
-            runCatching { Innertube.changeFavoritePlaylist(source, playlistId, like) }
+            YouTubePublicationCommands.changePlaylist(source, playlistId, like)
     }
 
     class PlaylistPublisher internal constructor(private val source: InnerTube) {
-        suspend fun readComplete(playlistId: String): PlaylistPage {
-            val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
-            val page = parsePlaylistFirstPage(
-                browseId,
-                source.browse(YouTubeClient.WEB_REMIX, browseId = browseId, setLogin = true).body(),
-            )
-            val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
-                parsePlaylistContinuation(
-                    source.browse(YouTubeClient.WEB_REMIX, continuation = token, setLogin = true).body(),
-                )
-            }
-            return page.copy(songs = songs, songsContinuation = null, continuation = null)
-        }
+        suspend fun readComplete(playlistId: String): PlaylistPage =
+            YouTubePublicationCommands.readComplete(source, playlistId)
 
-        suspend fun create(title: String): Result<String> = runCatching {
-            Innertube.createPlaylistForPublication(source, title).body<CreatePlaylistResponse>().playlistId
-        }
+        suspend fun create(title: String): Result<String> =
+            YouTubePublicationCommands.create(source, title)
 
-        suspend fun append(playlistId: String, videoId: String): Result<String?> = runCatching {
-            confirmedAddedOccurrence(Innertube.appendPlaylistForPublication(source, playlistId, videoId).body())
-        }
+        suspend fun append(playlistId: String, videoId: String): Result<String?> =
+            YouTubePublicationCommands.append(source, playlistId, videoId)
     }
 
-    private fun confirmedAddedOccurrence(response: JsonObject): String? {
-        validatePlaylistEdit(response)
-        val results = response["playlistEditResults"] as? JsonArray
-        val added = (results?.singleOrNull() as? JsonObject)?.get("playlistEditVideoAddedResult") as? JsonObject
-        return added?.get("setVideoId")?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-    }
+    suspend fun removePlaylistOccurrence(playlistId: String, videoId: String, occurrenceId: String): Result<Unit> =
+        YouTubePublicationCommands.removePlaylistOccurrence(playlistId, videoId, occurrenceId)
 
-    suspend fun removePlaylistOccurrence(playlistId: String, videoId: String, occurrenceId: String): Result<Unit> = runCatching {
-        validatePlaylistEdit(Innertube.removeFromPlaylist(
-            playlistId = playlistId, videoId = videoId, setVideoId = occurrenceId,
-        ).body())
-    }
+    suspend fun addToPlaylist(playlistId: String, videoIds: List<String>) =
+        YouTubePublicationCommands.addToPlaylist(playlistId, videoIds)
 
-    private fun validatePlaylistEdit(response: JsonObject) {
-        check(response["status"]?.jsonPrimitive?.contentOrNull == "STATUS_SUCCEEDED") {
-            "YouTube did not confirm the playlist edit"
-        }
-    }
+    suspend fun removeFromPlaylist(playlistId: String, videoId: String, setVideoId: String? = null) =
+        YouTubePublicationCommands.removeFromPlaylist(playlistId, videoId, setVideoId)
 
-    suspend fun addToPlaylist(playlistId: String, videoIds: List<String>) = runCatching {
-        val requestedVideoIds = videoIds.take(PLAYLIST_SIZE_LIMIT)
-        val difference = videoIds.size - requestedVideoIds.size
-        if (difference > 0) {
-            InnertubeLogger.w("YtMusic", "addToPlaylist warning: only adding (at most) $PLAYLIST_SIZE_LIMIT ids, (surpassed limit by $difference)")
-        }
-        Innertube.addToPlaylist(playlistId = playlistId, videoIds = requestedVideoIds)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "addToPlaylist (list of size ${videoIds.size}) error", it)
-    }
+    suspend fun addPlaylistToPlaylist(playlistId: String, videoId: String) =
+        YouTubePublicationCommands.addPlaylistToPlaylist(playlistId, videoId)
 
-    suspend fun removeFromPlaylist(playlistId: String, videoId: String, setVideoId: String? = null) = runCatching {
-        InnertubeLogger.d("YtMusic", "removeFromPlaylist params: playlistId: $playlistId, videoId: $videoId, setVideoId: $setVideoId")
-            Innertube.removeFromPlaylist(playlistId = playlistId, videoId = videoId, setVideoId = setVideoId)
-        }.onFailure {
-            InnertubeLogger.e("YtMusic", "removeFromPlaylist error", it)
-        }
+    suspend fun removeFromPlaylist(playlistId: String, videoId: String, setVideoIds: List<String?>) =
+        YouTubePublicationCommands.removeFromPlaylist(playlistId, videoId, setVideoIds)
 
-    suspend fun addPlaylistToPlaylist(playlistId: String, videoId: String) = runCatching {
-        Innertube.addPlaylistToPlaylist(playlistId = playlistId, addPlaylistId = videoId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "addPlaylistToPlaylist error", it)
-    }
+    suspend fun subscribeChannel(channelId: String) =
+        YouTubePublicationCommands.subscribeChannel(channelId)
 
-    suspend fun removeFromPlaylist(playlistId: String, videoId: String, setVideoIds: List<String?>) = runCatching {
-        Innertube.removeFromPlaylist(playlistId = playlistId, videoId = videoId, setVideoIds = setVideoIds)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "removeFromPlaylist (list of size ${setVideoIds.size}) error", it)
-    }
+    suspend fun unsubscribeChannel(channelId: String) =
+        YouTubePublicationCommands.unsubscribeChannel(channelId)
 
-    suspend fun subscribeChannel(channelId: String) = runCatching {
-        InnertubeLogger.d("YtMusic", "subscribeChannel channelId: $channelId")
-        Innertube.subscribeChannel(channelId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "subscribeChannel error", it)
-    }
+    suspend fun likePlaylistOrAlbum(playlistId: String) =
+        YouTubePublicationCommands.likePlaylistOrAlbum(playlistId)
 
-    suspend fun unsubscribeChannel(channelId: String) = runCatching {
-        InnertubeLogger.d("YtMusic", "unsubscribeChannel channelId: $channelId")
-        Innertube.unsubscribeChannel(channelId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "unsubscribeChannel error", it)
-    }
+    suspend fun removelikePlaylistOrAlbum(playlistId: String) =
+        YouTubePublicationCommands.removelikePlaylistOrAlbum(playlistId)
 
-    suspend fun likePlaylistOrAlbum(playlistId: String) = runCatching {
-        InnertubeLogger.d("YtMusic", "likePlaylistOrAlbum playlistId: $playlistId")
-        Innertube.likePlaylistOrAlbum(playlistId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "likePlaylistOrAlbum error", it)
-    }
+    suspend fun likeVideoOrSong(VideoId: String) =
+        YouTubePublicationCommands.likeVideoOrSong(VideoId)
 
-    suspend fun removelikePlaylistOrAlbum(playlistId: String) = runCatching {
-        InnertubeLogger.d("YtMusic", "removelikePlaylistOrAlbum playlistId: $playlistId")
-        Innertube.removelikePlaylistOrAlbum(playlistId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "removelikePlaylistOrAlbum error", it)
-    }
-
-    suspend fun likeVideoOrSong(VideoId: String) = runCatching {
-        InnertubeLogger.d("YtMusic", "likeVideoOrSong VideoId: $VideoId")
-        Innertube.likeVideoOrSong(VideoId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "likeVideoOrSong error", it)
-    }
-
-    suspend fun removelikeVideoOrSong(VideoId: String) = runCatching {
-        InnertubeLogger.d("YtMusic", "removelikeVideoOrSong playlistIdId: $VideoId")
-        Innertube.removelikeVideoOrSong(VideoId)
-    }.onFailure {
-        InnertubeLogger.e("YtMusic", "removelikeVideoOrSong error", it)
-    }
+    suspend fun removelikeVideoOrSong(VideoId: String) =
+        YouTubePublicationCommands.removelikeVideoOrSong(VideoId)
 
     class HomeFirstPage internal constructor(
         internal val scope: Innertube.HomeBrowseScope,
