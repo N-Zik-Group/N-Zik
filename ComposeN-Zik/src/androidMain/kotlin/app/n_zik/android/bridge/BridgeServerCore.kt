@@ -7,19 +7,21 @@ import app.n_zik.android.bridge.command.BridgeCommandParser
 import app.n_zik.android.bridge.command.CommandResult
 import app.n_zik.android.bridge.command.ListCommandExecutor
 import app.n_zik.android.bridge.command.ListCommandResult
-import app.n_zik.android.bridge.command.LocateResponse
 import app.n_zik.android.bridge.command.ParsedCommand
 import app.n_zik.android.bridge.library.ArtworkResult
-import app.n_zik.android.bridge.library.LibraryLists
 import app.n_zik.android.bridge.library.LibraryMapping
 import app.n_zik.android.bridge.library.LibraryProvider
-import app.n_zik.android.bridge.library.ListKind
-import app.n_zik.android.bridge.library.ListRef
-import app.n_zik.android.bridge.library.ListResolution
 import app.n_zik.android.bridge.library.LibraryQueries
-import app.n_zik.android.bridge.library.PageRequest
 import app.n_zik.android.bridge.library.SongRecommendations
 import app.n_zik.android.bridge.library.SongRecommendationsState
+import app.n_zik.android.bridge.library.handleAlbums
+import app.n_zik.android.bridge.library.handleArtists
+import app.n_zik.android.bridge.library.handleLocate
+import app.n_zik.android.bridge.library.handlePlaylistSongs
+import app.n_zik.android.bridge.library.handlePlaylists
+import app.n_zik.android.bridge.library.handleSongs
+import app.n_zik.android.bridge.library.respondArtwork
+import app.n_zik.android.bridge.library.respondTracks
 import app.n_zik.android.bridge.pairing.CodeValidation
 import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
@@ -31,7 +33,6 @@ import app.n_zik.android.bridge.state.BridgeServerMessage
 import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.PongMessage
 import app.n_zik.android.bridge.state.encodeServerMessage
-import app.n_zik.android.bridge.state.TrackDto
 import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.ktor.http.ContentType
@@ -269,16 +270,16 @@ internal class BridgeServerCore(
                 // Contract §10: read-only library consultation, Bearer only
                 route("library") {
                     install(bearerAuth)
-                    get("songs") { call.handleSongs() }
+                    get("songs") { call.handleSongs(libraryProvider) }
                     // Since 1.12.0 (`library.recommendations`): the smart shuffle of the phone's Songs tab
                     get("songs/recommendations") { call.respond(LibraryMapping.recommendations(songRecommendations())) }
-                    get("playlists") { call.handlePlaylists() }
-                    get("playlists/{id}/songs") { call.handlePlaylistSongs() }
+                    get("playlists") { call.handlePlaylists(libraryProvider) }
+                    get("playlists/{id}/songs") { call.handlePlaylistSongs(libraryProvider) }
                     // Since 1.7.2: the phone's custom playlist cover (no `size` parameter: the local file is served as-is)
                     get("playlists/{id}/artwork") { call.handlePlaylistArtwork() }
                     get("rewind") { call.handleRewind() }
                     get("dislikeMode") { call.handleDislikeMode() }
-                    get("albums") { call.handleAlbums() }
+                    get("albums") { call.handleAlbums(libraryProvider) }
                     get("albums/{id}/songs") {
                         val id = call.parameters["id"].orEmpty()
                         call.respondTracks("Unknown album") { libraryProvider.albumSongs(id) }
@@ -287,7 +288,7 @@ internal class BridgeServerCore(
                         val id = call.parameters["id"].orEmpty()
                         call.respondArtwork { size -> libraryProvider.albumArtwork(id, size) }
                     }
-                    get("artists") { call.handleArtists() }
+                    get("artists") { call.handleArtists(libraryProvider) }
                     get("artists/{id}/songs") {
                         val id = call.parameters["id"].orEmpty()
                         call.respondTracks("Unknown artist") { libraryProvider.artistSongs(id) }
@@ -298,7 +299,7 @@ internal class BridgeServerCore(
                     }
                     get("cache") { call.handleCache() }
                     // Since 1.10.0 (`library.locate`): position of a track in a whole list
-                    get("locate") { call.handleLocate() }
+                    get("locate") { call.handleLocate(libraryProvider) }
                     // Contract §10.2 (since 1.7): the explicit writes, local Room only
                     post("songs/{id}/like") { call.handleSongLike() }
                     post("albums/{id}/bookmark") { call.handleAlbumBookmark() }
@@ -599,155 +600,6 @@ internal class BridgeServerCore(
                 respondError(HttpStatusCode.UnprocessableEntity, BridgeErrorCode.PLAYER_REJECTED, "The player refused the command")
             ListCommandResult.Unavailable ->
                 respondError(HttpStatusCode.ServiceUnavailable, BridgeErrorCode.PLAYER_UNAVAILABLE, "The phone's player is not available")
-        }
-    }
-
-    /** Contract §10.4 `/library/locate` (since 1.10.0): `trackId` plus the parameters of a list reference (`kind`, `id`, `filter`, `sort`, `reverse`, `period`, `text`); `index` is `-1` when the track is not in the list. */
-    private suspend fun ApplicationCall.handleLocate() {
-        val params = request.queryParameters
-        val trackId = params["trackId"]
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Missing trackId")
-        val kind = ListKind.entries.firstOrNull { it.name.lowercase() == params["kind"] }
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid kind")
-        val reverse = LibraryQueries.parseReverse(params["reverse"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid reverse")
-        val ref = ListRef(kind, params["id"], params["filter"], params["sort"], reverse, params["period"], params["text"])
-        when (val resolved = LibraryLists.resolve(libraryProvider, ref)) {
-            is ListResolution.Found -> respond(LocateResponse(LibraryLists.indexOf(resolved.tracks, trackId), resolved.tracks.size))
-            ListResolution.Invalid -> respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid list")
-            ListResolution.Unknown -> respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown list")
-        }
-    }
-
-    /** Contract §10 `/library/songs` (since 1.6): pagination, `filter`, `sort`, `reverse`, `period`, then search. */
-    private suspend fun ApplicationCall.handleSongs() {
-        val params = request.queryParameters
-        val page = LibraryQueries.parsePage(params["offset"], params["limit"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pagination")
-        val text = LibraryQueries.songsText(params["query"])
-        if (text != null && text.length > BridgeContract.LIBRARY_QUERY_MAX_LENGTH) {
-            return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Query too long")
-        }
-        val filter = LibraryQueries.parseSongFilter(params["filter"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid filter")
-        val sort = LibraryQueries.parseSongSort(params["sort"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid sort")
-        val reverse = LibraryQueries.parseReverse(params["reverse"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid reverse")
-        // Absent `period` keeps the phone's own Top period: only a present value is validated
-        val period = when (val raw = params["period"]) {
-            null -> null
-            else -> LibraryQueries.parseTopPeriod(raw)
-                ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid period")
-        }
-        val tracks = LibraryQueries.searchSongs(libraryProvider.songs(filter, sort, reverse, period), text)
-        respond(LibraryQueries.paginate(tracks, page))
-    }
-
-    /** Contract §10 `/library/playlists/{id}/songs` (since 1.6): pagination, `sort`, `reverse`; since 1.7.2, `text` and `totalDurationMs`. */
-    private suspend fun ApplicationCall.handlePlaylistSongs() {
-        val id = LibraryQueries.parsePlaylistId(parameters["id"])
-        val page = pageOrReject() ?: return
-        val sort = LibraryQueries.parsePlaylistSongSort(request.queryParameters["sort"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid sort")
-        val reverse = LibraryQueries.parseReverse(request.queryParameters["reverse"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid reverse")
-        val text = LibraryQueries.playlistText(request.queryParameters["text"])
-        if (text != null && text.length > BridgeContract.LIBRARY_QUERY_MAX_LENGTH) {
-            return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Query too long")
-        }
-        val all = id?.let { libraryProvider.playlistSongs(it, sort, reverse) }
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown playlist")
-        val tracks = LibraryQueries.searchSongs(all, text)
-        respond(
-            LibraryQueries.paginate(tracks, page, total = all.size).copy(
-                totalDurationMs = LibraryQueries.totalDurationMsOf(all),
-            ),
-        )
-    }
-
-    /** Contract §1 pagination parameters, or `null` once a `400` has been answered. */
-    private suspend fun ApplicationCall.pageOrReject(): PageRequest? {
-        val page = LibraryQueries.parsePage(request.queryParameters["offset"], request.queryParameters["limit"])
-        if (page == null) respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pagination")
-        return page
-    }
-
-    /** Contract §10 `/library/playlists` (since 1.6): pagination, `filter`, `sort`, `reverse`; since 1.7.2, `rewind` (applied and persisted by the phone) and `text` (the phone's search, `total` kept pre-`text`). */
-    private suspend fun ApplicationCall.handlePlaylists() {
-        val params = request.queryParameters
-        val page = LibraryQueries.parsePage(params["offset"], params["limit"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pagination")
-        val filter = LibraryQueries.parsePlaylistsFilter(params["filter"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid filter")
-        val sort = LibraryQueries.parsePlaylistSort(params["sort"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid sort")
-        val reverse = LibraryQueries.parseReverse(params["reverse"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid reverse")
-        // Absent `rewind` keeps the phone's own setting; a present value is always validated
-        val rewind = when (val raw = params["rewind"]) {
-            null -> null
-            else -> LibraryQueries.parseRewindFilter(raw)
-                ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid rewind filter")
-        }
-        val text = LibraryQueries.playlistText(params["text"])
-        if (text != null && text.length > BridgeContract.LIBRARY_QUERY_MAX_LENGTH) {
-            return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Query too long")
-        }
-        val all = libraryProvider.playlists(filter, sort, reverse, rewind)
-        val shown = LibraryQueries.searchPlaylists(all, text)
-        respond(LibraryQueries.paginate(shown, page, total = all.size))
-    }
-
-    /** Contract §10 `/library/albums` (since 1.6): pagination, `filter`, `sort` and `reverse`. */
-    private suspend fun ApplicationCall.handleAlbums() {
-        val params = request.queryParameters
-        val page = LibraryQueries.parsePage(params["offset"], params["limit"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pagination")
-        val filter = LibraryQueries.parseCollectionFilter(params["filter"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid filter")
-        val sort = LibraryQueries.parseAlbumSort(params["sort"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid sort")
-        val reverse = LibraryQueries.parseReverse(params["reverse"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid reverse")
-        respond(LibraryQueries.paginate(libraryProvider.albums(filter, sort, reverse), page))
-    }
-
-    /** Contract §10 `/library/artists` (since 1.6): pagination, `filter`, `sort` and `reverse`. */
-    private suspend fun ApplicationCall.handleArtists() {
-        val params = request.queryParameters
-        val page = LibraryQueries.parsePage(params["offset"], params["limit"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pagination")
-        val filter = LibraryQueries.parseCollectionFilter(params["filter"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid filter")
-        val sort = LibraryQueries.parseArtistSort(params["sort"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid sort")
-        val reverse = LibraryQueries.parseReverse(params["reverse"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid reverse")
-        respond(LibraryQueries.paginate(libraryProvider.artists(filter, sort, reverse), page))
-    }
-
-    /** Tracks of one playlist, album or artist; [load] gives `null` when it is unknown (`404`). */
-    private suspend inline fun ApplicationCall.respondTracks(notFound: String, load: () -> List<TrackDto>?) {
-        val page = pageOrReject() ?: return
-        val tracks = load() ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, notFound)
-        // Since 1.10.0: the whole list's duration, the album / artist header of the phone
-        respond(LibraryQueries.paginate(tracks, page).copy(totalDurationMs = LibraryQueries.totalDurationMsOf(tracks)))
-    }
-
-    /** Contract §10 artwork: the image bytes with their real type, `404` without one, `502` when the upstream failed. */
-    private suspend inline fun ApplicationCall.respondArtwork(load: (Int) -> ArtworkResult) {
-        val size = LibraryQueries.parseArtworkSize(request.queryParameters["size"])
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid artwork size")
-        when (val result = load(size)) {
-            is ArtworkResult.Image -> {
-                val type = runCatching { ContentType.parse(result.contentType) }.getOrDefault(ContentType.Image.JPEG)
-                response.header(HttpHeaders.CacheControl, BridgeContract.ARTWORK_CACHE_CONTROL)
-                respondBytes(result.bytes, type)
-            }
-            ArtworkResult.NotFound -> respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "No artwork")
-            ArtworkResult.UpstreamFailed ->
-                respondError(HttpStatusCode.BadGateway, BridgeErrorCode.AUDIO_UPSTREAM_FAILED, "The artwork could not be fetched")
         }
     }
 
