@@ -1,7 +1,6 @@
 package app.n_zik.android.download.utils
 
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.maintenance.DownloadRevalidationRecord
 import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
@@ -28,7 +27,6 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
-import android.net.Uri
 import android.os.Handler
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -98,7 +96,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import app.n_zik.android.utils.ExternalUris
 
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -1565,11 +1562,7 @@ object MyDownloadHelper {
                 val mediaItem = try {
                     withDownloadCommand(owner, songId) {
                         if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
-                        val item = Database.songTable.findByIdDirect(songId)?.asMediaItem
-                            ?: MediaItem.Builder()
-                                .setMediaId(songId)
-                                .setUri(Uri.parse(ExternalUris.youtubeMusic(songId)))
-                                .build()
+                        val item = qualityRefreshMediaItem(songId)
                         songUrlCache.invalidate(songId)
                         item.takeIf { prepareAndScheduleDownload(context, item, owner, replacementQuality = quality) }
                     }
@@ -1703,30 +1696,3 @@ internal fun Map<String, Download>.unavailableBatchDownloadIds(): Set<String> =
 internal fun Map<String, Download>.completedDownloadRequestIds(): Set<String> = values.asSequence()
     .filter { it.state == Download.STATE_COMPLETED }
     .mapTo(HashSet()) { it.request.id }
-
-private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
-
-/** Uses the request marker first and excludes legacy downloads only when Room confirms the match. */
-@UnstableApi
-internal suspend fun qualityRefreshTargets(
-    downloads: Collection<Download>,
-    quality: DownloadQualityFormat,
-    formatTable: FormatTable,
-): List<String> {
-    val targets = mutableListOf<String>()
-    val legacy = mutableListOf<String>()
-    for (download in downloads) {
-        if (download.state != Download.STATE_COMPLETED) continue
-        val request = download.request
-        when (downloadRequestQuality(request.data)) {
-            null -> legacy += request.id
-            quality -> Unit
-            else -> targets += request.id
-        }
-    }
-    for (batch in legacy.chunked(QUALITY_REFRESH_QUERY_BATCH_SIZE)) {
-        val matching = formatTable.findSongIdsWithDownloadQuality(batch, quality.name).toHashSet()
-        targets += batch.filterNot(matching::contains)
-    }
-    return targets
-}

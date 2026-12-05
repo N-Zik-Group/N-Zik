@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(downloads): separate audio quality refresh selection
+  - Move quality refresh target selection and media item lookup together.
+  - Keep profile guards, stored download quality and command order.
 - refactor(player): keep cover rendering with artwork presentation
   - Move the cover rendering and carousel painter preparation to the existing artwork owners.
   - Keep layout slots, backdrop sampling and frame presentation callbacks.
