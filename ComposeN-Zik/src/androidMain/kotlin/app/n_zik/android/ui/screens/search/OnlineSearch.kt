@@ -18,7 +18,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -87,18 +86,10 @@ import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.ui.components.themed.TitleMiniSection
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.AlbumItem
-import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.ArtistItem
-import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.ui.items.VideoItem
-import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
@@ -273,65 +264,11 @@ fun OnlineSearch(
                 if (searchDisplayOrder == SearchDisplayOrder.SavedSearchesFirst) {
                     item(key = "search_history", contentType = "history") { searchHistoryContent() }
                 }
-                val suggestions = suggestionsResult?.getOrNull()
-                if (suggestionsPending || suggestions?.hasContent() == true) {
-                    item(key = "search_suggestions_title", contentType = "section_title") {
-                        TitleMiniSection(
-                            title = stringResource(R.string.search_suggestions_title),
-                            modifier = Modifier.padding(start = 24.dp),
-                        )
-                    }
-                    suggestions?.recommendedSong?.let { song ->
-                        item(key = "search_recommended_song:${song.key}", contentType = "song") {
-                            val model = song.asMediaItem.asSong
-                            SongItemPlaceholder(title = model.cleanTitle(), artist = model.cleanArtistsText())
-                        }
-                    }
-                    suggestions?.recommendedAlbum?.let { album ->
-                        item(key = "search_recommended_album:${album.key}", contentType = "album") {
-                            val metadata = buildList {
-                                album.authors?.let { add(cleanPrefix(it.artistEntryNames().joinToString(", "))) }
-                                album.year?.let(::add)
-                            }
-                            AlbumItemPlaceholder(
-                                thumbnailSizeDp = songThumbnailSizeDp,
-                                title = cleanPrefix(album.title.orEmpty()),
-                                metadata = metadata,
-                                metadataLines = metadata.size,
-                            )
-                        }
-                    }
-                    suggestions?.recommendedArtist?.let { artist ->
-                        item(key = "search_recommended_artist:${artist.key}", contentType = "artist") {
-                            ArtistItemPlaceholder(
-                                thumbnailSizeDp = songThumbnailSizeDp,
-                                title = artist.title,
-                                subscribers = artist.subscribersCountText,
-                                showSubscribers = artist.subscribersCountText != null,
-                            )
-                        }
-                    }
-                    suggestions?.recommendedPlaylist?.let { playlist ->
-                        item(key = "search_recommended_playlist:${playlist.key}", contentType = "playlist") {
-                            PlaylistItemPlaceholder(songThumbnailSizeDp,
-                                showTitle = playlist.info?.name != null, showChannel = playlist.channel?.name != null,
-                                title = playlist.title, channel = playlist.channel?.name)
-                        }
-                    }
-                    suggestions?.recommendedVideo?.let { video ->
-                        item(key = "search_recommended_video:${video.key}", contentType = "video") {
-                            VideoItemPlaceholder(songThumbnailSizeDp, songThumbnailSizeDp, video = video)
-                        }
-                    }
-                    val queries = suggestions?.queries.orEmpty().distinct()
-                    items(
-                        if (suggestionsPending) 4 else queries.size,
-                        key = { index -> queries.getOrNull(index)?.let { "search_query:$it" } ?: "suggestion-loading-$index" },
-                        contentType = { "search_query" },
-                    ) { index ->
-                        SearchQuerySuggestionPlaceholder(queries.getOrNull(index))
-                    }
-                }
+                onlineSuggestionPlaceholders(
+                    suggestions = suggestionsResult?.getOrNull(),
+                    suggestionsPending = suggestionsPending,
+                    songThumbnailSizeDp = songThumbnailSizeDp,
+                )
                 if (searchDisplayOrder == SearchDisplayOrder.SuggestionsFirst) {
                     item(key = "search_history", contentType = "history") { searchHistoryContent() }
                 }
@@ -561,25 +498,4 @@ fun OnlineSearch(
         FloatingActionsContainerWithScrollToTop(lazyListState = lazyListState)
     }
 
-}
-
-@Composable
-private fun SearchQuerySuggestionPlaceholder(query: String?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(16.dp),
-    ) {
-        Spacer(Modifier.padding(horizontal = 8.dp).size(20.dp))
-        Box(Modifier.padding(horizontal = 8.dp).weight(1f)) {
-            ItemTextPlaceholder(query, typography().s.secondary, maxLines = Int.MAX_VALUE)
-        }
-        SearchSuggestionEditAction(onClick = {}, enabled = false) {
-            Image(
-                painter = painterResource(R.drawable.pencil),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(colorPalette().textDisabled),
-                modifier = Modifier.size(HeaderNativeActionIconSize),
-            )
-        }
-    }
 }
