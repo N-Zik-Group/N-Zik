@@ -6,7 +6,6 @@ import kotlin.math.roundToInt
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.os.Build
-import android.os.Bundle
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.CubicBezierEasing
@@ -68,7 +67,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -145,8 +143,6 @@ import app.n_zik.android.components.player.miniPlayerSideInset
 import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
 import app.n_zik.android.components.player.miniPlayerTopInset
 import app.n_zik.android.components.player.miniPlayerTopPaddingPx
-import app.n_zik.android.components.player.presentMiniplayerCollapsed
-import app.n_zik.android.components.player.presentMiniplayerThenExpand
 import app.n_zik.android.components.player.rememberArtworkDisplayResult
 import app.n_zik.android.components.player.resolvePlayerSheetMediaPresence
 import app.n_zik.android.components.player.shouldComposePlayerSheet
@@ -241,7 +237,6 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.keepPlayerMinimizedKey
 import app.n_zik.android.utils.lyricsColorKey
 import app.n_zik.android.utils.pipModuleKey
 import app.n_zik.android.utils.playerControlsColorsKey
@@ -1245,83 +1240,20 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
         }
         // Issue #881 (gh-881): tolerant saver — this slot lives in the BoxWithConstraints
         // sub-composition, the exact spot where the 15:23:55 CCE crashed (spec M5).
-        var isPlayerInitialized by rememberSaveable(saver = TolerantBoolStateSaver("main.isPlayerInitialized")) { mutableStateOf(false) }
+        val isPlayerInitializedState = rememberSaveable(saver = TolerantBoolStateSaver("main.isPlayerInitialized")) { mutableStateOf(false) }
         LaunchedEffect(playerArtwork, observedArtwork, playerUpdateTrigger) {
             val player = playerArtwork.player ?: return@LaunchedEffect
             setDynamicPalette(player) { !playerSheetState.isExpanded }
         }
-        DisposableEffect(binder?.player, playerUpdateTrigger) {
-            val currentBinder = binder ?: return@DisposableEffect onDispose { }
-            val player = currentBinder.player
-
-            // "Now playing" notification tap — COLD start (spec-notification-click-opens-player):
-            // the held tap token is validated against the CURRENT service's token (via
-            // the Binder) on EVERY run of this effect, not only at init: a valid token
-            // with no media yet is HELD and re-checked when media arrives (queue
-            // restore / early binder attach); a stale token (task-record re-send after
-            // a process death — the restarted service minted a new token) is
-            // discarded, no deployment. There is no persistent marker: staleness is
-            // the service's live token, not a stored value.
-            val heldOpenPlayerToken = openPlayerColdToken
-            var deployedNow = false
-            if (heldOpenPlayerToken != null) {
-                if (heldOpenPlayerToken != currentBinder.openPlayerToken) {
-                    // Stale (process-death re-send: the service restarted and minted a
-                    // new token) → discard, no deployment.
-                    openPlayerColdToken = null
-                } else if (player.currentMediaItem != null) {
-                    openPlayerColdToken = null
-                    // Decision 2026-10-03 (spec-notification-click-opens-player): the
-                    // notification tap ALWAYS deploys the full player — the
-                    // keepPlayerMinimized setting is NOT consulted on this path
-                    // (a deliberate tap, distinct from the widget/historical
-                    // cold start that honors the setting).
-                    // Anti-flicker: a sheet already above the expanded bound is left
-                    // alone (no visible collapse→expand on a tap while the full player
-                    // is open).
-                    if (playerSheetState.value < playerSheetState.expandedBound) {
-                        coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
-                    }
-                    deployedNow = true
-                }
-                // valid + no media: held — re-checked on the next playerUpdateTrigger.
-            }
-
-            if (!isPlayerInitialized) {
-                isPlayerInitialized = true
-                if (player.currentMediaItem != null && !deployedNow) {
-                    if (launchedFromNotification) intent.replaceExtras(Bundle())
-                    if (launchedFromNotification && !preferences.getBoolean(keepPlayerMinimizedKey, true)) {
-                        coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
-                    } else {
-                        playerSheetState.presentMiniplayerCollapsed()
-                    }
-                }
-            }
-
-            val listener = object : Player.Listener {
-                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                    if (settingsPlayerRestartInProgress) return
-                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem != null) {
-                        if (mediaItem.mediaMetadata.extras?.getBoolean("isFromPersistentQueue") != true) {
-                            if (playerSheetState.isExpanded) return
-                            if (preferences.getBoolean(keepPlayerMinimizedKey, true)) {
-                                // Collapsed position; pops with a fade when coming from the dismissed zone
-                                playerSheetState.presentMiniplayerCollapsed()
-                            } else {
-                                coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
-                            }
-                        }
-                    }
-                }
-            }
-
-            player.addListener(listener)
-
-            onDispose {
-                player.removeListener(listener)
-            }
-        }
+        MainActivityPlayerPresentation(
+            binder = binder,
+            playerUpdateTrigger = playerUpdateTrigger,
+            initializedState = isPlayerInitializedState,
+            launchedFromNotification = launchedFromNotification,
+            playerSheetState = playerSheetState,
+            coroutineScope = coroutineScope,
+            restoreHiddenBars = ::restoreHiddenBars,
+        )
 
         InitDownloader()
 
