@@ -52,13 +52,22 @@ class OfflineDownloadPromotionTest {
         val downloadsDir = folder.newFolder("downloads")
         val publishedRequest = request()
         val abandoned = request(token = OTHER_TOKEN)
+        val failedRequest = request(token = FAILED_TOKEN)
+        val failedBytes = byteArrayOf(9, 8)
         withCache(streamingDir, provider) { streaming ->
             seed(streaming, "HIGH", AUDIO)
             withCache(downloadsDir, provider) { downloads ->
                 val index = index(provider, downloads)
-                assertTrue(promote(streaming, downloads, index, publishedRequest))
+                write(downloads, failedRequest.cacheKey, failedBytes)
+                index.putDownload(failed(failedRequest))
+                StreamingCacheReaders.pinUntilRetirement(downloads, failedRequest.cacheKey).use {
+                    assertTrue(promote(streaming, downloads, index, publishedRequest))
+                    assertNull(StreamingCacheReaders.reserveRetiredIdle(downloads, failedRequest.cacheKey))
+                    assertArrayEquals(failedBytes, bytes(downloads, failedRequest.cacheKey))
+                }
+                assertEquals(1L, downloads.getContentMetadata(failedRequest.cacheKey).get(OFFLINE_DOWNLOAD_RETIRED_KEY, 0L))
                 assertFalse(promote(streaming, downloads, index, abandoned))
-                assertEquals(AUDIO.size.toLong(), downloads.cacheSpace)
+                assertEquals((AUDIO.size + failedBytes.size).toLong(), downloads.cacheSpace)
                 val metadata = downloads.getContentMetadata(publishedRequest.cacheKey)
                 assertEquals(0L, metadata.get(OFFLINE_DOWNLOAD_STAGE_KEY, 0L))
                 assertEquals(1L, metadata.get(DOWNLOAD_CACHED_CLEANUP_KEY, 0L))
@@ -74,7 +83,7 @@ class OfflineDownloadPromotionTest {
             withCache(downloadsDir, provider) { downloads ->
                 val index = index(provider, downloads)
                 index.setDownloadingStatesToQueued()
-                for (key in listOf(publishedRequest.cacheKey, abandoned.cacheKey)) {
+                for (key in listOf(publishedRequest.cacheKey, abandoned.cacheKey, failedRequest.cacheKey)) {
                     checkNotNull(StreamingCacheReaders.reserveRetiredIdle(downloads, key)).use {
                         downloads.removeUnreferencedDownloadKey(index, key) { true }
                     }
@@ -85,6 +94,7 @@ class OfflineDownloadPromotionTest {
                 assertEquals(100f, published.percentDownloaded, 0f)
                 assertArrayEquals(AUDIO, bytes(downloads, publishedRequest.cacheKey))
                 assertTrue(downloads.getCachedSpans(abandoned.cacheKey).isEmpty())
+                assertTrue(downloads.getCachedSpans(failedRequest.cacheKey).isEmpty())
 
                 DefaultDownloaderFactory(CacheDataSource.Factory().setCache(downloads), Runnable::run)
                     .createDownloader(published.request).remove()
@@ -126,8 +136,10 @@ class OfflineDownloadPromotionTest {
             withCache(root, provider) { downloads ->
                 seed(streaming, "HIGH", AUDIO)
                 val index = index(provider, downloads)
-                // The helper reads the canonical row before it stages a local copy.
-                assertNull(index.getDownload(SONG_ID))
+                val failed = request(token = FAILED_TOKEN)
+                val partial = AUDIO.copyOf(2)
+                write(downloads, failed.cacheKey, partial)
+                index.putDownload(failed(failed))
                 val request = request()
                 var paused = false
                 assertFalse(promote(streaming, downloads, index, request, isOwnerCurrent = { !paused }) {
@@ -136,17 +148,16 @@ class OfflineDownloadPromotionTest {
                     assertNull(StreamingCacheReaders.reserveIdle(streaming, setOf(SONG_ID)))
                     !paused
                 })
-                assertNull(index.getDownload(SONG_ID))
-                assertEquals(0L, downloads.cacheSpace)
-                write(downloads, "existing", AUDIO)
+                assertEquals(Download.STATE_FAILED, index.getDownload(SONG_ID)?.state)
+                assertArrayEquals(partial, bytes(downloads, failed.cacheKey))
 
                 val quota = DownloadQuotaCache(downloads, AUDIO.size.toLong(), root)
                 val failure = runCatching { promote(streaming, quota, index, request) }.exceptionOrNull()
                 assertTrue(failure is Cache.CacheException)
-                assertNull(index.getDownload(SONG_ID))
+                assertEquals(failed, index.getDownload(SONG_ID)?.request)
                 assertTrue(downloads.getCachedSpans(request.cacheKey).isEmpty())
                 assertArrayEquals(AUDIO, bytes(streaming, SONG_ID))
-                assertArrayEquals(AUDIO, bytes(downloads, "existing"))
+                assertArrayEquals(partial, bytes(downloads, failed.cacheKey))
             }
         }
     }
@@ -164,13 +175,21 @@ class OfflineDownloadPromotionTest {
             seed(streaming, "HIGH", partialBytes, partial.id)
             withCache(folder.newFolder("downloads"), provider) { downloads ->
                 val index = index(provider, downloads)
+                val previous = listOf(low, high, partial).associate { it.id to request(token = FAILED_TOKEN, songId = it.id) }
+                for (row in previous.values) {
+                    write(downloads, row.cacheKey, partialBytes)
+                    index.putDownload(failed(row))
+                }
                 val copied = listOf(low, high, partial).filter { promote(streaming, downloads, index, it) }
 
                 assertEquals(listOf(high), copied)
                 assertEquals(Download.STATE_COMPLETED, index.getDownload(high.id)?.state)
-                assertNull(index.getDownload(low.id))
-                assertNull(index.getDownload(partial.id))
-                assertEquals(AUDIO.size.toLong(), downloads.cacheSpace)
+                for (untouched in listOf(low, partial)) {
+                    val previousRequest = previous.getValue(untouched.id)
+                    assertEquals(Download.STATE_FAILED, index.getDownload(untouched.id)?.state)
+                    assertEquals(previousRequest, index.getDownload(untouched.id)?.request)
+                    assertArrayEquals(partialBytes, bytes(downloads, previousRequest.cacheKey))
+                }
                 assertArrayEquals(AUDIO, bytes(downloads, high.cacheKey))
                 assertArrayEquals(AUDIO, bytes(streaming, low.id))
                 assertArrayEquals(partialBytes, bytes(streaming, partial.id))
@@ -186,6 +205,7 @@ class OfflineDownloadPromotionTest {
         isOwnerCurrent: () -> Boolean = { true },
         claim: () -> Boolean = { true },
     ): Boolean {
+        val previousFailure = index.getDownload(request.id)?.takeIf { it.state == Download.STATE_FAILED }
         var rendition: PlaybackRendition? = null
         val source = selectPromotionSource(streaming, request.id, "HIGH", onOpened = { rendition = it }) { true }
             ?: return false
@@ -193,12 +213,15 @@ class OfflineDownloadPromotionTest {
             source.open(DataSpec.Builder().setUri(Uri.EMPTY).build())
             return copyOfflineDownload(downloads, request, source, checkNotNull(rendition), { true }, { true }) {
                     download, onPublished ->
-                if (index.publishOfflineCopy(download, isOwnerCurrent, claim)) onPublished()
+                if (index.publishOfflineCopy(download, isOwnerCurrent, previousFailure, claim)) onPublished()
             }
         } finally {
             source.close()
         }
     }
+
+    private fun failed(request: DownloadRequest): Download =
+        Download(request, Download.STATE_FAILED, 1L, 2L, AUDIO.size.toLong(), Download.STOP_REASON_NONE, Download.FAILURE_REASON_UNKNOWN)
 
     private fun seed(cache: Cache, quality: String, audio: ByteArray, songId: String = SONG_ID) {
         write(cache, songId, audio)
@@ -243,6 +266,7 @@ class OfflineDownloadPromotionTest {
         const val SONG_ID = "abcdefghijk"
         const val TOKEN = "12345678-1234-1234-1234-123456789abc"
         const val OTHER_TOKEN = "87654321-4321-4321-4321-123456789abc"
+        const val FAILED_TOKEN = "87654321-4321-4321-4321-123456789abd"
         val AUDIO = byteArrayOf(1, 2, 3, 4)
     }
 }

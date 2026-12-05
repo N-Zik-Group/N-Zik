@@ -148,12 +148,14 @@ class TransportMediaSourceTest {
     }
 
     @Test
-    fun `expired SABR bootstrap is renewed once before falling back`() {
+    fun `proactive SABR renewal leaves one expiry renewal before falling back`() {
         val fallback = PlaybackTransportOccurrence(item)
         val failure = PlaybackTransportLoadFailure(
             PlaybackTransportKind.Sabr, fallback, SabrBootstrapExpiredException(),
         )
 
+        assertTrue(fallback.tryProactiveSabrRenewal())
+        assertFalse(fallback.tryProactiveSabrRenewal())
         assertTrue(failure.shouldRetry())
         assertFalse(fallback.progressiveOnly)
         assertTrue(failure.shouldRetry())

@@ -22,16 +22,31 @@ import java.util.concurrent.ConcurrentHashMap
 import timber.log.Timber
 
 internal const val RETIRED_DOWNLOAD_KEY = "nzik_download_retired"
+internal const val OFFLINE_DOWNLOAD_RETIRED_KEY = "nzik_offline_download_retired"
 
 /** A new physical key can be admitted only when cleanup of the previous key remains recoverable. */
 @UnstableApi
-internal fun Cache.markDownloadRetired(key: String): Boolean = try {
-    applyContentMetadataMutations(key, ContentMetadataMutations().set(RETIRED_DOWNLOAD_KEY, 1L))
+internal fun Cache.markDownloadRetired(key: String, cleanupMarker: String = RETIRED_DOWNLOAD_KEY): Boolean = try {
+    applyContentMetadataMutations(key, ContentMetadataMutations().set(cleanupMarker, 1L))
     true
 } catch (error: Exception) {
     Timber.tag("DownloadAttemptIndex").w(error, "Unable to mark the old download cache entry for cleanup")
     false
 }
+
+/** Returns the physical key whose ownership the failed request proves. */
+@UnstableApi
+internal fun Download.ownedFailedDownloadKey(): String? =
+    request.cacheKey.takeIf { state == Download.STATE_FAILED && request.hasOwnedAttemptKey() }
+
+/** Matches the persisted snapshot that admitted an offline retry. */
+@UnstableApi
+internal fun Download.matchesFailedDownload(previous: Download): Boolean =
+    state == Download.STATE_FAILED && previous.state == Download.STATE_FAILED &&
+        request == previous.request && startTimeMs == previous.startTimeMs &&
+        updateTimeMs == previous.updateTimeMs && stopReason == previous.stopReason &&
+        failureReason == previous.failureReason && contentLength == previous.contentLength &&
+        bytesDownloaded == previous.bytesDownloaded && percentDownloaded == previous.percentDownloaded
 
 /** Publishes completed replacements on the same Media3 thread that updates the download index. */
 @UnstableApi
@@ -54,21 +69,30 @@ internal class DownloadAttemptIndex(
 
     fun wasRestored(request: DownloadRequest): Boolean = request in restored
 
-    /** Inserts a verified local copy only while the canonical ID is free. */
+    /** Publishes a verified local copy while its admitted canonical row is absent or still failed. */
     fun publishOfflineCopy(
         download: Download,
         isOwnerCurrent: () -> Boolean,
+        previousFailure: Download? = null,
         claimPublication: () -> Boolean,
     ): Boolean {
         val request = download.request
         if (download.state != Download.STATE_COMPLETED || !request.hasOwnedAttemptKey() || !request.isProgressive()) {
             return false
         }
+        if (previousFailure != null && (previousFailure.state != Download.STATE_FAILED ||
+                previousFailure.request.id != request.id || previousFailure.request.cacheKey == request.cacheKey)
+        ) return false
+
         try {
+            if (!isOwnerCurrent() || !matchesOfflineAdmission(request.id, previousFailure)) return false
+            // Write the cache marker outside the index transaction. Cache writes can take the same database lock.
+            val retiredKey = previousFailure?.ownedFailedDownloadKey()
+            if (retiredKey != null && !cache.markDownloadRetired(retiredKey, OFFLINE_DOWNLOAD_RETIRED_KEY)) return false
             val database = databaseProvider.writableDatabase
             database.beginTransaction()
             try {
-                if (!isOwnerCurrent() || index.getDownload(request.id) != null) return false
+                if (!isOwnerCurrent() || !matchesOfflineAdmission(request.id, previousFailure)) return false
                 index.putDownload(download)
                 if (!claimPublication()) return false
                 database.setTransactionSuccessful()
@@ -79,6 +103,12 @@ internal class DownloadAttemptIndex(
         } catch (error: SQLiteException) {
             throw IOException("Unable to publish the offline copy", error)
         }
+    }
+
+    private fun matchesOfflineAdmission(id: String, previousFailure: Download?): Boolean {
+        val row = index.getDownload(id)
+        if (previousFailure == null) return row == null
+        return row?.matchesFailedDownload(previousFailure) == true
     }
 
     override fun setDownloadingStatesToQueued() {

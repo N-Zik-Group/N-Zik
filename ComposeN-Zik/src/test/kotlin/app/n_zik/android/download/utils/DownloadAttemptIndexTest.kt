@@ -105,6 +105,52 @@ class DownloadAttemptIndexTest {
     }
 
     @Test
+    fun `offline completion cannot replace a different failure or a removed row`() {
+        val token = "12345678-1234-1234-1234-123456789abd"
+        val failedRequest = old.withCacheKey(downloadAttemptCacheKey(id, token))
+        val failed = Download(
+            failedRequest, Download.STATE_FAILED, 1L, 2L, 8L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_UNKNOWN,
+        )
+        val changedFailure = Download(
+            failedRequest, Download.STATE_FAILED, 1L, 3L, 8L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_UNKNOWN,
+        )
+        val next = old.withCacheKey(downloadAttemptCacheKey(id, "12345678-1234-1234-1234-123456789abe"))
+        write(failedRequest.cacheKey, 2)
+        index.putDownload(changedFailure)
+        assertFalse(index.publishOfflineCopy(completed(next, 8), { true }, failed) { true })
+        assertEquals(3L, index.getDownload(id)?.updateTimeMs)
+        index.removeDownload(id)
+        assertFalse(index.publishOfflineCopy(completed(next, 8), { true }, changedFailure) { true })
+        assertNull(index.getDownload(id))
+        assertTrue(cache.getCachedSpans(failedRequest.cacheKey).isNotEmpty())
+    }
+
+    @Test
+    fun `rejected offline publication leaves its original attempt restorable`() {
+        val token = "12345678-1234-1234-1234-123456789abd"
+        val failedRequest = old.withCacheKey(downloadAttemptCacheKey(id, token))
+        val retryRequest = DownloadRequest.Builder(id, uri)
+            .setCustomCacheKey(failedRequest.cacheKey)
+            .setData(encodeDownloadDisplayName("Track", token, DownloadQualityFormat.High, AudioQuality.HIGH))
+            .build()
+        val failed = Download(
+            retryRequest, Download.STATE_FAILED, 1L, 2L, 8L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_UNKNOWN,
+        )
+        val next = old.withCacheKey(downloadAttemptCacheKey(id, "12345678-1234-1234-1234-123456789abe"))
+        write(retryRequest.cacheKey, 2)
+        index.putDownload(failed)
+        assertFalse(index.publishOfflineCopy(completed(next, 8), { true }, failed) { false })
+        assertEquals(Download.STATE_FAILED, index.getDownload(id)?.state)
+        cache.removeUnreferencedDownloadKey(index, retryRequest.cacheKey) { true }
+        assertTrue(cache.getCachedSpans(retryRequest.cacheKey).isNotEmpty())
+
+        index.putDownload(pending(retryRequest, Download.STATE_QUEUED))
+        val restarted = DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache) { true }
+        restarted.setDownloadingStatesToQueued()
+        assertTrue(restarted.wasRestored(retryRequest))
+    }
+
+    @Test
     fun `incomplete High keeps Low playable and indexed`() {
         write(stage.cacheKey, 7)
         index.putDownload(completed(stage, 12))

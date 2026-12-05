@@ -7,6 +7,7 @@ import java.io.IOException
 import java.io.InterruptedIOException
 import java.io.RandomAccessFile
 import java.security.MessageDigest
+import java.util.UUID
 
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -32,6 +33,7 @@ import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
+import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.models.Format
 
 internal const val MAX_DURABLE_SABR_BYTES = 512L * 1024 * 1024
@@ -43,6 +45,7 @@ internal class VerifiedSabrAudio(
     val rendition: PlaybackRendition,
 ) : Closeable by stage {
     fun copyTo(destination: File, checkCurrent: () -> Unit) {
+        val digest = MessageDigest.getInstance("SHA-256")
         stage.file.inputStream().use { input ->
             destination.outputStream().use { output ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -53,9 +56,13 @@ internal class VerifiedSabrAudio(
                     val count = input.read(buffer)
                     if (count < 0) break
                     output.write(buffer, 0, count)
+                    digest.update(buffer, 0, count)
                     copied += count
                 }
                 if (copied != length) throw EOFException("The verified SABR stage changed length")
+                if (digest.digest().toHexString() != expectedSabrDigest(rendition.identity)) {
+                    throw IOException("The verified SABR stage changed bytes")
+                }
             }
         }
     }
@@ -335,39 +342,63 @@ internal fun Cache.publishVerifiedSabr(
     val rendition = audio.rendition
     val key = rendition.format.songId
     val length = audio.length
+    val unsetLength = C.LENGTH_UNSET.toLong()
     StreamingCacheReaders.reserveIdle(this, setOf(key))?.use {
         checkCurrent()
-        if (getCachedSpans(key).isNotEmpty()) {
-            val digest = expectedSabrDigest(streamingRendition(key)?.identity) ?: return
-            if (sabrPayloadMatches(key, digest)) return
-            checkCurrent()
-            removeResource(key)
-        }
-        // An unknown-length hole keeps LRU from evicting existing audio before commit.
-        val unsetLength = C.LENGTH_UNSET.toLong()
-        val hole = startReadWriteNonBlocking(key, 0L, unsetLength) ?: return
-        if (hole.isCached) return
+        if (hasPlayableSabrPublicationSlot(key)) return
+
+        // Keep the new bytes uncommitted on the cache volume until the title can be replaced.
+        val stageKey = "nzik-sabr-stage-${UUID.randomUUID()}"
+        val stageHole = startReadWriteNonBlocking(stageKey, 0L, unsetLength) ?: return
         try {
-            val file = startFile(key, 0L, unsetLength)
+            val stageLocation = startFile(stageKey, 0L, unsetLength)
+            val staged = File(stageLocation.parentFile, "$stageKey.part")
             try {
-                audio.copyTo(file, checkActive)
+                audio.copyTo(staged, checkActive)
                 synchronized(this) {
                     checkCurrent()
+                    if (hasPlayableSabrPublicationSlot(key)) return
+                    checkCurrent()
+                    removeResource(key)
+                    val hole = startReadWriteNonBlocking(key, 0L, unsetLength) ?: return
+                    if (hole.isCached) return
                     try {
-                        storeStreamingRendition(key, rendition)
-                        commitFile(file, length)
-                    } catch (failure: Exception) {
-                        removeResource(key)
-                        throw failure
+                        val destination = startFile(key, 0L, unsetLength)
+                        try {
+                            storeStreamingRendition(key, rendition)
+                            if (!staged.renameTo(destination)) throw IOException("Unable to move the staged SABR audio")
+                            commitFile(destination, length)
+                            if (!DownloadValidator.hasValidDownload(this, key, length)) {
+                                throw IOException("Committed SABR audio does not cover the expected range")
+                            }
+                            checkCurrent()
+                        } catch (failure: Exception) {
+                            removeResource(key)
+                            throw failure
+                        } finally {
+                            if (destination.exists() && getCachedSpans(key).none { it.file == destination }) {
+                                deleteUncommittedSabrFile(destination)
+                            }
+                        }
+                    } finally {
+                        releaseHoleSpan(hole)
                     }
                 }
             } finally {
-                if (file.exists() && getCachedSpans(key).none { it.file == file }) {
-                    if (!file.delete()) Timber.tag("SabrCapture").w("Unable to remove a staged SABR file")
-                }
+                deleteUncommittedSabrFile(staged)
             }
         } finally {
-            releaseHoleSpan(hole)
+            releaseHoleSpan(stageHole)
         }
     }
+}
+
+@UnstableApi
+private fun Cache.hasPlayableSabrPublicationSlot(key: String): Boolean {
+    val rendition = streamingRendition(key)
+    return verifiedCompleteStreamingLength(key, rendition) != null
+}
+
+private fun deleteUncommittedSabrFile(file: File) {
+    if (file.exists() && !file.delete()) Timber.tag("SabrCapture").w("Unable to remove a staged SABR file")
 }

@@ -2819,6 +2819,11 @@ Fixed:
   - Preserve provider line breaks and prepare the whole translation or romanization before replacing the visible text.
   - Prepare second-line variants with the original request and fade the selected variant in without restarting playback or scroll.
   - Verify synchronized modes and second-line switching without a network on Pixel.
+- fix(playback): preserve audio across offline and transport recovery
+  - Retry a failed download from a verified compatible cache entry and reclaim the replaced attempt when its readers release it.
+  - Save a complete SABR capture over a partial cache entry and resolve proactive playback renewal while the original supplies audio.
+  - Validate partial HTTP responses for fresh and restored downloads before publishing format metadata.
+  - Verify offline retry, cache totals and playback after force-stop on Pixel.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

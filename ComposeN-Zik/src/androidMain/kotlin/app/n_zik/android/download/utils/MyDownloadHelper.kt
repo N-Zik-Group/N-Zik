@@ -1005,7 +1005,8 @@ object MyDownloadHelper {
             val index = getDownloadManager(context).downloadIndex
             if (!isBoundDownloadOwner(owner) || !isCurrent()) return false
             val indexed = index.getDownload(id)
-            if (indexed != null) {
+            // Wait until Media3's terminal event is reflected in the app before replacing its failure.
+            if (indexed != null && downloads.value[id]?.matchesFailedDownload(indexed) != true) {
                 if (announceRejection && indexed.state != Download.STATE_COMPLETED) Toaster.noInternet()
                 return false
             }
@@ -1032,7 +1033,7 @@ object MyDownloadHelper {
                 }) { download, onPublished ->
                     fun mayPublish(): Boolean = isCurrent() && ownsSource() && parentalAtPublication ==
                         context.preferences.getBoolean(parentalControlEnabledKey, false)
-                    val published = attemptIndex.publishOfflineCopy(download, ::mayPublish) {
+                    val published = attemptIndex.publishOfflineCopy(download, ::mayPublish, previousFailure = indexed) {
                         if (!mayPublish()) return@publishOfflineCopy false
                         synchronized(offlineLock) {
                             if (owner in pausedOfflineOwners || offlineCopies[key] !== admission) return@synchronized false
@@ -1044,6 +1045,9 @@ object MyDownloadHelper {
                         onPublished()
                         streamUrlCache.invalidate(id)
                         if (owner == ProfileDownloadCommands.capture(context)) syncDownloads(download, owner)
+                        indexed?.ownedFailedDownloadKey()?.let { retiredKey ->
+                            coroutineScope.launch { removeRetiredDownloadKey(context, owner, index, downloadCache, retiredKey) }
+                        }
                         val remove = synchronized(offlineLock) {
                             offlineCopies.remove(key, admission)
                             admission.removeAfterPublication
@@ -1349,6 +1353,7 @@ object MyDownloadHelper {
         for (key in cache.keys) {
             val metadata = cache.getContentMetadata(key)
             if (metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
+                metadata.get(OFFLINE_DOWNLOAD_RETIRED_KEY, 0L) == 1L ||
                 metadata.get(OFFLINE_DOWNLOAD_STAGE_KEY, 0L) == 1L
             ) {
                 coroutineScope.launch { removeRetiredDownloadKey(context, owner, index, cache, key) }

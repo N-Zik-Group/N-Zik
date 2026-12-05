@@ -1,10 +1,14 @@
 package app.n_zik.android.playback.services
 
+import java.net.InetSocketAddress
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
@@ -16,15 +20,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.ProgressiveDownloader
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.download.utils.RestoredDownloader
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import com.metrolist.innertubex.extraction.AudioQuality
 import com.sun.net.httpserver.HttpServer
 import io.mockk.coEvery
 import io.mockk.every
@@ -34,11 +30,10 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import java.net.InetSocketAddress
-import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +41,19 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.RestoredDownloader
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.innertube.YouTubeSession
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -84,6 +92,54 @@ class RestoredDownloadHttpTest {
         }
         assertThrows(DownloadRepresentationMismatch::class.java) {
             readResponse(206, tail, "bytes 7-11/*", position = 7L)
+        }
+    }
+
+    @Test
+    fun `fresh HTTP rejects an invalid partial response before publishing its format`() {
+        val audio = "abcde".encodeToByteArray()
+        val invalidResponses = listOf(
+            "bytes 1-5/12" to audio,
+            "bytes 0-4/*" to audio,
+            "bytes 0-4/12" to audio.copyOf(4),
+            null to audio,
+        )
+        for ((range, bytes) in invalidResponses) {
+            withFreshDownload(206, bytes, range, total = 12L) { source, spec, cache, formats ->
+                assertThrows(DownloadRepresentationMismatch::class.java) { source.open(spec) }
+                assertEquals(emptyList<DownloadStreamFormat>(), formats)
+                val metadata = cache.getContentMetadata(checkNotNull(spec.key))
+                assertNull(metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?))
+            }
+        }
+    }
+
+    @Test
+    fun `fresh HTTP accepts a valid bounded partial response and a full response`() {
+        val audio = "abcdefghijkl".encodeToByteArray()
+        withFreshDownload(206, audio.copyOf(5), "bytes 0-4/12", total = 12L) { source, spec, _, formats ->
+            assertArrayEquals(audio.copyOf(5), readOpenedResponse(source, spec))
+            assertEquals(1, formats.size)
+        }
+        withFreshDownload(200, audio, range = null, total = 12L) { source, spec, _, formats ->
+            assertArrayEquals(audio.copyOf(5), readOpenedResponse(source, spec))
+            assertEquals(1, formats.size)
+        }
+    }
+
+    @Test
+    fun `verified SABR bypasses HTTP range validation`() {
+        val audio = "abcdefghijkl".encodeToByteArray()
+        val upstream = mockk<HttpDataSource>()
+        val source = DownloadHttpRangeDataSource(
+            ByteArrayDataSource(audio), upstream, isVerifiedSabr = { true },
+        ) { audio.size.toLong() }
+        val spec = DataSpec.Builder().setUri("https://example.invalid/audio").build()
+        try {
+            assertArrayEquals(audio, readOpenedResponse(source, spec))
+            verify(exactly = 0) { upstream.responseCode }
+        } finally {
+            source.close()
         }
     }
 
@@ -154,6 +210,54 @@ class RestoredDownloadHttpTest {
         }
     }
 
+    private fun withFreshDownload(
+        status: Int,
+        bytes: ByteArray,
+        range: String?,
+        total: Long,
+        check: (DataSource, DataSpec, SimpleCache, List<DownloadStreamFormat>) -> Unit,
+    ) = withHttpResponse(status, bytes, range, chunked = false) { url ->
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val videoId = "ABXtWqmArUY"
+        val key = "fresh-download"
+        val quality = AudioQuality.HIGH
+        val formats = mutableListOf<DownloadStreamFormat>()
+        val session = PlaybackTransportSession(1L, 1L, YouTubeSession(null, null, null, null))
+        val provider = StandaloneDatabaseProvider(context)
+        val cache = SimpleCache(temp.newFolder(), NoOpCacheEvictor(), provider)
+        val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
+        mockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.android.utils.DataSourceKt")
+        try {
+            every { appContext() } returns context
+            every { okHttpUpstreamDataSourceFactory() } returns OkHttpDataSource.Factory(client)
+            MyDownloadHelper.songUrlCache.put(
+                mediaId = videoId,
+                url = url,
+                requestHeaders = emptyMap(),
+                clientName = "fixture",
+                expiresInSeconds = 60,
+                contentLength = total,
+                quality = quality,
+                downloadFormat = DownloadStreamFormat(mockk(), "251|audio/webm|$total|123", null, url, null),
+            )
+            val source = MyDownloadHelper.createDownloadDataSourceFactory(
+                videoId, quality, cache, key, DownloadCdnRetry(captureSession = { session }),
+                onFormat = { formats.add(it) },
+            ).createDataSource()
+            try {
+                check(source, DataSpec.Builder().setUri(url).setKey(key).setLength(5L).build(), cache, formats)
+            } finally {
+                source.close()
+            }
+        } finally {
+            MyDownloadHelper.songUrlCache.invalidate(videoId)
+            unmockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.android.utils.DataSourceKt")
+            client.connectionPool.evictAll()
+            cache.release()
+            provider.close()
+        }
+    }
+
     private fun readResponse(
         status: Int,
         bytes: ByteArray,
@@ -162,7 +266,39 @@ class RestoredDownloadHttpTest {
         length: Long = C.LENGTH_UNSET.toLong(),
         total: Long? = null,
         chunked: Boolean = false,
-    ): ByteArray {
+    ): ByteArray = withHttpResponse(status, bytes, range, chunked) { url ->
+        val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
+        val upstream = OkHttpDataSource.Factory(client).createDataSource()
+        val resolving = ResolvingDataSource(upstream) { it }
+        val source = DownloadHttpRangeDataSource(resolving, upstream) { total }
+        try {
+            val spec = DataSpec.Builder().setUri(url).setPosition(position).setLength(length).build()
+            readOpenedResponse(source, spec)
+        } finally {
+            source.close()
+            client.connectionPool.evictAll()
+        }
+    }
+
+    private fun readOpenedResponse(source: DataSource, spec: DataSpec): ByteArray {
+        val opened = source.open(spec)
+        val result = ByteArray(opened.toInt())
+        var read = 0
+        while (read < result.size) {
+            val count = source.read(result, read, result.size - read)
+            check(count != C.RESULT_END_OF_INPUT)
+            read += count
+        }
+        return result
+    }
+
+    private fun <T> withHttpResponse(
+        status: Int,
+        bytes: ByteArray,
+        range: String?,
+        chunked: Boolean,
+        check: (String) -> T,
+    ): T {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/audio") { exchange ->
             range?.let { exchange.responseHeaders.add("Content-Range", it) }
@@ -175,28 +311,9 @@ class RestoredDownloadHttpTest {
             exchange.responseBody.use { it.write(bytes) }
         }
         server.start()
-        val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
-        val upstream = OkHttpDataSource.Factory(client).createDataSource()
-        val resolving = ResolvingDataSource(upstream) { it }
-        val source = RestoredDownloadRangeDataSource(resolving, upstream) { total }
         try {
-            val spec = DataSpec.Builder()
-                .setUri("http://127.0.0.1:${server.address.port}/audio")
-                .setPosition(position)
-                .setLength(length)
-                .build()
-            val opened = source.open(spec)
-            val result = ByteArray(opened.toInt())
-            var read = 0
-            while (read < result.size) {
-                val count = source.read(result, read, result.size - read)
-                check(count != C.RESULT_END_OF_INPUT)
-                read += count
-            }
-            return result
+            return check("http://127.0.0.1:${server.address.port}/audio")
         } finally {
-            source.close()
-            client.connectionPool.evictAll()
             server.stop(0)
         }
     }

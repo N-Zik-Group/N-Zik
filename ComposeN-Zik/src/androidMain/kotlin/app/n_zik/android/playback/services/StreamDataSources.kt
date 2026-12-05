@@ -391,13 +391,12 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
                 onFailure = { Timber.tag("StreamResolver").w("Download resolution failed for %s (%s)", videoId, it.javaClass.simpleName) },
             )
         }
-        val source = if (verifyResumedRanges) {
-            RestoredDownloadRangeDataSource(
-                resolving, upstream,
-                isVerifiedSabr = { verifiedSabr != null },
-                expectedLength = { resolvedStream?.contentLength },
-            )
-        } else resolving
+        val source = DownloadHttpRangeDataSource(
+            resolving, upstream,
+            isVerifiedSabr = { verifiedSabr != null },
+            verifyResumedRanges = verifyResumedRanges,
+            expectedLength = { resolvedStream?.contentLength },
+        )
         val remote = object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long {
                 try {
@@ -590,7 +589,7 @@ private fun DataSpec.processForDownload(
                                 checkSession()
                                 val renewed = response.getOrNull()?.transport as? PlaybackTransport.Sabr
                                 renewed?.let { InnerTubeXPlayer.sabrAttempt(httpClient, it.bootstrap, checkSession) }
-                            })
+                            }, checkCurrent = checkSession)
                             collectVerifiedSabrAudio(chunks, capture, checkSession)
                         } catch (failure: Exception) {
                             failure.rethrowDownloadInterruption()
@@ -717,10 +716,11 @@ private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 private val DOWNLOAD_CONTENT_RANGE = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", RegexOption.IGNORE_CASE)
 
 @UnstableApi
-internal class RestoredDownloadRangeDataSource(
+internal class DownloadHttpRangeDataSource(
     private val source: DataSource,
     private val upstream: HttpDataSource,
     private val isVerifiedSabr: () -> Boolean = { false },
+    private val verifyResumedRanges: Boolean = true,
     private val expectedLength: () -> Long?,
 ) : DataSource by source {
     private var remaining = C.LENGTH_UNSET.toLong()
@@ -730,7 +730,8 @@ internal class RestoredDownloadRangeDataSource(
         val opened = try {
             source.open(dataSpec)
         } catch (error: IOException) {
-            if (dataSpec.position > 0L && (DataSourceException.isCausedByPositionOutOfRange(error) ||
+            if (verifyResumedRanges && dataSpec.position > 0L &&
+                (DataSourceException.isCausedByPositionOutOfRange(error) ||
                     generateSequence<Throwable>(error) { it.cause }.any {
                         it is HttpDataSource.InvalidResponseCodeException && it.responseCode == HTTP_RANGE_NOT_SATISFIABLE
                     })
@@ -738,12 +739,18 @@ internal class RestoredDownloadRangeDataSource(
             throw error
         }
         if (isVerifiedSabr()) return opened
+        val status = upstream.responseCode
+        if (!verifyResumedRanges && status != HttpURLConnection.HTTP_PARTIAL) return opened
+
         val headers = source.responseHeaders
-        fun header(name: String): String? =
-            headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+        fun header(name: String): String? {
+            val values = headers.entries.filter { it.key.equals(name, ignoreCase = true) }.flatMap { it.value }
+            if (values.size > 1) throw DownloadRepresentationMismatch()
+            return values.singleOrNull()
+        }
 
         val total = expectedLength()
-        val rangeLength = verifyDownloadRange(upstream.responseCode, header("Content-Range"), dataSpec, total)
+        val rangeLength = verifyDownloadRange(status, header("Content-Range"), dataSpec, total)
         val rawContentLength = header("Content-Length")
         val contentLength = rawContentLength?.trim()?.toLongOrNull()?.takeIf { it >= 0L }
         if (rawContentLength != null && contentLength == null) throw DownloadRepresentationMismatch()

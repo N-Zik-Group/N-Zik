@@ -130,6 +130,7 @@ internal data class TransportChild(
 internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) {
     private val rejected = AtomicBoolean()
     private val refreshedTransport = AtomicBoolean()
+    private val proactiveSabrRequested = AtomicBoolean()
     private val pendingAttestation = AtomicReference<(suspend () -> Unit)?>(null)
     @Volatile var item: MediaItem = originalItem
 
@@ -144,6 +145,8 @@ internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) 
         pendingAttestation.set(refreshAttestation)
         return true
     }
+
+    fun tryProactiveSabrRenewal(): Boolean = !progressiveOnly && proactiveSabrRequested.compareAndSet(false, true)
 
     suspend fun refreshRejectedAttestation() {
         val refresh = pendingAttestation.get() ?: return
@@ -215,7 +218,7 @@ private fun createRemoteTransportChild(
                         val initial = InnerTubeXPlayer.sabrAttempt(httpClient, bootstrap, validateSession)
                         initial.chunksWithRenewal(startMs, renew = renew@{
                             validateSession()
-                            if (!occurrence.renewTransport(null)) return@renew null
+                            if (!occurrence.tryProactiveSabrRenewal()) return@renew null
                             val connectivity = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                             val response = InnerTubeXPlayer.playerResponseForPlayback(
                                 videoId = videoId,
@@ -227,7 +230,7 @@ private fun createRemoteTransportChild(
                             validateSession()
                             val renewed = response.getOrNull()?.transport as? PlaybackTransport.Sabr
                             renewed?.let { InnerTubeXPlayer.sabrAttempt(httpClient, it.bootstrap, validateSession) }
-                        })
+                        }, checkCurrent = validateSession)
                     },
                     beginCapture = {
                         val format = stream.playbackFormat

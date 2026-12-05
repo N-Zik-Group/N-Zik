@@ -11,6 +11,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheEvictor
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -67,6 +68,72 @@ class DurableAudioCacheTest {
                     cache.publishVerifiedSabr(alternative) {}
                 }
                 assertEquals(audio.rendition.identity, cache.streamingRendition(SONG_ID)?.identity)
+            }
+        }
+    }
+
+    @Test
+    fun `verified capture replaces an idle partial rendition and persists its exact bytes after reopening`() {
+        completeCapture().use { audio ->
+            withCache { cache ->
+                val partial = byteArrayOf(9, 8)
+                writeCacheSpan(cache, SONG_ID, partial)
+                val identity = "140|audio/mp4|5|444"
+                val previous = PlaybackRendition(identity, "LOW", checkNotNull(formatFromRepresentation(SONG_ID, identity)))
+                cache.storeStreamingRendition(SONG_ID, previous)
+                val metadata = ContentMetadataMutations()
+                ContentMetadataMutations.setContentLength(metadata, 5L)
+                cache.applyContentMetadataMutations(SONG_ID, metadata)
+
+                StreamingCacheReaders.acquire(cache, SONG_ID).use {
+                    cache.publishVerifiedSabr(audio) {}
+                    assertArrayEquals(partial, checkNotNull(cache.getCachedSpans(SONG_ID).single().file).readBytes())
+                }
+                var checks = 0
+                assertThrows(InterruptedIOException::class.java) {
+                    cache.publishVerifiedSabr(audio, checkActive = {
+                        assertEquals(identity, cache.streamingRendition(SONG_ID)?.identity)
+                        assertArrayEquals(partial, checkNotNull(cache.getCachedSpans(SONG_ID).single().file).readBytes())
+                    }) {
+                        if (++checks > 1) throw InterruptedIOException("Profile changed")
+                    }
+                }
+                assertEquals(identity, cache.streamingRendition(SONG_ID)?.identity)
+                assertArrayEquals(partial, checkNotNull(cache.getCachedSpans(SONG_ID).single().file).readBytes())
+                cache.publishVerifiedSabr(audio) {}
+            }
+            withCache { cache ->
+                assertEquals(audio.length, cache.completeStreamingLength(SONG_ID))
+                assertEquals(audio.rendition.identity, cache.streamingRendition(SONG_ID)?.identity)
+                val payload = checkNotNull(cache.getCachedSpans(SONG_ID).single().file)
+                assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6), payload.readBytes())
+                assertTrue(cache.matchesSabrDigest(SONG_ID))
+                assertEquals(setOf(SONG_ID), cache.keys)
+            }
+        }
+    }
+
+    @Test
+    fun `verified capture preserves complete progressive and legacy entries`() {
+        val original = byteArrayOf(9, 8, 7)
+        completeCapture().use { audio ->
+            withCache { cache ->
+                for (withRendition in listOf(true, false)) {
+                    writeCacheSpan(cache, SONG_ID, original)
+                    val metadata = ContentMetadataMutations()
+                    ContentMetadataMutations.setContentLength(metadata, original.size.toLong())
+                    cache.applyContentMetadataMutations(SONG_ID, metadata)
+                    val identity = "140|audio/mp4|3|444"
+                    if (withRendition) {
+                        cache.storeStreamingRendition(
+                            SONG_ID, PlaybackRendition(identity, "LOW", checkNotNull(formatFromRepresentation(SONG_ID, identity)),
+                        ))
+                    }
+                    cache.publishVerifiedSabr(audio) {}
+                    assertEquals(identity.takeIf { withRendition }, cache.streamingRendition(SONG_ID)?.identity)
+                    assertArrayEquals(original, checkNotNull(cache.getCachedSpans(SONG_ID).single().file).readBytes())
+                    cache.removeResource(SONG_ID)
+                }
             }
         }
     }
