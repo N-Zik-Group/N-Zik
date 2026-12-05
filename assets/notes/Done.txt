@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(home): separate Quick Picks composition binding
+  - Keep Compose state construction beside Quick Picks and retain the original remember and persistence keys.
+  - Preserve account cache, preview, reset and fetch behavior.
 - refactor(waveform): extract native audio decoding
   - Move MediaExtractor, codec and PCM sampling into the waveform decoder.
   - Preserve source selection, cache completeness and the same sampling count.
