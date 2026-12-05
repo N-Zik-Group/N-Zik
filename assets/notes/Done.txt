@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate loaded theme details
+  - Move the loaded theme details and its dialogs into the existing detail package.
+  - Keep route loading, profile and revision keys, recommendation and preview behavior.
 - refactor(artists): separate overview media shelves
   - Move the album, playlist, video and related artist shelves into their own file.
   - Keep the placement, lazy keys, callbacks and video metadata observation.
