@@ -91,7 +91,6 @@ import app.n_zik.android.components.player.slide.landscapeCarouselDrag
 import app.n_zik.android.components.player.slide.flingBehaviorFor
 import app.n_zik.android.components.player.slide.itemZIndexFor
 import app.n_zik.android.components.player.slide.playerThumbnailCover
-import app.n_zik.android.components.PLAYER_SHEET_HANDOVER_PROGRESS
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -501,7 +500,8 @@ fun Player(
     val showSleepTimerState = rememberSaveable(saver = TolerantBoolStateSaver("player.showSleepTimer")) { mutableStateOf( false ) }
     var isShowingSleepTimerDialog by showSleepTimerState
 
-    var suppressSavedRestoreOnNextOpen by remember { mutableStateOf(false) }
+    val suppressSavedRestoreOnNextOpenState = remember { mutableStateOf(false) }
+    var suppressSavedRestoreOnNextOpen by suppressSavedRestoreOnNextOpenState
 
     LaunchedEffect(pendingAction.value) {
         when (pendingAction.value) {
@@ -530,72 +530,13 @@ fun Player(
 
     // User preferences (switch)
     val playerSwipeSensitivity by rememberPreference(playerSwipeSensitivityKey, PlayerSwipeSensitivity.Medium)
-   var shouldRememberVisualizerState by rememberPreference("showVisualizerStateKey", false)
-   var shouldRememberLyricsState by rememberPreference("showLyricsStateKey", false)
-
-   // Saved states
-   var savedVisualizerState by rememberPreference("saveVisualizerStateKey", false)
-   var savedLyricsState by rememberPreference("saveLyricsStateKey", false)
-
-    // The player content stays in composition across open/close (unified
-    // sheet), so restore and reset are keyed on the sheet visibility
-
-    // transition instead of the composition lifecycle, which only fired
-    // once per session and left the saved keys stale after the first open.
-
-    // 0.45f matches the draw/alpha hand-over threshold in CustomBottomSheet.
-    val playerContentVisible by remember {
-        derivedStateOf { playerSheetState.progress > PLAYER_SHEET_HANDOVER_PROGRESS }
-    }
-
-    // Restore saved state each time the player content becomes visible
-    LaunchedEffect(playerContentVisible) {
-        if (playerContentVisible && pendingAction.value == null) {
-            if (suppressSavedRestoreOnNextOpen) {
-                suppressSavedRestoreOnNextOpen = false
-                return@LaunchedEffect
-            }
-            if (shouldRememberVisualizerState) {
-                isShowingVisualizer = savedVisualizerState
-            }
-            if (shouldRememberLyricsState) {
-                isShowingLyrics = savedLyricsState
-            }
-        }
-    }
-
-    // Reset to hidden when the player content becomes invisible and the
-    // user does not ask for the state to be remembered
-    LaunchedEffect(playerContentVisible) {
-        if (!playerContentVisible) {
-            suppressSavedRestoreOnNextOpen = false
-            if (!shouldRememberLyricsState) {
-                isShowingLyrics = false
-            }
-            if (!shouldRememberVisualizerState) {
-                isShowingVisualizer = false
-            }
-        }
-    }
-
-
-   // Save only if not closing
-   LaunchedEffect(isShowingVisualizer) {
-       if (shouldRememberVisualizerState) {
-           savedVisualizerState = isShowingVisualizer
-       }
-       if (isShowingVisualizer) {
-           isShowingLyrics = false
-       }
-   }
-   LaunchedEffect(isShowingLyrics) {
-       if (shouldRememberLyricsState) {
-           savedLyricsState = isShowingLyrics
-       }
-       if (isShowingLyrics) {
-           isShowingVisualizer = false
-       }
-   }
+    val playerContentVisible by rememberPlayerOverlayVisibility(
+        playerSheetState = playerSheetState,
+        pendingAction = pendingAction,
+        suppressSavedRestoreOnNextOpenState = suppressSavedRestoreOnNextOpenState,
+        showLyricsState = showLyricsState,
+        showVisualizerState = showVisualizerState,
+    )
 
     // Issue #881 (gh-881): tolerant saver (spec M5).
     var showThumbnailOffsetDialog by rememberSaveable(saver = TolerantBoolStateSaver("player.showThumbnailOffsetDialog")) {
