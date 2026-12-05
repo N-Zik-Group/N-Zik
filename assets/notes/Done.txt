@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(storage): extract verified file cleanup
+  - Keep file capture, ownership validation and cleanup together.
+  - Preserve profile storage mutation guards and active media cleanup at their callers.
 - refactor(listen-together): isolate host volume preference
   - Keep the persisted default-on host-volume toggle in ListenTogetherHostVolume.
   - Preserve the public state flow, preference key, and existing guest playback guard.
