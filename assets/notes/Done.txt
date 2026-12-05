@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playback): separate sleep timer boundary preparation
+  - Keep end-of-track timer boundary preparation with the existing sleep timer.
+  - Preserve the active window lookup and the order of boundary cancel and refresh in the service.
 - refactor(player): reuse the shared playback setting icon
   - Remove the duplicate private SettingIcon that conflicts with the package function on a full compilation.
   - Both slider calls resolve to the original shared badge with the same icon and content description.

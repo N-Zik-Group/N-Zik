@@ -1,5 +1,8 @@
 package app.n_zik.android.playback.services
 
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -9,7 +12,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+
+@UnstableApi
+internal fun Player.currentSleepTimerWindow(): Any? {
+    val timeline = currentTimeline
+    val index = currentMediaItemIndex
+    return if (index in 0 until timeline.windowCount) timeline.getWindow(index, Timeline.Window()).uid else null
+}
 
 /** Estimated playing time left. Expiration itself is driven by the media-item boundary. */
 internal fun endOfSongRemainingMs(duration: Long, position: Long, speed: Float): Long {
@@ -43,6 +55,22 @@ internal class PlaybackSleepTimer(private val scope: CoroutineScope) {
                 if (millis > 0L) publish(millis)
             } while (millis > 0L)
         }
+    }
+
+    @UnstableApi
+    fun startAtCurrentTrackEnd(
+        owner: Player,
+        window: Any,
+        onExpiration: () -> Unit,
+        onShutdown: () -> Unit,
+    ): Boolean {
+        fun remaining() = endOfSongRemainingMs(owner.duration, owner.currentPosition, owner.playbackParameters.speed)
+        val initialMillis = remaining()
+        if (initialMillis <= 0L || owner.playbackState == Player.STATE_ENDED) return false
+        startAtTrackEnd(window, initialMillis, readRemaining = {
+            withContext(NzikDispatchers.UI) { remaining() }
+        }, onExpiration = onExpiration, onShutdown = onShutdown)
+        return true
     }
 
     /** Only the player's media boundary expires this mode. Position samples update its display. */

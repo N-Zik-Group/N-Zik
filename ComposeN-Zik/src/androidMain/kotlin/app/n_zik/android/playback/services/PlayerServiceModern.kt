@@ -2210,12 +2210,7 @@ class PlayerServiceModern : MediaLibraryService(),
         fun startSleepTimerAtTrackEnd() {
             val owner = this@PlayerServiceModern.player
             val window = currentSleepTimerWindow() ?: return
-            fun remaining() = endOfSongRemainingMs(owner.duration, owner.currentPosition, owner.playbackParameters.speed)
-            val initialMillis = remaining()
-            if (initialMillis <= 0L || owner.playbackState == Player.STATE_ENDED) return
-            sleepTimer.startAtTrackEnd(window, initialMillis, readRemaining = {
-                withContext(NzikDispatchers.UI) { remaining() }
-            }, onExpiration = ::notifySleepTimerExpired, onShutdown = ::shutDownForSleepTimer)
+            if (!sleepTimer.startAtCurrentTrackEnd(owner, window, ::notifySleepTimerExpired, ::shutDownForSleepTimer)) return
             trackBoundaryPause.cancel()
             refreshSleepTimerBoundary()
         }
@@ -2539,11 +2534,7 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    private fun currentSleepTimerWindow(): Any? {
-        val timeline = player.currentTimeline
-        val index = player.currentMediaItemIndex
-        return if (index in 0 until timeline.windowCount) timeline.getWindow(index, Timeline.Window()).uid else null
-    }
+    private fun currentSleepTimerWindow(): Any? = player.currentSleepTimerWindow()
 
     private fun refreshSleepTimerBoundary() {
         refreshTrackBoundaryPause()
