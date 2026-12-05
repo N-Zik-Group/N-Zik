@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(test): separate native player seek drag scenarios
+  - Move native drag and material toggle comparisons into one suite.
+  - Keep layout fixtures, input paths and SDK configuration.
 - refactor(test): separate playlist refresh UI scenarios
   - Move playlist refresh UI scenarios and reuse the Room fixture.
   - Keep source operations, test identities and lifecycle.
