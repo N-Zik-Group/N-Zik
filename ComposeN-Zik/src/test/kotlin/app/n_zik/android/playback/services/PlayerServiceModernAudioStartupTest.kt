@@ -254,6 +254,11 @@ class PlayerServiceModernAudioStartupTest {
         mainLooper.idle()
         verify(exactly = 1) { service["initializePlayback"]() }
         verify(exactly = 1) { service["dispatchPlaybackStart"](play, 0, 1) }
+
+        mainLooper.idleFor(29_999, TimeUnit.MILLISECONDS)
+        assertTrue(shadowOf(service).isLastForegroundNotificationAttached)
+        mainLooper.idleFor(1, TimeUnit.MILLISECONDS)
+        assertTrue(!shadowOf(service).isLastForegroundNotificationAttached)
     }
 
     @Test

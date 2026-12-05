@@ -64,6 +64,10 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract the temporary startup notification
+  - Move foreground ownership, notification construction and the 30-second fallback to PlaybackStartupNotification.
+  - Preserve the profile channel, Media3 notification ID, recovery behavior and ordered replay of queued commands.
+  - Verify foreground cleanup and the expiry boundary with the startup tests.
 - refactor(playback): extract crossfade audio diagnostics
   - Track each player and its analytics listener by identity in CrossfadeAudioDiagnosticsRegistry.
   - Preserve diagnostic markers and listener removal order across startup, preload, handoff and release.

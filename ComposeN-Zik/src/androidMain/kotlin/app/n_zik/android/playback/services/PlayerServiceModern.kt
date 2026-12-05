@@ -34,11 +34,9 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
-import android.content.pm.ServiceInfo
 import androidx.annotation.MainThread
 import androidx.car.app.connection.CarConnection
 import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.LiveData
@@ -163,7 +161,6 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
 import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
 import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
@@ -549,14 +546,14 @@ class PlayerServiceModern : MediaLibraryService(),
                 Timber.tag("PlayerServiceModern").e(error, "Library is unavailable for playback")
                 val startup = (application as? MainApplication)?.libraryStartup
                 if (startup == null) {
-                    removeStartupPlaybackNotification()
+                    startupNotification.remove(this@PlayerServiceModern)
                     playbackReady.completeExceptionally(error)
                     stopSelf()
                     return@launch
                 }
                 // A bound controller can keep this service alive through a recovery retry.
                 startup.state.first { state ->
-                    if (state is LibraryStartupState.Failed) removeStartupPlaybackNotification()
+                    if (state is LibraryStartupState.Failed) startupNotification.remove(this@PlayerServiceModern)
                     state == LibraryStartupState.Ready
                 }
             }
@@ -567,7 +564,7 @@ class PlayerServiceModern : MediaLibraryService(),
     private var playbackInitializationStarted = false
     private data class PendingPlaybackStart(val intent: Intent?, val flags: Int, val id: Int)
     private val pendingPlaybackStarts = ArrayDeque<PendingPlaybackStart>()
-    private var startupForeground = false
+    private val startupNotification = PlaybackStartupNotification(NotificationChannelId)
 
     private fun initializePlaybackAndReplay() {
         initializePlayback()
@@ -575,42 +572,7 @@ class PlayerServiceModern : MediaLibraryService(),
             val pending = pendingPlaybackStarts.removeFirst()
             dispatchPlaybackStart(pending.intent, pending.flags, pending.id)
         }
-        if (startupForeground) {
-            coroutineScope.launch(NzikDispatchers.UI) {
-                delay(30_000L)
-                // A failed resume might never emit a Media3 notification update.
-                removeStartupPlaybackNotification()
-            }
-        }
-    }
-
-    private fun removeStartupPlaybackNotification() {
-        if (!startupForeground) return
-        startupForeground = false
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-    }
-
-    private fun showStartupPlaybackNotification() {
-        val channel = ensureStartupNotificationChannel(this, NotificationChannelId, getActiveProfile(this))
-        val strings = appTextResources()
-        val notification = NotificationCompat.Builder(this, channel)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(strings.getString(R.string.player_title))
-            .setContentText(strings.getString(R.string.backup_startup_preparing_library))
-            .setContentIntent(PendingIntent.getActivity(
-                this,
-                OpenLibraryStartupActivityRequestCode,
-                Intent(this, MainActivity::class.java).addFlags(FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_IMMUTABLE,
-            ))
-            .setProgress(0, 0, true)
-            .setOngoing(true)
-            .build()
-        ServiceCompat.startForeground(
-            this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, notification,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
-        )
-        startupForeground = true
+        startupNotification.scheduleRemoval(this, coroutineScope)
     }
 
     @kotlin.OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -807,7 +769,7 @@ class PlayerServiceModern : MediaLibraryService(),
         player.repeatMode = preferences.getEnum(queueLoopTypeKey, QueueLoopType.Default).type
         refreshTrackBoundaryPause()
 
-        // Internal service init MUST bypass the guard (spine AD-7) — the raw player is used.
+        // Internal startup tuning uses the raw player to bypass the guest guard.
         applyPlaybackTuning(preferences)
 
         // Register for media notifications without binding the service to itself.
@@ -820,9 +782,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         notificationActionReceiver = NotificationActionReceiver()
 
-        // Listen Together guest lock (AD-6): rebuild the notification whenever the lock toggles —
-        // a guest only sees play/pause (next/prev/shuffle hidden); the guarded available commands
-        // are re-announced so the lockscreen / automotive transport buttons follow.
+        // Refresh the notification and publish the guarded commands so the lockscreen and Android Auto follow the guest lock.
         guestLockObserverJob?.cancel()
         guestLockObserverJob = coroutineScope.launch(NzikDispatchers.UI) {
             snapshotFlow { listenTogetherGuestLock.value }
@@ -1022,7 +982,7 @@ class PlayerServiceModern : MediaLibraryService(),
             } else {
                 pendingPlaybackStarts.addLast(PendingPlaybackStart(intent, flags, startId))
                 if (intent?.action == Intent.ACTION_MEDIA_BUTTON) {
-                    if (!startupForeground) showStartupPlaybackNotification()
+                    startupNotification.show(this)
                     val startup = (application as? MainApplication)?.libraryStartup
                     if (startup?.state?.value is LibraryStartupState.Failed) startup.start()
                 }
@@ -1062,7 +1022,7 @@ class PlayerServiceModern : MediaLibraryService(),
             return Futures.immediateVoidFuture()
         }
         // The Media3 provider now replaces or removes the startup notification.
-        startupForeground = false
+        startupNotification.relinquish()
         return super.onUpdateNotificationAsync(session, startInForegroundRequired)
     }
 
@@ -3609,7 +3569,6 @@ class PlayerServiceModern : MediaLibraryService(),
          * Precedent: 500 = PlaylistWidgetManager open-app Pi.
          */
         const val OpenPlayerSessionActivityRequestCode = 501
-        private const val OpenLibraryStartupActivityRequestCode = 502
 
         const val SleepTimerNotificationId = 1002
         const val SleepTimerNotificationChannelId = "sleep_timer_channel_id"
