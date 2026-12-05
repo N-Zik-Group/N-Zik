@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(test): separate settings reset scenarios
+  - Move category reset and restart paths to their own suite.
+  - Keep test names, state, setup and Compose frame handling.
 - refactor(widget): separate playlist widget player layout
   - Extract the playlist widget player subtree without changing the expanded view tree.
   - Verify RemoteViews click and timing targets on both test SDKs.
