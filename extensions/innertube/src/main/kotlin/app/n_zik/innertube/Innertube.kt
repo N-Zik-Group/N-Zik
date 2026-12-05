@@ -1,7 +1,5 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.requests.LibraryContinuationPage
-import app.n_zik.innertube.requests.LibraryPage
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -23,9 +21,7 @@ import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.AccountInfo
 import app.n_zik.innertube.models.AccountMenuResponse
 import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.GridRenderer
 import app.n_zik.innertube.models.MusicNavigationButtonRenderer
-import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
 import app.n_zik.innertube.models.Runs
@@ -41,7 +37,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import app.n_zik.innertube.models.Continuation
 import java.net.Proxy
 import java.util.Locale
 import app.n_zik.innertube.models.SectionListRenderer
@@ -1052,40 +1047,7 @@ object Innertube {
             setLogin = true
         ).body<BrowseResponse>()
 
-        val tabs = response.contents?.singleColumnBrowseResultsRenderer?.tabs
-
-        val contents = if (tabs != null && tabIndex in tabs.indices) {
-            tabs[tabIndex].tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
-        }
-        else {
-            null
-        }
-
-        when {
-            contents?.gridRenderer != null -> {
-                contents.gridRenderer.items
-                    ?.mapNotNull (GridRenderer.Item::musicTwoRowItemRenderer)
-                    ?.mapNotNull { LibraryPage.fromMusicTwoRowItemRenderer(it) }?.let {
-                        LibraryPage(
-                            items = it,
-                            continuation = libraryContinuationToken(contents.gridRenderer.continuations, strict = requireLibraryRenderer)
-                        )
-                    }
-            }
-
-            else -> {
-                val shelf = contents?.musicShelfRenderer
-                if (requireLibraryRenderer && shelf?.contents == null) return@runCatching null
-                val shelfItems = shelf?.contents
-                    ?.mapNotNull (MusicShelfRenderer.Content::musicResponsiveListItemRenderer)
-                    ?.mapNotNull { LibraryPage.fromMusicResponsiveListItemRenderer(it) }
-                    ?: emptyList()
-                LibraryPage(
-                    items = shelfItems,
-                    continuation = libraryContinuationToken(shelf?.continuations, shelf?.contents, requireLibraryRenderer)
-                )
-            }
-        }
+        parseLibraryFirstPage(response, tabIndex, requireLibraryRenderer)
     }
 
     suspend fun libraryContinuation(continuation: String, requireLibraryRenderer: Boolean = false) = runCatching {
@@ -1094,49 +1056,8 @@ object Innertube {
             setLogin = true
         ).body<BrowseResponse>()
 
-        val contents = response.continuationContents
-
-        when {
-            contents?.gridContinuation != null -> {
-                contents.gridContinuation.items
-                    ?.mapNotNull (GridRenderer.Item::musicTwoRowItemRenderer)
-                    ?.mapNotNull { LibraryPage.fromMusicTwoRowItemRenderer(it) }?.let {
-                        LibraryContinuationPage(
-                            items = it,
-                            continuation = libraryContinuationToken(contents.gridContinuation.continuations, strict = requireLibraryRenderer)
-                        )
-                    }
-            }
-
-            else -> {
-                val shelf = requireNotNull(contents?.musicShelfContinuation) { "Missing library continuation renderer" }
-                LibraryContinuationPage(
-                    items = requireNotNull(shelf.contents) { "Missing library continuation items" }
-                        .mapNotNull (MusicShelfRenderer.Content::musicResponsiveListItemRenderer)
-                        .mapNotNull { LibraryPage.fromMusicResponsiveListItemRenderer(it) },
-                    continuation = libraryContinuationToken(shelf.continuations, shelf.contents, requireLibraryRenderer)
-                )
-            }
-        }
+        parseLibraryContinuationPage(response, requireLibraryRenderer)
     }
-
-    private fun libraryContinuationToken(
-        continuations: List<Continuation>?,
-        contents: List<MusicShelfRenderer.Content>? = null,
-        strict: Boolean,
-    ): String? {
-        if (!strict) return continuations?.firstOrNull()?.nextContinuationData?.continuation
-        val tokens = continuations.orEmpty().map { it.nextContinuationData?.continuation } +
-            contents.orEmpty().mapNotNull { it.continuationItemRenderer }.map {
-                it.continuationEndpoint?.continuationCommand?.token
-            }
-        require(tokens.none { it.isNullOrBlank() }) { "Missing library continuation token" }
-        return tokens.distinct().let {
-            require(it.size <= 1) { "Conflicting library continuation tokens" }
-            it.singleOrNull()
-        }
-    }
-
 
     suspend fun registerPlayback(
         url: String,
