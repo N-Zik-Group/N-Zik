@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract playback metadata persistence
+  - Move current-track metadata and missing duration writes into PlaybackMetadataPersistence.kt.
+  - Keep Media3 admission and coroutine lifetime in PlayerServiceModern and retain Room merge, cancellation and profile checks.
 - refactor(auto): extract queue append resolution
   - Move Android Auto append resolution into AutoQueueAppend.kt and keep the Media3 callback responsible for readiness, dispatch and request ownership.
   - Preserve order, duplicates, playlist membership, local availability and publication-time policy checks.

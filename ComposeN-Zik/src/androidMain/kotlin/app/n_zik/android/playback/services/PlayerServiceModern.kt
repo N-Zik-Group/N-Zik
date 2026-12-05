@@ -126,8 +126,6 @@ import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.R
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.components.song.isArtistIdForSong
-import app.n_zik.android.utils.isGenericReleaseChannel
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.MainActivity
 import app.n_zik.android.appContext
@@ -174,7 +172,6 @@ import app.n_zik.android.playback.utils.SessionBitmapLoader
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.imageQualityFormatKey
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
@@ -1495,52 +1492,11 @@ class PlayerServiceModern : MediaLibraryService(),
 
         publishCurrentMediaItem(mediaItem)
 
-        // Immediately persist the full MediaItem metadata to the DB.
-        // This seeds the Song row with real data (title, artist, thumbnail)
-//
-        // before StreamResolver can insert a blank placeholder for FK satisfaction.
-        // insertIgnore uses merge logic that preserves existing non-empty fields.
-//
-        // Listen Together items are excluded: they carry the host app's (Metrolist)
-        // metadata, which can differ from N-Zik's YouTube resolution (e.g. a literal
-//
-        // "Titre" byline) — persisting it, and the YTM auto-fix that would follow,
-        // would pollute the library with garbage Artist/Album rows. Their metadata
-//
-        // reaches the library through StreamResolver.upsertSongInfo instead: the
-        // track is checked against YouTube first, and only the verified data is
-//
-        // upserted (the same flow as every regular stream).
+        // Listen Together metadata must go through the resolver before it can enter the library.
         mediaItem?.takeUnless { ListenTogetherPlayerBridge.isListenTogetherItem(it) }?.let { item ->
             try {
-                // Background Auto-Fix: Fetch missing album/artist metadata silently
-                // Uses the service's coroutineScope so it gets cancelled properly on service destroy
                 coroutineScope.launch(NzikDispatchers.DATA) {
-                    // Immediately persist the full MediaItem metadata to the DB.
-                    // This seeds the Song row with real data (title, artist, thumbnail)
-//
-                    // before StreamResolver can insert a blank placeholder for FK satisfaction.
-                    val artwork = Database.prepareArtworkForInsert(item)
-                    Database.transaction {
-                        insertIgnore(item, autoFix = true, preparedArtwork = artwork, reconcileExistingIdentity = false)
-                    }
-
-                    try {
-                        val songId = item.mediaId
-                        // Skip local songs and invalid IDs
-                        if (songId.startsWith("local:") || songId.length != 11) return@launch
-                        
-                        val albumId = item.mediaMetadata.extras?.getString("albumId")
-                        val hasAlbum = !albumId.isNullOrBlank() ||
-                            Database.albumTable.findBySongIdDirect(songId) != null
-                        val hasArtist = Database.artistTable.findBySongIdDirect(songId)
-                            .any { isArtistIdForSong(it.id, local = false) && !isGenericReleaseChannel(it.name) }
-                        if (!hasAlbum || !hasArtist) upsertSongInfo(songId, albumId)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.tag("auto_fix").e(e, "Error in background auto-fix")
-                    }
+                    persistCurrentPlaybackMetadata(item)
                 }
             } catch (e: Exception) {
                 Timber.tag("PlayerServiceModern").e(e, "Error in onMediaItemTransition DB insert")
@@ -1979,13 +1935,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val id = item.sessionArtistTrackId()
         val profile = getActiveProfile(this)
         coroutineScope.launch(NzikDispatchers.DATA) {
-            if (getActiveProfile(this@PlayerServiceModern) != profile ||
-                Database.FILE_NAME != Database.fileNameForProfile(profile)
-            ) return@launch
-            val songs = Database.songTable
-            val song = songs.findByIdDirect(id) ?: return@launch
-            if ((song.durationText?.let(::durationTextToMillis) ?: 0L) > 0L) return@launch
-            songs.updateDurationIfUnchanged(id, song.durationText, formatAsDuration(durationMs))
+            backfillStoredPlaybackDuration(this@PlayerServiceModern, profile, id, durationMs)
         }
     }
 
