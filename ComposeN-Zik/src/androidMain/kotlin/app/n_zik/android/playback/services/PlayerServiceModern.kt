@@ -150,9 +150,6 @@ import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
-import app.n_zik.android.extensions.discord.DiscordPresenceManager
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
 import app.n_zik.android.extensions.lastfm.LastFmScrobbleManager
 import app.n_zik.lastfm.LastFm
 import app.n_zik.android.isHandleAudioFocusEnabled
@@ -179,7 +176,6 @@ import app.n_zik.android.utils.bassboostLevelKey
 import app.n_zik.android.utils.broadCastPendingIntent
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.closebackgroundPlayerKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.exoPlayerCustomCacheKey
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
@@ -223,7 +219,6 @@ import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.MenuQueueEdits
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastFmConfigKey
 import app.n_zik.android.extensions.lastfm.isLastFmSetupKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
@@ -387,13 +382,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private val encryptedPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (isAutoEncryptedHomeBrowsePreference(key)) refreshAutomotiveBrowse()
-        if (key == isDiscordPresenceEnabledKey || key == discordPersonalAccessTokenKey) {
-            updateDiscordPresenceManager()
-        }
-        // A reset can remove advanced settings in the same edit that disables presence.
-        if (key in discordAdvancedSettingKeys && encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
-            discordPresenceManager?.onAdvancedSettingsChanged()
-        }
+        discordPresence.onEncryptedPreferenceChanged(key)
         if (isLastFmSetupKey(key)) {
             maybeSetupLastFmScrobbleManager()
         }
@@ -407,13 +396,13 @@ class PlayerServiceModern : MediaLibraryService(),
     private var audioManager: AudioManager? = null
     private val playbackDeviceResume = PlaybackDeviceResume()
 
-
-    /**
-     * Discord presence
-     */
-    private var discordPresenceManager: DiscordPresenceManager? = null
-
-    /** Item 5: last playback speed seen (upstream parity MS L464/L2886) — detects speed changes in onPlaybackParametersChanged to re-send the presence. */
+    private val discordPresence = PlaybackDiscordPresence(
+        context = this,
+        coroutineScope = coroutineScope,
+        currentPlayer = { player },
+        preferences = { preferences },
+        encryptedPreferences = { encryptedPreferences },
+    )
     private var lastPlaybackSpeed = 1.0f
 
     /**
@@ -859,7 +848,7 @@ class PlayerServiceModern : MediaLibraryService(),
             coroutineScope.launch(NzikDispatchers.UI) { runPeriodically(30_000) { maybeSavePlayerQueue() } }
         }
 
-        updateDiscordPresenceManager()
+        discordPresence.updateManager()
 
         /**
          * Last.fm scrobbling
@@ -915,19 +904,6 @@ class PlayerServiceModern : MediaLibraryService(),
             .setPeriodicPositionUpdateEnabled(false)
             .setSessionActivity(openPlayerSessionActivity)
             .build()
-    }
-
-    private fun updateDiscordPresenceManager() {
-        discordPresenceManager?.onStop()
-        discordPresenceManager = null
-        if (!encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) return
-        val token = encryptedPreferences.getString(discordPersonalAccessTokenKey, null)
-            ?.takeIf(String::isNotEmpty) ?: return
-        discordPresenceManager = DiscordPresenceManager(
-            context = this,
-            getToken = { token },
-            getAdvancedSettings = { DiscordAdvancedSettings.read(encryptedPreferences) },
-        )
     }
 
     /** Creates (or tears down) the LastFM scrobble manager based on the current settings: toggle ON + session key + API keys all required. */
@@ -1145,10 +1121,7 @@ class PlayerServiceModern : MediaLibraryService(),
         audioEffects.closeAudioEffectSession()
         cancelCrossfadeAndReset()
         runCatching {
-            if (encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
-                Toaster.i(R.string.discord_presence_closed)
-            }
-            discordPresenceManager?.onStop()
+            discordPresence.stop()
             /**
              * Last.fm scrobbling cleanup
              */
@@ -1417,16 +1390,7 @@ class PlayerServiceModern : MediaLibraryService(),
         publishCurrentMediaItem(item)
         sessionPlayer?.refreshTrackIdentity()
         updateWidgets()
-        discordPresenceManager?.onPlayingStateChanged(
-            item,
-            player.isPlaying,
-            player.currentPosition,
-            player.duration,
-            System.currentTimeMillis(),
-            playbackSpeed = effectivePlaybackSpeed(),
-            getCurrentPosition = { player.currentPosition },
-            isPlayingProvider = { player.isPlaying },
-        )
+        discordPresence.refreshTrackIdentity(item)
         lastFmScrobbleManager?.onTrackMetadataChanged(item)
     }
 
@@ -1508,33 +1472,9 @@ class PlayerServiceModern : MediaLibraryService(),
         loadFromRadio(reason)
         refreshArtworkWidgets()
 
-        /**
-         * Discord presence
-         */
-        val title = mediaItem?.mediaMetadata?.title ?: "<none>"
         val duration = player.duration
         val now = System.currentTimeMillis()
-        if (encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
-            val token = encryptedPreferences.getString(discordPersonalAccessTokenKey, "")
-            if (token?.isNotEmpty() == true) {
-                // Item 8: live providers (not captured values) so the 5 s refresh tick
-                // reads the real position/play state.
-                discordPresenceManager?.onPlayingStateChanged(
-                    mediaItem,
-                    player.isPlaying,
-                    player.currentPosition,
-                    duration,
-                    now,
-                    playbackSpeed = effectivePlaybackSpeed(),
-                    getCurrentPosition = { player.currentPosition },
-                    isPlayingProvider = { player.isPlaying }
-                )
-            }
-        }
-
-        /**
-         * Last.fm scrobbling
-         */
+        discordPresence.onPlaybackEvent(mediaItem, duration, now)
         lastFmScrobbleManager?.onTrackTransition(mediaItem, duration)
     }
 
@@ -1567,9 +1507,6 @@ class PlayerServiceModern : MediaLibraryService(),
 
 
 
-    /**
-     * Discord presence
-     */
     @UnstableApi
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying) offlinePlaybackRecovery.resetOnlineRetry()
@@ -1580,33 +1517,11 @@ class PlayerServiceModern : MediaLibraryService(),
             if (!isCrossfading) discardCrossfadePreparation()
             widgetUpdates.stopWidgetUpdates()
         }
-        
+
         val item = player.currentMediaItem
-        val title = item?.mediaMetadata?.title ?: "<none>"
         val duration = player.duration
         val now = System.currentTimeMillis()
-        
-        if (encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
-            val token = encryptedPreferences.getString(discordPersonalAccessTokenKey, "")
-            if (token?.isNotEmpty() == true) {
-                // Item 8: live providers (not captured values) so the 5 s refresh tick
-                // reads the real position/play state.
-                discordPresenceManager?.onPlayingStateChanged(
-                    item,
-                    isPlaying,
-                    player.currentPosition,
-                    duration,
-                    now,
-                    playbackSpeed = effectivePlaybackSpeed(),
-                    getCurrentPosition = { player.currentPosition },
-                    isPlayingProvider = { player.isPlaying }
-                )
-            }
-        }
-
-        /**
-         * Last.fm scrobbling
-         */
+        discordPresence.onPlaybackEvent(item, duration, now, isPlaying)
         lastFmScrobbleManager?.onPlayingStateChanged(isPlaying, item, duration)
     }
 
@@ -1616,26 +1531,8 @@ class PlayerServiceModern : MediaLibraryService(),
         if (playbackParameters.speed != lastPlaybackSpeed) {
             lastPlaybackSpeed = playbackParameters.speed
             armCrossfade(reusePendingPreparation = true)
-            if (encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
-                coroutineScope.launch {
-                    delay(1000L)
-                    // gh-881 (Phase 3, Fix D): player state must be read on the main thread
-                    // (ExoPlayer verifyApplicationThread) — this scope runs on DATA (IO).
-                    val activelyPlaying = withContext(NzikDispatchers.UI) {
-                        player.playWhenReady && player.playbackState == Player.STATE_READY
-                    }
-                    if (activelyPlaying) {
-                        discordPresenceManager?.onPlaybackSpeedChanged(playbackParameters.speed)
-                    }
-                }
-            }
+            discordPresence.onPlaybackSpeedChanged(playbackParameters)
         }
-    }
-
-    /** Item 5: the effective playback speed — the player's live value, with the preference as fallback (the player value is set from the same pref at startup). */
-    private fun effectivePlaybackSpeed(): Float {
-        val speed = player.playbackParameters.speed
-        return if (speed > 0f) speed else preferences.getFloat(playbackSpeedKey, 1f)
     }
 
     /**
@@ -2146,28 +2043,8 @@ class PlayerServiceModern : MediaLibraryService(),
             scheduleCrossfade()
         }
 
-        // Discord presence: update on seek/skip
         if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SKIP) {
-            if (encryptedPreferences.getBoolean(isDiscordPresenceEnabledKey, false)) {
-                val token = encryptedPreferences.getString(discordPersonalAccessTokenKey, "")
-                if (token?.isNotEmpty() == true) {
-                    // Item 8: live providers (not captured values) so the 5 s refresh tick
-                    // reads the real position/play state.
-                    val currentMediaItem = player.currentMediaItem
-                    val duration = player.duration
-                    val now = System.currentTimeMillis()
-                    discordPresenceManager?.onPlayingStateChanged(
-                        currentMediaItem,
-                        player.isPlaying,
-                        player.currentPosition,
-                        duration,
-                        now,
-                        playbackSpeed = effectivePlaybackSpeed(),
-                        getCurrentPosition = { player.currentPosition },
-                        isPlayingProvider = { player.isPlaying }
-                    )
-                }
-            }
+            discordPresence.onSeekOrSkip()
         }
         super.onPositionDiscontinuity(oldPosition, newPosition, reason)
     }
