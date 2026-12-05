@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(bridge): separate the library implementation
+  - Separate the Room-backed library implementation from the Bridge interface.
+  - Preserve wire responses and clients, and remove the stale file count from the ownership entry.
 - refactor(settings): separate Compose preference bindings
   - Keep the Compose preference overloads and state policy together.
   - Preserve the storage facade, keys, listeners and defaults.
