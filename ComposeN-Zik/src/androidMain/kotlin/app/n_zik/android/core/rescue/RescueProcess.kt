@@ -400,29 +400,13 @@ object RescueProcess {
         ALIVE_MARKER_HANDLER.post(refresh)
     }
 
-    /**
-     * Deletes the alive marker so it reads stale from now on.
-     *
-     * Called by the kill receiver right before the process dies ([registerKillMainReceiver]):
-     * without it the marker would stay fresh for up to [ALIVE_MARKER_STALE_MS] after the kill
-     * and a re-opened Rescue Center would record a new request for an already-dead process.
-     */
-    internal fun invalidateMainAliveMarker(filesDir: File) {
-        val marker = File(filesDir, ALIVE_MARKER_NAME)
-        if (marker.exists() && !marker.delete()) {
-            Timber.tag(TAG).w("Could not delete the alive marker (%s)", marker.name)
-        }
-    }
+    /** Invalidates liveness before the main process exits. */
+    internal fun invalidateMainAliveMarker(filesDir: File) =
+        RescueAliveMarker.delete(filesDir, TAG)
 
-    /**
-     * Refreshes the alive marker with a short timestamp payload (~30 bytes).
-     *
-     * Liveness is derived from the file's mtime, not its content; the payload is diagnostic
-     * only. Only the main process calls this.
-     */
+    /** Refreshes the main process liveness marker. */
     fun touchMainAliveMarker(context: Context) = touchMainAliveMarker(context.filesDir)
 
-    /** File-based core of [touchMainAliveMarker], with the payload assembled by the caller — kept out of the JVM-invisible [Process] API so the marker logic stays unit-testable (same seam as [writeKillRequestFlag]). */
     internal fun touchMainAliveMarker(filesDir: File) {
         touchMainAliveMarker(
             filesDir,
@@ -430,62 +414,18 @@ object RescueProcess {
         )
     }
 
-    /**
-     * File-based core of [touchMainAliveMarker].
-     *
-     * Written atomically (temp file + rename, the same discipline as [writeKillRequestFlag],
-     * including the Windows rename fallback). The guarantee is nevertheless mtime-only and
-     * time-bounded: liveness is read from the file's mtime alone, so the only failure window
-     * is a missed refresh (the marker then reads stale after [ALIVE_MARKER_STALE_MS]) — the
-     * atomic write only rules out a truncated marker, not a delayed one (e.g. the direct-write
-     * last resort, or a crash between the rename and the next tick).
-     *
-     * @param payload short (~30 byte) diagnostic payload, e.g. `alive pid=42 at=123456`;
-     *   liveness itself only ever comes from the file's mtime.
-     */
-    internal fun touchMainAliveMarker(filesDir: File, payload: String) {
-        val marker = File(filesDir, ALIVE_MARKER_NAME)
-        marker.parentFile?.mkdirs()
-        runCatching {
-            val tmp = File(marker.path + ".tmp")
-            tmp.writeText(payload + "\n")
-            if (tmp.renameTo(marker)) return
-            // On Windows File.renameTo cannot replace an existing destination: remove the stale
-            // marker and retry; as a last resort fall back to a direct (non-atomic) write.
-            if (marker.delete() && tmp.renameTo(marker)) return
-            tmp.delete()
-            Timber.tag(TAG).w("Atomic marker write failed; falling back to a direct (non-atomic) write")
-            marker.writeText(payload + "\n")
-        }.onFailure {
-            Timber.tag(TAG).w(it, "Could not refresh the alive marker (%s)", marker.name)
-        }
-    }
+    /** Writes a diagnostic payload while keeping file I/O independent of the Android process API. */
+    internal fun touchMainAliveMarker(filesDir: File, payload: String) =
+        RescueAliveMarker.write(filesDir, payload, TAG)
 
-    /**
-     * True when the alive marker was refreshed within the last [ALIVE_MARKER_STALE_MS]
-     * milliseconds — i.e. the main process is (recently) alive.
-     */
+    /** Checks whether the main process refreshed its marker recently. */
     fun isMainAliveMarkerFresh(context: Context): Boolean =
         isMainAliveMarkerFresh(context.filesDir, System.currentTimeMillis())
 
-    /**
-     * File-based core of [isMainAliveMarkerFresh].
-     *
-     * @param now reference timestamp (defaults to the current time; injected so unit tests
-     *   can pin the clock instead of sleeping).
-     */
     internal fun isMainAliveMarkerFresh(
         filesDir: File,
         now: Long = System.currentTimeMillis()
-    ): Boolean {
-        val marker = File(filesDir, ALIVE_MARKER_NAME)
-        val mtime = marker.lastModified()
-        // A future mtime (the device clock was rewound or NTP-corrected after the last
-        // refresh) must read stale — never fresh — or a dead process would read alive
-//
-        // indefinitely. The age is therefore clamped to the window 0..STALE_MS.
-        return mtime > 0L && now - mtime in 0L..ALIVE_MARKER_STALE_MS
-    }
+    ): Boolean = RescueAliveMarker.isFresh(filesDir, now)
 
     /**
      * Best-effort answer to "is the main app process alive right now?", from either process.
