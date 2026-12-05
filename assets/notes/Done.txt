@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(album): separate online menu header presentation
+  - Move artwork and summary presentation out of the online album menu.
+  - Keep account, bookmark and share guards at the original call sites.
 - refactor(playlists): separate local menu header presentation
   - Move artwork and summary presentation out of the local playlist menu.
   - Keep snapshot, bookmark and profile ownership in the menu.
