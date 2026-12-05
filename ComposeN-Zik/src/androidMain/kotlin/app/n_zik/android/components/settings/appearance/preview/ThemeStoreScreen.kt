@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -64,7 +63,6 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.GlassFloatingActions
@@ -76,12 +74,8 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.settings.accounts.GitHubAccountCard
-import app.n_zik.android.components.settings.common.LocalSettingsCardGroupTitle
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsScrollToTop
-import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
 import app.n_zik.android.components.ui.toggles.Switch
@@ -921,139 +915,5 @@ private fun StoreCatalogFailure(onRetry: () -> Unit) {
 private fun StoreEmptyMessage(textRes: Int, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         SettingsDescription(stringResource(textRes), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun ThemeStoreCreator(
-    onEditCreator: () -> Unit,
-    refreshVersion: Int,
-    themes: List<StoreTheme>?,
-    themesPending: Boolean,
-    creators: List<CreatorProfile>,
-    creatorsPending: Boolean,
-    creatorsFailed: Boolean,
-    localThemes: List<SavedTheme>,
-    onOpenCreator: (Long) -> Unit,
-    onSubmitTheme: (String) -> Unit,
-    target: ThemeStoreCreatorTarget?,
-) {
-    val ownId = signedInCreatorId()
-    val visibleTarget = target.visibleTarget(hasCreatorAccount = ownId != null)
-    val canPublish = creators.any { it.githubId == ownId }
-    val offline by OfflineMode.rememberEnabled()
-    val owned = themes.orEmpty().filter { it.author.githubId == ownId }
-        .sortedByDescending { it.revision }.distinctBy { it.themeId }
-    var editPicker by rememberSaveable { mutableStateOf(false) }
-    var editLocalPicker by rememberSaveable { mutableStateOf(false) }
-    Column {
-        CompositionLocalProvider(LocalSettingsCardGroupTitle provides R.string.theme_store_group_publishing_access) {
-            Column(creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.PublishingAccess)) {
-                if (target != visibleTarget) {
-                    SettingsDescription(stringResource(R.string.theme_store_creator_action_sign_in_required))
-                }
-                GitHubAccountCard(
-                    horizontalPadding = 0.dp,
-                    showAppInstallation = true,
-                    installationModifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.GitHubInstallation),
-                )
-            }
-        }
-        CreatorProfileSettingsEntry(onEditCreator, modifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.Profile)) {
-            if (ownId != null) {
-                OtherSettingsEntry(
-                    modifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.MyThemes),
-                    title = stringResource(R.string.theme_store_creator_my_themes),
-                    text = themes?.count { it.author.githubId == ownId }?.let {
-                        stringResource(R.string.theme_store_author_theme_count, it)
-                    }.orEmpty(),
-                    icon = R.drawable.ui,
-                    isEnabled = !offline,
-                    descriptionLoading = !offline && themesPending,
-                    onClick = { onOpenCreator(ownId) },
-                )
-                OtherSettingsEntry(
-                    modifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.Publish),
-                    title = stringResource(R.string.theme_store_creator_publish_theme),
-                    text = when {
-                        canPublish -> stringResource(R.string.theme_store_publish_description)
-                        creatorsFailed && !offline -> stringResource(R.string.theme_store_catalog_unavailable)
-                        else -> stringResource(R.string.theme_store_published_creator_required)
-                    },
-                    icon = R.drawable.ui,
-                    isEnabled = !offline && canPublish,
-                    descriptionLoading = !offline && creatorsPending,
-                    onClick = { if (canPublish) onSubmitTheme("new") },
-                )
-                OtherSettingsEntry(
-                    modifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.EditPublished),
-                    title = stringResource(R.string.theme_store_creator_edit_theme),
-                    text = stringResource(R.string.theme_store_edit_description),
-                    icon = R.drawable.ui,
-                    isEnabled = !offline && owned.isNotEmpty(),
-                    onClick = { editPicker = true },
-                )
-            }
-        }
-        Box(creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.Submissions)) {
-            CreatorSubmissionsCard(refreshVersion)
-        }
-        SettingsSectionCard(
-            title = stringResource(R.string.theme_store_local_themes),
-            icon = R.drawable.folder,
-            horizontalPadding = 0.dp,
-            groupTitleRes = R.string.theme_store_group_local_editing,
-            content = {
-                OtherSettingsEntry(
-                    modifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.CreateLocal),
-                    title = stringResource(R.string.theme_store_create_local),
-                    text = stringResource(R.string.theme_store_create_local_description),
-                    icon = R.drawable.ui,
-                    onClick = { onSubmitTheme("local-new") },
-                )
-                OtherSettingsEntry(
-                    modifier = creatorTargetModifier(visibleTarget, ThemeStoreCreatorTarget.EditLocal),
-                    title = stringResource(R.string.theme_store_edit_local),
-                    text = stringResource(R.string.theme_store_edit_local_description),
-                    icon = R.drawable.ui,
-                    isEnabled = localThemes.isNotEmpty(),
-                    onClick = { editLocalPicker = true },
-                )
-            },
-        )
-    }
-    DialogPresence(visible = editLocalPicker) {
-        DefaultDialog(
-            title = stringResource(R.string.theme_store_edit_local),
-            onDismiss = { editLocalPicker = false },
-            footer = {
-                ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), { editLocalPicker = false }, danger = true)))
-            },
-        ) {
-            localThemes.forEach { local ->
-                val theme = checkNotNull(local.theme)
-                OtherSettingsEntry(local.name, theme.description, R.drawable.ui, onClick = {
-                    editLocalPicker = false
-                    onSubmitTheme("local:${local.id}")
-                })
-            }
-        }
-    }
-    DialogPresence(visible = editPicker) {
-        DefaultDialog(
-            title = stringResource(R.string.theme_store_creator_edit_theme),
-            onDismiss = { editPicker = false },
-            footer = {
-                ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), { editPicker = false }, danger = true)))
-            },
-        ) {
-            owned.forEach { theme ->
-                val revision = stringResource(R.string.theme_store_revision, theme.revision)
-                OtherSettingsEntry(theme.title, revision, R.drawable.ui, onClick = {
-                    editPicker = false
-                    onSubmitTheme(theme.themeId)
-                })
-            }
-        }
     }
 }
