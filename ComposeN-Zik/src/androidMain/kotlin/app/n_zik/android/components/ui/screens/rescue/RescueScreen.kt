@@ -3,7 +3,6 @@ package app.n_zik.android.components.ui.screens.rescue
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-
 import android.app.Activity
 import android.net.Uri
 import android.os.Build
@@ -52,18 +51,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.export.rememberDatabaseExport
-import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.ProfileStateArchive
@@ -126,11 +119,11 @@ fun RescueScreen() {
     var crossProfilePending by remember { mutableStateOf<CrossProfilePending?>(null) }
 
     // State for credential toggles (export settings)
-    var includeYtb by remember { mutableStateOf(false) }
-    var includeDiscord by remember { mutableStateOf(false) }
-    var includeLastfm by remember { mutableStateOf(false) }
-    var includeGitHub by remember { mutableStateOf(false) }
-    var includeProxy by remember { mutableStateOf(false) }
+    val includeYtb = remember { mutableStateOf(false) }
+    val includeDiscord = remember { mutableStateOf(false) }
+    val includeLastfm = remember { mutableStateOf(false) }
+    val includeGitHub = remember { mutableStateOf(false) }
+    val includeProxy = remember { mutableStateOf(false) }
     var showCredentialToggles by remember { mutableStateOf(false) }
 
     // Delete profiles: the selection dialog (a checkbox per user profile - the base is
@@ -425,11 +418,11 @@ fun RescueScreen() {
     ) { uri: Uri? ->
         if (uri == null || restoreExitPending) return@rememberLauncherForActivityResult
         val profile = targetProfile
-        val exportYouTube = includeYtb
-        val exportDiscord = includeDiscord
-        val exportLastFm = includeLastfm
-        val exportProxy = includeProxy
-        val exportGitHub = includeGitHub
+        val exportYouTube = includeYtb.value
+        val exportDiscord = includeDiscord.value
+        val exportLastFm = includeLastfm.value
+        val exportProxy = includeProxy.value
+        val exportGitHub = includeGitHub.value
         scope.launch {
             val result = withContext(NzikDispatchers.DATA) {
                 val wantsCredentials = exportYouTube || exportDiscord || exportLastFm || exportProxy || exportGitHub
@@ -554,51 +547,18 @@ fun RescueScreen() {
 
     // Credential toggles dialog for export settings
     DialogPresence(visible = showCredentialToggles) {
-        DialogFrame(
+        RescueCredentialExportDialog(
+            includeYtb = includeYtb,
+            includeDiscord = includeDiscord,
+            includeLastfm = includeLastfm,
+            includeGitHub = includeGitHub,
+            includeProxy = includeProxy,
             onDismiss = { showCredentialToggles = false },
-            title = stringResource(R.string.recovery_export_settings),
-            footer = {
-                ButtonRow(
-                    buttons = listOf(
-                        DialogButton(
-                            text = stringResource(android.R.string.cancel),
-                            onClick = { showCredentialToggles = false },
-                            danger = true
-                        ),
-                        DialogButton(
-                            text = stringResource(R.string.common_action_export),
-                            primary = true,
-                            onClick = {
-                                showCredentialToggles = false
-                                exportSettingsLauncher.launch("${BuildConfig.APP_NAME} $date Settings.csv")
-                            }
-                        )
-                    )
-                )
-            }
-        ) {
-            val palette = colorPalette()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NzikCheckbox(checked = includeYtb, onCheckedChange = { includeYtb = it })
-                Text(stringResource(R.string.recovery_include_youtube_credentials), color = palette.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NzikCheckbox(checked = includeDiscord, onCheckedChange = { includeDiscord = it })
-                Text(stringResource(R.string.recovery_include_discord_credentials), color = palette.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NzikCheckbox(checked = includeLastfm, onCheckedChange = { includeLastfm = it })
-                Text(stringResource(R.string.recovery_include_lastfm_credentials), color = palette.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NzikCheckbox(checked = includeGitHub, onCheckedChange = { includeGitHub = it })
-                Text(stringResource(R.string.backup_include_github_identity_credentials), color = palette.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NzikCheckbox(checked = includeProxy, onCheckedChange = { includeProxy = it })
-                Text(stringResource(R.string.backup_include_proxy_password), color = palette.text)
-            }
-        }
+            onExport = {
+                showCredentialToggles = false
+                exportSettingsLauncher.launch("${BuildConfig.APP_NAME} $date Settings.csv")
+            },
+        )
     }
 
     DialogPresence(visible = deleteProfilesDialog) {
