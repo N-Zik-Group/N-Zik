@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextOverflow
@@ -144,7 +143,6 @@ import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
 import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
@@ -204,7 +202,6 @@ import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.ui.components.themed.IconInfo
 import app.n_zik.android.ui.components.themed.ListenOnYouTube
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.Playlist
@@ -234,7 +231,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.localPlaylistToolbarOrderKey
 import app.n_zik.android.utils.startPlaylistRowDownload
@@ -904,58 +900,14 @@ fun LocalPlaylistSongs(
                     }
 
 
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.Start,
-                        modifier = Modifier
-                            //.fillMaxHeight()
-                            .padding(end = 10.dp)
-                            .weight(1f)
-                    ) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        val summary = remember(itemsOnDisplay, recommendationsOnDisplay) {
-                            itemsOnDisplay.visiblePlaylistSummary(recommendationsOnDisplay)
-                        }
-                        IconInfo(
-                            title = if (!songProjectionReady) null
-                                else if (preview == null) summary.songCount.toString()
-                                else pluralStringResource(R.plurals.library_song_count, summary.songCount, summary.songCount),
-                            icon = painterResource(R.drawable.musical_notes)
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-
-                        IconInfo(
-                            title = if (songProjectionReady) formatAsTime(summary.durationMs) else null,
-                            icon = painterResource(R.drawable.time)
-                        )
-                        if (isRecommendationEnabled) {
-                            Spacer(modifier = Modifier.height(5.dp))
-                            if (isRecommendationsLoading) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    // Keyed on the effective tone, not a hardcoded white (spec-achromatic-ramp-luminance-cap)
-                                    Icon(
-                                        painter = painterResource(R.drawable.smart_shuffle),
-                                        contentDescription = null,
-                                        tint = colorPalette().text,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    InlineCircularLoader(
-                                        modifier = Modifier.size(16.dp),
-                                        color = colorPalette().text
-                                    )
-                                }
-                            } else {
-                                IconInfo(
-                                    title = if (songProjectionReady) summary.recommendationCount.toString() else null,
-                                    icon = painterResource(R.drawable.smart_shuffle)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(30.dp))
-                    }
+                    LocalPlaylistHeaderSummary(
+                        itemsOnDisplay = itemsOnDisplay,
+                        recommendationsOnDisplay = recommendationsOnDisplay,
+                        songProjectionReady = songProjectionReady,
+                        isPreview = preview != null,
+                        isRecommendationEnabled = isRecommendationEnabled,
+                        isRecommendationsLoading = { isRecommendationsLoading },
+                    )
 
                     Column(
                         verticalArrangement = Arrangement.Center,
