@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -53,121 +52,15 @@ import app.n_zik.android.components.player.rememberPlayerSheetGlassTransition
 import app.n_zik.android.components.player.MiniPlayerFeedbackOverflow
 import app.n_zik.android.components.player.LocalMiniPlayerFeedbackOverflow
 
-/**
- * Géométrie de la carte "deploy" à un instant t (progress p).
- * Calculée une seule fois par frame et réutilisée pour le fond (drawBehind)
- * ET pour le clip (graphicsLayer), afin qu'ils restent toujours synchronisés
- * — c'est ce qui évite le débordement de contenu à l'ouverture/fermeture.
- */
-internal data class CardGeometry(
-    val left: Float,
-    val width: Float,
-    val height: Float,
-    val cornerPx: Float,
-)
-
-internal fun computeCardGeometry(
-    p: Float,
-    size: Size,
-    collapsedHeightPx: Float,
-    horizontalPaddingPx: Float,
-    baseCornerPx: Float,
-    corner28Px: Float,
-    startInsetPx: Float = 0f,
-    endInsetPx: Float = 0f,
-): CardGeometry {
-    val cardHeight = collapsedHeightPx + (size.height - collapsedHeightPx) * p
-    // The collapsed card can be narrowed on either side (a navigation rail there); it still
-    // grows to the full width, so its left edge goes from the collapsed edge to 0
-    val collapsedLeft = horizontalPaddingPx + startInsetPx
-    val startWidth = size.width - collapsedLeft - (horizontalPaddingPx + endInsetPx)
-    val cardWidth = startWidth + (size.width - startWidth) * p
-    val cardLeft = collapsedLeft * (1f - p)
-    val cornerPx = if (p < 0.5f) {
-        baseCornerPx + (corner28Px - baseCornerPx) * (p / 0.5f)
-    } else {
-        corner28Px * (1f - (p - 0.5f) / 0.5f)
-    }
-    return CardGeometry(cardLeft, cardWidth, cardHeight, cornerPx)
-}
-
-/** Resolve bounded user roundness against the actual mini, never the fullscreen sheet. */
-internal fun collapsedCardCornerPx(
-    shape: Shape,
-    size: Size,
-    collapsedHeightPx: Float,
-    horizontalPaddingPx: Float,
-    startInsetPx: Float = 0f,
-    endInsetPx: Float = 0f,
-    density: Density,
-): Float {
-    val collapsedSize = Size(
-        (size.width - 2f * horizontalPaddingPx - startInsetPx - endInsetPx).coerceAtLeast(0f),
-        collapsedHeightPx.coerceAtLeast(0f),
-    )
-    return (shape as? RoundedCornerShape)?.topStart?.toPx(collapsedSize, density)
-        ?: with(density) { 16.dp.toPx() }
-}
-
-/**
- * Vertical translation of the sheet box, which spans the whole parent and holds the
- * mini-player at its top edge.
- *
- * At progress 1 the sheet is full screen (no translation). At progress 0 the box is pushed
- * down so the mini-player sits at the bottom, or, when [topPaddingPx] is set, only down to
- * that distance from the top of the parent.
- *
- * @param topPaddingPx Distance from the parent's top edge when the mini-player is anchored
- *        at the top; null anchors it at the bottom above [bottomPaddingPx].
- */
-internal fun sheetTranslationY(
-    progress: Float,
-    parentHeightPx: Float,
-    collapsedHeightPx: Float,
-    bottomPaddingPx: Float,
-    topPaddingPx: Float?,
-): Float {
-    val collapsedY = topPaddingPx ?: (parentHeightPx - collapsedHeightPx - bottomPaddingPx)
-    return collapsedY * (1f - progress.coerceIn(0f, 1f))
-}
-
-/**
- * Moves the collapsed card toward its screen edge as the sheet enters the dismissed zone.
- * [dismissProgress] runs from zero at the collapsed anchor to one at the dismissed anchor.
- */
-internal fun miniPlayerDismissOffset(
-    dismissProgress: Float,
-    collapsedYPx: Float,
-    parentHeightPx: Float,
-    collapsedHeightPx: Float,
-    anchoredAtTop: Boolean,
-): Float {
-    val edgeY = if (anchoredAtTop) -collapsedHeightPx else parentHeightPx
-    return (edgeY - collapsedYPx) * dismissProgress
-}
-
-/**
- * Drag delta handed to the sheet state, which opens the sheet on a negative (upward) delta.
- * Anchored at the top the sheet deploys downwards, so the gesture is mirrored: dragging
- * down opens it and dragging up closes it.
- */
+/** Mirrors the vertical drag when the sheet opens downward from the top. */
 internal fun sheetDragDelta(dragAmountPx: Float, anchoredAtTop: Boolean): Float =
     if (anchoredAtTop) -dragAmountPx else dragAmountPx
 
-/**
- * Fling velocity handed to [PlayerSheetState.performFling], where a positive value expands the
- * sheet and a negative one collapses or dismisses it. Mirrored when anchored at the top.
- *
- * @param velocityYPx Vertical velocity of the finger: negative when moving up.
- */
+/** Converts finger velocity to the direction expected by PlayerSheetState. */
 internal fun sheetFlingVelocity(velocityYPx: Float, anchoredAtTop: Boolean): Float =
     if (anchoredAtTop) velocityYPx else -velocityYPx
 
-/**
- * Mirrors [PlayerSheetState.performFling]'s dismiss decision (velocity thresholds + the
- * pulled-position band) so a disabled dismiss can be reported as a blocked attempt instead of a
- * silent spring-back. Keep in sync with [PlayerSheetState.performFling].
- */
+/** Mirrors [PlayerSheetState.performFling] so blocked dismissals can be reported. */
 internal fun flingWouldDismiss(state: PlayerSheetState, velocity: Float): Boolean {
     if (velocity > 250f) return false
     if (velocity < -100f) return state.value <= state.collapsedBound
@@ -176,50 +69,7 @@ internal fun flingWouldDismiss(state: PlayerSheetState, velocity: Float): Boolea
     return state.value in l0..l1
 }
 
-/**
- * Fade-in progress of the full player content (0 = hidden, 1 = visible).
- * Starts at 0.45f, exactly when the mini-player is fully faded
- * (miniPlayerFade), so the hand-over has no pop, no overlap and no
- * empty gap.
- */
-const val PLAYER_SHEET_HANDOVER_PROGRESS = 0.45f
-
-fun playerContentFade(progress: Float): Float =
-    ((progress - PLAYER_SHEET_HANDOVER_PROGRESS) / (1f - PLAYER_SHEET_HANDOVER_PROGRESS)).coerceIn(0f, 1f)
-
-/**
- * Fade-out progress of the mini-player (1 = visible, 0 = hidden).
- * Starts fading as soon as the drag begins and is fully transparent at
- * 0.45f — right when the player fade-in starts — so the mini-player is
- * already gone before the player appears (no overlap, no empty gap).
- */
-fun miniPlayerFade(progress: Float): Float =
-    1f - (progress / PLAYER_SHEET_HANDOVER_PROGRESS).coerceIn(0f, 1f)
-
-/** Glass fades its body first, retaining the cover and controls until the full player takes over. */
-internal fun miniPlayerContentFade(progress: Float, glassMaterial: Boolean): Float {
-    val position = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
-    return if (glassMaterial) 1f - playerContentFade(position) else miniPlayerFade(position)
-}
-
-/** Progress at or below which the deploy card background is skipped: the mini-player still renders its own surface there, so drawing the card would only paint a sliver behind it. */
-internal const val CARD_BG_COLLAPSED_EPSILON = 0.01f
-
-/**
- * Whether the deploy card's background fill is drawn at the given progress.
- *
- * The card fill is the sheet's opaque base, so it must persist all the way to
- * fully expanded (progress = 1): otherwise the player background's legitimate
- * transparent regions (the rotating DstOut band of the fluid gradient, the
- * letterboxed cover, 0% blurred backdrop) expose the screen behind the sheet
- * (issue #855). Skipped for progress <= [CARD_BG_COLLAPSED_EPSILON] (collapsed
- * state and the first instants of the deploy), where the mini-player renders
- * its own surface.
- */
-internal fun shouldDrawCardBackground(progress: Float): Boolean =
-    progress.coerceIn(0f, 1f) > CARD_BG_COLLAPSED_EPSILON
-
-/** Shape qui suit exactement le rectangle animé de la carte "deploy" (au lieu d'un RoundedCornerShape plein écran qui ne matchait pas la taille réelle de la carte dessinée dans drawBehind). */
+/** Clips the content to the same bounds as the animated background. */
 private class CardClipShape(private val geometry: CardGeometry) : Shape {
     override fun createOutline(
         size: Size,
@@ -237,21 +87,7 @@ private class CardClipShape(private val geometry: CardGeometry) : Shape {
     )
 }
 
-/**
- * Bottom sheet with an "expand / deploy" animation: the background card deploys from the
- * mini-player's dimensions to full screen while the mini-player content fades out and the
- * player content fades in (the content itself does not scale; closing reverses the effect).
- *
- * @param bottomPadding Bottom padding for the collapsed position; a draw-time provider, so an
- *        animated value moves the sheet without recomposing it.
- * @param topPadding When non-null, anchors the mini-player at the top edge (draw-time provider).
- * @param collapsedContentHeight Visual height of the mini-player content; the collapsed hit
- *        target. Defaults to [PlayerSheetState.collapsedBound].
- * @param collapsedHeightProvider Optional animated height, read in layout and drawing only.
- * @param collapsedStartInsetProvider Optional animated start inset shared by clipping and hit bounds.
- * @param collapsedEndInsetProvider Optional animated end inset shared by clipping and hit bounds.
- * @param collapsedHorizontalPaddingProvider Mini-player internal horizontal margin, shared with its clip.
- */
+/** Expands from the mini-player bounds, reading animated placement during layout and drawing. */
 @Composable
 fun CustomBottomSheet(
     state: PlayerSheetState,
