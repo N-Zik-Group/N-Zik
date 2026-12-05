@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate landscape timeline placement
+  - Move landscape timeline and transport placement into its own composable.
+  - Keep both layouts, spacer sizing, Glass and state reads.
 - refactor(artist): separate artwork header and toolbar action
   - Move the existing artwork header and shared toolbar action to neighboring files.
   - Preserve the live list, call signatures and local overload scope.

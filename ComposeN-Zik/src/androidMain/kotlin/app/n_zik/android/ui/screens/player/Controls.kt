@@ -19,7 +19,6 @@ import app.n_zik.android.utils.resolvePlayerTrackName
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import app.n_zik.android.components.player.playerInfoAwareContentSize
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,7 +68,6 @@ import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtis
 import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.utils.buttonzoomoutKey
-import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.isCompositionLaunched
 import app.n_zik.android.utils.isDownloadedSong
@@ -462,80 +460,35 @@ internal fun Controls(
                     )
                 }
 
-            Spacer(
-                modifier = Modifier
-                    .height(if (expandedlandscape) 10.dp else 25.dp)
+            PlayerLandscapeTimelineLayout(
+                expandedLandscape = expandedlandscape,
+                swapControlsWithTimeline = { playerSwapControlsWithTimeline },
+                timeline = {
+                    PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
+                        GetSeekBar(
+                            position = position,
+                            duration = duration,
+                            media = media,
+                            mediaId = mediaId,
+                            shouldBePlaying = shouldBePlaying,
+                            isBuffering = isBuffering
+                        )
+                    }
+                },
+                transport = {
+                    GetControls(
+                        timelineHorizontalInset = playerTimelineSize.size.dp,
+                        dynamicColorPalette = dynamicColorPalette,
+                        binder = binder,
+                        player = player,
+                        position = position,
+                        shouldBePlaying = shouldBePlaying, isBuffering = isBuffering,
+                        likedAt = currentSong?.likedAt,
+                        mediaId = mediaId,
+                        onBlurScaleChange = onBlurScaleChange
+                    )
+                },
             )
-
-            if (!playerSwapControlsWithTimeline) {
-                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
-                    GetSeekBar(
-                        position = position,
-                        duration = duration,
-                        media = media,
-                        mediaId = mediaId,
-                        shouldBePlaying = shouldBePlaying,
-                        isBuffering = isBuffering
-                    )
-                }
-                Spacer(
-                    modifier = Modifier
-                        .animateContentSize()
-                        .conditional(!expandedlandscape) { weight(0.4f) }
-                        .conditional(expandedlandscape) { height(15.dp) }
-                )
-                GetControls(
-                    timelineHorizontalInset = playerTimelineSize.size.dp,
-                    dynamicColorPalette = dynamicColorPalette,
-                    binder = binder,
-                        player = player,
-                    position = position,
-                    shouldBePlaying = shouldBePlaying, isBuffering = isBuffering,
-                    likedAt = currentSong?.likedAt,
-                    mediaId = mediaId,
-                    onBlurScaleChange = onBlurScaleChange
-                )
-                Spacer(
-                    modifier = Modifier
-                        .animateContentSize()
-                        .conditional(!expandedlandscape) { weight(0.5f) }
-                        .conditional(expandedlandscape) { height(15.dp) }
-                )
-            } else {
-                GetControls(
-                    timelineHorizontalInset = playerTimelineSize.size.dp,
-                    dynamicColorPalette = dynamicColorPalette,
-                    binder = binder,
-                        player = player,
-                    position = position,
-                    shouldBePlaying = shouldBePlaying, isBuffering = isBuffering,
-                    likedAt = currentSong?.likedAt,
-                    mediaId = mediaId,
-                    onBlurScaleChange = onBlurScaleChange
-                )
-                Spacer(
-                    modifier = Modifier
-                        .animateContentSize()
-                        .conditional(!expandedlandscape) { weight(0.5f) }
-                        .conditional(expandedlandscape) { height(15.dp) }
-                )
-                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp, landscapeTimelineInset = timelineInset) {
-                    GetSeekBar(
-                        position = position,
-                        duration = duration,
-                        media = media,
-                        mediaId = mediaId,
-                        shouldBePlaying = shouldBePlaying,
-                        isBuffering = isBuffering
-                    )
-                }
-                Spacer(
-                    modifier = Modifier
-                        .animateContentSize()
-                        .conditional(!expandedlandscape) { weight(0.4f) }
-                        .conditional(expandedlandscape) { height(15.dp) }
-                )
-            }
         }
     }
 }
