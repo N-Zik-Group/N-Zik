@@ -338,9 +338,9 @@
     <string name="player_statistics_media_id_label">Identifiant</string>
     <string name="player_statistics_perceptual_loudness_label">Intensité sonore perçue</string>
     <string name="player_statistics_sample_rate_label">Fréquence d\'échantillonnage</string>
-    <string name="player_statistics_audio_channels_label">Canaux</string>
-    <string name="player_statistics_bit_depth_label">Profondeur de bits</string>
-    <string name="player_statistics_bit_depth_value">%1$d-bit</string>
+    <string name="player_statistics_audio_channels_label">Chaînes</string>
+    <string name="player_statistics_bit_depth_label">Nombre de bits</string>
+    <string name="player_statistics_bit_depth_value">%1$d bits</string>
     <string name="player_statistics_streaming_cache_label">Octets mis en cache</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s : %2$s</string>
