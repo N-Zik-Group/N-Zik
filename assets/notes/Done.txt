@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(navigation): separate incoming library URI opening
+  - Move the library URI interpretation into the intent module.
+  - Keep Binder reads, destination timing and Activity navigation state.
 - refactor(rescue): separate profile confirmation dialogs
   - Move the restore and reset profile confirmations into a focused file.
   - Keep selection, availability and mutation actions in the Rescue screen.

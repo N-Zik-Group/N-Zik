@@ -63,7 +63,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
@@ -88,7 +87,6 @@ import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.selectColdStorageProfile
 import app.n_zik.android.core.network.client.applyProfileProxy
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ColorPaletteName
@@ -98,7 +96,6 @@ import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.intents.DeferredLibraryIntents
 import app.n_zik.android.intents.DeliverLibraryUri
 import app.n_zik.android.intents.DrainDeferredLibraryIntents
-import app.n_zik.android.intents.LibraryLinkDestination
 import app.n_zik.android.intents.PendingLibraryNavigation
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.intents.consumeOpenPlayerExtras
@@ -106,15 +103,14 @@ import app.n_zik.android.intents.consumeProfileShortcutExtra
 import app.n_zik.android.intents.consumeRewindReminderIntent
 import app.n_zik.android.intents.initialLibraryUri
 import app.n_zik.android.intents.isSelfConsumedShortcutAction
-import app.n_zik.android.intents.libraryLinkDestination
 import app.n_zik.android.intents.openPlayerTokenFromIntent
 import app.n_zik.android.intents.profileShortcutTarget
 import app.n_zik.android.intents.profileSwitchTarget
 import app.n_zik.android.listentogether.inviteAwareShortcutAction
+import app.n_zik.android.intents.openLibraryUri
 import app.n_zik.android.listentogether.listenTogetherInviteUri
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.listentogether.openListenTogetherInvite
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 import app.n_zik.android.listentogether.saveListenTogetherInvite
 import app.n_zik.android.playback.services.ActiveStreamingCleanup
@@ -132,24 +128,18 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.forcePlayFromBeginning
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.invokeOnReady
-import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.setDefaultPalette
 import app.n_zik.android.utils.shouldRecreateActivity
-import app.n_zik.android.intents.remoteAlbumLinkRoute
-import app.n_zik.android.intents.resolveRemoteTrackLink
 
 @UnstableApi
 class MainActivity :
@@ -667,52 +657,11 @@ class MainActivity :
         isStillPending = { uri, delivery -> intentUriData == uri && libraryIntentDelivery == delivery },
         open = {
             val oldRoute = navController.currentBackStackEntry?.id
-            openLibraryUri(navController, it)
+            openLibraryUri(navController, it) { binder }
             if (navController.currentBackStackEntry?.id != oldRoute) onRouteChanged()
         },
         onDelivered = { intentUriData = null },
     )
-    }
-
-    @OptIn(UnstableApi::class)
-    private suspend fun openLibraryUri(navController: NavController, uri: Uri) {
-        val destination = libraryLinkDestination(uri)
-        if (destination !is LibraryLinkDestination.Theme && destination !is LibraryLinkDestination.Invite) {
-            Toaster.n(
-                getString(R.string.common_external_link_loading_format, BuildConfig.APP_NAME),
-                duration = Toast.LENGTH_LONG,
-            )
-        }
-
-        when (destination) {
-            is LibraryLinkDestination.Theme -> destination.route?.let { route ->
-                navController.navigate(route) { launchSingleTop = true }
-            }
-            is LibraryLinkDestination.Invite -> openListenTogetherInvite(navController, destination.roomCode)
-            is LibraryLinkDestination.Route -> navController.navigate(destination.route)
-            is LibraryLinkDestination.RemoteAlbum -> {
-                navController.navigate(remoteAlbumLinkRoute(destination.playlistBrowseId))
-            }
-            LibraryLinkDestination.Favorites -> {
-                val mediaItems = withContext(NzikDispatchers.DATA) {
-                    Database.songTable.allFavorites().first().map { it.asMediaItem }
-                }
-                if (mediaItems.isNotEmpty()) {
-                    val validBinder = snapshotFlow { binder }.filterNotNull().first()
-                    validBinder.player.forcePlayFromBeginning(mediaItems)
-                }
-            }
-            is LibraryLinkDestination.Video -> {
-                val track = withContext(NzikDispatchers.DATA) { resolveRemoteTrackLink(destination.id) } ?: return
-                if (track.explicit != false && preferences.getBoolean(parentalControlEnabledKey, false)) {
-                    Toaster.w(R.string.parental_control_is_enabled)
-                } else {
-                    val validBinder = snapshotFlow { binder }.filterNotNull().first()
-                    validBinder.player.forcePlay(track.item)
-                }
-            }
-            LibraryLinkDestination.Unsupported -> Unit
-        }
     }
 
     override fun onResume() {
