@@ -8,8 +8,6 @@ import java.util.Locale
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,9 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -79,10 +74,6 @@ import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.headerActionEndPadding
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
-import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
-import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
@@ -112,7 +103,6 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.NavRoutes
@@ -131,18 +121,9 @@ import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
-import app.n_zik.android.ui.items.AlbumItem
-import app.n_zik.android.ui.items.AlbumItemPlaceholder
-import app.n_zik.android.ui.items.ArtistItem
-import app.n_zik.android.ui.items.ArtistItemPlaceholder
-import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.items.VideoItem
-import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
@@ -762,159 +743,21 @@ internal fun ArtistOverview(
                             }
                         }
 
-                    if (sectionAlbums.isNotEmpty()) {
-                        item(key = "artist-albums:${section.title}") {
-                        LazyRow(modifier = Modifier.animateItem()) {
-                            items(
-                                items = sectionAlbums,
-                                key = Innertube.AlbumItem::key
-                            ) { album ->
-                                if (forceShimmer) {
-                                    AlbumItemPlaceholder(
-                                        albumThumbnailSizeDp, alternative = true, title = album.title,
-                                        metadataLines = if (album.year.isNullOrBlank()) 0 else 1,
-                                        metadata = album.year?.let(::listOf),
-                                    )
-                                } else AlbumItem(
-                                    album = album,
-                                    alternative = true,
-                                    thumbnailSizePx = albumThumbnailSizePx,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
-                                        onClick = {
-                                            navController.navigate("${NavRoutes.album.name}/${album.key}")
-                                        },
-                                        onLongClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.display {
-                                                OnlineAlbumItemMenu(
-                                                    navController = navController,
-                                                    album = album
-                                                ).MenuComponent()
-                                            }
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                        }
-                    }
-
-                    if (sectionPlaylists.isNotEmpty()) {
-                        item(key = "artist-playlists:${section.title}") {
-                        LazyRow(modifier = Modifier.animateItem()) {
-                            items(
-                                items = sectionPlaylists,
-                                key = Innertube.PlaylistItem::key
-                            ) { playlist ->
-                                if (forceShimmer) {
-                                    PlaylistItemPlaceholder(
-                                        albumThumbnailSizeDp, alternative = true,
-                                        showTitle = playlist.title != null, title = playlist.title,
-                                        showChannel = playlist.channel?.name != null, channel = playlist.channel?.name,
-                                    )
-                                } else PlaylistItem(
-                                    playlist = playlist,
-                                    alternative = true,
-                                    thumbnailSizePx = albumThumbnailSizePx,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
-                                        onClick = { navController.navigate(onlinePlaylistRoute(playlist.key)) },
-                                        onLongClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.display {
-                                                OnlinePlaylistItemMenu(
-                                                    navController = navController,
-                                                    playlist = playlist
-                                                ).MenuComponent()
-                                            }
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                        }
-                    }
-
-                    if (sectionVideos.isNotEmpty()) {
-                        item(key = "artist-videos:${section.title}") {
-                        val videoKeys = remember(sectionVideos) { sectionVideos.map(Innertube.VideoItem::key) }
-                        val videoLikeStatesMap by remember(videoKeys) {
-                            LikeStateManager.getLikeStates(videoKeys)
-                        }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-                        LazyRow(modifier = Modifier.animateItem()) {
-                            items(
-                                items = sectionVideos,
-                                key = Innertube.VideoItem::key
-                            ) { video ->
-                                if (forceShimmer) {
-                                    VideoItemPlaceholder(72.dp, 128.dp, alternative = true, video = video)
-                                } else VideoItem(
-                                    video = video,
-                                    thumbnailHeightDp = 72.dp,
-                                    thumbnailWidthDp = 128.dp,
-                                    alternative = true,
-                                    likeState = videoLikeStatesMap[video.key],
-                                    disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
-                                        onLongClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.display {
-                                                VideoItemMenu(
-                                                    navController = navController,
-                                                    mediaItem = video.asMediaItem
-                                                ).MenuComponent()
-                                            }
-                                        },
-                                        onClick = {
-                                            binder?.stopRadio()
-                                            binder?.player?.forcePlay(video.asMediaItem)
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                        }
-                    }
-
-                    if (sectionArtists.isNotEmpty()) {
-                        item(key = "artist-artists:${section.title}") {
-                        LazyRow(modifier = Modifier.animateItem()) {
-                            items(
-                                items = sectionArtists,
-                                key = Innertube.ArtistItem::key
-                            ) { artist ->
-                                if (forceShimmer) {
-                                    ArtistItemPlaceholder(
-                                        albumThumbnailSizeDp, alternative = true, title = artist.title,
-                                        showSubscribers = artist.subscribersCountText != null,
-                                        subscribers = artist.subscribersCountText,
-                                    )
-                                } else ArtistItem(
-                                    artist = artist,
-                                    alternative = true,
-                                    thumbnailSizePx = albumThumbnailSizePx,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
-                                        onClick = { navController.navigate("${NavRoutes.artist.name}/${artist.key}") },
-                                        onLongClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.display {
-                                                OnlineArtistItemMenu(
-                                                    navController = navController,
-                                                    artist = artist
-                                                ).MenuComponent()
-                                            }
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                        }
-                    }
+                    artistOverviewMediaShelves(
+                        sectionTitle = section.title,
+                        sectionAlbums = sectionAlbums,
+                        sectionPlaylists = sectionPlaylists,
+                        sectionVideos = sectionVideos,
+                        sectionArtists = sectionArtists,
+                        albumThumbnailSizeDp = albumThumbnailSizeDp,
+                        albumThumbnailSizePx = albumThumbnailSizePx,
+                        forceShimmer = forceShimmer,
+                        disableScrollingText = disableScrollingText,
+                        navController = navController,
+                        menuState = menuState,
+                        hapticFeedback = hapticFeedback,
+                        binder = binder,
+                    )
                 }
             }
         }
