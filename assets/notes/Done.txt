@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(rescue): separate profile confirmation dialogs
+  - Move the restore and reset profile confirmations into a focused file.
+  - Keep selection, availability and mutation actions in the Rescue screen.
 - refactor(rescue): separate profile restore file operations
   - Move operations on a profile reset backup into a neighboring file.
   - Keep storage identities, snapshot handling and serialized Rescue mutations.

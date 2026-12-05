@@ -561,119 +561,105 @@ fun RescueScreen() {
         )
     }
 
-    DialogPresence(visible = deleteProfilesDialog) {
-        val userProfiles = profileOptions.filter { it.id != DEFAULT_PROFILE_ID }
-        RescueProfileSelectionDialog(
-            title = stringResource(R.string.recovery_profiles_to_delete),
-            profiles = userProfiles,
-            selectedProfileIds = deleteSelection,
-            onDismiss = { deleteProfilesDialog = false },
-            onProfileCheckedChange = { id, checked ->
-                deleteSelection = if (checked) deleteSelection + id else deleteSelection - id
-            },
-            onNext = {
-                val selected = deleteSelection
-                deleteProfilesDialog = false
-                deleteSelection = emptySet()
-                guardWrite {
-                    confirmAction = ConfirmAction(R.string.recovery_confirm_delete_profiles) {
-                        scope.launch {
-                            val activeId = getActiveProfile(context)
-                            val result = withContext(NzikDispatchers.DATA) {
-                                RescueFiles.deleteProfiles(context, selected.toList())
+    RescueDeleteProfilesDialog(
+        visible = deleteProfilesDialog,
+        profileOptions = { profileOptions },
+        selectedProfileIds = { deleteSelection },
+        onDismiss = { deleteProfilesDialog = false },
+        onProfileCheckedChange = { id, checked ->
+            deleteSelection = if (checked) deleteSelection + id else deleteSelection - id
+        },
+        onNext = {
+            val selected = deleteSelection
+            deleteProfilesDialog = false
+            deleteSelection = emptySet()
+            guardWrite {
+                confirmAction = ConfirmAction(R.string.recovery_confirm_delete_profiles) {
+                    scope.launch {
+                        val activeId = getActiveProfile(context)
+                        val result = withContext(NzikDispatchers.DATA) {
+                            RescueFiles.deleteProfiles(context, selected.toList())
+                        }
+                        showResult(
+                            result,
+                            result.getOrNull()?.let {
+                                context.resources.getQuantityString(R.plurals.recovery_profile_deleted_count, it, it)
                             }
-                            showResult(
-                                result,
-                                result.getOrNull()?.let {
-                                    context.resources.getQuantityString(R.plurals.recovery_profile_deleted_count, it, it)
-                                }
-                            )
-                            // Relaunch to load the base profile when deleting the active profile.
-                            if (result.isSuccess && activeId in selected &&
-                                activeId != DEFAULT_PROFILE_ID
-                            ) {
-                                Toasty.warning(
-                                    context,
-                                    context.getString(R.string.recovery_profiles_deleted_active_restart),
-                                    Toast.LENGTH_LONG,
-                                    true
-                                ).show()
-                            }
+                        )
+                        // Relaunch to load the base profile when deleting the active profile.
+                        if (result.isSuccess && activeId in selected &&
+                            activeId != DEFAULT_PROFILE_ID
+                        ) {
+                            Toasty.warning(
+                                context,
+                                context.getString(R.string.recovery_profiles_deleted_active_restart),
+                                Toast.LENGTH_LONG,
+                                true
+                            ).show()
                         }
                     }
                 }
             }
-        )
-    }
+        },
+    )
 
-    DialogPresence(visible = resetProfilesDialog) {
-        val resettableProfiles = listOf(baseProfileOption()) +
-            profileOptions.filter { it.id != DEFAULT_PROFILE_ID }
-        RescueProfileSelectionDialog(
-            title = stringResource(R.string.recovery_profiles_to_reset),
-            profiles = resettableProfiles,
-            selectedProfileIds = resetSelection,
-            onDismiss = { resetProfilesDialog = false },
-            onProfileCheckedChange = { id, checked ->
-                resetSelection = if (checked) resetSelection + id else resetSelection - id
-            },
-            checkboxTagPrefix = "resetProfilesCheckbox_",
-            onNext = {
-                val selected = resetSelection
-                resetProfilesDialog = false
-                resetSelection = emptySet()
-                guardWrite {
-                    confirmAction = ConfirmAction(R.string.recovery_confirm_reset_profiles) {
-                        scope.launch {
-                            val result = withContext(NzikDispatchers.DATA) {
-                                RescueFiles.resetProfiles(context, selected.toList())
-                            }
-                            showResult(
-                                result,
-                                result.getOrNull()?.let {
-                                    context.resources.getQuantityString(R.plurals.recovery_profile_reset_count, it, it)
-                                }
-                            )
+    RescueResetProfilesDialog(
+        visible = resetProfilesDialog,
+        profileOptions = { profileOptions },
+        baseProfileOption = ::baseProfileOption,
+        selectedProfileIds = { resetSelection },
+        onDismiss = { resetProfilesDialog = false },
+        onProfileCheckedChange = { id, checked ->
+            resetSelection = if (checked) resetSelection + id else resetSelection - id
+        },
+        onNext = {
+            val selected = resetSelection
+            resetProfilesDialog = false
+            resetSelection = emptySet()
+            guardWrite {
+                confirmAction = ConfirmAction(R.string.recovery_confirm_reset_profiles) {
+                    scope.launch {
+                        val result = withContext(NzikDispatchers.DATA) {
+                            RescueFiles.resetProfiles(context, selected.toList())
                         }
-                    }
-                }
-            }
-        )
-    }
-
-    DialogPresence(visible = restoreProfilesDialog) {
-        val restorableProfiles = (
-            if (fileState.profileBackups.contains(DEFAULT_PROFILE_ID))
-                listOf(baseProfileOption())
-            else emptyList()
-        ) + profileOptions.filter {
-            it.id != DEFAULT_PROFILE_ID && fileState.profileBackups.contains(it.id)
-        }
-        RescueProfileSelectionDialog(
-            title = stringResource(R.string.recovery_profiles_to_restore),
-            profiles = restorableProfiles,
-            selectedProfileIds = restoreSelection,
-            onDismiss = { restoreProfilesDialog = false },
-            onProfileCheckedChange = { id, checked ->
-                restoreSelection = if (checked) restoreSelection + id else restoreSelection - id
-            },
-            onNext = {
-                val selected = restoreSelection
-                restoreProfilesDialog = false
-                restoreSelection = emptySet()
-                guardWrite {
-                    confirmAction = ConfirmAction(R.string.recovery_confirm_restore_profiles) {
-                        restoreAndExit(
-                            restore = { RescueFiles.restoreProfiles(context, selected.toList(), it) },
-                            successMessage = {
-                                context.resources.getQuantityString(R.plurals.recovery_profile_restored_count, it, it)
-                            },
+                        showResult(
+                            result,
+                            result.getOrNull()?.let {
+                                context.resources.getQuantityString(R.plurals.recovery_profile_reset_count, it, it)
+                            }
                         )
                     }
                 }
             }
-        )
-    }
+        },
+    )
+
+    RescueRestoreProfilesDialog(
+        visible = restoreProfilesDialog,
+        profileOptions = { profileOptions },
+        baseProfileOption = ::baseProfileOption,
+        hasBackup = { fileState.profileBackups.contains(it) },
+        selectedProfileIds = { restoreSelection },
+        onDismiss = { restoreProfilesDialog = false },
+        onProfileCheckedChange = { id, checked ->
+            restoreSelection = if (checked) restoreSelection + id else restoreSelection - id
+        },
+        onNext = {
+            val selected = restoreSelection
+            restoreProfilesDialog = false
+            restoreSelection = emptySet()
+            guardWrite {
+                confirmAction = ConfirmAction(R.string.recovery_confirm_restore_profiles) {
+                    restoreAndExit(
+                        restore = { RescueFiles.restoreProfiles(context, selected.toList(), it) },
+                        successMessage = {
+                            context.resources.getQuantityString(R.plurals.recovery_profile_restored_count, it, it)
+                        },
+                    )
+                }
+            }
+        },
+    )
 
     Scaffold(
         topBar = {
