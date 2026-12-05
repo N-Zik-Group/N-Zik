@@ -45,7 +45,7 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Rejoignez ou créez des sessions d'écoute live via code ou lien d'invitation
 
 🗓️ <b>Rembobiner</b>
-- Récapitulatifs annuels et mensuels d'écoute, playlists Rewind auto-générées
+- Bilans d'écoute annuels et mensuels avec des playlists « Rétrospective » générées automatiquement
 
 📱 <b>Écoutez n'importe où :</b> Android Auto, Automotive, TV et Tablets
 
@@ -65,6 +65,6 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - FOSS (`com.nevar.nzik.foss`): Sans auto-updater, pour F-Droid (toutes architectures)
 - Dev64/Dev32 (`com.nevar.nzik.dev`): Builds de développement, tests uniquement
 
-Aucun build n'embarque FFmpeg : c'est une extension téléchargeable (installée à la première utilisation, gérée dans Paramètres → Extensions). Seul FOSS est sur F-Droid.
+Aucune version intégrée de FFmpeg : il s'agit d'une extension téléchargeable (installée lors de la première utilisation, gérée dans Paramètres → Extensions). Seul FOSS est sur F-Droid.
 
 ViMusic reste crédité pour les origines du projet.
