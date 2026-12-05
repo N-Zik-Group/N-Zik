@@ -102,11 +102,16 @@ internal fun MediaItem.provisionalExplicitMarker(): Boolean? {
     }
 }
 
-internal fun isExplicitForPlayback(committed: CommittedExplicitMarker?, item: MediaItem?): Boolean? {
-    if (committed == CommittedExplicitMarker.ManuallyCleared) return false
-    if (committed == CommittedExplicitMarker.Explicit) return true
-    return item?.provisionalExplicitMarker() ?: if (committed == CommittedExplicitMarker.Unmarked) false else null
-}
+internal fun isExplicitForPlayback(committed: CommittedExplicitMarker?, item: MediaItem?): Boolean? =
+    resolveExplicitMarker(committed) { item?.provisionalExplicitMarker() }
+
+internal inline fun resolveExplicitMarker(committed: CommittedExplicitMarker?, provisional: () -> Boolean?): Boolean? =
+    when (committed) {
+        CommittedExplicitMarker.ManuallyCleared -> false
+        CommittedExplicitMarker.Explicit -> true
+        CommittedExplicitMarker.Unmarked -> provisional() ?: false
+        null -> provisional()
+    }
 
 internal suspend fun readCommittedPlaybackMarkers(songIds: Collection<String>): Map<String, CommittedExplicitMarker> =
     buildMap {

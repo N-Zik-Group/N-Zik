@@ -934,4 +934,10 @@ class MaintenanceSheetMappingTest {
     fun lastRunLineAnswersNoDataWithoutATimestamp() {
         assertEquals("No data", lastRunLine(null, "3 copies rewritten", "No data", java.util.Locale.FRANCE))
     }
+
+    @Test
+    fun emptyDownloadSessionShowsPersistedPause() {
+        assertEquals(R.string.maintenance_downloads_paused, emptyDownloadSessionStatusRes(paused = true))
+        assertEquals(R.string.maintenance_downloads_none, emptyDownloadSessionStatusRes(paused = false))
+    }
 }

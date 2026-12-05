@@ -133,6 +133,9 @@ internal fun ColorPalette.rowColor(key: RowColorKey): Color = when (key) {
     RowColorKey.Blue -> blue
 }
 
+internal fun emptyDownloadSessionStatusRes(paused: Boolean): Int =
+    if (paused) R.string.maintenance_downloads_paused else R.string.maintenance_downloads_none
+
 /** Localized label and color for a download state. */
 internal data class DownloadDetailLine(
     val titleResId: Int?,

@@ -1,6 +1,7 @@
 package app.n_zik.android.download.utils
 
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.maintenance.DownloadRevalidationRecord
 import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
@@ -573,8 +574,13 @@ object MyDownloadHelper {
 
     internal fun isBoundDownloadOwner(owner: ProfileDownloadCommands): Boolean = downloadManagerOwner == owner
 
-    internal fun ownsPlaybackFormatPublication(songId: String, expected: Download?): Boolean {
-        val index = startupManager.value?.downloadIndex ?: return false
+    internal fun ownsPlaybackFormatPublication(
+        songId: String,
+        expected: Download?,
+        allowUninitializedIndex: Boolean = false,
+    ): Boolean {
+        val index = startupManager.value?.downloadIndex
+            ?: return allowUninitializedIndex && expected == null && downloads.value[songId]?.state != Download.STATE_COMPLETED
         val current = index.getDownload(songId)
         if (expected == null) return current?.state != Download.STATE_COMPLETED
         return current?.state == Download.STATE_COMPLETED && !current.hasNotificationCancellation() &&
@@ -1595,26 +1601,7 @@ object MyDownloadHelper {
         downloadQualityPreferenceListener = listener
     }
 
-    /**
-     * @return the ids of completed downloads that already have a [Format] row, i.e. the ones
-     * whose download quality is tracked.
-     */
-    private suspend fun trackedCompletedSongIds(): List<String> =
-        withContext( NzikDispatchers.DATA ) {
-            val completedIds = downloads.value.values
-                .filter { it.state == Download.STATE_COMPLETED }
-                .map { it.request.id }
-            if ( completedIds.isEmpty() ) return@withContext emptyList()
-
-            Database.formatTable.findSongIdsWithFormat( completedIds )
-        }
-
-    /**
-     * @return the ids of completed downloads whose recorded download quality (see
-     * [app.n_zik.android.models.Format.downloadQuality]) does not match the current
-     * [downloadQualityFormat]. A NULL tracking value (download made before quality tracking
-     * existed) counts as non-compliant.
-     */
+    /** Captures the owner, requested quality and candidates shown in the confirmation. */
     internal data class QualityRefresh(
         val owner: ProfileDownloadCommands,
         val quality: DownloadQualityFormat,
@@ -1625,16 +1612,9 @@ object MyDownloadHelper {
         withContext(NzikDispatchers.DATA) {
             val owner = ProfileDownloadCommands.capture(context) ?: return@withContext null
             val quality = downloadQualityFormat
-            val savedRequests = downloads.value.values.asSequence()
-                .filter { it.state == Download.STATE_COMPLETED }
-                .mapNotNull { item -> downloadRequestQuality(item.request.data)?.let { item.request.id to it } }
-                .toMap()
-            val legacyIds = trackedCompletedSongIds().filterNot(savedRequests::containsKey)
-            val legacyTargets = if (legacyIds.isEmpty()) emptyList() else
-                Database.formatTable.findNonCompliantSongIds(legacyIds, quality.name)
-            val targets = savedRequests.filterValues { it != quality }.keys + legacyTargets
+            val targets = qualityRefreshTargets(downloads.value.values, quality, Database.formatTable)
             if (owner == ProfileDownloadCommands.capture(context) && quality == downloadQualityFormat) {
-                QualityRefresh(owner, quality, targets.toList())
+                QualityRefresh(owner, quality, targets)
             } else null
         }
 
@@ -1946,6 +1926,33 @@ internal fun Map<String, Download>.unavailableBatchDownloadIds(): Set<String> =
 internal fun Map<String, Download>.completedDownloadRequestIds(): Set<String> = values.asSequence()
     .filter { it.state == Download.STATE_COMPLETED }
     .mapTo(HashSet()) { it.request.id }
+
+private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
+
+/** Uses the request marker first and excludes legacy downloads only when Room confirms the match. */
+@UnstableApi
+internal suspend fun qualityRefreshTargets(
+    downloads: Collection<Download>,
+    quality: DownloadQualityFormat,
+    formatTable: FormatTable,
+): List<String> {
+    val targets = mutableListOf<String>()
+    val legacy = mutableListOf<String>()
+    for (download in downloads) {
+        if (download.state != Download.STATE_COMPLETED) continue
+        val request = download.request
+        when (downloadRequestQuality(request.data)) {
+            null -> legacy += request.id
+            quality -> Unit
+            else -> targets += request.id
+        }
+    }
+    for (batch in legacy.chunked(QUALITY_REFRESH_QUERY_BATCH_SIZE)) {
+        val matching = formatTable.findSongIdsWithDownloadQuality(batch, quality.name).toHashSet()
+        targets += batch.filterNot(matching::contains)
+    }
+    return targets
+}
 
 internal fun chooseBookmarkedPlaylistTracks(
     remote: List<MediaItem>?,

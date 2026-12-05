@@ -111,18 +111,40 @@ class StoredPlaybackMetadataTest {
         val tracking = "https://example.test/legacy-tracking"
         val legacy = format.copy(lastModified = null, bitrate = 100L, playbackUrl = tracking, downloadQuality = "High")
         assertTrue(preserveLegacyDownloadFormat(legacy, format, "High"))
-        assertNull(storedPlaybackRoomFormat(legacy, format, identity, "High"))
-        assertNull(storedPlaybackRoomFormat(legacy, format.copy(bitrate = 200L), identity, null))
+        assertNull(storedPlaybackRoomFormat(legacy, format, identity, "High", fromCompletedDownload = true))
+        assertNull(storedPlaybackRoomFormat(legacy, format, identity, null, fromCompletedDownload = true))
 
         val recovered = format.copy(bitrate = 200L, audioChannels = 2)
         assertEquals(
             recovered.copy(downloadQuality = "High", playbackUrl = tracking),
-            storedPlaybackRoomFormat(legacy, recovered, identity, "High"),
+            storedPlaybackRoomFormat(legacy, recovered, identity, "High", fromCompletedDownload = true),
         )
         val otherRevision = format.copy(lastModified = 443L)
-        assertNull(storedPlaybackRoomFormat(otherRevision, recovered, identity, null))
+        assertNull(storedPlaybackRoomFormat(otherRevision, recovered, identity, null, fromCompletedDownload = false))
         val otherTransport = format.copy(bitrate = 100L, loudnessDb = -17f)
-        assertEquals(recovered, storedPlaybackRoomFormat(otherTransport, recovered, identity, null))
+        assertEquals(
+            recovered,
+            storedPlaybackRoomFormat(otherTransport, recovered, identity, null, fromCompletedDownload = false),
+        )
+    }
+
+    @Test
+    fun `verified cache retires download quality and retains tracking only for its rendition`() {
+        val identity = "250|audio/webm|100|444"
+        val cached = checkNotNull(formatFromRepresentation("same", identity)).copy(bitrate = 61_000L)
+        val tracking = "https://example.test/download-tracking"
+        val previous = cached.copy(downloadQuality = "High", playbackUrl = tracking, audioChannels = 2)
+
+        assertEquals(
+            cached.copy(playbackUrl = tracking, audioChannels = 2),
+            storedPlaybackRoomFormat(previous, cached, identity, null, fromCompletedDownload = false),
+        )
+        assertEquals(
+            cached,
+            storedPlaybackRoomFormat(
+                previous.copy(lastModified = 443L), cached, identity, null, fromCompletedDownload = false,
+            ),
+        )
     }
 
     @Test
@@ -195,10 +217,13 @@ class StoredPlaybackMetadataTest {
         val base = checkNotNull(formatFromRepresentation("same", identity))
         val legacy = base.copy(lastModified = null, bitrate = 100L, loudnessDb = -5f)
         val recovered = base.copy(bitrate = 200L, loudnessDb = -6f)
-        assertEquals(recovered, storedPlaybackRoomFormat(legacy, recovered, identity, null))
-        assertNull(storedPlaybackRoomFormat(legacy, recovered.copy(loudnessDb = null), identity, null))
-        assertNull(storedPlaybackRoomFormat(legacy.copy(contentLength = 1L), recovered, identity, null))
-        assertNull(storedPlaybackRoomFormat(legacy.copy(downloadQuality = "High"), recovered, identity, null))
+        assertEquals(recovered, storedPlaybackRoomFormat(legacy, recovered, identity, null, fromCompletedDownload = false))
+        assertNull(
+            storedPlaybackRoomFormat(legacy, recovered.copy(loudnessDb = null), identity, null, fromCompletedDownload = false),
+        )
+        assertNull(
+            storedPlaybackRoomFormat(legacy.copy(contentLength = 1L), recovered, identity, null, fromCompletedDownload = false),
+        )
     }
 
     private fun audioFormat(tag: Int, mime: String, length: Long, revision: Long, bitrate: Int) =

@@ -29,6 +29,7 @@ import app.n_zik.android.core.profiles.setProfileShares
 import app.n_zik.android.download.utils.DownloadCacheSpace
 import app.n_zik.android.download.utils.DownloadQuotaCache
 import app.n_zik.android.enums.CacheType
+import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.styling.Appearance
@@ -36,6 +37,8 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.exoPlayerCustomCacheKey
+import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.setActiveProfile
 
@@ -71,6 +74,47 @@ class DownloadCacheIndicatorOffMainTest {
         compose.onNodeWithText(" / 32MB", substring = true).assertExists()
         compose.runOnIdle { context.setProfileShares(ProfileDataItem.DOWNLOADS, profile, false) }
         compose.onNodeWithText(" / $disabled", substring = true).assertExists()
+    }
+
+    @Test
+    fun `cached indicator follows the owners custom cap and unlimited setting`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val profile = "streaming-indicator-test"
+        val ownerPreferences = profileDataPrefs(context, DEFAULT_PROFILE_ID)
+        setActiveProfile(profile, context)
+        context.setProfileShares(ProfileDataItem.MEDIA_CACHE, profile, false)
+        profileDataPrefs(context, profile).edit()
+            .putString(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`32MB`.name)
+            .commit()
+        ownerPreferences.edit()
+            .putString(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.Custom.name)
+            .putInt(exoPlayerCustomCacheKey, 123)
+            .commit()
+
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, CircleShape, CircleShape, CircleShape),
+            ) {
+                val limit = rememberStreamingCacheLimit()
+                if (limit.bytes != null) {
+                    CacheSpaceIndicator(cacheType = CacheType.CachedSongs, streamingCacheLimit = limit)
+                }
+            }
+        }
+
+        compose.onNodeWithText(" / 32MB", substring = true).assertExists()
+        compose.runOnIdle { context.setProfileShares(ProfileDataItem.MEDIA_CACHE, profile, true) }
+        val customSize = Formatter.formatShortFileSize(context, 123_000_000L)
+        compose.onNodeWithText(" / $customSize", substring = true).assertExists()
+        compose.runOnIdle { ownerPreferences.edit().putInt(exoPlayerCustomCacheKey, 456).commit() }
+        val updatedSize = Formatter.formatShortFileSize(context, 456_000_000L)
+        compose.onNodeWithText(" / $updatedSize", substring = true).assertExists()
+        compose.runOnIdle {
+            ownerPreferences.edit().putString(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.Unlimited.name).commit()
+        }
+        compose.onNodeWithText(" / ", substring = true).assertDoesNotExist()
+        compose.runOnIdle { context.setProfileShares(ProfileDataItem.MEDIA_CACHE, profile, false) }
+        compose.onNodeWithText(" / 32MB", substring = true).assertExists()
     }
 
     @Test

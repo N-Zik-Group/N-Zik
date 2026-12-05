@@ -70,7 +70,6 @@ import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
 import app.n_zik.android.components.SongItem
@@ -166,13 +165,10 @@ fun OnlineSearchList(
     val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
     val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
-    val trackIds = remember(loadedItems.value) {
-        loadedItems.value.mapNotNull { item ->
-            if (item is Innertube.SongItem || item is Innertube.VideoItem) item.key else null
-        }
-    }
-    val storedRows by rememberSongRowMetadata(trackIds)
-    val linkedCredits by rememberSongRowArtistCredits(trackIds)
+    val trackIds = remember(loadedItems.value) { loadedItems.value.onlineSearchTrackIds() }
+    val searchTrackRows = rememberOnlineSearchTrackRows(trackIds, query)
+    val storedRows = searchTrackRows.rows
+    val linkedCredits by rememberSongRowArtistCredits(remember(trackIds) { trackIds.toList() })
     val menuLabel = stringResource(R.string.common_menu_label)
 
     val itemContent: @Composable LazyItemScope.(Innertube.Item) -> Unit = { item ->
@@ -377,6 +373,7 @@ fun OnlineSearchList(
         headerContent = headerContent,
         itemContent = { itemContent(it) },
         loadedItemsState = loadedItems,
+        searchTrackRows = searchTrackRows,
         itemPlaceholderContent = { item ->
             when (tabIndex) {
                 0 -> {

@@ -26,13 +26,14 @@ import app.n_zik.android.download.utils.recoverCompletedDownloadFormat
 import app.n_zik.android.download.utils.stageReplacement
 import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
 import app.n_zik.android.download.utils.publishCachedDownloadFormat
+import app.n_zik.android.download.utils.qualityRefreshTargets
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.publishStoredRoomFormat
 import app.n_zik.android.playback.services.saveFormatSafe
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -82,70 +83,45 @@ class FormatDownloadQualityTest {
     }
 
     @Test
-    fun `a download tracked with the current setting is compliant`() = runTest {
-        insertSong("s1")
-        insertFormat("s1", "High")
-
-        assertEquals(emptyList<String>(), formatDao.findNonCompliantSongIds(listOf("s1"), "High"))
-        assertEquals(0, formatDao.countNonCompliantDownloaded(listOf("s1"), "High"))
-    }
-
-    @Test
-    fun `a download tracked with a different setting is non-compliant`() = runTest {
-        insertSong("s1")
-        insertFormat("s1", "Low")
-
-        assertEquals(listOf("s1"), formatDao.findNonCompliantSongIds(listOf("s1"), "High"))
-        assertEquals(1, formatDao.countNonCompliantDownloaded(listOf("s1"), "High"))
-    }
-
-    @Test
-    fun `a download with a null tracking value is non-compliant`() = runTest {
-        insertSong("s1")
-        insertFormat("s1", null)
-
-        assertEquals(listOf("s1"), formatDao.findNonCompliantSongIds(listOf("s1"), "High"))
-        assertEquals(1, formatDao.countNonCompliantDownloaded(listOf("s1"), "High"))
-    }
-
-    @Test
-    fun `an auto tracked download is compliant with the auto setting`() = runTest {
-        insertSong("s1")
-        insertFormat("s1", "Auto")
-
-        assertEquals(emptyList<String>(), formatDao.findNonCompliantSongIds(listOf("s1"), "Auto"))
-        assertEquals(0, formatDao.countNonCompliantDownloaded(listOf("s1"), "Auto"))
-    }
-
-    @Test
-    fun `a mixed batch reports only the non-compliant downloads`() = runTest {
-        insertSong("compliant")
-        insertSong("different")
-        insertSong("nullTracked")
-        insertSong("alsoCompliant")
-        insertFormat("compliant", "High")
-        insertFormat("different", "Low")
-        insertFormat("nullTracked", null)
-        insertFormat("alsoCompliant", "High")
-
-        val nonCompliant = formatDao.findNonCompliantSongIds(
-            listOf("compliant", "different", "nullTracked", "alsoCompliant"), "High"
+    fun `quality refresh includes unknown legacy downloads and trusts explicit request markers`() = runTest {
+        val settings = mapOf(
+            "room-match" to "High",
+            "room-mismatch" to "Low",
+            "room-null" to null,
+            "room-unknown" to "Unavailable",
+            "request-match" to "Low",
+            "request-mismatch" to "High",
         )
-        assertEquals(setOf("different", "nullTracked"), nonCompliant.toSet())
-        assertEquals(2, formatDao.countNonCompliantDownloaded(
-            listOf("compliant", "different", "nullTracked", "alsoCompliant"), "High"
-        ))
-    }
+        for ((id, quality) in settings) {
+            insertSong(id)
+            insertFormat(id, quality)
+        }
+        insertSong("absent-format")
 
-    @Test
-    fun `songs without a format row are excluded from the tracked set`() = runTest {
-        insertSong("tracked")
-        insertSong("untracked")
-        insertFormat("tracked", "High")
-
-        assertEquals(listOf("tracked"), formatDao.findSongIdsWithFormat(listOf("tracked", "untracked")))
-        assertEquals(emptyList<String>(), formatDao.findNonCompliantSongIds(listOf("untracked"), "High"))
-        assertEquals(0, formatDao.countNonCompliantDownloaded(listOf("untracked"), "High"))
+        fun download(
+            id: String,
+            quality: DownloadQualityFormat? = null,
+            state: Int = Download.STATE_COMPLETED,
+        ): Download {
+            val request = DownloadRequest.Builder(id, Uri.parse("https://example.test/$id"))
+                .setData(encodeDownloadDisplayName("Track", quality = quality))
+                .build()
+            return Download(request, state, 10L, 20L, 8L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+        }
+        val snapshot = listOf(
+            download("room-match"),
+            download("room-mismatch"),
+            download("room-null"),
+            download("room-unknown"),
+            download("absent-format"),
+            download("request-match", DownloadQualityFormat.High),
+            download("request-mismatch", DownloadQualityFormat.Low),
+            download("pending", state = Download.STATE_QUEUED),
+        )
+        assertEquals(
+            setOf("room-mismatch", "room-null", "room-unknown", "absent-format", "request-mismatch"),
+            qualityRefreshTargets(snapshot, DownloadQualityFormat.High, formatDao).toSet(),
+        )
     }
 
     @Test
@@ -199,28 +175,54 @@ class FormatDownloadQualityTest {
     }
 
     @Test
-    fun `streaming preserves a present download and updates technical fields after removal`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val cache = SimpleCache(temp.root, NoOpCacheEvictor(), StandaloneDatabaseProvider(context))
+    fun `playback retains protected download rows and replaces stale provenance after removal`() = runTest {
         val id = "ABXtWqmArUY"
-        val durable = Format(id, itag = 251, mimeType = "audio/webm", contentLength = 8L, downloadQuality = "High")
-        val stream = Format(id, itag = 140, mimeType = "audio/mp4", contentLength = 14L)
-        val current = MutableStateFlow(mapOf(id to completedAttempt(cache, id, "251|audio/webm|8|123456789")))
+        val durable = Format(
+            id, itag = 251, mimeType = "audio/webm", contentLength = 8L, lastModified = 444L,
+            bitrate = 160_000L, playbackUrl = "https://example.test/download", downloadQuality = "High",
+        )
+        val resolved = Format(id, itag = 140, mimeType = "audio/mp4", contentLength = 14L, lastModified = 445L)
+        val index = DefaultDownloadIndex(StandaloneDatabaseProvider(ApplicationProvider.getApplicationContext<Context>()))
+        val download = Download(
+            DownloadRequest.Builder(id, Uri.parse("https://example.test/$id")).build(),
+            Download.STATE_COMPLETED, 10L, 20L, 8L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
+        )
+        index.putDownload(download)
+        var indexReady = false
         mockkObject(DatabaseInitializer.Companion, MyDownloadHelper)
         try {
             every { DatabaseInitializer.Instance } returns db
-            every { MyDownloadHelper.downloads } returns current
+            every { MyDownloadHelper.ownsPlaybackFormatPublication(id, null) } answers {
+                indexReady && index.getDownload(id)?.state != Download.STATE_COMPLETED
+            }
             insertSong(id)
             formatDao.upsert(durable)
 
-            saveFormatSafe(stream, isCurrent = { true })
+            val sourceFormat = resolved.copy(downloadQuality = "Low")
+            val identity = "140|audio/mp4|14|445"
+            suspend fun publishCached() = publishStoredRoomFormat(
+                resolved, identity, downloadQuality = null, fromCompletedDownload = false,
+            ) { MyDownloadHelper.ownsPlaybackFormatPublication(id, null) }
+
+            saveFormatSafe(sourceFormat, isCurrent = { true })
+            publishCached()
             assertEquals(durable, formatDao.findBySongIdDirect(id))
-            current.value = emptyMap()
-            saveFormatSafe(stream, isCurrent = { true })
-            assertEquals(stream.copy(downloadQuality = "High"), formatDao.findBySongIdDirect(id))
+
+            indexReady = true
+            saveFormatSafe(sourceFormat, isCurrent = { true })
+            publishCached()
+            assertEquals(durable, formatDao.findBySongIdDirect(id))
+
+            index.removeDownload(id)
+            saveFormatSafe(sourceFormat, isCurrent = { true })
+            assertEquals(resolved, formatDao.findBySongIdDirect(id))
+
+            formatDao.upsert(durable)
+            publishCached()
+            assertEquals(resolved, formatDao.findBySongIdDirect(id))
         } finally {
+            index.removeDownload(id)
             unmockkObject(DatabaseInitializer.Companion, MyDownloadHelper)
-            cache.release()
         }
     }
 

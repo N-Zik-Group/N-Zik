@@ -61,12 +61,31 @@ private fun <T> SharedPreferences.observeCachePreference(key: String? = null, re
 }
 
 @Composable
-internal fun rememberDownloadCacheLimit(): ExoPlayerDiskDownloadCacheMaxSize {
+private fun rememberCacheOwnerPreferences(item: ProfileDataItem): SharedPreferences {
     val context = LocalContext.current.applicationContext
     val owner = context.profilePreferences.observeCachePreference {
-        settingsProfileFor(context, getActiveProfile(context), ProfileDataItem.DOWNLOADS)
+        settingsProfileFor(context, getActiveProfile(context), item)
     }
-    val preferences = profileDataPrefs(context, owner)
+    return profileDataPrefs(context, owner)
+}
+
+internal data class StreamingCacheLimit(
+    val mode: ExoPlayerDiskCacheMaxSize,
+    val bytes: Long?,
+)
+
+@Composable
+internal fun rememberStreamingCacheLimit(): StreamingCacheLimit {
+    val preferences = rememberCacheOwnerPreferences(ProfileDataItem.MEDIA_CACHE)
+    return preferences.observeCachePreference {
+        val mode = preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)
+        StreamingCacheLimit(mode, mode.configuredMaxBytes(preferences.getInt(exoPlayerCustomCacheKey, 32)))
+    }
+}
+
+@Composable
+internal fun rememberDownloadCacheLimit(): ExoPlayerDiskDownloadCacheMaxSize {
+    val preferences = rememberCacheOwnerPreferences(ProfileDataItem.DOWNLOADS)
     return preferences.observeCachePreference(exoPlayerDiskDownloadCacheMaxSizeKey) {
         preferences.getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`)
     }
@@ -74,30 +93,23 @@ internal fun rememberDownloadCacheLimit(): ExoPlayerDiskDownloadCacheMaxSize {
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun CacheSpaceIndicator(
+internal fun CacheSpaceIndicator(
 
     cacheType: CacheType = CacheType.Images,
     circularIndicator: Boolean = false,
     horizontalPadding: Dp = 12.dp,
     showCacheInfo: Boolean = true,
     downloadCacheLimit: ExoPlayerDiskDownloadCacheMaxSize = rememberDownloadCacheLimit(),
+    streamingCacheLimit: StreamingCacheLimit = rememberStreamingCacheLimit(),
 ) {
 
     val coilDiskCacheMaxSize by rememberPreference(
         coilDiskCacheMaxSizeKey,
         CoilDiskCacheMaxSize.`128MB`
     )
-    val exoPlayerDiskCacheMaxSize by rememberPreference(
-        exoPlayerDiskCacheMaxSizeKey,
-        ExoPlayerDiskCacheMaxSize.`2GB`
-    )
-
     val maxCacheSize = when (cacheType) {
         CacheType.Images -> coilDiskCacheMaxSize.bytes
-        CacheType.CachedSongs -> {
-            val customMegabytes by rememberPreference(exoPlayerCustomCacheKey, 32)
-            exoPlayerDiskCacheMaxSize.configuredMaxBytes(customMegabytes)
-        }
+        CacheType.CachedSongs -> streamingCacheLimit.bytes
         CacheType.DownloadedSongs -> downloadCacheLimit.persistentMaxBytes
     } ?: return
 
@@ -122,9 +134,9 @@ fun CacheSpaceIndicator(
 
     val maxCacheSizeText = when (cacheType) {
         CacheType.Images -> coilDiskCacheMaxSize.text
-        CacheType.CachedSongs -> if (exoPlayerDiskCacheMaxSize == ExoPlayerDiskCacheMaxSize.Custom) {
+        CacheType.CachedSongs -> if (streamingCacheLimit.mode == ExoPlayerDiskCacheMaxSize.Custom) {
             Formatter.formatShortFileSize(context, maxCacheSize)
-        } else exoPlayerDiskCacheMaxSize.text
+        } else streamingCacheLimit.mode.text
         CacheType.DownloadedSongs -> downloadCacheLimit.text
     }
 

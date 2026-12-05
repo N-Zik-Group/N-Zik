@@ -234,7 +234,7 @@ fun MaintenanceSheet(
     val downloadsFailed = downloadStates.count { it == Download.STATE_FAILED }
     val downloadsPaused = snap?.downloadsPaused == true
     val downloadsLiveStatus = when {
-        downloads.isEmpty() -> stringResource(R.string.maintenance_downloads_none)
+        downloads.isEmpty() -> stringResource(emptyDownloadSessionStatusRes(downloadsPaused))
         downloadsInProgress > 0 || downloadsCompleted > 0 || downloadsFailed > 0 || downloadsPaused -> buildString {
             val parts = ArrayList<String>()
             if (downloadsInProgress > 0) parts.add(stringResource(R.string.maintenance_downloads_in_progress, downloadsInProgress))

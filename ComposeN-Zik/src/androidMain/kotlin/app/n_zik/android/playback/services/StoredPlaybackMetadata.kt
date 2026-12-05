@@ -170,7 +170,7 @@ internal class StoredPlaybackMetadata(
         if (cache is ReadOnlyProfileCache || enriched.numericRepresentation() != identity) return null
         val quality = expectedDownload?.let { downloadRequestQuality(it.request.data)?.name }
         return {
-            publishStoredRoomFormat(enriched, identity, quality) {
+            publishStoredRoomFormat(enriched, identity, quality, fromCompletedDownload = expectedDownload != null) {
                 jobContext.ensureActive()
                 Database.FILE_NAME == Database.fileNameForProfile(owner.id) &&
                     MyDownloadHelper.ownsPlaybackFormatPublication(source.songId, expectedDownload) &&

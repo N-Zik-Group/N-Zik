@@ -104,10 +104,12 @@ private fun <T : Innertube.Item> rememberItemsPageLoad(
     provider: (suspend (String?) -> Result<Innertube.ItemsPage<T>?>?)?,
     isOnline: Boolean,
     forceShimmer: Boolean,
+    continuationBlocked: Boolean,
     isNearEnd: () -> Boolean,
 ): ItemsPageLoadState {
     val updatedProvider by rememberUpdatedState(provider)
     val updatedIsNearEnd by rememberUpdatedState(isNearEnd)
+    val updatedContinuationBlocked by rememberUpdatedState(continuationBlocked)
     val state = remember(tag, searchQuery, pageState) {
         ItemsPageLoadState(pageState.value == null && provider != null)
     }
@@ -135,7 +137,9 @@ private fun <T : Innertube.Item> rememberItemsPageLoad(
         var noProgressPages = 0
         while (true) {
             val page = snapshotFlow {
-                pageState.value?.takeIf { it.continuation != null && (retry || updatedIsNearEnd()) }
+                pageState.value?.takeIf {
+                    it.continuation != null && !updatedContinuationBlocked && (retry || updatedIsNearEnd())
+                }
             }.first { it != null } ?: return@LaunchedEffect
             val token = page.continuation ?: return@LaunchedEffect
             retry = false
@@ -189,7 +193,7 @@ private fun ItemsPageRetry(onRetry: () -> Unit) {
 /** Chrome clearance is supplied by the page host and shared by loading and loaded content. */
 @ExperimentalAnimationApi
 @Composable
-fun <T : Innertube.Item> ItemsPage(
+internal fun <T : Innertube.Item> ItemsPage(
     tag: String,
     headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit,
     itemContent: @Composable LazyItemScope.(T) -> Unit,
@@ -204,6 +208,7 @@ fun <T : Innertube.Item> ItemsPage(
     loadedItemsState: MutableState<List<T>>? = null,
     searchQuery: String? = null,
     showEmptyMessage: (String) -> Unit = { Toaster.i(it) },
+    searchTrackRows: OnlineSearchTrackRows? = null,
 ) {
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
     val forceShimmer = forceLoadingShimmerPreview()
@@ -213,8 +218,14 @@ fun <T : Innertube.Item> ItemsPage(
 
     val pageState = key(tag, searchQuery) { persist<Innertube.ItemsPage<T>?>(tag) }
     val itemsPage by pageState
+    val rawItems = itemsPage?.items.orEmpty()
+    val (visibleItems, waitingForTrackRows) = remember(rawItems, parentalControlEnabled, filterContentType, searchTrackRows) {
+        projectItemsPage(rawItems, filterContentType, parentalControlEnabled, searchTrackRows)
+    }
     var awaitingFirstPage by remember(tag, searchQuery, filterContentType) { mutableStateOf(itemsPage == null) }
-    val loadState = rememberItemsPageLoad(tag, searchQuery, pageState, itemsPageProvider, isOnline, forceShimmer) {
+    val loadState = rememberItemsPageLoad(
+        tag, searchQuery, pageState, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
+    ) {
         val layout = lazyListState.layoutInfo
         val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
         layout.totalItemsCount > 0 && lastVisible >= 0 && lastVisible >= layout.totalItemsCount - 20
@@ -227,37 +238,15 @@ fun <T : Innertube.Item> ItemsPage(
         }
     }
 
-    LaunchedEffect(itemsPage?.items) {
-        loadedItemsState?.value = itemsPage?.items ?: emptyList()
+    LaunchedEffect(rawItems, loadedItemsState) {
+        loadedItemsState?.value = rawItems
     }
 
-    val visibleItems = remember(itemsPage, parentalControlEnabled, filterContentType) {
-        itemsPage?.items?.filter { item ->
-                        if (parentalControlEnabled && item is Innertube.SongItem && item.explicit) return@filter false
-                        when {
-                            item is Innertube.SongItem -> {
-                                when (filterContentType) {
-                                    ContentType.All -> true
-                                    ContentType.Official -> !item.isUserGeneratedContent
-                                    ContentType.UserGenerated -> item.isUserGeneratedContent
-                                }
-                            }
-                            item is Innertube.VideoItem -> {
-                                when (filterContentType) {
-                                    ContentType.All -> true
-                                    ContentType.Official -> !item.isUserGeneratedContent
-                                    ContentType.UserGenerated -> item.isUserGeneratedContent
-                                }
-                            }
-                            else -> true
-                        }
-                    }?.distinctBy { item -> "${item::class.simpleName}_${item.key.ifEmpty { System.identityHashCode(item) }}" } ?: emptyList()
-    }
     val resultOpacity = rememberSearchResultOpacity(searchQuery == null || (itemsPage != null && !forceShimmer))
     SearchEmptyFeedback(
         query = searchQuery.orEmpty(),
         empty = itemsPage != null && itemsPage?.continuation == null && visibleItems.isEmpty(),
-        loading = forceShimmer || loadState.initialPending || loadState.loadingMore,
+        loading = forceShimmer || loadState.initialPending || loadState.loadingMore || waitingForTrackRows,
         showMessage = showEmptyMessage,
     )
     Box(
@@ -311,7 +300,11 @@ fun <T : Innertube.Item> ItemsPage(
                 else SearchResultContent(resultOpacity, if (searchQuery == null) Modifier else Modifier.animateItem(fadeInSpec = null)) { itemContent(item) }
             }
 
-            if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
+            if (waitingForTrackRows && visibleItems.isEmpty()) {
+                items(initialPlaceholderCount, key = { "loading_tracks_$it" }, contentType = { "placeholder" }) {
+                    itemPlaceholderContent(null)
+                }
+            } else if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
                 item {
                     if (searchQuery == null) {
                         SearchNoResults(
@@ -344,7 +337,7 @@ fun <T : Innertube.Item> ItemsPage(
 /** Chrome clearance is supplied by the page host and shared by loading and loaded content. */
 @ExperimentalAnimationApi
 @Composable
-fun <T : Innertube.Item> ItemsGridPage(
+internal fun <T : Innertube.Item> ItemsGridPage(
     tag: String,
     headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit,
     itemContent: @Composable LazyGridItemScope.(T) -> Unit,
@@ -360,6 +353,7 @@ fun <T : Innertube.Item> ItemsGridPage(
     loadedItemsState: MutableState<List<T>>? = null,
     searchQuery: String? = null,
     showEmptyMessage: (String) -> Unit = { Toaster.i(it) },
+    searchTrackRows: OnlineSearchTrackRows? = null,
 ) {
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
     val forceShimmer = forceLoadingShimmerPreview()
@@ -369,8 +363,14 @@ fun <T : Innertube.Item> ItemsGridPage(
 
     val pageState = key(tag, searchQuery) { persist<Innertube.ItemsPage<T>?>(tag) }
     val itemsPage by pageState
+    val rawItems = itemsPage?.items.orEmpty()
+    val (visibleItems, waitingForTrackRows) = remember(rawItems, parentalControlEnabled, filterContentType, searchTrackRows) {
+        projectItemsPage(rawItems, filterContentType, parentalControlEnabled, searchTrackRows)
+    }
     var awaitingFirstPage by remember(tag, searchQuery, filterContentType) { mutableStateOf(itemsPage == null) }
-    val loadState = rememberItemsPageLoad(tag, searchQuery, pageState, itemsPageProvider, isOnline, forceShimmer) {
+    val loadState = rememberItemsPageLoad(
+        tag, searchQuery, pageState, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
+    ) {
         val layout = lazyGridState.layoutInfo
         val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
         layout.totalItemsCount > 0 && lastVisible >= 0 && lastVisible >= layout.totalItemsCount - 20
@@ -383,37 +383,15 @@ fun <T : Innertube.Item> ItemsGridPage(
         }
     }
 
-    LaunchedEffect(itemsPage?.items) {
-        loadedItemsState?.value = itemsPage?.items ?: emptyList()
+    LaunchedEffect(rawItems, loadedItemsState) {
+        loadedItemsState?.value = rawItems
     }
 
-    val visibleItems = remember(itemsPage, parentalControlEnabled, filterContentType) {
-        itemsPage?.items?.filter { item ->
-                        if (parentalControlEnabled && item is Innertube.SongItem && item.explicit) return@filter false
-                        when {
-                            item is Innertube.SongItem -> {
-                                when (filterContentType) {
-                                    ContentType.All -> true
-                                    ContentType.Official -> !item.isUserGeneratedContent
-                                    ContentType.UserGenerated -> item.isUserGeneratedContent
-                                }
-                            }
-                            item is Innertube.VideoItem -> {
-                                when (filterContentType) {
-                                    ContentType.All -> true
-                                    ContentType.Official -> !item.isUserGeneratedContent
-                                    ContentType.UserGenerated -> item.isUserGeneratedContent
-                                }
-                            }
-                            else -> true
-                        }
-                    }?.distinctBy { item -> "${item::class.simpleName}_${item.key.ifEmpty { System.identityHashCode(item) }}" } ?: emptyList()
-    }
     val resultOpacity = rememberSearchResultOpacity(searchQuery == null || (itemsPage != null && !forceShimmer))
     SearchEmptyFeedback(
         query = searchQuery.orEmpty(),
         empty = itemsPage != null && itemsPage?.continuation == null && visibleItems.isEmpty(),
-        loading = forceShimmer || loadState.initialPending || loadState.loadingMore,
+        loading = forceShimmer || loadState.initialPending || loadState.loadingMore || waitingForTrackRows,
         showMessage = showEmptyMessage,
     )
     Box(
@@ -470,7 +448,11 @@ fun <T : Innertube.Item> ItemsGridPage(
                 else SearchResultContent(resultOpacity, if (searchQuery == null) Modifier else Modifier.animateItem(fadeInSpec = null)) { itemContent(item) }
             }
 
-            if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
+            if (waitingForTrackRows && visibleItems.isEmpty()) {
+                items(initialPlaceholderCount, key = { "loading_tracks_$it" }, contentType = { "placeholder" }) {
+                    itemPlaceholderContent(null)
+                }
+            } else if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
                 item(
                     span = { GridItemSpan(maxLineSpan) }
                 ) {

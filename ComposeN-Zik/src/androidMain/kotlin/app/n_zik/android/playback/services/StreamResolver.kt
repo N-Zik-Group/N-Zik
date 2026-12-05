@@ -524,11 +524,7 @@ private suspend fun fetchAndSaveAlbumSongs(albumId: String, owner: ProfileStorag
     }
 }
 
-/**
- * Safely upserts a [Format] row, catching FOREIGN KEY race conditions
- * (song not yet committed when format arrives) and retrying after 5 s.
- * Mirrors [saveLyricsSafe] in LyricsFetcher.
- */
+/** Retries once if the parent song has not been committed yet. */
 internal suspend fun saveFormatSafe(
     format: Format,
     isCurrent: () -> Boolean,
@@ -538,20 +534,26 @@ internal suspend fun saveFormatSafe(
 ) {
     val owner = boundProcessStorageIdentity()
     fun canWrite() = boundProcessStorageIdentity() == owner && isCurrent()
+    fun ownsFormat(previous: Format?) = fromCompletedDownload || MyDownloadHelper.ownsPlaybackFormatPublication(
+        format.songId,
+        expected = null,
+        allowUninitializedIndex = previous?.downloadQuality == null,
+    )
     for (attempt in 0..1) {
         try {
             Database.awaitWriteBatch(retries = 1) {
                 transaction {
                     if (!canWrite()) return@transaction
                     val previous = formatTable.findBySongIdDirect(format.songId)
-                    if (!acceptsPrevious(previous) || !canWrite()) return@transaction
-                    if (!fromCompletedDownload && completedDownload(format.songId) != null) return@transaction
+                    if (!acceptsPrevious(previous) || !canWrite() || !ownsFormat(previous)) return@transaction
                     if (createPlaceholder && songTable.countById(format.songId) == 0) {
                         songTable.insertIgnore(Song.makePlaceholder(format.songId))
                     }
-                    val quality = if (fromCompletedDownload) format.downloadQuality else previous?.downloadQuality
-                    formatTable.upsert(format.copy(downloadQuality = quality))
-                    if (!canWrite()) throw CancellationException("The audio format is no longer current")
+                    val updated = if (fromCompletedDownload) format else format.copy(downloadQuality = null)
+                    formatTable.upsert(updated)
+                    if (!canWrite() || !ownsFormat(previous)) {
+                        throw CancellationException("The audio format is no longer current")
+                    }
                 }
             }
             return

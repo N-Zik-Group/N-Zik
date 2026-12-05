@@ -19,6 +19,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkAvailableComposable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -96,14 +97,18 @@ internal fun rememberSongRowCache(ids: List<String>, refreshKey: Int = 0): State
 }
 
 @Composable
-internal fun rememberSongRowMetadata(ids: List<String>): State<Map<String, Song>> {
+internal fun rememberSongRowMetadata(ids: List<String>): State<Map<String, Song>> =
+    rememberSongRowMetadataFlow(ids).collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+
+@Composable
+internal fun rememberSongRowMetadataFlow(ids: List<String>): Flow<Map<String, Song>> {
     val preview = LocalThemePreview.current
     return remember(ids, preview) {
         if (preview != null || ids.isEmpty()) flowOf(emptyMap())
         else combine(ids.chunked(500).map { Database.songTable.findByIds(it) }) { batches ->
             batches.asSequence().flatMap { it.asSequence() }.associateBy(Song::id)
         }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    }
 }
 
 /** Collects track-linked artist rows alongside a list's existing metadata query. */

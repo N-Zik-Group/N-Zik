@@ -7,6 +7,7 @@ internal suspend fun publishStoredRoomFormat(
     format: Format,
     identity: String,
     downloadQuality: String?,
+    fromCompletedDownload: Boolean,
     isCurrent: () -> Boolean,
 ) {
     try {
@@ -14,7 +15,9 @@ internal suspend fun publishStoredRoomFormat(
             transaction {
                 if (!isCurrent()) return@transaction
                 val previous = formatTable.findBySongIdDirect(format.songId)
-                val updated = storedPlaybackRoomFormat(previous, format, identity, downloadQuality) ?: return@transaction
+                val updated = storedPlaybackRoomFormat(
+                    previous, format, identity, downloadQuality, fromCompletedDownload,
+                ) ?: return@transaction
                 if (updated == previous || songTable.countById(format.songId) == 0 || !isCurrent()) return@transaction
                 formatTable.upsert(updated)
                 if (!isCurrent()) throw StoredRoomPublicationSuperseded()
@@ -30,16 +33,22 @@ internal fun storedPlaybackRoomFormat(
     format: Format,
     identity: String,
     downloadQuality: String?,
+    fromCompletedDownload: Boolean,
 ): Format? {
     if (format.numericRepresentation() != identity) return null
     if (previous == null) return format.copy(downloadQuality = downloadQuality)
 
     if (previous.songId != format.songId ||
-        (previous.downloadQuality != null && previous.downloadQuality != downloadQuality)
+        (fromCompletedDownload && previous.downloadQuality != null && previous.downloadQuality != downloadQuality)
     ) return null
     if (previous.numericRepresentation() == identity) {
-        return format.copy(downloadQuality = downloadQuality, playbackUrl = format.playbackUrl ?: previous.playbackUrl)
+        val verified = if (!fromCompletedDownload && previous.downloadQuality != null) {
+            format.withMissingPlaybackFields(previous)
+        } else format
+        return verified.copy(downloadQuality = downloadQuality, playbackUrl = format.playbackUrl ?: previous.playbackUrl)
     }
+    // The publication guard has verified that a cached source has no completed download to protect.
+    if (!fromCompletedDownload && previous.downloadQuality != null) return format.copy(downloadQuality = null)
     if (previous == Format(format.songId) ||
         (previous.isLegacyCopyFor(format, downloadQuality) && !format.wouldLoseKnownFieldsFrom(previous))
     ) return format.copy(

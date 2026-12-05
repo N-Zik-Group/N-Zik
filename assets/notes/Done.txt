@@ -2829,6 +2829,12 @@ Fixed:
   - Discard slow or incompatible replacements without interrupting the original and arbitrate simultaneous chunks without prioritizing either source.
   - Give optional download renewal a separate one-shot allowance so an expiry can use a remaining resolution at the selected quality.
   - Cover handoff, durable capture, session cancellation and retry exhaustion in targeted tests.
+- fix(android): resolve the remaining audio audit discrepancies
+  - Stop carrying retired download quality into progressive or verified cached Room formats, with ownership checks and metadata preservation for a verified matching representation.
+  - Apply manual parental markers to online search and keep confirmed results visible while the next page is checked.
+  - Show persisted download pause in Maintenance even before session events arrive, and use the owning profile quota in the Cached gauge.
+  - Include legacy downloads with unknown quality in the existing update confirmation while preserving the original file until a verified replacement is ready.
+  - Verify the five paths on Pixel and run 96 targeted tests on the final APK source.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
