@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(home): extract shelf card placeholders
+  - Keep the shelf card variants and their placeholder rendering together.
+  - Preserve the visible title and metadata slots.
 - refactor(rescue): extract settings row staging
   - Stage typed CSV rows separately from profile locks and preference editor commits.
   - Verify encrypted identity routing with a valid GitHub identity fixture.

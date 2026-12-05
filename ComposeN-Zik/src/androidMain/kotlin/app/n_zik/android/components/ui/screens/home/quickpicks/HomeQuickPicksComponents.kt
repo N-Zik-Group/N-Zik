@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import kotlin.random.Random
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -28,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,58 +41,52 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
+
+import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.glass.glassMoodCardBackground
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.ShimmerHost
-import app.n_zik.android.ui.components.themed.Title
-import app.n_zik.android.ui.items.AlbumItem
-import app.n_zik.android.ui.items.ArtistItem
-import app.n_zik.android.ui.items.ArtistItemPlaceholder
-import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.items.VideoItem
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.models.Song
+import app.n_zik.android.thumbnailShape
+import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.ShimmerHost
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.components.themed.Title
+import app.n_zik.android.ui.items.AlbumItem
+import app.n_zik.android.ui.items.ArtistItem
+import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.items.VideoItem
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlin.random.Random
-import app.n_zik.android.ui.items.AlbumItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.ui.items.VideoItemPlaceholder
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.LocalDownloadStatesMap
-import app.n_zik.android.enums.DownloadedStateMedia
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.exoplayer.offline.Download
 
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)
@@ -374,74 +371,6 @@ fun YtmSectionItems(
                     }
                 }
             }
-        }
-    }
-}
-
-enum class YtmShelfPlaceholderKind { Album, Artist, Playlist, Video, Song }
-
-internal data class YtmShelfCard(
-    val kind: YtmShelfPlaceholderKind,
-    val metadataLines: Int = 0,
-    val showTitle: Boolean = true,
-)
-
-internal fun ytmShelfCards(
-    items: List<Innertube.Item?>,
-    videosAsAlbums: Boolean = false,
-): List<YtmShelfCard> = items.mapNotNull { item ->
-    when (item) {
-        is Innertube.ArtistItem -> YtmShelfCard(YtmShelfPlaceholderKind.Artist, visibleLineCount(item.subscribersCountText))
-        is Innertube.PlaylistItem -> YtmShelfCard(
-            YtmShelfPlaceholderKind.Playlist, visibleLineCount(item.channel?.name), showTitle = !item.title.isNullOrBlank(),
-        )
-        is Innertube.VideoItem -> if (videosAsAlbums) {
-            YtmShelfCard(YtmShelfPlaceholderKind.Album, visibleLineCount(item.authors.artistEntryNames().joinToString(", ")))
-        } else {
-            YtmShelfCard(YtmShelfPlaceholderKind.Video, visibleLineCount(item.authors.artistEntryNames().joinToString(", "), item.viewsText))
-        }
-        is Innertube.AlbumItem -> YtmShelfCard(YtmShelfPlaceholderKind.Album, visibleLineCount(item.year))
-        is Innertube.SongItem -> YtmShelfCard(YtmShelfPlaceholderKind.Album, visibleLineCount(item.authors.artistEntryNames().joinToString(", ")))
-        else -> null
-    }
-}.ifEmpty { listOf(YtmShelfCard(YtmShelfPlaceholderKind.Album)) }
-
-private fun visibleLineCount(vararg metadata: String?): Int = metadata.count { !it.isNullOrBlank() }
-
-@Composable
-internal fun YtmShelfCardPlaceholder(
-    card: YtmShelfCard,
-    albumSize: Dp,
-    playlistSize: Dp,
-    modifier: Modifier = Modifier,
-    item: Innertube.Item? = null,
-) {
-    when (card.kind) {
-        YtmShelfPlaceholderKind.Artist -> ArtistItemPlaceholder(
-            albumSize, modifier, alternative = true, showSubscribers = card.metadataLines > 0,
-            title = item?.title, subscribers = (item as? Innertube.ArtistItem)?.subscribersCountText,
-        )
-        YtmShelfPlaceholderKind.Playlist -> PlaylistItemPlaceholder(
-            playlistSize, modifier, alternative = true, showChannel = card.metadataLines > 0,
-            showTitle = card.showTitle, title = item?.title, channel = (item as? Innertube.PlaylistItem)?.channel?.name,
-        )
-        YtmShelfPlaceholderKind.Video -> {
-            val video = item as? Innertube.VideoItem
-            VideoItemPlaceholder(albumSize, albumSize * 16 / 9, modifier, alternative = true,
-                metadataLines = card.metadataLines, title = video?.title,
-                uploader = video?.authors.artistEntryNames().joinToString(", ").takeIf { video != null },
-                views = video?.viewsText)
-        }
-        YtmShelfPlaceholderKind.Album, YtmShelfPlaceholderKind.Song -> {
-            val secondary = when (item) {
-                is Innertube.AlbumItem -> item.year
-                is Innertube.SongItem -> item.authors.artistEntryNames().joinToString(", ")
-                is Innertube.VideoItem -> item.authors.artistEntryNames().joinToString(", ")
-                else -> null
-            }
-            AlbumItemPlaceholder(albumSize, modifier, alternative = true, metadataLines = card.metadataLines,
-                title = item?.title, metadata = secondary?.let(::listOf),
-                finalMetadataIsYear = item !is Innertube.SongItem && item !is Innertube.VideoItem)
         }
     }
 }
