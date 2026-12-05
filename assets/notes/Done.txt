@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(listentogether): separate shared track conversion
+  - Move protocol and Media3 track mapping into one owner.
+  - Keep media IDs, extras and facades and omit user values from the moved diagnostic.
 - refactor(radio): separate radio candidate filtering
   - Move the Discover and dislike filters together.
   - Keep the queue snapshot, request ownership and preference read order.

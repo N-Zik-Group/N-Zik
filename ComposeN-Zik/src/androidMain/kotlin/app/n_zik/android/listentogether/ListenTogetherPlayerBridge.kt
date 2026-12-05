@@ -1,6 +1,5 @@
 package app.n_zik.android.listentogether
 
-import app.n_zik.android.appTextResources
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
@@ -9,9 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
-import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import androidx.compose.runtime.mutableStateOf
@@ -401,16 +398,13 @@ object ListenTogetherPlayerBridge {
 
     // ── Track conversions ──────────────────────────────────────────────────────────────
 
-    /** Video id of a media item (media ids may carry a path prefix — same convention as `MediaItem.asSong`). */
-    private fun videoIdOf(mediaId: String): String = mediaId.split("/").lastOrNull() ?: mediaId
-
     /** Current track as a proto [TrackInfo], or null when nothing is loaded. */
     fun currentTrackInfo(): TrackInfo? {
         val player = player ?: return null
         val item = player.currentMediaItem ?: return null
         val metadata = item.mediaMetadata
         return TrackInfo(
-            id = videoIdOf(item.mediaId),
+            id = listenTogetherRawVideoId(item.mediaId),
             title = metadata.title?.toString().orEmpty(),
             artist = metadata.artist?.toString().orEmpty(),
             album = metadata.albumTitle?.toString().orEmpty(),
@@ -493,7 +487,7 @@ object ListenTogetherPlayerBridge {
      * video id when [item] is a Listen Together item, null otherwise. Pure — safe from any thread.
      */
     internal fun listenTogetherVideoIdOf(item: MediaItem?): String? =
-        item?.takeIf { isListenTogetherItem(it) }?.let { videoIdOf(it.mediaId) }
+        item?.takeIf { isListenTogetherItem(it) }?.let { listenTogetherRawVideoId(it.mediaId) }
 
     /** Upcoming queue (timeline windows after the current item) as proto [TrackInfo] list. */
     fun refreshUpcomingQueue() {
@@ -506,62 +500,15 @@ object ListenTogetherPlayerBridge {
         val timeline = player.currentTimeline
         val tracks = buildList {
             for (i in (player.currentMediaItemIndex + 1) until minOf(player.mediaItemCount, timeline.windowCount)) {
-                val track = timeline.getWindow(i, window).toTrackInfo()
+                val track = timeline.getWindow(i, window).toListenTogetherTrackInfo()
                 if (track.id.isNotEmpty()) add(track)
             }
         }
         _upcomingQueue.value = tracks
     }
 
-    /** Build a playable [MediaItem] for a proto [TrackInfo] through the existing stream pipeline: raw video id as media id + uri (the service's `ResolvingDataSource` extracts the video id and resolves the stream, exactly like `Song.asMediaItem` for YouTube ids). */
     @UnstableApi
-    fun trackToMediaItem(track: TrackInfo): MediaItem {
-        val metadataBuilder = MediaMetadata.Builder()
-            .setTitle(track.title.ifBlank { appTextResources().getString(R.string.metadata_unknown_title) })
-            .setArtist(track.artist.ifBlank { appTextResources().getString(R.string.metadata_unknown_artist) })
-            .setIsPlayable(true)
-            .setIsBrowsable(false)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-        if (track.album.isNotEmpty()) metadataBuilder.setAlbumTitle(track.album)
-        if (track.thumbnail.isNotEmpty()) {
-            try {
-                metadataBuilder.setArtworkUri(track.thumbnail.toUri())
-            } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "Invalid thumbnail URI for ${track.id}")
-            }
-        }
-        val extras = android.os.Bundle()
-        // Mark the item as a Listen Together item so the playback pipeline skips
-        // library writes for it (the host app's metadata must not reach the DB).
-        extras.putBoolean(LISTEN_TOGETHER_EXTRA, true)
-        val durationMs = track.duration
-        if (durationMs > 0) {
-            val seconds = durationMs / 1000
-            extras.putString("durationText", "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}")
-        }
-        metadataBuilder.setExtras(extras)
-        return MediaItem.Builder()
-            .setMediaMetadata(metadataBuilder.build())
-            .setMediaId(track.id)
-            .setUri(track.id.toUri())
-            .setCustomCacheKey(track.id)
-            .build()
-    }
-
-    /** Upcoming queue windows after the current item, converted to proto [TrackInfo] (Metrolist `Timeline.Window.toTrackInfo()` equivalent). */
-    private fun Timeline.Window.toTrackInfo(): TrackInfo {
-        val mediaItem = mediaItem ?: return TrackInfo("unknown", "", "", "", 0L, "")
-        val metadata = mediaItem.mediaMetadata
-        val durationMs = if (durationUs > 0) durationUs / 1000 else 0L
-        return TrackInfo(
-            id = videoIdOf(mediaItem.mediaId),
-            title = metadata.title?.toString().orEmpty(),
-            artist = metadata.artist?.toString().orEmpty(),
-            album = metadata.albumTitle?.toString().orEmpty(),
-            duration = durationMs,
-            thumbnail = metadata.artworkUri?.toString().orEmpty(),
-        )
-    }
+    fun trackToMediaItem(track: TrackInfo): MediaItem = toListenTogetherMediaItem(track, TAG)
 
     internal suspend fun <T> withoutPlayerServiceBinding(
         onReconnect: () -> Unit = {},
