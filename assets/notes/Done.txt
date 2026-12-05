@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(downloads): separate completed audio verification
+  - Move the completed audio length and SABR digest scan into DownloadValidator.kt.
+  - Keep the ownership guard, interrupted scan behavior, command locks and stale download updates on their original path.
 - refactor(playback): separate streaming cache construction
   - Move the capture limit, evictor and local streaming cache construction into PlaybackStreamingCache.kt.
   - Keep active-profile resolution, Legacy access, cache promotion and the existing release order in the service.

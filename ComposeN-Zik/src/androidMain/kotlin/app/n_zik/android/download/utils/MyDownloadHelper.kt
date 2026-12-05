@@ -17,7 +17,6 @@ import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.settingsProfileFor
 import java.io.File
 import java.io.IOException
-import java.io.InterruptedIOException
 import java.util.UUID
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
@@ -61,7 +60,6 @@ import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.createDownloadDataSourceFactory
 import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
 import app.n_zik.android.playback.services.matchesSabrDigest
-import app.n_zik.android.playback.services.verifySabrDigest
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
 import app.n_zik.android.playback.services.verifyRestoredDownload
@@ -638,22 +636,8 @@ object MyDownloadHelper {
     ): Map<Download, Long> {
         val cache = downloadCache
         val completed = downloads.value.values.filter { it.state == Download.STATE_COMPLETED }
-        val unreadable = mutableSetOf<Download>()
-        val verified = buildMap {
-            for (download in completed) {
-                if (!isOwnerCurrent()) return emptyMap()
-                val key = download.request.cacheKey
-                val length = DownloadValidator.validatedDownloadLength(cache, key, download.contentLength) ?: continue
-                try {
-                    if (cache.verifySabrDigest(key)) put(download, length)
-                } catch (_: InterruptedIOException) {
-                    return emptyMap()
-                } catch (failure: IOException) {
-                    unreadable.add(download)
-                    Timber.tag("MyDownloadHelper").w(failure, "Could not revalidate completed audio")
-                }
-            }
-        }
+        val (verified, unreadable) = DownloadValidator.verifyCompletedDownloads(cache, completed, isOwnerCurrent)
+            ?: return emptyMap()
         val stale = synchronized(this) {
             if (!isOwnerCurrent()) return emptyMap()
             val activeCommands = (pendingDownloadAdds.keys + pendingQualityReplacements.keys + pendingDownloadRemovals.keys)

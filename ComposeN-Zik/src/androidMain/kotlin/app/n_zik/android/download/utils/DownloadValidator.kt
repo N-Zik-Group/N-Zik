@@ -1,42 +1,24 @@
 package app.n_zik.android.download.utils
 
+import java.io.IOException
+import java.io.InterruptedIOException
+
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
+import androidx.media3.exoplayer.offline.Download
+import timber.log.Timber
 
-/**
- * Download-cache validity checks (Phase 1 download fix, 2026-10-21).
- *
- * The OS / OEM storage management (documented on Samsung devices) can wipe the span
- * files under the download cache directory while the `exoplayer_internal.db`
- * DownloadIndex survives — leaving `STATE_COMPLETED` rows whose files no longer
- * exist ("ghost" entries). The index-only APIs (`getCachedSpans`, `isCached`,
- * [MyDownloadHelper.isSongDownloaded]) then keep claiming the track is downloaded
- * forever: the badge lies, "Nothing to download" is wrong, and offline playback falls
- * through to a network fetch that fails. These validators re-check the entries
- * against the actual files.
- */
+import app.n_zik.android.playback.services.verifySabrDigest
+
+/** Checks physical cache files when the download index may still advertise missing spans. */
 @UnstableApi
 object DownloadValidator {
 
     /**
-     * Checks that download spans are contiguous from zero, that each file still matches
-     * its indexed length, and that coverage reaches the expected end when known.
-     *
-     * The per-span file-length test is the same one the library itself applies when it
-     * drops stale spans (`SimpleCache.getSpan` → `removeStaleSpans`); the index alone
-     * is NOT a reliable existence check — it counts ghost spans.
-     *
-     * Safe to call from any thread: `SimpleCache` is internally monitor-synchronized,
-     * so `getCachedSpans` is a synchronized read of the in-memory index DB returning
-     * a defensive copy, and the only file-system work is one `File.length()` stat per
-     * span. The blocking `startReadWrite` must never be used for an existence check
-     * (it waits for write locks).
-     *
-     * @param downloadCache the download cache (e.g. [MyDownloadHelper.downloadCache])
-     * @param mediaId the cache key the download was stored under (the media item id)
-     * @param expectedLength length recorded by the download index, if available
+     * Checks contiguity and file lengths without waiting for cache write locks.
+     * An index entry can outlive its span file after OS storage cleanup.
      */
     fun hasValidDownload(downloadCache: Cache, mediaId: String, expectedLength: Long = C.LENGTH_UNSET.toLong()): Boolean =
         validatedDownloadLength(downloadCache, mediaId, expectedLength) != null
@@ -56,5 +38,35 @@ object DownloadValidator {
         val length = expectedLength.takeIf { it > 0L }
             ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
         return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
+    }
+
+    internal data class CompletedVerification(
+        val verified: Map<Download, Long>,
+        val unreadable: Set<Download>,
+    )
+
+    /** Returns null when a cache scan loses its profile owner or is interrupted. */
+    internal fun verifyCompletedDownloads(
+        cache: Cache,
+        completed: List<Download>,
+        isOwnerCurrent: () -> Boolean,
+    ): CompletedVerification? {
+        val unreadable = mutableSetOf<Download>()
+        val verified = buildMap {
+            for (download in completed) {
+                if (!isOwnerCurrent()) return null
+                val key = download.request.cacheKey
+                val length = validatedDownloadLength(cache, key, download.contentLength) ?: continue
+                try {
+                    if (cache.verifySabrDigest(key)) put(download, length)
+                } catch (_: InterruptedIOException) {
+                    return null
+                } catch (failure: IOException) {
+                    unreadable.add(download)
+                    Timber.tag("MyDownloadHelper").w(failure, "Could not revalidate completed audio")
+                }
+            }
+        }
+        return CompletedVerification(verified, unreadable)
     }
 }
