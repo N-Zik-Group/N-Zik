@@ -220,6 +220,9 @@
     <string name="downloads_failed">Échec du téléchargement</string>
     <string name="downloads_in_progress">%1$d en cours</string>
     <string name="downloads_nothing_to_delete">Rien à supprimer</string>
+    <string name="downloads_offline_batch_completed">Enregistré du cache : %1$d</string>
+    <string name="downloads_offline_batch_partial">Sauvegardé du cache: %1$d. Ignoré: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">Aucune piste n\'a pu être sauvée du cache à la qualité de téléchargement sélectionnée.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Qualité du téléchargement</string>
     <string name="downloads_quality_format">Qualité du Téléchargement</string>
