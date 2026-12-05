@@ -801,18 +801,11 @@ fun RescueScreen() {
                     guardWrite = ::guardWrite,
                 )
 
-                // Database - the target profile's database (export / import / reset / restore)
-                RescueSectionCard(
-                title = stringResource(R.string.recovery_group_database),
-                iconRes = R.drawable.server,
-                content = {
-                    RescueActionCard(
-                        iconRes = R.drawable.restore,
-                        title = stringResource(R.string.recovery_legacy_media),
-                        description = stringResource(R.string.recovery_legacy_media_description),
-                        enabled = fileState.protectedHistoryArchives.isNotEmpty(),
-                        disabledReason = stringResource(R.string.recovery_no_backup),
-                        onClick = {
+                    RescueProfileDatabaseSection(
+                        hasLegacyArchives = fileState.protectedHistoryArchives.isNotEmpty(),
+                        exporting = exportDatabase.inProgress,
+                        hasBackup = fileState.hasDatabaseBackup,
+                        onRecoverLegacyMedia = {
                             val id = targetProfile
                             guardWrite {
                                 scope.launch {
@@ -822,36 +815,15 @@ fun RescueScreen() {
                                 }
                             }
                         },
-                    )
-                    // Export database
-                    RescueActionCard(
-                        iconRes = R.drawable.server,
-                        title = stringResource(R.string.recovery_export_database),
-                        description = stringResource(R.string.recovery_export_database_with_covers_description),
-                        enabled = !exportDatabase.inProgress,
-                        onClick = exportDatabase.launch,
-                    )
-
-                    // Import database
-                    RescueActionCard(
-                        iconRes = R.drawable.server,
-                        title = stringResource(R.string.recovery_import_database),
-                        description = stringResource(R.string.recovery_import_database_with_covers_description),
-                        onClick = {
+                        onExport = exportDatabase.launch,
+                        onImport = {
                             guardWrite {
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_import_database) {
                                     importDbLauncher.launch(DatabaseBackup.importMimes)
                                 }
                             }
-                        }
-                    )
-
-                    // Reset database
-                    RescueActionCard(
-                        iconRes = R.drawable.server,
-                        title = stringResource(R.string.recovery_reset_database),
-                        description = stringResource(R.string.recovery_reset_database_description),
-                        onClick = {
+                        },
+                        onReset = {
                             guardWrite {
                                 // A second reset overwrites the only backup: say so before it happens.
                                 val message = if (fileState.hasDatabaseBackup) {
@@ -868,17 +840,8 @@ fun RescueScreen() {
                                     }
                                 }
                             }
-                        }
-                    )
-
-                    // Restore database
-                    RescueActionCard(
-                        iconRes = R.drawable.restore,
-                        title = stringResource(R.string.recovery_restore_database),
-                        description = stringResource(R.string.recovery_restore_database_description),
-                        enabled = fileState.hasDatabaseBackup,
-                        disabledReason = stringResource(R.string.recovery_no_backup),
-                        onClick = {
+                        },
+                        onRestore = {
                             guardWrite {
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_restore_database) {
                                     scope.launch {
@@ -889,44 +852,20 @@ fun RescueScreen() {
                                     }
                                 }
                             }
-                        }
-                    )
-                }
-            )
-
-            // Settings - the target profile's settings (export / import / reset / restore)
-            RescueSectionCard(
-                title = stringResource(R.string.recovery_group_settings),
-                iconRes = R.drawable.settings,
-                content = {
-                    // Export settings
-                    RescueActionCard(
-                        iconRes = R.drawable.settings,
-                        title = stringResource(R.string.recovery_export_settings),
-                        description = stringResource(R.string.recovery_export_settings_description),
-                        onClick = { showCredentialToggles = true }
+                        },
                     )
 
-                    // Import settings
-                    RescueActionCard(
-                        iconRes = R.drawable.settings,
-                        title = stringResource(R.string.recovery_import_settings),
-                        description = stringResource(R.string.recovery_import_settings_description),
-                        onClick = {
+                    RescueProfileSettingsSection(
+                        hasBackup = fileState.hasSettingsBackup,
+                        onExport = { showCredentialToggles = true },
+                        onImport = {
                             guardWrite {
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_import_settings) {
                                     importSettingsLauncher.launch(IMPORT_SETTINGS_MIMES)
                                 }
                             }
-                        }
-                    )
-
-                    // Reset settings
-                    RescueActionCard(
-                        iconRes = R.drawable.settings,
-                        title = stringResource(R.string.recovery_reset_settings),
-                        description = stringResource(R.string.recovery_reset_settings_description),
-                        onClick = {
+                        },
+                        onReset = {
                             guardWrite {
                                 // A second reset would overwrite the backup with already-cleared settings.
                                 val message = if (fileState.hasSettingsBackup) {
@@ -946,27 +885,16 @@ fun RescueScreen() {
                                     }
                                 }
                             }
-                        }
-                    )
-
-                    // Restore settings
-                    RescueActionCard(
-                        iconRes = R.drawable.restore,
-                        title = stringResource(R.string.recovery_restore_settings),
-                        description = stringResource(R.string.recovery_restore_settings_description),
-                        enabled = fileState.hasSettingsBackup,
-                        disabledReason = stringResource(R.string.recovery_no_settings_backup),
-                        onClick = {
+                        },
+                        onRestore = {
                             guardWrite {
                                 val profile = targetProfile
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_restore_settings) {
                                     restoreAndExit(restore = { RescueFiles.restoreSettings(context, profile, it) })
                                 }
                             }
-                        }
+                        },
                     )
-                }
-            )
                 }
             }
 
