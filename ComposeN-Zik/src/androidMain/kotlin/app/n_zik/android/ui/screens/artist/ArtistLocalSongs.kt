@@ -4,8 +4,6 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
-import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
-import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.draw.clip
 
@@ -76,14 +74,12 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.colorPalette
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.isLocal
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.ExperimentalTextApi
 import app.n_zik.android.cleanPrefix
@@ -93,7 +89,6 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.artist.FollowButton
-import app.n_zik.android.components.artist.artistStatisticsText
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.CollectionRecommendationSong
@@ -125,8 +120,6 @@ import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.requests.ArtistPage
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.MODIFIED_PREFIX
 import androidx.compose.material3.Text
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.enums.DownloadedStateMedia
@@ -137,38 +130,8 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import timber.log.Timber
-
-@Composable
-internal fun artistLibraryToolbarAction(
-    action: ToolbarControl,
-    icon: Int = action.icon,
-    label: Int = action.label,
-    enabled: Boolean = true,
-    dismissOnClick: Boolean = true,
-    onClick: () -> Unit = {},
-): MenuIcon {
-    val menuState = LocalMenuState.current
-    return object : MenuIcon, Descriptive {
-        override val iconId = icon
-        override val messageId = label
-        override val isEnabled = enabled
-        override val color: Color
-            @Composable get() = if (isEnabled) colorPalette().text else colorPalette().textDisabled
-        override val menuIconTitle: String
-            @Composable get() = stringResource(messageId)
-
-        override fun onShortClick() {
-            if (isEnabled) {
-                if (dismissOnClick) menuState.hide()
-                onClick()
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
@@ -699,28 +662,4 @@ fun ArtistLocalSongs(
         }
     }
     } // CompositionLocalProvider
-}
-
-@Composable
-fun ArtistHeader(
-    localArtist: Artist,
-    artistPage: ArtistPage?,
-    thumbnailPainter: Painter
-) {
-    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
-    CollectionArtworkHeader(
-        title = localArtist.name ?: "...",
-        artwork = thumbnailPainter,
-        disableScrollingText = disableScrollingText,
-        subtitle = {
-            val statsText = artistStatisticsText(artistPage?.subscribers, artistPage?.listeners)
-            if (statsText.isNotBlank()) {
-                if (forceLoadingShimmerPreview()) {
-                    MeasuredMetadataPlaceholder(statsText, typography().s, maxLines = 1)
-                } else BasicText(statsText, style = typography().s.copy(colorPalette().textSecondary))
-            }
-        },
-    ) {
-        CollectionArtworkShareButton(ExternalUris.youtubeMusicChannel(localArtist.id.removePrefix(MODIFIED_PREFIX)))
-    }
 }

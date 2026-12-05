@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(artist): separate artwork header and toolbar action
+  - Move the existing artwork header and shared toolbar action to neighboring files.
+  - Preserve the live list, call signatures and local overload scope.
 - refactor(settings): separate visualizer preference keys
   - Keep visualizer keys and their cover opacity default together.
   - Preserve stored keys and the shared preferences accessors.
