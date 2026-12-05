@@ -2,7 +2,7 @@ package app.n_zik.android.components.ui.screens.rewind
 
 import java.util.Locale
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,23 +64,19 @@ private fun RewindHomeCardFeedback(
     )
 }
 
-/** One tappable home row (a year, or the all-time row): a strip collage of the period's top song/album/artist/playlist behind the label + totals, with the same dark-scrim treatment as the month cells. */
+/** The year and all-time rows put period totals over a strip of top artwork. */
 @Composable
 internal fun RewindHomeYearRow(
     label: String,
     stats: String,
     tops: TopArtworks,
-    // Locked = the period is not over yet (the in-progress year): no deck navigation, no
-    // album previews, a padlock replaces the "open" chevron; the caller passes "LOCKED"
-    // as [stats].
+    // An unfinished year hides previews until its deck unlocks.
     locked: Boolean,
     onClick: () -> Unit,
-    // Only called while [locked] (the spam rotation — funny replies, then the kick).
     onLockedTap: () -> Unit = {},
     shimmer: Boolean = false,
 ) {
     val palette = colorPalette()
-    // Row height; all four quadrants share it, as in the month collage.
     val rowHeight = 96.dp
     val hasArtwork = !tops.song.isNullOrBlank() ||
         !tops.album.isNullOrBlank() ||
@@ -94,23 +89,17 @@ internal fun RewindHomeYearRow(
                 .height(rowHeight)
                 .rewindCollageFrame(palette.background1, uiRoundnessShape())
                 .clip(uiRoundnessShape())
-                // Theme background (not raw black): while the network artworks are loading,
-                // the row blends into the page instead of flashing black (same user decision
-    //
-                // as the month cells, 2026-09-24).
+                // Use the theme background while the artwork is loading.
                 .background(palette.background1)
                 .clickable(enabled = !shimmer, interactionSource = source,
-                    indication = if (source == null) androidx.compose.foundation.LocalIndication.current else null,
+                    indication = if (source == null) LocalIndication.current else null,
                     onClick = if (locked) onLockedTap else onClick),
             contentAlignment = Alignment.CenterStart
         ) {
             if (shimmer) {
                 Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
             } else if (locked) {
-                // In-progress year: no album/artist previews — they would spoil the annual
-                // deck (user decision, 2026-09-24). The N-Zik launcher box under the dark
-    //
-                // scrim, same treatment as the locked month cells.
+                // Hide previews to avoid spoiling the annual deck.
                 RewindHomeLauncherBox(Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
@@ -118,13 +107,10 @@ internal fun RewindHomeYearRow(
                         .background(Color.Black.copy(alpha = 0.7f))
                 )
             } else if (hasArtwork) {
-                // The year's top song, album, artist and playlist as a strip behind the text;
-                // the dark scrim keeps the white text readable over any covers.
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 1: song
                     Box(modifier = Modifier.weight(1f)) {
                         if (tops.song.isNullOrBlank()) {
                             RewindHomeLauncherBox(Modifier.fillMaxSize())
@@ -136,7 +122,6 @@ internal fun RewindHomeYearRow(
                             )
                         }
                     }
-                    // 2: album
                     Box(modifier = Modifier.weight(1f)) {
                         if (tops.album.isNullOrBlank()) {
                             RewindHomeLauncherBox(Modifier.fillMaxSize())
@@ -148,7 +133,6 @@ internal fun RewindHomeYearRow(
                             )
                         }
                     }
-                    // 3: artist
                     Box(modifier = Modifier.weight(1f)) {
                         if (tops.artist.isNullOrBlank()) {
                             RewindHomeLauncherBox(Modifier.fillMaxSize())
@@ -160,10 +144,7 @@ internal fun RewindHomeYearRow(
                             )
                         }
                     }
-                    // 4: playlist — the same quadrant as the others. The cover mosaic is sized to
-                    // the quadrant's height so its corner-aligned covers fill the whole cell, as in
-    //
-                    // the month collage.
+                    // Size the mosaic by height so its covers fill the quadrant.
                     BoxWithConstraints(modifier = Modifier.weight(1f)) {
                         val playlist = tops.playlist
                         if (playlist != null) {
@@ -185,15 +166,13 @@ internal fun RewindHomeYearRow(
                         }
                     }
                 }
-                // Dark scrim on top of the images so the text is readable — same 0.7 as the month cell.
+                // The scrim keeps the text legible over any artwork.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.7f))
                 )
             } else {
-                // No plays this year: the N-Zik launcher box behind the label, under a dark
-                // scrim — same treatment as an empty month cell.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -227,8 +206,6 @@ internal fun RewindHomeYearRow(
                     )
                     Spacer(Modifier.width(4.dp))
                     if (locked) {
-                        // In-progress year: a padlock instead of the "open the deck" chevron —
-                        // the annual deck unlocks once the year is over.
                         Icon(
                             painter = painterResource(R.drawable.locked),
                             contentDescription = null,
@@ -249,31 +226,15 @@ internal fun RewindHomeYearRow(
     }
 }
 
-
-
-@Composable
-private fun RewindHomeLauncherBox(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.ic_launcher_box),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier
-    )
-}
-
 @Composable
 internal fun RewindHomeMonthCell(
     modifier: Modifier = Modifier,
     month: MonthlyStat,
     empty: Boolean,
-    // Locked = the month is not over yet (in progress or future): the N-Zik launcher box
-    // with a padlock on top, no stats, no deck navigation (user decision, 2026-09-24).
     locked: Boolean,
     tops: TopArtworks,
     onClick: () -> Unit,
-    // Only called while [locked] (the spam rotation — funny replies, then the kick).
     onLockedTap: () -> Unit = {},
-    // Only called while the month is finished and empty (the random sad replies).
     onEmptyTap: () -> Unit = {},
     shimmer: Boolean = false,
 ) {
@@ -290,13 +251,10 @@ internal fun RewindHomeMonthCell(
                 .aspectRatio(0.92f)
                 .rewindCollageFrame(palette.background1, uiRoundnessShape())
                 .clip(uiRoundnessShape())
-                // Theme background (not raw black): while the network artworks are loading,
-                // the cell blends into the page instead of flashing black (user decision,
-    //
-                // 2026-09-24).
+                // Use the theme background while the artwork is loading.
                 .background(palette.background1)
                 .clickable(enabled = !shimmer, interactionSource = source,
-                    indication = if (source == null) androidx.compose.foundation.LocalIndication.current else null,
+                    indication = if (source == null) LocalIndication.current else null,
                     onClick = when {
                         playable -> onClick
                         locked -> onLockedTap
@@ -307,8 +265,6 @@ internal fun RewindHomeMonthCell(
             if (shimmer) {
                 Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
             } else if (showArtwork) {
-                // The month's top song, album, artist and playlist as a 2x2 collage behind the
-                // text; the dark scrim keeps the white text readable over any covers.
                 RewindHomeMonthCollage(tops, Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
@@ -316,10 +272,6 @@ internal fun RewindHomeMonthCell(
                         .background(Color.Black.copy(alpha = 0.7f))
                 )
             } else {
-                // No artwork: an empty finished month or an unfinished one — the N-Zik launcher
-                // box under the same dark scrim as the playable cells (scrim on top of the
-    //
-                // image, full opacity, so the text stays readable — user decision 2026-09-24).
                 RewindHomeLauncherBox(Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
@@ -327,10 +279,6 @@ internal fun RewindHomeMonthCell(
                         .background(Color.Black.copy(alpha = 0.7f))
                 )
                 if (locked) {
-                    // Unfinished month: a padlock on top, no stats and no message (the funny
-                    // replies only come out when the cell is spammed). The deck unlocks once
-    //
-                    // the month is over.
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -353,10 +301,6 @@ internal fun RewindHomeMonthCell(
                     letterSpacing = 0.7.sp
                 )
                 if (locked) {
-                    // Locked cell: the "LOCKED" label under the month name (same treatment as
-                    // the locked year row — user decision, 2026-09-24); the funny replies still
-    //
-                    // appear as toasts while the cell is spammed.
                     Spacer(Modifier.height(4.dp))
                     RewindValueText(shimmer,
                         text = stringResource(R.string.rewind_home_locked),
@@ -380,8 +324,6 @@ internal fun RewindHomeMonthCell(
                         fontWeight = FontWeight.Medium
                     )
                 } else {
-                    // Empty finished month: a sad one-liner instead of the dash + "0 plays"
-                    // (user decision, 2026-09-24)
                     Spacer(Modifier.height(4.dp))
                     RewindValueText(shimmer,
                         text = stringResource(R.string.rewind_home_month_empty_sad),
@@ -414,86 +356,7 @@ internal fun RewindValueText(
     } else Text(text, color = color, fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing)
 }
 
-/**
- * 2x2 collage of a month's top items: song and album on top, artist (landscape crop of the
- * portrait artwork) and playlist (the app's cover pipeline) below. Missing categories stay
- * on the base background.
- */
-@Composable
-private fun RewindHomeMonthCollage(
-    tops: TopArtworks,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            RewindHomeThumbnailCell(tops.song, Modifier.weight(1f))
-            RewindHomeThumbnailCell(tops.album, Modifier.weight(1f))
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            RewindHomeThumbnailCell(tops.artist, Modifier.weight(1f))
-            // The playlist cover is a mosaic of corner-aligned square covers: sizing it to
-            // the quadrant's height makes the top/bottom covers overlap across the (narrower)
-//
-            // width, so it fills the whole quadrant instead of a small centered square. The
-            // cell is already rounded: no corner radius on the mosaic itself.
-            BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                val playlist = tops.playlist
-                if (playlist != null) {
-                    RewindPlaylistArtwork(
-                        playlistId = playlist.playlist.id,
-                        title = playlist.playlist.cleanName(),
-                        name = playlist.playlist.name,
-                        browseId = playlist.playlist.browseId,
-                        isYoutubePlaylist = playlist.playlist.isYoutubePlaylist,
-                        sizeDp = maxHeight,
-                        shape = RoundedCornerShape(0.dp),
-                        emptyFallback = true,
-                        // The month cell paints its own dark scrim over the collage.
-                        dimOverlay = false,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    // No top playlist for this month: the N-Zik launcher box.
-                    RewindHomeLauncherBox(Modifier.fillMaxSize())
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RewindHomeThumbnailCell(
-    thumbnail: String?,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier) {
-        if (thumbnail.isNullOrBlank()) {
-            // No artwork: the N-Zik launcher box (ImageCacheFactory's fallback).
-            RewindHomeLauncherBox(Modifier.fillMaxSize())
-        } else {
-            RewindArtwork(
-                imageUrl = thumbnail,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
-}
-
-/** Compact listening time for the home rows and cells: "38 h 12" over an hour, "45 min" under one (reuses the deck's compact minutes string). */
+/** Formats compact listening time using the deck string for durations under an hour. */
 @Composable
 internal fun rewindHomeDuration(minutes: Long): String {
     val hours = (minutes / 60L).toInt()
