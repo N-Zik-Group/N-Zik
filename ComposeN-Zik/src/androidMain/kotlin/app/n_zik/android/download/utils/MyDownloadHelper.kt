@@ -117,22 +117,13 @@ import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.R
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.innertube.YtMusic
 import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.database.PlaylistLinkKind
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.components.playlist.loadPlaylistSource
 
 @UnstableApi
-/**
- * The resolved (cache dir, index DB name) of a profile's downloads
- * (spec-profile-data-separation): [dir] is null when the download cache is Disabled —
- * the caller then uses a process-local temp dir named [tempDirName] that deletes itself
- * after close. [indexDbName] is the base `exoplayer_internal.db` when the downloads are
- * shared, the suffixed `exoplayer_internal_<id>.db` when they are separate.
- */
+/** A null [dir] uses a process-local cache named [tempDirName] and removed on close. */
 internal data class DownloadCacheLocation(
     val dir: File?,
     val tempDirName: String,
@@ -198,7 +189,7 @@ object MyDownloadHelper {
 
     const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "download_channel"
 
-    /** The base (unsuffixed) downloads directory name — see [ProfileDataDirNames.DOWNLOADS_DIR]. */
+    /** The base (unsuffixed) downloads directory name, see [ProfileDataDirNames.DOWNLOADS_DIR]. */
     const val CACHE_DIRNAME = ProfileDataDirNames.DOWNLOADS_DIR
 
     private lateinit var databaseProvider: DatabaseProvider
@@ -301,15 +292,7 @@ object MyDownloadHelper {
         return downloadManager
     }
 
-    /**
-     * The (cache dir, index DB name) of the ACTIVE profile's downloads
-     * (spec-profile-data-separation): the profile's own suffixed folder + suffixed index
-     * when the downloads are separate, the base folder + base index when they are shared
-     * (governed by the BASE profile's settings — see [downloadsDir]); [DownloadCacheLocation.dir]
-     * is null when the (effective) download cache is Disabled — the caller then uses a
-     * process-local temp dir named [DownloadCacheLocation.tempDirName] that deletes itself
-     * after close. Extracted from [initDownloadCache] so the resolution is unit-testable.
-     */
+    /** Resolves the active profile's download cache and index using its sharing settings. */
     internal fun downloadCacheLocation( context: Context ): DownloadCacheLocation {
         val profileId = getActiveProfile( context )
         val names = resolveProfileDataDirNames( profileId, context.profileSharedItems( profileId ) )
@@ -695,7 +678,7 @@ object MyDownloadHelper {
                     MaintenanceDownloadRevalidationState(System.currentTimeMillis(), 0, emptyList()),
                 )
             }.onFailure { Timber.tag("MyDownloadHelper").w(it, "Failed to save the download re-validation state") }
-            // The S2 row gets its dated startup state too — all five rows share the
+            // The S2 row gets its dated startup state too. All five rows share the
             // "date · status" shape, a real self-heal overwrites the clean state
             saveSelfHealCleanRun(context)
             return verified
@@ -721,7 +704,7 @@ object MyDownloadHelper {
         return verified
     }
 
-    /** Records the S2 startup clean run (empty mediaId = "nothing to heal") so the "Download self-heal" row carries a date like the other boot-pass rows — a real pre-playback self-heal overwrites it with the healed track. */
+    /** Dates the S2 row until pre-playback self-heal records a healed track. */
     private fun saveSelfHealCleanRun(context: Context) {
         runCatching {
             MaintenanceStateStore.saveDownloadSelfHeal(
@@ -731,7 +714,7 @@ object MyDownloadHelper {
         }.onFailure { Timber.tag("MyDownloadHelper").w(it, "Failed to save the download self-heal state") }
     }
 
-    /** Download-manager event sink — internal (not private) as the test seam MyDownloadHelperSessionDownloadsTest drives, so the session-row invariant is covered without a live [DownloadManager]. */
+    /** Receives download events for the session row, including tests without a live manager. */
     @Synchronized
     internal fun syncDownloads(
         download: Download,
@@ -776,7 +759,7 @@ object MyDownloadHelper {
         }
     }
 
-    /** The Media3 index database of the ACTIVE profile's downloads (spec-profile-data-separation): the base `exoplayer_internal.db` when the downloads are shared (or the profile is the base), the suffixed `exoplayer_internal_<id>.db` when they are separate — same resolution as [downloadCacheLocation]. */
+    /** Uses the shared Media3 index unless the profile has a separate download directory. */
     private fun downloadIndexDbName(context: Context): String = downloadCacheLocation(context).indexDbName
 
     @Synchronized
@@ -1612,11 +1595,7 @@ object MyDownloadHelper {
             } else null
         }
 
-    /**
-     * Submits only the confirmed tracks. The service admits removal and re-add together
-     * after checking that the profile, quality and network are still valid.
-     * Returns the number of submitted requests, or null after reporting a guard failure before any submission.
-     */
+    /** Returns the number of confirmed requests submitted, or null if a guard fails before submission. */
     internal suspend fun updateDownloads(context: Context, refresh: QualityRefresh): Int? {
         if (!isNetworkConnected(context)) {
             Toaster.noInternet()
@@ -1710,15 +1689,7 @@ object MyDownloadHelper {
         val owner = favoriteDownloadOwner(context, autoDownloadSongWhenAlbumBookmarkedKey) ?: return
         coroutineScope.launch {
             if (owner != ProfileDownloadCommands.capture(context)) return@launch
-            val cached = Database.songAlbumMapTable.allSongsOfDirect(albumId).map { it.asMediaItem }
-            val hasFullCache = cached.isNotEmpty() && previousAlbumFetch != null
-            val mediaItems = if (hasFullCache) cached else {
-                YtMusic.getAlbum(albumId.removePrefix(MODIFIED_PREFIX)).onFailure { error ->
-                    if (error is CancellationException) throw error
-                    Timber.tag("MyDownloadHelper").w(error, "Unable to load tracks for bookmarked album")
-                }.getOrNull()?.songs?.map { it.asMediaItem } ?: cached
-            }
-            mediaItems.distinctBy(MediaItem::mediaId).forEach {
+            selectBookmarkedAlbumTracks(albumId, previousAlbumFetch).forEach {
                 enqueueDownload(context, it, owner, skipExisting = true)
             }
         }
@@ -1735,17 +1706,10 @@ object MyDownloadHelper {
         if (browseId.removePrefix("VL") in listOf("LM", "SE")) return
         val owner = favoriteDownloadOwner(context, autoDownloadSongWhenPlaylistBookmarkedKey) ?: return
         if (owner != ProfileDownloadCommands.capture(context)) return
-        val saved = playlist?.let { Database.songPlaylistMapTable.songsByPositionDirect(it.id) }
-            .orEmpty().map { it.asMediaItem }
-        val mediaItems = completeTracks ?: if (playlist?.isEditable == true) saved else {
-            val remote = loadPlaylistSource(browseId)
-            if (owner != ProfileDownloadCommands.capture(context)) return
-            chooseBookmarkedPlaylistTracks(remote, saved) {
-                Timber.tag("MyDownloadHelper").w("Unable to load full tracks for bookmarked playlist")
-                Toaster.e(R.string.downloads_failed)
-            }
-        }
-        mediaItems.distinctBy(MediaItem::mediaId).forEach {
+        val mediaItems = selectBookmarkedPlaylistTracks(browseId, playlist, completeTracks) {
+            owner == ProfileDownloadCommands.capture(context)
+        } ?: return
+        mediaItems.forEach {
             enqueueDownload(context, it, owner, skipExisting = true)
         }
     }
@@ -1784,14 +1748,7 @@ object MyDownloadHelper {
 
 }
 
-/**
- * Off-Main initialization of the shared download manager (issue #606 N1).
- *
- * Callers must dispatch this on [NzikDispatchers.DATA] — it performs disk I/O (temp dir, cache,
- * database). Initialization failures are logged, never propagated: the composition must not
- * crash over a failed one-time init, and the `downloads` map simply stays unpopulated until a
- * later init attempt succeeds.
- */
+/** Call on [NzikDispatchers.DATA] so cache and database initialization stay off the UI thread. */
 internal suspend fun initDownloadManagerOffMain(context: Context) {
     runCatching {
         MyDownloadHelper.getDownloadManager(context)
@@ -1844,14 +1801,4 @@ internal suspend fun qualityRefreshTargets(
         targets += batch.filterNot(matching::contains)
     }
     return targets
-}
-
-internal fun chooseBookmarkedPlaylistTracks(
-    remote: List<MediaItem>?,
-    saved: List<MediaItem>,
-    onIncomplete: () -> Unit,
-): List<MediaItem> {
-    if (remote != null) return remote
-    onIncomplete()
-    return saved.filterNot { it.isLocal }
 }

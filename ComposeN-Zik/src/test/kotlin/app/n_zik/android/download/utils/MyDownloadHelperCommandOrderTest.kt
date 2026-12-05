@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.playlist.loadPlaylistSource
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
@@ -22,6 +23,7 @@ import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.isNetworkConnected
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockkObject
@@ -35,6 +37,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -234,5 +237,56 @@ class MyDownloadHelperCommandOrderTest {
         assertEquals(1, incomplete)
         assertEquals(emptyList<MediaItem>(), chooseBookmarkedPlaylistTracks(emptyList(), listOf(remote)) { incomplete++ })
         assertEquals(1, incomplete)
+    }
+
+    @Test
+    fun `known complete tracks keep first occurrences and skip remote loading`() {
+        val first = MediaItem.Builder().setMediaId("first").build()
+        val second = MediaItem.Builder().setMediaId("second").build()
+        val duplicate = first.buildUpon()
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Duplicate").build())
+            .build()
+        val browseId = "PLsource"
+
+        mockkStatic(::loadPlaylistSource)
+        try {
+            coEvery { loadPlaylistSource(browseId) } returns emptyList()
+
+            // JUnit 4 needs a synchronous entry point to exercise source selection.
+            val selected = runBlocking {
+                selectBookmarkedPlaylistTracks(browseId, null, listOf(first, second, duplicate)) {
+                    error("Complete tracks do not require a post-load owner check")
+                }
+            }
+
+            assertEquals(listOf("first", "second"), selected?.map(MediaItem::mediaId))
+            assertSame(first, selected?.first())
+            coVerify(exactly = 0) { loadPlaylistSource(browseId) }
+        } finally {
+            unmockkStatic(::loadPlaylistSource)
+        }
+    }
+
+    @Test
+    fun `playlist source is discarded when ownership changes during the remote load`() {
+        val browseId = "PLsource"
+        var isCurrentOwner = true
+        mockkStatic(::loadPlaylistSource)
+        try {
+            coEvery { loadPlaylistSource(browseId) } coAnswers {
+                isCurrentOwner = false
+                emptyList()
+            }
+
+            // JUnit 4 needs a synchronous entry point to exercise source selection.
+            val selected = runBlocking {
+                selectBookmarkedPlaylistTracks(browseId, null, null) { isCurrentOwner }
+            }
+
+            assertNull(selected)
+            coVerify(exactly = 1) { loadPlaylistSource(browseId) }
+        } finally {
+            unmockkStatic(::loadPlaylistSource)
+        }
     }
 }

@@ -1,0 +1,61 @@
+package app.n_zik.android.download.utils
+
+import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
+
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.components.playlist.loadPlaylistSource
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.innertube.YtMusic
+
+/** Reuses nonempty cached tracks after a previous album fetch. */
+internal suspend fun selectBookmarkedAlbumTracks(
+    albumId: String,
+    previousAlbumFetch: Long?,
+): List<MediaItem> {
+    val cached = Database.songAlbumMapTable.allSongsOfDirect(albumId).map { it.asMediaItem }
+    val hasFullCache = cached.isNotEmpty() && previousAlbumFetch != null
+    val mediaItems = if (hasFullCache) cached else {
+        YtMusic.getAlbum(albumId.removePrefix(MODIFIED_PREFIX)).onFailure { error ->
+            if (error is CancellationException) throw error
+            Timber.tag("MyDownloadHelper").w(error, "Unable to load tracks for bookmarked album")
+        }.getOrNull()?.songs?.map { it.asMediaItem } ?: cached
+    }
+    return mediaItems.distinctBy(MediaItem::mediaId)
+}
+
+/** Returns null when the download owner changes while a remote playlist is loading. */
+internal suspend fun selectBookmarkedPlaylistTracks(
+    browseId: String,
+    playlist: Playlist?,
+    completeTracks: List<MediaItem>?,
+    isCurrentOwner: () -> Boolean,
+): List<MediaItem>? {
+    val saved = playlist?.let { Database.songPlaylistMapTable.songsByPositionDirect(it.id) }
+        .orEmpty().map { it.asMediaItem }
+    val mediaItems = completeTracks ?: if (playlist?.isEditable == true) saved else {
+        val remote = loadPlaylistSource(browseId)
+        if (!isCurrentOwner()) return null
+        chooseBookmarkedPlaylistTracks(remote, saved) {
+            Timber.tag("MyDownloadHelper").w("Unable to load full tracks for bookmarked playlist")
+            Toaster.e(R.string.downloads_failed)
+        }
+    }
+    return mediaItems.distinctBy(MediaItem::mediaId)
+}
+
+internal fun chooseBookmarkedPlaylistTracks(
+    remote: List<MediaItem>?,
+    saved: List<MediaItem>,
+    onIncomplete: () -> Unit,
+): List<MediaItem> {
+    if (remote != null) return remote
+    onIncomplete()
+    return saved.filterNot { it.isLocal }
+}
