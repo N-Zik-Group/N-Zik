@@ -220,6 +220,9 @@
     <string name="downloads_failed">Download fehlgeschlagen</string>
     <string name="downloads_in_progress">%1$d im Gange</string>
     <string name="downloads_nothing_to_delete">Nichts zu löschen</string>
+    <string name="downloads_offline_batch_completed">Im Cache gespeichert: %1$d</string>
+    <string name="downloads_offline_batch_partial">Im Cache gespeichert: %1$d. Übersprungen: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">In der ausgewählten Download-Qualität konnten keine Tracks aus dem Cache gespeichert werden.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Downloadqualität</string>
     <string name="downloads_quality_format">Downloadqualität</string>
