@@ -64,6 +64,10 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract audio output connection resume
+  - Track connected output IDs and own the native callback in PlaybackDeviceResume.
+  - Keep the current player and Listen Together guard in the service so a new eligible output resumes through the active facade.
+  - Verify duplicate events, multiple outputs, reconnection, and unregistering with the focused device test.
 - refactor(playback): extract the temporary startup notification
   - Move foreground ownership, notification construction and the 30-second fallback to PlaybackStartupNotification.
   - Preserve the profile channel, Media3 notification ID, recovery behavior and ordered replay of queued commands.

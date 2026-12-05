@@ -15,7 +15,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -26,8 +25,6 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
 import android.os.Build
@@ -429,7 +426,7 @@ class PlayerServiceModern : MediaLibraryService(),
     private var isPersistentQueueEnabled: Boolean = false
     private var isclosebackgroundPlayerEnabled = false
     private var audioManager: AudioManager? = null
-    private var audioDeviceCallback: AudioDeviceCallback? = null
+    private val playbackDeviceResume = PlaybackDeviceResume()
 
 
     /**
@@ -1233,7 +1230,7 @@ class PlayerServiceModern : MediaLibraryService(),
         offlinePlaybackRecovery.cancel()
         cancelDelayedPlaybackRetry()
         medleyJob?.cancel()
-        unregisterPlaybackDeviceCallback()
+        playbackDeviceResume.unregister()
         pendingPlaybackStarts.clear()
         playbackReady.cancel()
         if (!playbackInitializationStarted) {
@@ -2110,52 +2107,19 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    @SuppressLint("NewApi")
     private fun maybeResumePlaybackWhenDeviceConnected() {
         if (!isAtLeastAndroid6) return
-
-        if (preferences.getBoolean(resumePlaybackWhenDeviceConnectedKey, false)) {
-            if (audioDeviceCallback != null) return
-            val manager = audioManager ?: (getSystemService(AUDIO_SERVICE) as? AudioManager)?.also { audioManager = it } ?: return
-            val connectedIds = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).mapTo(mutableSetOf()) { it.id }
-            audioDeviceCallback = object : AudioDeviceCallback() {
-                private fun canPlayMusic(audioDeviceInfo: AudioDeviceInfo): Boolean {
-                    if (!audioDeviceInfo.isSink) return false
-
-                    return audioDeviceInfo.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                            audioDeviceInfo.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
-                            audioDeviceInfo.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                            audioDeviceInfo.type == AudioDeviceInfo.TYPE_USB_HEADSET
-                }
-
-                override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-                    val newlyConnected = addedDevices.filter { connectedIds.add(it.id) }
-                    if (!isDestroying && !player.isPlaying && newlyConnected.any(::canPlayMusic)) {
-                        // Guarded facade: for a locked Listen Together guest the play intent is
-                        // registered, so the manager resyncs them to the host position
-//
-                        // (spec-listen-together-guest-lock-hardening). Hosts / out-of-room: passthrough.
-                        guestGuardPlayer.play()
-                    }
-                }
-
-                override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-                    removedDevices.forEach { connectedIds.remove(it.id) }
-                }
-            }
-
-            manager.registerAudioDeviceCallback(audioDeviceCallback, null) // null = main looper
-
-        } else {
-            unregisterPlaybackDeviceCallback()
+        if (!preferences.getBoolean(resumePlaybackWhenDeviceConnectedKey, false)) {
+            playbackDeviceResume.unregister()
+            return
         }
-    }
-
-    @SuppressLint("NewApi")
-    private fun unregisterPlaybackDeviceCallback() {
-        if (!isAtLeastAndroid6) return
-        audioDeviceCallback?.let { audioManager?.unregisterAudioDeviceCallback(it) }
-        audioDeviceCallback = null
+        playbackDeviceResume.register(
+            audioManager = {
+                audioManager ?: (getSystemService(AUDIO_SERVICE) as? AudioManager)?.also { audioManager = it }
+            },
+            canResume = { !isDestroying && !player.isPlaying },
+            resume = { guestGuardPlayer.play() },
+        )
     }
 
     private fun createRendersFactory() = object : DefaultRenderersFactory(this) {
