@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(downloads): separate request and metadata preparation
+  - Move request assembly and metadata preload into DownloadRequestPreparation.kt.
+  - Keep the quality inputs, profile guards, cache keys and command order.
 - refactor(playback): separate sleep timer boundary preparation
   - Keep end-of-track timer boundary preparation with the existing sleep timer.
   - Preserve the active window lookup and the order of boundary cancel and refresh in the service.

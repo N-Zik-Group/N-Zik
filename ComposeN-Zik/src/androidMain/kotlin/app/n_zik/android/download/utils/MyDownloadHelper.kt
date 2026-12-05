@@ -48,7 +48,6 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.scheduler.Requirements
-import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.DownloadCdnRetry
 import app.n_zik.android.playback.services.DownloadCachePromotion
@@ -73,11 +72,9 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
-import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
@@ -103,7 +100,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import app.n_zik.android.utils.ExternalUris
-import app.n_zik.android.core.coil.ImageCacheFactory
 
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -112,7 +108,6 @@ import timber.log.Timber
 import kotlin.io.path.createTempDirectory
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.R
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
@@ -1432,46 +1427,6 @@ object MyDownloadHelper {
                 else releaseRejectedQualityReplacement(downloadRequest)
             }
         }
-    }
-
-    private suspend fun createDownloadRequest(
-        context: Context,
-        mediaItem: MediaItem,
-        token: String,
-        replacementQuality: DownloadQualityFormat?,
-        metered: Boolean = context.isConnectionMetered(),
-    ): DownloadRequest {
-        val artistTextRaw = mediaItem.artistTextOrDb()
-        val artistText = if (artistTextRaw == "null" || artistTextRaw.isBlank()) context.getString(R.string.metadata_unknown_artist) else artistTextRaw
-        val titleTextRaw = cleanPrefix(mediaItem.mediaMetadata.title?.toString().orEmpty())
-        val titleText = if (titleTextRaw == "null" || titleTextRaw.isBlank()) context.getString(R.string.metadata_unknown_title) else titleTextRaw
-        val notificationTitle = "$artistText - $titleText"
-
-        val requestedQuality = replacementQuality
-            ?: context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
-        return DownloadRequest
-            .Builder(
-                /* id      = */ mediaItem.mediaId,
-                /* uri     = */ mediaItem.requestMetadata.mediaUri
-                    ?: Uri.parse(ExternalUris.youtubeMusic(mediaItem.mediaId))
-            )
-            .setCustomCacheKey(mediaItem.mediaId)
-            .setData(encodeDownloadDisplayName(
-                notificationTitle, token, requestedQuality,
-                downloadQualityToInnerTubeX(requestedQuality, metered),
-            ))
-            .build()
-    }
-
-    private suspend fun preloadDownloadMetadata(
-        context: Context,
-        mediaItem: MediaItem,
-        owner: ProfileDownloadCommands,
-    ) = withContext(NzikDispatchers.DATA) {
-        if (owner != ProfileDownloadCommands.capture(context)) return@withContext
-        downloadSyncedLyrics(mediaItem.asSong)
-        if (owner != ProfileDownloadCommands.capture(context)) return@withContext
-        ImageCacheFactory.preloadImage(mediaItem.mediaMetadata.artworkUri.toString())
     }
 
     fun removeDownload(context: Context, mediaItem: MediaItem) {
