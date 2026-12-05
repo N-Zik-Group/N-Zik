@@ -3,7 +3,6 @@ package app.n_zik.android.components.ui.screens.home.onDevice
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -25,14 +23,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
@@ -70,7 +71,6 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
-
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -87,8 +87,6 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
@@ -98,10 +96,7 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPreference
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
+
 
 @UnstableApi
 @Composable
@@ -469,32 +464,5 @@ private fun MenuIcon.disabledWhileLoading(): MenuIcon {
             @Composable get() = colorPalette().textDisabled
         override val isEnabled = false
         override fun onShortClick() = Unit
-    }
-}
-
-@Composable
-internal fun OnDeviceFolderBadge(modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    val palette = colorPalette()
-    Icon(
-        painterResource(R.drawable.folder),
-        stringResource(R.string.library_on_device_title),
-        modifier.padding(4.dp).size(size),
-        tint = palette.text,
-    )
-}
-
-@Composable
-internal fun OnDeviceCoverBadge(modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val palette = colorPalette()
-    Box(
-        modifier.size(size).padding(5.dp).background(palette.overlay, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(R.drawable.folder),
-            stringResource(R.string.library_on_device_title),
-            Modifier.size(16.dp),
-            tint = palette.onOverlay,
-        )
     }
 }
