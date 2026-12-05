@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(themes): separate downloaded theme grid
+  - Move the downloaded themes grid presentation.
+  - Keep category and search selection, ordering and stable keys.
 - refactor(metadata): keep native tag projection with editable fields
   - Move the projection of native tags and fallback fields to the existing owner.
   - Keep I/O, tag precedence, and cover handling.

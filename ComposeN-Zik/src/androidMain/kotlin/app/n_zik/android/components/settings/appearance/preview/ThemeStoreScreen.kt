@@ -683,69 +683,24 @@ private fun ThemeStoreLanding(
                         else -> Unit
                     }
                 }
-                StoreTab.Downloaded -> {
-                    val term = storeSearchTerm(downloadQuery.text)
-                    val groups = (listOf(builtIn) + downloads).filter { saved ->
-                        val themeTags = saved.theme?.tags.orEmpty().canonicalStoreTags()
-                        saved.name.matchesStoreSearchTerm(term) &&
-                            (effectiveDownloadedTag == null || effectiveDownloadedTag in themeTags) &&
-                            themeTags.containsAll(selectedDownloadedTags)
-                    }.groupBy { saved ->
-                        when {
-                            saved.id == builtIn.id -> ThemeStoreSection.Stock
-                            saved.imported || saved.theme == null -> ThemeStoreSection.Imported
-                            saved.theme.author.githubId in verifiedIds.orEmpty() -> ThemeStoreSection.DownloadedOfficial
-                            else -> ThemeStoreSection.DownloadedStore
-                        }
-                    }
-                    val downloadedGroups = groups
-                    val categories = ThemeStoreSection.entries.filter {
-                        it.downloaded && (section == null || section == it) && !downloadedGroups[it].isNullOrEmpty()
-                    }
-                    if (categories.isEmpty()) {
-                        item(key = "downloaded-search-empty", span = { GridItemSpan(maxLineSpan) }) {
-                            Box(tabContentModifier.fillMaxWidth()) {
-                                if (downloadQuery.text.isNotBlank()) {
-                                    SearchEmptyFeedback(downloadQuery.text, empty = true, loading = forceLoadingShimmerPreview())
-                                    SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight))
-                                } else {
-                                    StoreEmptyMessage(R.string.theme_store_no_results, Modifier.heightIn(min = emptyContentHeight))
-                                }
-                            }
-                        }
-                    }
-                    categories.forEach { category ->
-                        val group = library.recentlySavedFirst(downloadedGroups.getValue(category).distinctBy { it.id }, themes.orEmpty())
-                        if (section == null) {
-                            item(key = "download-section-${category.routeKey}", span = { GridItemSpan(maxLineSpan) }) {
-                                Box(tabContentModifier.animateItem().fillMaxWidth()) {
-                                    StoreSectionHeader(category.label) { onSeeAll(category) }
-                                }
-                            }
-                        }
-                        items(group, key = { "${category.routeKey}:${it.id}" }) { saved ->
-                            val theme = saved.theme
-                            if (theme == null) {
-                                ThemeCardSurface(modifier = tabContentModifier.animateItem()) {
-                                    Box(Modifier.padding(12.dp)) {
-                                        if (forceLoadingShimmerPreview()) StoreLoadingLine(saved.name, typography().s)
-                                        else StoreText(saved.name, marquee = true)
-                                    }
-                                }
-                            } else {
-                                val stock = saved.id == builtIn.id
-                                ThemeStoreCard(
-                                    theme, catalog, glass,
-                                    official = stock || (!saved.imported && theme.author.githubId in verifiedIds.orEmpty()),
-                                    showLocalCreator = stock || saved.imported,
-                                    modifier = tabContentModifier.animateItem(),
-                                    refreshVersion = retry,
-                                    onOpen = { onOpenTheme(theme) },
-                                )
-                            }
-                        }
-                    }
-                }
+                StoreTab.Downloaded -> downloadedThemeItems(
+                    builtIn = builtIn,
+                    downloads = downloads,
+                    query = { downloadQuery.text },
+                    effectiveDownloadedTag = effectiveDownloadedTag,
+                    selectedDownloadedTags = selectedDownloadedTags,
+                    verifiedIds = verifiedIds,
+                    section = section,
+                    library = library,
+                    themes = { themes },
+                    emptyContentHeight = { emptyContentHeight },
+                    tabContentModifier = tabContentModifier,
+                    catalog = catalog,
+                    glass = glass,
+                    refreshVersion = { retry },
+                    onSeeAll = onSeeAll,
+                    onOpenTheme = onOpenTheme,
+                )
                 StoreTab.Following -> {
                     val term = storeAuthorSearchTerm(followingQuery.text)
                     val visibleFollows = follows.filterNot { it.githubId == ownCreatorId }
@@ -912,7 +867,7 @@ private fun StoreCatalogFailure(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun StoreEmptyMessage(textRes: Int, modifier: Modifier) {
+internal fun StoreEmptyMessage(textRes: Int, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         SettingsDescription(stringResource(textRes), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
