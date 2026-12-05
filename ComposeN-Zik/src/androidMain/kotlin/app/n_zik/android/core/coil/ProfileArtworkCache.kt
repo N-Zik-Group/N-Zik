@@ -171,6 +171,26 @@ internal object ProfileArtworkCache {
         }
     }
 
+    fun clearAll(
+        clearMemory: () -> Unit,
+        clearDisk: () -> Unit,
+        resetPresentationCaches: () -> Unit,
+        notifyArtworkInvalidated: (Boolean) -> Unit,
+    ) = synchronized(diskMutationLock) {
+        var diskCleared = false
+        try {
+            clearMemory()
+            clearDisk()
+            diskCleared = true
+            PlaylistThumbnailStore.clearAll()
+            CacheMetadataStore.clearAll()
+            resetPresentationCaches()
+        } finally {
+            // Refresh observers even when only part of the cache could be cleared.
+            notifyArtworkInvalidated(diskCleared)
+        }
+    }
+
     /** Uses the frozen owner for both metadata stores even if profile selection changes concurrently. */
     fun clearBoundProfileCache(
         context: Context,

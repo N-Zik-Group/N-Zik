@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(artwork): keep global disk purge with profile cache operations
+  - Move disk purge behind the existing artwork cache owner.
+  - Keep the common lock, invalidation sequence and success or failure signal.
 - refactor(navigation): separate incoming library URI opening
   - Move the library URI interpretation into the intent module.
   - Keep Binder reads, destination timing and Activity navigation state.

@@ -1105,22 +1105,18 @@ object ImageCacheFactory {
         }
     }
 
-    internal fun clearImageCacheOrThrow() = synchronized(ProfileArtworkCache.diskMutationLock) {
-        var diskCleared = false
-        try {
-            LOADER.memoryCache?.clear()
-            DISK_CACHE.clear()
-            diskCleared = true
-            PlaylistThumbnailStore.clearAll()
-            cacheMetadataStore.clearAll()
+    internal fun clearImageCacheOrThrow() = ProfileArtworkCache.clearAll(
+        clearMemory = { LOADER.memoryCache?.clear() },
+        clearDisk = { DISK_CACHE.clear() },
+        resetPresentationCaches = {
             artworkCacheKeys.evictAll()
             cooldownMap.clear()
-        } finally {
-            // Refresh observers even when only part of the cache could be cleared.
+        },
+        notifyArtworkInvalidated = {
             playerArtworkCacheEpoch.update { it + 1 }
-            if (diskCleared) invalidateClearedArtwork() else SharedArtworkColors.invalidate()
-        }
-    }
+            if (it) invalidateClearedArtwork() else SharedArtworkColors.invalidate()
+        },
+    )
 
     internal fun clearBoundProfileCache(
         context: Context,
