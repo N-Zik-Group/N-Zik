@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(album): separate saved album menu header
+  - Move the saved album artwork and header actions together.
+  - Keep the captured profile, independent bookmark observations and share guard.
 - refactor(menu): separate video list and grid presentation
   - Move both video menu layouts together.
   - Keep their individual action order and deferred host state reads.

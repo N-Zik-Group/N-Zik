@@ -1,20 +1,10 @@
 package app.n_zik.android.components.menu.album
 
 import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.openExternalMenuLink
 import android.net.Uri
 
-import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -24,13 +14,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -39,7 +25,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Album
@@ -52,13 +37,9 @@ import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPlaybackAlbum
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
@@ -72,7 +53,6 @@ import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog
@@ -80,26 +60,19 @@ import app.n_zik.android.components.dialog.album.ChangeAlbumTitleDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.artistMoreFromTitle
 import app.n_zik.android.components.menu.artistSearchMenuAction
 import app.n_zik.android.components.menu.EntityMenuSnapshot
 import app.n_zik.android.components.menu.ObserveEntityMenuSnapshot
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuBookmarkBadge
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.OpenEntityMenuAction
 import app.n_zik.android.components.menu.navigateToMenuEntity
-import app.n_zik.android.components.menu.menuLikeActionDescription
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.withMenuGuestLock
 import app.n_zik.android.components.menu.collectionQueueActions
@@ -229,117 +202,6 @@ class AlbumItemMenu private constructor(
             for (i in navRange) {
                 buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
             }
-        }
-    }
-
-    @Composable
-    private fun AlbumItemDisplay(
-        album: Album,
-        modifier: Modifier = Modifier
-    ) {
-        val context = LocalContext.current
-        val showDisliked by rememberPreference(excludeDislikedAlbumsKey, DislikeMode.Enabled)
-
-        MenuMediaHeader(modifier.fillMaxWidth()) {
-            MenuMediaHeaderDragHandle()
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        vertical = Dimensions.itemsVerticalPadding,
-                        horizontal = 16.dp
-                    )
-            ) {
-                // Album's thumbnail
-                Box(
-                    Modifier.size(Dimensions.thumbnails.album / 2) // Reduced size for the menu
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(Dimensions.thumbnails.album / 2)
-                            .clip(thumbnailShape())
-                    ) {
-                        ImageCacheFactory.Thumbnail(
-                            thumbnailUrl = album.thumbnailUrl,
-                            modifier = Modifier.size(Dimensions.thumbnails.album / 2)
-                        )
-                    }
-
-                    val likeState by remember(album.id) {
-                        Database.albumTable
-                            .likeState(album.id)
-                            .distinctUntilChanged()
-                    }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-
-                    likeState?.let { MenuBookmarkBadge(bookmarked = it) }
-                }
-
-                // Album's information
-                AlbumMenuMetadata(
-                    title = album.title,
-                    authors = album.authorsText,
-                    year = album.year,
-                    modifier = Modifier.weight(1f),
-                )
-
-                // Trailing content (Bookmark & Share)
-                val likeState by remember(album.id) {
-                    Database.albumTable
-                        .likeState(album.id)
-                        .distinctUntilChanged()
-                }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-
-                Column(
-                    Modifier.width(48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    IconButton(
-                        contentDescription = menuLikeActionDescription(
-                            likeState, showDisliked.isEnabled, R.string.album_action_bookmark, R.string.library_action_remove_bookmark,
-                        ),
-                        icon = when(likeState) {
-                            true -> R.drawable.bookmark
-                            false -> R.drawable.bookmark_slash
-                            null -> R.drawable.bookmark_outline
-                        },
-                        color = when(likeState) {
-                            true -> colorPalette().favoritesIcon
-                            false -> colorPalette().red
-                            null -> colorPalette().text
-                        },
-                        onClick = {
-                            toggleAlbumMenuFavorite(context, snapshot.profile, album, showDisliked.isEnabled)
-                        },
-                        modifier = Modifier
-                            .padding(all = 4.dp)
-                            .size(20.dp)
-                    )
-
-                    val sourceId = album.id.removePrefix(MODIFIED_PREFIX)
-                    if (sourceId.isNotBlank() && !sourceId.startsWith("LOCAL_")) {
-                        IconButton(
-                            icon = R.drawable.share_social,
-                            contentDescription = stringResource(R.string.player_mini_button_share),
-                            color = colorPalette().text,
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, currentAlbumShareUrl(album))
-                                }
-                                openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
-                            },
-                            modifier = Modifier
-                                .padding(all = 4.dp)
-                                .size(20.dp)
-                        )
-                    }
-                }
-            }
-
-            GlassHorizontalSeparator(Modifier.height(1.dp))
         }
     }
 
@@ -484,7 +346,7 @@ class AlbumItemMenu private constructor(
             changeCover.Render()
             changeId.Render()
             changeArtistId.Render()
-            AlbumItemDisplay(album = album)
+            SavedAlbumMenuHeader(album = album, ownerProfile = this@AlbumItemMenu.snapshot.profile)
 
             if (menuStyle == MenuStyle.List)
                 ListMenu(updatedButtons, updatedTrailingManagementActions)
