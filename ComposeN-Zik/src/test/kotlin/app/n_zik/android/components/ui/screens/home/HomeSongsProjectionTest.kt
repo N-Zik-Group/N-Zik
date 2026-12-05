@@ -5,7 +5,12 @@ import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -19,6 +24,31 @@ import java.util.concurrent.atomic.AtomicReference
 class HomeSongsProjectionTest {
     private fun song(id: String, title: String = id, artist: String? = null) =
         Song(id, title, artist, durationText = null, thumbnailUrl = null)
+
+    @Test
+    fun `completed downloads update the list without restarting the song query`() = runTest {
+        val first = song("first")
+        val next = song("next")
+        val completed = MutableStateFlow(setOf(first.id))
+        val results = Channel<List<Song>>(Channel.UNLIMITED)
+        var songQueries = 0
+        val songs = flow {
+            songQueries++
+            emit(listOf(first, next))
+            awaitCancellation()
+        }
+        val collecting = launch {
+            songs.filterCompletedDownloads(completed).collect { results.send(it) }
+        }
+        try {
+            assertEquals(listOf(first), results.receive())
+            completed.value = setOf(first.id, next.id)
+            assertEquals(listOf(first, next), results.receive())
+            assertEquals(1, songQueries)
+        } finally {
+            collecting.cancelAndJoin()
+        }
+    }
 
     @Test
     fun `song origin filter is limited to synchronized favorites and disliked songs`() {

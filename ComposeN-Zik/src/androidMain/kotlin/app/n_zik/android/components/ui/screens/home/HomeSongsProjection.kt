@@ -9,6 +9,8 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
 internal fun BuiltInPlaylist.hasSongOriginFilter(youtubeSyncEnabled: Boolean): Boolean =
@@ -18,6 +20,9 @@ internal fun BuiltInPlaylist.includesDeviceLibrarySongs(): Boolean = when (this)
     BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Top -> true
     BuiltInPlaylist.Downloaded, BuiltInPlaylist.Offline, BuiltInPlaylist.OnDevice -> false
 }
+
+internal fun Flow<List<Song>>.filterCompletedDownloads(completedIds: Flow<Set<String>>): Flow<List<Song>> =
+    combine(completedIds) { songs, ids -> songs.filter { it.id in ids } }
 
 internal fun projectHomeLibrarySongs(songs: List<Song>, deviceSongIds: Set<String>, excludeHidden: Boolean = false): List<Song> =
     songs.filter { song ->

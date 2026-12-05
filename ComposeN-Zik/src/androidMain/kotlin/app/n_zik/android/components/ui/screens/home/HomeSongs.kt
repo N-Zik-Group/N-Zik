@@ -224,7 +224,7 @@ fun HomeSongs(
     songSort.onDeviceCriterionAvailable = includeDeviceSongs && sourceFilter != FilterBy.YoutubeLibrary
     val groupByDevice = songSort.sortBy == SongSortBy.OnDevice
     val databaseOrder = if (groupByDevice) SortOrder.Ascending else songSort.sortOrder
-    val needsDownloadedIds = builtInPlaylist == BuiltInPlaylist.Downloaded || songSort.sortBy == SongSortBy.Downloaded
+    val needsDownloadedIds = builtInPlaylist != BuiltInPlaylist.Downloaded && songSort.sortBy == SongSortBy.Downloaded
     val downloadedIds by remember(needsDownloadedIds, preview, downloads) {
         if (!needsDownloadedIds || preview != null) flowOf(emptySet<String>())
         else snapshotFlow { downloads.completedIds() }
@@ -262,7 +262,8 @@ fun HomeSongs(
 
     val topLimit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue)
     LaunchedEffect( builtInPlaylist, topPlaylists.period, topLimit, excludeSongWithDurationLimit, songSort.sortBy, songSort.sortOrder, hiddenSongs.isFirstIcon, refreshKey, sourceFilter, includeDeviceSongs,
-        binder.takeIf { builtInPlaylist == BuiltInPlaylist.Offline }, downloadedIds ) {
+        binder.takeIf { builtInPlaylist == BuiltInPlaylist.Offline },
+        downloads.takeIf { builtInPlaylist == BuiltInPlaylist.Downloaded }, downloadedIds ) {
         if (preview != null) {
             isLoading = false
             return@LaunchedEffect
@@ -293,11 +294,8 @@ fun HomeSongs(
             }
 
             BuiltInPlaylist.Downloaded -> {
-                Database.songTable
-                    .sortAll( songSort.sortBy, songSort.sortOrder )
-                    .map { list ->
-                        list.fastFilter { it.id in downloadedIds }
-                    }
+                Database.songTable.sortAll(songSort.sortBy, songSort.sortOrder)
+                    .filterCompletedDownloads(snapshotFlow { downloads.completedIds() })
             }
 
             BuiltInPlaylist.Offline -> if (binder == null) flowOf(emptyList()) else {

@@ -1,9 +1,12 @@
 package app.n_zik.android.download.utils
 
 import android.net.Uri
+import androidx.compose.runtime.mutableStateOf
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
+import app.n_zik.android.components.SongRowDownloads
+import app.n_zik.android.enums.DownloadedStateMedia
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,6 +64,21 @@ class MyDownloadHelperSessionDownloadsTest {
         assertEquals(Download.STATE_COMPLETED, session["MothToAFlame"]?.state)
         // The event updates the shared map too (existing behavior)
         assertEquals(1, MyDownloadHelper.downloads.value.size)
+    }
+
+    @Test
+    fun `a completed download changes the cached row badge while the cache is still retained`() {
+        val id = "MothToAFlame"
+        val state = mutableStateOf(MyDownloadHelper.downloads.value)
+        val rows = SongRowDownloads(state, mutableStateOf(emptyMap()), online = false, preview = false)
+        MyDownloadHelper.syncDownloads(download(id, Download.STATE_QUEUED))
+        state.value = MyDownloadHelper.downloads.value
+        assertEquals(DownloadedStateMedia.CACHED, rows.mediaState(id, cached = true))
+
+        MyDownloadHelper.syncDownloads(download(id, Download.STATE_COMPLETED))
+        state.value = MyDownloadHelper.downloads.value
+        assertEquals(DownloadedStateMedia.CACHED_AND_DOWNLOADED, rows.mediaState(id, cached = true))
+        assertEquals(DownloadedStateMedia.DOWNLOADED, rows.mediaState(id, cached = false))
     }
 
     @Test

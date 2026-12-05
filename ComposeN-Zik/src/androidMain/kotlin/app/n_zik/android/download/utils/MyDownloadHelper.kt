@@ -384,6 +384,7 @@ object MyDownloadHelper {
             attemptIndex = DownloadAttemptIndex(
                 DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
             )
+            val progressTicker = DownloadProgressTicker()
             downloadManager = DownloadManager(
                 context,
                 attemptIndex,
@@ -466,6 +467,9 @@ object MyDownloadHelper {
                                 streamUrlCache.invalidate(download.request.id)
                             }
                             syncDownloads(download, commandOwner)
+                            if (download.state == Download.STATE_DOWNLOADING) {
+                                progressTicker.onTransferStarted()
+                            }
                             releaseRestartReservation(download)
                             when (download.state) {
                                 Download.STATE_COMPLETED -> publishDownloadFormat(context, download, commandOwner)
@@ -521,9 +525,7 @@ object MyDownloadHelper {
                         }
                     }
 
-                    // Back off while the queue is idle to reduce wakeups.
-                    val delayTime = if (currentDownloads.isNotEmpty()) 1000L else 5000L
-                    delay(delayTime)
+                    progressTicker.awaitNextSample(currentDownloads.isNotEmpty())
                 }
             }
             try {

@@ -2804,6 +2804,9 @@ Fixed:
 - fix(player): keep Nerds rows visible during dismissal
   - Keep cache coverage and volume in the mounted overlay until its existing exit fade completes.
   - Verify dismissal and reopening with the Compose animation clock.
+- fix(downloads): refresh progress and completed rows promptly
+  - Wake the existing progress sampler when a transfer starts while retaining idle backoff.
+  - Filter Downloaded from the current completion set without restarting the song query, and verify completed badge state independently of retained streaming bytes.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible
