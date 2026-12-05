@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(profiles): separate the profile state action card
+  - Move profile state action presentation to a neighboring component.
+  - Keep profile switches, SAF launchers and guard conditions in the screen.
 - refactor(listentogether): separate the room form presentation
   - Move the form and action presentation for creating or joining a room.
   - Keep invitation state, focus scheduling and manager callbacks in the screen.
