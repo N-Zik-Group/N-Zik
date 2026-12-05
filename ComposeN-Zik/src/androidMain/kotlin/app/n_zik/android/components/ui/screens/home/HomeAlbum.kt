@@ -1,16 +1,13 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.components.ui.screens.home
 
-
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
-
 import app.n_zik.android.uiRoundnessShape
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -21,8 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +31,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -65,7 +59,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -78,7 +71,6 @@ import app.n_zik.android.utils.getActiveProfile
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -100,7 +92,6 @@ import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.ui.components.tab.ItemSize
@@ -114,7 +105,6 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
-import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -136,10 +126,6 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.filterByKey
 import app.n_zik.android.utils.importYTMLikedAlbums
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.showFavoritesAlbumKey
 import app.n_zik.android.utils.showOnDeviceAlbumsKey
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
@@ -154,13 +140,10 @@ import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
 import org.json.JSONArray
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.innertube.utils.from
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.utils.asMediaItem
@@ -747,91 +730,34 @@ fun HomeAlbums(
                                             }
                                         }
 
-                                        AlbumItem(
-                                            alternative = true,
-                                            showAuthors = true,
+                                        HomeAlbumGridCard(
                                             album = album,
                                             thumbnailSizeDp = itemSize.size.dp,
                                             thumbnailSizePx = itemSize.size.px,
-                                            bookmarkState = when {
-                                                album.dislikedAt != null -> false
-                                                album.bookmarkedAt != null -> true
-                                                else -> null
-                                            },
-                                            observeBookmarkState = false,
-                                            modifier = Modifier
-                                                .clip(uiRoundnessShape()).combinedClickable(
-                                                    enabled = gridReady,
-                                                    onLongClick = {
-                                                        menuState.display {
-                                                            AlbumItemMenu(
-                                                                navController = navController,
-                                                                album = album,
-                                                                binder = binder
-                                                            ).MenuComponent()
-                                                        }
-                                                    },
-                                                    onClick = {
-                                                        if( itemSelector.isActive ) {
-                                                            itemSelector.toggle(album, Album::id)
-                                                        } else {
-                                                            search.hideIfEmpty()
-                                                            onAlbumClick( album )
-                                                        }
-                                                    }
-                                                )
-                                                .clip(thumbnailShape()),
-                                            disableScrollingText = disableScrollingText,
-                                            isYoutubeAlbum = album.isYoutubeAlbum,
-                                            thumbnailOverlay = {
-                                                if( itemSelector.isActive ) {
-                                                    key(itemSelector.size) {
-                                                        val checked = itemSelector.isSelected(album, Album::id)
-                                                        Icon(
-                                                            painter = painterResource(if (checked) R.drawable.checked_filled else R.drawable.unchecked_outline),
-                                                            contentDescription = null,
-                                                            tint = if (checked) colorPalette().accent else colorPalette().text,
-                                                            modifier = Modifier
-                                                                .padding(4.dp)
-                                                                .size(24.dp)
-                                                                .align(Alignment.TopStart)
-                                                                .zIndex(2f)
-                                                        )
-                                                    }
-                                                } else if (sort.sortBy == AlbumSortBy.PlayCount) {
-                                                    val playCount = listeningTotals[album.id]?.playCount ?: 0
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxSize()
-                                                            .clip(thumbnailShape())
-                                                            .background(colorPalette().overlay)
-                                                    ) {
-                                                        BasicText(
-                                                            text = playCount.toString(),
-                                                            style = typography.s.semiBold.center.color(colorPalette().onOverlay),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                        )
-                                                    }
-                                                } else if (sort.sortBy == AlbumSortBy.ListeningTime) {
-                                                    val playTime = listeningTotals[album.id]?.totalPlayTimeMs ?: 0L
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxSize()
-                                                            .clip(thumbnailShape())
-                                                            .background(colorPalette().overlay)
-                                                    ) {
-                                                        BasicText(
-                                                            text = formatAsTime(playTime),
-                                                            style = typography.s.semiBold.center.color(colorPalette().onOverlay),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                        )
-                                                    }
+                                            gridReady = gridReady,
+                                            itemSelector = itemSelector,
+                                            disableScrollingText = { disableScrollingText },
+                                            sortBy = { sort.sortBy },
+                                            playCount = { listeningTotals[album.id]?.playCount ?: 0 },
+                                            playTimeMs = { listeningTotals[album.id]?.totalPlayTimeMs ?: 0L },
+                                            typography = typography,
+                                            onLongClick = {
+                                                menuState.display {
+                                                    AlbumItemMenu(
+                                                        navController = navController,
+                                                        album = album,
+                                                        binder = binder
+                                                    ).MenuComponent()
                                                 }
-                                            }
+                                            },
+                                            onClick = {
+                                                if( itemSelector.isActive ) {
+                                                    itemSelector.toggle(album, Album::id)
+                                                } else {
+                                                    search.hideIfEmpty()
+                                                    onAlbumClick( album )
+                                                }
+                                            },
                                         )
                                     }
                                 }
@@ -871,11 +797,3 @@ fun HomeAlbums(
         }
     }
 }
-
-
-
-
-
-
-
-
