@@ -14,7 +14,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongAlbumMapTable
 import app.n_zik.android.core.database.SongArtistMapTable
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.utils.usableTrackArtistName
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
@@ -353,86 +352,14 @@ object NameConvergence {
         return oldToken to newToken
     }
 
-    /**
-     * The sweep rule for one copy. Guard: EVERY token of the copy must be covered
-     * by the cleaned+trimmed name of one of the linked rows — either a whole-token
-     * match, or a duet token "A & B" (separator exactly " & " WITH surrounding
-     * spaces, never a bare "&") whose every part is covered. A name without a
-     * linked row (missing id) — or a blank/unbacked duet part — skips the whole
-     * copy, the playback reconcile repairs it later. When the guard passes, the
-     * copy is wiped and rewritten with the COMPLETE list of linked row names
-     * (link order, cleaned+trimmed names, DISTINCT case-insensitively — the first
-     * occurrence wins, so a song linked to two rows of the same name displays it
-     * once): that repairs prefix leaks, duets, broken displays, duplicates, and
-     * completes partial lists.
-     *
-     * @param text the stored copy, possibly with a `modified:` custom prefix
-     * @param rowNames the names of the linked rows, in link order (may carry the
-     * `modified:` prefix)
-     * @return the full distinct list of linked names, or null when the copy is
-     * custom (`modified:`), has no tokens or no linked rows, carries a name
-     * without a linked row (skip), or is already converged (no write)
-     */
     internal fun convergeText(
         text: String,
         rowNames: List<String>,
         unknownArtist: String = "Unknown Artist",
-    ): String? {
-        if (text.startsWith(MODIFIED_PREFIX, ignoreCase = true)) return null
-        if (text.isBlank()) return null
-        val placeholder = usableTrackArtistName(text, unknownArtist) == null
-        val tokens = tokensOf(text)
-        // Row names are cleaned AND trimmed where they are cleaned: the live
-        // database has row names with trailing spaces (e.g. "RoughSketch  ").
-        val cleanedRowNames = rowNames
-            .mapNotNull { usableTrackArtistName(it, unknownArtist) }
-        if (cleanedRowNames.isEmpty()) return null
-        if (!placeholder && tokens.any { !isCoveredByRowNames(it, cleanedRowNames) }) return null
-        // The full list is distinct case-insensitively, keeping the first
-        // occurrence in link order (duplicated rows never yield a double name).
-        val distinctNames = mutableListOf<String>()
-        for (name in cleanedRowNames) {
-            if (distinctNames.none { it.equals(name, ignoreCase = true) }) {
-                distinctNames.add(name)
-            }
-        }
-        val converged = distinctNames.joinToString(SEPARATOR)
-        // no-write rule: compare against the ORIGINAL text (a leak, a duet, a
-        // duplicate or a broken display is a real change even when the tokens
-//
-        // already match)
-        return if (converged == text) null else converged
-    }
+    ): String? = convergeSongArtistText(text, rowNames, unknownArtist)
 
-    /** Coverage of one copy token by the cleaned+trimmed row names: a whole-token match (ignoreCase), or a duet "A & B" (separator exactly " & " WITH surrounding spaces — a bare "&" is never a separator, "COOL&CREATE" stays one whole token) whose every part (cleaned + trimmed, whole-part match, ignoreCase) is itself backed by a row name; a blank or unbacked part means the token is NOT covered. */
-    private fun isCoveredByRowNames(token: String, cleanedRowNames: List<String>): Boolean {
-        if (cleanedRowNames.any { it.equals(token, ignoreCase = true) }) return true
-        val parts = token.split(" & ").map { cleanPrefix(it.trim()).trim() }
-        return parts.size > 1 &&
-            parts.all { part ->
-                part.isNotBlank() && cleanedRowNames.any { it.equals(part, ignoreCase = true) }
-            }
-    }
-
-    /**
-     * The copy's tokens that NO cleaned+trimmed row name backs (same coverage
-     * rule as [convergeText]: whole token or every part of a duet). The sweep
-     * logs exactly this list when it skips a copy, so a skipped copy is
-     * diagnosable from the log alone.
-     *
-     * Empty when the copy is custom (`modified:`), has no tokens, or the linked
-     * rows have no cleaned name at all (nothing to cover against).
-     */
-    internal fun uncoveredTokens(text: String, rowNames: List<String>): List<String> {
-        if (text.startsWith(MODIFIED_PREFIX)) return emptyList()
-        val tokens = tokensOf(text)
-        if (tokens.isEmpty()) return emptyList()
-        val cleanedRowNames = rowNames
-            .map { cleanPrefix(it).trim() }
-            .filter { it.isNotBlank() }
-        if (cleanedRowNames.isEmpty()) return emptyList()
-        return tokens.filter { !isCoveredByRowNames(it, cleanedRowNames) }
-    }
+    internal fun uncoveredTokens(text: String, rowNames: List<String>): List<String> =
+        uncoveredSongArtistTokens(text, rowNames)
 
     /** True when an album copy carries a different NUMBER of names than the shared row-name set: the refresh-only album rule then skips it (a name is never added or removed by the sweep), so the mismatch is the reason the copy was not converged. */
     internal fun albumCountMismatch(text: String, sharedNames: List<String>): Boolean =
@@ -469,7 +396,7 @@ object NameConvergence {
         }
         if (!replaced) return null
         val prefix = if (text.startsWith(MODIFIED_PREFIX)) MODIFIED_PREFIX else ""
-        val rebuilt = prefix + newTokens.joinToString(SEPARATOR)
+        val rebuilt = prefix + newTokens.joinToString(CONVERGENCE_SEPARATOR)
         return if (rebuilt == text) null else rebuilt
     }
 
@@ -512,15 +439,15 @@ object NameConvergence {
         val sharedCounts = countsOf(shared.map { it.lowercase() })
         if (sharedCounts == countsOf(tokens.map { it.lowercase() })) {
             // Same names modulo case: re-case in place, preserving the user's order.
-            val converged = tokens.joinToString(SEPARATOR) { token ->
+            val converged = tokens.joinToString(CONVERGENCE_SEPARATOR) { token ->
                 shared.first { it.equals(token, ignoreCase = true) }
             }
-            return if (converged == tokens.joinToString(SEPARATOR)) null else converged
+            return if (converged == tokens.joinToString(CONVERGENCE_SEPARATOR)) null else converged
         }
         // Divergent names (e.g. a rename the copy never received): the shared set
         // replaces the whole list, in the order of the links.
-        val converged = shared.joinToString(SEPARATOR)
-        return if (converged == tokens.joinToString(SEPARATOR)) null else converged
+        val converged = shared.joinToString(CONVERGENCE_SEPARATOR)
+        return if (converged == tokens.joinToString(CONVERGENCE_SEPARATOR)) null else converged
     }
 
     /**
@@ -530,18 +457,10 @@ object NameConvergence {
      * a prefix is never embedded at a token position.
      */
     internal fun normalizeText(text: String): String =
-        tokensOf(text).joinToString(SEPARATOR)
-
-    /** Tokenizes an author text with the shared convention: [cleanPrefix] applied to the whole text AND to every token (a leaked `modified:` inside a token is cleaned and matched as the name itself), then split on `,`, trimmed, blanks dropped. */
-    private fun tokensOf(text: String): List<String> =
-        cleanPrefix(text).split(",")
-            .map { cleanPrefix(it.trim()).trim() }
-            .filter { it.isNotBlank() }
+        tokensOf(text).joinToString(CONVERGENCE_SEPARATOR)
 
     /** Case-insensitive frequency map (multiset), for the album sweep's set equality. */
     private fun countsOf(values: List<String>): Map<String, Int> = values.groupBy { it }.mapValues { it.value.size }
-
-    private const val SEPARATOR = ", "
 }
 
 /**
