@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services
 
 import java.io.EOFException
+import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
 
@@ -20,7 +21,9 @@ import com.metrolist.innertubex.sabr.SabrChunk
 import com.metrolist.innertubex.sabr.SabrFormatId
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -37,6 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.models.Format
 
 @UnstableApi
@@ -45,21 +50,24 @@ import app.n_zik.android.models.Format
 @Config(sdk = [33])
 class DurableAudioCacheTest {
     @Rule @JvmField val folder = TemporaryFolder()
+    private val cacheDir by lazy { folder.newFolder() }
 
     @Test
     fun `verified capture publishes measured bytes and exact representation only`() {
-        withCache { cache ->
-            val audio = completeCapture()
-            cache.publishVerifiedSabr(audio) {}
-            assertEquals(6L, cache.completeStreamingLength(SONG_ID))
-            assertEquals(audio.rendition.identity, cache.streamingRendition(SONG_ID)?.identity)
-            assertEquals("HIGH", cache.streamingRendition(SONG_ID)?.quality)
+        completeCapture().use { audio ->
+            withCache { cache ->
+                cache.publishVerifiedSabr(audio) {}
+                assertEquals(6L, cache.completeStreamingLength(SONG_ID))
+                assertEquals(audio.rendition.identity, cache.streamingRendition(SONG_ID)?.identity)
+                assertEquals("HIGH", cache.streamingRendition(SONG_ID)?.quality)
 
-            assertTrue(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity))
-            val alternative = completeCapture(lastByte = 8)
-            assertNotEquals(audio.rendition.identity, alternative.rendition.identity)
-            cache.publishVerifiedSabr(alternative) {}
-            assertEquals(audio.rendition.identity, cache.streamingRendition(SONG_ID)?.identity)
+                assertTrue(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity))
+                completeCapture(lastByte = 8).use { alternative ->
+                    assertNotEquals(audio.rendition.identity, alternative.rendition.identity)
+                    cache.publishVerifiedSabr(alternative) {}
+                }
+                assertEquals(audio.rendition.identity, cache.streamingRendition(SONG_ID)?.identity)
+            }
         }
     }
 
@@ -119,53 +127,60 @@ class DurableAudioCacheTest {
 
     @Test
     fun `reopening preserves a SABR digest and rejects a same length mutation`() {
-        val audio = completeCapture()
-        withCache { cache -> cache.publishVerifiedSabr(audio) {} }
-        withCache { cache ->
-            val rendition = checkNotNull(cache.streamingRendition(SONG_ID))
-            assertEquals(123456L, rendition.format.lastModified)
-            assertTrue(cache.matchesSabrDigest(SONG_ID, rendition.identity))
-            assertEquals(6L, cache.verifiedCompleteStreamingLength(SONG_ID, rendition))
-            checkNotNull(cache.getCachedSpans(SONG_ID).single().file).writeBytes(ByteArray(audio.bytes.size))
-            assertFalse(cache.matchesSabrDigest(SONG_ID, rendition.identity))
-            assertNull(cache.verifiedCompleteStreamingLength(SONG_ID, rendition))
-            assertNull(selectPromotionSource(cache, SONG_ID, "HIGH", onOpened = {}) { true })
+        completeCapture().use { audio ->
+            withCache { cache -> cache.publishVerifiedSabr(audio) {} }
+            withCache { cache ->
+                val rendition = checkNotNull(cache.streamingRendition(SONG_ID))
+                assertEquals(123456L, rendition.format.lastModified)
+                assertTrue(cache.matchesSabrDigest(SONG_ID, rendition.identity))
+                assertEquals(6L, cache.verifiedCompleteStreamingLength(SONG_ID, rendition))
+                checkNotNull(cache.getCachedSpans(SONG_ID).single().file).writeBytes(ByteArray(audio.length.toInt()))
+                assertFalse(cache.matchesSabrDigest(SONG_ID, rendition.identity))
+                assertNull(cache.verifiedCompleteStreamingLength(SONG_ID, rendition))
+                assertNull(selectPromotionSource(cache, SONG_ID, "HIGH", onOpened = {}) { true })
 
-            cache.publishVerifiedSabr(audio) {}
-            assertTrue(cache.matchesSabrDigest(SONG_ID, rendition.identity))
+                cache.publishVerifiedSabr(audio) {}
+                assertTrue(cache.matchesSabrDigest(SONG_ID, rendition.identity))
+            }
         }
     }
 
     @Test
     fun `SABR verification preserves the interrupted status and the completed bytes`() {
-        withCache { cache ->
-            val audio = completeCapture()
-            cache.publishVerifiedSabr(audio) {}
-            Thread.currentThread().interrupt()
-            try {
-                assertThrows(InterruptedIOException::class.java) { cache.matchesSabrDigest(SONG_ID, audio.rendition.identity) }
-                assertTrue(Thread.currentThread().isInterrupted)
-            } finally {
-                Thread.interrupted()
+        completeCapture().use { audio ->
+            withCache { cache ->
+                cache.publishVerifiedSabr(audio) {}
+                Thread.currentThread().interrupt()
+                try {
+                    assertThrows(InterruptedIOException::class.java) {
+                        cache.matchesSabrDigest(SONG_ID, audio.rendition.identity)
+                    }
+                    assertTrue(Thread.currentThread().isInterrupted)
+                } finally {
+                    Thread.interrupted()
+                }
+                assertTrue(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity))
             }
-            assertTrue(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity))
         }
     }
 
     @Test
     fun `incomplete or interrupted capture cannot publish bytes`() {
-        val capture = capture()
-        assertThrows(EOFException::class.java) { capture.finish {} }
-        assertThrows(IOException::class.java) {
-            capture.append(SabrChunk(byteArrayOf(1), 2L, false, 1, 0L, 10_000L))
+        capture().use { capture ->
+            assertThrows(EOFException::class.java) { capture.finish {} }
+            assertThrows(IOException::class.java) {
+                capture.append(SabrChunk(byteArrayOf(1), 2L, false, 1, 0L, 10_000L))
+            }
         }
 
         withCache(LeastRecentlyUsedCacheEvictor(6L)) { cache ->
             writeCacheSpan(cache, "existing", ByteArray(6))
             var checks = 0
             assertThrows(InterruptedIOException::class.java) {
-                cache.publishVerifiedSabr(completeCapture()) {
-                    if (++checks > 1) throw InterruptedIOException("Profile changed")
+                completeCapture().use { audio ->
+                    cache.publishVerifiedSabr(audio) {
+                        if (++checks > 1) throw InterruptedIOException("Profile changed")
+                    }
                 }
             }
             assertEquals(6L, cache.cacheSpace)
@@ -175,23 +190,122 @@ class DurableAudioCacheTest {
         }
     }
 
-    private fun capture(): SabrDurableCapture {
+    @Test
+    fun `large and unknown length captures record the measured length and serve exact file ranges`() {
+        val chunkSize = 6 * 1024 * 1024
+        val length = 1L + chunkSize * 3L
+        for (advertised in listOf(length, null)) {
+            val stage = folder.newFolder()
+            capture(advertised, length, stage).use { capture ->
+                capture.append(SabrChunk(byteArrayOf(1), 0L, true, null, null, null))
+                for (index in 0..2) {
+                    capture.append(SabrChunk(
+                        ByteArray(chunkSize) { (index + 2).toByte() },
+                        1L + chunkSize * index.toLong(), false, index + 1, index * 3_400L, 3_400L,
+                    ))
+                }
+                capture.finish { assertEquals(length, it.length()) }.use { audio ->
+                    assertEquals(length, audio.rendition.format.contentLength)
+                    val request = DataSpec.Builder().setUri("https://example.test/unused")
+                        .setPosition(length - 2).setLength(2).setKey(SONG_ID).build()
+                    val source = audio.dataSource()
+                    try {
+                        assertEquals(2L, source.open(request))
+                        assertEquals(request.uri, source.uri)
+                        val read = ByteArray(2)
+                        assertEquals(2, source.read(read, 0, read.size))
+                        assertArrayEquals(byteArrayOf(4, 4), read)
+                    } finally {
+                        source.close()
+                    }
+                    assertTrue(stage.listFiles().orEmpty().isEmpty())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `unknown length cannot publish a valid container prefix ending before the advertised duration`() {
+        val stage = folder.newFolder()
+        capture(null, 6L, stage).use { capture ->
+            capture.append(SabrChunk(byteArrayOf(1, 2), 0L, true, null, null, null))
+            capture.append(SabrChunk(byteArrayOf(3, 4), 2L, false, 1, 0L, 8_000L))
+            assertThrows(EOFException::class.java) {
+                capture.finish { error("Incomplete media must not reach container validation") }
+            }
+        }
+        assertTrue(stage.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `unknown length obeys the cap and rejects a mismatched overlap`() {
+        val stage = folder.newFolder()
+        capture(null, 4L, stage).use { capture ->
+            capture.append(SabrChunk(byteArrayOf(1, 2), 0L, true, null, null, null))
+            assertThrows(IOException::class.java) {
+                capture.append(SabrChunk(byteArrayOf(3, 4, 5), 2L, false, 1, 0L, 10_000L))
+            }
+            assertThrows(IOException::class.java) {
+                capture.append(SabrChunk(byteArrayOf(9, 3), 1L, false, 1, 0L, 10_000L))
+            }
+        }
+        assertTrue(stage.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `startup cleanup removes abandoned files and retains an active stage`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val directory = ScopedTemporaryFiles.sabrDirectory(context, ProfileStorageIdentity("stage-test", "1"))
+        ScopedTemporaryFiles.createSabrStage(directory).use { stage ->
+            val abandoned = directory.resolve("capture_5.part").apply { writeBytes(byteArrayOf(1)) }
+            ScopedTemporaryFiles.cleanAbandonedSabrStages(context)
+            assertFalse(abandoned.exists())
+            assertTrue(stage.file.exists())
+        }
+    }
+
+    @Test
+    fun `a stalled producer removes its staged bytes`() = runTest {
+        val stage = folder.newFolder()
+        val result = runCatching {
+            collectVerifiedSabrAudio(
+                flow {
+                    emit(SabrChunk(byteArrayOf(1, 2), 0L, true, null, null, null))
+                    awaitCancellation()
+                },
+                capture(null, 4L, stage),
+                checkCurrent = {},
+                progressTimeoutMs = 100L,
+            )
+        }
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertTrue(stage.listFiles().orEmpty().isEmpty())
+    }
+
+    private fun capture(
+        length: Long? = 6L,
+        maxBytes: Long = 6L,
+        directory: File = folder.newFolder(),
+    ): SabrDurableCapture {
         val bootstrap = mockk<SabrBootstrap> {
             every { videoId } returns SONG_ID
             every { audioFormat } returns SabrFormatId(251, 123456L, "")
             every { mimeType } returns "audio/webm"
-            every { contentLengthBytes } returns 6L
+            every { contentLengthBytes } returns length
             every { durationMs } returns 10_000L
         }
-        return checkNotNull(SabrDurableCapture.create(Format(SONG_ID, itag = 251, mimeType = "audio/webm"), bootstrap, "HIGH", 6L))
+        return checkNotNull(SabrDurableCapture.create(
+            directory, Format(SONG_ID, itag = 251, mimeType = "audio/webm"), bootstrap, "HIGH", maxBytes,
+        ))
     }
 
     private fun completeCapture(lastByte: Byte = 6): VerifiedSabrAudio {
-        val capture = capture()
-        capture.append(SabrChunk(byteArrayOf(1, 2), 0L, true, null, null, null))
-        capture.append(SabrChunk(byteArrayOf(3, 4), 2L, false, 1, 0L, 5_000L))
-        capture.append(SabrChunk(byteArrayOf(5, lastByte), 4L, false, 2, 5_000L, 5_000L))
-        return capture.finish { assertEquals(6, it.size) }
+        return capture().use { capture ->
+            capture.append(SabrChunk(byteArrayOf(1, 2), 0L, true, null, null, null))
+            capture.append(SabrChunk(byteArrayOf(3, 4), 2L, false, 1, 0L, 5_000L))
+            capture.append(SabrChunk(byteArrayOf(5, lastByte), 4L, false, 2, 5_000L, 5_000L))
+            capture.finish { assertEquals(6L, it.length()) }
+        }
     }
 
     private fun writeCacheSpan(cache: SimpleCache, key: String, bytes: ByteArray) {
@@ -208,7 +322,7 @@ class DurableAudioCacheTest {
 
     private inline fun withCache(evictor: CacheEvictor = NoOpCacheEvictor(), test: (SimpleCache) -> Unit) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val cache = SimpleCache(folder.root, evictor, StandaloneDatabaseProvider(context))
+        val cache = SimpleCache(cacheDir, evictor, StandaloneDatabaseProvider(context))
         try {
             test(cache)
         } finally {

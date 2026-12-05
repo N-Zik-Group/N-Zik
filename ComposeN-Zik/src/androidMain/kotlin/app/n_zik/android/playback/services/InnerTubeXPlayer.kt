@@ -24,12 +24,20 @@ import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.TokenProviderCapabilities
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
+import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
+import com.metrolist.innertubex.extraction.strategy.PlaybackTransport as ClientTransport
 import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
+import com.metrolist.innertubex.models.PoTokenBinding
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrAudioStream
 import com.metrolist.innertubex.sabr.SabrBootstrap
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okio.ByteString.Companion.decodeBase64
 import timber.log.Timber
 import kotlin.time.Clock
 
@@ -139,18 +147,65 @@ object InnerTubeXPlayer {
         return changed
     }
 
-    /** Renews app-issued attestation without invalidating a different session or provider. */
+    /** Uses on-demand attestation only for the bootstrap's supported client and visitor context. */
     @OptIn(ExperimentalSabrApi::class)
-    internal suspend fun refreshRejectedSabrAttestation(bootstrap: SabrBootstrap, validateSession: () -> Unit) {
-        validateSession()
+    internal fun sabrAttempt(
+        httpClient: HttpClient,
+        bootstrap: SabrBootstrap,
+        validateSession: () -> Unit,
+    ): SabrStreamAttempt {
         val owner = capturePlaybackTransportSession()
-        val visitorData = bootstrap.tokenVisitorData ?: return
-        val token = bootstrap.poToken ?: return
-        poTokenGenerator.invalidateAttestation(owner, bootstrap.videoId, visitorData, token) {
+        fun checkOwner() {
             validateSession()
             if (owner != capturePlaybackTransportSession()) throw PlaybackTransportSessionChangedException()
         }
+        val visitor = bootstrap.tokenVisitorData?.takeIf(String::isNotBlank)
+        var issuedToken = bootstrap.poToken
+        val binding = sabrAttestationBinding(bootstrap)
+        val supplier: (suspend () -> ByteArray?)? = if (visitor != null && binding != null) {
+            {
+                checkOwner()
+                val token = tokenProvider.getPoToken(bootstrap.videoId, visitor, owner.account.cookie)
+                checkOwner()
+                val matching = token?.takeIf { it.visitorData == visitor }
+                val encoded = when (binding) {
+                    PoTokenBinding.VIDEO_ID -> matching?.streamingDataToken
+                    PoTokenBinding.VISITOR_DATA -> matching?.playerRequestToken
+                }
+                encoded?.decodeBase64()?.toByteArray()?.also { issuedToken = it.copyOf() }
+            }
+        } else null
+        return SabrStreamAttempt(
+            bootstrap,
+            chunksAt = { startMs ->
+                SabrAudioStream(
+                    httpClient, bootstrap, initialPlayerTimeMs = startMs, tokenSupplier = supplier,
+                ).chunks().onStart { checkOwner() }.catch { failure ->
+                    if (failure !is Exception || SabrPlaybackDataSource.producerFailure(failure) !is SabrAttestationRejectedException) {
+                        throw failure
+                    }
+                    val rejectedToken = issuedToken?.copyOf()
+                    val refresh: (suspend () -> Unit)? = if (visitor != null && rejectedToken != null) {
+                        { poTokenGenerator.invalidateAttestation(owner, bootstrap.videoId, visitor, rejectedToken, ::checkOwner) }
+                    } else null
+                    throw SabrAttestationRejectedException(refresh)
+                }
+            },
+            isTokenless = { issuedToken?.isNotEmpty() != true },
+        )
     }
+
+    @OptIn(ExperimentalSabrApi::class)
+    private fun sabrAttestationBinding(bootstrap: SabrBootstrap): PoTokenBinding? =
+        PlaybackClientCatalog.manifests.firstNotNullOfOrNull { manifest ->
+            val gvs = manifest.poTokens.gvs
+            gvs.binding?.takeIf {
+                ClientTransport.SABR in manifest.transports &&
+                    manifest.client.clientId.toIntOrNull() == bootstrap.clientName &&
+                    manifest.client.clientVersion == bootstrap.clientVersion &&
+                    gvs.providers.any { it in tokenProvider.capabilities.providers }
+            }
+        }
 
     private suspend fun bundle(): ExtractionBundle {
         val transport = Innertube.extractionTransport()

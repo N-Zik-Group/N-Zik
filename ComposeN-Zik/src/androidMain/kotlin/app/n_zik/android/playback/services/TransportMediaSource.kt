@@ -4,6 +4,8 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
+import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import androidx.core.net.toUri
@@ -27,8 +29,10 @@ import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import androidx.media3.exoplayer.upstream.Allocator
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ExtractorsFactory
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
-import com.metrolist.innertubex.sabr.SabrAudioStream
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
+import com.metrolist.innertubex.extraction.ContentHints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +45,9 @@ import timber.log.Timber
 
 import app.n_zik.android.appContext
 import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ReadOnlyProfileCache
+import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -53,8 +60,8 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
     sourceSession: PlaybackSourceSession,
     loadErrorPolicy: LoadErrorHandlingPolicy,
 ): MediaSource.Factory {
-    fun factory(source: DataSource.Factory) =
-        DefaultMediaSourceFactory(source, DefaultExtractorsFactory()).setLoadErrorHandlingPolicy(loadErrorPolicy)
+    fun factory(source: DataSource.Factory, extractors: ExtractorsFactory = DefaultExtractorsFactory()) =
+        DefaultMediaSourceFactory(source, extractors).setLoadErrorHandlingPolicy(loadErrorPolicy)
 
     val progressive = factory(createDataSourceFactory(sourceSession))
     val supportsHls = C.CONTENT_TYPE_HLS in progressive.supportedTypes
@@ -92,14 +99,14 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
                         TransportChild(sourceFactory.createMediaSource(item))
                     } else {
                         val resolution = checkNotNull(initial)
-                        val quality = audioQualityToInnerTubeX(resolution.quality.preference, resolution.quality.metered).name
+                        val quality = audioQualityToInnerTubeX(resolution.quality.preference, resolution.quality.metered)
                         val validateSession = {
                             validateProfile()
                             resolution.validateSession()
                         }
                         createRemoteTransportChild(
                             item, videoId, stream, occurrence, ::factory, cache, quality, maxPlaybackCaptureBytes,
-                            validateSession,
+                            owner, validateSession,
                         ) {
                             beforeRemotePlayback()
                             resolution.validateSession()
@@ -127,7 +134,11 @@ internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) 
     @Volatile var item: MediaItem = originalItem
 
     val progressiveOnly: Boolean get() = rejected.get()
-    fun rejectTransport(): Boolean = rejected.compareAndSet(false, true)
+    fun rejectTransport(refreshAttestation: (suspend () -> Unit)? = null): Boolean {
+        if (!rejected.compareAndSet(false, true)) return false
+        if (refreshAttestation != null) pendingAttestation.set(refreshAttestation)
+        return true
+    }
     fun renewTransport(refreshAttestation: (suspend () -> Unit)?): Boolean {
         if (!refreshedTransport.compareAndSet(false, true)) return false
         pendingAttestation.set(refreshAttestation)
@@ -136,8 +147,7 @@ internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) 
 
     suspend fun refreshRejectedAttestation() {
         val refresh = pendingAttestation.get() ?: return
-        if (!progressiveOnly) refresh()
-        pendingAttestation.compareAndSet(refresh, null)
+        if (pendingAttestation.compareAndSet(refresh, null)) refresh()
     }
 
     fun owns(item: MediaItem?): Boolean = item === this.item || item === originalItem
@@ -147,7 +157,6 @@ internal class PlaybackTransportLoadFailure(
     val kind: PlaybackTransportKind,
     private val occurrence: PlaybackTransportOccurrence,
     cause: IOException,
-    private val refreshAttestation: (suspend () -> Unit)? = null,
 ) : IOException("Unable to load audio over ${kind.name}", cause) {
     fun shouldRetry(): Boolean {
         if (occurrence.progressiveOnly) return false
@@ -156,9 +165,9 @@ internal class PlaybackTransportLoadFailure(
             PlaybackTransportKind.Sabr -> cause is SabrBootstrapExpiredException
             PlaybackTransportKind.Progressive -> false
         }
-        val attestation = refreshAttestation.takeIf { cause is SabrAttestationRejectedException }
+        val attestation = (cause as? SabrAttestationRejectedException)?.refreshAttestation
         if (needsFreshTransport && occurrence.renewTransport(attestation)) return true
-        return occurrence.rejectTransport()
+        return occurrence.rejectTransport(attestation)
     }
 
     fun owns(item: MediaItem?): Boolean = occurrence.owns(item)
@@ -174,10 +183,11 @@ private fun createRemoteTransportChild(
     videoId: String,
     stream: CachedStreamUrl,
     occurrence: PlaybackTransportOccurrence,
-    factory: (DataSource.Factory) -> MediaSource.Factory,
+    factory: (DataSource.Factory, ExtractorsFactory) -> MediaSource.Factory,
     cache: Cache,
-    quality: String,
+    quality: InnerTubeXAudioQuality,
     maxCaptureBytes: Long,
+    storageOwner: ProfileStorageIdentity?,
     validateSession: () -> Unit,
     beforeOpen: () -> Unit,
 ): TransportChild {
@@ -187,35 +197,58 @@ private fun createRemoteTransportChild(
         is PlaybackTransport.Sabr -> PlaybackTransportKind.Sabr
         PlaybackTransport.Progressive -> error("Progressive playback uses the shared audio source")
     }
-    val refreshAttestation: (suspend () -> Unit)? = (transport as? PlaybackTransport.Sabr)?.let { sabr ->
-        { InnerTubeXPlayer.refreshRejectedSabrAttestation(sabr.bootstrap, validateSession) }
-    }
-    val failure = { cause: IOException -> PlaybackTransportLoadFailure(kind, occurrence, cause, refreshAttestation) }
+    val failure = { cause: IOException -> PlaybackTransportLoadFailure(kind, occurrence, cause) }
     val source = when (transport) {
         PlaybackTransport.Hls -> {
             val dataSource = hlsDataSourceFactory(stream).guardTransportReads(beforeOpen, failure)
-            createHlsAudioSource(item, stream.url, factory(dataSource))
+            createHlsAudioSource(item, stream.url, factory(dataSource, DefaultExtractorsFactory()))
         }
         is PlaybackTransport.Sabr -> {
             val bootstrap = transport.bootstrap
             val httpClient = Innertube.extractionTransport().httpClient
+            val seekHints = SabrSeekHints()
             val dataSource = DataSource.Factory {
                 SabrPlaybackDataSource(
                     contentLength = bootstrap.contentLengthBytes ?: stream.contentLength,
                     durationMs = bootstrap.durationMs,
-                    chunksAt = { startMs -> SabrAudioStream(httpClient, bootstrap, initialPlayerTimeMs = startMs).chunks() },
+                    chunksAt = { startMs ->
+                        val initial = InnerTubeXPlayer.sabrAttempt(httpClient, bootstrap, validateSession)
+                        initial.chunksWithRenewal(startMs, renew = renew@{
+                            validateSession()
+                            if (!occurrence.renewTransport(null)) return@renew null
+                            val connectivity = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                            val response = InnerTubeXPlayer.playerResponseForPlayback(
+                                videoId = videoId,
+                                audioQuality = quality,
+                                connectivityManager = connectivity,
+                                contentHints = ContentHints(sabrFirst = true),
+                                allowSabr = true,
+                            )
+                            validateSession()
+                            val renewed = response.getOrNull()?.transport as? PlaybackTransport.Sabr
+                            renewed?.let { InnerTubeXPlayer.sabrAttempt(httpClient, it.bootstrap, validateSession) }
+                        })
+                    },
                     beginCapture = {
-                        stream.playbackFormat?.let { SabrDurableCapture.create(it, bootstrap, quality, maxCaptureBytes) }
+                        val format = stream.playbackFormat
+                        if (storageOwner == null || format == null || cache is ReadOnlyProfileCache) null else SabrDurableCapture.create(
+                            ScopedTemporaryFiles.sabrDirectory(appContext(), storageOwner),
+                            format, bootstrap, quality.name, maxCaptureBytes,
+                        )
                     },
                     onCaptureComplete = { audio, checkActive ->
-                        cache.publishVerifiedSabr(audio) {
+                        cache.publishVerifiedSabr(audio, checkActive = {
+                            checkActive()
+                            validateSession()
+                        }) {
                             checkActive()
                             beforeOpen()
                         }
                     },
+                    seekTimeMs = seekHints::timeMs,
                 )
             }.guardTransportReads(beforeOpen, failure)
-            factory(dataSource).createMediaSource(item)
+            factory(dataSource, seekHints.wrap(DefaultExtractorsFactory())).createMediaSource(item)
         }
         PlaybackTransport.Progressive -> error("Progressive playback uses the shared audio source")
     }

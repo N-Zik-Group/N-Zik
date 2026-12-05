@@ -1,59 +1,132 @@
 package app.n_zik.android.playback.services
 
+import java.io.Closeable
 import java.io.EOFException
+import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.io.RandomAccessFile
 import java.security.MessageDigest
 
-import android.media.MediaDataSource
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.cache.Cache
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.produce
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
+import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.models.Format
 
-internal const val MAX_DURABLE_SABR_BYTES = 16 * 1024 * 1024
+internal const val MAX_DURABLE_SABR_BYTES = 512L * 1024 * 1024
 private const val END_TOLERANCE_MS = 3_000L
 
-internal data class VerifiedSabrAudio(val bytes: ByteArray, val rendition: PlaybackRendition)
+internal class VerifiedSabrAudio(
+    private val stage: ScopedTemporaryFiles.SabrStage,
+    val length: Long,
+    val rendition: PlaybackRendition,
+) : Closeable by stage {
+    fun copyTo(destination: File, checkCurrent: () -> Unit) {
+        stage.file.inputStream().use { input ->
+            destination.outputStream().use { output ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var copied = 0L
+                while (true) {
+                    checkCurrent()
+                    if (Thread.currentThread().isInterrupted) throw InterruptedIOException("SABR copy was interrupted")
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                    copied += count
+                }
+                if (copied != length) throw EOFException("The verified SABR stage changed length")
+            }
+        }
+    }
+
+    /** Keeps the verified stage alive until Media3 closes the alternate input. */
+    @UnstableApi
+    fun dataSource(): DataSource {
+        val fileSource = FileDataSource()
+        return object : DataSource by fileSource {
+            private var logicalUri: Uri? = null
+
+            override fun open(dataSpec: DataSpec): Long =
+                fileSource.open(dataSpec.withUri(Uri.fromFile(stage.file))).also { logicalUri = dataSpec.uri }
+
+            override fun getUri(): Uri? = logicalUri
+
+            override fun close() {
+                try {
+                    fileSource.close()
+                } finally {
+                    logicalUri = null
+                    this@VerifiedSabrAudio.close()
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalSabrApi::class)
 internal class SabrDurableCapture private constructor(
     private val format: Format,
     private val quality: String,
     private val durationMs: Long,
-    private val bytes: ByteArray,
-) {
-    private var frontier = 0
+    private val maxBytes: Long,
+    private val stage: ScopedTemporaryFiles.SabrStage,
+    private val output: RandomAccessFile,
+) : Closeable {
+    private val digest = MessageDigest.getInstance("SHA-256")
+    private val comparison = ByteArray(DEFAULT_BUFFER_SIZE)
+    private var frontier = 0L
     private var initialized = false
     private var lastSequence: Int? = null
     private var endTimeMs = 0L
+    private var closed = false
+    private var verified = false
 
-    fun append(chunk: SabrChunk) {
-        if (chunk.data.isEmpty()) return
+    @Synchronized
+    fun append(chunk: SabrChunk): Boolean {
+        if (closed) throw IOException("SABR capture was closed")
+        if (chunk.data.isEmpty()) return false
         val start = chunk.startRange
-        if (start !in 0L..frontier.toLong() || chunk.data.size > bytes.size - start) {
+        if (start !in 0L..frontier || chunk.data.size > minOf(maxBytes, format.contentLength ?: maxBytes) - start) {
             throw IOException("SABR capture has invalid byte coverage")
         }
-        val offset = start.toInt()
-        val end = offset + chunk.data.size
-        val overlap = minOf(chunk.data.size, frontier - offset)
-        for (index in 0 until overlap) {
-            if (bytes[offset + index] != chunk.data[index]) throw IOException("SABR capture changed audio bytes")
+        val end = start + chunk.data.size
+        val overlap = minOf(chunk.data.size.toLong(), frontier - start).toInt()
+        output.seek(start)
+        var compared = 0
+        while (compared < overlap) {
+            val count = minOf(comparison.size, overlap - compared)
+            output.readFully(comparison, 0, count)
+            for (index in 0 until count) {
+                if (comparison[index] != chunk.data[compared + index]) {
+                    throw IOException("SABR capture changed audio bytes")
+                }
+            }
+            compared += count
         }
-        if (end <= frontier) return
+        if (end <= frontier) return false
         if (chunk.isInitialization) {
-            if (frontier != 0) throw IOException("SABR capture changed initialization data")
+            if (frontier != 0L) throw IOException("SABR capture changed initialization data")
             initialized = true
         } else {
             if (!initialized) throw IOException("SABR capture is missing initialization data")
@@ -73,84 +146,136 @@ internal class SabrDurableCapture private constructor(
             endTimeMs = maxOf(endTimeMs, startMs + lengthMs)
             lastSequence = sequence
         }
-        chunk.data.copyInto(bytes, offset + overlap, overlap)
+        val appended = chunk.data.size - overlap
+        if (stage.file.usableSpace < appended) throw IOException("Insufficient space to stage SABR audio")
+        output.write(chunk.data, overlap, appended)
+        digest.update(chunk.data, overlap, appended)
         frontier = end
+        return true
     }
 
-    /** Called only when the producer ends normally, after its protocol validation. */
-    fun finish(validateContainer: (ByteArray) -> Unit = ::requireAudioContainer): VerifiedSabrAudio {
-        if (frontier != bytes.size || lastSequence == null || endTimeMs < durationMs - END_TOLERANCE_MS) {
-            throw EOFException("SABR capture ended before the complete audio arrived")
+    /** Transfers ownership of the complete stage after the producer ends normally. */
+    @Synchronized
+    fun finish(validateContainer: (File) -> Unit = ::requireAudioContainer): VerifiedSabrAudio {
+        check(!closed) { "SABR capture was closed" }
+        val expectedBytes = format.contentLength
+        val minimumEndTimeMs = if (expectedBytes == null) durationMs else durationMs - END_TOLERANCE_MS
+        if (output.length() != frontier || (expectedBytes != null && expectedBytes != frontier) ||
+            lastSequence == null || endTimeMs < minimumEndTimeMs
+        ) throw EOFException("SABR capture ended before the complete audio arrived")
+        output.close()
+        closed = true
+        validateContainer(stage.file)
+        val revision = "sabr:${format.lastModified}:${digest.digest().toHexString()}"
+        val identity = "${format.itag}|${format.mimeType}|$frontier|$revision"
+        verified = true
+        return VerifiedSabrAudio(stage, frontier, PlaybackRendition(identity, quality, format.copy(contentLength = frontier)))
+    }
+
+    @Synchronized
+    override fun close() {
+        try {
+            if (!closed) output.close()
+        } finally {
+            closed = true
+            if (!verified) stage.close()
         }
-        validateContainer(bytes)
-        // The digest pin protects retries even if a new bootstrap reuses the same advertised format ID.
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
-        val revision = "sabr:${format.lastModified}:$digest"
-        val identity = "${format.itag}|${format.mimeType}|${bytes.size}|$revision"
-        return VerifiedSabrAudio(bytes, PlaybackRendition(identity, quality, format))
     }
 
     companion object {
-        fun create(format: Format, bootstrap: SabrBootstrap, quality: String, maxBytes: Long): SabrDurableCapture? {
-            val length = bootstrap.contentLengthBytes?.takeIf {
-                it in 1L..minOf(maxBytes, MAX_DURABLE_SABR_BYTES.toLong())
-            } ?: return null
+        fun create(
+            directory: File,
+            format: Format,
+            bootstrap: SabrBootstrap,
+            quality: String,
+            maxBytes: Long,
+        ): SabrDurableCapture? {
+            val limit = minOf(maxBytes, MAX_DURABLE_SABR_BYTES)
+            val knownLength = bootstrap.contentLengthBytes?.takeIf { it > 0L }
+            val formatLength = format.contentLength?.takeIf { it > 0L }
+            val length = knownLength ?: formatLength
             val audioFormat = bootstrap.audioFormat
-            if (format.songId != bootstrap.videoId || format.itag != audioFormat.itag ||
+            if (limit <= 0L || length?.let { it > limit } == true ||
+                knownLength != null && formatLength != null && knownLength != formatLength ||
+                format.songId != bootstrap.videoId || format.itag != audioFormat.itag ||
                 audioFormat.itag <= 0 || audioFormat.lastModified <= 0L || bootstrap.durationMs <= 0L ||
                 (format.lastModified?.let { it > 0L && it != audioFormat.lastModified } == true) ||
                 format.mimeType?.substringBefore(';')?.trim() != bootstrap.mimeType.substringBefore(';').trim()
             ) return null
-            return SabrDurableCapture(
-                format.copy(contentLength = length, lastModified = audioFormat.lastModified),
-                quality,
-                bootstrap.durationMs,
-                ByteArray(length.toInt()),
-            )
+            val stage = ScopedTemporaryFiles.createSabrStage(directory)
+            return try {
+                if (stage.file.usableSpace < (length ?: 1L)) throw IOException("Insufficient space to stage SABR audio")
+                SabrDurableCapture(
+                    format.copy(contentLength = length, lastModified = audioFormat.lastModified),
+                    quality,
+                    bootstrap.durationMs,
+                    limit,
+                    stage,
+                    RandomAccessFile(stage.file, "rw"),
+                )
+            } catch (failure: Exception) {
+                stage.close()
+                throw failure
+            }
         }
     }
 }
 
-private fun requireAudioContainer(bytes: ByteArray) {
-    val source = object : MediaDataSource() {
-        override fun getSize(): Long = bytes.size.toLong()
-        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
-            if (position < 0L || position >= bytes.size) return -1
-            val start = position.toInt()
-            val count = minOf(size, bytes.size - start)
-            bytes.copyInto(buffer, offset, start, start + count)
-            return count
-        }
-        override fun close() = Unit
-    }
+private fun requireAudioContainer(file: File) {
     val extractor = MediaExtractor()
     try {
-        extractor.setDataSource(source)
-        if ((0 until extractor.trackCount).none {
-                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            }
-        ) throw IOException("SABR capture contains no audio track")
+        file.inputStream().use { input ->
+            extractor.setDataSource(input.fd)
+            if ((0 until extractor.trackCount).none {
+                    extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+                }
+            ) throw IOException("SABR capture contains no audio track")
+        }
     } catch (failure: RuntimeException) {
         throw IOException("SABR capture container could not be opened", failure)
     } finally {
         extractor.release()
-        source.close()
     }
 }
 
-@OptIn(ExperimentalSabrApi::class)
+@OptIn(ExperimentalSabrApi::class, ExperimentalCoroutinesApi::class)
 internal suspend fun collectVerifiedSabrAudio(
     chunks: Flow<SabrChunk>,
     capture: SabrDurableCapture,
     checkCurrent: () -> Unit,
-): VerifiedSabrAudio {
-    chunks.collect { chunk ->
-        checkCurrent()
-        capture.append(chunk)
+    progressTimeoutMs: Long = 30_000L,
+): VerifiedSabrAudio = capture.use {
+    coroutineScope {
+        val source = produce {
+            chunks.collect { send(it) }
+        }
+        try {
+            var complete = false
+            while (!complete) {
+                withTimeout(progressTimeoutMs) {
+                    var advanced = false
+                    while (!complete && !advanced) {
+                        val next = source.receiveCatching()
+                        val chunk = next.getOrNull()
+                        if (chunk == null) {
+                            next.exceptionOrNull()?.let { throw it }
+                            complete = true
+                        } else {
+                            checkCurrent()
+                            advanced = capture.append(chunk)
+                        }
+                    }
+                }
+            }
+        } catch (_: TimeoutCancellationException) {
+            throw IOException("SABR capture stalled")
+        } finally {
+            source.cancel()
+        }
     }
     currentCoroutineContext().ensureActive()
     checkCurrent()
-    return capture.finish()
+    capture.finish()
 }
 
 @UnstableApi
@@ -203,12 +328,13 @@ internal fun expectedSabrDigest(identity: String?): String? =
 @UnstableApi
 internal fun Cache.publishVerifiedSabr(
     audio: VerifiedSabrAudio,
+    checkActive: () -> Unit = {},
     checkCurrent: () -> Unit,
 ) {
     if (this is ReadOnlyProfileCache) return
     val rendition = audio.rendition
     val key = rendition.format.songId
-    val length = audio.bytes.size.toLong()
+    val length = audio.length
     StreamingCacheReaders.reserveIdle(this, setOf(key))?.use {
         checkCurrent()
         if (getCachedSpans(key).isNotEmpty()) {
@@ -224,7 +350,7 @@ internal fun Cache.publishVerifiedSabr(
         try {
             val file = startFile(key, 0L, unsetLength)
             try {
-                file.writeBytes(audio.bytes)
+                audio.copyTo(file, checkActive)
                 synchronized(this) {
                     checkCurrent()
                     try {

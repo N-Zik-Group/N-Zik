@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -209,6 +210,20 @@ class DownloadResolutionRetryTest {
             beforeRefresh = { _, _ -> trace += "closed" },
         )
         assertEquals(listOf("closed", "attestation", "bootstrap"), trace)
+    }
+
+    @Test
+    fun `proactive SABR renewal consumes one remaining extraction`() {
+        val retry = DownloadCdnRetry()
+        repeat(2) { clientsForResolution(retry) }
+        assertTrue(retry.hasRemainingResolutions())
+        assertEquals(emptySet<String>(), retry.beforeSabrRenewal {})
+        assertNull(retry.beforeSabrRenewal {})
+        assertFalse(retry.hasRemainingResolutions())
+
+        val exhausted = DownloadCdnRetry()
+        repeat(3) { clientsForResolution(exhausted) }
+        assertNull(exhausted.beforeSabrRenewal {})
     }
 
     private fun stream(url: String, client: String) = CachedStreamUrl(url, emptyMap(), client)

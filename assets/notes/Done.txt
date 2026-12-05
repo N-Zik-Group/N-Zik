@@ -2811,6 +2811,10 @@ Fixed:
   - Reuse verified single-track promotion for albums and playlists while preserving the requested download quality.
   - Report one batch result and keep local copies outside the Media3 network queue. Keep incompatible and partial copies available for existing cache playback.
   - Verify offline promotion, restart playback, and profile-scoped cleanup and totals on Pixel.
+- fix(playback): verify and resume staged SABR audio
+  - Keep capture in scoped temporary storage, verify the final bytes and timeline, and release incomplete stages.
+  - Bound transport renewal and preserve the selected rendition and attestation context. Check exact seek positions before resuming.
+  - Verify complete and incomplete captures, seek bounds and retry behavior with targeted tests.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

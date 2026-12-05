@@ -29,5 +29,5 @@ internal class DownloadQuotaCache(
         delegate.commitFile(file, length)
     }
 
-    private fun remainingBytes(): Long = (quota - delegate.cacheSpace).coerceAtLeast(0L)
+    fun remainingBytes(): Long = (quota - delegate.cacheSpace).coerceAtLeast(0L)
 }

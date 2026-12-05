@@ -22,6 +22,7 @@ internal class DownloadCdnRetry(
     private var rejection: IOException? = null
     private var terminal: IOException? = null
     private var rangeRefreshed = false
+    private var proactiveSabrRenewed = false
     private var pendingSabrRefresh: DownloadSabrRefresh? = null
 
     fun validateSession() {
@@ -33,6 +34,9 @@ internal class DownloadCdnRetry(
 
     @Synchronized
     fun preferSabr(): Boolean = pendingSabrRefresh != null
+
+    @Synchronized
+    fun hasRemainingResolutions(): Boolean = resolutions < MAX_REJECTION_RESOLUTIONS
 
     @Synchronized
     fun onRestoredRangeDiscarded() {
@@ -51,6 +55,16 @@ internal class DownloadCdnRetry(
             resolutions++
             rejectedClients.toSet()
         }
+    }
+
+    /** Charges a tokenless SABR renewal against the current request's extraction budget. */
+    @Synchronized
+    fun beforeSabrRenewal(checkOwner: () -> Unit): Set<String>? {
+        checkOwner()
+        if (proactiveSabrRenewed || resolutions >= MAX_REJECTION_RESOLUTIONS) return null
+        proactiveSabrRenewed = true
+        resolutions++
+        return rejectedClients.toSet()
     }
 
     fun <T> open(

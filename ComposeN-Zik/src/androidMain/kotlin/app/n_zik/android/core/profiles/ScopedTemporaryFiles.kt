@@ -1,15 +1,24 @@
 package app.n_zik.android.core.profiles
 
-import android.content.Context
-import app.n_zik.android.utils.getActiveProfile
+import java.io.Closeable
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+
+import android.content.Context
+import timber.log.Timber
+
+import app.n_zik.android.utils.getActiveProfile
 
 internal object ScopedTemporaryFiles {
     const val IMAGE_EDITOR = "image_edit"
     const val REWIND_CAPTURE = "shared_rewind"
     const val PRIVATE_ARTWORK = "nzik-profile-artwork"
     const val PUBLIC_ARTWORK = "nzik-installation-artwork"
+
+    private const val SABR_AUDIO = "nzik-sabr-staging"
+    private val sabrStageName = Regex("capture_[0-9]+\\.part")
+    private val activeSabrStages = mutableSetOf<File>()
 
     private val artworkName = Regex("artwork_[-0-9]+\\.jpg")
     private val maximumAge = TimeUnit.HOURS.toMillis(24)
@@ -25,6 +34,52 @@ internal object ScopedTemporaryFiles {
 
     fun isExpiredArtwork(file: File, now: Long = System.currentTimeMillis()): Boolean =
         artworkName.matches(file.name) && file.lastModified() in 1L until now - maximumAge
+
+    /** Allocates an unindexed file under the owning profile and storage generation. */
+    @Synchronized
+    fun createSabrStage(directory: File): SabrStage {
+        if (directory.canonicalFile != directory.absoluteFile ||
+            !directory.isDirectory && !directory.mkdirs() && !directory.isDirectory
+        ) throw IOException("Could not create temporary SABR storage")
+        val file = File.createTempFile("capture_", ".part", directory)
+        activeSabrStages.add(file)
+        return SabrStage(file)
+    }
+
+    fun sabrDirectory(context: Context, owner: ProfileStorageIdentity): File =
+        directory(context, SABR_AUDIO, owner)
+
+    /** Removes stages from earlier runs while the main process holds the library lease. */
+    @Synchronized
+    fun cleanAbandonedSabrStages(context: Context) {
+        val root = context.cacheDir.canonicalFile.resolve(SABR_AUDIO)
+        for (profile in root.sabrChildren()) {
+            for (generation in profile.sabrChildren()) {
+                for (file in generation.sabrChildren()) {
+                    if (sabrStageName.matches(file.name) && file.isFile && file !in activeSabrStages) {
+                        deleteSabrStage(file)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun File.sabrChildren(): List<File> =
+        if (canonicalFile == absoluteFile && isDirectory) listFiles().orEmpty().toList() else emptyList()
+
+    private fun deleteSabrStage(file: File) {
+        if (file.canonicalFile == file.absoluteFile && !file.delete() && file.exists()) {
+            Timber.tag("SabrCapture").w("Unable to remove a temporary SABR file")
+        }
+    }
+
+    internal class SabrStage(val file: File) : Closeable {
+        override fun close() {
+            synchronized(ScopedTemporaryFiles) {
+                if (activeSabrStages.remove(file)) deleteSabrStage(file)
+            }
+        }
+    }
 
     fun requireWritableDirectory(directory: File): File {
         check(directory.canonicalFile == directory.absoluteFile) { "Unexpected temporary storage path" }

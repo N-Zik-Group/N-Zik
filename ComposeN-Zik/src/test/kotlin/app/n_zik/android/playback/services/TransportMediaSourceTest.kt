@@ -18,6 +18,16 @@ import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.upstream.BandwidthMeter
+import androidx.media3.extractor.Extractor
+import androidx.media3.extractor.ExtractorOutput
+import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.SeekMap
+import androidx.media3.extractor.SeekPoint
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -152,27 +162,61 @@ class TransportMediaSourceTest {
     }
 
     @Test
-    fun `only an eligible attestation rejection refreshes the session before the next bootstrap`() = runBlocking {
+    fun `SABR records only exact seekable container offsets for its source`() {
+        val hints = SabrSeekHints()
+        val extractor = mockk<Extractor>()
+        val factory = mockk<ExtractorsFactory>()
+        val extractorOutput = slot<ExtractorOutput>()
+        val media3SeekMap = slot<SeekMap>()
+        val output = mockk<ExtractorOutput>()
+        val uri = Uri.parse("nzik-audio:track")
+        val headers = mapOf("Content-Type" to listOf("audio/webm"))
+        every { extractor.init(capture(extractorOutput)) } just Runs
+        every { factory.createExtractors(uri, headers) } returns arrayOf(extractor)
+        every { output.seekMap(capture(media3SeekMap)) } just Runs
+
+        hints.wrap(factory).createExtractors(uri, headers).single().init(output)
+        val index = mockk<SeekMap>()
+        val points = SeekMap.SeekPoints(SeekPoint(42_000_000L, 400_000L), SeekPoint(45_000_000L, 440_000L))
+        every { index.isSeekable } returns true
+        every { index.isEstimated } returns false
+        every { index.getSeekPoints(43_000_000L) } returns points
+        extractorOutput.captured.seekMap(index)
+
+        assertSame(points, media3SeekMap.captured.getSeekPoints(43_000_000L))
+        assertEquals(42_000L, hints.timeMs(400_000L))
+        assertEquals(45_000L, hints.timeMs(440_000L))
+        assertNull(hints.timeMs(400_001L))
+        assertNull(SabrSeekHints().timeMs(400_000L))
+
+        val estimated = SeekMap.SeekPoints(SeekPoint(90_000_000L, 900_000L))
+        every { index.isEstimated } returns true
+        every { index.getSeekPoints(90_000_000L) } returns estimated
+        assertSame(estimated, media3SeekMap.captured.getSeekPoints(90_000_000L))
+        assertNull(hints.timeMs(900_000L))
+    }
+
+    @Test
+    fun `an attestation rejection invalidates the token before renewal or fallback`() = runBlocking {
         val occurrence = PlaybackTransportOccurrence(item)
         val trace = mutableListOf<String>()
-        val reload = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, occurrence, SabrBootstrapExpiredException()) {
-            trace += "attestation"
-        }
-        val rejected = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, occurrence, SabrAttestationRejectedException()) {
-            trace += "attestation"
-        }
+        val reload = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, occurrence, SabrBootstrapExpiredException())
+        val rejected = PlaybackTransportLoadFailure(
+            PlaybackTransportKind.Sabr, occurrence, SabrAttestationRejectedException { trace += "attestation" },
+        )
 
         assertTrue(reload.shouldRetry())
         occurrence.refreshRejectedAttestation()
         assertTrue(rejected.shouldRetry())
         occurrence.refreshRejectedAttestation()
         assertTrue(occurrence.progressiveOnly)
-        assertTrue(trace.isEmpty())
+        assertEquals(listOf("attestation"), trace)
+        trace.clear()
 
         val next = PlaybackTransportOccurrence(item)
-        val nextRejection = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, next, SabrAttestationRejectedException()) {
-            trace += "attestation"
-        }
+        val nextRejection = PlaybackTransportLoadFailure(
+            PlaybackTransportKind.Sabr, next, SabrAttestationRejectedException { trace += "attestation" },
+        )
         assertTrue(nextRejection.shouldRetry())
         next.refreshRejectedAttestation()
         trace += "bootstrap"

@@ -50,6 +50,7 @@ import app.n_zik.android.core.ondevice.SCAN_DEVICE_LIBRARY_ON_STARTUP_KEY
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.rescue.RescueProcess
 import app.n_zik.android.core.rewind.scheduleRewindWork
 import app.n_zik.android.core.settings.ensureDefaultColorPaletteMode
@@ -199,6 +200,8 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         WidgetAppearance.observeIdlePreferences(this)
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             PickedImageEditor.cleanupOrphans(applicationContext)
+            runCatching { ScopedTemporaryFiles.cleanAbandonedSabrStages(applicationContext) }
+                .onFailure { Timber.tag("MainApplication").w("Temporary SABR cleanup failed (%s)", it.javaClass.simpleName) }
         }
 
         // Seed System before composition because older preference reads default to Dark.

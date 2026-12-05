@@ -7,6 +7,7 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.TreeMap
+import java.util.concurrent.atomic.AtomicReference
 
 import android.net.Uri
 import androidx.media3.common.C
@@ -36,7 +37,9 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal open class SabrBootstrapExpiredException(message: String = "SABR playback requires a new bootstrap") : IOException(message)
 
-internal class SabrAttestationRejectedException : SabrBootstrapExpiredException("SABR attestation was rejected")
+internal class SabrAttestationRejectedException(
+    val refreshAttestation: (suspend () -> Unit)? = null,
+) : SabrBootstrapExpiredException("SABR attestation was rejected")
 
 /** Supplies Media3 with the container bytes carried by SABR for one playback occurrence. */
 @UnstableApi
@@ -48,6 +51,7 @@ internal class SabrPlaybackDataSource(
     private val readTimeoutMs: Long = 15_000L,
     private val beginCapture: () -> SabrDurableCapture? = { null },
     private val onCaptureComplete: (VerifiedSabrAudio, () -> Unit) -> Unit = { _, _ -> },
+    private val seekTimeMs: (position: Long) -> Long? = { null },
 ) : BaseDataSource(true) {
     private val contentLength = contentLength?.takeIf { it > 0L }
     private val seekTimes = TreeMap<Long, Long>()
@@ -112,24 +116,45 @@ internal class SabrPlaybackDataSource(
 
     private inner class ReadSession(val request: DataSpec, private var remaining: Long) {
         private val scope = CoroutineScope(NzikDispatchers.DATA + CoroutineName("SabrPlayback"))
-        private var capture = if (request.position == 0L && request.length == C.LENGTH_UNSET.toLong()) {
-            beginCapture()
-        } else null
+        private val capture = AtomicReference(
+            if (request.position == 0L && request.length == C.LENGTH_UNSET.toLong()) {
+                try {
+                    beginCapture()
+                } catch (_: IOException) {
+                    Timber.tag("SabrPlayback").d("SABR playback has no writable stage")
+                    null
+                }
+            } else null,
+        )
         private var position = request.position
         private var frontier = 0L
         private var lastChunk: SabrChunk? = null
         private var sawMedia = false
         private var latestEndTime = 0L
         private var ended = false
-        private var initialTime = synchronized(seekTimes) {
-            seekTimes.floorEntry(position)?.value?.minus(SEEK_PREROLL_MS)?.coerceAtLeast(0L) ?: 0L
-        }
+        private val initialTimes = sequence {
+            if (request.position > 0L) {
+                seekTimeMs(request.position)?.let { yield(it) }
+                synchronized(seekTimes) { seekTimes.floorEntry(request.position)?.value }?.let { yield(it) }
+            }
+            yield(0L)
+        }.map { (it - SEEK_PREROLL_MS).coerceAtLeast(0L) }.distinct().iterator()
+        private var initialTime = initialTimes.next()
         @Volatile
         private var producer: Producer? = null
 
         fun cancel() {
             producer?.chunks?.cancel()
             scope.cancel()
+            discardCapture()
+        }
+
+        private fun discardCapture() {
+            try {
+                capture.getAndSet(null)?.close()
+            } catch (_: IOException) {
+                Timber.tag("SabrPlayback").d("SABR playback could not close its stage")
+            }
         }
 
         fun read(buffer: ByteArray, offset: Int, length: Int): Int {
@@ -144,11 +169,11 @@ internal class SabrPlaybackDataSource(
             chunk.data.copyInto(buffer, offset, start, start + count)
             position += count
             if (remaining != C.LENGTH_UNSET.toLong()) remaining -= count
-            if (remaining == 0L && capture != null) {
+            if (remaining == 0L && capture.get() != null) {
                 try {
                     fill(minOf(readTimeoutMs, CAPTURE_END_TIMEOUT_MS))
                 } catch (_: IOException) {
-                    capture = null
+                    discardCapture()
                     Timber.tag("SabrPlayback").d("SABR capture could not confirm producer completion")
                 }
             }
@@ -182,7 +207,7 @@ internal class SabrPlaybackDataSource(
                 val chunk = result.getOrNull()
                 if (chunk == null) {
                     result.exceptionOrNull()?.let { throw it }
-                    if (tryFromBeginning()) continue
+                    if (tryEarlierSeek()) continue
                     finish()
                     continue
                 }
@@ -190,18 +215,20 @@ internal class SabrPlaybackDataSource(
                 if (chunk.data.isEmpty()) continue
                 if (initialTime > 0L && !sawMedia) {
                     if (chunk.isInitialization) continue
-                    if (chunk.startRange > position && tryFromBeginning()) continue
+                    if (chunk.startRange > position && tryEarlierSeek()) continue
                     frontier = chunk.startRange
                 }
+                if (chunk.startRange > frontier && tryEarlierSeek()) continue
                 accept(chunk)
             }
         }
 
-        private fun tryFromBeginning(): Boolean {
-            if (initialTime == 0L || position != request.position) return false
+        private fun tryEarlierSeek(): Boolean {
+            if (!initialTimes.hasNext() || position != request.position) return false
+            producer?.chunks?.cancel()
             producer?.job?.cancel()
             producer = null
-            initialTime = 0L
+            initialTime = initialTimes.next()
             frontier = 0L
             lastChunk = null
             sawMedia = false
@@ -246,11 +273,11 @@ internal class SabrPlaybackDataSource(
                     }
                 }
             }
-            capture?.let { collecting ->
+            capture.get()?.let { collecting ->
                 try {
                     collecting.append(chunk)
                 } catch (_: IOException) {
-                    capture = null
+                    discardCapture()
                     Timber.tag("SabrPlayback").d("SABR playback supplied incomplete capture metadata")
                 }
             }
@@ -267,12 +294,14 @@ internal class SabrPlaybackDataSource(
                 throw EOFException("SABR stream ended before the requested audio was complete")
             }
             ended = true
-            val completed = capture
-            capture = null
-            if (completed != null) {
+            capture.getAndSet(null)?.let { completed ->
                 runCatching {
-                    onCaptureComplete(completed.finish()) {
-                        if (active !== this) throw cancelledRead()
+                    completed.use {
+                        completed.finish().use { audio ->
+                            onCaptureComplete(audio) {
+                                if (active !== this) throw cancelledRead()
+                            }
+                        }
                     }
                 }.onFailure {
                     Timber.tag("SabrPlayback").d("SABR capture could not be published")
@@ -296,7 +325,7 @@ internal class SabrPlaybackDataSource(
     }
 
     internal companion object {
-        private const val CAPTURE_END_TIMEOUT_MS = 750L
+        private const val CAPTURE_END_TIMEOUT_MS = 5_000L
         const val MAX_CHUNK_BYTES = 8 * 1024 * 1024
         const val MAX_SEEK_POINTS = 256
         const val SEEK_PREROLL_MS = 1_000L
@@ -316,6 +345,7 @@ internal class SabrPlaybackDataSource(
             val causes = generateSequence<Throwable>(error) { it.cause }.take(16).toList()
             val protocol = causes.filterIsInstance<SabrProtocolException>().firstOrNull()
             return when {
+                error is SabrBootstrapExpiredException || error is PlaybackTransportSessionChangedException -> error
                 error.isPlaybackCancellation() -> cancelledRead()
                 isDnsFailure(error) -> UnknownHostException("SABR audio DNS lookup failed")
                 causes.any { it is SocketTimeoutException || it is HttpRequestTimeoutException } -> timedOut()

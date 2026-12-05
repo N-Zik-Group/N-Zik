@@ -18,14 +18,19 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
 import com.metrolist.innertubex.sabr.SabrFailureKind
+import com.metrolist.innertubex.sabr.SabrFormatId
 import com.metrolist.innertubex.sabr.SabrProtocolException
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -106,6 +111,79 @@ class SabrPlaybackDataSourceTest {
         } finally {
             source.close()
         }
+    }
+
+    @Test
+    fun `indexed seek opens an unread byte from its exact media time`() {
+        val requests = mutableListOf<Long>()
+        val source = SabrPlaybackDataSource(10L, { startMs ->
+            requests += startMs
+            flowOf(chunk(0, "abc", initialization = true), chunk(6, "ghij", 40_000L))
+        }, durationMs = 45_000L, seekTimeMs = { position -> 40_000L.takeIf { position == 7L } })
+        try {
+            assertEquals(2L, source.open(request(position = 7L, length = 2L)))
+            assertArrayEquals("hi".encodeToByteArray(), readAll(source))
+            assertEquals(listOf(39_000L), requests)
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
+    fun `tokenless renewal repeats verified bytes and refuses a different representation or boundary`() {
+        val original = renewalBootstrap()
+        val initial = SabrStreamAttempt(original, {
+            flowOf(
+                chunk(0, "a", initialization = true),
+                chunk(1, "bc", 0).copy(durationMs = 5_000L),
+                chunk(3, "de", 5_000).copy(durationMs = 5_000L),
+            )
+        })
+        data class Candidate(val bootstrap: SabrBootstrap, val repeated: String, val expected: String?)
+        val cases = listOf(
+            Candidate(renewalBootstrap(), "bc", "abcde"),
+            Candidate(renewalBootstrap(lastModified = 124L), "xx", "abcde"),
+            Candidate(renewalBootstrap(), "xx", null),
+        )
+        for (case in cases) {
+            var attempts = 0
+            val source = SabrPlaybackDataSource(5L, { startMs ->
+                initial.chunksWithRenewal(startMs, renewalAfterMs = 5_000L, renew = {
+                    attempts++
+                    SabrStreamAttempt(case.bootstrap, {
+                        flowOf(chunk(0, "a", initialization = true), chunk(1, case.repeated, 0), chunk(3, "de", 5_000))
+                    })
+                })
+            }, durationMs = 10_000L)
+            try {
+                source.open(request())
+                if (case.expected == null) {
+                    assertThrows(IOException::class.java) { readAll(source) }
+                } else {
+                    assertArrayEquals(case.expected.encodeToByteArray(), readAll(source))
+                }
+                assertEquals(1, attempts)
+            } finally {
+                source.close()
+            }
+        }
+    }
+
+    @Test
+    fun `producer preserves the exact attestation rejection callback`() {
+        val rejection = SabrAttestationRejectedException {}
+        assertSame(rejection, SabrPlaybackDataSource.producerFailure(rejection))
+    }
+
+    private fun renewalBootstrap(lastModified: Long = 123L): SabrBootstrap = mockk {
+        every { videoId } returns "abcdefghijk"
+        every { audioFormat } returns SabrFormatId(251, lastModified, "")
+        every { audioTrackId } returns null
+        every { isDrc } returns false
+        every { mimeType } returns "audio/webm"
+        every { durationMs } returns 10_000L
+        every { contentLengthBytes } returns 5L
+        every { poToken } returns null
     }
 
     @Test
