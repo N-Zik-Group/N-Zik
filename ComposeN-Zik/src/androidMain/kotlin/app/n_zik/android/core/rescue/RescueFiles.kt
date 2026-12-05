@@ -60,7 +60,6 @@ import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.clearEncryptedPreferencesCache
 import app.n_zik.android.utils.clearProfileFaceEntries
 import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.utils.discordAvatarKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.discordUsernameKey
@@ -133,9 +132,6 @@ object RescueFiles {
         get() = "data$profileSuffix.db"
 
     private const val RESCUE_BACKUPS_DIR = "rescue_backups"
-    private const val CRASH_LOG_FILE = "N-Zik_crash_log.txt"
-    private const val DEBUG_LOG_FILE = "N-Zik_log.txt"
-    private const val LOGS_DIR = "logs"
 
     // Cache directories to clear (NEVER exo_downloads or exoplayer_internal.db)
     private const val STREAMING_CACHE_DIR = "exoplayer"
@@ -970,64 +966,18 @@ object RescueFiles {
         """_(\d{4}-\d{2}-\d{2}_\d{6})(?:_(?:Settings|Profiles|Face))?(?:_AutoBackup(?: \(\d+\))?\.(?i:sqlite|db|zip|csv|txt|jpg)|_(?:Profiles|Face)_Export\.(?:txt|jpg))$"""
     )
 
-    // Export crash logs
-
-    /**
-     * Exports crash and debug logs to the given SAF URI as a combined text file.
-     * Returns false if no logs exist.
-     */
+    /** Exports both diagnostic logs to the SAF URI and returns false when no logs exist. */
     fun exportCrashLogs(context: Context, uri: Uri): Result<Boolean> = runCatching {
-        val profileLogs = profileDiagnosticsDir(context, rescueTargetProfile())
-        val logsDir = if (profileLogs.isDirectory) profileLogs else File(context.filesDir, LOGS_DIR)
-        val crashLog = File(logsDir, CRASH_LOG_FILE)
-        val debugLog = File(logsDir, DEBUG_LOG_FILE)
-
-        if (!crashLog.exists() && !debugLog.exists()) {
-            Timber.tag(TAG).i("No log files found")
-            return@runCatching false
-        }
-
-        context.contentResolver.openOutputStream(uri)?.use { outStream ->
-            outStream.bufferedWriter().use { writer ->
-                if (crashLog.exists()) {
-                    writer.write("=== CRASH LOG ===\n")
-                    writer.write(crashLog.readText())
-                    writer.write("\n\n")
-                }
-                if (debugLog.exists()) {
-                    writer.write("=== DEBUG LOG ===\n")
-                    writer.write(debugLog.readText())
-                }
-            }
-            Timber.tag(TAG).i("Logs exported successfully")
-        } ?: error("Failed to open output stream for log export")
-
-        true
+        RescueDiagnosticLogs.export(context, uri, rescueTargetProfile())
     }
 
-    /**
-     * Returns true if crash or debug log files exist.
-     */
-    fun hasLogs(context: Context, includeHistorical: Boolean = true): Boolean {
-        val profileLogs = profileDiagnosticsDir(context, rescueTargetProfile())
-        val directory = if (includeHistorical && !profileLogs.isDirectory) File(context.filesDir, LOGS_DIR) else profileLogs
-        return directory.resolve(CRASH_LOG_FILE).isFile || directory.resolve(DEBUG_LOG_FILE).isFile
-    }
+    /** Reports log availability for the selected profile, with optional historical fallback. */
+    fun hasLogs(context: Context, includeHistorical: Boolean = true): Boolean =
+        RescueDiagnosticLogs.hasLogs(context, rescueTargetProfile(), includeHistorical)
 
-    /**
-     * Deletes the crash and debug log files.
-     */
+    /** Deletes the selected profile's diagnostic logs under the Rescue mutation gate. */
     fun deleteLogs(context: Context): Result<Unit> = runRescueMutation(context) {
-        val target = checkNotNull(profileStorageIdentity(context, rescueTargetProfile()))
-        val logsDir = context.filesDir.canonicalFile.resolve("profiles/${target.id}/diagnostics")
-        val crashLog = File(logsDir, CRASH_LOG_FILE)
-        val debugLog = File(logsDir, DEBUG_LOG_FILE)
-
-        listOf(crashLog, debugLog).forEach { file ->
-            check(!file.exists() || file.isFile) { "Unexpected diagnostic log file" }
-            ProfileResetSnapshot.deleteVerifiedTree(file)
-        }
-        Timber.tag(TAG).i("Logs deleted successfully")
+        RescueDiagnosticLogs.delete(context, rescueTargetProfile())
     }
 
     // Clear cache
