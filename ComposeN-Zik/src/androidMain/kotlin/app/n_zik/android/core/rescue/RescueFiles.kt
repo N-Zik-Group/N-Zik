@@ -35,10 +35,8 @@ import app.n_zik.android.core.profiles.downloadsDir
 import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.isProcessStorageProfile
-import app.n_zik.android.core.profiles.privateProfileMediaPaths
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileIndexDbFile
-import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
@@ -69,14 +67,10 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
 import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.profileLastUsed
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.proxyPasswordKey
 import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.saveProfileDisplayName
-import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
 import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.utils.ytAccountChannelHandleKey
@@ -131,7 +125,7 @@ object RescueFiles {
     private val DB_FILE_NAME: String
         get() = "data$profileSuffix.db"
 
-    private const val RESCUE_BACKUPS_DIR = "rescue_backups"
+    internal const val RESCUE_BACKUPS_DIR = "rescue_backups"
 
     // Cache directories to clear (NEVER exo_downloads or exoplayer_internal.db)
     private const val STREAMING_CACHE_DIR = "exoplayer"
@@ -143,7 +137,7 @@ object RescueFiles {
      * (`preferences_<id>.xml`), never in the directory. A suffixed directory does not
      * exist on Android, which would silently back up (and restore) nothing.
      */
-    private const val SHARED_PREFS_DIR = "shared_prefs"
+    internal const val SHARED_PREFS_DIR = "shared_prefs"
 
     // Encrypted credential keys, built from the real constants so they cannot drift
     // (const vals are inlined: no app init needed). These lists are the single source of
@@ -579,7 +573,7 @@ object RescueFiles {
     }
 
     private fun profileDeletionPaths(context: Context, id: String): List<File> =
-        profileResetPaths(context, id).values.toList() + profileRegenerableCachePaths(context, id)
+        RescueProfileResetFiles.profileResetPaths(context, id).values.toList() + profileRegenerableCachePaths(context, id)
 
     private fun profileRegenerableCachePaths(context: Context, id: String): List<File> {
         val owner = ProfileStorageIdentity(id, profileStorageGeneration(context, id))
@@ -619,10 +613,10 @@ object RescueFiles {
                 toReset.forEach { id ->
                     check(id == DEFAULT_PROFILE_ID || id in context.readProfileIds()) { "Profile no longer exists" }
                     check(GlassProfilePreferences.preferences(context, id).edit().commit()) { "Could not flush Glass settings" }
-                    val paths = profileResetPaths(context, id)
+                    val paths = RescueProfileResetFiles.profileResetPaths(context, id)
                     val caches = profileRegenerableCachePaths(context, id)
                     caches.forEach(ProfileResetSnapshot::validateTree)
-                    ProfileResetSnapshot(profileBackupDir(context, id)).reset(paths, { faceEntries(context, id) }) {
+                    ProfileResetSnapshot(RescueProfileResetFiles.profileBackupDir(context, id)).reset(paths, { RescueProfileResetFiles.faceEntries(context, id) }) {
                         // Keep regenerable data out of the backup and retry its purge while the reset is pending.
                         caches.forEach(ProfileResetSnapshot::deleteVerifiedTree)
                         deleteProfileSettingsFiles(context, id)
@@ -644,163 +638,15 @@ object RescueFiles {
     // Profile reset backups + restore (the reset is reversible, like the
     // database and settings resets)
 
-    /** The database file name of [profileId] (data.db for the base — the app's own rule). */
-    private fun profileDatabaseName(profileId: String): String =
-        "data${if (profileId != DEFAULT_PROFILE_ID) "_$profileId" else ""}.db"
-
-    /**
-     * The backup directory of one profile's last reset:
-     * `rescue_backups/profiles/<id>/`. It holds the database under its original name
-     * (side files included), the settings XMLs under their stored names, the face files
-     * (the `profile/` dir) and the face entries (`face_entries.txt`).
-     */
-    private fun profileBackupDir(context: Context, profileId: String): File {
-        val generation = profileStorageGeneration(context, profileId)
-        val name = if (generation == "legacy") profileId else "generation-$generation"
-        return context.filesDir.canonicalFile.resolve("$RESCUE_BACKUPS_DIR/profiles/$name")
-    }
-
     /** True when [profileId] carries a backup from a previous reset. */
     fun hasProfileBackup(context: Context, profileId: String): Boolean =
-        (profileId == DEFAULT_PROFILE_ID || profileId in context.readProfileIds()) &&
-            profileBackupDir(context, profileId).let {
-                it.list()?.isNotEmpty() == true || ProfileResetSnapshot.hasInterruptedRestore(it)
-            }
+        RescueProfileResetFiles.hasProfileBackup(context, profileId)
 
     /** The profile IDs that carry a reset backup (the non-empty `rescue_backups/profiles/` subdirectories) — the restore actions' availability. */
     fun profileBackupIds(context: Context): Set<String> =
         (context.readProfileIds() + DEFAULT_PROFILE_ID).filterTo(mutableSetOf()) {
             hasProfileBackup(context, it)
         }
-
-    private fun profileResetPaths(context: Context, profileId: String): Map<String, File> = buildMap {
-        val database = context.getDatabasePath(profileDatabaseName(profileId))
-        val databaseDir = checkNotNull(database.parentFile).canonicalFile
-        RescueDatabaseFiles.fileSuffixes.forEach { suffix ->
-            val name = database.name + suffix
-            put(name, databaseDir.resolve(name))
-        }
-        val sharedPrefsDir = File(context.applicationInfo.dataDir, SHARED_PREFS_DIR).canonicalFile
-        val suffix = if (profileId == DEFAULT_PROFILE_ID) "" else "_$profileId"
-        listOf("preferences$suffix", "secure_preferences$suffix", GlassProfilePreferences.fileName(profileId),
-            "github_account_profile_$profileId").forEach { name ->
-            put("$name.xml", sharedPrefsDir.resolve("$name.xml"))
-            put("$name.xml.bak", sharedPrefsDir.resolve("$name.xml.bak"))
-        }
-        put("profile", context.filesDir.canonicalFile.resolve("profiles/$profileId"))
-        putAll(privateProfileMediaPaths(context, profileId))
-    }
-
-    private fun faceEntries(context: Context, profileId: String): String =
-        "name=${context.profileDisplayName(profileId).orEmpty()}\n" +
-            "lastUsed=${context.profileLastUsed(profileId) ?: 0L}\n"
-
-    private fun restoreFaceEntries(context: Context, profileId: String, entries: File) {
-        if (!entries.isFile) return
-        var name = ""
-        var lastUsed = 0L
-        entries.forEachLine { line ->
-            when {
-                line.startsWith("name=") -> name = line.removePrefix("name=")
-                line.startsWith("lastUsed=") -> lastUsed = line.removePrefix("lastUsed=").toLongOrNull() ?: 0L
-            }
-        }
-        context.clearProfileFaceEntries(profileId)
-        if (name.isNotEmpty()) context.saveProfileDisplayName(profileId, name)
-        if (lastUsed > 0L) context.saveProfileLastUsed(profileId, lastUsed)
-    }
-
-    /**
-     * Restores [profileId]'s data from its reset-backup directory: the database is
-     * swapped with the live one (a fresh database created since the reset becomes the
-     * new backup — the same ping-pong as [restoreDatabase]), the settings XMLs replace
-     * the live ones, the face files replace the live dir and the face entries are
-     * re-applied to the `profile_preferences` store. Errors when no backup exists.
-     */
-    private fun restoreProfileData(context: Context, profileId: String) {
-        val backup = profileBackupDir(context, profileId)
-        if (!hasProfileBackup(context, profileId)) {
-            throw ActionUnavailableException(R.string.recovery_no_backup)
-        }
-
-        if (ProfileResetSnapshot.isVerifiedSnapshot(backup) || ProfileResetSnapshot.hasInterruptedRestore(backup)) {
-            ProfileResetSnapshot(backup).restore(
-                profileResetPaths(context, profileId), { faceEntries(context, profileId) },
-                missingAsAbsent = setOf(
-                    "github_account_profile_$profileId.xml",
-                    "github_account_profile_$profileId.xml.bak",
-                    "playlist-thumbnails",
-                ),
-            ) {
-                restoreFaceEntries(context, profileId, it)
-                check(context.writeProfileEntries(context.currentProfileEntries())) {
-                    "Could not update the profile registry after restore"
-                }
-            }
-            return
-        }
-
-        val suffix = if (profileId == DEFAULT_PROFILE_ID) "" else "_$profileId"
-
-        // The database: swap with the live one (a profile used since the reset had a
-        // fresh database — it becomes the new backup).
-        val backupDb = File(backup, profileDatabaseName(profileId))
-        if (backupDb.exists()) {
-            swapDatabaseFiles(context.getDatabasePath(profileDatabaseName(profileId)), backupDb)
-        }
-
-        // The settings XMLs replace the live ones (fresh default files created since
-        // the reset are overwritten, like the database is swapped).
-        val sharedPrefsDir = File(context.applicationInfo.dataDir, SHARED_PREFS_DIR)
-        listOf("preferences$suffix", "secure_preferences$suffix", GlassProfilePreferences.fileName(profileId)).forEach { name ->
-            val src = File(backup, "$name.xml")
-            if (src.exists()) moveRescueFileReplacing(src, File(sharedPrefsDir, "$name.xml"))
-        }
-        // Older snapshots omitted the identity; let the restored encrypted account rebuild it.
-        listOf(".xml", ".xml.bak").forEach { extension ->
-            val name = "github_account_profile_$profileId$extension"
-            val source = File(backup, name)
-            val target = File(sharedPrefsDir, name)
-            if (source.exists()) moveRescueFileReplacing(source, target) else ProfileResetSnapshot.deleteVerifiedTree(target)
-        }
-
-        // The face files: the backed-up dir replaces the live one.
-        val backupFace = File(backup, "profile")
-        if (backupFace.exists()) {
-            val faceDir = File(context.filesDir, "profiles/$profileId")
-            runCatching { faceDir.deleteRecursively() }
-            faceDir.parentFile?.mkdirs()
-            check(backupFace.renameTo(faceDir)) { "Could not restore the face files of $profileId" }
-        }
-
-        // The face entries — re-applied to the store.
-        restoreFaceEntries(context, profileId, File(backup, "face_entries.txt"))
-
-        // The SEPARATE non-regenerable data dirs + the suffixed index — ping-pong
-        // (the data written since the reset becomes the new backup). An item the
-//
-        // profile SHARES now is not restored into the base location: its backup copy
-        // stays parked in [backup] (spec-profile-data-separation). The sharing flags
-//
-        // are NOT restored (they were cleared with the reset — the default separate
-        // matches the backed-up separate data).
-        if (profileId != DEFAULT_PROFILE_ID) {
-            val shared = context.profileSharedItems(profileId)
-            fun swapBackedDir(backupEntry: String, item: ProfileDataItem, live: File?) {
-                if (live == null || item in shared) return
-                val backed = File(backup, backupEntry)
-                if (backed.exists()) swapDataDir(live, backed)
-            }
-            swapBackedDir("downloads", ProfileDataItem.DOWNLOADS, downloadsDir(context, profileId))
-            swapBackedDir("covers", ProfileDataItem.IMAGES, coversDir(context, profileId))
-            swapBackedDir("waveforms", ProfileDataItem.WAVEFORMS, waveformsDir(context, profileId))
-            if (ProfileDataItem.DOWNLOADS !in shared || ProfileDataItem.MEDIA_CACHE !in shared) {
-                val liveIndex = profileIndexDbFile(context, profileId)
-                val backedIndex = File(backup, liveIndex.name)
-                if (backedIndex.exists()) swapProfileIndex(liveIndex, backedIndex)
-            }
-        }
-    }
 
     /**
      * Restores the profiles in [ids] from their reset backups (created by
@@ -825,7 +671,7 @@ object RescueFiles {
                 .filter { hasProfileBackup(context, it) }
             if (toRestore.isNotEmpty()) {
                 beforeRestore()
-                toRestore.forEach { id -> restoreProfileData(context, id) }
+                toRestore.forEach { id -> RescueProfileResetFiles.restoreProfileData(context, id) }
                 // The restored display names are back in the store: mirror them again
                 // in the names file.
                 if (!context.writeProfileEntries(context.currentProfileEntries())) {
@@ -1087,13 +933,6 @@ object RescueFiles {
             throw e
         }
     }
-
-    private fun swapProfileIndex(live: File, backupDb: File) = RescueDatabaseFiles.swapDatabaseFiles(
-        live = live,
-        backup = backupDb,
-        parked = File(backupDb.parentFile, "${live.name}.swap"),
-        rollbackFailureMessage = "Could not put the parked profile index back: %s",
-    )
 
     /**
      * Swaps the current database with the backup from [resetDatabase].
