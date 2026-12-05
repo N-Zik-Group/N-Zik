@@ -1,19 +1,13 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.components.ui.screens.home
 
-
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
-
-import androidx.compose.ui.draw.clip
-
 import app.n_zik.android.uiRoundnessShape
-
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -24,8 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +32,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -81,7 +72,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.components.menu.isCurrentMenu
@@ -124,14 +114,11 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
-import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_BY
@@ -149,10 +136,6 @@ import app.n_zik.android.utils.filterByKey
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.importYTMSubscribedChannels
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.showFavoritesArtistKey
 import app.n_zik.android.utils.showOnDeviceArtistsKey
 import app.n_zik.android.core.ondevice.isDeviceArtistId
@@ -182,11 +165,9 @@ import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.settings.HomeArtistsSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import androidx.navigation.NavController
-
 import timber.log.Timber
 
 @ExperimentalMaterial3Api
@@ -730,82 +711,29 @@ fun HomeArtists(
                                     }
                                 }
 
-                                ArtistItem(
+                                HomeArtistGridCard(
                                     artist = artist,
                                     thumbnailSizeDp = itemSize.size.dp,
                                     thumbnailSizePx = itemSize.size.px,
-                                    alternative = true,
-                                    bookmarkState = when {
-                                        artist.dislikedAt != null -> false
-                                        artist.bookmarkedAt != null -> true
-                                        else -> null
-                                    },
-                                    observeBookmarkState = false,
-                                    modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                        enabled = gridReady,
-                                        onClick = {
-                                            if( itemSelector.isActive ) {
-                                                itemSelector.toggle(artist, Artist::id)
-                                            } else {
-                                                search.hideIfEmpty()
-                                                onArtistClick( artist )
-                                            }
-                                        },
-                                        onLongClick = {
-                                            menuState.display { LocalArtistItemMenu(navController = navController, artist = artist).MenuComponent() }
-                                        }
-                                    ),
-                                    disableScrollingText = disableScrollingText,
-                                    isYoutubeArtist = showYouTubeOrigin && artist.isYoutubeArtist,
-                                    thumbnailOverlay = {
+                                    gridReady = gridReady,
+                                    itemSelector = itemSelector,
+                                    disableScrollingText = { disableScrollingText },
+                                    sortBy = { sort.sortBy },
+                                    playCount = { listeningTotals[artist.id]?.playCount ?: 0 },
+                                    playTimeMs = { listeningTotals[artist.id]?.totalPlayTimeMs ?: 0L },
+                                    typography = typography,
+                                    showYouTubeOrigin = { showYouTubeOrigin },
+                                    onClick = {
                                         if( itemSelector.isActive ) {
-                                            key(itemSelector.size) {
-                                                val checked = itemSelector.isSelected(artist, Artist::id)
-                                                Icon(
-                                                    painter = painterResource(if (checked) R.drawable.checked_filled else R.drawable.unchecked_outline),
-                                                    contentDescription = null,
-                                                    tint = if (checked) colorPalette().accent else colorPalette().text,
-                                                    modifier = Modifier
-                                                        .padding(4.dp)
-                                                        .size(24.dp)
-                                                        .align(Alignment.TopStart)
-                                                        .zIndex(2f)
-                                                )
-                                            }
-                                        } else if (sort.sortBy == ArtistSortBy.PlayCount) {
-                                            val playCount = listeningTotals[artist.id]?.playCount ?: 0
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(artistThumbnailShape())
-                                                    .background(colorPalette().overlay)
-                                            ) {
-                                                BasicText(
-                                                    text = playCount.toString(),
-                                                    style = typography.s.semiBold.center.color(colorPalette().onOverlay),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                )
-                                            }
-                                        } else if (sort.sortBy == ArtistSortBy.ListeningTime) {
-                                            val playTime = listeningTotals[artist.id]?.totalPlayTimeMs ?: 0L
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(artistThumbnailShape())
-                                                    .background(colorPalette().overlay)
-                                            ) {
-                                                BasicText(
-                                                    text = formatAsTime(playTime),
-                                                    style = typography.s.semiBold.center.color(colorPalette().onOverlay),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                )
-                                            }
+                                            itemSelector.toggle(artist, Artist::id)
+                                        } else {
+                                            search.hideIfEmpty()
+                                            onArtistClick( artist )
                                         }
-                                    }
+                                    },
+                                    onLongClick = {
+                                        menuState.display { LocalArtistItemMenu(navController = navController, artist = artist).MenuComponent() }
+                                    },
                                 )
                             }
                         }
@@ -845,13 +773,3 @@ fun HomeArtists(
         }
     }
 }
-
-
-
-
-
-
-
-
-
-

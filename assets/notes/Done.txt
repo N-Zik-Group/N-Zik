@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(library): separate the home artist grid card
+  - Move the artist grid card and its visual overlays into a focused composable.
+  - Keep artwork backfill, search, selection, menu and live drag handling with the screen.
 - refactor(library): separate the home album grid card
   - Move the album grid card and its visual overlays into a focused composable.
   - Keep search, variant, selection, menu and live drag handling at the existing grid item.
