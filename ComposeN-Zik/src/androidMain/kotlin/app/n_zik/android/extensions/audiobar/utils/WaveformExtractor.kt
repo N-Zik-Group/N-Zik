@@ -1,52 +1,46 @@
 package app.n_zik.android.extensions.audiobar.utils
 
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.UUID
+
 import android.content.ContentUris
-import android.provider.MediaStore
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import android.content.Context
-import android.media.AudioFormat
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.media.MediaDataSource
 import android.net.Uri
+import android.provider.MediaStore
+import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
-import app.n_zik.android.download.utils.cacheKey
-import app.n_zik.android.playback.services.completedDownload
-import app.n_zik.android.playback.services.playbackDownloadLength
-import app.n_zik.android.playback.services.completeStreamingLength
 import androidx.media3.datasource.cache.CacheDataSource
-import app.n_zik.android.playback.services.StreamingCacheReaders
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import app.n_zik.android.core.profiles.waveformsDir
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.MutableSharedFlow
-import androidx.media3.common.C
-import androidx.media3.common.Player
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import java.io.File
-import java.io.FileOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.IOException
-import java.util.UUID
-import kotlin.math.sqrt
+
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.core.profiles.isLegacyStorageShared
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.profiles.waveformsDir
+import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.completeStreamingLength
+import app.n_zik.android.playback.services.completedDownload
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 
 object WaveformExtractor {
     private data class CachedAudio(val cache: Cache, val key: String, val length: Long)
@@ -56,22 +50,11 @@ object WaveformExtractor {
     private const val TARGET_SAMPLES = 150 // We want roughly 150 amplitude values for the UI
     private const val TAG = "NZik_AudioBar"
 
-    // 40 x 500ms = 20s. A manual "Update waveform" click always races the terminal-state
-    // deleteWaveform + refreshSignal (MyDownloadService's TerminalStateNotificationHelper),
-//
-    // which can take seconds to settle (merging, temp files finalizing). The previous 3s
-    // budget (copied from the seekbar's per-round count without its outer retry loop) gave
-//
-    // up before the cache stabilized; this now runs on requestUpdateWaveform's own persistent
-    // scope — no lifecycle reason to keep the budget short.
+    // A manual refresh can race download finalization, so retries allow the cache to settle.
     private const val DEFAULT_RETRY_ATTEMPTS = 40
     private const val DEFAULT_RETRY_DELAY_MS = 500L
 
-    // Owned scope for the manual "Update waveform" menu action (SupervisorJob via
-    // NzikDispatchers.fireAndForget: one failed request must never cancel another in-flight
-//
-    // one). Deliberately NOT the caller's rememberCoroutineScope: menuState.hide() decomposes
-    // the menu within ~300ms, but the bounded retry + native extraction can take seconds.
+    // A manual refresh must continue after the calling menu leaves composition.
     private val scope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
     fun deleteWaveform(context: Context, mediaId: String) =
@@ -106,12 +89,7 @@ object WaveformExtractor {
         Timber.tag(TAG).d("DELETE [$mediaId] Emitted refreshSignal, accepted=$emitted")
     }
 
-    /**
-     * Classifies an extraction exception as [WaveformResult.NotReady] (transient — the download
-     * cache had a hole at read time, expected to resolve once the download finishes) or
-     * [WaveformResult.Failed] (a real, non-transient extraction error). Extracted as a pure
-     * function so the classification logic is unit-testable without mocking media3 internals.
-     */
+    /** Separates a transient cache hole from a terminal extraction error. */
     internal fun classifyExtractionFailure(e: Exception): WaveformResult {
         if (e is CancellationException) throw e
         return if (e is IOException && e.message?.contains("PlaceholderDataSource") == true) {
@@ -140,8 +118,7 @@ object WaveformExtractor {
         Timber.tag(TAG).d("EXTRACT [$mediaId] getOrExtractWaveform called, caches=${caches.size}")
         return withContext(NzikDispatchers.DATA) {
             val extractionContext = currentCoroutineContext()
-            // We use filesDir instead of cacheDir so it survives a "Clear Cache" by the user —
-            // the ACTIVE profile's waveforms folder (spec-profile-data-separation).
+            // Per-profile waveforms survive Android clearing the cache directory.
             if (refreshFor != null && !isCurrentProcessStorageProfile(context, refreshFor)) {
                 return@withContext WaveformResult.Failed("Profile changed during extraction")
             }
@@ -203,13 +180,12 @@ object WaveformExtractor {
                     ?: return@withContext WaveformResult.Failed("Invalid local audio ID")
                 return@withContext try {
                     val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    publish(extractAmplitudesNative(durationHintMs) { setDataSource(context, uri, null) })
+                    publish(extractAmplitudesNative(durationHintMs, sampleCount = TARGET_SAMPLES) { setDataSource(context, uri, null) })
                 } catch (error: Exception) {
                     classifyExtractionFailure(error)
                 }
             }
 
-            // Check if the audio file is fully cached
             val download = completedDownload(mediaId)
             val downloaded = download?.let { item ->
                 caches.firstNotNullOfOrNull { cache ->
@@ -267,7 +243,7 @@ object WaveformExtractor {
                 val copyTime = System.currentTimeMillis() - startTime
                 Timber.tag(TAG).d("EXTRACT [$mediaId] Copied ${tempFile.length()} bytes to temp file in ${copyTime}ms")
 
-                return@withContext publish(extractAmplitudesNative(durationHintMs) { setDataSource(tempFile.absolutePath) }) {
+                return@withContext publish(extractAmplitudesNative(durationHintMs, sampleCount = TARGET_SAMPLES) { setDataSource(tempFile.absolutePath) }) {
                     completedDownload(mediaId)?.request?.cacheKey == download?.request?.cacheKey
                 }
             } catch (e: Exception) {
@@ -282,13 +258,7 @@ object WaveformExtractor {
         }
     }
 
-    /**
-     * Replaces the saved waveform only after decoding succeeds. Retries while the result is [WaveformResult.NotReady]
-     * (transient cache state — spans still merging as a download completes). Mirrors the
-     * seekbar's own retry semantics (6 attempts / 500ms) so both call sites treat a transient
-     * cache state as "keep trying", not "fatal error". [maxAttempts]/[retryDelayMs] are
-     * injectable so tests don't have to wait on real delays.
-     */
+    /** Replaces the saved waveform after decoding succeeds, retrying transient cache gaps. */
     suspend fun updateWaveform(
         context: Context,
         mediaId: String,
@@ -306,13 +276,7 @@ object WaveformExtractor {
         return result
     }
 
-    /**
-     * Fire-and-forget entry point for the manual "Update waveform" menu action: runs
-     * [updateWaveform] on [scope] (object-owned, outlives the calling composable) and delivers
-     * [onResult] on the main thread. Callers must not launch [updateWaveform] on their own
-     * `rememberCoroutineScope` -- see the [scope] doc comment for why that silently swallows the
-     * result once the menu closes.
-     */
+    /** Outlives the calling menu and delivers the result on the UI dispatcher. */
     fun requestUpdateWaveform(
         context: Context,
         mediaId: String,
@@ -328,7 +292,7 @@ object WaveformExtractor {
         }
     }
 
-    /** Retry loop extracted as a pure helper (dependency-injected [attempt]) so it is unit-testable without waiting on real delays or mocking the extractor itself. */
+    /** Retries the attempt while the audio cache is incomplete. */
     internal suspend fun retryUntilReady(
         maxAttempts: Int,
         retryDelayMs: Long,
@@ -345,119 +309,6 @@ object WaveformExtractor {
             }
         }
         return WaveformResult.NotReady
-    }
-
-    private suspend fun extractAmplitudesNative(durationHintMs: Long, setSource: MediaExtractor.() -> Unit): MutableList<Int> {
-        val extractionContext = currentCoroutineContext()
-        val amplitudes = mutableListOf<Int>()
-        val extractor = MediaExtractor()
-        var codec: MediaCodec? = null
-
-        try {
-            extractor.setSource()
-
-            var format: MediaFormat? = null
-            var mime: String? = null
-            var audioTrackIndex = -1
-            for (i in 0 until extractor.trackCount) {
-                val trackFormat = extractor.getTrackFormat(i)
-                val trackMime = trackFormat.getString(MediaFormat.KEY_MIME)
-                if (trackMime != null && trackMime.startsWith("audio/")) {
-                    audioTrackIndex = i
-                    format = trackFormat
-                    mime = trackMime
-                    break
-                }
-            }
-
-            if (audioTrackIndex == -1 || mime == null) return mutableListOf()
-
-            extractor.selectTrack(audioTrackIndex)
-            val audioFormat = format ?: return mutableListOf()
-            val containerDuration = if (audioFormat.containsKey(MediaFormat.KEY_DURATION)) {
-                audioFormat.getLong(MediaFormat.KEY_DURATION)
-            } else 0L
-            val durationUs = waveformDurationUs(containerDuration, durationHintMs) ?: return mutableListOf()
-
-            codec = MediaCodec.createDecoderByType(mime)
-            codec.configure(audioFormat, null, null, 0)
-            codec.start()
-
-            val windowDurationUs = durationUs / TARGET_SAMPLES
-            val bufferInfo = MediaCodec.BufferInfo()
-            var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
-
-            for (step in 0 until TARGET_SAMPLES) {
-                extractionContext.ensureActive()
-                // Seek to the target point
-                val targetTimeUs = step * windowDurationUs
-                extractor.seekTo(targetTimeUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-
-                var maxAmplitude = 0
-                var foundFrame = false
-                var tries = 0
-
-                // Decode a few frames around the seek point to get a reading
-                while (!foundFrame && tries < 10) {
-                    val inIndex = codec.dequeueInputBuffer(5000L)
-                    if (inIndex >= 0) {
-                        val buffer = codec.getInputBuffer(inIndex)
-                        val sampleSize = if (buffer != null) extractor.readSampleData(buffer, 0) else -1
-                        if (sampleSize < 0) {
-                            codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        } else {
-                            codec.queueInputBuffer(inIndex, 0, sampleSize, extractor.sampleTime, 0)
-                            extractor.advance()
-                        }
-                    }
-
-                    var outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                    while (outIndex >= 0 || outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                            val outputFormat = codec.outputFormat
-                            if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
-                                pcmEncoding = outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
-                            }
-                            outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                            continue
-                        }
-                        if (bufferInfo.size > 0) {
-                            val outBuffer = codec.getOutputBuffer(outIndex)
-                            if (outBuffer != null) {
-                                outBuffer.position(bufferInfo.offset)
-                                outBuffer.limit(bufferInfo.offset + bufferInfo.size)
-                                
-                                maxAmplitude = maxOf(maxAmplitude, waveformPcmRms(outBuffer, pcmEncoding))
-                                foundFrame = true
-                            }
-                        }
-                        codec.releaseOutputBuffer(outIndex, false)
-                        if (foundFrame) break
-                        outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                    }
-                    tries++
-                }
-                
-                // Flush codec to clear buffers for the next seek
-                codec.flush()
-                
-                amplitudes.add(maxAmplitude)
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Timber.tag("NZik_AudioBar").e(e, "Error during native waveform extraction")
-            return mutableListOf()
-        } finally {
-            try {
-                codec?.stop()
-                codec?.release()
-            } catch (error: Exception) {
-                Timber.tag("WaveformExtractor").d("Unable to release waveform codec (%s)", error.javaClass.simpleName)
-            }
-            extractor.release()
-        }
-
-        return amplitudes
     }
 
     private class ExoMediaDataSource(
@@ -502,7 +353,7 @@ object WaveformExtractor {
                     }
                     currentPosition = position
                 }
-                
+
                 var totalRead = 0
                 while (totalRead < readSize) {
                     val bytesRead = ds.read(buffer, offset + totalRead, readSize - totalRead)
@@ -534,29 +385,3 @@ object WaveformExtractor {
 
 internal fun Player.waveformDurationHint(mediaId: String): Long =
     if (currentMediaItem?.mediaId == mediaId && duration > 0) duration else 0L
-
-internal fun waveformDurationUs(containerDurationUs: Long, playbackDurationMs: Long): Long? =
-    containerDurationUs.takeIf { it > 0L }
-        ?: playbackDurationMs.takeIf { it in 1..Long.MAX_VALUE / 1_000 }?.times(1_000L)
-
-internal fun waveformPcmRms(pcm: ByteBuffer, encoding: Int): Int {
-    val audio = pcm.slice().order(ByteOrder.nativeOrder())
-    val sampleBytes = when (encoding) {
-        AudioFormat.ENCODING_PCM_16BIT -> Short.SIZE_BYTES
-        AudioFormat.ENCODING_PCM_FLOAT -> Float.SIZE_BYTES
-        AudioFormat.ENCODING_PCM_8BIT -> 1
-        else -> throw IOException("Unsupported waveform PCM encoding $encoding")
-    }
-    val count = audio.remaining() / sampleBytes
-    if (count == 0) return 0
-    var sumSquares = 0.0
-    repeat(count) {
-        val sample = when (encoding) {
-            AudioFormat.ENCODING_PCM_FLOAT -> audio.float.toDouble().coerceIn(-1.0, 1.0) * 32_768.0
-            AudioFormat.ENCODING_PCM_8BIT -> ((audio.get().toInt() and 0xFF) - 128) * 256.0
-            else -> audio.short.toDouble()
-        }
-        sumSquares += sample * sample
-    }
-    return sqrt(sumSquares / count).toInt()
-}
