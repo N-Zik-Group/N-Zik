@@ -1,14 +1,11 @@
 package app.n_zik.android.ui.screens.playlist
 
 import java.util.Locale
-
 import androidx.compose.ui.draw.clip
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,8 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
@@ -55,22 +49,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.offline.Download
 import timber.log.Timber
-
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.GlassDescriptionExpansion
-import app.n_zik.android.components.glass.GlassDescriptionTranslate
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
@@ -115,7 +104,6 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.toggleCollectionRadio
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
 import app.n_zik.android.components.menu.playlist.CollectionImportStatus
@@ -129,14 +117,12 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.align
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.color
@@ -150,7 +136,6 @@ import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.SongItem
@@ -162,7 +147,6 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
@@ -173,10 +157,8 @@ import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
-
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -289,13 +271,14 @@ internal fun PlaylistSongList(
         .padding(horizontal = 16.dp)
         .padding(top = 24.dp, bottom = 8.dp)
 
-    var translateEnabled by remember {
+    val translateEnabledState = remember {
         mutableStateOf(false)
     }
-    var showTranslateLanguageDialog by remember { mutableStateOf(false) }
+    val showTranslateLanguageDialogState = remember { mutableStateOf(false) }
 
     val translator = Translator(NetworkClientFactory.getTranslatorClient())
-    var otherLanguageApp by rememberPreference(otherLanguageAppPlaylistKey, Languages.System)
+    val otherLanguageAppState = rememberPreference(otherLanguageAppPlaylistKey, Languages.System)
+    val otherLanguageApp by otherLanguageAppState
     val appLang = Locale.getDefault()
     val activeTranslateLang = remember(otherLanguageApp, appLang) {
         if (otherLanguageApp != Languages.System) otherLanguageApp
@@ -808,134 +791,17 @@ internal fun PlaylistSongList(
                         item(
                             key = "playlistInfo"
                         ) {
-                            var isDescriptionExpanded by remember { mutableStateOf(false) }
-                            val attributionsIndex = description.lastIndexOf("\n\nFrom Wikipedia")
-                            val nonTranslatedText = if (attributionsIndex == -1) description
-                            else description.substring(0, attributionsIndex)
-
-                            val translationTarget = languageDestination.takeIf { translateEnabled == true }
-                            var translatedText by remember(nonTranslatedText, translationTarget) {
-                                mutableStateOf<String?>(null)
-                            }
-                            if (translationTarget != null && !showSongPlaceholders) {
-                                LaunchedEffect(nonTranslatedText, translationTarget) {
-                                    translatedText = withContext(NzikDispatchers.DATA) {
-                                        try {
-                                            translator.translate(
-                                                nonTranslatedText,
-                                                translationTarget,
-                                                Language.AUTO
-                                            ).translatedText.takeIf { it.isNotBlank() }
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            Timber.tag("PlaylistSongList").e(e, "Failed to translate text")
-                                            null
-                                        }
-                                    }
-                                }
-                            }
-
-                            var showMoreButton by remember { mutableStateOf(false) }
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .animateContentSize()
-                                    .clip(uiRoundnessShape())
-                                    .clickable(enabled = showMoreButton || isDescriptionExpanded) { isDescriptionExpanded = !isDescriptionExpanded }
-                                    .padding(8.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.Top) {
-                                    GlassDescriptionTranslate(
-                                        color = if (translateEnabled == true) colorPalette().text else colorPalette().textDisabled,
-                                        onClick = { translateEnabled = !translateEnabled },
-                                        onLongClick = { showTranslateLanguageDialog = true },
-                                    ) {
-                                        IconButton(
-                                            icon = R.drawable.translate,
-                                            color = if (translateEnabled == true) colorPalette().text else colorPalette().textDisabled,
-                                            enabled = true,
-                                            contentDescription = stringResource(R.string.common_action_translate),
-                                            onLongClickLabel = stringResource(R.string.library_action_choose_translation_language),
-                                            modifier = Modifier.padding(all = 8.dp).size(18.dp).clip(uiRoundnessShape()),
-                                            onClick = { translateEnabled = !translateEnabled },
-                                            onLongClick = { showTranslateLanguageDialog = true }
-                                        )
-                                    }
-
-                                    DialogPresence(visible = showTranslateLanguageDialog) {
-                                        ValueSelectorDialog(
-                                            title = stringResource(R.string.common_translation_title),
-                                            selectedValue = otherLanguageApp,
-                                            onValueSelected = {
-                                                otherLanguageApp = it
-                                                translateEnabled = it.translatorLanguage != Language.ENGLISH
-                                                showTranslateLanguageDialog = false
-                                            },
-                                            valueText = { it.text },
-                                            values = contentTranslationChoices,
-                                            onDismiss = { showTranslateLanguageDialog = false }
-                                        )
-                                    }
-
-                                    BasicText(
-                                        text = "“",
-                                        style = typography().xxl.semiBold,
-                                        modifier = Modifier.offset(y = (-8).dp)
-                                    )
-
-                                    if (showSongPlaceholders) {
-                                        MeasuredMetadataPlaceholder(
-                                            text = translatedText ?: nonTranslatedText,
-                                            style = typography().xs.secondary.align(TextAlign.Justify),
-                                            maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 8.dp).weight(1f),
-                                        )
-                                    } else BasicText(
-                                        text = translatedText ?: nonTranslatedText,
-                                        style = typography().xs.secondary.align(TextAlign.Justify),
-                                        maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 8.dp).weight(1f),
-                                        onTextLayout = { textLayoutResult ->
-                                            if (textLayoutResult.hasVisualOverflow) {
-                                                showMoreButton = true
-                                            } else if (!isDescriptionExpanded) {
-                                                showMoreButton = false
-                                            }
-                                        }
-                                    )
-
-                                    BasicText(
-                                        text = "”",
-                                        style = typography().xxl.semiBold,
-                                        modifier = Modifier.offset(y = 4.dp).align(Alignment.Bottom)
-                                    )
-                                }
-
-                                if (showMoreButton || isDescriptionExpanded) {
-                                    GlassDescriptionExpansion(
-                                        label = stringResource(if (isDescriptionExpanded) R.string.common_action_show_less else R.string.common_action_show_more),
-                                        onClick = { isDescriptionExpanded = !isDescriptionExpanded },
-                                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                                    )
-                                }
-
-                                if (isDescriptionExpanded && attributionsIndex != -1) {
-                                    BasicText(
-                                        text = stringResource(R.string.metadata_wikipedia_attribution),
-                                        style = typography().xxs
-                                            .color(colorPalette().textDisabled)
-                                            .align(TextAlign.Start),
-                                        modifier = Modifier.padding(top = 8.dp, start = 8.dp)
-                                    )
-                                }
-                            }
+                            OnlinePlaylistDescription(
+                                description = description,
+                                showSongPlaceholders = showSongPlaceholders,
+                                translator = translator,
+                                languageDestination = languageDestination,
+                                translateEnabledState = translateEnabledState,
+                                showTranslateLanguageDialogState = showTranslateLanguageDialogState,
+                                otherLanguageAppState = otherLanguageAppState,
+                            )
+                        }
                     }
-                }
                 }
 
                 if (showEmptyTracks && filter.isBlank()) {

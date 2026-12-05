@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playlists): separate the online playlist description
+  - Move description rendering, translation effect and attribution together.
+  - Keep the same item key, retained states, translation target, DATA work and cancellation.
 - refactor(playlists): separate the local playlist header layout
   - Keep title and Glass or native header controls in LocalPlaylistHeader.kt.
   - Retain the same section and surface, artwork and summary scope, callbacks and control order.
