@@ -33,7 +33,6 @@ import app.n_zik.android.bridge.state.BridgeServerMessage
 import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.PongMessage
 import app.n_zik.android.bridge.state.encodeServerMessage
-import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -51,7 +50,6 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.path
-import io.ktor.server.request.receiveChannel
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -65,7 +63,6 @@ import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
 import io.ktor.util.AttributeKey
-import io.ktor.utils.io.readAvailable
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
@@ -86,10 +83,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import timber.log.Timber
@@ -301,12 +296,12 @@ internal class BridgeServerCore(
                     // Since 1.10.0 (`library.locate`): position of a track in a whole list
                     get("locate") { call.handleLocate(libraryProvider) }
                     // Contract §10.2 (since 1.7): the explicit writes, local Room only
-                    post("songs/{id}/like") { call.handleSongLike() }
-                    post("albums/{id}/bookmark") { call.handleAlbumBookmark() }
-                    post("albums/{id}/like") { call.handleAlbumLike() }
-                    post("artists/{id}/follow") { call.handleArtistFollow() }
-                    post("playlists/{id}/pin") { call.handlePlaylistPin() }
-                    post("playlists/{id}/bookmark") { call.handlePlaylistBookmark() }
+                    post("songs/{id}/like") { call.handleSongLike(libraryProvider) }
+                    post("albums/{id}/bookmark") { call.handleAlbumBookmark(libraryProvider) }
+                    post("albums/{id}/like") { call.handleAlbumLike(libraryProvider) }
+                    post("artists/{id}/follow") { call.handleArtistFollow(libraryProvider) }
+                    post("playlists/{id}/pin") { call.handlePlaylistPin(libraryProvider) }
+                    post("playlists/{id}/bookmark") { call.handlePlaylistBookmark(libraryProvider) }
                 }
                 // Contract §10.5 (since 1.10.0, `ui.settings`): the phone's UI settings
                 route("ui") {
@@ -605,17 +600,6 @@ internal class BridgeServerCore(
 
     // --- Contract §10.2 (since 1.7): the explicit writes, local Room only ---
 
-    /**
-     * The body of a §10.2 write: one small JSON object carrying a single value for [key].
-     * `null` when the body is missing, over the size cap, not a JSON object, or the key is
-     * absent or not a primitive — the handler answers `400 BAD_REQUEST`.
-     */
-    private suspend fun ApplicationCall.writeBody(key: String): JsonPrimitive? {
-        val body = receiveBoundedText(BridgeContract.MAX_LIBRARY_WRITE_BODY_BYTES) ?: return null
-        val json = runCatching { BridgeJson.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
-        return json[key] as? JsonPrimitive
-    }
-
     /** Contract §10 `/library/cache` (since 1.7.1): the phone's disk caches, used vs configured cap. */
     private suspend fun ApplicationCall.handleCache() {
         respond(libraryProvider.cacheSpace())
@@ -648,68 +632,6 @@ internal class BridgeServerCore(
         }
     }
 
-    /** Contract §10.2 `/library/songs/{id}/like` (since 1.7): the explicit like state. */
-    private suspend fun ApplicationCall.handleSongLike() {
-        val songId = parameters["id"].orEmpty()
-        val state = writeBody("state")?.contentOrNull?.let { TrackLike.parse(it) }
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid state")
-        val result = libraryProvider.setSongLike(songId, state)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown track")
-        respond(SongLikeResponse(result))
-    }
-
-    /** Contract §10.2 `/library/albums/{id}/bookmark` (since 1.7): the explicit bookmark. */
-    private suspend fun ApplicationCall.handleAlbumBookmark() {
-        val albumId = parameters["id"].orEmpty()
-        val bookmarked = writeBody("bookmarked")?.booleanOrNull
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid bookmarked")
-        val result = libraryProvider.setAlbumBookmark(albumId, bookmarked)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown album")
-        respond(AlbumBookmarkResponse(result))
-    }
-
-    /** Contract §10.2 `/library/albums/{id}/like` (since 1.7.2): the explicit album tri-state. */
-    private suspend fun ApplicationCall.handleAlbumLike() {
-        val albumId = parameters["id"].orEmpty()
-        val state = writeBody("state")?.contentOrNull?.let { AlbumLike.parse(it) }
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid state")
-        val result = libraryProvider.setAlbumLike(albumId, state)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown album")
-        respond(AlbumLikeResponse(result))
-    }
-
-    /** Contract §10.2 `/library/artists/{id}/follow` (since 1.7): the explicit follow state. */
-    private suspend fun ApplicationCall.handleArtistFollow() {
-        val artistId = parameters["id"].orEmpty()
-        val state = writeBody("state")?.contentOrNull?.let { ArtistFollow.parse(it) }
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid state")
-        val result = libraryProvider.setArtistFollow(artistId, state)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown artist")
-        respond(ArtistFollowResponse(result))
-    }
-
-    /** Contract §10.2 `/library/playlists/{id}/pin` (since 1.7): the explicit pin. */
-    private suspend fun ApplicationCall.handlePlaylistPin() {
-        val playlistId = parameters["id"]?.toLongOrNull()
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid playlist id")
-        val pinned = writeBody("pinned")?.booleanOrNull
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pinned")
-        val result = libraryProvider.setPlaylistPin(playlistId, pinned)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown playlist")
-        respond(PlaylistPinResponse(result))
-    }
-
-    /** Contract §10.2 `/library/playlists/{id}/bookmark` (since 1.7.2): the explicit bookmark (the phone's `isYoutubePlaylist`). */
-    private suspend fun ApplicationCall.handlePlaylistBookmark() {
-        val playlistId = parameters["id"]?.toLongOrNull()
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid playlist id")
-        val bookmarked = writeBody("bookmarked")?.booleanOrNull
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid bookmarked")
-        val result = libraryProvider.setPlaylistBookmark(playlistId, bookmarked)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown playlist")
-        respond(PlaylistBookmarkResponse(result))
-    }
-
     /** Contract §8.1: `{ "quality" }`, library lookup, then a URL signed for the calling device. */
     private suspend fun ApplicationCall.handleForge() {
         val trackId = parameters["trackId"].orEmpty()
@@ -732,22 +654,6 @@ internal class BridgeServerCore(
         val json = runCatching { BridgeJson.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
         val quality = json["quality"] as? JsonPrimitive ?: return null
         return if (quality.isString) AudioQuality.parse(quality.content) else null
-    }
-
-    /** The request body as text, or `null` when it exceeds [maxBytes]; never buffers more than that. */
-    private suspend fun ApplicationCall.receiveBoundedText(maxBytes: Int): String? {
-        val declared = request.contentLength()
-        if (declared != null && declared > maxBytes) return null
-        val channel = receiveChannel()
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8_192)
-        while (true) {
-            val read = channel.readAvailable(buffer, 0, buffer.size)
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            if (out.size() > maxBytes) return null
-        }
-        return out.toString(Charsets.UTF_8.name())
     }
 
     private suspend fun handleSession(session: DefaultWebSocketServerSession, claim: SessionClaim, authorizationHeader: String?) {
