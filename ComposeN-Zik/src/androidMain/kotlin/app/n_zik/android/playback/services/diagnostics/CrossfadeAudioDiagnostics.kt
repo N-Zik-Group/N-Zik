@@ -1,9 +1,12 @@
 package app.n_zik.android.playback.services.diagnostics
 
+import java.util.IdentityHashMap
+
 import android.os.SystemClock
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime
 import androidx.media3.exoplayer.audio.AudioSink
@@ -120,5 +123,34 @@ internal class CrossfadeAudioDiagnostics(
 
     private companion object {
         const val TAG = "CrossfadeAudio"
+    }
+}
+
+/** Owns the analytics listeners attached to the service's player instances. */
+@UnstableApi
+internal class CrossfadeAudioDiagnosticsRegistry {
+    private val listeners = IdentityHashMap<ExoPlayer, CrossfadeAudioDiagnostics>()
+
+    fun attach(player: ExoPlayer) {
+        if (listeners.containsKey(player)) return
+        val listener = CrossfadeAudioDiagnostics(player)
+        listeners[player] = listener
+        player.addAnalyticsListener(listener)
+        listener.mark("PLAYER_CREATED")
+    }
+
+    fun detach(player: ExoPlayer) {
+        val listener = listeners.remove(player) ?: return
+        listener.mark("PLAYER_RELEASE_REQUEST")
+        player.removeAnalyticsListener(listener)
+    }
+
+    fun mark(player: ExoPlayer, event: String) {
+        listeners[player]?.mark(event)
+    }
+
+    fun markHandoff(event: String, outgoing: ExoPlayer, incoming: ExoPlayer) {
+        mark(outgoing, "${event}_OUTGOING")
+        mark(incoming, "${event}_INCOMING")
     }
 }

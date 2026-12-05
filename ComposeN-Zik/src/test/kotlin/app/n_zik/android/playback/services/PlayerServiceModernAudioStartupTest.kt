@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services
 
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.app.Service
 import android.content.Context
@@ -22,6 +24,35 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaController
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.coEvery
+import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.spyk
+import io.mockk.unmockkAll
+import io.mockk.verify
+import io.mockk.verifyOrder
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnostics
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.MainActivity
@@ -42,34 +73,6 @@ import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.syncDirectionKey
 import app.n_zik.android.utils.syncPushHistoryKey
-import io.mockk.every
-import io.mockk.coEvery
-import io.mockk.mockk
-import io.mockk.mockkConstructor
-import io.mockk.mockkObject
-import io.mockk.mockkStatic
-import io.mockk.spyk
-import io.mockk.unmockkAll
-import io.mockk.verify
-import io.mockk.verifyOrder
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /** Executes the production startup prefix through primary creation and EQ-listener installation. */
 @RunWith(RobolectricTestRunner::class)
@@ -323,9 +326,7 @@ class PlayerServiceModernAudioStartupTest {
         // the raw player keeps the one ExoPlayer allocated for it.
         verify(exactly = 0) { rawPlayer.setAudioSessionId(any()) }
         assertSame(service.player, effectField("audioEffectPlayer").get(audioEffects))
-        val diagnostics = field("crossfadeAudioDiagnostics").get(service) as Map<*, *>
-        val primaryDiagnostics = requireNotNull(diagnostics[service.player])
-        assertTrue(analyticsListeners.any { it === primaryDiagnostics })
+        assertEquals(1, analyticsListeners.count { it is CrossfadeAudioDiagnostics })
         val listener = effectField("audioEffectListener").get(audioEffects) as Player.Listener
         assertTrue("Startup must attach its EQ listener to the raw primary", listeners.any { it === listener })
         assertSessions()

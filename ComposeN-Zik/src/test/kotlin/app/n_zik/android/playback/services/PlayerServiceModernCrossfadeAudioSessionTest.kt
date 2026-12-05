@@ -1,7 +1,9 @@
 package app.n_zik.android.playback.services
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
-import app.n_zik.android.utils.encryptedPreferences
 import android.content.SharedPreferences
 import android.content.Context
 import android.content.Intent
@@ -22,18 +24,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.crossfadeGaplessKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.pauseBetweenSongsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.models.Format
-import app.n_zik.android.models.Song
 import io.mockk.coEvery
 import io.mockk.mockkObject
 import io.mockk.every
@@ -69,8 +59,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import timber.log.Timber
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.enums.PauseBetweenSongs
+import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
+import app.n_zik.android.utils.crossfadeDurationKey
+import app.n_zik.android.utils.crossfadeEnabledKey
+import app.n_zik.android.utils.crossfadeGaplessKey
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.pauseBetweenSongsKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.models.Format
+import app.n_zik.android.models.Song
 
 /** Exercises audio-session ownership through the real crossfade swap and captured listeners. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -850,7 +853,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     fun `crossfade player factory keeps the ExoPlayer allocated session and wires diagnostics and facade`() {
         every { service["createMediaSourceFactory"](any<PlaybackSourceSession>()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
         val created = invoke("createCrossfadeExoPlayer") as ExoPlayer
-        val diagnostics = field("crossfadeAudioDiagnostics").get(service) as Map<*, *>
+        val diagnostics = diagnosticListeners()
         val records = mutableListOf<String>()
         val tree = object : Timber.Tree() {
             override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
@@ -1321,8 +1324,8 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
 
     private fun prepareHandoff(outgoing: Target, incoming: Target) {
         // Mock players enter through the same registration hook as factory-created players.
-        invokeTarget("attachCrossfadeAudioDiagnostics", outgoing.player)
-        invokeTarget("attachCrossfadeAudioDiagnostics", incoming.player)
+        diagnosticRegistry().attach(outgoing.player)
+        diagnosticRegistry().attach(incoming.player)
         service.player = outgoing.player
         audioEffects.bindAudioEffectPlayer(outgoing.player)
         field("secondaryPlayer").set(service, incoming.player)
@@ -1361,8 +1364,16 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         }
     }
 
+    private fun diagnosticRegistry(): CrossfadeAudioDiagnosticsRegistry =
+        field("crossfadeAudioDiagnostics").get(service) as CrossfadeAudioDiagnosticsRegistry
+
+    private fun diagnosticListeners(): Map<*, *> =
+        CrossfadeAudioDiagnosticsRegistry::class.java.getDeclaredField("listeners").apply {
+            isAccessible = true
+        }.get(diagnosticRegistry()) as Map<*, *>
+
     private fun assertObserved(vararg targets: Target) {
-        val diagnostics = field("crossfadeAudioDiagnostics").get(service) as Map<*, *>
+        val diagnostics = diagnosticListeners()
         assertEquals(targets.size, diagnostics.size)
         targets.forEach { target ->
             assertTrue("${target.id} must remain registered", diagnostics.containsKey(target.player))
@@ -1403,9 +1414,4 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     private fun invoke(name: String) = PlayerServiceModern::class.java.getDeclaredMethod(name).apply {
         isAccessible = true
     }.invoke(service)
-
-    private fun invokeTarget(name: String, target: ExoPlayer) =
-        PlayerServiceModern::class.java.getDeclaredMethod(name, ExoPlayer::class.java).apply {
-            isAccessible = true
-        }.invoke(service, target)
 }

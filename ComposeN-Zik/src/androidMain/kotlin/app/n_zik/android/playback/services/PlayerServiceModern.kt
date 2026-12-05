@@ -1,52 +1,20 @@
 package app.n_zik.android.playback.services
 
-import app.n_zik.android.appTextResources
-import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.utils.playbackDurationKey
 import kotlin.math.roundToInt
-import app.n_zik.android.playback.utils.playPreviousIfAvailable
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.uiRoundnessDpKey
-import app.n_zik.android.utils.thumbnailRoundnessDpKey
-import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
+import java.io.Closeable
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
+import java.util.IdentityHashMap
+import kotlin.io.path.createTempDirectory
+import kotlin.system.exitProcess
 
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.listentogether.ListenTogetherClient
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.core.sync.YouTubeSync
-
-import app.n_zik.android.MainApplication
-import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.core.backup.LibraryStartupException
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.coroutines.runPeriodically
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -99,30 +67,86 @@ import androidx.media3.exoplayer.audio.DefaultAudioOffloadSupportProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
-import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.bridge.BridgeServerController
-import app.n_zik.android.playback.audio.MuteAudioProcessor
-import app.n_zik.android.playback.audio.MuteAudioProcessorChain
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import io.ktor.client.call.body
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
+import timber.log.Timber
+import android.os.Binder as AndroidBinder
+import androidx.compose.runtime.Stable
+
+import app.n_zik.android.appTextResources
+import app.n_zik.android.playback.utils.playNextIfAvailable
+import app.n_zik.android.utils.playbackDurationKey
+import app.n_zik.android.playback.utils.playPreviousIfAvailable
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.utils.cropVideoThumbnailsKey
+import app.n_zik.android.utils.uiRoundnessDpKey
+import app.n_zik.android.utils.thumbnailRoundnessDpKey
+import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.privacy.PermissionFeature
+import app.n_zik.android.privacy.JournalPermission
+import app.n_zik.android.privacy.PermissionEventKind
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.listentogether.ListenTogetherClient
+import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.listentogether.ListenTogetherManager
+import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.core.sync.YouTubeSync
+import app.n_zik.android.MainApplication
+import app.n_zik.android.awaitLibraryReady
+import app.n_zik.android.core.backup.LibraryStartupException
+import app.n_zik.android.core.backup.LibraryStartupState
+import app.n_zik.android.core.backup.isLibraryReady
+import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.coroutines.runPeriodically
+import app.n_zik.android.bridge.AudioOutput
+import app.n_zik.android.bridge.BridgeServerController
+import app.n_zik.android.playback.audio.MuteAudioProcessor
+import app.n_zik.android.playback.audio.MuteAudioProcessorChain
+import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
+import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.R
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
-
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.utils.isGenericReleaseChannel
 import app.n_zik.innertube.Innertube
-import io.ktor.client.call.body
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.MainActivity
 import app.n_zik.android.appContext
@@ -158,7 +182,7 @@ import app.n_zik.android.isPauseOnHeadphoneDisconnectEnabled
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
-import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnostics
+import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.PlaybackServiceDiagnostics
 import app.n_zik.android.playback.services.diagnostics.discontinuityReasonName
@@ -225,32 +249,7 @@ import app.n_zik.android.utils.volumeNormalizationKey
 import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.MenuQueueEdits
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.distinctUntilChanged
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshotFlow
 import app.n_zik.android.core.utils.Toaster
-import timber.log.Timber
-import java.io.Closeable
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
-import java.util.IdentityHashMap
-import kotlin.io.path.createTempDirectory
-import kotlin.system.exitProcess
-import android.os.Binder as AndroidBinder
 import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastFmConfigKey
 import app.n_zik.android.extensions.lastfm.isLastFmSetupKey
@@ -263,7 +262,6 @@ import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.crossfadeGaplessKey
 import app.n_zik.android.utils.crossfadeDurationKey
-import androidx.compose.runtime.Stable
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.widget.MusicWidgetReceiver
 import app.n_zik.android.widget.TurntableWidgetReceiver
@@ -357,7 +355,7 @@ class PlayerServiceModern : MediaLibraryService(),
         @Synchronized get() = playbackAudioEffects ?: PlaybackAudioEffects(this, coroutineScope, activePlaybackSources) {
             if (::player.isInitialized) player else null
         }.also { playbackAudioEffects = it }
-    private val crossfadeAudioDiagnostics = IdentityHashMap<ExoPlayer, CrossfadeAudioDiagnostics>()
+    private val crossfadeAudioDiagnostics = CrossfadeAudioDiagnosticsRegistry()
     private val playbackSourceSessions = IdentityHashMap<ExoPlayer, PlaybackSourceSession>()
     internal val activePlaybackSources = ActivePlaybackSourceSessions()
     val playerUpdateTrigger = MutableStateFlow(0)
@@ -758,7 +756,7 @@ class PlayerServiceModern : MediaLibraryService(),
         )
         playbackSourceSessions[player] = sourceSession
         activePlaybackSources.commit(sourceSession)
-        attachCrossfadeAudioDiagnostics(player)
+        crossfadeAudioDiagnostics.attach(player)
         audioEffects.bindAudioEffectPlayer(player)
 
         // Guarded delegation facade for all external entry points (spec-listen-together-guest-lock-hardening,
@@ -780,26 +778,9 @@ class PlayerServiceModern : MediaLibraryService(),
             toggleDiscover = ::toggleDiscover
         }
 
-        // Build the media library session on the guarded facade (AD-6).
-        // The GLOBAL session activity is the "now playing" notification's content
-        // intent (spec-notification-click-opens-player, option B): media3 1.10.1 hard-wires
-        // the notification content intent to the global session activity (no overridable
-        // hook — DefaultMediaNotificationProvider.createNotification is final), so it points
-        // at MainActivity with the one-shot "open player" token ([openPlayerToken], minted
-        // once per service instance — static for the session's lifetime; a service restart
-        // mints a fresh token and the MainActivity consumer live-compares against it).
-        // Dedicated request code (501, NOT 0): request code 0 + a filter-equal intent is the
-        // SAME system PendingIntent slot as NZikWidgetManager.getOpenAppIntent() (request
-        // code 0, bare Intent to MainActivity) — Intent.filterEquals ignores extras and
-        // activity flags, so the widget's 1-second refresh loop overwrote this token ~1s
-        // after playback started and the tap delivered an intent WITHOUT the token.
-        // Repo precedent: 500 = PlaylistWidgetManager's open-app Pi.
-        // Android Auto is protected separately — its companion controller is sent null via
-        // the per-controller override in AutoSessionCallback (the official media3
-        // per-controller API), so AA falls back to the standard session UI: browse root
-        // (QuickPicks + the five categories) by default, search on demand, now-playing only
-        // while something actually plays — never the in-app screen (search bar + "your
-        // selection").
+        // Media3 uses the global session activity for notification taps. Its one-shot token opens the player.
+        // The dedicated request code prevents the widget from overwriting the token: PendingIntent ignores extras.
+        // AutoSessionCallback supplies a separate override so Android Auto keeps its native session UI.
         val sessionPlayer = SessionArtworkPlayer(mediaLibrarySessionCallback.wrapPlayer(guestGuardPlayer))
         if (::mediaSession.isInitialized) {
             // Keep the token and legacy browser binder acquired during startup.
@@ -1414,7 +1395,7 @@ class PlayerServiceModern : MediaLibraryService(),
             runCatching {
                 target.removeListener(this)
                 target.removeListener(playbackDiagnosticsListener)
-                detachCrossfadeAudioDiagnostics(target)
+                detachPlaybackObservers(target)
                 target.stop()
             }.onFailure { Timber.tag("PlayerServiceModern").e(it, "Failed to stop player during destruction") }
             runCatching {
@@ -2400,25 +2381,9 @@ class PlayerServiceModern : MediaLibraryService(),
         widgetUpdates.updateWidgets()
     }
 
-    private fun attachCrossfadeAudioDiagnostics(target: ExoPlayer) {
-        if (crossfadeAudioDiagnostics.containsKey(target)) return
-        val diagnostics = CrossfadeAudioDiagnostics(target)
-        crossfadeAudioDiagnostics[target] = diagnostics
-        target.addAnalyticsListener(diagnostics)
-        diagnostics.mark("PLAYER_CREATED")
-    }
-
-    private fun detachCrossfadeAudioDiagnostics(target: ExoPlayer) {
+    private fun detachPlaybackObservers(target: ExoPlayer) {
         playbackSourceSessions.remove(target)
-        crossfadeAudioDiagnostics.remove(target)?.let { diagnostics ->
-            diagnostics.mark("PLAYER_RELEASE_REQUEST")
-            target.removeAnalyticsListener(diagnostics)
-        }
-    }
-
-    private fun markCrossfadeAudio(event: String, outgoing: ExoPlayer, incoming: ExoPlayer) {
-        crossfadeAudioDiagnostics[outgoing]?.mark("${event}_OUTGOING")
-        crossfadeAudioDiagnostics[incoming]?.mark("${event}_INCOMING")
+        crossfadeAudioDiagnostics.detach(target)
     }
 
     private fun actionSearch() {
@@ -3076,7 +3041,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val preload = secondaryPlayer ?: return
         secondaryPlayer = null
         preload.removeListener(secondaryPlayerListener)
-        detachCrossfadeAudioDiagnostics(preload)
+        detachPlaybackObservers(preload)
         preload.release()
     }
 
@@ -3195,7 +3160,7 @@ class PlayerServiceModern : MediaLibraryService(),
             onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
         ).also {
             playbackSourceSessions[it] = sourceSession
-            attachCrossfadeAudioDiagnostics(it)
+            crossfadeAudioDiagnostics.attach(it)
         }
     }
 
@@ -3261,7 +3226,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         secPlayer.playWhenReady = false
         secPlayer.prepare()
-        crossfadeAudioDiagnostics[secPlayer]?.mark("PRELOAD_PREPARED")
+        crossfadeAudioDiagnostics.mark(secPlayer, "PRELOAD_PREPARED")
     }
 
     private suspend fun startCrossfade(armedDuration: Int, stillOwnsFade: () -> Boolean) {
@@ -3305,7 +3270,7 @@ class PlayerServiceModern : MediaLibraryService(),
         if (nextPlayer.playbackState != Player.STATE_READY || nextPlayer.playerError != null) {
             return discardCrossfadePreparation()
         }
-        markCrossfadeAudio("START_ATTEMPT", player, nextPlayer)
+        crossfadeAudioDiagnostics.markHandoff("START_ATTEMPT", player, nextPlayer)
         isCrossfading = true
         
         // Guard the entire swap so listener callbacks don't kill the crossfade
@@ -3405,7 +3370,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val durationMs = (armedDuration.toLong() / fadeSpeed).toLong().coerceAtLeast(0L)
         val timeline = CrossfadeTimeline(crossfadeClockMs(), nextPlayer.isPlaying)
         handoff.timeline = timeline
-        markCrossfadeAudio("FADE_BEGIN", currentPlayer, nextPlayer)
+        crossfadeAudioDiagnostics.markHandoff("FADE_BEGIN", currentPlayer, nextPlayer)
         if (activeCrossfade !== handoff) {
             isInternalCrossfadeSeek = false
             return
@@ -3420,7 +3385,7 @@ class PlayerServiceModern : MediaLibraryService(),
             }
             onMediaItemTransition(nextPlayer.currentMediaItem, reason)
         } catch (e: Exception) {
-            markCrossfadeAudio("TRANSITION_ERROR", currentPlayer, nextPlayer)
+            crossfadeAudioDiagnostics.markHandoff("TRANSITION_ERROR", currentPlayer, nextPlayer)
             Timber.tag("PlayerServiceModern").e(e, "Failed to publish crossfade transition")
             if (activeCrossfade === handoff) {
                 try {
@@ -3462,11 +3427,11 @@ class PlayerServiceModern : MediaLibraryService(),
                     nextPlayer.volume = startVolume * fadeIn
                     currentPlayer.volume = startVolume * (1f - fadeIn)
                     if (firstStep) {
-                        markCrossfadeAudio("FADE_FIRST_STEP", currentPlayer, nextPlayer)
+                        crossfadeAudioDiagnostics.markHandoff("FADE_FIRST_STEP", currentPlayer, nextPlayer)
                         firstStep = false
                     }
                     if (!midpointMarked && progress >= 0.5f) {
-                        markCrossfadeAudio("FADE_MIDPOINT", currentPlayer, nextPlayer)
+                        crossfadeAudioDiagnostics.markHandoff("FADE_MIDPOINT", currentPlayer, nextPlayer)
                         midpointMarked = true
                     }
                     if (elapsedMs >= durationMs) break
@@ -3476,13 +3441,13 @@ class PlayerServiceModern : MediaLibraryService(),
                 }
                 nextPlayer.volume = startVolume
                 currentPlayer.volume = 0f
-                markCrossfadeAudio("FADE_COMPLETE", currentPlayer, nextPlayer)
+                crossfadeAudioDiagnostics.markHandoff("FADE_COMPLETE", currentPlayer, nextPlayer)
                 completed = true
             } catch (e: CancellationException) {
-                markCrossfadeAudio("FADE_CANCELLED", currentPlayer, nextPlayer)
+                crossfadeAudioDiagnostics.markHandoff("FADE_CANCELLED", currentPlayer, nextPlayer)
                 throw e
             } catch (e: Exception) {
-                markCrossfadeAudio("FADE_ERROR", currentPlayer, nextPlayer)
+                crossfadeAudioDiagnostics.markHandoff("FADE_ERROR", currentPlayer, nextPlayer)
                 Timber.tag("PlayerServiceModern").e(e, "Error during crossfade")
             } finally {
                 // Cancellation can finish after a new pair has started. Only its owner cleans up.
@@ -3565,7 +3530,7 @@ class PlayerServiceModern : MediaLibraryService(),
         pendingSessionPlayerRelease = null
         runCatching {
             pending.stop()
-            detachCrossfadeAudioDiagnostics(pending)
+            detachPlaybackObservers(pending)
         }.onFailure {
             Timber.tag("PlayerServiceModern").e(it, "Failed to stop retired session player")
         }
@@ -3590,7 +3555,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val handoff = activeCrossfade
         activeCrossfade = null
         if (handoff != null) {
-            markCrossfadeAudio("PAIR_CLEANUP", handoff.outgoing, handoff.incoming)
+            crossfadeAudioDiagnostics.markHandoff("PAIR_CLEANUP", handoff.outgoing, handoff.incoming)
             handoff.incoming.removeListener(handoff.syncListener)
             handoff.outgoing.removeListener(handoff.endListener)
             if (!handoff.sessionSwapped && !rebindMediaSessionPlayer(player)) {
@@ -3601,7 +3566,7 @@ class PlayerServiceModern : MediaLibraryService(),
                 scheduleSessionRebindRecovery()
             }
             closeCrossfadeEffectSession(handoff)
-            detachCrossfadeAudioDiagnostics(handoff.outgoing)
+            detachPlaybackObservers(handoff.outgoing)
             if (pendingSessionPlayerRelease === handoff.outgoing) {
                 runCatching {
                     handoff.outgoing.volume = 0f
@@ -3619,7 +3584,7 @@ class PlayerServiceModern : MediaLibraryService(),
         secondaryPlayer?.let {
             it.removeListener(secondaryPlayerListener)
             it.stop()
-            detachCrossfadeAudioDiagnostics(it)
+            detachPlaybackObservers(it)
             it.release()
         }
         secondaryPlayer = null

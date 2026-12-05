@@ -64,6 +64,10 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(playback): extract crossfade audio diagnostics
+  - Track each player and its analytics listener by identity in CrossfadeAudioDiagnosticsRegistry.
+  - Preserve diagnostic markers and listener removal order across startup, preload, handoff and release.
+  - Verify startup and cleanup with the existing diagnostics and audio session tests.
 - refactor(auto): extract playlist playback source selection
   - Keep playlist source selection with the Android Auto session and preserve device, downloaded, cached, podcast, and queue-limit handling.
 - improve(playback): update InnerTubeX to v0.13.2
