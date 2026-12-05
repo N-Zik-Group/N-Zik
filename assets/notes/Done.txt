@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(library): reuse album and artist origin filter
+  - Reuse the matching origin filter presentation across the two screens.
+  - Keep independent visibility and preference timing.
 - refactor(library): separate liked songs toolbar action
   - Move the liked songs toolbar action and its confirmation.
   - Keep profile capture and the DATA launch inside the action.

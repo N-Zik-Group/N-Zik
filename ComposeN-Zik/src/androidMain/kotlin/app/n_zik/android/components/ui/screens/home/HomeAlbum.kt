@@ -7,15 +7,8 @@ import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRe
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.uiRoundnessShape
 import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,9 +33,7 @@ import sh.calvin.reorderable.ReorderableItem
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.enums.AlbumSortBy
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
@@ -99,8 +90,6 @@ import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.menu.album.AlbumItemMenu
-import app.n_zik.android.components.menu.FilterMenu
-import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
@@ -596,44 +585,12 @@ fun HomeAlbums(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    AnimatedVisibility(
+                    HomeCollectionOriginFilter(
                         visible = showOriginFilter,
-                        enter = fadeIn(animationSpec = tween(200)) + expandVertically(animationSpec = tween(200)),
-                        exit = fadeOut(animationSpec = tween(200)) + shrinkVertically(animationSpec = tween(200))
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 8.dp)
-                                .fillMaxWidth()
-                        ) {
-                            GlassHomeFilterChip(
-                                label = {
-                                    Text(
-                                        text = stringResource(filterBy.originLabelRes)
-                                    )
-                                },
-                                selected = true,
-                                shape = uiRoundnessShape(),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = colorPalette().background1,
-                                    labelColor = colorPalette().text,
-                                    selectedContainerColor = colorPalette().accent,
-                                    selectedLabelColor = colorPalette().onAccent,
-                                ),
-                                onClick = {
-                                    menuState.display {
-                                        FilterMenu(selected = filterBy) { selected ->
-                                            filterBy = selected
-                                            menuState.hide()
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    }
+                        selected = { filterBy },
+                        onSelected = { filterBy = it },
+                        menuState = menuState,
+                    )
                 }
             }
         }
