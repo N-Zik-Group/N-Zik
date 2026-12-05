@@ -220,6 +220,9 @@
     <string name="downloads_failed">فشل التحميل</string>
     <string name="downloads_in_progress">%1$d قيد التقدم</string>
     <string name="downloads_nothing_to_delete">لا شيء للحذف</string>
+    <string name="downloads_offline_batch_completed">تم الحفظ من ذاكرة التخزين المؤقت: %1$d</string>
+    <string name="downloads_offline_batch_partial">تم الحفظ من ذاكرة التخزين المؤقت: %1$d. تخطيت: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">لا يمكن حفظ أي مسارات من ذاكرة التخزين المؤقت في جودة التحميل المحددة.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">جودة التحميل</string>
     <string name="downloads_quality_format">جودة التحميل</string>
