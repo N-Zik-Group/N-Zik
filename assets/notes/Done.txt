@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(accounts): extract YouTube channel picker
+  - Keep channel choice, account header and sign-out rendering together.
+  - Preserve login stages, account isolation and all callbacks.
 - refactor(metadata): extract song update operations
   - Separate single and batch update execution from the confirmation UI.
   - Preserve profile binding, commit order and cache effects.
