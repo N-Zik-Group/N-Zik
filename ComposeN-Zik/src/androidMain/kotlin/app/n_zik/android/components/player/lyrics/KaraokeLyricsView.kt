@@ -37,13 +37,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -78,9 +75,7 @@ import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.verticalFadingEdge
 
-/**
- * Helper to create a fast clipping path using bounding boxes instead of complex text glyph outlines.
- */
+/** Builds a clipping path from line bounds without computing glyph outlines. */
 fun getFastPathForRange(layout: TextLayoutResult, startIdx: Int, endIdx: Int): Path {
     val path = Path()
     if (startIdx > endIdx || startIdx < 0 || endIdx >= layout.layoutInput.text.length) return path
@@ -103,6 +98,7 @@ fun getFastPathForRange(layout: TextLayoutResult, startIdx: Int, endIdx: Int): P
     return path
 }
 
+/** Displays word-timed lyrics and follows the playback position. */
 @Composable
 fun KaraokeLyricsView(
     text: String,
@@ -161,7 +157,8 @@ fun KaraokeLyricsView(
     }
 
     // The shared playback clock already interpolates at playback speed and caps at duration.
-    var currentPositionMs by remember { mutableLongStateOf(0L) }
+    val positionState = remember { mutableLongStateOf(0L) }
+    var currentPositionMs by positionState
     val readPosition by rememberUpdatedState(currentPositionProvider)
     LaunchedAppearanceAnimationEffect(Unit) {
         while (isActive) {
@@ -181,23 +178,13 @@ fun KaraokeLyricsView(
         logTag = "KaraokeLyricsView",
     ) { it.text }
 
-    // Determine active lines (multiple can be active for overlapping agents).
-    // Inside a gap (finished / blank / loader window, after a background line
-//
-//
-    // ended) the set is empty: nothing stays lit, nothing is re-selected.
+    // Keep all playing agents active, and clear the set during interval gaps.
     val activeLineIndices = remember(currentPositionMs, karaokeLines) {
         computeActiveLineIndices(karaokeLines, currentPositionMs)
     }
 
-    // Primary active line for scroll targeting: the furthest active main line,
-    // or — when only a chorus line is active - that chorus (the index switches
-//
-    // to it, so the chorus advances to the center like a main line and
-//
-//
-    // retreats when the next main line takes over). Track max reached line,
-    // but reset when seeking backwards.
+    // Follow the furthest active main line, or the chorus when it is the only active line.
+    // Reset progress after a backward seek.
     var maxReachedLineIndex by remember { mutableIntStateOf(0) }
     val primaryActiveIndex = remember(activeLineIndices, currentPositionMs) {
         val currentIndex = primaryLyricsIndex(karaokeLines, activeLineIndices, currentPositionMs)
@@ -229,10 +216,6 @@ fun KaraokeLyricsView(
     val config = LocalConfiguration.current
     val screenHeightPx = with(density) { config.screenHeightDp.dp.roundToPx() }
     val vpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-    val effectiveVpH = if (vpH > 0) vpH else screenHeightPx
-
-    // Base multiplier
-    val baseMultiplier = if (showlyricsthumbnail) 0.28f else 0.42f
 
     // Use true line count from the text (with \n)
     val currentText = karaokeLines.getOrNull(primaryActiveIndex)?.text ?: ""
@@ -275,13 +258,7 @@ fun KaraokeLyricsView(
         multiplier -= if (showlyricsthumbnail) 0.12f else 0.06f
     }
 
-    val fixedCenter = (effectiveVpH * multiplier).toInt()
-
-    // Centers the item at [targetItem] at its target position. Extracted so
-    // both the active-line change and the chorus reveal recentering can share
-//
-//
-    // the same math. Suspend: the smooth scroll (animateScrollBy) is.
+    // Both lyric progress and chorus reveals use the same centering behavior.
     val recenterOnItem: suspend (Int) -> Unit = { targetItem: Int ->
         val reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
         val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
@@ -312,12 +289,7 @@ fun KaraokeLyricsView(
         }
     }
 
-    // Item index of every lyric line inside the LazyColumn: the header spacer,
-    // the optional initial loader, and the gap-loader items interleaved right
-//
-//
-    // after their line (the loaders are SEPARATE items, so the scroll index
-    // can switch to one).
+    // Loaders have their own list slots so scrolling can center on them.
     val lineItemIndices = remember(karaokeLines, gapWindows, showIntervalIndicator, initialGapWindow) {
         lyricsLineItemIndices(
             lineCount = karaokeLines.size,
@@ -327,13 +299,7 @@ fun KaraokeLyricsView(
         )
     }
 
-    // The item the scroll index should point at: an active line (main, else the
-    // active chorus - the index switches to it); while no line is active, the
-//
-    // gap-loader item of the active gap window (or the initial loader);
-//
-//
-    // otherwise null = no re-centering (the list stays put).
+    // Center on the active lyric or interval, and hold position when neither exists.
     val centerTarget: Int? = when {
         activeLineIndices.isNotEmpty() -> lineItemIndices.getOrNull(primaryActiveIndex)
         !showIntervalIndicator -> null
@@ -357,17 +323,8 @@ fun KaraokeLyricsView(
         recenterOnItem(target)
     }
 
-    // Chorus lines expand their slot (200ms) when they appear (lead-in) -
-    // the height change shifts the active line's scroll position, so the
-//
-//
-    // canvas appears to jump. (Choruses never de-pop: once sung they stay
-    // shown.) When the set of shown chorus lines changes, wait for the height
-//
-    // animation to settle and re-center so the sung line stays put (a no-op
-//
-//
-    // when the target sits below the visible center: the |offset| > 10 guard).
+    // Chorus slots expand before singing and stay visible once sung.
+    // Recenter after the expansion so the active line holds its position.
     val chorusShownKeys = remember(karaokeLines, currentPositionMs) {
         chorusShownIndices(karaokeLines, currentPositionMs)
     }
@@ -429,13 +386,7 @@ fun KaraokeLyricsView(
             }
         }
 
-        // Each line is its own item, followed by its gap-loader item when the
-        // line owns a gap window: the loaders are SEPARATE items (not part of
-//
-        // the previous line's item), so the scroll index can switch to one -
-//
-        // while a gap runs the list centers on the loader, and the index
-        // switches to the chorus line itself while it is sung.
+        // Separate interval slots allow scrolling to center on the loader during a gap.
         karaokeLines.forEachIndexed { index, line ->
         item(key = index, contentType = "lyric_line") {
             val isActiveLine = index in activeLineIndices
@@ -464,37 +415,18 @@ fun KaraokeLyricsView(
                 }
             }
 
-            // A chorus is revealed within an extended window (isChorusLineShown):
-            // it fades/expands in a few seconds BEFORE it is sung (lead-in), and
-//
-            // once sung it STAYS shown (slot kept, rendered in the past state) -
-//
-            // it never de-pops back, so the canvas is not shifted again after
-            // the reveal. Regular lines are always shown.
+            // Show each chorus during its lead-in and keep its slot after it is sung.
             val isShown = if (line.isBackground) isChorusLineShown(line, currentPositionMs) else isActiveLine
-            // A regular line stays in the animated karaoke branch for the sung-fade
-            // tail after it deactivates, so its lift finishes in the background
-//
-            // instead of being cut off on the switch.
+            // Keep the settling tail in the animated branch after the line deactivates.
             val isStillAnimating = isKaraokeLineStillAnimating(line, currentPositionMs)
-            // Fully in the past state: settling tail over (lines with words) or
-            // the active window over (wordless lines). Chorus lines fade down to
-//
-            // the regular past-line dim level once they reach it - the same
-            // "fade to the background" the other lines get once sung.
+            // Apply past-line opacity once the word settles or the wordless line's window ends.
             val isPastState = isKaraokeLineInPastState(line, currentPositionMs, karaokeLines.getOrNull(index + 1)?.timeMs)
             val animateOpacity by animateFloatAsState(
                 targetValue = karaokeLineOpacity(line.isBackground, isShown, isPastState),
                 animationSpec = tween(if (line.isBackground) 200 else 600, easing = FastOutSlowInEasing),
                 label = ""
             )
-            // The pop (scale up) is kept while the leaving line is still settling,
-            // so it fades in place instead of popping back down and shifting the
-//
-            // text; it only returns to the base scale once fully in the background
-//
-            // (static branch, already dimmed). Chorus lines never scale at all
-            // (loader behavior: height + opacity only).
+            // Keep the pop through the settling tail. Chorus slots animate only height and opacity.
             val animateScale by animateFloatAsState(
                 targetValue = karaokeLineScale(line.isBackground, isActiveLine || isStillAnimating),
                 animationSpec = tween(400, easing = FastOutSlowInEasing),
@@ -510,16 +442,8 @@ fun KaraokeLyricsView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer {
-                        // Render without an offscreen buffer: with alpha < 1 the default
-                        // strategy clips content to the item bounds, cutting the rising
-//
-                        // characters (up to ~13dp above the layout). ModulateAlpha
-//
-                        // applies the alpha per draw command, so overflow is visible and
-                        // the lift is never cropped. Chorus lines are clipped while
-//
-                        // their slot is collapsing (natural-size content would draw over
-                        // the neighbors); the clip is off once fully expanded.
+                        // Avoid layer bounds clipping the rising text.
+                        // Keep chorus clipping while the slot is partially expanded.
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                         alpha = animateOpacity * lyricsText.opacity.value
                         scaleX = animateScale
@@ -535,13 +459,7 @@ fun KaraokeLyricsView(
                         }
                     )
                     .layout { measurable, constraints ->
-                        // Collapse/expand the item slot (chorus lines only): measure
-                        // the natural content height, then report a fraction of it,
-//
-                        // so a not-sung chorus takes no space (gap removed) and a
-//
-                        // sung one takes its place back - like the interval loader.
-                        // Regular lines keep fraction 1f (no-op).
+                        // Report the animated chorus height to let the slot expand from zero.
                         val placeable = measurable.measure(constraints)
                         val targetHeight = (placeable.height * heightFraction).toInt().coerceAtLeast(0)
                         layout(placeable.width, targetHeight) { placeable.place(0, 0) }
@@ -600,7 +518,7 @@ fun KaraokeLyricsView(
                             } else if (line.words.isNotEmpty() && !isTextReplaced) {
                                 // Per-word coloring: smooth fade for active long words
                                 var searchIdx = 0
-                                line.words.forEachIndexed { wordIdx, word ->
+                                line.words.forEachIndexed { _, word ->
                                     val isActive = currentPositionMs >= word.startMs && currentPositionMs < word.endMs
                                     val isSung = currentPositionMs >= word.endMs
                                     val dur = word.endMs - word.startMs
@@ -614,13 +532,7 @@ fun KaraokeLyricsView(
                                         }
                                     }
 
-                                    // Word itself - SING words (short or long alike) are
-                                    // transparent in this layer: the foreground clip renders the
-//
-                                    // settled word, so both word types share the exact same final
-                                    // pixels (no dim "halo" behind short words). Long ACTIVE
-//
-                                    // words get a smooth fade under the wave reveal.
+                                    // Make sung words transparent here so the clipped foreground can settle without a dim halo.
                                     val wordColor = when {
                                         isSung -> androidx.compose.ui.graphics.Color.Transparent
                                         isLongWord && isActive -> {
@@ -725,15 +637,7 @@ fun KaraokeLyricsView(
                             )
                         }
 
-                        // Foreground (active) text with character-level clipping.
-                        // Per-word settle: every word fades from the full accent to the
-//
-                        // dimmed past-line accent (the color the static branch uses) over
-//
-                        // the sung-fade window after its OWN end — short words included - so
-                        // nothing pops in the background and the branch switch at the end of
-//
-                        // the fade tail is seamless (all words already sit on that color).
+                        // Settle each sung word to the static past-line accent before switching branches.
                         val foregroundText = buildAnnotatedString {
                             if (line.words.isNotEmpty() && !isTextReplaced) {
                                 var searchIdx = 0
@@ -774,374 +678,15 @@ fun KaraokeLyricsView(
                             ),
                             modifier = Modifier.drawWithContent {
                                 val layout = textLayoutResult ?: return@drawWithContent
-
-                                // Guard: layout may be stale (computed for a different text) during
-                                // recomposition after a mode switch or translation cache update.
-//
-                                // In that case, skip the animated draw to avoid getBoundingBox() crash.
-                                val layoutTextLength = layout.layoutInput.text.length
-                                val isLayoutStale = layoutTextLength != displayedText.length
-                                if (isLayoutStale) {
-                                    drawContent()
-                                    return@drawWithContent
-                                }
-
-                                // [DEBUG] text layout bounds - shows where the text box ends
-                                if (showClipRectsDebug) {
-                                    val layoutSize = layout.size
-                                    drawRect(Color.Blue.copy(alpha = 0.2f), Offset(0f, 0f), Size(layoutSize.width.toFloat(), layoutSize.height.toFloat()))
-                                }
-
-                                if (isTextReplaced) {
-                                    val lineStartMs = line.timeMs
-                                    val lineEndMs = line.words.maxOfOrNull { it.endMs } ?: (lineStartMs + 2000L)
-
-                                    if (currentPositionMs >= lineEndMs) {
-                                        this@drawWithContent.drawContent()
-                                    } else if (currentPositionMs > lineStartMs) {
-                                        val progress = ((currentPositionMs - lineStartMs).toFloat() / (lineEndMs - lineStartMs).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                                        val totalLength = displayedText.length
-
-                                        if (totalLength > 0) {
-                                            val activeCharIdx = (progress * totalLength).toInt().coerceAtMost(totalLength - 1)
-                                            val charLp = ((progress * totalLength) - activeCharIdx).coerceIn(0f, 1f)
-
-                                            if (activeCharIdx > 0) {
-                                                val path = getFastPathForRange(layout, 0, activeCharIdx - 1)
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.clipPath(path)
-                                                this@drawWithContent.drawContent()
-                                                drawContext.canvas.restore()
-                                            }
-
-                                            val ease = { t: Float -> t * t * (3f - 2f * t) }
-                                            val bounceFactor = when {
-                                                charLp < 0.4f -> ease(charLp / 0.4f)
-                                                charLp > 0.6f -> ease((1f - charLp) / 0.4f)
-                                                else -> 1f
-                                            }
-                                            val charBounceY = -bounceFactor * with(density) { 0.8.dp.toPx() }
-                                            val scaleFactor = 1f + (bounceFactor * 0.05f)
-
-                                            val charBox = layout.getBoundingBox(activeCharIdx)
-
-                                            drawContext.canvas.save()
-                                            val pivotX = charBox.left + charBox.width / 2f
-                                            val pivotY = charBox.bottom
-                                            drawContext.canvas.translate(pivotX, pivotY + charBounceY)
-                                            drawContext.canvas.scale(scaleFactor, scaleFactor)
-                                            drawContext.canvas.translate(-pivotX, -pivotY)
-
-                                            drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                                            this@drawWithContent.drawContent()
-                                            drawContext.canvas.restore()
-                                        }
-                                    }
-                                } else {
-                                    line.words.forEach { word ->
-                                    val isWordActive = currentPositionMs >= word.startMs && currentPositionMs < word.endMs
-                                    val isWordSung = currentPositionMs >= word.endMs
-
-                                    val maxIdx = layoutTextLength.coerceAtLeast(1) - 1
-                                    val wStartIdx = word.charStartIndex.coerceIn(0, maxIdx)
-                                    val wEndIdx = (word.charStartIndex + word.text.length - 1).coerceIn(0, maxIdx)
-
-                                    val startBox = layout.getBoundingBox(wStartIdx)
-                                    val endBox = layout.getBoundingBox(wEndIdx)
-
-                                    if (isWordSung) {
-                                        val dur = word.endMs - word.startMs
-                                        if (dur > 500L) {
-                                            // Long word: smooth descent with fading oscillation
-                                            val fadeProgress = ((currentPositionMs - word.endMs).toFloat() / KARAOKE_SUNG_FADE_MS).coerceIn(0f, 1f)
-                                            val fadeFactor = 1f - (fadeProgress * fadeProgress * (3f - 2f * fadeProgress))
-                                            val wordLen = word.text.length
-                                            val durFactor = (dur / 800f).coerceIn(0.6f, 2f)
-                                            val scaleAmount = 1f + (fadeFactor * 0.04f)
-                                            // Oscillation fades gradually
-                                            val waveAmplitude = fadeFactor * with(density) { (4f * durFactor).dp.toPx() }
-                                            val waveFrequency = (600f / dur.toFloat().coerceAtLeast(100f)).coerceIn(2f, 8f)
-                                            // Rise fades gradually
-                                            val riseAmount = fadeFactor * with(density) { (2.5f * durFactor).dp.toPx() }
-                                            // Envelope: per-physical-line rects, fully revealed - the same
-                                            // geometry the ACTIVE branch ends on (progress 1), so the
-//
-                                            // ACTIVE→SING switch is seamless. The legacy single rect
-//
-                                            // collapsed to a narrow column for a wrapped word starting at
-                                            // the end of a line (the wrapped part was clipped out).
-                                            val pad = with(density) { 8.dp.toPx() }
-                                            val sungLayout = object : ActiveFillLayout {
-                                                override fun getLineForOffset(offset: Int) = layout.getLineForOffset(offset)
-                                                override fun getLineStart(lineIndex: Int) = layout.getLineStart(lineIndex)
-                                                override fun getLineEnd(lineIndex: Int, visibleEnd: Boolean) = layout.getLineEnd(lineIndex, visibleEnd)
-                                                override fun getBoundingBox(offset: Int) = layout.getBoundingBox(offset)
-                                            }
-                                            val sungGeometry = collectActiveFillGeometry(sungLayout, wStartIdx, wEndIdx)
-                                            val sungRects = computeActiveFillRects(
-                                                lineCharCounts = sungGeometry.lineCharCounts,
-                                                lineLefts = sungGeometry.lineLefts,
-                                                lineRights = sungGeometry.lineRights,
-                                                lineTops = sungGeometry.lineTops,
-                                                lineBottoms = sungGeometry.lineBottoms,
-                                                progress = 1f,
-                                                topHeadroom = waveAmplitude + riseAmount,
-                                                bottomHeadroom = waveAmplitude,
-                                                padding = pad
-                                            )
-                                            val sungRanges = activeWordLineCharRanges(sungLayout, wStartIdx, wEndIdx)
-                                            // [DEBUG] sung long-word envelope (per-line rects)
-                                            if (showClipRectsDebug) {
-                                                sungRects.forEach { rect ->
-                                                    if (rect.revealed) {
-                                                        drawRect(Color.Red.copy(alpha = 0.35f), Offset(rect.left, rect.top), Size(rect.right - rect.left, rect.bottom - rect.top))
-                                                    }
-                                                }
-                                            }
-
-                                            // Each physical line's characters are clipped to that line's own
-                                            // gate (as in the ACTIVE branch): the per-line rects overlap
-//
-                                            // vertically, a union clip would let a line bleed into the next.
-                                            sungRanges.forEachIndexed { k, charRange ->
-                                                val lineRect = sungRects.getOrNull(k) ?: return@forEachIndexed
-                                                if (charRange.isEmpty() || !lineRect.revealed || lineRect.right <= lineRect.left) {
-                                                    return@forEachIndexed
-                                                }
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.clipRect(activeLineGateRect(lineRect, pad))
-                                            for (charIdx in charRange) {
-                                                val globalIdx = (word.charStartIndex + charIdx).coerceIn(0, displayedText.length - 1)
-                                                val charBox = layout.getBoundingBox(globalIdx)
-                                                val charPos = charIdx.toFloat() / wordLen.coerceAtLeast(1)
-                                                // Oscillation continues from where it ended, fading out
-                                                val endPhase = charPos * waveFrequency - waveFrequency * 1.5f
-                                                val wavePhase = endPhase + fadeProgress * 0.5f // slight forward motion
-                                                val charWaveY = kotlin.math.sin(wavePhase).toFloat() * waveAmplitude
-
-                                                val pivotX = charBox.left + charBox.width / 2f
-                                                val pivotY = charBox.bottom
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.translate(pivotX, pivotY + charWaveY - riseAmount)
-                                                drawContext.canvas.scale(scaleAmount, scaleAmount)
-                                                drawContext.canvas.translate(-pivotX, -pivotY)
-                                                drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                                                this@drawWithContent.drawContent()
-                                                // [DEBUG] per-char clip where it actually lands (transformed space)
-                                                if (showClipRectsDebug) {
-                                                    drawRect(Color.Green.copy(alpha = 0.35f), Offset(charBox.left, charBox.top), Size(charBox.width, charBox.height))
-                                                }
-                                                drawContext.canvas.restore()
-                                            }
-                                                drawContext.canvas.restore()
-                                            }
-                                        } else {
-                                            // Short word: same per-character settle as the long
-                                            // words, but at rest (no wave/rise motion) - identical
-//
-                                            // final rendering so short and long sung words look the
-//
-                                            // same (a whole-word path clip left glyph overhangs
-                                            // uncut, making short words look brighter). No
-//
-                                            // startBox..endBox envelope: it collapses for a word that
-                                            // wraps; the per-char clips are enough (no motion).
-                                            val wordLen = word.text.length
-                                            for (charIdx in 0 until wordLen) {
-                                                val globalIdx = (word.charStartIndex + charIdx).coerceIn(0, displayedText.length - 1)
-                                                val charBox = layout.getBoundingBox(globalIdx)
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                                                this@drawWithContent.drawContent()
-                                                drawContext.canvas.restore()
-                                            }
-                                        }
-                                    } else if (isWordActive) {
-                                        val dur = word.endMs - word.startMs
-                                        val linearProgress = ((currentPositionMs - word.startMs).toFloat() / dur.coerceAtLeast(1L)).coerceIn(0f, 1f)
-
-                                        if (dur > 500L) {
-                                            // Long word: wave effect
-                                            val easedProgress = linearProgress * linearProgress * (3f - 2f * linearProgress)
-                                            val wordLen = word.text.length
-                                            val durFactor = (dur / 800f).coerceIn(0.6f, 2f)
-                                            val waveAmplitude = with(density) { (4f * durFactor).dp.toPx() }
-                                            val waveFrequency = (600f / dur.toFloat().coerceAtLeast(100f)).coerceIn(2f, 8f)
-                                            val scaleAmount = 1f + (easedProgress * 0.04f)
-
-                                            // Aggressive rise curve: fast at start, then stabilizes
-                                            val riseCurve = linearProgress * linearProgress // quadratic - rises fast
-                                            val riseAmount = riseCurve * with(density) { (2.5f * durFactor).dp.toPx() }
-
-                                            // Fill clip: per-physical-line sweep - a word that wraps (typically a CJK line
-                                            // merged into a single word) fills line by line instead of revealing every
-//
-                                            // wrapped line at once (GH #820). Single-line words keep the legacy clipRect
-//
-                                            // path, so unwrapped words stay bit-identical; at zero progress nothing is
-                                            // revealed (the legacy 16dp start sliver is intentionally gone, one frame).
-                                            val pad = with(density) { 8.dp.toPx() }
-                                            val firstLine = layout.getLineForOffset(wStartIdx)
-                                            val lastLine = layout.getLineForOffset(wEndIdx)
-                                            val spannedLines = lastLine - firstLine + 1
-                                            // Per-line fill geometry is computed for every long word (single- or
-                                            // multi-line): it feeds the per-line reveal gate below. For a single
-//
-                                            // physical line the rect matches the legacy fast-path clipRect exactly
-                                            // (same formula, same headroom), so the gate is a no-op there.
-                                            val fillLayout = object : ActiveFillLayout {
-                                                override fun getLineForOffset(offset: Int) = layout.getLineForOffset(offset)
-                                                override fun getLineStart(lineIndex: Int) = layout.getLineStart(lineIndex)
-                                                override fun getLineEnd(lineIndex: Int, visibleEnd: Boolean) = layout.getLineEnd(lineIndex, visibleEnd)
-                                                override fun getBoundingBox(offset: Int) = layout.getBoundingBox(offset)
-                                            }
-                                            val geometry = collectActiveFillGeometry(
-                                                layout = fillLayout,
-                                                startIdx = wStartIdx,
-                                                endIdx = wEndIdx
-                                            )
-                                            val fillRects = computeActiveFillRects(
-                                                lineCharCounts = geometry.lineCharCounts,
-                                                lineLefts = geometry.lineLefts,
-                                                lineRights = geometry.lineRights,
-                                                lineTops = geometry.lineTops,
-                                                lineBottoms = geometry.lineBottoms,
-                                                progress = easedProgress,
-                                                topHeadroom = waveAmplitude + riseAmount,
-                                                bottomHeadroom = waveAmplitude,
-                                                padding = pad
-                                            )
-                                            if (spannedLines == 1) {
-                                                val fillRight = startBox.left + (endBox.right - startBox.left) * easedProgress
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.clipRect(Rect(startBox.left - pad, startBox.top - waveAmplitude - riseAmount - pad, fillRight + pad, endBox.bottom + waveAmplitude + pad))
-                                                // [DEBUG] active long-word envelope (single line)
-                                                if (showClipRectsDebug) {
-                                                    drawRect(
-                                                        Color.Red.copy(alpha = 0.35f),
-                                                        Offset(startBox.left - pad, startBox.top - waveAmplitude - riseAmount - pad),
-                                                        Size((fillRight + pad) - (startBox.left - pad), (endBox.bottom + waveAmplitude + pad) - (startBox.top - waveAmplitude - riseAmount - pad))
-                                                    )
-                                                }
-                                            } else {
-                                                if (currentPositionMs - word.startMs < 50L) {
-                                                    Timber.tag("KaraokeLyricsView").d("Active word spans $spannedLines physical lines (chars $wStartIdx..$wEndIdx)")
-                                                }
-                                                drawContext.canvas.save()
-                                                val fillClipPath = Path()
-                                                // Per-line rects can overlap vertically (padding + wave headroom exceeds
-                                                // the line spacing); the default EvenOdd fill type would punch holes in
-//
-                                                // the overlap, clipping the tops of characters rising into it
-                                                fillClipPath.fillType = PathFillType.NonZero
-                                                fillRects.forEach { rect ->
-                                                    if (rect.revealed) {
-                                                        fillClipPath.addRect(Rect(rect.left, rect.top, rect.right, rect.bottom))
-                                                    }
-                                                }
-                                                drawContext.canvas.clipPath(fillClipPath)
-                                                // [DEBUG] active long-word envelope (per-line rects)
-                                                if (showClipRectsDebug) {
-                                                    fillRects.forEach { rect ->
-                                                        if (rect.revealed) {
-                                                            drawRect(Color.Red.copy(alpha = 0.35f), Offset(rect.left, rect.top), Size(rect.right - rect.left, rect.bottom - rect.top))
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Draw each physical line's characters, gated by that line's own sweep
-                                            // rect inset to the true frontier (activeLineGateRect strips the 8dp
-//
-                                            // horizontal pad): with the padded edges a short final line (often one
-                                            // CJK char) would open half-revealed when the previous line closes -
-//
-                                            // the visible flash at the end of a wrapped word. The per-line rects
-                                            // also overlap vertically (headroom exceeds the CJK line spacing), so
-//
-                                            // each line's characters are clipped to that line's rect: the reveal
-                                            // stays strictly per-line (GH #820 residual) while the vertical
-//
-                                            // headroom for wave/rise is kept.
-                                            activeWordLineCharRanges(fillLayout, wStartIdx, wEndIdx).forEachIndexed { k, charRange ->
-                                                val lineRect = fillRects.getOrNull(k) ?: return@forEachIndexed
-                                                if (charRange.isEmpty() || !lineRect.revealed || lineRect.right <= lineRect.left) {
-                                                    return@forEachIndexed
-                                                }
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.clipRect(activeLineGateRect(lineRect, pad))
-                                            // Draw each character of this line with traveling wave
-                                            for (charIdx in charRange) {
-                                                val globalIdx = (word.charStartIndex + charIdx).coerceIn(0, displayedText.length - 1)
-                                                val charBox = layout.getBoundingBox(globalIdx)
-                                                val charPos = charIdx.toFloat() / wordLen.coerceAtLeast(1)
-
-                                                val wavePhase = charPos * waveFrequency - linearProgress * waveFrequency * 1.5f
-                                                val charWaveY = kotlin.math.sin(wavePhase).toFloat() * waveAmplitude
-
-                                                val pivotX = charBox.left + charBox.width / 2f
-                                                val pivotY = charBox.bottom
-
-                                                drawContext.canvas.save()
-                                                drawContext.canvas.translate(pivotX, pivotY + charWaveY - riseAmount)
-                                                drawContext.canvas.scale(scaleAmount, scaleAmount)
-                                                drawContext.canvas.translate(-pivotX, -pivotY)
-                                                drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                                                this@drawWithContent.drawContent()
-                                                // [DEBUG] per-char clip where it actually lands (transformed space)
-                                                if (showClipRectsDebug) {
-                                                    drawRect(Color.Green.copy(alpha = 0.35f), Offset(charBox.left, charBox.top), Size(charBox.width, charBox.height))
-                                                }
-                                                drawContext.canvas.restore()
-                                            }
-                                                drawContext.canvas.restore()
-                                            }
-                                            drawContext.canvas.restore()
-                                        } else {
-                                            // Short word: original character-by-character bounce
-                                            val wordLen = word.text.length
-                                            val activeCharIdxInWord = (linearProgress * wordLen).toInt().coerceAtMost(wordLen - 1)
-                                            val charLp = ((linearProgress * wordLen) - activeCharIdxInWord).coerceIn(0f, 1f)
-
-                                            val activeCharGlobalIdx = (word.charStartIndex + activeCharIdxInWord).coerceIn(0, displayedText.length.coerceAtLeast(1) - 1)
-                                            val charBox = layout.getBoundingBox(activeCharGlobalIdx)
-
-                                            val path = getFastPathForRange(layout, wStartIdx, activeCharGlobalIdx - 1)
-                                            drawContext.canvas.save()
-                                            drawContext.canvas.clipPath(path)
-                                            this@drawWithContent.drawContent()
-                                            drawContext.canvas.restore()
-
-                                            val ease = { t: Float -> t * t * (3f - 2f * t) }
-                                            val bounceFactor = when {
-                                                charLp < 0.4f -> ease(charLp / 0.4f)
-                                                charLp > 0.6f -> ease((1f - charLp) / 0.4f)
-                                                else -> 1f
-                                            }
-                                            val charBounceY = -bounceFactor * with(density) { 0.8.dp.toPx() }
-                                            val scaleFactor = 1f + (bounceFactor * 0.05f)
-
-                                            drawContext.canvas.save()
-                                            val pivotX = charBox.left + charBox.width / 2f
-                                            val pivotY = charBox.bottom
-                                            drawContext.canvas.translate(pivotX, pivotY + charBounceY)
-                                            drawContext.canvas.scale(scaleFactor, scaleFactor)
-                                            drawContext.canvas.translate(-pivotX, -pivotY)
-
-                                            drawContext.canvas.save()
-                                            drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                                            this@drawWithContent.drawContent()
-                                            // [DEBUG] active-char clip where it actually lands (transformed space)
-                                            if (showClipRectsDebug) {
-                                                drawRect(Color.Green.copy(alpha = 0.35f), Offset(charBox.left, charBox.top), Size(charBox.width, charBox.height))
-                                            }
-                                            drawContext.canvas.restore()
-
-                                            drawContext.canvas.restore()
-                                        }
-                                    }
-                                }
-                                }
+                                drawKaraokeForeground(
+                                    layout = layout,
+                                    line = line,
+                                    displayedText = displayedText,
+                                    isTextReplaced = isTextReplaced,
+                                    positionState = positionState,
+                                    density = density,
+                                    showClipRectsDebug = showClipRectsDebug,
+                                )
                             }
                         )
                     }
