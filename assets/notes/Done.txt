@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(library): separate playlist deletion confirmation
+  - Move playlist deletion confirmation presentation.
+  - Keep target validation, profile owner and selection completion in the library.
 - refactor(innertube): separate isolated home page browse
   - Move the home query and isolated transport cleanup into their own file.
   - Keep the existing browse entry point and session checks around the response.

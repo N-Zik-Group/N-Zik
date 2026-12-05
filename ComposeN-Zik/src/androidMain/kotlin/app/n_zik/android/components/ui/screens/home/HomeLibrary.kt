@@ -4,13 +4,11 @@ package app.n_zik.android.components.ui.screens.home
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
-import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
@@ -18,9 +16,7 @@ import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.appTextResources
-import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 
@@ -70,7 +66,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
@@ -404,8 +399,7 @@ fun HomeLibrary(
         homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive)
     } else emptyList()
     val hasEligibleSelection = { actionTargets().isNotEmpty() }
-    data class Deletion(val playlists: List<Playlist>, val hasSelection: Boolean, val owner: ProfileStorageIdentity)
-    var pendingDeletion by remember { mutableStateOf<Deletion?>(null) }
+    var pendingDeletion by remember { mutableStateOf<HomeLibraryPlaylistDeletion?>(null) }
     val deletePlaylistsButton = object : MenuIcon, Descriptive {
         override val iconId: Int = R.drawable.trash
         override val messageId: Int = R.string.playlist_action_delete_selected
@@ -414,7 +408,7 @@ fun HomeLibrary(
             if (pendingDeletion != null) return
             val playlists = actionTargets().map { it.playlist }
             val owner = ProfileWorkOwner.capture(context) ?: return
-            if (playlists.isNotEmpty()) pendingDeletion = Deletion(playlists, itemSelector.isActive, owner)
+            if (playlists.isNotEmpty()) pendingDeletion = HomeLibraryPlaylistDeletion(playlists, itemSelector.isActive, owner)
         }
     }
     val action = rememberHomeSongAction("HomeLibrary") {
@@ -677,29 +671,21 @@ fun HomeLibrary(
                     exportDialog.Render()
                     createPlaylist.Render()
                     
-                    AboveMenuDialogPresence(menuState, target = pendingDeletion) { deletion ->
-                        val (itemsToDelete, hasSelection, owner) = deletion
-                        val text = if (hasSelection) {
-                            pluralStringResource(R.plurals.playlist_delete_selected_confirmation_count, itemsToDelete.size, itemsToDelete.size)
-                        } else {
-                            pluralStringResource(R.plurals.playlist_delete_all_confirmation_count, itemsToDelete.size, itemsToDelete.size)
-                        }
-                        ConfirmationDialog(
-                            title = stringResource(R.string.playlist_delete_multiple_dialog_title),
-                            confirmText = stringResource(R.string.common_action_delete),
-                            text = playlistDeletionConfirmationText(text, itemsToDelete),
-                            onDismiss = { pendingDeletion = null },
-                            onConfirm = {
-                                if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
-                                    !ProfileWorkOwner.isBound(context, owner)
-                                ) return@ConfirmationDialog
-                                val finishSelection = itemSelector.captureSelectionCompletion()
-                                pendingDeletion = null
-                                launchLocalPlaylistDeletion(context, itemsToDelete, onDeleted = finishSelection)
-                            }
-                        )
-                    }
-                    
+                    HomeLibraryPlaylistDeletionConfirmation(
+                        menuState = menuState,
+                        target = pendingDeletion,
+                        onDismiss = { pendingDeletion = null },
+                        onConfirm = { deletion ->
+                            val (itemsToDelete, hasSelection, owner) = deletion
+                            if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
+                                !ProfileWorkOwner.isBound(context, owner)
+                            ) return@HomeLibraryPlaylistDeletionConfirmation
+                            val finishSelection = itemSelector.captureSelectionCompletion()
+                            pendingDeletion = null
+                            launchLocalPlaylistDeletion(context, itemsToDelete, onDeleted = finishSelection)
+                        },
+                    )
+
                     GlassToolbarButtons( toolbarButtons )
                     search.SearchBar( this@Column )
                     CollectionSmartShuffleCount(
