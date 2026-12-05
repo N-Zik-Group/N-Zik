@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(settings): separate the update row
+  - Keep the updater row and its trailing status together beside the settings page.
+  - Preserve release status, last-check formatting and direct and search navigation.
 - refactor(glass): separate menu placement and motion
   - Group menu placement, frame geometry, easing and opacity in GlassMenuMotion.kt.
   - Keep overlay state and rendering with the existing host.

@@ -1,13 +1,8 @@
 package app.n_zik.android.components.settings.common
 
-import app.n_zik.android.components.settings.ui.rememberDefaultHomePageChoices
-import app.n_zik.android.components.ui.horizontalLayoutOutset
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,10 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -26,8 +21,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,40 +37,37 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCreatorTarget
+import kotlinx.coroutines.withContext
+
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
-import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.lastUpdateCheckKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.ui.header.HeaderBadgeBox
+import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.SearchResultsViewport
-import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCreatorTarget
+import app.n_zik.android.components.settings.ui.rememberDefaultHomePageChoices
+import app.n_zik.android.components.ui.header.HeaderBadgeBox
+import app.n_zik.android.components.ui.horizontalLayoutOutset
+import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
+import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.updater.services.Updater
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.withContext
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.playerTypeKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.secondary
+import app.n_zik.android.utils.semiBold
 
 /** Searchable settings hub; an empty query displays the registry groups. */
 @Composable
@@ -410,72 +402,6 @@ private fun settingsPageSearchLocation(item: SettingsPageItem): String {
             "$root › ${stringResource(R.string.common_action_update)} › ${stringResource(R.string.common_menu_label)}"
         else -> root
     }
-}
-
-/** Opens release notes on every build and shows the appropriate updater status. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun UpdateRow(
-    item: SettingsPageItem,
-    onItemSelected: (SettingsPageItem) -> Unit,
-    testTag: String = "settings_global_update",
-    location: String = "",
-) {
-    val autoUpdate = hasAutoUpdate()
-    OtherSettingsEntry(
-        title = stringResource(item.labelRes),
-        text = location,
-        icon = item.iconRes,
-        modifier = Modifier.testTag(testTag),
-        onClick = { onItemSelected(item) },
-        trailingContent = {
-            if (autoUpdate) {
-                UpdateRowTrailingStatus()
-            } else {
-                BasicText(
-                    text = stringResource(R.string.updates_manual_update_install_source_message),
-                    style = typography().xxs.secondary,
-                    modifier = Modifier
-                        .widthIn(max = 120.dp)
-                        .testTag("settings_global_update_blocked_message")
-                        .basicMarquee(iterations = Int.MAX_VALUE)
-                )
-            }
-        }
-    )
-}
-
-/** Release status and last-check date, constrained to the trailing column. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun UpdateRowTrailingStatus() {
-    val release = Updater.githubRelease
-    val hasUpdate = release != null &&
-        Updater.isVersionNewer(release.tagName, BuildConfig.VERSION_NAME)
-    val status = stringResource(
-        when {
-            Updater.noCompatibleRelease -> R.string.updates_no_update_available
-            release == null -> R.string.audio_quality_format_unknown
-            hasUpdate -> R.string.updates_available
-            else -> R.string.updates_up_to_date
-        }
-    )
-    val lastCheckTime by rememberPreference(lastUpdateCheckKey, 0L)
-    val context = LocalContext.current
-    val lastCheck = if (lastCheckTime > 0) {
-        val sdf = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
-        context.getString(R.string.updates_last_check_format, sdf.format(Date(lastCheckTime)))
-    } else {
-        context.getString(R.string.updates_never_checked)
-    }
-    BasicText(
-        text = stringResource(R.string.updates_status_and_last_check, status, lastCheck),
-        style = typography().xxs.secondary,
-        modifier = Modifier
-            .widthIn(max = 150.dp)
-            .testTag("settings_global_update_status")
-            .basicMarquee(iterations = Int.MAX_VALUE)
-    )
 }
 
 /** Global search uses the same focus and Back behavior as other settings searches. */
