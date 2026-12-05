@@ -2,7 +2,6 @@
 
 package app.n_zik.android.ui.screens.player.components.controls
 
-import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -37,7 +35,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -73,7 +70,6 @@ import app.n_zik.android.components.player.playerTransportNativeFill
 import app.n_zik.android.components.player.playerTransportOuterShadow
 import app.n_zik.android.components.player.playerTransportPlate
 import app.n_zik.android.components.player.playerTransportPlayShape
-import app.n_zik.android.components.player.PlayerTransportRibbedSurface
 import app.n_zik.android.components.player.playerTransportSurface
 import app.n_zik.android.components.player.rememberPlayerControlBackdrop
 import app.n_zik.android.components.player.rememberPlayerSkipAvailability
@@ -98,7 +94,6 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.doubleShadowDrop
-import app.n_zik.android.utils.dropShadow
 import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.jumpPreviousKey
 import app.n_zik.android.utils.playerControlsColorsKey
@@ -234,67 +229,19 @@ fun ControlsModern(
 
 
           ) {
-              if (transportGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                  Spacer(Modifier.size(115.dp))
-              }
-              if (!transportGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S){
-                  Icon(
-                      painter = painterResource(R.drawable.a13shape),
-                      contentDescription = null,
-                      modifier = Modifier
-                          .offset(x = (0).dp, y = (0).dp)
-                          .blur(7.dp)
-                          .size(115.dp)
-                          .rotate(rotationAngle),
-                      tint = Color.Black.copy(0.75f)
-                  )
-              }
-              if (!PlayerTransportRibbedSurface(playFilm,
-                      Modifier.rotate(rotationAngle), transportSettings)) Image(
-                  painter = painterResource(R.drawable.a13shape),
-                  colorFilter = ColorFilter.tint(playFilm),
-                  modifier = Modifier
-                      .rotate(rotationAngle)
-                      .dropShadow(
-                          playerTransportPlayShape(playerPlayButtonType),
-                          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Color.Black.copy(0.75f) else Color.Transparent,
-                          6.dp,
-                          0.dp,
-                          0.dp,
-                          0.dp
-                      )
-                      .size(100.dp),
-                  contentDescription = null,
-                  contentScale = ContentScale.Fit
+              ModernRibbedPlayContent(
+                  transportGlass = transportGlass,
+                  playFilm = playFilm,
+                  transportSettings = transportSettings,
+                  playerPlayButtonType = playerPlayButtonType,
+                  rotationAngle = { rotationAngle },
+                  isBuffering = isBuffering,
+                  shouldBePlaying = shouldBePlaying,
+                  transportPlate = transportPlate,
+                  playBackdrop = playBackdrop,
+                  controlsColorText = controlsColorText,
+                  measurePlayGlyph = measurePlayGlyph,
               )
-
-              if (isBuffering && shouldBePlaying) {
-                  val arc = if (playBackdrop == null) surfaceGlyphColor(colorPalette().accent, transportPlate)
-                      else playerControlGlyphColor(colorPalette().accent, transportPlate, measuredBackdrop = playBackdrop)
-                  val track = if (playBackdrop == null) surfaceGlyphColor(colorPalette().text, transportPlate)
-                      else playerControlGlyphColor(colorPalette().text, transportPlate, measuredBackdrop = playBackdrop)
-                  CircularWavyProgressIndicator(
-                      color = arc,
-                      trackColor = surfaceProgressTrackColor(arc, track, transportPlate),
-                      modifier = Modifier
-                          .align(Alignment.Center)
-                          .size(30.dp)
-                          .then(measurePlayGlyph),
-                      stroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() }),
-                      trackStroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() })
-                  )
-              } else {
-                  Image(
-                      painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
-                      contentDescription = null,
-                      colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)),
-                      modifier = Modifier
-                          .rotate(rotationAngle)
-                          .align(Alignment.Center)
-                          .size(30.dp)
-                          .then(measurePlayGlyph)
-                  )
-              }
           }
       }
       else {

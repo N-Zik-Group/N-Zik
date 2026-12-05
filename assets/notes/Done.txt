@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate modern ribbed play content
+  - Move the ribbed cover, glyph and progress rendering together.
+  - Keep rotation, Android capability checks, gesture and interaction ownership.
 - refactor(player): separate landscape timeline placement
   - Move landscape timeline and transport placement into its own composable.
   - Keep both layouts, spacer sizing, Glass and state reads.
