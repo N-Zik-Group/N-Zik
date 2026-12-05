@@ -63,7 +63,6 @@ import coil3.request.crossfade
 import coil3.request.SuccessResult
 import coil3.toBitmap
 import app.n_zik.android.appContext
-import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.utils.activeProfileKey
@@ -79,7 +78,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import app.n_zik.android.core.network.client.GlobalNetworkLogger
 import app.n_zik.android.core.network.client.NetworkClientFactory
@@ -143,7 +141,7 @@ object ImageCacheFactory {
 
     private const val COOLDOWN_MS = 10 * 1000L
     private val cooldownMap = ArtworkQualityCooldown(COOLDOWN_MS)
-    private val cacheKeyMap = LruCache<String, String>(4096)
+    private val artworkCacheKeys = ArtworkCacheKeys()
     private val playerArtworkCacheEpoch = MutableStateFlow(0)
     private val storeVersion get() = ProfileArtworkCache.storeVersion
     private val diskRevisions get() = ProfileArtworkCache.diskRevisions
@@ -176,66 +174,16 @@ object ImageCacheFactory {
     }
 
     fun generateCacheKeySync(url: String?, quality: NetworkQuality): String =
-        generateArtworkCacheKey(url, quality, null)
+        artworkCacheKeys.generateArtworkCacheKey(url, quality, null)
 
     private fun requestCacheKey(
         url: String?,
         quality: NetworkQuality,
         profile: String,
         scopedUrl: String? = null,
-    ): String = if (isContentArtwork(url)) generateArtworkCacheKey(url, quality, profile, scopedUrl)
-        else generateCacheKeySync(url, quality)
-
-    private fun generateArtworkCacheKey(
-        url: String?,
-        quality: NetworkQuality,
-        requestedProfile: String?,
-        scopedUrl: String? = null,
-    ): String {
-        if (url.isNullOrBlank()) return "empty"
-        val profile = if (isContentArtwork(url)) requestedProfile ?: getActiveProfile(appContext()) else null
-        val data = scopedUrl ?: profile?.let { artworkRequestData(url, it) } ?: url
-        val baseKey = artworkBaseKey(data, quality)
-        return when {
-            isLocalArtworkSource(url) -> {
-                val clean = cleanPrefix(url)
-                val source = profile?.let { currentArtworkSource(clean, it) }
-                val ownerKey = profile?.let { "$baseKey-profile-${Uri.encode(it)}" } ?: baseKey
-                if (source?.signedRemote == true) "$ownerKey-provider-${source.remoteRevision}"
-                else "$ownerKey-local-${ArtworkRevisions.current(clean, profile)}"
-            }
-            isRemoteArtworkSource(url) -> diskRevisions.key(baseKey)
-            else -> baseKey
-        }
-    }
-
-    private fun artworkBaseKey(url: String, quality: NetworkQuality): String {
-        val id = url.learnablePlaylistArtworkId()
-        if (id != null) {
-            val resSuffix = if (url.isYouTubeHighRes()) "HIGH" else "LOW"
-            return "playlist_${id}_$resSuffix"
-        }
-
-        val cacheKey = "${url}_${quality.size}"
-        cacheKeyMap.get(cacheKey)?.let { return it }
-        return run {
-            try {
-                val md = MessageDigest.getInstance("MD5")
-                val digest = md.digest(url.toByteArray())
-                digest.fold("") { str, it -> str + "%02x".format(it) }
-            } catch (e: Exception) { "${url.hashCode()}_${quality.size}" }
-        }.also { cacheKeyMap.put(cacheKey, it) }
-    }
-
-    private fun isContentArtwork(url: String?): Boolean =
-        url?.let(::cleanPrefix)?.startsWith("content:", ignoreCase = true) == true
-
-    private fun artworkRequestData(url: String?, profile: String): String? =
-        if (url == null || !isContentArtwork(url)) url
-        else ArtworkContentProvider.bindLocalRequestUri(appContext(), profile, Uri.parse(cleanPrefix(url)))?.toString()
-
-    private fun isRemoteArtworkSource(url: String): Boolean =
-        url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+    ): String = if (isContentArtwork(url)) {
+        artworkCacheKeys.generateArtworkCacheKey(url, quality, profile, scopedUrl)
+    } else generateCacheKeySync(url, quality)
 
     internal fun isLocalArtworkSource(source: String?): Boolean {
         if (source.isNullOrBlank()) return false
@@ -304,7 +252,9 @@ object ImageCacheFactory {
     }
 
     private fun remoteArtworkRevision(url: String): Long =
-        if (isRemoteArtworkSource(url)) diskRevisions.current(artworkBaseKey(url, NetworkQuality.HIGH)) else 0L
+        if (isRemoteArtworkSource(url)) {
+            diskRevisions.current(artworkCacheKeys.artworkBaseKey(url, NetworkQuality.HIGH))
+        } else 0L
 
     internal fun isCurrentArtworkSource(source: ArtworkSource): Boolean =
         source == currentArtworkSource(source.uri, source.profile)
@@ -375,7 +325,7 @@ object ImageCacheFactory {
         }
         keys.forEach(::evictCacheKey)
         diskRevisions.refresh(sources.filter(::isRemoteArtworkSource).flatMapTo(mutableSetOf()) { url ->
-            NetworkQuality.entries.map { artworkBaseKey(url, it) }
+            NetworkQuality.entries.map { artworkCacheKeys.artworkBaseKey(url, it) }
         })
         SharedArtworkColors.invalidateSources(sources, profile)
         val localSources = sources.filter(::isLocalArtworkSource)
@@ -1163,7 +1113,7 @@ object ImageCacheFactory {
             diskCleared = true
             PlaylistThumbnailStore.clearAll()
             cacheMetadataStore.clearAll()
-            cacheKeyMap.evictAll()
+            artworkCacheKeys.evictAll()
             cooldownMap.clear()
         } finally {
             // Refresh observers even when only part of the cache could be cleared.
@@ -1185,7 +1135,7 @@ object ImageCacheFactory {
         context, owner, expected, revision, clearDisk, metadataFiles, verify, removeOrphans,
         clearMemory = { LOADER.memoryCache?.clear() },
         resetPresentationCaches = {
-            cacheKeyMap.evictAll()
+            artworkCacheKeys.evictAll()
             cooldownMap.clear()
         },
         notifyArtworkInvalidated = {

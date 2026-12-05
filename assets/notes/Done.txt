@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(artwork): separate artwork cache keys
+  - Move key calculation and its existing LRU into ArtworkCacheKeys.kt.
+  - Keep cache-key facades, profile scoping and both paths that evict the same LRU.
 - refactor(rescue): keep profile archive document IO together
   - Move profile archive document reads, preview and write into ProfileStateArchive.kt.
   - Keep Rescue's guards and error handling, including preview computation inside the stream lifetime.
