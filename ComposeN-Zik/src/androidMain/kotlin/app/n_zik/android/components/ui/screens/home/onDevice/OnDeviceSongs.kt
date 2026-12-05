@@ -9,10 +9,8 @@ import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
-
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
-
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,24 +19,15 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.components.glass.PageButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -66,9 +53,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.styling.Dimensions
@@ -76,7 +61,6 @@ import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.forcePlayAtIndex
@@ -375,50 +359,19 @@ fun OnDeviceSong(
     ) {
         if( !isPermissionGranted ) {
             item {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillParentMaxSize()
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.locked),
-                            tint = colorPalette().textDisabled,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize( .4f )
-                        )
-
-                        BasicText(
-                            text = stringResource( R.string.library_local_media_permission_message ),
-                            style = typography().m.copy( color = colorPalette().textDisabled )
-                        )
-
-                        Spacer( Modifier.height( 20.dp ) )
-
-                        PageButton(
-                            border = BorderStroke( 2.dp, colorPalette().accent ),
-                            colors = ButtonDefaults.buttonColors().copy( containerColor = Color.Transparent ),
-                            onClick = {
-                                try {
-                                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.fromParts("package", context.packageName, null )
-                                    }
-                                    settingsLauncher.launch( intent )
-                                } catch ( e: Exception ) {
-                                    Timber.tag("OnDeviceSongs").w(e, "Could not open permission settings")
-                                    Toaster.e(R.string.library_on_device_permission_settings_failed)
-                                }
+                OnDevicePermissionDenied(
+                    onOpenSettings = {
+                        try {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null )
                             }
-                        ) {
-                            BasicText(
-                                text = stringResource( R.string.visualizer_action_open_permission_settings ),
-                                style = typography().l.bold.copy( color = colorPalette().accent )
-                            )
+                            settingsLauncher.launch( intent )
+                        } catch ( e: Exception ) {
+                            Timber.tag("OnDeviceSongs").w(e, "Could not open permission settings")
+                            Toaster.e(R.string.library_on_device_permission_settings_failed)
                         }
-                    }
-                }
+                    },
+                )
             }
         } else {
             if (showFolder4LocalSongs && (displayed?.hasDeviceSongs == true || initialScanPending)) {
@@ -518,4 +471,3 @@ fun OnDeviceSong(
     }
     }
 }
-

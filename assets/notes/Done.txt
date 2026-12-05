@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(on-device): separate the permission denied state
+  - Move the denied-permission presentation into OnDevicePermissionDenied.kt.
+  - Keep the lazy item, Settings launch, scan and playback handling on their existing paths.
 - refactor(player): separate action bar actions and preferences
   - Move action construction and preference parsing into focused files.
   - Keep visual layout, gestures, paging and Glass geometry in ActionBar with the same keys and order.
