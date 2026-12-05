@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(downloads): keep favorite eligibility with favorite sources
+  - Move the existing favorite preference and profile eligibility checks into FavoriteDownloadSources.kt.
+  - Keep the same enqueue, removal, command order and scope at all four entry points.
 - refactor(youtube): separate playlist publication
   - Move existing playlist publication and retry coordination into one owner.
   - Keep profile and session checks, lock order and durable markers. Omit the playlist name from the warning.

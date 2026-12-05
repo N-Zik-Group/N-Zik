@@ -72,7 +72,6 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
 import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
@@ -1653,13 +1652,6 @@ object MyDownloadHelper {
         }
     }
 
-    private fun favoriteDownloadOwner(context: Context, categoryKey: String): ProfileDownloadCommands? {
-        if (!isFavoriteAutoDownloadEnabled(context.preferences, categoryKey) || !isNetworkConnected(context)) {
-            return null
-        }
-        return ProfileDownloadCommands.capture(context)
-    }
-
     fun handleDownload(context: Context, song: Song, removeIfDownloaded: Boolean = false ) {
         if( song.isLocal ) return
 
@@ -1695,9 +1687,6 @@ internal suspend fun initDownloadManagerOffMain(context: Context) {
         Timber.tag("MyDownloadHelper").e(e, "Download manager init failed")
     }
 }
-
-internal fun isFavoriteAutoDownloadEnabled(preferences: SharedPreferences, categoryKey: String): Boolean =
-    preferences.getBoolean(autoDownloadSongKey, false) && preferences.getBoolean(categoryKey, false)
 
 internal fun canAutoDownloadInState(state: Int?): Boolean =
     state == null || state == Download.STATE_FAILED

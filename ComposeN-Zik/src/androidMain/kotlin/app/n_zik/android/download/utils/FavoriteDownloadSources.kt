@@ -1,6 +1,9 @@
 package app.n_zik.android.download.utils
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
@@ -9,10 +12,25 @@ import app.n_zik.android.R
 import app.n_zik.android.components.playlist.loadPlaylistSource
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.autoDownloadSongKey
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.YtMusic
+
+@UnstableApi
+internal fun favoriteDownloadOwner(context: Context, categoryKey: String): ProfileDownloadCommands? {
+    if (!isFavoriteAutoDownloadEnabled(context.preferences, categoryKey) || !isNetworkConnected(context)) {
+        return null
+    }
+    return ProfileDownloadCommands.capture(context)
+}
+
+internal fun isFavoriteAutoDownloadEnabled(preferences: SharedPreferences, categoryKey: String): Boolean =
+    preferences.getBoolean(autoDownloadSongKey, false) && preferences.getBoolean(categoryKey, false)
 
 /** Reuses nonempty cached tracks after a previous album fetch. */
 internal suspend fun selectBookmarkedAlbumTracks(
