@@ -34,8 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import app.n_zik.android.components.menu.MenuMetadataText
-import app.n_zik.android.components.glass.explicitBadgeIconId
-import app.n_zik.android.components.glass.glassExplicitBadgeBackground
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -52,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -73,8 +70,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.typography
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
-import app.n_zik.android.ui.components.tab.toolbar.Icon
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
@@ -103,64 +98,9 @@ import app.n_zik.android.components.glass.GlassSongRowSurface
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.ripple
 import androidx.compose.material3.Icon
 import app.n_zik.android.MODIFIED_PREFIX
 import kotlinx.coroutines.flow.distinctUntilChanged
-
-
-private interface SongIndicator: Icon {
-    override val sizeDp: Dp
-        get() = 18.dp
-    override val color: Color
-        @Composable
-        get() = colorPalette().accent
-
-    override fun onShortClick() { /* Does nothing */ }
-
-    @OptIn(ExperimentalFoundationApi::class)
-    @Composable
-    override fun ToolBarButton() {
-        if (iconId == R.drawable.explicit) {
-            app.n_zik.android.components.ExplicitBadge(
-                color = if (isEnabled) color else color.copy(alpha = 0.5f),
-                modifier = this.modifier.size(sizeDp),
-            )
-            Spacer(Modifier.padding(horizontal = 3.dp))
-            return
-        }
-        val interactionSource = remember { MutableInteractionSource() }
-        Box(
-            modifier = this.modifier
-                .size(sizeDp)
-                .then(if (iconId == R.drawable.explicit) Modifier.glassExplicitBadgeBackground() else Modifier)
-                .clip(uiRoundnessShape())
-                .combinedClickable(
-                    interactionSource = interactionSource,
-                    indication = glassGlobalIndication(ripple(
-                        bounded = false,
-                        radius = 20.dp
-                    )),
-                    enabled = isEnabled,
-                    onClick = ::onShortClick,
-                    onLongClick = {
-                        if (this is Clickable)
-                            this.onLongClick()
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(if (iconId == R.drawable.explicit) explicitBadgeIconId() else iconId),
-                contentDescription = null,
-                modifier = Modifier.size(sizeDp),
-                tint = if (isEnabled) color else color.copy(alpha = 0.5f)
-            )
-        }
-
-        Spacer( Modifier.padding(horizontal = 3.dp) )
-    }
-}
 
 @Composable
 fun SongText(

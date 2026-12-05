@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(ui): separate song row indicators
+  - Move the existing shared indicator rendering out of SongItem.kt.
+  - Keep all three row implementations, existing badges and click/long-press branches.
 - refactor(playback): keep audio quality mappings with transport
   - Move the existing streaming and download quality mappings to PlaybackTransport.kt.
   - Keep both preference enums and the metered fallback with their existing supported values.
