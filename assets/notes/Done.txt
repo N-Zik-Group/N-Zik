@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(podcast): separate episode artwork header
+  - Move the artwork, title and episode summary presentation.
+  - Keep header keys, loading states and expandable search bindings.
 - refactor(history): separate local history grouping
   - Move the local date, title and artist projection out of the list.
   - Keep the collector, device filter, sorting preference and parental reads.

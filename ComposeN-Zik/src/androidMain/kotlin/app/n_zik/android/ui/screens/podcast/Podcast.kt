@@ -2,13 +2,11 @@ package app.n_zik.android.ui.screens.podcast
 
 import app.n_zik.android.utils.player.playNextFromSwipe
 import timber.log.Timber
-import app.n_zik.android.components.glass.GlassArtworkBackdrop
 import app.n_zik.android.components.podcast.PodcastBannerThumbnail
 import app.n_zik.android.components.podcast.PodcastBookmarkAction
 import app.n_zik.android.components.podcast.PodcastEmptyEpisodes
 import app.n_zik.android.components.podcast.PodcastLoadingStatus
 import app.n_zik.android.components.podcast.PodcastPageLoader
-import app.n_zik.android.components.podcast.podcastEpisodeLoadingLabel
 import app.n_zik.android.components.podcast.PodcastPageStatus
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -33,20 +31,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -63,37 +55,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.R
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.shuffleButtonIcon
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.resize
 
 import app.n_zik.android.colorPalette
 import app.n_zik.innertube.Innertube
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.themed.AutoResizeText
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.FontSizeRange
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.toggleCollectionRadio
@@ -110,8 +90,6 @@ import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.models.Song
-import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
-import app.n_zik.android.components.ui.screens.CollectionArtworkTopAction
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
 import app.n_zik.android.components.menu.playlist.CollectionImportStatus
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
@@ -119,11 +97,9 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
@@ -138,21 +114,15 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.fadingEdge
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.enqueue
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
-import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.MODIFIED_PREFIX
@@ -484,71 +454,18 @@ fun Podcast(
                     item(
                         key = "header"
                     ) {
-                    val titleStyle = typography().l.semiBold
-                    val summaryStyle = typography().xs.medium
-                    val episodeCount = podcastPage?.listEpisode.orEmpty().size
-                    val episodeSummary = pluralStringResource(
-                        R.plurals.podcast_episode_count_with_duration,
-                        episodeCount, episodeCount, formatAsTime(totalPlayTimes),
+                    PodcastArtworkHeader(
+                        browseId = browseId,
+                        podcastTitle = podcastTitle,
+                        podcastAuthor = podcastAuthor,
+                        thumbnailUrl = { podcastPage?.thumbnail?.firstOrNull()?.url },
+                        episodeCount = podcastPage?.listEpisode.orEmpty().size,
+                        totalPlayTimes = totalPlayTimes,
+                        initialLoading = initialLoading,
+                        showShimmer = showShimmer,
+                        forceShimmer = forceShimmer,
+                        loadedEpisodeCount = { podcastLoadState.loadedEpisodeCount },
                     )
-                    val summary = listOfNotNull(
-                        podcastAuthor?.let(::cleanPrefix)?.takeIf(String::isNotBlank), episodeSummary,
-                    ).joinToString(" · ")
-                    val artworkModifier = if (isLandscape) Modifier.fillMaxWidth()
-                        else Modifier.fillMaxWidth().aspectRatio(4f / 3f)
-                    GlassArtworkBackdrop(hasArtwork = !isLandscape && !showShimmer) { artworkBackdrop ->
-                        Box(artworkModifier) {
-                            if (!isLandscape) {
-                                val imageModifier = Modifier.then(artworkBackdrop).fillMaxWidth()
-                                    .align(Alignment.Center)
-                                    .fadingEdge(
-                                        top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + Dimensions.fadeSpacingTop,
-                                        bottom = Dimensions.fadeSpacingBottom,
-                                    )
-                                if (showShimmer) {
-                                    ArtworkShimmerPlaceholder(imageModifier, aspectRatio = 4f / 3f)
-                                } else {
-                                    ImageCacheFactory.AsyncImage(
-                                        shape = null, thumbnailUrl = podcastPage?.thumbnail?.firstOrNull()?.url?.resize(1000, 1000),
-                                        contentDescription = stringResource(R.string.accessibility_loading),
-                                        modifier = imageModifier,
-                                    )
-                                }
-                            }
-                            AutoResizeText(
-                                text = podcastTitle ?: stringResource(R.string.podcast_title),
-                                style = titleStyle,
-                                fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                fontWeight = titleStyle.fontWeight,
-                                fontFamily = titleStyle.fontFamily,
-                                color = titleStyle.color,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                shimmer = showShimmer,
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                                    .padding(horizontal = 30.dp).padding(bottom = 20.dp),
-                            )
-                            val summaryModifier = Modifier.align(Alignment.BottomCenter)
-                            if (initialLoading) {
-                                BasicText(
-                                    podcastEpisodeLoadingLabel(podcastLoadState.loadedEpisodeCount),
-                                    style = summaryStyle.copy(color = colorPalette().textSecondary),
-                                    maxLines = 1,
-                                    modifier = summaryModifier,
-                                )
-                            } else if (forceShimmer) {
-                                MeasuredMetadataPlaceholder(summary, summaryStyle, summaryModifier, maxLines = 1)
-                            } else {
-                                BasicText(summary, style = summaryStyle, maxLines = 1, modifier = summaryModifier)
-                            }
-                            CollectionArtworkTopAction {
-                                CollectionArtworkShareButton(
-                                    ExternalUris.youtubeMusicPodcast(browseId),
-                                )
-                            }
-                        }
-                    }
                 }
 
                 item(
