@@ -1152,29 +1152,13 @@ class PlayerServiceModern : MediaLibraryService(),
         val cleanup = stoppedStreamingCleanup
         stoppedStreamingCleanup = null
         destructionStarted.complete(Unit)
-        if (cleanup == null) {
-            releaseStreamingCache()
-        } else {
-            // The players have closed their data sources. Keep Media3's live index until cleanup ends.
-            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                try {
-                    cleanup(bound)
-                } finally {
-                    releaseStreamingCache()
-                }
-            }
-        }
-    }
-
-    private fun releaseStreamingCache() {
-        try {
-            if (::cache.isInitialized) synchronized(cache) {
-                streamingCacheChanges.close()
-                cache.release()
-            }
-        } finally {
-            destructionCompleted.complete(Unit)
-        }
+        shutdownPlaybackStreamingCache(
+            bound = bound,
+            cleanup = cleanup,
+            cache = { if (::cache.isInitialized) cache else null },
+            changes = streamingCacheChanges,
+            onReleased = { destructionCompleted.complete(Unit) },
+        )
     }
 
     private fun releasePlaybackPlayersOnDestroy() {
@@ -2624,7 +2608,7 @@ class PlayerServiceModern : MediaLibraryService(),
             return discardCrossfadePreparation()
         }
         val mediaDuration = owner.duration
-        if (mediaDuration == C.TIME_UNSET || mediaDuration <= duration || (crossfadeGapless && isNextItemGapless())) {
+        if (mediaDuration == C.TIME_UNSET || mediaDuration <= duration || (crossfadeGapless && player.isNextItemGapless())) {
             return discardCrossfadePreparation()
         }
 
@@ -2678,37 +2662,6 @@ class PlayerServiceModern : MediaLibraryService(),
             beginFade = { startCrossfade(duration, ::stillOwnsFade) },
             onOwnershipLost = ::discardCrossfadePreparation,
         )
-    }
-
-    private fun isNextItemGapless(): Boolean {
-        val current = player.currentMediaItem ?: return false
-        val nextIndex = player.nextMediaItemIndex
-        if (nextIndex == C.INDEX_UNSET) return false
-        val next = player.getMediaItemAt(nextIndex)
-
-        val currentMeta = current.mediaMetadata
-        val nextMeta = next.mediaMetadata
-
-        // 1. Check explicitly set albumId in extras
-        val currentAlbumId = currentMeta.extras?.getString("albumId")
-        val nextAlbumId = nextMeta.extras?.getString("albumId")
-        if (!currentAlbumId.isNullOrBlank() && currentAlbumId == nextAlbumId) return true
-
-        // 2. Check explicitly set albumTitle
-        val currentAlbumTitle = currentMeta.albumTitle?.toString()
-        val nextAlbumTitle = nextMeta.albumTitle?.toString()
-        if (!currentAlbumTitle.isNullOrBlank() && currentAlbumTitle == nextAlbumTitle) return true
-
-        // 3. Fallback: YouTube Music albums often lack album metadata but share the exact same artwork URL
-        val currentArtwork = currentMeta.artworkUri?.toString()
-        val nextArtwork = nextMeta.artworkUri?.toString()
-        if (!currentArtwork.isNullOrBlank() && !currentArtwork.startsWith("android.resource")) {
-            val baseCurrent = currentArtwork.substringBefore("=").substringBefore("?")
-            val baseNext = nextArtwork?.substringBefore("=")?.substringBefore("?")
-            if (baseCurrent == baseNext) return true
-        }
-
-        return false
     }
 
     private fun createCrossfadeExoPlayer(): ExoPlayer {
@@ -2830,7 +2783,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private fun commitPreparedCrossfade(armedDuration: Int) {
         if (isCrossfading) return
-        if (sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || crossfadeDuration != armedDuration || (crossfadeGapless && isNextItemGapless())) {
+        if (sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || crossfadeDuration != armedDuration || (crossfadeGapless && player.isNextItemGapless())) {
             return discardCrossfadePreparation()
         }
 

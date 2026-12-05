@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(playback): separate cache shutdown and gapless classification
+  - Move streaming cache shutdown and adjacent-track classification beside playback helpers.
+  - Keep teardown order, status publication and the current player reference.
 - refactor(album): separate saved album menu header
   - Move the saved album artwork and header actions together.
   - Keep the captured profile, independent bookmark observations and share guard.

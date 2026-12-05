@@ -1,5 +1,8 @@
 package app.n_zik.android.playback.services
 
+import androidx.media3.datasource.cache.Cache
+import kotlinx.coroutines.launch
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
@@ -46,5 +49,40 @@ internal fun openPlaybackStreamingCache(
         cacheDatabaseProvider(context.applicationContext, location.indexDbName),
     ).also { cache ->
         if (privateRoot != null) onCreated(cache, privateRoot)
+    }
+}
+
+@UnstableApi
+internal fun shutdownPlaybackStreamingCache(
+    bound: ActiveStreamingCleanup.BoundCache?,
+    cleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?,
+    cache: () -> Cache?,
+    changes: StreamingCacheChanges,
+    onReleased: () -> Unit,
+) {
+    fun release() {
+        try {
+            cache()?.let { currentCache ->
+                synchronized(currentCache) {
+                    changes.close()
+                    currentCache.release()
+                }
+            }
+        } finally {
+            onReleased()
+        }
+    }
+
+    if (cleanup == null) {
+        release()
+    } else {
+        // The players have closed their data sources. Keep Media3's live index until cleanup ends.
+        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+            try {
+                cleanup(bound)
+            } finally {
+                release()
+            }
+        }
     }
 }
