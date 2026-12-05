@@ -17,7 +17,6 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.hasYouTubeAuthCookie
 import app.n_zik.innertube.models.PlayerResponse
-import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
 import io.ktor.client.call.body
 import kotlinx.coroutines.CancellationException
@@ -40,7 +39,6 @@ import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.security.potoken.PoTokenGenerator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
@@ -305,34 +303,6 @@ internal fun fetchFormatIfMissing(videoId: String) {
             formatFetchGate.release(videoId)
         }
     }
-}
-
-/**
- * Maps an [AudioQualityFormat] to an InnerTubeX audio quality (streaming).
- * InnerTubeX only supports AUTO/HIGH/LOW, so Auto resolves to LOW on metered
- * connections and AUTO otherwise.
- */
-fun audioQualityToInnerTubeX(
-    audioQualityFormat: AudioQualityFormat,
-    connectionMetered: Boolean
-): InnerTubeXAudioQuality = when (audioQualityFormat) {
-    AudioQualityFormat.High -> InnerTubeXAudioQuality.HIGH
-    AudioQualityFormat.Low -> InnerTubeXAudioQuality.LOW
-    else -> if (connectionMetered) InnerTubeXAudioQuality.LOW else InnerTubeXAudioQuality.AUTO
-}
-
-/**
- * Maps a [DownloadQualityFormat] to an InnerTubeX audio quality.
- * Identical to the streaming mapping: InnerTubeX only supports AUTO/HIGH/LOW,
- * so Auto resolves to LOW on metered connections and AUTO otherwise.
- */
-fun downloadQualityToInnerTubeX(
-    downloadQualityFormat: DownloadQualityFormat,
-    connectionMetered: Boolean
-): InnerTubeXAudioQuality = when (downloadQualityFormat) {
-    DownloadQualityFormat.High -> InnerTubeXAudioQuality.HIGH
-    DownloadQualityFormat.Low -> InnerTubeXAudioQuality.LOW
-    else -> if (connectionMetered) InnerTubeXAudioQuality.LOW else InnerTubeXAudioQuality.AUTO
 }
 
 /** Skips catalogue enrichment for the last song format saved by a completed download. */

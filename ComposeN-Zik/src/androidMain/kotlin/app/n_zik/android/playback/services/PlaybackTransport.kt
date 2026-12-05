@@ -6,6 +6,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
@@ -16,11 +17,33 @@ import kotlinx.coroutines.ensureActive
 import app.n_zik.android.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.utils.isConnectionMetered
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
+
+/** Maps streaming quality to InnerTubeX, with a low-quality fallback on metered networks in Auto mode. */
+fun audioQualityToInnerTubeX(
+    audioQualityFormat: AudioQualityFormat,
+    connectionMetered: Boolean
+): InnerTubeXAudioQuality = when (audioQualityFormat) {
+    AudioQualityFormat.High -> InnerTubeXAudioQuality.HIGH
+    AudioQualityFormat.Low -> InnerTubeXAudioQuality.LOW
+    else -> if (connectionMetered) InnerTubeXAudioQuality.LOW else InnerTubeXAudioQuality.AUTO
+}
+
+/** Maps download quality to InnerTubeX, with a low-quality fallback on metered networks in Auto mode. */
+fun downloadQualityToInnerTubeX(
+    downloadQualityFormat: DownloadQualityFormat,
+    connectionMetered: Boolean
+): InnerTubeXAudioQuality = when (downloadQualityFormat) {
+    DownloadQualityFormat.High -> InnerTubeXAudioQuality.HIGH
+    DownloadQualityFormat.Low -> InnerTubeXAudioQuality.LOW
+    else -> if (connectionMetered) InnerTubeXAudioQuality.LOW else InnerTubeXAudioQuality.AUTO
+}
 
 internal enum class PlaybackTransportKind { Progressive, Hls, Sabr }
 
