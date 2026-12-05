@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(menu): separate the song grid menu
+  - Move the current song grid layout into the same menu package.
+  - Keep original section order, indices, source and Last.fm or Listen Together guards.
 - refactor(library): separate home song row overlays
   - Move the decorative and information overlays of song rows.
   - Preserve lazy placement, playback, drag and read timing for sort and position.

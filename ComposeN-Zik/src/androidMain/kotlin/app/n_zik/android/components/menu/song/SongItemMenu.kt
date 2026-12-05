@@ -1,18 +1,13 @@
 package app.n_zik.android.components.menu.song
 
 import app.n_zik.android.components.menu.MenuSectionTitle
-
 import android.content.Intent
 import app.n_zik.android.components.menu.openExternalMenuLink
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -23,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
@@ -32,9 +26,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.MenuStyle
@@ -62,7 +54,6 @@ import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.sync.FavoriteAction
@@ -70,7 +61,6 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.components.menu.playlist.OpenCollectionMenuAction
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
@@ -111,7 +101,6 @@ import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.withPodcastSource
 import app.n_zik.android.utils.withPlaybackAlbum
@@ -260,100 +249,14 @@ class SongItemMenu private constructor(
     private fun GridMenu(
         buttons: List<Button>,
         listenTogetherActions: List<MenuIcon>,
-    ) = GridMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
-        val lastFmSectionSize = if (showLastFmSection) 2 else 0
-        // Section: Info
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            MenuSectionTitle(stringResource(R.string.common_information_title))
-        }
-        buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-        if (song.isLocal) {
-            // Local songs: editMetadata at index 1 (always present — the FFmpeg module
-            // is downloaded on first use, spec-ffmpeg-extension-module)
-            val playbackStart = LOCAL_SONG_PLAYBACK_START
-            // Section: Management
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.library_management_section_title))
-            }
-            refreshBtn?.let { if (it is MenuIcon) item { it.GridMenuItem() } }
-            for (i in 1 until playbackStart) {
-                buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
-            buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            for (i in (playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT) {
-                val action = buttons.getOrNull(i) as? MenuIcon ?: continue
-                if (action is LikeComponent && !action.isMenuVisible) continue
-                item { action.GridMenuItem() }
-            }
-
-            // Section: Playback
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-            }
-            buttons.activeRadioAction()?.let { action -> item { action.GridMenuItem() } }
-            for (i in (playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2) {
-                buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-            }
-            buttons.localTrackNavigationActions().forEach { button -> item { button.GridMenuItem() } }
-        } else {
-            // Remote songs: renameSong(1), changeAuthor(2), changeCover(3)
-            // Section: Playback
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-            }
-            buttons.trackRadioAction(offlineMode)?.let { action -> item { action.GridMenuItem() } }
-            buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(6)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-            // Section: Listen Together (room menu, then suggest-to-host for guests in a room) —
-            // pruned in full offline mode (network feature)
-            if (listenTogetherActions.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    MenuSectionTitle(stringResource(R.string.listen_together_title))
-                }
-                listenTogetherActions.forEach { action -> item { action.GridMenuItem() } }
-            }
-
-            // Section: Management
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.library_management_section_title))
-            }
-            buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            (buttons.getOrNull(7) as? LikeComponent)?.takeIf { it.isMenuVisible }?.let { item { it.GridMenuItem() } }
-            buttons.getOrNull(8)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.filterIsInstance<UpdateSongDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            buttons.filterIsInstance<DeleteSongDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            refreshBtn?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-            // Section: Navigation
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-            }
-            for (i in 9 until buttons.size - lastFmSectionSize) {
-                val btn = buttons.getOrNull(i)
-                if (btn is ChangeAlbumBrowseIdDialog || btn is ChangeArtistBrowseIdDialog || btn is UpdateSongDialog || btn is DeleteSongDialog || btn is ExportCacheDialog) continue
-                btn?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
-
-            if (showLastFmSection && !offlineMode) {
-                // Section: Last.fm
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    MenuSectionTitle(stringResource(R.string.settings_lastfm_title))
-                }
-                buttons.getOrNull(buttons.size - 2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-                buttons.getOrNull(buttons.size - 1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
-        }
-    }
+    ) = SongItemGridMenu(
+        buttons = buttons,
+        listenTogetherActions = listenTogetherActions,
+        isLocal = { song.isLocal },
+        refreshBtn = { refreshBtn },
+        showLastFmSection = { showLastFmSection },
+        offlineMode = { offlineMode },
+    )
 
     @Composable
     override fun MenuComponent() {
