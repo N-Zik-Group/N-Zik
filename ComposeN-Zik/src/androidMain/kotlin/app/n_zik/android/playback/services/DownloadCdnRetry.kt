@@ -57,13 +57,12 @@ internal class DownloadCdnRetry(
         }
     }
 
-    /** Charges a tokenless SABR renewal against the current request's extraction budget. */
+    /** Allows one optional SABR renewal independently of rejection recovery. */
     @Synchronized
     fun beforeSabrRenewal(checkOwner: () -> Unit): Set<String>? {
         checkOwner()
-        if (proactiveSabrRenewed || resolutions >= MAX_REJECTION_RESOLUTIONS) return null
+        if (proactiveSabrRenewed) return null
         proactiveSabrRenewed = true
-        resolutions++
         return rejectedClients.toSet()
     }
 

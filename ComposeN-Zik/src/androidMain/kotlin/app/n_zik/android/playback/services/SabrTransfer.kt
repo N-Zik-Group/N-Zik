@@ -1,21 +1,25 @@
 package app.n_zik.android.playback.services
 
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.takeWhile
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.selectUnbiased
 import timber.log.Timber
+
+private const val MAX_RENEWAL_HISTORY_BYTES = 8 * 1024 * 1024
+private const val MAX_RENEWAL_HISTORY_CHUNKS = 64
 
 @OptIn(ExperimentalSabrApi::class)
 internal class SabrStreamAttempt(
@@ -24,7 +28,7 @@ internal class SabrStreamAttempt(
     val isTokenless: () -> Boolean = { bootstrap.poToken?.isNotEmpty() != true },
 )
 
-/** Resolves a fresh tokenless transport while the original still supplies audio. */
+/** Stages a tokenless replacement while the original still supplies audio. */
 @OptIn(ExperimentalSabrApi::class)
 internal fun SabrStreamAttempt.chunksWithRenewal(
     initialTimeMs: Long,
@@ -34,95 +38,246 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
     checkCurrent: () -> Unit = {},
 ): Flow<SabrChunk> = flow {
     coroutineScope {
-        var pendingRenewal: Deferred<SabrStreamAttempt?>? = null
-        var replacement: SabrStreamAttempt? = null
-        var boundary: SabrChunk? = null
+        val original = SabrProducer(this) {
+            chunksAt(initialTimeMs).map { OriginalSabrChunk(it, isTokenless()) }
+        }
+        var candidate: SabrProducer<SabrChunk>? = null
+        var deadline: Job? = null
+        var preparation: SabrHandoff? = null
+        var renewalStarted = false
         var initialization: SabrChunk? = null
         var frontier = 0L
+        var cutover = false
+
+        fun discardCandidate() {
+            candidate?.cancel()
+            candidate = null
+            deadline?.cancel()
+            preparation = null
+        }
+
         try {
-            chunksAt(initialTimeMs).takeWhile { chunk ->
-                checkCurrent()
-                emit(chunk)
-                if (chunk.isInitialization && chunk.data.isNotEmpty() && initialization == null) initialization = chunk
-                val time = chunk.startMs
-                val duration = chunk.durationMs ?: 0L
-                if (!chunk.isInitialization && chunk.data.isNotEmpty() && chunk.endRangeExclusive > frontier) {
-                    frontier = chunk.endRangeExclusive
-                    val canSwitch = time != null && time >= 0L && duration > 0L && time <= Long.MAX_VALUE - duration &&
-                        time + duration - initialTimeMs >= renewalAfterMs &&
-                        bootstrap.contentLengthBytes?.let { frontier < it } != false &&
-                        bootstrap.durationMs - (time + duration) > SabrPlaybackDataSource.END_TOLERANCE_MS
-                    if (canSwitch) {
-                        if (pendingRenewal == null && isTokenless()) {
-                            pendingRenewal = async {
-                                try {
-                                    withTimeoutOrNull(renewalTimeoutMs) { renew() }?.takeIf { bootstrap.hasSameAudio(it.bootstrap) }
-                                } catch (_: CancellationException) {
-                                    currentCoroutineContext().ensureActive()
+            var reading = true
+            while (reading && !cutover) {
+                selectUnbiased<Unit> {
+                    val staged = candidate
+                    val handoff = preparation
+                    if (staged != null && handoff != null) {
+                        staged.chunks.onReceiveCatching { result ->
+                            checkCurrent()
+                            val failure = result.exceptionOrNull()
+                            if (failure != null && (failure is PlaybackTransportSessionChangedException || failure.isPlaybackCancellation())) {
+                                throw failure
+                            }
+                            val chunk = result.getOrNull()
+                            if (chunk == null) {
+                                failure?.let { Timber.tag("SabrTransfer").d("Proactive stream failed (%s)", it.javaClass.simpleName) }
+                                discardCandidate()
+                            } else {
+                                val extension = try {
+                                    handoff.verify(chunk, initialization, bootstrap.contentLengthBytes)
+                                } catch (failure: IOException) {
+                                    Timber.tag("SabrTransfer").d("Proactive stream failed verification (%s)", failure.message)
+                                    discardCandidate()
                                     null
-                                } catch (failure: Exception) {
-                                    Timber.tag("SabrTransfer").d("Proactive resolution failed (%s)", failure.javaClass.simpleName)
-                                    null
+                                }
+                                if (extension != null && staged.commit()) {
+                                    deadline?.cancel()
+                                    preparation = null
+                                    original.cancel()
+                                    cutover = true
+                                    emit(extension)
                                 }
                             }
                         }
-                        val pending = pendingRenewal
-                        if (pending?.isCompleted == true) {
-                            replacement = pending.await()
-                            if (replacement != null) boundary = chunk
+                    }
+                    original.chunks.onReceiveCatching { result ->
+                        checkCurrent()
+                        result.exceptionOrNull()?.let { throw it }
+                        val originalChunk = result.getOrNull()
+                        if (originalChunk == null) {
+                            reading = false
+                        } else {
+                            val chunk = originalChunk.chunk
+                            emit(chunk)
+                            if (chunk.isInitialization && chunk.data.isNotEmpty() && initialization == null) initialization = chunk
+                            if (!chunk.isInitialization && chunk.hasValidRange() && chunk.endRangeExclusive > frontier) {
+                                val previousFrontier = frontier
+                                frontier = chunk.endRangeExclusive
+                                if (handoff != null) {
+                                    if (!handoff.remember(chunk, previousFrontier)) discardCandidate()
+                                } else if (!renewalStarted && canRenew(chunk, initialTimeMs, renewalAfterMs) && originalChunk.tokenless) {
+                                    renewalStarted = true
+                                    val startMs = checkNotNull(chunk.startMs)
+                                    val restart = (startMs - SabrPlaybackDataSource.SEEK_PREROLL_MS).coerceAtLeast(0L)
+                                    val replacement = SabrProducer(this@coroutineScope) {
+                                        checkCurrent()
+                                        renew()?.takeIf { bootstrap.hasSameAudio(it.bootstrap) }?.chunksAt?.invoke(restart)
+                                    }
+                                    preparation = SabrHandoff(chunk)
+                                    candidate = replacement
+                                    deadline = launch {
+                                        delay(renewalTimeoutMs)
+                                        replacement.expire()
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                replacement == null
-            }.collect {}
+            }
+
+            if (cutover) {
+                for (chunk in checkNotNull(candidate).chunks) {
+                    checkCurrent()
+                    if (chunk.data.isEmpty()) continue
+                    chunk.requireValidRange(bootstrap.contentLengthBytes)
+                    if (chunk.isInitialization) {
+                        chunk.verifyInitialization(initialization)
+                    } else if (chunk.endRangeExclusive > frontier) {
+                        emit(chunk)
+                    }
+                }
+                checkCurrent()
+            }
         } finally {
-            pendingRenewal?.cancel()
-        }
-        val renewed = replacement ?: return@coroutineScope
-        val previous = checkNotNull(boundary)
-        renewed.verifiedContinuation(previous, initialization, frontier).collect { chunk ->
-            checkCurrent()
-            emit(chunk)
+            original.cancel()
+            discardCandidate()
         }
     }
 }
 
-/** Checks the overlapping bytes before exposing any new media from the renewed source. */
 @OptIn(ExperimentalSabrApi::class)
-private fun SabrStreamAttempt.verifiedContinuation(
-    previous: SabrChunk,
-    initialization: SabrChunk?,
-    frontier: Long,
-): Flow<SabrChunk> = flow {
-    val restart = (checkNotNull(previous.startMs) - SabrPlaybackDataSource.SEEK_PREROLL_MS).coerceAtLeast(0L)
-    var verifiedThrough = previous.startRange
-    chunksAt(restart).collect { chunk ->
-        if (chunk.data.isEmpty()) return@collect
-        if (chunk.startRange < 0L || chunk.startRange > Long.MAX_VALUE - chunk.data.size) {
-            throw IOException("Renewed SABR returned an invalid range")
+private data class OriginalSabrChunk(val chunk: SabrChunk, val tokenless: Boolean)
+
+private class SabrProducer<T>(scope: CoroutineScope, open: suspend () -> Flow<T>?) {
+    val chunks = Channel<T>(Channel.RENDEZVOUS)
+    private val preparing = AtomicBoolean(true)
+    private val job = scope.launch {
+        try {
+            open()?.collect { chunks.send(it) }
+        } catch (failure: Exception) {
+            chunks.close(failure)
         }
+    }.also { job -> job.invokeOnCompletion { failure -> chunks.close(failure) } }
+
+    fun cancel() {
+        chunks.cancel()
+        job.cancel()
+    }
+
+    // The deadline and cutover can run on different threads.
+    fun commit(): Boolean = preparing.compareAndSet(true, false)
+
+    fun expire() {
+        if (preparing.compareAndSet(true, false)) {
+            chunks.close()
+            job.cancel()
+        }
+    }
+}
+
+/** Holds only the original bytes that the candidate may need to verify. */
+@OptIn(ExperimentalSabrApi::class)
+private class SabrHandoff(anchor: SabrChunk) {
+    private data class Range(val start: Long, val chunk: SabrChunk)
+
+    private val history = mutableListOf(Range(anchor.startRange, anchor))
+    private var retainedBytes = anchor.data.size
+    private var verifiedThrough = anchor.startRange
+
+    fun remember(chunk: SabrChunk, frontier: Long): Boolean {
+        if (chunk.startRange > frontier || history.size == MAX_RENEWAL_HISTORY_CHUNKS ||
+            chunk.data.size > MAX_RENEWAL_HISTORY_BYTES - retainedBytes
+        ) return false
+        history += Range(frontier, chunk)
+        retainedBytes += chunk.data.size
+        return true
+    }
+
+    fun verify(chunk: SabrChunk, initialization: SabrChunk?, contentLength: Long?): SabrChunk? {
+        if (chunk.data.isEmpty()) return null
+        chunk.requireValidRange(contentLength)
         if (chunk.isInitialization) {
-            initialization?.let { original ->
-                if (original.startRange != chunk.startRange || !original.data.contentEquals(chunk.data)) {
-                    throw IOException("Renewed SABR changed the audio initialization data")
-                }
-            }
-            return@collect
+            chunk.verifyInitialization(initialization)
+            return null
         }
-        if (verifiedThrough < frontier) {
-            if (chunk.startRange > verifiedThrough) throw IOException("Renewed SABR skipped the verification boundary")
-            val start = maxOf(previous.startRange, chunk.startRange)
-            val end = minOf(frontier, chunk.endRangeExclusive)
-            for (position in start until end) {
-                if (previous.data[(position - previous.startRange).toInt()] != chunk.data[(position - chunk.startRange).toInt()]) {
+        if (chunk.startRange > verifiedThrough) throw IOException("Renewed SABR skipped the verification boundary")
+
+        val previous = history.last().chunk
+        val frontier = previous.endRangeExclusive
+        for ((start, original) in history) {
+            val overlapStart = maxOf(start, chunk.startRange)
+            val overlapEnd = minOf(original.endRangeExclusive, chunk.endRangeExclusive)
+            if (overlapStart >= overlapEnd) continue
+            val originalOffset = (overlapStart - original.startRange).toInt()
+            val candidateOffset = (overlapStart - chunk.startRange).toInt()
+            for (index in 0 until (overlapEnd - overlapStart).toInt()) {
+                if (original.data[originalOffset + index] != chunk.data[candidateOffset + index]) {
                     throw IOException("Renewed SABR changed the audio boundary")
                 }
             }
-            verifiedThrough = maxOf(verifiedThrough, end)
         }
-        if (verifiedThrough == frontier && chunk.endRangeExclusive > frontier) emit(chunk)
+        verifiedThrough = maxOf(verifiedThrough, minOf(frontier, chunk.endRangeExclusive))
+        if (verifiedThrough < frontier || chunk.endRangeExclusive <= frontier) return null
+        if (chunk.startRange < history.first().start) {
+            throw IOException("Renewed SABR extended from outside the verification window")
+        }
+        chunk.verifyMediaContinuity(previous)
+
+        // The original already emitted the verified prefix.
+        val overlap = (frontier - chunk.startRange).toInt()
+        return if (overlap == 0) chunk else chunk.copy(
+            data = chunk.data.copyOfRange(overlap, chunk.data.size),
+            startRange = frontier,
+        )
     }
-    if (verifiedThrough != frontier) throw IOException("Renewed SABR did not repeat the audio boundary")
+}
+
+@OptIn(ExperimentalSabrApi::class)
+private fun SabrChunk.hasValidRange(): Boolean =
+    data.isNotEmpty() && data.size <= SabrPlaybackDataSource.MAX_CHUNK_BYTES &&
+        startRange >= 0L && startRange <= Long.MAX_VALUE - data.size
+
+@OptIn(ExperimentalSabrApi::class)
+private fun SabrChunk.requireValidRange(contentLength: Long?) {
+    if (!hasValidRange() || contentLength?.let { endRangeExclusive > it } == true) {
+        throw IOException("Renewed SABR returned an invalid range")
+    }
+}
+
+@OptIn(ExperimentalSabrApi::class)
+private fun SabrChunk.verifyInitialization(original: SabrChunk?) {
+    if (original != null && (original.startRange != startRange || !original.data.contentEquals(data))) {
+        throw IOException("Renewed SABR changed the audio initialization data")
+    }
+}
+
+@OptIn(ExperimentalSabrApi::class)
+private fun SabrChunk.verifyMediaContinuity(previous: SabrChunk) {
+    val previousSequence = previous.sequenceNumber ?: return
+    val previousEndMs = previous.mediaEndTimeMs()
+    val time = startMs
+    if (sequenceNumber?.toLong() != previousSequence.toLong() + 1L ||
+        time == null || mediaEndTimeMs() == null || previousEndMs == null ||
+        time - previousEndMs > SabrPlaybackDataSource.END_TOLERANCE_MS
+    ) throw IOException("Renewed SABR has discontinuous media metadata")
+}
+
+@OptIn(ExperimentalSabrApi::class)
+private fun SabrChunk.mediaEndTimeMs(): Long? {
+    val time = startMs ?: return null
+    val duration = durationMs ?: return null
+    if (time < 0L || duration <= 0L || time > Long.MAX_VALUE - duration) return null
+    return time + duration
+}
+
+@OptIn(ExperimentalSabrApi::class)
+private fun SabrStreamAttempt.canRenew(chunk: SabrChunk, initialTimeMs: Long, renewalAfterMs: Long): Boolean {
+    val end = chunk.mediaEndTimeMs() ?: return false
+    return end - initialTimeMs >= renewalAfterMs &&
+        bootstrap.contentLengthBytes?.let { chunk.endRangeExclusive < it } != false &&
+        bootstrap.durationMs - end > SabrPlaybackDataSource.END_TOLERANCE_MS
 }
 
 @OptIn(ExperimentalSabrApi::class)

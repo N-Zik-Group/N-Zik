@@ -39,16 +39,22 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.models.Format
 
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SabrPlaybackDataSourceTest {
+    @get:Rule val folder = TemporaryFolder()
+
     @Test
     fun `overlapping chunks deliver only the original bytes until exact EOF`() {
         val source = source(
@@ -136,103 +142,185 @@ class SabrPlaybackDataSourceTest {
     }
 
     @Test
-    fun `tokenless renewal repeats verified bytes and refuses a different representation or boundary`() = runTest {
-        val original = renewalBootstrap()
-        val initial = SabrStreamAttempt(original, {
+    fun `an unverified replacement leaves the original audio intact`() = runTest {
+        val bootstrap = renewalBootstrap()
+        val initialization = chunk(0, "a", initialization = true)
+        val firstMedia = chunk(1, "b", 0).copy(sequenceNumber = 1, durationMs = 1_000L)
+        val original = SabrStreamAttempt(bootstrap, {
             flow {
-                emit(chunk(0, "a", initialization = true))
-                emit(chunk(1, "b", 0).copy(durationMs = 1_000L))
-                // Run the pending resolution before selecting the next original media boundary.
-                yield()
-                emit(chunk(2, "c", 1_000).copy(durationMs = 1_000L))
-                emit(chunk(3, "de", 2_000).copy(durationMs = 8_000L))
+                emit(initialization)
+                emit(firstMedia)
+                delay(50L)
+                emit(chunk(2, "cde", 1_000).copy(sequenceNumber = 2, durationMs = 9_000L))
             }
         })
-        data class Candidate(val bootstrap: SabrBootstrap, val repeated: String, val expected: String?)
-        val cases = listOf(
-            Candidate(renewalBootstrap(), "c", "abcde"),
-            Candidate(renewalBootstrap(lastModified = 124L), "x", "abcde"),
-            Candidate(renewalBootstrap(), "x", null),
+        val extension = chunk(2, "XYz", 1_000).copy(sequenceNumber = 2, durationMs = 9_000L)
+        val candidates = listOf(
+            SabrStreamAttempt(renewalBootstrap(lastModified = 124L), { flowOf(firstMedia, extension) }),
+            SabrStreamAttempt(bootstrap, {
+                flowOf(chunk(0, "x", initialization = true), firstMedia, extension)
+            }),
+            SabrStreamAttempt(bootstrap, { flowOf(chunk(-1, "xb", 0), firstMedia, extension) }),
+            SabrStreamAttempt(bootstrap, { flowOf(firstMedia.copy(data = "x".encodeToByteArray()), extension) }),
+            SabrStreamAttempt(bootstrap, { flowOf(extension) }),
+            SabrStreamAttempt(bootstrap, { flowOf(initialization, firstMedia) }),
+            SabrStreamAttempt(bootstrap, { flowOf(firstMedia, extension.copy(sequenceNumber = 3)) }),
+            SabrStreamAttempt(bootstrap, {
+                flow {
+                    emit(firstMedia)
+                    throw IOException("Replacement request failed after resolution")
+                }
+            }),
         )
-        for (case in cases) {
+        for (replacement in candidates) {
             var attempts = 0
-            val result = runCatching {
-                initial.chunksWithRenewal(0L, renewalAfterMs = 1_000L, renew = {
-                    attempts++
-                    SabrStreamAttempt(case.bootstrap, {
-                        flowOf(chunk(0, "a", initialization = true), chunk(2, case.repeated, 1_000), chunk(3, "de", 2_000))
-                    })
-                }).toList()
-            }
-            if (case.expected == null) {
-                assertTrue(result.exceptionOrNull() is IOException)
-            } else {
-                assertEquals(case.expected, result.getOrThrow().joinToString("") { it.data.decodeToString() })
-            }
+            val result = original.chunksWithRenewal(0L, renewalAfterMs = 1_000L, renew = {
+                attempts++
+                replacement
+            }).toList()
+            assertEquals("abcde", result.joinToString("") { it.data.decodeToString() })
             assertEquals(1, attempts)
         }
     }
 
     @Test
-    fun `a pending renewal lets playback advance and then verifies the newest boundary`() = runTest {
+    fun `a verified replacement crosses the advancing boundary and preserves durable capture`() = runTest {
         val bootstrap = renewalBootstrap()
-        val releaseRenewal = CompletableDeferred<Unit>()
-        val resolutionStarted = CompletableDeferred<Unit>()
+        val candidateReading = CompletableDeferred<Unit>()
+        val allowCandidate = CompletableDeferred<Unit>()
+        val originalCancelled = CompletableDeferred<Unit>()
         var renewedFrom: Long? = null
         val published = mutableListOf<SabrChunk>()
-        val firstMedia = chunk(1, "b", 0).copy(durationMs = 1_000L)
-        val pendingMedia = chunk(2, "c", 1_000).copy(durationMs = 1_000L)
-        val switchMedia = chunk(3, "d", 2_000).copy(durationMs = 1_000L)
+        val initialization = chunk(0, "a", initialization = true)
+        val first = chunk(1, "b", 1_000).copy(sequenceNumber = 1, durationMs = 1_000L)
+        val pending = chunk(2, "c", 2_000).copy(sequenceNumber = 2, durationMs = 1_000L)
         val original = SabrStreamAttempt(bootstrap, {
             flow {
-                emit(chunk(0, "a", initialization = true))
-                emit(firstMedia)
-                resolutionStarted.await()
-                emit(pendingMedia)
-                assertFalse(releaseRenewal.isCompleted)
-                assertEquals(listOf(0L, 1L, 2L), published.map { it.startRange })
-                releaseRenewal.complete(Unit)
-                yield()
-                emit(switchMedia)
-                error("Original SABR kept producing after the verified boundary")
+                try {
+                    emit(initialization)
+                    emit(first)
+                    candidateReading.await()
+                    emit(pending)
+                    awaitCancellation()
+                } finally {
+                    originalCancelled.complete(Unit)
+                }
             }
         })
         original.chunksWithRenewal(0L, renewalAfterMs = 1_000L, renew = {
-            resolutionStarted.complete(Unit)
-            releaseRenewal.await()
             SabrStreamAttempt(bootstrap, { startMs ->
                 renewedFrom = startMs
-                flowOf(pendingMedia, switchMedia, chunk(4, "e", 3_000))
+                flow {
+                    emit(initialization)
+                    emit(first)
+                    candidateReading.complete(Unit)
+                    allowCandidate.await()
+                    emit(chunk(2, "cd", 3_000).copy(sequenceNumber = 3, durationMs = 1_000L))
+                    originalCancelled.await()
+                    emit(chunk(4, "e", 4_000).copy(sequenceNumber = 4, durationMs = 6_000L))
+                }
             })
-        }).toList(published)
+        }).collect { chunk ->
+            published += chunk
+            if (chunk === pending) {
+                assertFalse(allowCandidate.isCompleted)
+                assertFalse(originalCancelled.isCompleted)
+                allowCandidate.complete(Unit)
+            }
+        }
 
-        assertEquals(1_000L, renewedFrom)
-        assertEquals("abcde", published.joinToString("") { it.data.decodeToString() })
+        assertEquals(0L, renewedFrom)
+        assertEquals(listOf(0L, 1L, 2L, 3L, 4L), published.map { it.startRange })
+        val format = Format(bootstrap.videoId, itag = 251, mimeType = "audio/webm")
+        checkNotNull(SabrDurableCapture.create(folder.newFolder(), format, bootstrap, "HIGH", 5L)).use { capture ->
+            published.forEach { assertTrue(capture.append(it)) }
+            capture.finish { assertArrayEquals("abcde".encodeToByteArray(), it.readBytes()) }.use { verified ->
+                assertEquals(5L, verified.length)
+                assertEquals("HIGH", verified.rendition.quality)
+            }
+        }
     }
 
     @Test
-    fun `a timed out resolution keeps the original bytes and cancels the child`() = runTest {
+    fun `the renewal timeout covers resolution and waiting for replacement bytes`() = runTest {
+        for (stallDuringResolution in listOf(true, false)) {
+            val bootstrap = renewalBootstrap()
+            val candidateWaiting = CompletableDeferred<Unit>()
+            val cancelled = CompletableDeferred<Unit>()
+            val first = chunk(1, "b", 0).copy(durationMs = 1_000L)
+            val original = SabrStreamAttempt(bootstrap, {
+                flow {
+                    emit(chunk(0, "a", initialization = true))
+                    emit(first)
+                    candidateWaiting.await()
+                    emit(chunk(2, "c", 1_000).copy(durationMs = 1_000L))
+                    delay(50L)
+                    assertTrue(cancelled.isCompleted)
+                    emit(chunk(3, "de", 2_000).copy(durationMs = 8_000L))
+                }
+            })
+            suspend fun stall(): Nothing {
+                try {
+                    candidateWaiting.complete(Unit)
+                    awaitCancellation()
+                } finally {
+                    cancelled.complete(Unit)
+                }
+            }
+            val result = original.chunksWithRenewal(0L, renewalAfterMs = 1_000L, renewalTimeoutMs = 20L, renew = {
+                if (stallDuringResolution) stall()
+                SabrStreamAttempt(bootstrap, {
+                    flow {
+                        emit(first)
+                        stall()
+                    }
+                })
+            }).toList()
+
+            assertEquals("abcde", result.joinToString("") { it.data.decodeToString() })
+        }
+    }
+
+    @Test
+    fun `changing ownership during candidate preparation cancels both streams`() = runTest {
         val bootstrap = renewalBootstrap()
-        var cancelled = false
+        val sessionChanged = PlaybackTransportSessionChangedException()
+        val first = chunk(1, "b", 0).copy(durationMs = 1_000L)
+        var current = true
+        var originalCancelled = false
+        var candidateCancelled = false
         val original = SabrStreamAttempt(bootstrap, {
             flow {
-                emit(chunk(0, "a", initialization = true))
-                emit(chunk(1, "b", 0).copy(durationMs = 1_000L))
-                emit(chunk(2, "c", 1_000).copy(durationMs = 1_000L))
-                delay(50L)
-                emit(chunk(3, "de", 2_000).copy(durationMs = 8_000L))
+                try {
+                    emit(chunk(0, "a", initialization = true))
+                    emit(first)
+                    awaitCancellation()
+                } finally {
+                    originalCancelled = true
+                }
             }
         })
-        val result = original.chunksWithRenewal(0L, renewalAfterMs = 1_000L, renewalTimeoutMs = 20L, renew = {
-            try {
-                awaitCancellation()
-            } finally {
-                cancelled = true
-            }
-        }).toList()
+        val failure = runCatching {
+            original.chunksWithRenewal(0L, renewalAfterMs = 1_000L, checkCurrent = {
+                if (!current) throw sessionChanged
+            }, renew = {
+                SabrStreamAttempt(bootstrap, {
+                    flow {
+                        try {
+                            emit(first)
+                            current = false
+                            throw sessionChanged
+                        } finally {
+                            candidateCancelled = true
+                        }
+                    }
+                })
+            }).toList()
+        }.exceptionOrNull()
 
-        assertEquals("abcde", result.joinToString("") { it.data.decodeToString() })
-        assertTrue(cancelled)
+        assertTrue(generateSequence(failure) { it.cause }.take(8).any { it === sessionChanged })
+        assertTrue(originalCancelled)
+        assertTrue(candidateCancelled)
     }
 
     @Test
@@ -261,37 +349,55 @@ class SabrPlaybackDataSourceTest {
     }
 
     @Test
-    fun `closing playback cancels its pending renewal without waiting for the resolver`() {
+    fun `closing for a seek cancels both original and staged replacement`() {
         val started = CountDownLatch(1)
-        val cancelled = CountDownLatch(1)
-        val original = SabrStreamAttempt(renewalBootstrap(), {
+        val originalCancelled = CountDownLatch(1)
+        val candidateCancelled = CountDownLatch(1)
+        val bootstrap = renewalBootstrap()
+        val first = chunk(1, "b", 0).copy(durationMs = 1_000L)
+        val original = SabrStreamAttempt(bootstrap, {
             flow {
-                emit(chunk(0, "a", initialization = true))
-                emit(chunk(1, "b", 0).copy(durationMs = 1_000L))
-                emit(chunk(2, "c", 1_000).copy(durationMs = 1_000L))
-                awaitCancellation()
+                try {
+                    emit(chunk(0, "a", initialization = true))
+                    emit(first)
+                    emit(chunk(2, "c", 1_000).copy(durationMs = 1_000L))
+                    awaitCancellation()
+                } finally {
+                    originalCancelled.countDown()
+                }
             }
         })
         val source = SabrPlaybackDataSource(5L, { startMs ->
-            original.chunksWithRenewal(startMs, renewalAfterMs = 1_000L, renew = {
-                try {
-                    started.countDown()
-                    awaitCancellation()
-                } finally {
-                    cancelled.countDown()
-                }
+            if (startMs > 0L) {
+                flowOf(chunk(4, "e", 9_000L).copy(durationMs = 1_000L))
+            } else original.chunksWithRenewal(startMs, renewalAfterMs = 1_000L, renew = {
+                SabrStreamAttempt(bootstrap, {
+                    flow {
+                        try {
+                            emit(first)
+                            started.countDown()
+                            awaitCancellation()
+                        } finally {
+                            candidateCancelled.countDown()
+                        }
+                    }
+                })
             })
-        }, durationMs = 10_000L)
+        }, durationMs = 10_000L, seekTimeMs = { position -> 9_000L.takeIf { position == 4L } })
         try {
             source.open(request())
             val read = ByteArray(3)
             for (offset in read.indices) assertEquals(1, source.read(read, offset, 1))
             assertArrayEquals("abc".encodeToByteArray(), read)
             assertTrue(started.await(5L, TimeUnit.SECONDS))
+            source.close()
+            assertTrue(originalCancelled.await(5L, TimeUnit.SECONDS))
+            assertTrue(candidateCancelled.await(5L, TimeUnit.SECONDS))
+            assertEquals(1L, source.open(request(position = 4L)))
+            assertArrayEquals("e".encodeToByteArray(), readAll(source))
         } finally {
             source.close()
         }
-        assertTrue(cancelled.await(5L, TimeUnit.SECONDS))
     }
 
     @Test

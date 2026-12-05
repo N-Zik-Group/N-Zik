@@ -2824,6 +2824,11 @@ Fixed:
   - Save a complete SABR capture over a partial cache entry and resolve proactive playback renewal while the original supplies audio.
   - Validate partial HTTP responses for fresh and restored downloads before publishing format metadata.
   - Verify offline retry, cache totals and playback after force-stop on Pixel.
+- fix(playback): preserve SABR handoff and download recovery
+  - Keep the current SABR producer active while a replacement resolves and verifies matching bytes through the current boundary.
+  - Discard slow or incompatible replacements without interrupting the original and arbitrate simultaneous chunks without prioritizing either source.
+  - Give optional download renewal a separate one-shot allowance so an expiry can use a remaining resolution at the selected quality.
+  - Cover handoff, durable capture, session cancellation and retry exhaustion in targeted tests.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

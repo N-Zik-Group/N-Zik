@@ -213,17 +213,62 @@ class DownloadResolutionRetryTest {
     }
 
     @Test
-    fun `proactive SABR renewal consumes one remaining extraction`() {
+    fun `real SABR expiry after proactive renewal can use the third normal extraction`() {
         val retry = DownloadCdnRetry()
         repeat(2) { clientsForResolution(retry) }
-        assertTrue(retry.hasRemainingResolutions())
         assertEquals(emptySet<String>(), retry.beforeSabrRenewal {})
         assertNull(retry.beforeSabrRenewal {})
-        assertFalse(retry.hasRemainingResolutions())
+        assertTrue(retry.hasRemainingResolutions())
 
-        val exhausted = DownloadCdnRetry()
-        repeat(3) { clientsForResolution(exhausted) }
-        assertNull(exhausted.beforeSabrRenewal {})
+        val trace = mutableListOf<String>()
+        val expiredAgain = DownloadSabrRefresh(SabrBootstrapExpiredException(), null)
+        var opens = 0
+        val failure = assertThrows(DownloadSabrRefresh::class.java) {
+            retry.open(
+                checkOwner = {},
+                open = {
+                    when (opens++) {
+                        0 -> throw DownloadSabrRefresh(SabrAttestationRejectedException()) { trace += "attestation" }
+                        1 -> {
+                            assertTrue(retry.preferSabr())
+                            assertEquals(emptySet<String>(), clientsForResolution(retry))
+                            trace += "bootstrap"
+                            throw expiredAgain
+                        }
+                        else -> error("Exhausted SABR recovery tried another extraction")
+                    }
+                },
+                currentStream = { null },
+                beforeRefresh = { _, _ -> trace += "closed" },
+            )
+        }
+
+        assertSame(expiredAgain, failure)
+        assertEquals(listOf("closed", "attestation", "bootstrap"), trace)
+        assertFalse(retry.hasRemainingResolutions())
+    }
+
+    @Test
+    fun `proactive allowance keeps owner validation and excluded clients after the normal ceiling`() {
+        val retry = DownloadCdnRetry()
+        val ownerChanged = PlaybackTransportSessionChangedException()
+        var opens = 0
+        retry.open(
+            checkOwner = {},
+            open = {
+                clientsForResolution(retry)
+                if (opens++ == 0) throw httpResponse(403)
+            },
+            currentStream = { stream("expired", "rejected-client") },
+            beforeRefresh = { _, _ -> },
+        )
+        assertEquals(setOf("rejected-client"), clientsForResolution(retry))
+        assertFalse(retry.hasRemainingResolutions())
+        assertSame(ownerChanged, assertThrows(PlaybackTransportSessionChangedException::class.java) {
+            retry.beforeSabrRenewal { throw ownerChanged }
+        })
+        assertEquals(setOf("rejected-client"), retry.beforeSabrRenewal {})
+        assertNull(retry.beforeSabrRenewal {})
     }
 
     private fun stream(url: String, client: String) = CachedStreamUrl(url, emptyMap(), client)
