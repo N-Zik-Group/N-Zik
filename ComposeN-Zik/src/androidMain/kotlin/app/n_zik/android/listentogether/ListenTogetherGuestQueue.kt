@@ -55,7 +55,27 @@ internal class ListenTogetherGuestQueue(
     }
 
     @UnstableApi
-    fun replaceUpcoming(
+    fun applyCanonicalUpcomingQueue(
+        queue: List<TrackInfo>,
+        roomState: StateFlow<RoomState?>,
+        localTrackId: () -> String?,
+        onCurrentTrackMismatch: (RoomState, TrackInfo) -> Unit,
+    ) {
+        invalidate()
+        val player = ListenTogetherPlayerBridge.player ?: return
+
+        val state = roomState.value
+        val currentTrack = state?.currentTrackOrNull
+        if (currentTrack != null && localTrackId() != currentTrack.id) {
+            onCurrentTrackMismatch(state, currentTrack)
+            return
+        }
+
+        replaceUpcoming(player, currentTrack, queue)
+    }
+
+    @UnstableApi
+    private fun replaceUpcoming(
         player: Player,
         currentTrack: TrackInfo?,
         queue: List<TrackInfo>,

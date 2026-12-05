@@ -452,12 +452,7 @@ class ListenTogetherManager(
     private fun applyCanonicalUpcomingQueue(
         queue: List<TrackInfo>,
     ) {
-        guestQueue.invalidate()
-        val player = ListenTogetherPlayerBridge.player ?: return
-
-        val state = roomState.value
-        val currentTrack = state?.currentTrackOrNull
-        if (currentTrack != null && localTrackId() != currentTrack.id) {
+        guestQueue.applyCanonicalUpcomingQueue(queue, roomState, ::localTrackId) { state, currentTrack ->
             applyPlaybackState(
                 currentTrack = currentTrack,
                 isPlaying = state.isPlaying,
@@ -466,10 +461,7 @@ class ListenTogetherManager(
                 effectiveAtServerTime = state.lastUpdate,
                 bypassBuffer = true,
             )
-            return
         }
-
-        guestQueue.replaceUpcoming(player, currentTrack, queue)
     }
 
     private fun applyPendingSyncIfReady() {

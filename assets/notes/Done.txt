@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(listentogether): apply canonical queue in the guest queue owner
+  - Move guest queue replacement beside its existing generation and mutation state.
+  - Keep track-mismatch resync and protocol event guards in the manager.
 - refactor(listentogether): separate connection wake lock
   - Move the connection wake lock and its acquire and release operations together.
   - Keep lazy allocation, timeout renewal and invocation points.
