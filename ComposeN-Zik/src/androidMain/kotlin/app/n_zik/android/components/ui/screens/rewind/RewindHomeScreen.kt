@@ -5,31 +5,14 @@ import java.time.Year
 import java.time.format.TextStyle
 import java.util.Locale
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.ScrollableDefaults
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,71 +25,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.times
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassFilterChip
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.ui.chipsViewport
-import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 
-/**
- * "My Rewind" home page (issue #275): the entry point to the deck. One row per year
- * (listening time + plays, newest first) and, for the selected year, a 3x4 grid of its
- * 12 months; tapping a year row or a month cell opens the annual/monthly deck.
- * Unfinished periods (the in-progress month, the future months, the in-progress year)
- * are shown locked and open nothing: a deck unlocks only once its period is over
- * (user decision, 2026-09-24). Spammer easter eggs (same decision): hammering a locked
- * cell or row rotates funny messages; the tap that reaches the threshold kicks the user
- * back from the home. Tapping an empty finished month answers with a random sad
- * one-liner.
- *
- * Layout follows the QuickPicks section: the page is a LazyColumn, the month grid a
- * fixed-height LazyVerticalGrid inside one of its items — the fixed height is required:
- * a lazy layout nested in a scrollable Column receives infinite height constraints
- * and crashes.
- */
+/** Opens listening recaps once their periods have finished and handles unavailable-period taps. */
 @Composable
 fun RewindHomeScreen(
     navController: NavController,
     miniPlayer: @Composable () -> Unit = {}
 ) {
     val palette = colorPalette()
-    // Recap type toggles (spec GH-275): live reads so a flip made in the settings takes
-    // effect in real time, whatever the composition lifecycle
     val yearlyEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_YEARLY_ENABLED, true)
     val monthlyEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_MONTHLY_ENABLED, true)
     val globalEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_GLOBAL_ENABLED, true)
     val viewModel: RewindHomeViewModel = viewModel(factory = RewindHomeViewModel)
     val uiState by viewModel.state.collectAsStateWithLifecycle()
-    // The locked-period spam rotation (user decision, 2026-09-24): each tap on a locked
-    // month cell or year row answers with the next funny message; the tap that reaches
-//
-    // the threshold kicks the user back from the home ("chépa, j'ai dit non, arrêter").
-    // The counter resets when the home leaves the composition.
+    // The counter resets when the home leaves composition.
     var lockedSpam by remember { mutableStateOf(0) }
     val onLockedSpam: () -> Unit = {
         val reply = nextLockedSpamReply(lockedSpam, LOCKED_SPAM_MESSAGES, R.string.rewind_home_locked_spam_kick)
@@ -117,17 +67,11 @@ fun RewindHomeScreen(
         // The kick sends the user back (popBackStack() is a no-op from the root entry).
         if (reply.kicks) navController.popBackStack()
     }
-    // Empty finished months: a random sad reply on each tap (user decision, 2026-09-24) —
-    // no kick, nothing to protect there.
     val onEmptyMonthSpam: () -> Unit = {
         Toaster.i(randomEmptyMonthMessage(EMPTY_MONTH_SPAM_MESSAGES))
     }
     // Saveable so the selected year survives a round-trip into the deck
     var selectedYear by rememberSaveable { mutableIntStateOf(-1) }
-    // Display orders, same contract as the app's sort toolbars (Sort.ToolBarButton):
-    // arrow up = ascending, arrow down (rotated 180deg) = descending, tap flips.
-//
-    // Years default to chronological order (oldest first); months to calendar order (Jan to Dec).
     var yearsOrder by rememberSaveable { mutableStateOf(SortOrder.Ascending) }
     var monthsOrder by rememberSaveable { mutableStateOf(SortOrder.Ascending) }
 
@@ -212,8 +156,6 @@ fun RewindHomeScreen(
                 }
             )
         }
-        // The mini player is drawn as on every screen; AppNavigation wraps it in a jelly-spring
-        // slide-down + fade while the home is on screen (same animation as the header hide)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -222,277 +164,6 @@ fun RewindHomeScreen(
             miniPlayer()
         }
     }
-}
-
-/** The page body: a LazyColumn (like QuickPicks) holding the hero, the year rows and the month grid item. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun RewindHomeContent(
-    years: List<RewindHomeYear>,
-    global: RewindHomeGlobal?,
-    selectedYear: Int,
-    shimmer: Boolean,
-    hasKnownYears: Boolean,
-    // Recap type toggles (spec GH-275): a disabled type is not offered — its items are skipped
-    yearlyEnabled: Boolean,
-    monthlyEnabled: Boolean,
-    globalEnabled: Boolean,
-    yearsOrder: SortOrder,
-    monthsOrder: SortOrder,
-    onYearOrderToggle: () -> Unit,
-    onMonthOrderToggle: () -> Unit,
-    onYearSelected: (Int) -> Unit,
-    // The locked-period spam rotation (funny replies, then the kick — see the screen KDoc).
-    onLockedSpam: () -> Unit,
-    // The empty-month random replies (see the screen KDoc).
-    onEmptyMonthSpam: () -> Unit,
-    onOpenDeck: (year: Int, month: Int?) -> Unit,
-    onOpenGlobal: () -> Unit
-) {
-    val palette = colorPalette()
-    val yearsDisplay = if (yearsOrder == SortOrder.Descending) years else years.reversed()
-    val selected = years.firstOrNull { it.year == selectedYear }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = rememberPageChromeContentPadding(
-            PaddingValues(start = 20.dp, end = 20.dp, bottom = Dimensions.bottomSpacer + 10.dp)
-        )
-    ) {
-        // Brand hero — same recipe as the Listen Together page: the app logo and the
-        // title centered as a group (HeaderWithIcon pattern, xxl bold), the tagline
-//
-        // centered below (SettingsDescription pattern).
-        item(key = "hero") {
-            // The app-standard page header (HeaderWithIcon, same sizes as the Listen
-            // Together / settings pages) with the monochrome logo — the black & white
-//
-            // one the player's media notification uses (ic_launcher_monochrome).
-            HeaderWithIcon(
-                title = stringResource(R.string.rewind_home_title),
-                iconId = R.drawable.ic_launcher_monochrome,
-                enabled = false,
-                showIcon = true,
-                modifier = Modifier,
-                onClick = {}
-            )
-            SettingsDescription(
-                text = stringResource(R.string.rewind_home_tagline),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(18.dp))
-        }
-
-        // ALL TIME — the lifetime totals, above the years: tap opens the all-time deck
-        // (null while the history has no plays at all). Skipped while the all-time recap
-//
-        // is disabled in the settings (spec GH-275)
-        if (globalEnabled) {
-            global?.let { allTime ->
-                item(key = "all_time") {
-                    Column(modifier = Modifier.animateItem()) {
-                        RewindHomeYearRow(
-                            label = stringResource(R.string.rewind_home_all_time),
-                            stats = rewindCount(R.plurals.rewind_home_year_play_count, allTime.plays.toLong(), rewindHomeDuration(allTime.minutes)),
-                            tops = allTime.topArtworks,
-                            // All time has no ending: never locked.
-                            locked = false,
-                            shimmer = shimmer,
-                            onClick = onOpenGlobal
-                        )
-                        Spacer(Modifier.height(22.dp))
-                    }
-                }
-            }
-        }
-
-        // YEARS — one row per year: tap selects the year and opens the deck. Skipped while
-        // the yearly recaps are disabled in the settings (spec GH-275)
-        if (yearlyEnabled) {
-            item(key = "years_header") {
-                RewindHomeSectionHeader(
-                    text = stringResource(R.string.rewind_home_years),
-                    order = yearsOrder,
-                    onToggleOrder = onYearOrderToggle
-                )
-            }
-            items(yearsDisplay, key = { it.year }) { year ->
-                Column(modifier = Modifier.animateItem()) {
-                    // The in-progress year is locked until it is over (user decision,
-                    // 2026-09-24): the row shows "LOCKED" instead of its stats, no album
-//
-                    // previews, and a padlock instead of the "open" chevron; the tap opens
-                    // nothing (the funny replies only come out when it is spammed). The
-//
-                    // chips below keep selecting it for the month grid.
-                    val yearLocked = !isYearComplete(year.year)
-                    RewindHomeYearRow(
-                        label = year.year.toString(),
-                        // The locked year shows "LOCKED" instead of its (spoiling) stats —
-                        // same anti-spoiler decision as the album previews.
-                        stats = if (yearLocked) {
-                            stringResource(R.string.rewind_home_locked)
-                        } else {
-                            rewindCount(R.plurals.rewind_home_year_play_count, year.plays.toLong(), rewindHomeDuration(year.minutes))
-                        },
-                        tops = year.topArtworks,
-                        locked = yearLocked,
-                        shimmer = shimmer,
-                        // Opens the year deck only — the month grid and its chips below keep
-                        // their current selection (the chips are the way to switch years there).
-                        onClick = { if (!yearLocked) onOpenDeck(year.year, null) },
-                        onLockedTap = onLockedSpam
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-            item(key = "years_spacing") { Spacer(Modifier.height(14.dp)) }
-        }
-
-        // MONTHS OF <selected year> — chips switch the grid without opening the deck.
-        // Skipped while the month grid is disabled in the settings (spec GH-275)
-        if (monthlyEnabled) {
-            item(key = "months_header") {
-                RewindHomeSectionHeader(
-                    text = stringResource(R.string.rewind_home_months_of, selectedYear.toString()),
-                    order = monthsOrder,
-                    onToggleOrder = onMonthOrderToggle
-                )
-            }
-            item(key = "year_chips") {
-                Row(
-                    modifier = Modifier
-                        .chipsViewport(20.dp)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    // Chips keep the stable data order (newest first) — the year sort above only
-                    // reorders the year rows, never the chips.
-                    years.forEach { year ->
-                        GlassFilterChip(
-                            label = { RewindValueText(!hasKnownYears, year.year.toString()) },
-                            selected = year.year == selectedYear,
-                            enabled = hasKnownYears,
-                            shape = uiRoundnessShape(),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colorPalette().background1,
-                                labelColor = colorPalette().text,
-                                selectedContainerColor = colorPalette().accent,
-                                selectedLabelColor = colorPalette().onAccent,
-                            ),
-                            onClick = { onYearSelected(year.year) }
-                        )
-                    }
-                }
-            }
-
-            selected?.let { year ->
-                // Crossfade the whole grid when the chip switches the year: the cells keep the
-                // same month keys, so a plain recomposition would swap the content instantly.
-//
-                // A sort toggle only reorders the items, which animateItem() handles.
-                item(key = "months_grid") {
-                    Crossfade(
-                        targetState = year.year,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { yearKey ->
-                        val yearOfKey = years.firstOrNull { it.year == yearKey } ?: return@Crossfade
-                        // Calendar months in display order; the number drives navigation
-                        // no matter the display order. All twelve months are always shown:
-//
-                        // the unfinished ones render a locked cell and open nothing
-                        // (user decision, 2026-09-24: a deck opens only once its period is over).
-                        val monthEntries = yearOfKey.months
-                            .mapIndexed { index, month -> index to month }
-                            .let { if (monthsOrder == SortOrder.Descending) it.reversed() else it }
-
-                        // Fixed-height lazy grid (QuickPicks pattern): 12 months over 4 rows of
-                        // 3. The height is derived from the actual cell width so the grid fits
-//
-                        // exactly, with no nested scroll.
-                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                            val spacing = 10.dp
-                            val cellWidth = (maxWidth - 2 * spacing) / 3
-                            val gridHeight = 4 * (cellWidth / 0.92f) + 3 * spacing + 6.dp
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
-                                flingBehavior = ScrollableDefaults.flingBehavior(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing),
-                                verticalArrangement = Arrangement.spacedBy(spacing),
-                                contentPadding = PaddingValues(top = 6.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(gridHeight)
-                            ) {
-                                items(monthEntries, key = { it.first + 1 }) { entry ->
-                                    val (index, month) = entry
-                                    RewindHomeMonthCell(
-                                        modifier = Modifier.animateItem(),
-                                        shimmer = shimmer,
-                                        month = month,
-                                        empty = month.plays == 0,
-                                        // Locked until the month is fully over (the in-progress
-                                        // and the future months): no stats, no deck navigation.
-                                        locked = !isMonthComplete(yearOfKey.year, index + 1),
-                                        tops = yearOfKey.monthTopArtworks.getOrNull(index)
-                                            ?: TopArtworks(null, null, null, null),
-                                        onClick = { onOpenDeck(yearOfKey.year, index + 1) },
-                                        onLockedTap = onLockedSpam,
-                                        onEmptyTap = onEmptyMonthSpam
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RewindHomeSectionHeader(
-    text: String,
-    order: SortOrder,
-    onToggleOrder: () -> Unit
-) {
-    val palette = colorPalette()
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.weight(1f),
-            color = palette.textSecondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.1.sp
-        )
-        RewindHomeSortArrow(order = order, onToggle = onToggleOrder)
-    }
-}
-
-/** The section sort arrow rotates with the active order. */
-@Composable
-private fun RewindHomeSortArrow(
-    order: SortOrder,
-    onToggle: () -> Unit
-) {
-    GlassSectionActions(
-        actions = listOf(
-            GlassSectionAction(
-                icon = R.drawable.arrow_up,
-                contentDescription = stringResource(R.string.library_sort_order_title),
-                iconModifier = Modifier.graphicsLayer { rotationZ = order.rotationZ },
-                nativeColor = colorPalette().text,
-                onClick = onToggle,
-            )
-        ),
-    )
 }
 
 /** The locked-period spam rotation (user decision, 2026-09-24): the funny replies to a locked month cell or year row being hammered, in order. */
@@ -530,7 +201,7 @@ internal fun nextLockedSpamReply(
     }
 }
 
-/** The random replies to an empty finished month being tapped (user decision, 2026-09-24): each tap answers with a random sad one-liner (no rotation, no kick — nothing to protect there, just the joke). */
+/** The random replies to an empty finished month being tapped (user decision, 2026-09-24): each tap answers with a random sad one-liner (no rotation, no kick - nothing to protect there, just the joke). */
 internal val EMPTY_MONTH_SPAM_MESSAGES = intArrayOf(
     R.string.rewind_home_month_empty_spam_1,
     R.string.rewind_home_month_empty_spam_2,
