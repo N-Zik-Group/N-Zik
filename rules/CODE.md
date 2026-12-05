@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.16.0 | **Last updated:** 2026-12-02
+**Version:** 1.16.1 | **Last updated:** 2026-12-05
 
 ## Portable theme settings
 
@@ -319,7 +319,7 @@ NEVER edit schema without explicit instruction. Never add, remove, or rename col
 
 ### Migration Safety
 
-- **CRITICAL — `fallbackToDestructiveMigration()` is configured in the `Database.kt` builder:** if a version bump lands without a complete migration chain, Room **silently drops all user data** (no error, no crash). A DB version bump without a valid migration from every reachable previous version = data loss for every user — HALT and flag it to the user before shipping; do NOT "clean up" the `fallbackToDestructiveMigration()` call without explicit instruction
+- **CRITICAL — `fallbackToDestructiveMigration()` is configured in the `DatabaseInitializer.kt` builder:** if a version bump lands without a complete migration chain, Room **silently drops all user data** (no error, no crash). A DB version bump without a valid migration from every reachable previous version = data loss for every user — HALT and flag it to the user before shipping; do NOT "clean up" the `fallbackToDestructiveMigration()` call without explicit instruction
 - Always backup test database before migration testing
 - Test migration with realistic data volumes
 - If migration fails → HALT, do NOT commit, report to user
