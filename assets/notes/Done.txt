@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(database): separate library write tracking
+  - Keep the Bridge write proxy and transaction tracking in one owner.
+  - Retain DAO facades, nested Room transactions, cancellation and publication after commit.
 - refactor(export): separate cached lyrics sidecars
   - Keep lyrics sidecar preparation and document writes together.
   - Preserve Room priority, provider order, cancellation and existing export entry points.
