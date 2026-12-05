@@ -859,6 +859,9 @@ Navigation and notifications:
   - Give each saved profile its nine independent channels, including inactive profiles and profiles added through creation, import or archive restoration.
 
 Refactor:
+- refactor(player): separate mini player track content
+  - Move the mini player artwork and track information into their own row content.
+  - Preserve weights, artwork key, draw callbacks and layout read timing.
 - refactor(settings): separate icon setting entries
   - Move existing icon settings entries, selectors and cache controls into their own file.
   - Preserve names, callbacks, labels, accessibility and enabled behavior.

@@ -1,12 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.platform.testTag
-
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.player.rememberMiniPlayerProgress
-
-
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
@@ -17,12 +15,6 @@ import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
 import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
 import app.n_zik.android.components.ui.ToolbarGlyph
@@ -31,7 +23,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.runtime.CompositionLocalProvider
 import app.n_zik.android.components.glass.rememberGlassArtwork
 import app.n_zik.android.components.glass.LocalGlassBackdrop
@@ -52,24 +43,19 @@ import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.glassSwipeActionBackground
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.glass.rememberGlassSettings
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
@@ -95,7 +81,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.n_zik.android.utils.rememberPreference
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Density
@@ -108,7 +93,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -131,15 +115,10 @@ import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.ui.components.LocalMenuState
-import androidx.compose.ui.graphics.graphicsLayer
 import app.n_zik.android.components.menu.player.AudioDeviceMenu
 import android.content.Intent
 import timber.log.Timber
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
-import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.backgroundProgressKey
@@ -147,24 +126,16 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.effectRotationKey
-import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.miniPlayerTypeKey
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shouldBePlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.utils.Toaster
 import androidx.compose.runtime.LaunchedEffect
-import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.components.player.MiniPlayerSwipeAction
-import app.n_zik.android.components.player.PlayerTitleBadges
 import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
 import app.n_zik.android.components.player.miniPlayerPlayPauseGlyphColor
 import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
@@ -181,10 +152,8 @@ import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.utils.playerControlsColorsKey
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.platform.LocalDensity
 import android.os.Build
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -613,86 +582,22 @@ fun MiniPlayer(
                 modifier = Modifier.miniFoldSize(width = { 2.dp * (1f - foldProgress()) })
             )
 
-            if (showArtwork) Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.miniFoldSize(height = contentHeight)
-                    .padding(artworkPadding)
-            ) {
-                val isCustomImage = artworkUrl?.let {
-                    it.startsWith("file://") || it.contains("app_covers") || it.startsWith("modified:")
-                } == true
-
-                Box(
-                    modifier = Modifier.miniFoldSize(width = { 48.dp - 12.dp * foldProgress() }, square = true)
-                ) {
-                    key(artworkUrl) {
-                        ImageCacheFactory.Thumbnail(
-                            shape = thumbnailShape(),
-                            thumbnailUrl = artworkUrl,
-                            onArtworkDrawn = { artworkDrawn = true },
-                            contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight,
-                            modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
-                        )
-                    }
-
-                    // Preserve the original animation geometry, then scale its dots and gaps
-                    // together with the artwork instead of squeezing a fixed-width row.
-                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.requiredSize(48.dp).graphicsLayer {
-                            val scale = 1f - .25f * foldProgress()
-                            scaleX = scale
-                            scaleY = scale
-                        }) {
-                            NowPlayingSongIndicator(mediaItem.mediaId, player, containerSize = 48.dp)
-                        }
-                    }
-
-                    if (likeState != null)
-                        app.n_zik.android.ui.components.themed.HeaderIconButton(
-                            onClick = {},
-                            icon = if (likeState == true) getLikedIcon() else getDislikedIcon(),
-                            color = if (likeState == false) colorPalette().red else colorPalette().favoritesIcon,
-                            iconSize = 10.dp,
-                            placementModifier = Modifier.align( Alignment.BottomStart )
-                                               .absoluteOffset( x = (-5).dp )
-                        )
-                }
-            }
-
-
-            if (showSongInfo) Column(
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .miniFoldSize(height = contentHeight)
-                    .weight(1f)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlayerTitleBadges(
-                        mediaItem.isSmartShuffleRecommendation, mediaItem.isExplicit,
-                        14.dp, passiveExplicit = true,
-                        artworkTransitionRunning = showArtwork && !artworkDrawn,
-                    )
-                    BasicText(
-                        text = displayTitle,
-                        style = typography().xxs.semiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
-                    )
-                }
-
-                BasicText(
-                    text = displayArtist,
-                    style = typography().xxs.semiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
-                )
-            }
+            MiniPlayerTrackContent(
+                mediaItem = mediaItem,
+                player = player,
+                artworkUrl = artworkUrl,
+                displayTitle = displayTitle,
+                displayArtist = displayArtist,
+                showArtwork = { showArtwork },
+                showSongInfo = { showSongInfo },
+                artworkDrawn = { artworkDrawn },
+                onArtworkDrawn = { artworkDrawn = true },
+                likeState = { likeState },
+                disableScrollingText = { disableScrollingText },
+                foldProgress = foldProgress,
+                contentHeight = contentHeight,
+                artworkPadding = artworkPadding,
+            )
 
             Spacer(
                 modifier = Modifier.miniFoldSize(width = { 2.dp * (1f - foldProgress()) })
@@ -830,7 +735,7 @@ private fun miniFoldPadding(values: () -> PaddingValues): PaddingValues = object
     override fun calculateBottomPadding() = values().calculateBottomPadding()
 }
 
-private fun Modifier.miniFoldSize(
+internal fun Modifier.miniFoldSize(
     width: (() -> Dp)? = null,
     height: (() -> Dp)? = null,
     square: Boolean = false,
