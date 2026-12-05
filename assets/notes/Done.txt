@@ -2815,6 +2815,10 @@ Fixed:
   - Keep capture in scoped temporary storage, verify the final bytes and timeline, and release incomplete stages.
   - Bound transport renewal and preserve the selected rendition and attestation context. Check exact seek positions before resuming.
   - Verify complete and incomplete captures, seek bounds and retry behavior with targeted tests.
+- fix(lyrics): fade in complete prepared lyrics
+  - Preserve provider line breaks and prepare the whole translation or romanization before replacing the visible text.
+  - Prepare second-line variants with the original request and fade the selected variant in without restarting playback or scroll.
+  - Verify synchronized modes and second-line switching without a network on Pixel.
 
 Improved:
 - improve(dialogs): make the color picker keyboard accessible

@@ -26,6 +26,8 @@ import androidx.compose.runtime.toLong
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -189,7 +191,7 @@ fun SyncedLyricsView(
         }
     }
 
-    val translationCache = rememberLyricsTranslations(
+    val lyricsText = rememberLyricsTranslations(
         syncedSentences,
         showSecondLine,
         translateEnabled,
@@ -222,7 +224,7 @@ fun SyncedLyricsView(
 
     val currentText = syncedSentences
         .getOrNull(synchronizedLyrics.index)?.text ?: ""
-    val translationText = translationCache[synchronizedLyrics.index] ?: currentText
+    val translationText = lyricsText.text.rows[synchronizedLyrics.index] ?: currentText
     val trueLineCount = translationText.lines().size.coerceIn(1, 5)
 
     val fontSizeIndex = when (fontSize) {
@@ -346,12 +348,7 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                 ) { index, sentence ->
                     val trimmedSentence = sentence.text.trim()
 
-                    // Recomposition reads the existing translation cache.
-                    val displayText = if (showSecondLine || translateEnabled || romanizationEnabled) {
-                        translationCache[index] ?: trimmedSentence
-                    } else {
-                        trimmedSentence
-                    }
+                    val displayText = lyricsText.text.rows[index] ?: trimmedSentence
 
                     val hasGapIndicator = showIntervalIndicator && gapWindows.containsKey(index)
 
@@ -372,7 +369,10 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                     if (!hasGapIndicator) {
                         Box(
                             contentAlignment = lineAlignment,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().graphicsLayer {
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                                alpha = lyricsText.opacity.value
+                            }
                         ) {
                             LyricsTextPainter(
                                 text = displayText,

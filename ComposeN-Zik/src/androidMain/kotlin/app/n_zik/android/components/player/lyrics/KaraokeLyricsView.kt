@@ -171,7 +171,7 @@ fun KaraokeLyricsView(
         }
     }
 
-    val translationCache = rememberLyricsTranslations(
+    val lyricsText = rememberLyricsTranslations(
         karaokeLines,
         showSecondLine,
         translateEnabled,
@@ -236,7 +236,7 @@ fun KaraokeLyricsView(
 
     // Use true line count from the text (with \n)
     val currentText = karaokeLines.getOrNull(primaryActiveIndex)?.text ?: ""
-    val translationText = translationCache[primaryActiveIndex] ?: currentText
+    val translationText = lyricsText.text.rows[primaryActiveIndex] ?: currentText
     val trueLineCount = translationText.lines().size.coerceIn(1, 5)
 
     // Map fontSize enum to relative size index (0-4)
@@ -521,7 +521,7 @@ fun KaraokeLyricsView(
                         // their slot is collapsing (natural-size content would draw over
                         // the neighbors); the clip is off once fully expanded.
                         compositingStrategy = CompositingStrategy.ModulateAlpha
-                        alpha = animateOpacity
+                        alpha = animateOpacity * lyricsText.opacity.value
                         scaleX = animateScale
                         scaleY = animateScale
                         clip = line.isBackground && heightFraction < 0.999f
@@ -562,7 +562,8 @@ fun KaraokeLyricsView(
                 val lineAccent = if (line.isBackground) accentColor.copy(alpha = 0.85f) else accentColor
                 val lineInactive = if (line.isBackground) accentColor.copy(alpha = 0.3f) else inactiveColor
 
-                val displayedText = translationCache[index] ?: line.text
+                val displayedText = lyricsText.text.rows[index] ?: line.text
+                val displayedSecondLine = lyricsText.text.showSecondLine
 
                 if (showShimmer) {
                     val weight = when {
@@ -584,10 +585,10 @@ fun KaraokeLyricsView(
                     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
                     Box(contentAlignment = Alignment.Center) {
-                        val isTextReplaced = displayedText != line.text && !showSecondLine
+                        val isTextReplaced = displayedText != line.text && !displayedSecondLine
 
                         val backgroundText = buildAnnotatedString {
-                            if (displayedText != line.text && showSecondLine) {
+                            if (displayedText != line.text && displayedSecondLine) {
                                 val originalLen = line.text.trim().length
                                 val safeLen = originalLen.coerceAtMost(displayedText.length)
                                 withStyle(SpanStyle(color = lineInactive)) {

@@ -8,14 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,25 +66,21 @@ fun UnsyncedLyricsView(
     showShimmer: Boolean = false,
 ) {
     val decodedText = remember(text) { HtmlDecoder.decodeHtmlEntities(text) }
-    var translatedText by remember { mutableStateOf("") }
-    
-    if (showSecondLine || translateEnabled || romanizationEnabled) {
-        val mutState = remember(translateEnabled, romanizationEnabled, showSecondLine) { mutableStateOf("") }
-        TranslateLyricsWithRomanization(
-            output = mutState,
+    val transformsText = translateEnabled || romanizationEnabled
+    val prepared = remember(decodedText, translateEnabled, romanizationEnabled, languageDestination, translator) {
+        mutableStateOf<LyricsTextVariants<String>?>(null)
+    }
+    if (transformsText) {
+        PrepareUnsyncedLyrics(
+            output = prepared,
             textToTranslate = decodedText,
-            isSync = false,
-            showSecondLine = showSecondLine,
             romanizationEnabled = romanizationEnabled,
             translateEnabled = translateEnabled,
             translator = translator,
-            onPlaceholderDismissed = {},
             destinationLanguage = languageDestination
         )
-        translatedText = mutState.value.ifEmpty { decodedText }
-    } else {
-        translatedText = decodedText
     }
+    val lyricsText = rememberLyricsTextTransition(decodedText, decodedText, if (transformsText) prepared.value?.select(showSecondLine) else decodedText)
 
     val scrim = if (isDisplayed && !showlyricsthumbnail) when (lyricsBackground) {
         LyricsBackground.Black -> Color.Black.copy(alpha = .4f)
@@ -115,11 +111,15 @@ fun UnsyncedLyricsView(
                 .verticalFadingEdge()
                 .verticalScroll(rememberScrollState())
                 .fillMaxWidth()
-                .padding(vertical = LYRICS_SPACING, horizontal = 32.dp),
+                .padding(vertical = LYRICS_SPACING, horizontal = 32.dp)
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    alpha = lyricsText.opacity.value
+                },
             contentAlignment = Alignment.Center
         ) {
             LyricsTextPainter(
-                text = translatedText,
+                text = lyricsText.text,
                 isSync = false,
                 isCurrentIndex = true, // Treat all text as "current" index for unsynced colors
                 showlyricsthumbnail = showlyricsthumbnail,

@@ -1,35 +1,33 @@
 package app.n_zik.android.components.player.lyrics
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.core.network.OfflineMode
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.R
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+
+/** Updates the plain lyrics with the selected translation and romanization. */
 @Composable
-fun TranslateLyricsWithRomanization(
-    output: MutableState<String>,
+internal fun PrepareUnsyncedLyrics(
+    output: MutableState<LyricsTextVariants<String>?>,
     textToTranslate: String,
-    isSync: Boolean,
-    showSecondLine: Boolean,
     romanizationEnabled: Boolean,
     translateEnabled: Boolean,
     translator: Translator,
-    onPlaceholderDismissed: () -> Unit,
     destinationLanguage: Language = Language.AUTO
 ) {
     val offlineMode = OfflineMode.rememberEnabled().value
-    LaunchedEffect(showSecondLine, romanizationEnabled, textToTranslate, destinationLanguage, translateEnabled, offlineMode) {
+    LaunchedEffect(romanizationEnabled, textToTranslate, destinationLanguage, translateEnabled, offlineMode, translator) {
         if (offlineMode || textToTranslate.isBlank() || (!translateEnabled && !romanizationEnabled)) {
-            output.value = textToTranslate
-            onPlaceholderDismissed()
+            output.value = LyricsTextVariants(textToTranslate)
             return@LaunchedEffect
         }
         if (translateEnabled && textToTranslate.isNotEmpty()) {
@@ -37,104 +35,73 @@ fun TranslateLyricsWithRomanization(
                 Toaster.i(R.string.lyrics_translation_in_progress_message)
             }
         }
-        var destLanguage = destinationLanguage
         val result = withContext(NzikDispatchers.DATA) {
             try {
-                /** used to find the source language of the text and detect CHINESE_TRADITIONAL*/
-                val helperTranslation = translator.translate(
-                    textToTranslate,
-                    Language.CHINESE_TRADITIONAL,
-                    Language.AUTO
-                )
-                if(destinationLanguage == Language.AUTO){
-                    destLanguage = if(helperTranslation.translatedText == textToTranslate){
-                        Language.CHINESE_TRADITIONAL
-                    } else {
-                        helperTranslation.sourceLanguage
-                    }
-                }
-                val mainTranslation = translator.translate(
-                    textToTranslate,
-                    destLanguage,
-                    Language.AUTO
-                )
-                // Clean up escaped quotes from JSON responses
-                val cleanTranslatedText = mainTranslation.translatedText.replace("\\\"", "\"")
-                val cleanPronunciation = mainTranslation.translatedPronunciation?.replace("\\\"", "\"")
-                
-                val helpPronLine = helperTranslation.sourcePronunciation?.trim() ?: ""
-                val mainPronLine = mainTranslation.sourcePronunciation?.trim() ?: textToTranslate
-                val transPronLine = cleanPronunciation ?: cleanTranslatedText
-
-                val outputText = if (textToTranslate == "") {
-                    ""
-                } else if (!showSecondLine || (mainTranslation.sourceText == mainTranslation.translatedText)){
-                    if (translateEnabled && romanizationEnabled) {
-                        transPronLine
-                    } else if (translateEnabled) {
-                        cleanTranslatedText
-                    } else if (romanizationEnabled) {
-                        if (helperTranslation.sourceText == helperTranslation.translatedText)
-                            helpPronLine
-                        else
-                            mainPronLine.ifEmpty { textToTranslate }
-                    } else {
-                        textToTranslate
-                    }
+                val romanizationOnly = !translateEnabled
+                val originalLines = textToTranslate.lines()
+                val firstRequestedRow = if (romanizationOnly) originalLines.indexOfFirst(String::isNotBlank) else 0
+                val requestedLines = if (romanizationOnly) {
+                    // The provider drops outer blank lines. Preserve them in the display.
+                    val lastRequestedRow = originalLines.indexOfLast(String::isNotBlank)
+                    originalLines.subList(firstRequestedRow, lastRequestedRow + 1)
                 } else {
-                    val originalLines = textToTranslate.split("\n")
-                    
-                    val translationOrPronLines = if (translateEnabled && romanizationEnabled) {
-                        val pron = if (helperTranslation.sourceText == helperTranslation.translatedText) helpPronLine else mainPronLine.ifEmpty { textToTranslate }
-                        val pronLines = pron.split("\n")
-                        val transLines = transPronLine.split("\n")
-                        // If they are different lengths, fallback to transPronLine
-                        transLines // The user sees [translation] with showSecondLine ON
-                    } else if (translateEnabled) {
-                        cleanTranslatedText.split("\n")
-                    } else if (romanizationEnabled) {
-                        val pron = if (helperTranslation.sourceText == helperTranslation.translatedText) helpPronLine else mainPronLine.ifEmpty { textToTranslate }
-                        pron.split("\n")
-                    } else {
-                        emptyList()
-                    }
-
-                    // Interleave the original and translated lines
-                    val interleaved = StringBuilder()
-                    val maxLines = maxOf(originalLines.size, translationOrPronLines.size)
-                    for (i in 0 until maxLines) {
-                        val origLine = originalLines.getOrNull(i)?.trim() ?: ""
-                        val transLine = translationOrPronLines.getOrNull(i)?.trim() ?: ""
-                        
-                        if (origLine.isNotEmpty()) {
-                            interleaved.append(origLine)
-                        }
-                        if (transLine.isNotEmpty()) {
-                            if (origLine.isNotEmpty()) interleaved.append("\n")
-                            interleaved.append("[$transLine]")
-                        }
-                        if (i < maxLines - 1) interleaved.append("\n")
-                    }
-                    interleaved.toString()
+                    originalLines
                 }
-                outputText?.replace("\\r","\r")?.replace("\\n","\n")
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                val requestText = if (romanizationOnly) buildRomanizationRequest(requestedLines) else textToTranslate
+
+                val helperTranslation = translator.translate(requestText, Language.CHINESE_TRADITIONAL, Language.AUTO)
+                val helperMatchesSource = lyricsResponseMatchesSource(
+                    source = helperTranslation.sourceText,
+                    translated = helperTranslation.translatedText,
+                    romanizationOnly = romanizationOnly,
+                )
+                val destLanguage = when {
+                    destinationLanguage != Language.AUTO -> destinationLanguage
+                    helperMatchesSource -> Language.CHINESE_TRADITIONAL
+                    else -> helperTranslation.sourceLanguage
+                }
+                val mainTranslation = translator.translate(requestText, destLanguage, Language.AUTO)
+                val sourcePronunciation = if (helperMatchesSource) {
+                    helperTranslation.sourcePronunciation
+                } else {
+                    mainTranslation.sourcePronunciation
+                }
+                val response = when {
+                    translateEnabled && romanizationEnabled ->
+                        mainTranslation.translatedPronunciation?.takeUnless(String::isBlank)
+                            ?: mainTranslation.translatedText
+                    translateEnabled -> mainTranslation.translatedText
+                    else -> sourcePronunciation
+                }
+
+                val supportsSecondLine = !translateEnabled || mainTranslation.sourceText != mainTranslation.translatedText
+                val responseRows = alignLyricsResponse(response, requestedLines.size)
+                fun renderAligned(showSecondLine: Boolean): String {
+                    if (responseRows == null) return textToTranslate
+                    return originalLines.mapIndexed { index, original ->
+                        val replacement = responseRows.getOrNull(index - firstRequestedRow)
+                        formatAlignedLyricsLine(original, replacement, showSecondLine)
+                    }.joinToString("\n")
+                }
+                val single = if (romanizationOnly) {
+                    renderAligned(showSecondLine = false)
+                } else {
+                    response?.takeUnless(String::isBlank)?.let(::normalizeLyricsResponse) ?: textToTranslate
+                }
+                val second = if (supportsSecondLine) renderAligned(showSecondLine = true) else single
+                LyricsTextVariants(single, second)
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                if(isSync){
-                    Timber.tag("LyricsTranslator").e("sync translation ${e.stackTraceToString()}")
-                } else {
-                    Timber.tag("LyricsTranslator").e("not sync translation ${e.stackTraceToString()}")
-                }
+                Timber.tag("LyricsTranslator").e(e, "Unsynchronized lyrics translation failed")
+                null
             }
         }
-        val translatedText = if (result.toString() == "kotlin.Unit") "" else result.toString()
-        onPlaceholderDismissed()
-        output.value = translatedText
-        
+        output.value = result ?: LyricsTextVariants(textToTranslate)
+
         withContext(NzikDispatchers.UI) {
             if (textToTranslate.isNotEmpty()) {
-                if (translatedText.isNotEmpty() && translateEnabled) {
+                if (result != null && translateEnabled) {
                     Toaster.s(R.string.lyrics_translation_success_message)
                 } else if (translateEnabled) {
                     Toaster.e(R.string.lyrics_translation_failed_message)
