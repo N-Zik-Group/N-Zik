@@ -64,6 +64,9 @@ Added:
   - Keep actions evenly spaced and omit the retired option from new V3 exports while accepting existing appearance documents.
 
 Improved:
+- refactor(player): separate playback menu sliders
+  - Move existing list and grid slider presentation with dialog, reset feedback and device-volume observation.
+  - Keep binder writes, preferences, slider bounds and existing entry points with PlaybackSettingsMenu.
 - refactor(player): separate action surface presentation
   - Move legacy video control rendering and bottom action surface sampling into PlayerActionPresentation.kt.
   - Keep action filtering, orientation, Glass alignment and the action bar call in the same layout scopes.
