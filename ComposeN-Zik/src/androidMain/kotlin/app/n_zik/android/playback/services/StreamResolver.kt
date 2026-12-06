@@ -112,22 +112,9 @@ fun getFailedClientNames(videoId: String): Set<String> {
     }
 }
 
-/** Allows JVM tests to exercise format fetching without a device context. */
-internal var fetchFormatIfMissingNetworkCheck: () -> Boolean =
-    { NetworkQualityHelper.isNetworkConnected(appContext()) }
-
 internal suspend fun upsertSongInfo(videoId: String, preferredAlbumId: String? = null): Album? {
     if (videoId == justInserted) return null
     return enrichPlaybackCatalogue(videoId, preferredAlbumId)
-}
-
-/** Starts metadata enrichment for a remote track when the fetch gate allows it. */
-internal fun fetchFormatIfMissing(videoId: String) {
-    enrichPlaybackFormat(
-        videoId = videoId,
-        isNetworkConnected = { fetchFormatIfMissingNetworkCheck() },
-        fetchMetadata = { playerResponseForMetadata(it) },
-    )
 }
 
 /** Skips catalogue enrichment for the last song format saved by a completed download. */
@@ -453,9 +440,8 @@ fun clearStreamCaches() {
         PlaybackDataStore.clearStreamClients(appContext())
     }
     clearAllFailures()
-    clearFormatFetchGate()
     MyDownloadHelper.songUrlCache.clear()
-    Timber.tag("StreamResolver").d("All stream caches cleared (format + playback data + webRemix failures + URL cache)")
+    Timber.tag(STREAM_RESOLVER_TAG).d("Stream URL, playback metadata and client failure caches cleared")
 }
 
 /**

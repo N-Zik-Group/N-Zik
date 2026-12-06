@@ -15,7 +15,6 @@ import app.n_zik.android.models.Song
 internal suspend fun saveFormatSafe(
     format: Format,
     isCurrent: () -> Boolean,
-    acceptsPrevious: (Format?) -> Boolean = { true },
     createPlaceholder: Boolean = false,
     fromCompletedDownload: Boolean = false,
 ) {
@@ -32,7 +31,7 @@ internal suspend fun saveFormatSafe(
                 transaction {
                     if (!canWrite()) return@transaction
                     val previous = formatTable.findBySongIdDirect(format.songId)
-                    if (!acceptsPrevious(previous) || !canWrite() || !ownsFormat(previous)) return@transaction
+                    if (!canWrite() || !ownsFormat(previous)) return@transaction
                     if (createPlaceholder && songTable.countById(format.songId) == 0) {
                         songTable.insertIgnore(Song.makePlaceholder(format.songId))
                     }
