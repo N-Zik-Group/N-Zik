@@ -10,7 +10,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.kotlinx.json.json
 import app.n_zik.android.musicbrainz.models.ExternalLink
 import app.n_zik.android.musicbrainz.models.MBAlbumMetadata
@@ -22,14 +21,10 @@ import app.n_zik.android.musicbrainz.models.MBReleaseGroupDetailResponse
 import app.n_zik.android.musicbrainz.models.MBSearchArtistResponse
 import app.n_zik.android.musicbrainz.models.MBSearchReleaseGroupResponse
 import app.n_zik.android.musicbrainz.models.WikiInfoResult
-import app.n_zik.android.musicbrainz.utils.cleanWikipediaText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.net.URLEncoder
 import okhttp3.Protocol
 import okhttp3.Response
@@ -67,7 +62,6 @@ class MusicBrainz {
 
     companion object {
         private const val BASE_URL = "https://musicbrainz.org/ws/2"
-        private const val WIKI_API_URL = "https://en.wikipedia.org/w/api.php"
 
         /**
          * Root-level offline gate, wired by the app at startup (MainApplication).
@@ -334,48 +328,9 @@ class MusicBrainz {
      */
     suspend fun fetchWikipediaExtractByArtist(artistTerm: String): WikiInfoResult? {
         return try {
-            val cleanName = artistTerm
-                .replace(Regex("(?i)VEVO$|- Topic$|Official"), "")
-                .trim()
-                .encodeURLParameter()
-
-            val searchUrl = "$WIKI_API_URL?" +
-                    "action=query&titles=$cleanName&prop=extracts&exintro&explaintext&format=json&redirects=true"
-
+            val searchUrl = wikipediaExtractUrl(artistTerm)
             val searchBody = client.use { it.get(searchUrl).bodyAsText() }
-            val searchJson = Json.parseToJsonElement(searchBody).jsonObject
-
-            val pages = searchJson["query"]?.jsonObject?.get("pages")?.jsonObject
-
-            // Wikipedia JSON is a map keyed by page id (e.g. "12345");
-            // when the page does not exist the key is "-1"
-            val pageEntry = pages?.entries?.firstOrNull()
-
-            val isMissing = pageEntry?.value?.jsonObject?.containsKey("missing")
-
-            if (isMissing == true) {
-                return null
-            }
-
-            val pageData = pageEntry?.value?.jsonObject
-
-            val bio = pageData?.get("extract")?.jsonPrimitive?.contentOrNull
-
-            // Final title after any Wikipedia redirect
-            val title = pageData?.get("title")?.jsonPrimitive?.contentOrNull
-
-            if (bio != null && title != null) {
-                // Build the URL: "Nirvana (band)" -> "Nirvana_(band)"
-                val formattedTitle = title.replace(" ", "_")
-                val wikiUrl = "https://en.wikipedia.org/wiki/${formattedTitle.encodeURLParameter()}"
-
-                WikiInfoResult(
-                    info = bio.cleanWikipediaText(),
-                    url = wikiUrl
-                )
-            } else {
-                null
-            }
+            parseWikipediaExtract(searchBody)
 
         } catch (e: Exception) {
             MBLogger.e("MusicBrainz", "Error fetching Wikipedia bio for $artistTerm", e)

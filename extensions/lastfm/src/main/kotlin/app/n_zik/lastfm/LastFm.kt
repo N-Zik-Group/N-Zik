@@ -25,52 +25,6 @@ import kotlinx.serialization.json.Json
 import okhttp3.Protocol
 import okhttp3.Response
 
-/**
- * Assembles the raw Now Playing request parameters (unsigned, without session key).
- * The `duration` parameter is included only when it is > 0.
- */
-fun nowPlayingParams(
-    artist: String,
-    track: String,
-    album: String?,
-    duration: Long,
-    apiKey: String
-): MutableMap<String, String> =
-    mutableMapOf(
-        "method" to "track.updateNowPlaying",
-        "artist" to artist,
-        "track" to track,
-        "api_key" to apiKey,
-        "format" to "json"
-    ).apply {
-        album?.takeIf { it.isNotBlank() }?.let { this["album"] = it }
-        if (duration > 0L) this["duration"] = duration.toString()
-    }
-
-/**
- * Assembles the raw scrobble request parameters (unsigned, without session key).
- * The `duration[0]` parameter is included only when it is > 0.
- */
-fun scrobbleParams(
-    artist: String,
-    track: String,
-    timestamp: Long,
-    album: String?,
-    duration: Long,
-    apiKey: String
-): MutableMap<String, String> =
-    mutableMapOf(
-        "method" to "track.scrobble",
-        "artist[0]" to artist,
-        "track[0]" to track,
-        "timestamp[0]" to timestamp.toString(),
-        "api_key" to apiKey,
-        "format" to "json"
-    ).apply {
-        album?.takeIf { it.isNotBlank() }?.let { this["album[0]"] = it }
-        if (duration > 0L) this["duration[0]"] = duration.toString()
-    }
-
 object LastFm {
 
     /**
