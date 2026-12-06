@@ -5,21 +5,84 @@ import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.components.playlist.loadPlaylistSource
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.PlaylistLinkKind
+import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.autoDownloadSongKey
+import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
+import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
+import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.YtMusic
+
+@UnstableApi
+internal fun enqueueNewlyLikedSong(
+    context: Context,
+    mediaItem: MediaItem,
+    enqueue: (MediaItem, ProfileDownloadCommands) -> Unit,
+) {
+    val owner = favoriteDownloadOwner(context, autoDownloadSongWhenLikedKey) ?: return
+    enqueue(mediaItem, owner)
+}
+
+@UnstableApi
+internal fun removeNewlyUnlikedSong(
+    context: Context,
+    mediaItem: MediaItem,
+    remove: (MediaItem) -> Unit,
+) {
+    if (favoriteDownloadOwner(context, autoDownloadSongWhenLikedKey) != null) {
+        remove(mediaItem)
+    }
+}
+
+@UnstableApi
+internal fun enqueueBookmarkedAlbumTracks(
+    context: Context,
+    scope: CoroutineScope,
+    albumId: String,
+    previousAlbumFetch: Long?,
+    enqueue: (MediaItem, ProfileDownloadCommands) -> Unit,
+) {
+    if (isDeviceAlbumId(albumId)) return
+    val owner = favoriteDownloadOwner(context, autoDownloadSongWhenAlbumBookmarkedKey) ?: return
+    scope.launch {
+        if (owner != ProfileDownloadCommands.capture(context)) return@launch
+        selectBookmarkedAlbumTracks(albumId, previousAlbumFetch).forEach { enqueue(it, owner) }
+    }
+}
+
+@UnstableApi
+internal suspend fun enqueueBookmarkedPlaylistTracks(
+    context: Context,
+    browseId: String?,
+    playlist: Playlist?,
+    completeTracks: List<MediaItem>?,
+    enqueue: (MediaItem, ProfileDownloadCommands) -> Unit,
+) {
+    if (browseId == null || playlistLinkKind(browseId) != PlaylistLinkKind.YouTubePlaylist) return
+    if (browseId.removePrefix("VL") in listOf("LM", "SE")) return
+    val owner = favoriteDownloadOwner(context, autoDownloadSongWhenPlaylistBookmarkedKey) ?: return
+    if (owner != ProfileDownloadCommands.capture(context)) return
+    val mediaItems = selectBookmarkedPlaylistTracks(browseId, playlist, completeTracks) {
+        owner == ProfileDownloadCommands.capture(context)
+    } ?: return
+    mediaItems.forEach { enqueue(it, owner) }
+}
 
 @UnstableApi
 internal fun favoriteDownloadOwner(context: Context, categoryKey: String): ProfileDownloadCommands? {

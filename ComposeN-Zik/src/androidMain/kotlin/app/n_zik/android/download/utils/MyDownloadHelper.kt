@@ -49,13 +49,10 @@ import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.PlaylistLinkKind
-import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.maintenance.DownloadRevalidationRecord
 import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.core.profiles.ProfileDataItem
@@ -92,9 +89,6 @@ import app.n_zik.android.playback.services.upsertSongInfo
 import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
 import app.n_zik.android.playback.services.verifyRestoredDownload
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
-import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
-import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.getActiveProfile
@@ -1547,26 +1541,20 @@ object MyDownloadHelper {
 
     /** Enqueues a newly liked title using the current profile's download settings. */
     internal fun downloadNewlyLiked(context: Context, mediaItem: MediaItem) {
-        val owner = favoriteDownloadOwner(context, autoDownloadSongWhenLikedKey) ?: return
-        enqueueDownload(context, mediaItem, owner, skipExisting = true)
+        enqueueNewlyLikedSong(context, mediaItem) { item, owner ->
+            enqueueDownload(context, item, owner, skipExisting = true)
+        }
     }
 
     /** Removes a title that leaves favorites when like-based downloads are enabled. */
     internal fun removeNewlyUnliked(context: Context, mediaItem: MediaItem) {
-        if (favoriteDownloadOwner(context, autoDownloadSongWhenLikedKey) != null) {
-            removeDownload(context, mediaItem)
-        }
+        removeNewlyUnlikedSong(context, mediaItem) { removeDownload(context, it) }
     }
 
     /** Uses cached tracks for a known album and fetches uncached online albums on demand. */
     internal fun downloadBookmarkedAlbum(context: Context, albumId: String, previousAlbumFetch: Long?) {
-        if (isDeviceAlbumId(albumId)) return
-        val owner = favoriteDownloadOwner(context, autoDownloadSongWhenAlbumBookmarkedKey) ?: return
-        coroutineScope.launch {
-            if (owner != ProfileDownloadCommands.capture(context)) return@launch
-            selectBookmarkedAlbumTracks(albumId, previousAlbumFetch).forEach {
-                enqueueDownload(context, it, owner, skipExisting = true)
-            }
+        enqueueBookmarkedAlbumTracks(context, coroutineScope, albumId, previousAlbumFetch) { item, owner ->
+            enqueueDownload(context, item, owner, skipExisting = true)
         }
     }
 
@@ -1577,15 +1565,8 @@ object MyDownloadHelper {
         playlist: Playlist? = null,
         completeTracks: List<MediaItem>? = null,
     ) {
-        if (browseId == null || playlistLinkKind(browseId) != PlaylistLinkKind.YouTubePlaylist) return
-        if (browseId.removePrefix("VL") in listOf("LM", "SE")) return
-        val owner = favoriteDownloadOwner(context, autoDownloadSongWhenPlaylistBookmarkedKey) ?: return
-        if (owner != ProfileDownloadCommands.capture(context)) return
-        val mediaItems = selectBookmarkedPlaylistTracks(browseId, playlist, completeTracks) {
-            owner == ProfileDownloadCommands.capture(context)
-        } ?: return
-        mediaItems.forEach {
-            enqueueDownload(context, it, owner, skipExisting = true)
+        enqueueBookmarkedPlaylistTracks(context, browseId, playlist, completeTracks) { item, owner ->
+            enqueueDownload(context, item, owner, skipExisting = true)
         }
     }
 
