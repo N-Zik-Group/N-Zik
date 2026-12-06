@@ -1,6 +1,5 @@
 package app.n_zik.android.ui.screens.localplaylist
 
-import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.utils.enqueue
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -85,9 +84,7 @@ import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistCoverDialog
 import app.n_zik.android.components.dialog.playlist.PlaylistInsertionDialog
@@ -126,9 +123,6 @@ import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewAssets
 import app.n_zik.android.components.shuffleButtonIcon
-import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
-import app.n_zik.android.components.tab.ImportSongsFromCSV
-import app.n_zik.android.components.tab.ImportSongsFromServices
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.selectionActionTargets
 import app.n_zik.android.components.tab.Locator
@@ -451,41 +445,13 @@ fun LocalPlaylistSongs(
             ) sort.sortBy = PlaylistSongSortBy.Custom
         }
     }
-    val importNzikDialog = ImportSongsFromCSV(targetPlaylistId = playlistId, onImportComplete = ::useImportSortIfUnset)
-    val importSpotifyDialog = ImportSongsFromServices.init(
-        afterTransaction = { finalPosition, song, _, _ ->
-            // Already handled by ImportSongsFromServices internally
-        },
-        playlistIdForMatch = playlistId,
-        playlistName = playlist?.name ?: "",
-        source = "SPOTIFY_IMPORT",
-        onImportComplete = { useImportSortIfUnset() },
+    val importMenu = rememberLocalPlaylistImport(
+        context = context,
+        playlistId = playlistId,
+        playlistName = playlist?.name.orEmpty(),
+        offlineModeState = offlineModeState,
+        onImportComplete = ::useImportSortIfUnset,
     )
-    val importRiplayDialog = ImportSongsFromServices.init(
-        afterTransaction = { finalPosition, song, _, _ ->
-        },
-        playlistIdForMatch = playlistId,
-        playlistName = playlist?.name ?: "",
-        source = "RIPLAY_IMPORT",
-        onImportComplete = { useImportSortIfUnset() },
-    )
-
-    var showYouTubeLinkDialog by remember { mutableStateOf(false) }
-    DialogPresence(visible = showYouTubeLinkDialog) {
-        YouTubeLinkImportDialog(
-            onDismiss = { showYouTubeLinkDialog = false },
-            onImport = { sourceId -> importPlaylistLink(context, sourceId, playlistId) },
-            onImported = ::useImportSortIfUnset,
-        )
-    }
-
-    val importMenu = remember { ImportPlaylistFormatDialog(
-        onImportNzik = { importNzikDialog.onShortClick() },
-        onImportSpotify = { importSpotifyDialog.onShortClick() },
-        onImportRiplay = { importRiplayDialog.onShortClick() },
-        onImportYoutubeLink = { showYouTubeLinkDialog = true },
-        networkOptionsEnabled = { !offlineMode }
-    ) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var deleteTarget by remember(playlistId) { mutableStateOf<LocalPlaylistDeletionTarget?>(null) }
     val mappedSongIds = remember(items) { items.mapTo(HashSet(), Song::id) }
