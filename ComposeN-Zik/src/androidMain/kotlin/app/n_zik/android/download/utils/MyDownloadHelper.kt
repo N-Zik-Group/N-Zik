@@ -1,28 +1,11 @@
 package app.n_zik.android.download.utils
 
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.maintenance.DownloadRevalidationRecord
-import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
-import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
-import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.core.profiles.ProfileDataDirNames
-import app.n_zik.android.core.profiles.LegacyMediaAccess
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.cacheDatabaseProvider
-import app.n_zik.android.core.profiles.downloadsDir
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileSharedItems
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.core.profiles.settingsProfileFor
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.util.UUID
-import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
-
-import app.n_zik.android.download.services.DownloadProgressNotification
-import app.n_zik.android.download.services.MyDownloadService
-import app.n_zik.android.download.services.ProfileDownloadCommands
+import kotlin.io.path.createTempDirectory
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -38,57 +21,24 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
-import androidx.media3.exoplayer.offline.DownloadIndex
 import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadIndex
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.scheduler.Requirements
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.DownloadCdnRetry
-import app.n_zik.android.playback.services.DownloadCachePromotion
-import app.n_zik.android.playback.services.DownloadStreamFormat
-import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
-import app.n_zik.android.playback.services.streamUrlCache
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.createDownloadDataSourceFactory
-import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
-import app.n_zik.android.playback.services.matchesSabrDigest
-import app.n_zik.android.playback.services.playbackDownloadLength
-import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
-import app.n_zik.android.playback.services.verifyRestoredDownload
-import app.n_zik.android.playback.services.upsertSongFormat
-import app.n_zik.android.playback.services.upsertSongInfo
-
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
-import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isConnectionMetered
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -96,20 +46,66 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.asExecutor
 import timber.log.Timber
-import kotlin.io.path.createTempDirectory
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.utils.isExplicit
+
 import app.n_zik.android.R
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
-import app.n_zik.android.core.ondevice.isDeviceAlbumId
-import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
+import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.maintenance.DownloadRevalidationRecord
+import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
+import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
+import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.core.ondevice.isDeviceAlbumId
+import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.ProfileDataDirNames
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.cacheDatabaseProvider
+import app.n_zik.android.core.profiles.downloadsDir
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileSharedItems
+import app.n_zik.android.core.profiles.resolveProfileDataDirNames
+import app.n_zik.android.core.profiles.settingsProfileFor
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.DownloadProgressNotification
+import app.n_zik.android.download.services.MyDownloadService
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.DownloadCachePromotion
+import app.n_zik.android.playback.services.DownloadCdnRetry
+import app.n_zik.android.playback.services.DownloadStreamFormat
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.createDownloadDataSourceFactory
+import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
+import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.matchesSabrDigest
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.streamUrlCache
+import app.n_zik.android.playback.services.upsertSongFormat
+import app.n_zik.android.playback.services.upsertSongInfo
+import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
+import app.n_zik.android.playback.services.verifyRestoredDownload
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
+import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
+import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.isConnectionMetered
+import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 
 @UnstableApi
 /** A null [dir] uses a process-local cache named [tempDirName] and removed on close. */
@@ -206,8 +202,10 @@ object MyDownloadHelper {
     /** The maintenance row starts empty and tracks manager events for this process. */
     var sessionDownloads = MutableStateFlow<Map<String, Download>>(emptyMap())
 
-    private val mutableProgresses = MutableStateFlow<Map<String, Float>>(emptyMap())
-    val progresses = mutableProgresses.asStateFlow()
+    private val progressTracker = DownloadProgressTracker()
+
+    /** Live download progress shared by the app and Bridge. */
+    val progresses = progressTracker.progresses
 
     /** Defers the stale-download toast until the app window has focus. */
     internal val pendingStaleStartupCount = MutableStateFlow(0)
@@ -306,7 +304,6 @@ object MyDownloadHelper {
             // It means songs remain on device as long as it's open
             createTempDirectory( location.tempDirName ).toFile()
 
-        // Ensure this location exists
         cacheDir.mkdirs()
 
         val evictor = if (location.dir == null) LeastRecentlyUsedCacheEvictor(cacheSize.bytes) else NoOpCacheEvictor()
@@ -459,43 +456,14 @@ object MyDownloadHelper {
                             }
                             syncDownloads(download, commandOwner, removed = true)
                             releaseRestartReservation(download, removed = true)
-                            // Clean up progress when removed
-                            mutableProgresses.update { it.toMutableMap().apply { remove(download.request.id) } }
+                            progressTracker.remove(download.request.id)
                         }
                     }
                 )
             }
 
-            // Centralized polling job
             coroutineScope.launch {
-                while (isActive) {
-                    val currentDownloads = try {
-                        downloadManager.currentDownloads
-                    } catch (e: Exception) {
-                        emptyList<Download>()
-                    }
-
-                    if (currentDownloads.isNotEmpty()) {
-                        mutableProgresses.update { progresses ->
-                            val newMap = progresses.toMutableMap()
-                            var changed = false
-                            currentDownloads.filter { it.request.replacementSongId() == null }.forEach { download ->
-                                val progress = if (download.contentLength > 0) {
-                                    download.bytesDownloaded.toFloat() / download.contentLength
-                                } else {
-                                    0f
-                                }
-                                if (newMap[download.request.id] != progress) {
-                                    newMap[download.request.id] = progress
-                                    changed = true
-                                }
-                            }
-                            if (changed) newMap else progresses
-                        }
-                    }
-
-                    progressTicker.awaitNextSample(currentDownloads.isNotEmpty())
-                }
+                progressTracker.track(progressTicker) { downloadManager.currentDownloads }
             }
             try {
                 getDownloads()
@@ -730,7 +698,7 @@ object MyDownloadHelper {
             }
         }
         if (download.state == Download.STATE_COMPLETED || download.state == Download.STATE_FAILED) {
-            mutableProgresses.update { it.toMutableMap().apply { remove(download.request.id) } }
+            progressTracker.remove(download.request.id)
         }
     }
 

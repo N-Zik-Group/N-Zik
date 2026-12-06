@@ -570,6 +570,7 @@ Refactor:
   - Retain the existing cache and download ownership, Android Auto queue limits and request ordering.
   - Extract the file operation shared by single and batch cache exports, retaining source order, cache leases and output checks.
   - Move Android Auto selection resolution into AutoSelectionResolver while the callback retains request invalidation, limits and queue application.
+  - Move download progress sampling and publication into DownloadProgressTracker, retaining Media3 event ordering, the existing ticker and the Android and Bridge readers.
 - refactor(integrations): separate provider, Bridge and room operations
   - Split Innertube playlist parsing, Home browsing and the chart and podcast models. Separate Bridge payloads, handlers and downloaded audio reads.
   - Isolate Listen Together role actions, track mapping, wake locks and queue operations alongside the existing room code.
