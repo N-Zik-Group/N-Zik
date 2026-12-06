@@ -1,10 +1,20 @@
 package app.n_zik.android.components.dialog.song
 
-import android.system.Os
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import kotlin.coroutines.coroutineContext
+
+import android.content.Context
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The destination keeps its original bytes until the fully written sibling replaces it. */
 internal fun replaceMetadataFile(
@@ -90,5 +100,44 @@ private fun copyMetadataContents(source: File, destination: FileOutputStream) {
         destination.channel.position(0L)
         input.copyTo(destination)
         destination.fd.sync()
+    }
+}
+
+private val mediaStoreWriteMutex = Mutex()
+
+internal suspend fun writeMediaStoreFile(
+    context: Context,
+    uri: Uri,
+    encoded: File,
+    isCurrentTarget: () -> Boolean,
+) {
+    val writeContext = coroutineContext
+    val resolver = context.contentResolver
+    val recoveryDirectory = context.noBackupFilesDir
+    mediaStoreWriteMutex.withLock {
+        writeContext.ensureActive()
+        if (!isCurrentTarget()) throw CancellationException("Metadata target changed")
+        writeMetadataWithRecovery(
+            encoded = encoded,
+            backupDirectory = recoveryDirectory,
+            backupPrefix = "metadata-${uri.lastPathSegment}-",
+            openOriginal = { requireNotNull(resolver.openInputStream(uri)) { "Cannot read original media" } },
+            openWritable = {
+                val descriptor = requireNotNull(resolver.openFileDescriptor(uri, "rw")) { "Cannot open media destination" }
+                ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
+            },
+            syncBackupDirectory = {
+                val directory = Os.open(recoveryDirectory.path, OsConstants.O_RDONLY, 0)
+                try {
+                    Os.fsync(directory)
+                } finally {
+                    Os.close(directory)
+                }
+            },
+            beforeWrite = {
+                writeContext.ensureActive()
+                if (!isCurrentTarget()) throw CancellationException("Metadata target changed")
+            },
+        )
     }
 }

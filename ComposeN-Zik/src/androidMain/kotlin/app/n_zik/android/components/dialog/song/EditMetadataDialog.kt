@@ -1,14 +1,20 @@
 package app.n_zik.android.components.dialog.song
 
-import app.n_zik.android.appTextResources
+import java.io.File
+import kotlin.coroutines.coroutineContext
+
+import android.app.Activity
+import android.app.RecoverableSecurityException
 import android.content.ContentUris
+import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
-import android.os.ParcelFileDescriptor
-import android.system.Os
-import android.system.OsConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,19 +29,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.GlassTextField as TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -48,56 +56,45 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.glassImageRim
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.InteractiveDialog
-import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.components.dialog.common.FfmpegPreparation
-import app.n_zik.android.modules.ModuleState
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.renamedSongTitle
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.core.utils.Toaster
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
+
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.appTextResources
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.dialog.common.ButtonRow
+import app.n_zik.android.components.dialog.common.CoverEditTarget
+import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.FfmpegPreparation
+import app.n_zik.android.components.dialog.common.InputDialog
+import app.n_zik.android.components.dialog.common.InteractiveDialog
+import app.n_zik.android.components.dialog.common.StagedCoverDialog
 import app.n_zik.android.components.glass.GlassDialogOutlinedButton as OutlinedButton
+import app.n_zik.android.components.glass.GlassTextField as TextField
 import app.n_zik.android.components.glass.glassDialogButtonBackground
 import app.n_zik.android.components.glass.glassDialogButtonBorder
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
-import app.n_zik.android.appContext
-import androidx.compose.foundation.BorderStroke
-import androidx.activity.result.ActivityResultLauncher
-import androidx.compose.material3.ButtonDefaults
-import androidx.activity.result.IntentSenderRequest
-import android.app.Activity
-import android.app.RecoverableSecurityException
-import android.content.Context
+import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.models.Song
+import app.n_zik.android.modules.ModuleState
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.components.dialog.common.CoverEditTarget
-import app.n_zik.android.components.dialog.common.StagedCoverDialog
+import app.n_zik.android.utils.shimmerEffect
 
 class EditMetadataDialog internal constructor(
     activeState: MutableState<Boolean>,
@@ -180,7 +177,6 @@ class EditMetadataDialog internal constructor(
     )
 
     companion object {
-        private val mediaStoreWriteMutex = Mutex()
 
         val STANDARD_TAGS = listOf(
             "TITLE", "ARTIST", "ALBUM", "GENRE", "DATE", "TRACK", "DISC_NUMBER",
@@ -564,7 +560,7 @@ class EditMetadataDialog internal constructor(
                 if (mediaStoreUri != null) {
                     Timber.tag("EditMetadata").i("Writing to MediaStore: $mediaStoreUri")
                     try {
-                        writeMediaStoreFile(context, mediaStoreUri, tempFile, request)
+                        writeMediaStoreFile(context, mediaStoreUri, tempFile) { currentTarget(request) }
                         Timber.tag("EditMetadata").i("MediaStore write successful")
                         onWriteSuccess(request)
                     } catch (e: RecoverableSecurityException) {
@@ -611,7 +607,7 @@ class EditMetadataDialog internal constructor(
             try {
                 coroutineContext.ensureActive()
                 if (!currentTarget(pending.request)) return@launchSave
-                writeMediaStoreFile(context, pending.uri, pending.file, pending.request)
+                writeMediaStoreFile(context, pending.uri, pending.file) { currentTarget(pending.request) }
                 onWriteSuccess(pending.request)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -626,38 +622,6 @@ class EditMetadataDialog internal constructor(
         }.also { worker ->
             // A scope already cancelled before launch never enters the worker's finally block.
             worker.invokeOnCompletion { pending.file.delete() }
-        }
-    }
-
-    private suspend fun writeMediaStoreFile(context: Context, uri: Uri, encoded: File, request: MetadataSaveRequest) {
-        val writeContext = coroutineContext
-        val resolver = context.contentResolver
-        val recoveryDirectory = context.noBackupFilesDir
-        mediaStoreWriteMutex.withLock {
-            writeContext.ensureActive()
-            if (!currentTarget(request)) throw CancellationException("Metadata target changed")
-            writeMetadataWithRecovery(
-                encoded = encoded,
-                backupDirectory = recoveryDirectory,
-                backupPrefix = "metadata-${uri.lastPathSegment}-",
-                openOriginal = { requireNotNull(resolver.openInputStream(uri)) { "Cannot read original media" } },
-                openWritable = {
-                    val descriptor = requireNotNull(resolver.openFileDescriptor(uri, "rw")) { "Cannot open media destination" }
-                    ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
-                },
-                syncBackupDirectory = {
-                    val directory = Os.open(recoveryDirectory.path, OsConstants.O_RDONLY, 0)
-                    try {
-                        Os.fsync(directory)
-                    } finally {
-                        Os.close(directory)
-                    }
-                },
-                beforeWrite = {
-                    writeContext.ensureActive()
-                    if (!currentTarget(request)) throw CancellationException("Metadata target changed")
-                },
-            )
         }
     }
 

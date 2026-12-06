@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,16 +51,12 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.Sort
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.InProgressDialog
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.export.rememberCacheExportUi
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
-import app.n_zik.android.components.dialog.search.MatchResultsDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.song.UpdateSongDialog
@@ -97,7 +92,6 @@ import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchRequest
 import app.n_zik.android.core.matching.SongMatchStatus
-import app.n_zik.android.core.matching.loadSongMatchFailures
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.utils.Toaster
@@ -161,7 +155,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
 
     // Full offline mode (spec-full-offline-mode): network toolbar actions are
     // removed from the layout; local actions stay live.
-    val offlineMode by OfflineMode.rememberEnabled()
+    val offlineModeState = OfflineMode.rememberEnabled()
+    val offlineMode by offlineModeState
 
     var builtInPlaylist by rememberPreference( builtInPlaylistKey, BuiltInPlaylist.All )
     var filterBy by rememberPreference(filterByKey, FilterBy.All)
@@ -273,67 +268,20 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     }
 
     val queueMenuState = LocalMenuState.current
-    AboveMenuDialogPresence(queueMenuState, target = matchCandidates) { candidates ->
-        ConfirmationDialog(
-            title = stringResource(R.string.song_matching_dialog_title),
-            confirmText = stringResource(R.string.song_matching_dialog_title),
-            text = stringResource(R.string.song_matching_all_confirmation, candidates.size),
-            onDismiss = { matchCandidates = null },
-            onConfirm = { startMatch(candidates) },
-        )
-    }
-
     val runningMatch = songMatch?.takeIf { it.status == SongMatchStatus.Running }
-    val showMatchProgress = runningMatch != null && runningMatch.requestId != hiddenMatchRequestId
-    AboveMenuDialogPresence(queueMenuState, visible = showMatchProgress) {
-        InProgressDialog(
-            total = songMatch?.total ?: 0,
-            done = songMatch?.processed ?: 0,
-            text = stringResource(R.string.song_matching_progress_title),
-            message = stringResource(R.string.song_matching_background_message),
-            onDismiss = { hiddenMatchRequestId = songMatch?.requestId },
-            onCancel = { songMatch?.let { SongMatch.cancel(it.requestId) } },
-        )
-    }
-
-    val matchResult = songMatch?.takeIf {
-        it.status == SongMatchStatus.Finished || it.status == SongMatchStatus.Cancelled ||
-            (it.status == SongMatchStatus.Failed && it.failedIds.isNotEmpty())
-    }
-    LaunchedEffect(matchResult?.requestId) {
-        if (matchResult != null) songsRefreshKey++
-    }
-    AboveMenuDialogPresence(queueMenuState, target = matchResult) { result ->
-        key(result.requestId) {
-            val failedSongs by produceState(emptyList<Song>(), result.requestId) {
-                value = loadSongMatchFailures(result)
-            }
-            MatchResultsDialog(
-                matched = result.matched,
-                failed = result.failed,
-                merged = result.merged,
-                failedSongs = failedSongs,
-                cancelled = result.status == SongMatchStatus.Cancelled,
-                unprocessed = result.unprocessed,
-                onRetry = if (!offlineMode && failedSongs.isNotEmpty()) {
-                    {
-                        if (!offlineMode && SongMatch.results.value[matchScopeKey]?.requestId == result.requestId) {
-                            startMatch(failedSongs)
-                        }
-                    }
-                } else null,
-                onDismiss = { SongMatch.dismiss(result.requestId) },
-            )
-        }
-    }
-
-    val failedMatch = songMatch?.takeIf { it.status == SongMatchStatus.Failed && it.failedIds.isEmpty() }
-    LaunchedEffect(failedMatch?.requestId) {
-        if (failedMatch != null) {
-            Toaster.e(R.string.song_matching_failed_message)
-            SongMatch.dismiss(failedMatch.requestId)
-        }
-    }
+    HomeSongMatchingDialogs(
+        menuState = queueMenuState,
+        matchCandidates = matchCandidates,
+        songMatch = songMatch,
+        runningMatch = runningMatch,
+        hiddenMatchRequestId = hiddenMatchRequestId,
+        matchScopeKey = matchScopeKey,
+        offlineModeState = offlineModeState,
+        onDismissCandidates = { matchCandidates = null },
+        onHideProgress = { hiddenMatchRequestId = it },
+        onResult = { songsRefreshKey++ },
+        startMatch = ::startMatch,
+    )
 
     val importMenu = remember(builtInPlaylist) {
         ImportPlaylistFormatDialog(
