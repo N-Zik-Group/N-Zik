@@ -39,6 +39,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.screens.player.PlayerSheetState
 import app.n_zik.android.ui.screens.searchresult.ItemsGridPage
@@ -51,6 +52,8 @@ import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerSheetState
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import app.n_zik.innertube.Innertube
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -61,6 +64,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -162,32 +166,45 @@ class ItemsPageEmptyFeedbackTest {
 
     @Test
     fun failedContinuationKeepsItsPageAndWaitsForAnExplicitRetry() {
-        enableNetwork()
-        val item = mockk<Innertube.VideoItem> { every { key } returns "saved-video" }
+        val item = mockk<Innertube.VideoItem> {
+            every { key } returns "saved-video"
+            every { isUserGeneratedContent } returns false
+        }
         page.value = Innertube.ItemsPage(listOf(item), "next-page")
         val calls = AtomicInteger()
+        val firstResult = CompletableDeferred<Result<Innertube.ItemsPage<Innertube.VideoItem>?>>()
         val provider: suspend (String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?> = { token ->
             check(token == "next-page")
-            if (calls.incrementAndGet() == 1) Result.failure(IllegalStateException("Network unavailable"))
+            if (calls.incrementAndGet() == 1) firstResult.await()
             else Result.success(null)
         }
         val context = ApplicationProvider.getApplicationContext<Context>()
         val retry = context.getString(R.string.common_action_retry)
-        composeRule.setContent { content(grid = false, provider = provider) }
-        composeRule.waitUntil("Continuation requested", timeoutMillis = 5_000) { calls.get() == 1 }
-        composeRule.waitUntil("Localized retry button", timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText(retry).fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.runOnIdle {
-            assertEquals(1, calls.get())
-            assertEquals(listOf(item), page.value?.items)
-        }
-        composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
-        composeRule.onNodeWithText(retry).performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) { page.value?.continuation == null }
-        composeRule.runOnIdle {
-            assertEquals(2, calls.get())
-            assertEquals(listOf(item), page.value?.items)
+        mockkObject(NetworkQualityHelper)
+        try {
+            every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
+            every { NetworkQualityHelper.observeConnection(any()) } returns flowOf(true)
+            composeRule.setContent { content(grid = false, provider = provider) }
+            composeRule.waitUntil("Continuation requested", timeoutMillis = 5_000) {
+                calls.get() == 1 && composeRule.onAllNodesWithTag("pending-page").fetchSemanticsNodes().isNotEmpty()
+            }
+            firstResult.complete(Result.failure(IllegalStateException("Page unavailable")))
+            composeRule.waitUntil("Localized retry button", timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(retry).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.runOnIdle {
+                assertEquals(1, calls.get())
+                assertEquals(listOf(item), page.value?.items)
+            }
+            composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
+            composeRule.onNodeWithText(retry).performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) { page.value?.continuation == null }
+            composeRule.runOnIdle {
+                assertEquals(2, calls.get())
+                assertEquals(listOf(item), page.value?.items)
+            }
+        } finally {
+            unmockkObject(NetworkQualityHelper)
         }
     }
 

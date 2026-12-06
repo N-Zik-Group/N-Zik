@@ -1,7 +1,7 @@
 package app.n_zik.android.ui.screens.playlist
 
 import java.util.Locale
-import androidx.compose.ui.draw.clip
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,19 +22,20 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -42,122 +43,120 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
+import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.rebelonion.translator.Translator
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.exoplayer.offline.Download
 import timber.log.Timber
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+
+import app.n_zik.android.LocalDownloadStatesMap
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
+import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
+import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
+import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.menuAllowsTrack
-import app.n_zik.android.components.tab.shuffleMenuQueueApplied
-import app.n_zik.android.R
+import app.n_zik.android.components.menu.playlist.CollectionImportStatus
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
+import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
+import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
+import app.n_zik.android.components.radioButtonIcon
+import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
+import app.n_zik.android.components.settings.ui.ToolbarSurface
+import app.n_zik.android.components.settings.ui.visibleActions
+import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
+import app.n_zik.android.components.tab.toggleCollectionRadio
+import app.n_zik.android.components.ui.CollectionButtonToolbar
+import app.n_zik.android.components.ui.CollectionFavoritesKind
+import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.UiButton
+import app.n_zik.android.components.ui.collectionToolbarAction
+import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
+import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.screens.CollectionPageStatus
+import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.LikeStateManager
+import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.core.database.collectionFavoriteSongId
+import app.n_zik.android.core.database.isPlaylistBookmarked
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.canStartManualDownload
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.isPlaylistBookmarked
-import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
-import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
-import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.components.ui.collectionToolbarAction
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
-import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.CollectionRecommendationSong
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.queueMediaItemsOffMain
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.toggleCollectionRadio
-import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
-import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
-import app.n_zik.android.components.menu.playlist.CollectionImportStatus
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
-import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
-import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
+import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.color
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.utils.otherLanguageAppPlaylistKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.radioButtonIcon
-import app.n_zik.android.components.shuffleButtonIcon
-import app.n_zik.android.LocalDownloadStatesMap
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.core.database.collectionFavoriteSongId
-import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.otherLanguageAppPlaylistKey
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.player.addNextOffMain
+import app.n_zik.android.utils.player.queueMediaItemsOffMain
+import app.n_zik.android.utils.playlistSwipeLeftActionKey
+import app.n_zik.android.utils.playlistSwipeRightActionKey
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.PlaylistPage
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -186,7 +185,8 @@ internal fun PlaylistSongList(
     // playlist radio control is a host-owned stateful control.
     val ltGuestLocked = rememberListenTogetherGuestLock()
 
-    val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+    val parentalControl = rememberPreference(parentalControlEnabledKey, false)
+    val parentalControlEnabled by parentalControl
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
     fun ownsBrowse(): Boolean = browseScope != null &&
@@ -194,71 +194,17 @@ internal fun PlaylistSongList(
         ProfileWorkOwner.isBound(context, browseScope.profile)
 
     val isMix = isYouTubeMix(browseId)
-    var cachedBrowse by persist<PlaylistBrowseCache>("playlist/$browseId/scopedPage")
-    val currentBrowse = cachedBrowse?.forScope(browseScope)
-    val playlistPage = currentBrowse?.page
+    val trackLoad = rememberPlaylistTrackLoad(browseId, browseScope, preview != null, isMix, parentalControl, ::ownsBrowse)
+    val playlistPage = trackLoad.page
+    val initialPlaylistDetails by trackLoad.initialPlaylistDetails
+    val loadedSongsCount by trackLoad.loadedSongsCount
+    val initialLoadFailed by trackLoad.initialLoadFailed
+    val continuationLoading by trackLoad.continuationLoading
+    val continuationStop by trackLoad.continuationStop
     val playlistSongs = remember(playlistPage, parentalControlEnabled) {
         playlistPage?.songs.orEmpty()
             .fastFilter { !parentalControlEnabled || !it.explicit }
             .fastDistinctBy(Innertube.SongItem::key)
-    }
-    var initialPlaylistDetails by remember(browseId) { mutableStateOf<PlaylistPage?>(null) }
-    var loadedSongsCount by remember(browseId) { mutableIntStateOf(0) }
-    var initialLoadFailed by remember(browseId) { mutableStateOf(false) }
-    var continuationLoading by remember(browseId) { mutableStateOf(false) }
-    var continuationStop by remember(browseId) { mutableStateOf<PlaylistContinuationStop?>(null) }
-    var retryLoad by remember(browseId) { mutableIntStateOf(0) }
-
-    LaunchedEffect(browseId, browseScope, retryLoad) {
-        if (preview != null) {
-            val demo = app.n_zik.android.components.settings.appearance.preview.themePreviewOnlinePlaylist()
-            cachedBrowse = PlaylistBrowseCache(null, demo)
-            loadedSongsCount = demo.songs.size
-            return@LaunchedEffect
-        }
-        val scope = browseScope ?: return@LaunchedEffect
-        val cachedPage = playlistPage
-        if (cachedPage != null && cachedPage.songsContinuation == null) return@LaunchedEffect
-
-        initialLoadFailed = false
-        try {
-            val firstPage = cachedPage ?: withCurrentPlaylistBrowse(::ownsBrowse) {
-                loadPlaylistFirstPage(browseId, allowGuestMixFallback = isMix)
-            }.getOrElse { error ->
-                if (error is CancellationException) throw error
-                Timber.tag("PlaylistSongList").w(error, "Unable to load playlist tracks")
-                initialLoadFailed = true
-                return@LaunchedEffect
-            }
-
-            if (!ownsBrowse()) return@LaunchedEffect
-            initialPlaylistDetails = firstPage
-            val loadedKeys = mutableSetOf<String>()
-            val showProgress: (List<Innertube.SongItem>) -> Unit = { songs ->
-                songs.forEach { song ->
-                    if (!parentalControlEnabled || !song.explicit) loadedKeys.add(song.key)
-                }
-                loadedSongsCount = loadedKeys.size
-            }
-            showProgress(firstPage.songs)
-            continuationLoading = firstPage.songsContinuation != null
-            continuationStop = null
-            val completedTokens = currentBrowse?.completedMixTokens.orEmpty().toMutableSet()
-            if (isMix) cachedBrowse = PlaylistBrowseCache(scope, firstPage, completedTokens.toSet())
-            val page = loadPlaylistContinuations(
-                firstPage,
-                maxPages = if (isMix) MIX_CONTINUATION_BATCH_SIZE else PLAYLIST_CONTINUATION_LIMIT,
-                completedTokens = completedTokens,
-                onIncomplete = { continuationStop = it },
-                onSongsLoaded = showProgress,
-                requestAllowed = ::ownsBrowse,
-            )
-            if (ownsBrowse()) {
-                cachedBrowse = PlaylistBrowseCache(scope, page, if (isMix) completedTokens.toSet() else emptySet())
-            }
-        } finally {
-            continuationLoading = false
-        }
     }
 
     val search = key(browseId) { Search.detail() }
@@ -648,7 +594,7 @@ internal fun PlaylistSongList(
                             text = stringResource(if (offlineMode || !isOnline) R.string.common_load_failed_no_connection else R.string.common_load_failed),
                             style = typography().s.copy(color = colorPalette().textSecondary),
                         )
-                        if (!offlineMode) UiButton(onClick = { retryLoad++ }) { Text(stringResource(R.string.common_action_retry)) }
+                        if (!offlineMode) UiButton(onClick = trackLoad.retry) { Text(stringResource(R.string.common_action_retry)) }
                     }
                 }
             } else {
@@ -893,7 +839,7 @@ internal fun PlaylistSongList(
                         OnlinePlaylistContinuationFooter(
                             isLoading = { continuationLoading },
                             canLoadMore = { isMix && continuationStop != PlaylistContinuationStop.RequestFailed },
-                            onRetry = { if (!OfflineMode.enabled(context)) retryLoad++ },
+                            onRetry = { if (!OfflineMode.enabled(context)) trackLoad.retry() },
                         )
                     }
                 }
