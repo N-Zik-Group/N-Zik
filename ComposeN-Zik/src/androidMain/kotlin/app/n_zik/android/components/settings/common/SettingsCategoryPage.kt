@@ -1,49 +1,49 @@
 package app.n_zik.android.components.settings.common
 
+import kotlin.math.roundToInt
+
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -51,27 +51,29 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.glassContentCaptureEnabled
+import app.n_zik.android.components.glass.glassFloatingActionContent
+import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
@@ -79,23 +81,9 @@ import app.n_zik.android.components.settings.about.AboutSettingsContent
 import app.n_zik.android.components.settings.accounts.AccountsSettingsContent
 import app.n_zik.android.components.settings.ai.AIRecommendationSettingsContent
 import app.n_zik.android.components.settings.appearance.AppearanceSettingsContent
-import app.n_zik.android.components.settings.appearance.appearanceBehaviorSearchFallback
 import app.n_zik.android.components.settings.data.DataSettingsContent
 import app.n_zik.android.components.settings.data.isStorageCleanupSearchTarget
 import app.n_zik.android.components.settings.data.rememberDataResetAction
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.navigation.LocalPageNavigationEntry
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.withContext
 import app.n_zik.android.components.settings.general.GeneralSettingsContent
 import app.n_zik.android.components.settings.network.NetworkSettingsContent
 import app.n_zik.android.components.settings.other.OtherSettingsContent
@@ -103,20 +91,20 @@ import app.n_zik.android.components.settings.privacy.PermissionUsageSettingsCard
 import app.n_zik.android.components.settings.privacy.PrivacyScreenCaptureCard
 import app.n_zik.android.components.settings.ui.UiSettingsContent
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.themed.n_zik.screen.player.readPlayerActionBarTopSlots
+import app.n_zik.android.core.navigation.LocalPageNavigationEntry
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.StringResourceIdentity
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.expandedplayerKey
-import app.n_zik.android.utils.expandedplayertoggleKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.showTipsKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.showthumbnailKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.useSystemFontKey
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
 
 private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 
@@ -283,74 +271,20 @@ fun SettingsCategoryPage(
     SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && interfacePageMatches.isEmpty())
     LaunchedEffect(target, parentTarget, lifecycle) {
         if (target.isBlank() || searchTargetHandled || isSearching) return@LaunchedEffect
-        if (categoryId == "privacy" && target in setOf(RewindMasterSettingsTarget, "card.9.rw_settings_master")) {
-            val rewindMaster = AllSettingsEntryTargets.first { it.id == RewindMasterSettingsTarget }
+        val redirect = settingsCategorySearchRedirect(categoryId, target)
+        if (redirect != null) {
             searchTargetHandled = true
-            onSearchResultNavigate(rewindMaster.destinationRoute(context))
+            onSearchResultNavigate(redirect(context))
             return@LaunchedEffect
         }
         val storageRoute = target.split('|', limit = 3)
-        val rawTarget = storageRoute.first()
-        if (categoryId == "player" && rawTarget in setOf(
-                InterfaceRoundnessSettingsTarget,
-                ThumbnailRoundnessSettingsTarget,
-                ArtistRoundnessSettingsTarget,
-            )
-        ) {
-            val movedEntry = AllSettingsEntryTargets.first { it.id == rawTarget }
-            searchTargetHandled = true
-            onSearchResultNavigate(movedEntry.destinationRoute(context))
-            return@LaunchedEffect
-        }
-        if (categoryId == "network") {
-            val downloadTarget = when (rawTarget) {
-                "network.network_status.download_quality_format",
-                "embedded.network.download_quality_format" -> "embedded.network.download_quality_format"
-                "card.6.settings_download_status",
-                "card.6.settings_download_quality" -> "card.6.settings_download_quality"
-                else -> null
-            }
-            if (downloadTarget != null) {
-                searchTargetHandled = true
-                onSearchResultNavigate("settingsCategory/downloads?target=${Uri.encode(downloadTarget)}")
-                return@LaunchedEffect
-            }
-        }
         // Two layout frames include children and their initial conditional composition.
         withFrameNanos { }
         withFrameNanos { }
         val preferences = context.preferences
-        val requiresExpandedPlayer = rawTarget in expandedArtworkTargets && !isLandscape &&
-            preferences.getBoolean(showthumbnailKey, true) &&
-            preferences.getEnum(playerTypeKey, PlayerType.Essential) == PlayerType.Modern &&
-            !preferences.getBoolean(expandedplayerKey, false) &&
-            !preferences.getBoolean(expandedplayertoggleKey, false) &&
-            "expanded_player" !in readPlayerActionBarTopSlots(preferences)
-        val requestedTarget = if (requiresExpandedPlayer) {
-            "nested.appearance.player_action_bar.player_action_bar_buttons.1.expanded_player"
-        } else when (rawTarget) {
-            "appearance.player_presets_and_layout.icon_like_button" -> "appearance.timeline_and_controls.icon_like_button"
-            "network.network_status.image_quality_format" -> "network.quality.image_quality_format"
-            "network.network_status.audio_quality_format" -> "network.quality.audio_quality_format"
-            "network.network_status.download_quality_format" -> "embedded.network.download_quality_format"
-            "card.6.network_status" -> "card.6.quality"
-            "card.6.settings_download_status" -> "card.6.settings_download_quality"
-            "card.4.cache" -> settingsCardTargetId(context, 4, R.string.storage_breakdown_title)
-            "card.4.auto_backup_title" -> "embedded.auto_backup.section"
-            "card.7.on_device" -> "other.on_device.section"
-            "ai.quick_picks.tips", "ai.quick_picks.quick_selection_type" -> {
-                val prefs = context.preferences
-                val showTips = prefs.getBoolean(showTipsKey, true)
-                if (prefs.getBoolean(enableQuickPicksPageKey, true) && !showTips) {
-                    SettingsNestedEntryTargets.firstOrNull {
-                        it.nestedDestination?.openerId == "ai.quick_picks.quick_picks_content" &&
-                            it.nestedDestination.itemId == "tips"
-                    }?.id ?: rawTarget
-                } else rawTarget
-            }
-            else -> rawTarget
-        }
-        val entry = findSettingsEntryTarget(context, requestedTarget)
+        val searchTarget = resolveSettingsCategorySearchTarget(context, preferences, storageRoute.first(), isLandscape)
+        val requestedTarget = searchTarget.id
+        val entry = searchTarget.entry
         val storageEntry = entry?.cardTitleRes == R.string.storage_breakdown_title
         val profileStorageTarget = requestedTarget.startsWith("data.cache.") ||
             requestedTarget.startsWith("embedded.auto_backup.") || requestedTarget.startsWith("other.on_device.") ||
@@ -371,54 +305,10 @@ fun SettingsCategoryPage(
         if (storageEntry && profileStorageTarget && !storageCleanupTarget) {
             registry.storageEntryTarget = requestedTarget
         }
-        val quickPicksCardId = settingsCardTargetId(context, 3, R.string.recommendations_title)
-        val isQuickPicksContent = requestedTarget == quickPicksCardId ||
-            (entry?.tab == 3 && entry.cardTitleRes == R.string.recommendations_title)
-        val hiddenQuickPicksTarget = isQuickPicksContent && !context.preferences.getBoolean(enableQuickPicksPageKey, true)
-        val originalCardId = entry?.let { settingsCardTargetId(context, it.tab, it.cardTitleRes) }
-            ?: requestedTarget.takeIf { it.startsWith("card.") }
-            ?: parentTarget
-        val coverVisible = context.preferences.getBoolean(showthumbnailKey, true)
-        val hiddenCoverLyricsTarget = categoryId == "player" && !coverVisible &&
-            (requestedTarget == LyricsOnCoverSettingsTarget || requestedTarget == LyricsBackgroundSettingsTarget)
-        val hiddenFullscreenLyricsTarget = categoryId == "player" && coverVisible &&
-            originalCardId == settingsCardTargetId(context, 2, R.string.settings_section_fullscreen_lyrics_title) &&
-            context.preferences.getBoolean(showlyricsthumbnailKey, true)
-        val syncOverviewCard = settingsCardTargetId(context, 5, R.string.sync_data_with_ytm_account)
-        val youtubeSyncTarget = categoryId == "youtube" && (requestedTarget.startsWith("accounts.autosync.") ||
-            requestedTarget.startsWith("accounts.sync_import_from_youtube.") ||
-            requestedTarget.startsWith("accounts.sync_push_to_youtube.") ||
-            requestedTarget.startsWith("accounts.sync_data_with_ytm_account.") ||
-            originalCardId in setOf(
-                syncOverviewCard,
-                settingsCardTargetId(context, 5, R.string.sync_imported_playlists_automatic_title),
-                settingsCardTargetId(context, 5, R.string.sync_import_from_youtube),
-                settingsCardTargetId(context, 5, R.string.sync_push_to_youtube),
-            ))
-        val youtubePrerequisite = when {
-            youtubeSyncTarget ->
-                youtubeSyncSearchPrerequisite(context, requestedTarget != YouTubeSyncMasterTarget && requestedTarget != syncOverviewCard)
-            requestedTarget == YouTubeBrowseTarget || requestedTarget == YouTubeSearchTarget ->
-                youtubeAccountSearchPrerequisite(context)
-            else -> null
+        val card = settingsSearchCard(context, preferences, categoryId, parentTarget, searchTarget) { id ->
+            latestRows.any { (tab, title) -> settingsCardTargetId(context, tab, title) == id }
         }
-        val coverBackgroundAllowsVisibility =
-            preferences.getEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient) == PlayerBackgroundColors.BlurredCoverColor
-        val cardId = when {
-            hiddenQuickPicksTarget -> settingsCardTargetId(context, 3, R.string.settings_section_quick_picks_visibility_title)
-            hiddenCoverLyricsTarget -> settingsCardTargetId(
-                context, 2, if (coverBackgroundAllowsVisibility) R.string.settings_player_artwork_section_title
-                else R.string.settings_player_background_section_title,
-            )
-            hiddenFullscreenLyricsTarget -> settingsCardTargetId(context, 2, R.string.lyrics_title)
-            youtubePrerequisite != null -> settingsCardTargetId(
-                context, 5, if (youtubePrerequisite.target == YouTubeSyncMasterTarget) R.string.sync_data_with_ytm_account
-                else R.string.settings_youtube_music_title,
-            )
-            youtubeSyncTarget && latestRows.none { (tab, title) -> settingsCardTargetId(context, tab, title) == originalCardId } ->
-                syncOverviewCard
-            else -> originalCardId
-        }
+        val cardId = card.id
         val row = latestRows.indexOfFirst { (tab, title) ->
             settingsCardTargetId(context, tab, title) == cardId
         }
@@ -434,12 +324,7 @@ fun SettingsCategoryPage(
             withFrameNanos { }
             withFrameNanos { }
         }
-        if (requestedTarget == SettingsResetChooserTarget || requestedTarget == SettingsResetAllTarget ||
-            requestedTarget == SettingsResetGlassTarget || requestedTarget == SettingsResetDownloadsTarget ||
-            requestedTarget == SettingsResetListenTogetherTarget || requestedTarget == SettingsResetPlaybackTarget ||
-            requestedTarget == SettingsResetPrivacyTarget || requestedTarget == SettingsResetRewindTarget ||
-            (requestedTarget.startsWith("card.") && resetScopeForTarget(requestedTarget)?.let(resetScopes::contains) == true)
-        ) {
+        if (isCategorySearchResetTarget(requestedTarget, resetScopes)) {
             searchTargetHandled = true
             return@LaunchedEffect
         }
@@ -466,7 +351,7 @@ fun SettingsCategoryPage(
             }
             return@LaunchedEffect
         }
-        val nested = entry?.nestedDestination.takeUnless { hiddenQuickPicksTarget }
+        val nested = entry?.nestedDestination.takeUnless { card.hiddenQuickPicksTarget }
         if (requestedTarget == ListenTogetherCustomServerTarget &&
             registry.targets.containsKey("embedded.listen_together.listen_together_server_url")
         ) {
@@ -494,43 +379,16 @@ fun SettingsCategoryPage(
         }
         val disabledFontTarget = requestedTarget == "ui.settings_use_font_type.settings_use_font_type" &&
             preferences.getBoolean(useSystemFontKey, false)
-        val unavailable = youtubePrerequisite != null || disabledFontTarget || hiddenFullscreenLyricsTarget ||
-            hiddenCoverLyricsTarget || !registry.targets.containsKey(requestedTarget)
+        val unavailable = card.youtubePrerequisite != null || disabledFontTarget || card.hiddenFullscreenLyricsTarget ||
+            card.hiddenCoverLyricsTarget || !registry.targets.containsKey(requestedTarget)
         if (unavailable && registry.sheetTarget == requestedTarget) registry.sheetTarget = null
-        val needsQuickPicksForYou = requestedTarget != rawTarget &&
-            rawTarget in setOf("ai.quick_picks.tips", "ai.quick_picks.quick_selection_type")
-        val searchPrerequisite = when {
-            unavailable -> when {
-                youtubePrerequisite != null -> youtubePrerequisite
-                entry?.paletteTitleRes != null -> SearchPrerequisite(
-                    ThemeSettingsTarget, listOf(ColorPaletteName.Customized.textId),
-                )
-                hiddenQuickPicksTarget -> SearchPrerequisite("ai.tab_general.enable_quick_picks_page", listOf(R.string.common_state_on))
-                hiddenCoverLyricsTarget -> if (coverBackgroundAllowsVisibility) {
-                    SearchPrerequisite(ShowCoverSettingsTarget, listOf(R.string.common_state_on))
-                } else {
-                    SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_artwork_blurred_label))
-                }
-                requestedTarget == LyricsBackgroundSettingsTarget -> SearchPrerequisite(
-                    LyricsOnCoverSettingsTarget, listOf(R.string.common_state_on),
-                )
-                hiddenFullscreenLyricsTarget -> SearchPrerequisite(
-                    LyricsOnCoverSettingsTarget, listOf(R.string.common_state_off),
-                )
-                else -> settingsSearchPrerequisite(requestedTarget, preferences, registry.targets::containsKey) {
-                    val profileId = registry.storageProfileTarget?.id ?: getActiveProfile(context)
-                    context.isDeviceLibraryEnabled(profileId)
-                }
-                    ?: accountSearchPrerequisite(context, requestedTarget, registry.targets::containsKey)
-                    ?: if (requestedTarget.startsWith("embedded.rewind.") &&
-                        !DataStoreUtils.getBoolean(context, DataStoreUtils.KEY_REWIND_ENABLED, true)
-                    ) SearchPrerequisite(RewindMasterSettingsTarget, listOf(R.string.common_state_on)) else null
-            }
-            needsQuickPicksForYou || requiresExpandedPlayer ->
-                SearchPrerequisite(requestedTarget, listOf(R.string.common_state_on))
-            else -> null
+        val searchPrerequisite = categorySearchPrerequisite(
+            context, preferences, searchTarget, card, unavailable, registry.targets::containsKey,
+        ) {
+            val profileId = registry.storageProfileTarget?.id ?: getActiveProfile(context)
+            context.isDeviceLibraryEnabled(profileId)
         }
-        if (unavailable || needsQuickPicksForYou || requiresExpandedPlayer) {
+        if (unavailable || searchTarget.needsQuickPicksForYou || searchTarget.requiresExpandedPlayer) {
             if (unavailable && nested != null) {
                 settingsNestedDialog(nested.dialogId)?.hideDialog()
                 registry.nestedTarget = null
@@ -558,17 +416,9 @@ fun SettingsCategoryPage(
             )
         }
         val resolved = if (unavailable) {
-            val prerequisite = searchPrerequisite?.target ?: when {
-                entry?.paletteTitleRes != null -> ThemeSettingsTarget
-                requestedTarget == RewindNotificationSectionTarget || requestedTarget == "embedded.rewind.section.alerts" ->
-                    "embedded.rewind.section.summaries"
-                requestedTarget.startsWith("embedded.rewind.") -> RewindMasterSettingsTarget
-                hiddenFullscreenLyricsTarget || requestedTarget == LyricsBackgroundSettingsTarget -> LyricsOnCoverSettingsTarget
-                requestedTarget.startsWith("other.on_device.") -> "other.on_device.enabled"
-                youtubeSyncTarget -> YouTubeSyncMasterTarget
-                else -> playerSettingsSearchFallback(requestedTarget, preferences, isLandscape)
-                    ?: appearanceBehaviorSearchFallback(requestedTarget, registry.targets::containsKey)
-            }
+            val prerequisite = searchPrerequisite?.target ?: categorySearchFallback(
+                preferences, searchTarget, card, isLandscape, registry.targets::containsKey,
+            )
             if (prerequisite != null && prerequisite !in registry.targets) {
                 val prerequisiteEntry = AllSettingsEntryTargets.firstOrNull { it.id == prerequisite }
                 val prerequisiteRow = latestRows.indexOfFirst { (tab, title) ->

@@ -583,6 +583,7 @@ Refactor:
   - Separate rescue profile deletion, reset and restoration while retaining the mutation guard and boot-time deletion journal recovery.
 - refactor(ui): separate theme, settings and shared presentation
   - Split Theme Store discovery and filtering, creator publication documents, Glass drawing, settings search, navigation and startup presentation.
+  - Move settings search redirects, aliases and prerequisite resolution beside the search rules. Keep focus, scroll and dialog lifecycles in the page.
   - Extract Rewind presentation and widget layouts and intents while preserving the original actions and rendering rules.
   - Share the extracted theme archive builder between local save and publication, with the same preview order, captions and checksums.
 - refactor(tests): organize regression suites by responsibility

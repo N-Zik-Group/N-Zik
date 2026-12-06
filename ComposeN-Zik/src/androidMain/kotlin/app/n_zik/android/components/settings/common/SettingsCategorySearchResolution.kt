@@ -1,0 +1,246 @@
+package app.n_zik.android.components.settings.common
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.appearanceBehaviorSearchFallback
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.themed.n_zik.screen.player.readPlayerActionBarTopSlots
+import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.expandedplayerKey
+import app.n_zik.android.utils.expandedplayertoggleKey
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.playerBackgroundColorsKey
+import app.n_zik.android.utils.playerTypeKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.showTipsKey
+import app.n_zik.android.utils.showlyricsthumbnailKey
+import app.n_zik.android.utils.showthumbnailKey
+
+internal fun settingsCategorySearchRedirect(categoryId: String, target: String): ((Context) -> String)? {
+    if (categoryId == "privacy" && target in setOf(RewindMasterSettingsTarget, "card.9.rw_settings_master")) {
+        val rewindMaster = AllSettingsEntryTargets.first { it.id == RewindMasterSettingsTarget }
+        return { context -> rewindMaster.destinationRoute(context) }
+    }
+    val rawTarget = target.substringBefore('|')
+    if (categoryId == "player" && rawTarget in setOf(
+            InterfaceRoundnessSettingsTarget,
+            ThumbnailRoundnessSettingsTarget,
+            ArtistRoundnessSettingsTarget,
+        )
+    ) {
+        val movedEntry = AllSettingsEntryTargets.first { it.id == rawTarget }
+        return { context -> movedEntry.destinationRoute(context) }
+    }
+    if (categoryId == "network") {
+        val downloadTarget = when (rawTarget) {
+            "network.network_status.download_quality_format",
+            "embedded.network.download_quality_format" -> "embedded.network.download_quality_format"
+            "card.6.settings_download_status",
+            "card.6.settings_download_quality" -> "card.6.settings_download_quality"
+            else -> null
+        }
+        if (downloadTarget != null) {
+            return { "settingsCategory/downloads?target=${Uri.encode(downloadTarget)}" }
+        }
+    }
+    return null
+}
+
+internal class SettingsCategorySearchTarget(
+    private val rawId: String,
+    val id: String,
+    val entry: SettingsEntryTarget?,
+    val requiresExpandedPlayer: Boolean,
+) {
+    val needsQuickPicksForYou: Boolean
+        get() = id != rawId && (rawId == "ai.quick_picks.tips" || rawId == "ai.quick_picks.quick_selection_type")
+}
+
+internal suspend fun resolveSettingsCategorySearchTarget(
+    context: Context,
+    preferences: SharedPreferences,
+    rawTarget: String,
+    isLandscape: Boolean,
+): SettingsCategorySearchTarget {
+    val requiresExpandedPlayer = rawTarget in expandedArtworkTargets && !isLandscape &&
+        preferences.getBoolean(showthumbnailKey, true) &&
+        preferences.getEnum(playerTypeKey, PlayerType.Essential) == PlayerType.Modern &&
+        !preferences.getBoolean(expandedplayerKey, false) &&
+        !preferences.getBoolean(expandedplayertoggleKey, false) &&
+        "expanded_player" !in readPlayerActionBarTopSlots(preferences)
+    val requestedTarget = if (requiresExpandedPlayer) {
+        "nested.appearance.player_action_bar.player_action_bar_buttons.1.expanded_player"
+    } else when (rawTarget) {
+        "appearance.player_presets_and_layout.icon_like_button" -> "appearance.timeline_and_controls.icon_like_button"
+        "network.network_status.image_quality_format" -> "network.quality.image_quality_format"
+        "network.network_status.audio_quality_format" -> "network.quality.audio_quality_format"
+        "network.network_status.download_quality_format" -> "embedded.network.download_quality_format"
+        "card.6.network_status" -> "card.6.quality"
+        "card.6.settings_download_status" -> "card.6.settings_download_quality"
+        "card.4.cache" -> settingsCardTargetId(context, 4, R.string.storage_breakdown_title)
+        "card.4.auto_backup_title" -> "embedded.auto_backup.section"
+        "card.7.on_device" -> "other.on_device.section"
+        "ai.quick_picks.tips", "ai.quick_picks.quick_selection_type" -> {
+            val prefs = context.preferences
+            val showTips = prefs.getBoolean(showTipsKey, true)
+            if (prefs.getBoolean(enableQuickPicksPageKey, true) && !showTips) {
+                SettingsNestedEntryTargets.firstOrNull {
+                    it.nestedDestination?.openerId == "ai.quick_picks.quick_picks_content" &&
+                        it.nestedDestination.itemId == "tips"
+                }?.id ?: rawTarget
+            } else rawTarget
+        }
+        else -> rawTarget
+    }
+    return SettingsCategorySearchTarget(
+        rawTarget, requestedTarget, findSettingsEntryTarget(context, requestedTarget), requiresExpandedPlayer,
+    )
+}
+
+internal class SettingsSearchCard(
+    val id: String,
+    val hiddenQuickPicksTarget: Boolean,
+    val hiddenCoverLyricsTarget: Boolean,
+    val hiddenFullscreenLyricsTarget: Boolean,
+    val youtubeSyncTarget: Boolean,
+    val youtubePrerequisite: SearchPrerequisite?,
+    val coverBackgroundAllowsVisibility: Boolean,
+)
+
+internal fun settingsSearchCard(
+    context: Context,
+    preferences: SharedPreferences,
+    categoryId: String,
+    parentTarget: String,
+    target: SettingsCategorySearchTarget,
+    hasCardRow: (String) -> Boolean,
+): SettingsSearchCard {
+    val requestedTarget = target.id
+    val entry = target.entry
+    val quickPicksCardId = settingsCardTargetId(context, 3, R.string.recommendations_title)
+    val isQuickPicksContent = requestedTarget == quickPicksCardId ||
+        (entry?.tab == 3 && entry.cardTitleRes == R.string.recommendations_title)
+    val hiddenQuickPicksTarget = isQuickPicksContent && !context.preferences.getBoolean(enableQuickPicksPageKey, true)
+    val originalCardId = entry?.let { settingsCardTargetId(context, it.tab, it.cardTitleRes) }
+        ?: requestedTarget.takeIf { it.startsWith("card.") }
+        ?: parentTarget
+    val coverVisible = context.preferences.getBoolean(showthumbnailKey, true)
+    val hiddenCoverLyricsTarget = categoryId == "player" && !coverVisible &&
+        (requestedTarget == LyricsOnCoverSettingsTarget || requestedTarget == LyricsBackgroundSettingsTarget)
+    val hiddenFullscreenLyricsTarget = categoryId == "player" && coverVisible &&
+        originalCardId == settingsCardTargetId(context, 2, R.string.settings_section_fullscreen_lyrics_title) &&
+        context.preferences.getBoolean(showlyricsthumbnailKey, true)
+    val syncOverviewCard = settingsCardTargetId(context, 5, R.string.sync_data_with_ytm_account)
+    val youtubeSyncTarget = categoryId == "youtube" && (requestedTarget.startsWith("accounts.autosync.") ||
+        requestedTarget.startsWith("accounts.sync_import_from_youtube.") ||
+        requestedTarget.startsWith("accounts.sync_push_to_youtube.") ||
+        requestedTarget.startsWith("accounts.sync_data_with_ytm_account.") ||
+        originalCardId in setOf(
+            syncOverviewCard,
+            settingsCardTargetId(context, 5, R.string.sync_imported_playlists_automatic_title),
+            settingsCardTargetId(context, 5, R.string.sync_import_from_youtube),
+            settingsCardTargetId(context, 5, R.string.sync_push_to_youtube),
+        ))
+    val youtubePrerequisite = when {
+        youtubeSyncTarget ->
+            youtubeSyncSearchPrerequisite(context, requestedTarget != YouTubeSyncMasterTarget && requestedTarget != syncOverviewCard)
+        requestedTarget == YouTubeBrowseTarget || requestedTarget == YouTubeSearchTarget ->
+            youtubeAccountSearchPrerequisite(context)
+        else -> null
+    }
+    val coverBackgroundAllowsVisibility =
+        preferences.getEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient) == PlayerBackgroundColors.BlurredCoverColor
+    val cardId = when {
+        hiddenQuickPicksTarget -> settingsCardTargetId(context, 3, R.string.settings_section_quick_picks_visibility_title)
+        hiddenCoverLyricsTarget -> settingsCardTargetId(
+            context, 2, if (coverBackgroundAllowsVisibility) R.string.settings_player_artwork_section_title
+            else R.string.settings_player_background_section_title,
+        )
+        hiddenFullscreenLyricsTarget -> settingsCardTargetId(context, 2, R.string.lyrics_title)
+        youtubePrerequisite != null -> settingsCardTargetId(
+            context, 5, if (youtubePrerequisite.target == YouTubeSyncMasterTarget) R.string.sync_data_with_ytm_account
+            else R.string.settings_youtube_music_title,
+        )
+        youtubeSyncTarget && !hasCardRow(originalCardId) ->
+            syncOverviewCard
+        else -> originalCardId
+    }
+    return SettingsSearchCard(
+        cardId, hiddenQuickPicksTarget, hiddenCoverLyricsTarget, hiddenFullscreenLyricsTarget,
+        youtubeSyncTarget, youtubePrerequisite, coverBackgroundAllowsVisibility,
+    )
+}
+
+internal fun isCategorySearchResetTarget(requestedTarget: String, resetScopes: List<Int>): Boolean =
+    requestedTarget == SettingsResetChooserTarget || requestedTarget == SettingsResetAllTarget ||
+        requestedTarget == SettingsResetGlassTarget || requestedTarget == SettingsResetDownloadsTarget ||
+        requestedTarget == SettingsResetListenTogetherTarget || requestedTarget == SettingsResetPlaybackTarget ||
+        requestedTarget == SettingsResetPrivacyTarget || requestedTarget == SettingsResetRewindTarget ||
+        (requestedTarget.startsWith("card.") && resetScopeForTarget(requestedTarget)?.let(resetScopes::contains) == true)
+
+internal fun categorySearchPrerequisite(
+    context: Context,
+    preferences: SharedPreferences,
+    target: SettingsCategorySearchTarget,
+    card: SettingsSearchCard,
+    unavailable: Boolean,
+    hasTarget: (String) -> Boolean,
+    isDeviceLibraryEnabled: () -> Boolean,
+): SearchPrerequisite? {
+    val requestedTarget = target.id
+    return when {
+        unavailable -> when {
+            card.youtubePrerequisite != null -> card.youtubePrerequisite
+            target.entry?.paletteTitleRes != null -> SearchPrerequisite(
+                ThemeSettingsTarget, listOf(ColorPaletteName.Customized.textId),
+            )
+            card.hiddenQuickPicksTarget -> SearchPrerequisite("ai.tab_general.enable_quick_picks_page", listOf(R.string.common_state_on))
+            card.hiddenCoverLyricsTarget -> if (card.coverBackgroundAllowsVisibility) {
+                SearchPrerequisite(ShowCoverSettingsTarget, listOf(R.string.common_state_on))
+            } else {
+                SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_artwork_blurred_label))
+            }
+            requestedTarget == LyricsBackgroundSettingsTarget -> SearchPrerequisite(
+                LyricsOnCoverSettingsTarget, listOf(R.string.common_state_on),
+            )
+            card.hiddenFullscreenLyricsTarget -> SearchPrerequisite(
+                LyricsOnCoverSettingsTarget, listOf(R.string.common_state_off),
+            )
+            else -> settingsSearchPrerequisite(requestedTarget, preferences, hasTarget, isDeviceLibraryEnabled)
+                ?: accountSearchPrerequisite(context, requestedTarget, hasTarget)
+                ?: if (requestedTarget.startsWith("embedded.rewind.") &&
+                    !DataStoreUtils.getBoolean(context, DataStoreUtils.KEY_REWIND_ENABLED, true)
+                ) SearchPrerequisite(RewindMasterSettingsTarget, listOf(R.string.common_state_on)) else null
+        }
+        target.needsQuickPicksForYou || target.requiresExpandedPlayer ->
+            SearchPrerequisite(requestedTarget, listOf(R.string.common_state_on))
+        else -> null
+    }
+}
+
+internal fun categorySearchFallback(
+    preferences: SharedPreferences,
+    target: SettingsCategorySearchTarget,
+    card: SettingsSearchCard,
+    isLandscape: Boolean,
+    hasTarget: (String) -> Boolean,
+): String? {
+    val requestedTarget = target.id
+    return when {
+        target.entry?.paletteTitleRes != null -> ThemeSettingsTarget
+        requestedTarget == RewindNotificationSectionTarget || requestedTarget == "embedded.rewind.section.alerts" ->
+            "embedded.rewind.section.summaries"
+        requestedTarget.startsWith("embedded.rewind.") -> RewindMasterSettingsTarget
+        card.hiddenFullscreenLyricsTarget || requestedTarget == LyricsBackgroundSettingsTarget -> LyricsOnCoverSettingsTarget
+        requestedTarget.startsWith("other.on_device.") -> "other.on_device.enabled"
+        card.youtubeSyncTarget -> YouTubeSyncMasterTarget
+        else -> playerSettingsSearchFallback(requestedTarget, preferences, isLandscape)
+            ?: appearanceBehaviorSearchFallback(requestedTarget, hasTarget)
+    }
+}
