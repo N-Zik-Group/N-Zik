@@ -196,6 +196,9 @@ Improved:
   - Give standard placeholders the shared navigation surface and the theme accent. Preserve readable accents exactly; adjust opacity and HSL lightness only when needed for contrast, retaining hue and saturation.
   - Cover all five ImageCacheFactory facades, including local/null sources, and add pending frames to metadata-cover decoding and the generated-preview gallery. Keep custom resources, fallback timing, image scaling, Glass contours and capture scenes intact.
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
+- improve(dialogs): make the color picker keyboard accessible
+  - Expose hue as an adjustable range and provide saturation and brightness actions with localized values.
+  - Support directional keys on each color control and skip drawing when the canvas has no usable size.
 
 Fixed:
 - fix(player): align neighboring artwork and shadows at carousel edges
@@ -309,7 +312,6 @@ Fixed:
   - Reuse the numeric validator for keyboard Done and Apply, and keep blank YouTube links inactive on both paths.
 - fix(settings): hide the device summary for secondary profiles
   - Match Data search results to the on-device library summary available for the active storage profile.
-
 - fix(menu): respect parental controls in album and artist actions
   - Exclude explicit tracks from the menus that start playback, seed radio or add to the queue.
 - fix(menu): keep long information credits scrollable
@@ -320,20 +322,16 @@ Fixed:
 - fix(player): use zero dB as the loudness base gain default
   - Use the same 0 dB value in the player, Audio Effects and both playback menu layouts.
   - Align the default marker and reset action with 0 dB while retaining existing saved gains.
-
 - fix(ui): show one default marker on adjustable sliders
   - Replace the repeated visual tick marks with a single marker at the default while keeping the existing thumb and snapping.
   - Use the existing reset values for layouts, lyrics, Discord refresh, blur, Sleep timer and Rewind volume.
   - Keep the marker inside the track at the endpoints and reflect its position in RTL.
-
 - fix(menu): fit anchored dropdowns above constrained triggers
   - Size the anchored pane from available space and open above the trigger when it cannot fit below.
   - Shorten the transition and attach the dropdown test fixture to the real window host to cover motion, tint and backdrop.
-
 - fix(widget): wait for cache recovery before reading suggestions
   - Suspend playlist Quick Picks until library recovery is ready and leave an empty selection if recovery fails.
   - Verify both cache-location transitions with the widget installed on the Pixel emulator.
-
 - fix(rewind): preserve legacy playlists during regeneration (c64ad7ebd9)
   - Mark new generated snapshots with their own source identity and only replace snapshots with matching provenance.
   - Preserve legacy same-name playlists and keep their rows accessible. Respect Rewind visibility when opening old notification links.
@@ -525,6 +523,328 @@ Fixed:
   - Scope artwork revisions to the affected source, guard stale loads and refresh affected Android Auto browse entries and session artwork. Keep the displayed palette coordinated with the rendered cover.
   - Share visualizer capture and avoid cover work for presets that do not use it.
   - Verify the Debug on the Pixel in Normal and Glass. Run 470 app tests and 33 Innertube tests. The intermittent portrait artwork assertion passed on an isolated rerun.
+- fix(playlists): preserve source order and recent play dates
+  - Use the most recent listening event and the playlist position to order tracks in SongPlaylistMapTable. Observe the saved position order in the local playlist menu.
+  - Expose the songs used for cover art and let Android Auto pick the first usable artwork URI before falling back to the playlist icon.
+- fix(innertube): track playlist browse session changes
+  - Advance the browse generation when credentials or authenticated browsing change. Create a playlist transport for the requested generation under the session lock.
+  - Cover account-to-guest transitions, repeated credentials and authenticated browse mode in PlaylistBrowseSessionTest.
+- fix(playlists): retain service import positions and matched tracks
+  - Capture the target playlist, profile and account before importing service rows. Record each imported song at its actual position in an existing playlist.
+  - Transfer the protection for local additions when MatchAlbumUtils replaces an imported track with a matched video.
+- fix(playlists): bind playlist pages and actions to the active session
+  - Scope cached pages, continuation tokens and menu actions to the active profile and browse generation. Drop responses and picker actions after the source changes.
+  - Import or bookmark a complete source in its original order, including explicit tracks hidden from the view. Report remote bookmark failures separately from the local result.
+- fix(sync): scope liked imports and recheck playlist publishing
+  - Bind liked-song imports and their cooldown to the initiating profile and YouTube session. Serialize imports and check ownership before finishing the transaction.
+  - Recheck the sync direction and playlist publishing preference before remote writes.
+- fix(library): report album and artist bookmark outcomes
+  - Check the local write result before confirming an album bookmark or an artist follow.
+  - Report an offline or failed YouTube update separately when the local change succeeds.
+- fix(auto): apply parental controls to album and artist browsing
+  - Use AutoParentalControl for explicit metadata in album, artist and Quick Picks results, including cached tracks.
+  - Preserve album indices after filtering and retain only eligible tracks for subsequent selection.
+- fix(auto): browse song history and on-device folders
+  - Build device-folder rows from the active library scan and the saved folder settings. Apply parental controls to local groups.
+  - Expose listening history with the saved sort and observe history and folder preferences for browser refresh.
+- fix(auto): align queue actions with playable collection tracks
+  - Resolve collection play and shuffle actions from their visible category and skip empty or unavailable queues. Validate the selected track and retain the visible playback order.
+  - Refresh favorites once per controller visit for the bound profile. Check offline rows, explicit selections and the legacy Lucky shuffle fallback.
+- fix(settings): keep resets and search in the selected category
+  - Expose the Rewind reset from its own page and System, reschedule its work and keep unrelated preferences outside category resets.
+  - Apply playback defaults during a global reset, load contributor counts for local About searches and clarify the profile restart prompt.
+- fix(storage): expose category inspection and guard cleanup actions
+  - Make storage category rows focusable, announce the selected state and toggle inspection using keyboard or accessibility actions.
+  - Disable cleanup selection while planning, running or awaiting resolution of an incomplete cleanup.
+- fix(updater): distinguish failed checks and incompatible releases
+  - Record the last check only after a valid release response and distinguish an incompatible release in the updater and settings.
+  - Reset cancellation when automatic checking is enabled again so a previous failure can be retried.
+- fix(menus): validate album, artist and playback actions
+  - Resolve album navigation from the current link or an available online search. Offer artist sharing only for linked sources.
+  - Check the player and guest restrictions for playback actions. Enable waveform refresh only when the audio is available and the download is idle.
+- fix(toolbars): keep action order and overflow consistent
+  - Use the same overflow capacity in Glass and native headers, keep stable collection action identities and preserve the configured player menu position.
+  - Reserve room for track information when mini-player actions overflow and distinguish long presses on the audio and video choices.
+- fix(player): route embedded queue controls to their host
+  - Have the embedded mini-player close its queue or open the host player. Expose the close action to accessibility services.
+  - Check current download entries for queue removal actions and use the shared deletion dialog to resolve eligible items.
+- fix(dialogs): validate artwork and show inline input errors
+  - Validate the remote cover address and decode its image before committing it. Retain the current cover and keep the dialog open on failure.
+  - Place validation feedback below the input in TextInputDialog and prevent dismissal while a cover is being saved.
+- fix(metadata): write only edited tags and cover artwork
+  - Build FFmpeg arguments from fields the user changed. Preserve untouched tags and distinguish explicit tag clearing from fallback display values.
+  - Write Ogg artwork as a picture tag, and update stored song or artist names only when those fields were edited.
+- fix(library): verify local audio deletion before removing tracks
+  - Require both MediaStore deletion and physical file disappearance before removing a local song from the library.
+  - Keep the library entry and report a permission denial or an unverified deletion through the song dialog.
+- fix(logs): export the selected profile and log consistently
+  - Capture the profile, storage generation and log selection for clipboard and document export. Report output failures and avoid success feedback when clipboard access fails.
+  - Open Debug by default after a crash export. Exclude empty sections from combined output and skip export when both logs are empty.
+- fix(search): separate empty suggestions from search history
+  - Use the search bar spacing between the suggestions message and saved history when the suggestions request fails.
+  - Place the gap above or below the message according to the profile's saved display order.
+- fix(menu): keep the profile dropdown width stable while labels scroll
+  - Size the dropdown from the localized Rescue Center label, the icon slot and the row padding. Long labels scroll inside that width.
+  - Verify the divider spans the panel and all four corners of a row receive taps.
+- fix(settings): keep the shortcut viewport full size during navigation
+  - Give the nested settings NavHost the full viewport immediately so the arriving card is visible across its width during the transition.
+  - Verify the Profiles shortcut on the Pixel and cover shortcut routing and back navigation with the existing settings tests.
+- fix(playlists): preserve import order and verify YouTube publication
+  - Keep the source order in newly imported playlists and preserve the saved sort when adding to an existing playlist.
+  - Recheck the local playlist under the publication lock before creating its remote mirror. Check the account and API result when sending saved episodes.
+- fix(settings): validate custom statistics and playlist limits
+  - Keep the shared limit dialog open on invalid input and allow correction in place. Preserve the existing nine-digit limit and minimum saved value of one.
+- test(search): identify the history delete action by its label
+  - Exercise taps and long presses on Delete in each appearance mode even when other controls expose a long press.
+- fix(menu): respect unavailable radio and report artist favorites accurately
+  - Disable the song radio action until the player is available. Report artist favorite changes from the committed profile state.
+- fix(dialogs): report interrupted updates and clarify settings inputs
+  - Finish the current song when a batch is stopped and report its results. Identify the excluded path on removal, retain duplicate input for correction and use the primary action for cache-size changes.
+- fix(playlists): match visible track totals and artist album order
+  - Count and time the currently displayed tracks, including matching recommendations. Sort the Artist and album criterion by artist first.
+- fix(settings): handle shortcut publication failures and label playback duration
+  - Hide unsupported launcher shortcuts on Android 7.0. Keep the selected actions available to retry a refused launcher update. Use localized seconds for the previous-track threshold.
+- fix(downloads): check eligible tracks for collection actions
+  - Check eligible downloads for episodes and collections, keep the confirmed selection available to retry in its originating profile and avoid resubmitting active transfers.
+- fix(toolbar): confirm removal of synchronized favorites
+  - Confirm the affected YouTube favorites and account on long press. Report when a requested import cannot start.
+- fix(player): reflect download and visualizer availability
+  - Keep unavailable player and mini-player actions disabled. Use the current media download status for the label and retain the configured top visualizer slot.
+- fix(dialogs): explain invalid artist and author names
+  - Show validation below the field and close the dialog when the normalized name is unchanged.
+- fix(playlists): restore fixed shuffle controls and local playlist actions
+  - Place Bookmark above the fixed Shuffle and Smart Shuffle controls in the local playlist header. Show an empty message and disable Select when no songs are visible. Keep toolbar actions available across metadata updates and respect the saved order and podcast links.
+- fix(innertube): distinguish complete album pages and read video continuations
+  - Keep available tracks on partial responses and expose whether all pages arrived. Read artist video entries in continuation grids.
+- fix(albums): preserve profile metadata and manual track links on refresh
+  - Protect edited album links and metadata when browsing or refreshing. Keep provider artist credits for queued tracks. Replace remote track associations only after a complete response. Keep newly browsed albums separate from YouTube library imports.
+- fix(auto): match available tracks and preserve playback metadata
+  - Match offline folder counts to playable tracks, include artist video pages, and preserve custom artwork and track numbers across queue resumption. Recheck edited explicit flags and keep the selected occurrence when filtering the queue.
+- fix(toolbar): keep unchanged glyphs steady on refresh
+  - Keep the same toolbar icon steady during a refresh and preserve the fade when its displayed state changes.
+- fix(menu): disable collection playback actions with no eligible tracks
+  - Disable shuffle, play next and enqueue for empty collections. Disable library playback for an artist with no eligible tracks. Keep loading feedback until the result is known.
+- fix(dialogs): keep lyric edits attached to the original song and profile
+  - Keep drafts and file transfers with the original song. Preserve the draft for retry when a write fails.
+- fix(dialogs): allow changes to artist name capitalization
+  - Save intentional letter-case changes and propagate them to linked credits.
+- fix(player): return from the sleep timer dial to its buttons
+  - Tap the duration in the center of the dial to use the plus and minus buttons again with the same duration.
+- fix(playlists): preserve existing favorites and import tracks with unknown duration
+  - Mark existing tracks as favorites when importing into Favorites. Keep otherwise valid Exportify tracks whose duration is missing or invalid.
+- fix(library): count only the playlists shown by the current filters
+  - Update the playlist count when changing a category or searching. Show zero when the grid is empty.
+- fix(settings): refresh battery exemption status on returning to the app
+  - Open the system management page for an already exempt app and request an exemption for a restricted app. Refresh the label when returning to N-Zik.
+- fix(toolbar): disable device collection playback when disconnected
+  - Keep playlist actions available while disabling playback commands without a connected player.
+- fix(auto): skip unmatched imports when resolving playable suggestions
+  - Exclude unmatched imports from playable suggestions and voice queues. Let a valid online result resolve through YouTube and preserve display labels.
+- fix(ui): animate spacing with collection counters and room controls
+  - Include the counter inset in collection transitions and the vertical spacing in Listen Together and Rescue transitions.
+- fix(player): hide unavailable smart shuffle for on-device playback
+  - Hide unsupported Smart Shuffle on local-only playback in the player and mini-player, retaining the action for eligible mixed queues.
+- fix(menu): keep active periods visible and honor reduced motion
+  - Show the active Top period across list and grid. Respect touch exploration for menu rows, metadata and lyrics settings.
+- fix(menu): disable playback for artists with no eligible tracks
+  - Keep stop radio available when no playable tracks remain. Carry the explicit badge on artist carousel videos into parental filtering.
+- fix(dialogs): report log export failures in both log viewers
+  - Use the profile-bound export flow for crash and debug logs and report incomplete writes.
+- fix(lyrics): use consistent bounds for offset controls
+  - Use the same limits for manual input, increment buttons and the lyrics offset slider.
+- fix(accessibility): announce synchronization status
+  - Expose operation status to accessibility services, including rows with no extra detail.
+- fix(playlists): reject reserved metadata prefixes in manual names
+  - Keep internal playlist flags out of names entered during creation or renaming.
+- fix(library): handle network failures during playlist sync
+  - Report transport failures during automatic and manual library sync without changing background retries.
+- fix(playlists): count and time visible local tracks
+  - Match the header count, duration and Smart Shuffle subtotal to the filtered tracks and disable shuffle when every track is unmatched.
+- fix(audio): display the actual requested bass boost strength
+  - Display percentages at the resolution of the Android BassBoost command across the settings and player menus.
+- fix(storage): report configured stream and download cache limits
+  - Use the custom streaming capacity and show the effective download quota when profiles share storage.
+- fix(exports): report partial cache exports and disconnected playback
+  - Show the number of successful and failed exports and report a missing player when the folder picker returns.
+- fix(toolbar): respect selection and playback availability on collections
+  - Keep empty selection inactive, retain queue menus on failure and preserve cached artist songs when a download cannot start.
+- fix(playlists): match online totals and empty states to the song rows
+  - Use the displayed song duration, including library overrides and recommendations, and match search to displayed titles. Show an empty state only after loading finishes.
+- fix(auto): keep album identity and device track order in collections
+  - Keep the first selected edition and device album track order in playback. Recheck local files when using a captured song list.
+- fix(auto): honor excluded device files in voice search
+  - Check on-device voice matches against the current profile scan while preserving eligible streaming results.
+- feat(lyrics): offer saved drafts after Android restores the editor
+  - Offer to resume or discard a draft for its original song and profile. Clear it after saving or cancelling.
+- fix(auto): keep explicit badges on published track titles
+  - Show the explicit badge on Android Auto browse rows after refreshing track credits, in the playback queue and in media notifications. Keep the Smart Shuffle marker before the badge.
+- fix(player): coordinate title badges and toolbar motion with artwork
+  - Keep the accent on both title badges and retire their spacing smoothly. Open lower action slots before fading in and finish fading out before closing them.
+- fix(player): match the audio and video selector to the player buttons
+  - Match the selector height to the upper or lower action cells while keeping its 96 dp width.
+- fix(menu): report the results of playback and collection actions
+  - Report the number of tracks actually published by Play all and Shuffle. Explain supported actions on long press and report rejected commands.
+- fix(dialogs): reopen update and song deletion prompts when requested
+  - Show the update prompt after switching back to Ask. Resolve the song again when opening its deletion prompt from the same menu.
+- fix(playlists): preserve the current library selection after deletion
+  - Clear the selection captured by the confirmed deletion and retain a newer selection.
+- fix(settings): keep search targets visible and support signed slider input
+  - Scroll the on-device library switch above the mini-player. Match the visualizer thickness control to the current preset and offer a signed keyboard for ranges with negative values.
+- fix(auto): follow mobile library settings and offline mode
+  - Keep the full Songs and saved playlist lists visible offline. Check track availability when playing or adding them to the queue.
+  - Refresh Quick Picks when its preferences change and match tab visibility to the mobile app. Respect the history sort direction and use Date when the on-device sort no longer applies.
+  - Apply the Top track limit at the same stage as the mobile list when the device library is disabled.
+  - Bind album and artist dislike commands to the requesting browser and active profile.
+- fix(search): expose video actions and reaction badges in search results
+  - Open the video menu by holding a manual search result in the player. Show saved likes and dislikes in manual results and the online search grid.
+- fix(menu): report unavailable album tracks after a failed load
+  - Keep the error feedback for playback and queue actions when the online album has no local fallback.
+- fix(dialogs): keep pending link edits open and reset cancelled CSV names
+  - Keep the YouTube link editor open while a change is saved. Restore the suggested name each time a new CSV export opens.
+- fix(playlists): protect Rewind track order in custom sorting
+  - Hide the reorder handle and verify playlist protection again before writing new positions.
+- fix(settings): finish storage cleanup search when measurement is unavailable
+  - Show a message if storage measurement stays unavailable and clear the pending request.
+- fix(player): animate Next only when the track changes
+  - Check the result of the skip command before rotating the controls in Modern and the mini-player.
+- fix(auto): revalidate queued tracks and refresh YouTube library origins
+  - Recheck local availability and saved playlist membership before appending a track. Update origin folders when YouTube browse or sync access changes.
+- fix(menu): close shuffle menus after the queue is applied
+  - Keep the menu open when no tracks pass playback filters and preserve any menu opened in the meantime. Use the same long-press help in the toolbar and overflow.
+- fix(playlists): keep link edits bound to their original playlist and honor Auto-Sync
+  - Capture the playlist and profile when the link editor opens and verify both before saving.
+  - Respect the Auto-Sync switch on existing YouTube Music mirrors during automatic sync, including when it changes while tracks load. Keep discovery, manual sync and refresh on opening available.
+- fix(library): open newly created device playlists and hide unavailable pagination
+  - Open an empty playlist created from On device so it can be filled. Hide load-more and retry actions for online playlists in full offline mode.
+- fix(profiles): keep the current profile when saving its replacement fails
+  - Restore the previous selection after a failed write and keep its services and notifications active.
+- fix(auto): recheck local tracks when Android Auto resumes playback
+  - Skip missing files when restoring the queue and retain the saved occurrence and position if its file is still available.
+- fix(menu): enforce parental controls for playlist actions
+  - Check provider and stored explicit flags before queueing tracks or opening the playlist picker. Keep every episode when bookmarking a podcast.
+  - Recognize edited explicit titles when resolving streams and downloads.
+- fix(playlists): honor filtered tracks in playback and downloads
+  - Use the same allowed Smart Shuffle recommendations in the list, totals and playback queue. Close the overflow only after shuffle applies a queue.
+  - Prepare admitted download requests with the shared cache, format and URL invalidation.
+- fix(menu): hide linked playlist sources in full offline mode
+  - Hide the remote destination in list and grid menus and check offline mode again before navigation.
+- fix(toolbar): match artist follow and shuffle feedback
+  - Send the subscription change when entering or leaving Following, allow local-only edits offline, and guard against duplicate taps or stale artist state.
+  - Use the same long-press shuffle help in the toolbar and overflow.
+- fix(backup): guard profile selection and style the import action
+  - Lock the form while it prepares the target picker. Unlock it when the picker is cancelled and show the progress message only while applying a backup.
+  - Use the shared primary and disabled button colors for Import.
+- fix(dialogs): name the artist selector action for accessibility
+  - Give each artist card one selectable target and leave the artwork and text outline out of duplicate announcements.
+- fix(lyrics): accept negative offsets from the numeric keyboard
+  - Request signed numeric input and allow users to clear zero or enter a minus before typing the offset.
+- fix(settings): validate excluded folders and scope refresh search
+  - Use the same path normalization as the media scan and distinguish invalid paths from duplicates.
+  - Hide the on-device refresh result when viewing storage settings for an inactive profile.
+- fix(auto): recheck suggestions and honor the resumed queue limit
+  - Skip missing local tracks when publishing suggestions or building Quick Picks, and recheck saved playlist membership before playing a captured suggestion.
+  - Apply the car queue limit on Android Auto resumption while keeping the selected track and playback position.
+- fix(player): animate Previous only when playback changes
+  - Skip the animation when there is no previous track and the current track is already at the start.
+- fix(playlists): confirm title and author edits
+  - Show the standard confirmation after the updated metadata is saved.
+- fix(on-device): enforce parental controls and handle missing tags
+  - Apply manual explicit markers to On Device lists and local playback. Refresh prepared sources and crossfade when the restriction or marker changes.
+  - Use the filename when the title tag is absent. Show existing fallback labels for missing fields and keep real tags that match those labels.
+  - Prevent missing tags from producing artist or album links. Keep valid links and allow searches from available metadata.
+  - Keep Android Auto display fallbacks out of stored metadata and preserve existing local queue identities.
+- fix(parental): enforce explicit restrictions in Cached, Downloaded and Bridge audio
+  - Reuse the playback title predicate in HomeSongsProjection and Bridge library mappings so manually marked tracks are filtered and ordinary title edits remain visible.
+  - Check the current restriction before issuing a Bridge audio URL or picking an audio source. Fresh GET and HEAD requests through existing URLs return the existing not-found response.
+  - Preserve cached and downloaded bytes and their storage totals when a track is hidden.
+- fix(downloads): protect completed transfers from notification cancellation
+  - Use the Media3 stop acknowledgement to remove only the intended attempt. Keep completed downloads and newer attempts of the same track available.
+  - Recover confirmed cancellations after restart without removing bytes shared by another attempt.
+  - Show bounded byte progress for a known length and an indeterminate bar otherwise. Keep the existing batch count when available.
+- fix(cache): list and play verified complete streaming copies
+  - Validate modern and legacy copies using cache-owned length and real byte coverage. Keep the existing source identity on seek and preserve partial bytes for cleanup.
+  - Include cached songs whose audio Format row is missing or describes another rendition on the phone, in Android Auto and in the Bridge library. Preserve existing sort and parental filters.
+  - Update cache badges from cache changes and use the same validated length for waveform and export. Preserve the legacy export MIME hint when the lengths agree.
+- fix(playback): recover stale streaming sources and enforce prepared parental policy
+  - Classify media CDN failures by typed HTTP status. Invalidate only the rejected stream, keep valid cached bytes and retry within the existing occurrence budget.
+  - Try verified complete cached audio before the failed source supplies bytes. Reprepare at the playback timestamp when an existing byte identity cannot be reused.
+  - Refresh affected remote playback periods when parental controls change. Report an explicit refusal before offline recovery and preserve allowed crossfade preparations and manual Pause.
+- fix(playback): report the actual audio source and recover download metadata
+  - Publish Nerds values for the active Media3 occurrence. Keep same-ID preloads from changing the audible source before handoff.
+  - Show the actual transport and available source fields separately from the stream client. Label local audio On Device and keep genuine unknown fields localized.
+  - Restore missing download publication from the matching persisted attempt and cache descriptor without replacing another streaming format.
+  - Preserve real embedded labels that match a localized fallback, and continue to use fallbacks when tags are absent.
+- fix(playback): route HLS and SABR audio through Media3
+  - Resolve alternate transports only when the selected track needs remote audio. Keep the canonical track ID in the timeline and protect prepared streams and the URL cache across account changes.
+  - Play HLS as audio through a dedicated loader and read SABR media chunks with bounded wait and cancellation. Keep manifests and protocol responses out of the progressive cache.
+  - Renew expired stream URLs and SABR bootstraps once before trying the progressive path. Expose the selected transport and measured audio format in Nerds.
+  - Keep download quality and restoration independent of playback transport. Verify live HLS, progressive, Cached and Downloaded playback on Pixel.
+- fix(playback): preserve verified Nerds metadata
+  - Recover Cached and Downloaded format fields from their exact audio representation and keep stale results from replacing newer data.
+  - Publish verified metadata for completed legacy downloads without assigning a quality preset that was never recorded.
+  - Display channel count, source bit depth, fractional sample rates and partial streaming cache coverage when verified.
+  - Verify the three playback sources on Pixel and cover every Media3 linear PCM encoding in the focused tests.
+- fix(storage): keep the downloaded cache gauge current
+  - Update the Downloaded gauge from committed cache spans while the library screen is open.
+  - Keep cache size reads on the data dispatcher and retain the active profile quota.
+  - Verify the displayed total against real cache bytes after download, row removal and re-download on Pixel.
+- fix(playback): normalize the selected audio source
+  - Use the loudness of the selected playback occurrence and keep neutral gain when its level is missing.
+  - Rebind the native effect on audio-session handoff and retry failed gain writes on media item transitions.
+  - Verify same-ID playback handoff in tests and check the Android effect on Downloaded, Cached and streamed audio on Pixel.
+- fix(parental): keep radio and prepared playback restricted
+  - Store a deliberate explicit clearance only from a manual decision. Preserve the provider flag for old renames and discard internal markers from untrusted controller items.
+  - Keep radio and crossfade publication tied to the selected occurrence when a Room check finishes, and release the owned state on failure.
+  - Keep the visible titles clean across menus, exports, Bridge and restored queues.
+- fix(cache): preserve verified SABR and reused download bytes
+  - Reuse a complete Cached representation that matches the effective download quality and the saved revision without resolving another provider URL.
+  - Validate complete SABR bytes against their format, duration and digest before publication. Reject same-length corruption at playback, export and Bridge open.
+  - Revalidate completed SABR files off the application looper, preserving entries on interrupted or inconclusive verification.
+- fix(downloads): recover typed CDN and SABR rejections
+  - Keep the rejected CDN status and client inside the download attempt. Limit refresh to three extractor resolutions while preserving cached ranges and selected quality.
+  - Renew app-owned SABR attestation only for the matching account, visitor and token. Keep ordinary bootstrap refresh and playback fallback bounded.
+  - Keep cancellation, restore range validation and profile changes from starting a stale retry.
+- fix(downloads): promote complete cached audio offline
+  - Copy verified Cached bytes into the current profile's download cache only when they match the effective download quality. Publish the completed row through DownloadAttemptIndex.
+  - Remove the same song's streaming copy after the download is verified and current readers release it, including when both copies have the same quality.
+  - Preserve the cached source when quota, cancellation or validation prevents the download from completing.
+- fix(playback): preserve stored format on metadata refresh
+  - In StreamResolver.fetchFormatIfMissing, skip re-fetching metadata for a completed download with a recorded quality.
+  - Preserve the Room format when the fallback response supplies a different itag, MIME type or revision.
+- fix(player): keep Nerds rows visible during dismissal
+  - Keep cache coverage and volume in the mounted overlay until its existing exit fade completes.
+  - Verify dismissal and reopening with the Compose animation clock.
+- fix(downloads): refresh progress and completed rows promptly
+  - Wake the existing progress sampler when a transfer starts while retaining idle backoff.
+  - Filter Downloaded from the current completion set without restarting the song query, and verify completed badge state independently of retained streaming bytes.
+- fix(downloads): save cached collections offline
+  - Reuse verified single-track promotion for albums and playlists while preserving the requested download quality.
+  - Report one batch result and keep local copies outside the Media3 network queue. Keep incompatible and partial copies available for existing cache playback.
+  - Verify offline promotion, restart playback, and profile-scoped cleanup and totals on Pixel.
+- fix(playback): verify and resume staged SABR audio
+  - Keep capture in scoped temporary storage, verify the final bytes and timeline, and release incomplete stages.
+  - Bound transport renewal and preserve the selected rendition and attestation context. Check exact seek positions before resuming.
+  - Verify complete and incomplete captures, seek bounds and retry behavior with targeted tests.
+- fix(lyrics): fade in complete prepared lyrics
+  - Preserve provider line breaks and prepare the whole translation or romanization before replacing the visible text.
+  - Prepare second-line variants with the original request and fade the selected variant in without restarting playback or scroll.
+  - Verify synchronized modes and second-line switching without a network on Pixel.
+- fix(playback): preserve audio across offline and transport recovery
+  - Retry a failed download from a verified compatible cache entry and reclaim the replaced attempt when its readers release it.
+  - Save a complete SABR capture over a partial cache entry and resolve proactive playback renewal while the original supplies audio.
+  - Validate partial HTTP responses for fresh and restored downloads before publishing format metadata.
+  - Verify offline retry, cache totals and playback after force-stop on Pixel.
+- fix(playback): preserve SABR handoff and download recovery
+  - Keep the current SABR producer active while a replacement resolves and verifies matching bytes through the current boundary.
+  - Discard slow or incompatible replacements without interrupting the original and arbitrate simultaneous chunks without prioritizing either source.
+  - Give optional download renewal a separate one-shot allowance so an expiry can use a remaining resolution at the selected quality.
+  - Cover handoff, durable capture, session cancellation and retry exhaustion in targeted tests.
+- fix(android): resolve the remaining audio audit discrepancies
+  - Stop carrying retired download quality into progressive or verified cached Room formats, with ownership checks and metadata preservation for a verified matching representation.
+  - Apply manual parental markers to online search and keep confirmed results visible while the next page is checked.
+  - Show persisted download pause in Maintenance even before session events arrive, and use the owning profile quota in the Cached gauge.
+  - Include legacy downloads with unknown quality in the existing update confirmation while preserving the original file until a verified replacement is ready.
+  - Verify the five paths on Pixel and run 96 targeted tests on the final APK source.
 
 Player and Theme Store follow-up:
 - fix(player): cancel the sleep timer on the first confirmation, including end-of-track grace. Verify the first Stop press on the Xperia with Release64.
@@ -750,6 +1070,16 @@ Updater:
 - fix(updater): point disabled builds to their install source
   - Explain that manual updates should come from the provider that installed N-Zik.
   - Replace the outdated GitHub-specific string and alias with a new default resource, removing the obsolete localized key.
+- fix(updater): honor the selected update channel and mode
+  - Invalidate stale automatic checks when the update channel or mode changes, and preserve explicit checks.
+  - Validate the active profile's channel before opening the package installer and move download cleanup off the UI thread.
+- fix(updater): align changelog bullets with section headings
+  - Use the section heading icon slot and spacing for changelog bullet rows.
+  - Center the marker under the badge and align wrapped text with the section title.
+- fix(updater): route notification installs through the backup flow
+  - Validate the completed APK in UpdateDownloadManager and use the notification to open the regular updater screen.
+  - Keep the backup requirement when the configured folder is invalid, and record completed backup documents when the install flow is canceled.
+  - Keep retryable downloads available after an installer error, retire missing APK notifications, and show the version of the APK being installed.
 
 Radio:
 - fix(radio): resume the paused current track on explicit start
@@ -760,11 +1090,230 @@ Menus:
 - fix(menu): refresh actions while the dropdown stays open
   - Render the current list and action callbacks when offline mode changes the open hamburger menu.
   - Keep its scroll position and cover the action update in DropdownClosedBoundaryTest.
+- fix(menu): align list feedback around its contents
+  - Keep the 8 dp sheet inset and position section captions at the leading edge of the feedback.
+- fix(menu): keep Listen Together actions in sync with room roles
+  - Update both menu layouts as the session role changes and check the role before submitting a suggestion.
+- fix(menu): support grid layout in the lyrics track picker
+  - Keep the search field and results usable in Grid menu mode.
+- fix(player): label the add-to-playlist action
+  - Expose the action label to accessibility services in the player.
+- fix(menu): align section labels with row icons
+  - Align menu section labels with the leading edge of the icon containers.
+- fix(menu): complete search and playlist menu interactions
+  - Expose collection menus over the whole card, mark the active filter, and open sorting from the playlist sort arrow.
+- fix(menu): align the remaining picker and sheet headings
+  - Align headings with their icon column in maintenance, rooms, and playlist pickers.
+- fix(menu): stabilize online item sheets while identity resolves
+  - Keep the opening sheet anchors available during browse alias resolution.
+- fix(menu): keep the audio retry sheet in the selected layout
+  - Render device discovery status in List or Grid as configured.
+- fix(menu): import all playlist pages and keep local CSV available offline
+  - Load the complete YouTube collection before saving and leave file imports available without a network.
+- fix(menu): harmonize playlist destination pickers
+  - Use library sorting, add items when creating a playlist, and close the player when opening a destination.
+- fix(menu): remove the empty header and share filter feedback
+  - Fit the overflow handle to its content and use the app feedback in the search filter.
+- fix(menu): align room submenus in list and grid
+  - Keep section guidance and an explicit return action in room management.
+- fix(menu): enforce playlist destination rules after selection
+  - Honor local-only destinations and count only new distinct tracks before the YouTube limit check.
+- fix(menu): report failed room suggestions accurately
+  - Only dismiss after the connected socket accepts the suggestion.
+- fix(menu): label secondary menu actions for accessibility
+  - Name the long press in the burger and online search results.
+- fix(menu): expose menu section headings to accessibility
+  - Keep the existing heading layout and share its semantics in List and Grid.
+- fix(menu): propagate the room suggestion result
+  - Expose the socket result across the manager boundary so menu dismissal follows successful sends.
+- fix(lyrics): disable copying when no lyrics are available
+  - Protect the clipboard from empty lyrics and keep the copy action unavailable until text exists.
+- fix(queue): report when all requested tracks are excluded
+  - Show one result when filters leave no track to play next or enqueue.
+- fix(extensions): expose supported download and cancel actions
+  - Hide impossible transfers on unsupported devices and label cancellation during a download.
+- fix(menu): show the empty playlist picker state
+  - Use the existing empty message in List and Grid when there are no eligible destinations.
+- fix(maintenance): announce expanded sections
+  - Expose the state of the expandable maintenance groups to accessibility services.
+- fix(toolbar): name visible controls for accessibility
+  - Expose action labels on the toolbar and overflow in Normal and Glass.
+- fix(menu): label sliders and disable unavailable volume control
+  - Apply the volume lock to the slider itself and expose names for player adjustments.
+- fix(menu): present each selector choice as a single radio action
+  - Keep the label and selection state on the same accessible row.
+- fix(menu): show on-device track information without a network error
+  - Skip the remote load error when the track is stored on the device.
+- fix(library): scope the origin filter to synchronized collections
+  - Use the recorded provider filter only where its control is visible and distinguish N-Zik entries from device files.
+- fix(menu): keep the volume dialog in sync with hardware controls
+  - Follow the system volume until the user begins a draft adjustment.
+- fix(menu): start playlist radio from an eligible track
+  - Use the current track only when it belongs to the selected playlist scope.
+- fix(queue): reveal destinations opened from queue menus
+  - Close the queue and its expanded player only after a menu destination opens successfully.
+- fix(export): report the result of cached audio exports
+  - Show an export success only when the audio file was written, both for one song and for batches.
+- fix(extensions): keep installed modules visible during updates
+  - Keep the installed version and its actions available during an update or after a failed download.
+- fix(downloads): count only eligible tracks in batches
+  - Skip device files and completed downloads in batch progress, and report a missing network or service.
+- fix(downloads): clear download state when deleting a song
+  - Remove the Media3 download request after successful song deletion within the active profile.
+- fix(menu): preserve removal of the last separator
+  - Keep intentionally removed separators out of the saved burger menu while still adding new actions to existing profiles.
+- fix(menu): remove empty favorites cells from grids
+  - Use the same visibility predicate before adding a grid cell and while drawing the action.
+- fix(menu): avoid duplicate destinations from profile menu
+  - Use single-top navigation for direct menu routes such as Notifications and Settings.
+- test(menu): preserve a saved menu without separators
+  - Update the order tests for explicit removal of the separator, keeping the default fallback assertions.
+- fix(library): honor configurable sort options across views
+  - Use matching sort choices for List and Grid, keep the historical album key, and apply sorting to disliked and cached songs.
+- fix(menu): center drag handles on untitled sheets
+  - Give the handle equal top and bottom spacing in titleless List and Grid menus.
+- fix(menu): reveal searches opened from overflow
+  - Close the overflow sheet after activating search on the underlying screen.
+- fix(charts): keep the country selector available after load failure
+  - Keep the source control visible so the user can switch countries.
+- fix(queue): keep mixed selections eligible for playlist adds
+  - Limit the picker to local destinations when queued selections include device files.
+- fix(playlists): use one playlist picker across app menus
+  - Keep playlist actions while replacing their nested picker with the library chooser. Center empty states and title controls and respect the library sort for each group.
+- fix(playlists): show back only for nested pickers
+  - Keep direct picker headers centered and use matching YouTube badges in the player picker.
+- fix(playlists): reject partial adds to remote playlists
+  - Keep mixed selections local when they contain device tracks and guard persistence against partial remote adds.
+- fix(playlists): report creation only after it is stored
+  - Wait for the playlist ID before reporting success and let the picker report the subsequent add result.
+- fix(playlists): keep sorted picker groups from duplicating entries
+  - Classify playlists from a single snapshot and use the other sort flows solely for ordering.
+- fix(playlists): keep the search field below the picker header
+  - Keep search pinned below the separator while leaving title controls in the header.
+- fix(player): use one blur range in all controls
+  - Keep existing blur values editable in both menu styles and from the cover.
+- fix(listen-together): show back in nested room menus
+  - Expose explicit back navigation only when the room or participant sheet has a parent.
+- fix(playlists): show picker origins and device sort
+  - Show matching playlist source icons and use the library sort for the device group.
+- fix(menu): preserve the parent scroll when returning
+  - Keep independent List and Grid positions for each menu entry and retain the existing transitions.
+- fix(update): keep active downloads from being replaced
+  - Disable transfer replacement and cache clearing while a download starts or runs.
+- fix(playlists): lock remote destinations for device selections
+  - Match destination availability to on-device album and artist selections.
+- fix(playlists): share the library picker and subfilters
+  - Remove the old inline picker and use the same groups, controls, and filters across media entry points.
+- fix(menu): highlight the current filter choice
+  - Use the selection background and accent treatment from the sorting menu.
+- fix(menu): share navigation motion and nested back behavior
+  - Use the app back transition when returning to the actual parent sheet.
+- fix(toolbar): align collection overflow and add availability
+  - Keep Import and show Add only for eligible selections, with the Glass separator before overflow.
+- fix(lyrics): preserve the menu behind dialogs
+  - Keep provider, edit, and offset dialogs above the originating menu and remove redundant back actions.
+- fix(menu): return from room forms to their parent
+  - Give each form a back action that closes only its own sheet.
+- fix(menu): preserve context for device groups and playlists
+  - Keep device navigation and selection consistent when opening nested actions.
+- fix(playlists): respect library sorting and device availability
+  - Flatten the picker, align filters with Home, omit locked Rewind destinations, and preserve device navigation.
+- fix(menu): place nested back actions on the leading edge
+  - Use left-hand back actions and keep sheet titles centered.
+- fix(playlist): keep the parent menu when canceling import
+  - Keep the import dialog above the originating menu in both appearance modes.
+- fix(playlist): import complete playlists and podcasts
+  - Do not truncate collection imports by the current search or acknowledge an empty write.
+- fix(playlist): finish newly confirmed playlist additions
+  - Finish creating and filling a playlist even if the picker closes, while retaining profile ownership.
+- fix(menu): disable queue edits for locked guests
+  - Show the queue controls in their disabled state without dismissing the menu.
+- fix(menu): disable queue edits for listening guests
+  - Match the song menu when Listen Together grants no queue editing permission.
+- fix(menu): respect guest lock for playback tuning
+  - Disable speed and pitch for guests before changing playback preferences.
+- fix(menu): disable collection playback for locked guests
+  - Apply the same guest guard to the playlist, album and artist shuffle rows and to local artist playback.
+- fix(menu): handle refused picture-in-picture requests
+  - Show the existing failure message when Android refuses entry and close the menu when it succeeds.
+- fix(menu): share and align menu header actions
+  - Use the same aligned Back control for menu headers and restore the Information handle and the Listen Together return transition.
+- fix(player): apply medley duration changes live
+  - Restart the playback timer with the selected duration without retaining the previous timer.
+- fix(menu): label debug log cleanup explicitly
+  - State that disabling debug logs also clears them.
+- fix(menu): announce removal for active bookmarks
+  - Use the existing Remove bookmark label for active playlist bookmarks.
+- fix(menu): show diagnostics dialogs above maintenance
+  - Dismiss the Maintenance sheet when opening the related debug and crash log dialogs.
+- fix(menu): keep device volume and audio controls in sync
+  - Read hardware volume when opening the menu, apply grid gestures immediately, and avoid duplicate audio option badges.
+- fix(metadata): update active queue entries by media ID
+  - Refresh the current track when an existing playback entry has a distinct stream cache key.
+- refactor(menu): share the list and grid frame
+  - Reuse the same material, heading, separator and empty state for both menu layouts.
+- refactor(menu): share section headings and nested return
+  - Use common rendering primitives for section labels and reopen a parent action on explicit Back.
+- fix(dialog): isolate song update checkboxes
+  - Reset options on opening and select only visible operations so offline updates keep their local actions.
+- refactor(menu): share playback controls and selection styling
+  - Reuse the common icon badge and device volume observer, and show the current audio option in List and Grid.
+- fix(menu): keep nested dialogs and actions in the correct window
+  - Open Extensions and timer dialogs above their source, retain the Listen Together room and remove the unused legacy sheet.
+- fix(menu): keep media actions aligned with their source state
+  - Use the common section presentation and respect offline, bookmark and external navigation state.
+- fix(menu): align player controls across menu layouts
+  - Apply device volume while dragging in Grid and keep the bottom overflow open behind the sleep timer.
+- refactor(menu): share maintenance section headers
+  - Use the common menu heading for maintenance groups, including its Glass contrast and accessibility semantics.
+- fix(menu): keep Listen Together form actions contextual
+  - Show Back only over the room menu and preserve the username draft when joining a room during editing.
+- fix(menu): keep audio quality available after device discovery failure
+  - Retain retry and local quality controls in both layouts and draw the volume badge only once.
+- fix(menu): display the actual system volume during adjustment
+  - Apply the nearest Android stream step, refresh on release, and keep local volume usable after output discovery errors.
+- fix(menu): keep outgoing pages passive and dialogs above their source
+  - Share transition input and accessibility guards and keep mixed native and Glass dialogues in the correct window.
+- fix(menu): expose command states and alternate actions
+  - Keep menu toggles, repeat modes, long presses and Playlist availability consistent across List and Grid.
+- fix(menu): open album and artist dialogs above their menus
+  - Apply the shared native and Glass window policy to confirmed collection toolbar actions.
+- fix(menu): expose sorting direction action label
+  - Announce and verify the toolbar long press that reverses the sorting direction.
+- fix(menu): share Listen Together section headings
+  - Use the shared section heading so both menu styles adapt text contrast to the active surface.
+- fix(menu): update the player external playback action live
+  - Reflect offline changes while the player menu stays open.
+- fix(menu): expose Glass handle accessibility actions
+  - Reuse expand, collapse and dismiss actions on the existing Glass handle.
+- test(dialog): verify live radio selections with the Compose clock
+  - Wait for the dialog choice to recompose before checking its selected state.
+- fix(menu): share visible handle behavior and contrasting media headers
+  - Keep one usable handle per sheet, adapt Information and media headers to custom Glass films, and put waveform refresh under Management.
+- fix(menu): adapt media and loading headers to Glass surfaces
+  - Share media header foreground treatment and retain a readable handle on the actual loading surface.
+- fix(menu): return to the parent when deletion is canceled
+  - Keep the item menu open after canceling a deletion confirmation.
+- fix(menus): keep transitions and actions available
+  - Keep the visible dialog contents mounted through the exit animation.
+  - Keep the import action reachable while an online playlist or podcast is loading.
+- fix(menu): keep the debug logs row within the burger width
+  - Clamp both debug logging labels to the Rescue Center reference used by other burger rows.
+  - Wrap the destructive command when scrolling text is disabled; otherwise keep the marquee without widening the dropdown.
 
-Settings search:
+Settings / Search:
 - fix(settings): index the displayed proxy connection type
   - Reuse the proxy selector label for global and category search.
   - Cover a localized DIRECT choice and the source resource fallback.
+- fix(settings): preserve search history choices across categories
+  - Inherit source-tab opt-outs until a reorganized category defines its own preference.
+  - Deduplicate settings queries by case while preserving their last entered spelling.
+- fix(settings): explain Rewind alert prerequisites
+  - Explain which Rewind options make alert settings available after opening a search result.
+- fix(settings): share the main settings search transition
+  - Apply the same search motion policy as the nested settings screens.
+- fix(settings): index cover dimming descriptions in display order
+  - Make the lyrics dimming description searchable and match the visualizer control order.
 
 Audio output:
 - fix(menu): format localized audio device battery levels
@@ -775,11 +1324,44 @@ Playback:
 - fix(player): validate the previous track threshold
   - Accept blank input and reject invalid or oversized values before saving.
   - Share overflow-safe threshold calculations across both layouts, lyrics and Bridge.
-
-Settings search:
-- fix(settings): preserve search history choices across categories
-  - Inherit source-tab opt-outs until a reorganized category defines its own preference.
-  - Deduplicate settings queries by case while preserving their last entered spelling.
+- fix(playback): batch track identity updates after buffering
+  - Preserve the full queue and stream startup while publishing committed metadata in a single timeline change.
+- fix(player): show available queue duration when some tracks are unknown
+  - Display a lower bound for partially known queues and the exact total once all lengths are known.
+- perf(playback): prioritize the selected track in large queues
+  - Prepare identity updates off the player thread and look up only the selected track duration before starting.
+- fix(player): simplify the available queue duration label
+  - Keep calculating available durations and display the subtotal using the existing label format.
+- fix(player): label the next favorite action
+  - Use the same add, dislike and remove actions for media controls as in the player.
+- fix(player): keep the player mounted when returning to the app
+  - MainActivity keeps the playback connection while a track is loaded, preserving the full player and mini-player through a background round trip.
+  - PlayerSheetVisibility treats a temporarily missing service as unknown and keeps the existing delay before dismissing a genuinely empty queue.
+- fix(player): hide download controls for on-device tracks
+  - Filter the full player and mini-player actions by the current track source.
+  - Refresh the notification and Android Auto action list when the source changes and reject stale download commands for device files.
+- fix(player): animate the download action on source changes
+  - Fade the icon and resize its horizontal slot in the full player and mini-player.
+  - Keep the previous icon and its surface contrast during exit, while blocking taps.
+- fix(player): preserve radio stop and block offline starts
+  - Keep Stop radio accessible in both players when a previously active radio goes offline.
+  - Reject unavailable starts before enabling radio or changing the queue.
+- feat(player): extend Smart Shuffle across music toolbars
+  - Add independently configurable Smart Shuffle controls to music screens, the player, mini-player and queue.
+  - Interleave recommendations in collection rows and preserve source ordering, queue selection and the current playing item.
+  - Share the queue action across players, exclude podcasts and show recommendation markers in the media session.
+- fix(player): align mini-player states and queue counters
+  - Use the selected mini-player button color for active playback modes and a disabled tint for inactive ones.
+  - Keep the configured Radio button visible and unavailable when it cannot start, and retain Stop for an active radio.
+  - Match the queue counters' icon, text and color. Use the accent for active Smart Shuffle in the full player.
+- feat(player): report Smart Shuffle results
+  - Show one localized result message for each completed activation in Songs, collections and the queue.
+  - Report the number of recommendations accepted by the active collection or applied to the queue, including an empty-result message.
+- test(selection): cover delayed queue completion
+  - Verify that an earlier action completion preserves a later selection in the queue.
+- fix(player): restore Listen Together after restarting
+  - Wait for the replacement player and restored queue before reconnecting Listen Together.
+  - Synchronize the new guest session without treating service teardown as an intentional pause.
 
 Metadata editor:
 - fix(metadata): recover files after interrupted tag writes
@@ -1229,690 +1811,385 @@ Playlist badge accessibility:
 Settings:
 - fix(settings): restore the original card feedback layout
   - Restore the original placement and shape of row feedback in settings cards.
-
-Menus:
-- fix(menu): align list feedback around its contents
-  - Keep the 8 dp sheet inset and position section captions at the leading edge of the feedback.
-
-Menus:
-- fix(menu): keep Listen Together actions in sync with room roles
-  - Update both menu layouts as the session role changes and check the role before submitting a suggestion.
-
-Menus:
-- fix(menu): support grid layout in the lyrics track picker
-  - Keep the search field and results usable in Grid menu mode.
-
-Menus:
-- fix(player): label the add-to-playlist action
-  - Expose the action label to accessibility services in the player.
-
-Menus:
-- fix(menu): align section labels with row icons
-  - Align menu section labels with the leading edge of the icon containers.
-
-Settings:
 - fix(settings): align card feedback and section labels
   - Use the existing card gutter for feedback, keep content padding, and align the profile avatar and section labels.
-
-Settings:
 - fix(settings): label the interface shortcuts card
   - Give the Theme Store and Glass shortcuts a standard card heading.
-
-Menus:
-- fix(menu): complete search and playlist menu interactions
-  - Expose collection menus over the whole card, mark the active filter, and open sorting from the playlist sort arrow.
-
-Settings:
 - fix(settings): restore YouTube search defaults on reactivation
   - Reset account use while retaining credentials and guard authenticated search behind the connection toggle.
-
-Settings:
 - fix(settings): show the restart needed by storage reset
   - Prompt for an app restart when reset schedules a cache migration.
-
-Settings:
 - fix(settings): show the effective automatic audio quality policy
   - Describe metered audio separately from detected artwork quality.
-
-Settings:
 - fix(settings): route search to the matching card subsection
   - Add exact targets and breadcrumbs for audio, queue, player actions and lyrics groups.
-
-Menus:
-- fix(menu): align the remaining picker and sheet headings
-  - Align headings with their icon column in maintenance, rooms, and playlist pickers.
+- fix(settings): balance the vertical card gutters
+  - Bring the top and bottom edges of settings cards closer to their side gutters.
+- fix(settings): target updater and service settings explicitly
+  - Route Changelog, Creator GitHub installation and service subgroups to their settings positions.
+- fix(settings): describe retained room settings on reset
+  - Explain that the room name, custom server and blocked users are kept.
+- fix(settings): reduce horizontal card content padding
+  - Use a 12 dp content gutter while preserving the 8 dp press feedback margin.
+- fix(settings): align searchable groups with their visible rows
+  - Remove stale search aliases, link exact subgroup headings and changelog, and show their descriptions and breadcrumbs.
+- fix(settings): give card headings room at the corners
+  - Restore heading padding independently of the tighter card rows.
+- fix(settings): match row insets to the menu geometry
+  - Align the icon slots, trailing controls and section labels with the menu content while retaining the feedback margin.
+- fix(settings): guide searches to prerequisites and group roundness in interface
+  - Keep unavailable controls in their real context and place global roundness settings in Interface.
+- fix(settings): guide inactive search targets to their prerequisites
+  - Point hidden player and swipe actions to active controls and help restore the local audio permission.
+- fix(settings): disable Glass intensity controls until their effect is active
+  - Retain exact search targets while displaying the effect toggle prerequisite.
+- fix(settings): balance collapsed card heading padding
+  - Match the bottom padding of collapsed card headers to their top padding.
+- fix(settings): align profile avatars with card badges
+  - Use the shared 32 dp badge column for profile shortcuts and the face preview.
+- fix(settings): group thumbnail roundness with interface appearance
+  - Move the global thumbnail control, search target, and reset to Interface while retaining the stored preference and theme format.
+- fix(rewind): reconcile work when settings change
+  - Apply reminder and playlist scheduling immediately on toggles and resets through the existing profile-owned workers.
+- fix(settings): center 36 dp profile avatars in card rows
+  - Keep the 36 dp avatar and align its center with the settings badge column.
+- fix(network): apply authenticated proxy per profile
+  - Load profile proxy credentials securely, accept valid hostnames and reconfigure supported clients when settings change.
+- test(network): cover profile proxy migration and challenges
+  - Cover legacy password migration, hostname support and authentication challenge boundaries.
+- fix(settings): reveal color theme prerequisites from search
+  - Highlight the theme selector for conditional dark mode and custom color settings and show the required choice.
+- fix(settings): index server values and show Quick Picks prerequisites
+  - Use the displayed PC server timer options for search and describe the For you switch needed for hidden Quick Picks options.
+- fix(settings): align card content and page headings
+  - Align room actions and dividers with card badges, use title-only Listen Together cards, and share wrapping page headings.
+- fix(listen-together): balance room form spacing
+  - Match the gap below the room code input with the room header spacing.
+- fix(dialog): center toolbar toggle ripple around its row
+  - Keep the icons and drag handles in place and draw press feedback within a padded outline around the whole row.
+- fix(settings): explain thumbnail prerequisites in search
+  - Focus the thumbnail toggle or its background prerequisite for hidden cover animation and blur controls.
+- fix(dialog): highlight the selected value like sorting menus
+  - Use the current accent on the selected radio and a subtle background on its row.
+- fix(settings): offer app permissions after an audio denial
+  - Expose the Android permission settings entry after a denied local audio request.
+- fix(settings): scope privacy resets and find profile shortcuts
+  - Separate history preferences from Data, keep stored histories and accounts, and resolve profile shortcuts from settings search.
+- fix(settings): explain cover and Glass search prerequisites
+  - Focus the applicable prerequisites for hidden cover and custom tint controls.
+- fix(settings): open prerequisites and custom server from search
+  - Route hidden player layout options to the controls that enable them and open the custom server field.
+- fix(settings): validate the proxy port
+  - Preserve the stored port when input is invalid and distinguish port and hostname errors.
+- fix(settings): explain search prerequisites and align results
+  - Guide users to the required option and let shortcut cards follow the search animation.
+- fix(settings): align proxy and visualizer options with their modes
+  - Describe available options and their prerequisites using the active mode.
+- fix(backup): honor proxy password export opt-in
+  - Keep legacy passwords out of exports unless inclusion is enabled.
+- fix(backup): await settings export completion
+  - Report failed writes and keep the backup flow retryable.
+- fix(backup): validate imports and apply restored language
+  - Reject empty settings imports and apply a valid language after the active database is restored.
+- fix(settings): surface local audio permission in search
+  - Resume explicit local music activation after Android grants audio access.
+- fix(backup): describe the scope of settings CSVs
+  - Distinguish merging saved profile settings from restoring the Glass snapshot.
+- fix(search): refresh audio permission results on resume
+  - Reevaluate the audio permission shortcut in global and Data search.
+- fix(settings): explain account reset behavior
+  - State that account features are disabled while saved credentials are preserved.
+- fix(glass): explain tint strength prerequisites
+  - Explain why tint strength is unavailable and point to the source chooser.
+- fix(settings): clarify the accounts reset card
+  - Explain account deactivation and credential preservation on the targeted reset.
+- fix(history): wait for the listening history deletion
+  - Confirm only after the queued write succeeds and show a distinct failure message.
+- fix(history): apply pause without player restart
+  - Use the preference immediately when recording a playback event.
+- fix(history): keep waveform cache when clearing listens
+  - Delete playback events and leave waveform cleanup to its dedicated storage action.
+- fix(settings): remove obsolete service requirement
+  - Keep battery optimization guidance focused on the available controls.
+- fix(settings): tighten search result card padding
+  - Use consistent spacing for global and page search results while keeping multiline paths readable.
+- fix(sync): respect YouTube sync settings and report progress
+  - Keep queued work, sync direction and status aligned with the active profile settings.
+- fix(settings): apply window and startup preferences live
+  - Apply the back-button and keep-screen-on settings without restarting and open Search when selected as the default page.
+- fix(settings): request the right restart after cache reset
+  - Account for changes to streaming, download and artwork cache limits while preserving the listening-history settings.
+- fix(settings): apply download quality and Discord changes live
+  - Use the existing runtime listeners when changing download quality, disabling Discord or signing out.
+- fix(settings): index available values and reveal prerequisites
+  - Reuse backup and opening choices in search and direct unavailable font, theme and artwork controls to the setting that enables them.
+- fix(settings): keep choices and feedback consistent
+  - Validate proxy host edits, filter disabled startup tabs, apply custom counts on confirmation, and reveal search prerequisites.
+- fix(settings): explain what enables hidden lyrics settings
+  - Guide search hits to the cover and lyrics artwork switches with the required On or Off value.
+- fix(settings): match default page search to enabled tabs
+  - Share the current Home page choices with the selector and keep cached search results aligned with tab visibility.
+- fix(settings): guide search to sync and artwork prerequisites
+  - Point search results to available account controls and to the Modern player when artwork hides the requested setting.
+- fix(settings): surface paired PC devices in search
+  - Focus the existing Paired devices card from Settings search without starting the PC server.
+- fix(settings): explain actionable search prerequisites
+  - Identify the necessary switch, mode, permission or account action without changing settings during search.
+- fix(settings): explain room and notification prerequisites
+  - Show why approval is host-only for a guest, and what enables Rewind alert delivery while preserving notification choices.
+- fix(settings): search the actual About contributor counts
+  - Reuse the bundled contributor lists for localized counted results and reject incorrect number matches.
+- fix(settings): index exact backup retention values
+  - Share the available retention range with search and match the exact number entered.
+- fix(settings): reset on-device options under Data
+  - Restore local music settings for the active profile and preserve Android permissions and folder exclusions.
+- fix(settings): align card headings and transition durations
+  - Allow two title lines and consistent animation timings across native and Glass settings.
+- fix(download): admit quality replacements before removal
+  - Bind refreshes to the confirmed profile and quality and protect existing audio when network or scheduling refuses the command.
+- fix(settings): retain reset results and route reset search cards
+  - Keep the Data reset result after the dialog closes and stop search feedback once the requested dialog is open.
+- fix(settings): reflect live notification actions and incomplete YouTube sessions
+  - Apply notification button changes without a restart prompt.
+  - Show incomplete sessions as invalid while keeping account recovery and sign-out available.
+- fix(notification): deduplicate configured player commands
+  - Publish each playback command once, including for existing profiles with identical configured slots.
+- fix(settings): align YouTube session validity at startup
+  - Use the same authentication check in startup and the account card, and keep invalid sessions out of authenticated browse and search.
+  - Avoid leaving an account change marked as an unrelated streaming-client restart.
+- fix(settings): restart the player without a self-bound controller
+  - Register the Media3 session directly for notifications, preserving the current playback when Android Auto prevents restart.
+  - Keep restart requests across screen recreation within the same process and expire them after a cold launch.
+- fix(toolbars): preserve configured actions during loading and overflow
+  - Use the saved button order for both inline actions and overflow.
+  - Keep collection toolbars stable during loading and support the added controls in Theme Store V3.
+- fix(accounts): handle expired YouTube sessions consistently
+  - Apply the same YouTube session validity checks during startup, account changes and playback authentication failures.
+  - Use the saved detailed-progress preference when running a full YouTube Music sync.
+- fix(settings): align the live subsystems row
+  - Use the shared settings-card outset and horizontal padding for the subsystem icon and status text.
+- fix(settings): confirm player restart on service reconnect
+  - Keep the Restart player action and confirm a fresh service connection after stopping the old service.
+  - Wait for the activity to return to the foreground when needed and keep audio initialization outside the restart result.
+  - Keep the restart request available when Android Auto still holds the player service.
+- fix(settings): restore playback after restarting the player
+  - Release the Listen Together binding while stopping the old player service, then reconnect it.
+  - Suppress Media3 foreground notification updates during that stop to prevent a stale foreground-service start from crashing the app.
+  - Restore the queue, current track, position and playback state even when the persistent queue is disabled. Preserve shuffle order and apply parental controls to the restored queue.
+  - Keep the player sheet in its prior position during the service handoff.
+- fix(profiles): serialize profile registry changes
+  - Serialize profile registry changes and recover pending archive publication before editing names.
+  - Keep profile switching and confirmation tied to the selected storage identity, and report failed changes.
+- fix(settings): apply cache limits with the correct restart
+  - Validate and persist custom cache limits before requesting a restart.
+  - Restart the application for artwork cache changes and the player service for song cache changes.
+- fix(settings): improve maintenance and search results
+  - Keep maintenance file I/O off the UI thread.
+  - Align the artwork quality search values with the choices shown in settings.
+- fix(settings): synchronize displayed cache preferences
+  - Observe cache preference changes in DataCacheCard so limits and pending locations refresh after resets and external writes.
+  - Use the Settings search index for the cache-location entry in DataStorageBreakdown, including its option values.
+  - Distinguish storage limits from save errors and restore in-memory preferences when a cache setting cannot be persisted.
 
 Build:
 - fix(ui): import the shared layout modifier type
   - Keep the shared row feedback layout available to menus and settings.
 
-Playback:
-- fix(playback): batch track identity updates after buffering
-  - Preserve the full queue and stream startup while publishing committed metadata in a single timeline change.
-
-Settings:
-- fix(settings): balance the vertical card gutters
-  - Bring the top and bottom edges of settings cards closer to their side gutters.
-
-Menus:
-- fix(menu): stabilize online item sheets while identity resolves
-  - Keep the opening sheet anchors available during browse alias resolution.
-
-Menus:
-- fix(menu): keep the audio retry sheet in the selected layout
-  - Render device discovery status in List or Grid as configured.
-
-Settings:
-- fix(settings): target updater and service settings explicitly
-  - Route Changelog, Creator GitHub installation and service subgroups to their settings positions.
-
-Settings:
-- fix(settings): describe retained room settings on reset
-  - Explain that the room name, custom server and blocked users are kept.
-
-Menus:
-- fix(menu): import all playlist pages and keep local CSV available offline
-  - Load the complete YouTube collection before saving and leave file imports available without a network.
-
-Menus:
-- fix(menu): harmonize playlist destination pickers
-  - Use library sorting, add items when creating a playlist, and close the player when opening a destination.
-
-Menus:
-- fix(menu): remove the empty header and share filter feedback
-  - Fit the overflow handle to its content and use the app feedback in the search filter.
-
-Menus:
-- fix(menu): align room submenus in list and grid
-  - Keep section guidance and an explicit return action in room management.
-
-Playback:
-- fix(player): show available queue duration when some tracks are unknown
-  - Display a lower bound for partially known queues and the exact total once all lengths are known.
-
-Playback:
-- perf(playback): prioritize the selected track in large queues
-  - Prepare identity updates off the player thread and look up only the selected track duration before starting.
-
-Playback:
-- fix(player): simplify the available queue duration label
-  - Keep calculating available durations and display the subtotal using the existing label format.
-
-Settings:
-- fix(settings): reduce horizontal card content padding
-  - Use a 12 dp content gutter while preserving the 8 dp press feedback margin.
-
-Menus:
-- fix(menu): enforce playlist destination rules after selection
-  - Honor local-only destinations and count only new distinct tracks before the YouTube limit check.
-
-Menus:
-- fix(menu): report failed room suggestions accurately
-  - Only dismiss after the connected socket accepts the suggestion.
-
-Menus:
-- fix(menu): label secondary menu actions for accessibility
-  - Name the long press in the burger and online search results.
-
-Menus:
-- fix(menu): expose menu section headings to accessibility
-  - Keep the existing heading layout and share its semantics in List and Grid.
-
-Menus:
-- fix(menu): propagate the room suggestion result
-  - Expose the socket result across the manager boundary so menu dismissal follows successful sends.
-
-Settings:
-- fix(settings): align searchable groups with their visible rows
-  - Remove stale search aliases, link exact subgroup headings and changelog, and show their descriptions and breadcrumbs.
-
-Settings:
-- fix(settings): give card headings room at the corners
-  - Restore heading padding independently of the tighter card rows.
-
-Settings:
-- fix(settings): match row insets to the menu geometry
-  - Align the icon slots, trailing controls and section labels with the menu content while retaining the feedback margin.
-
 Interface:
 - style(ui): use a six dp inset for row feedback
   - Share the 6 dp horizontal feedback inset across media rows, menus, settings and the active queue row.
-
-Menus:
-- fix(lyrics): disable copying when no lyrics are available
-  - Protect the clipboard from empty lyrics and keep the copy action unavailable until text exists.
-
-Menus:
-- fix(queue): report when all requested tracks are excluded
-  - Show one result when filters leave no track to play next or enqueue.
-
-Menus:
-- fix(extensions): expose supported download and cancel actions
-  - Hide impossible transfers on unsupported devices and label cancellation during a download.
-
-Menus:
-- fix(menu): show the empty playlist picker state
-  - Use the existing empty message in List and Grid when there are no eligible destinations.
-
-Menus:
-- fix(maintenance): announce expanded sections
-  - Expose the state of the expandable maintenance groups to accessibility services.
-
-Menus:
-- fix(toolbar): name visible controls for accessibility
-  - Expose action labels on the toolbar and overflow in Normal and Glass.
-
-Interface:
 - style(ui): add breathing room inside menu and settings rows
   - Add 2 dp of horizontal content padding while keeping press feedback inset at 6 dp.
-
-Settings:
-- fix(settings): guide searches to prerequisites and group roundness in interface
-  - Keep unavailable controls in their real context and place global roundness settings in Interface.
-
-Interface:
 - style(settings): align search and card titles
   - Match search badge and field alignment to the cards, and render primary card titles with the main foreground.
-
-Menus:
-- fix(menu): label sliders and disable unavailable volume control
-  - Apply the volume lock to the slider itself and expose names for player adjustments.
-
-Menus:
-- fix(menu): present each selector choice as a single radio action
-  - Keep the label and selection state on the same accessible row.
-
-Menus:
-- fix(menu): show on-device track information without a network error
-  - Skip the remote load error when the track is stored on the device.
-
-Settings:
-- fix(settings): guide inactive search targets to their prerequisites
-  - Point hidden player and swipe actions to active controls and help restore the local audio permission.
-
-Settings:
-- fix(settings): disable Glass intensity controls until their effect is active
-  - Retain exact search targets while displaying the effect toggle prerequisite.
-
-Settings:
-- fix(settings): balance collapsed card heading padding
-  - Match the bottom padding of collapsed card headers to their top padding.
-
-Settings:
-- fix(settings): align profile avatars with card badges
-  - Use the shared 32 dp badge column for profile shortcuts and the face preview.
-
-Settings:
-- fix(settings): group thumbnail roundness with interface appearance
-  - Move the global thumbnail control, search target, and reset to Interface while retaining the stored preference and theme format.
-
-Menus:
-- fix(library): scope the origin filter to synchronized collections
-  - Use the recorded provider filter only where its control is visible and distinguish N-Zik entries from device files.
-
-Menus:
-- fix(menu): keep the volume dialog in sync with hardware controls
-  - Follow the system volume until the user begins a draft adjustment.
-
-Menus:
-- fix(menu): start playlist radio from an eligible track
-  - Use the current track only when it belongs to the selected playlist scope.
-
-Settings:
-- fix(rewind): reconcile work when settings change
-  - Apply reminder and playlist scheduling immediately on toggles and resets through the existing profile-owned workers.
-
-Menus:
-- fix(queue): reveal destinations opened from queue menus
-  - Close the queue and its expanded player only after a menu destination opens successfully.
-
-Settings:
-- fix(settings): center 36 dp profile avatars in card rows
-  - Keep the 36 dp avatar and align its center with the settings badge column.
-
-Menus:
-- fix(export): report the result of cached audio exports
-  - Show an export success only when the audio file was written, both for one song and for batches.
-
-Menus:
-- fix(extensions): keep installed modules visible during updates
-  - Keep the installed version and its actions available during an update or after a failed download.
-
-Menus:
-- fix(downloads): count only eligible tracks in batches
-  - Skip device files and completed downloads in batch progress, and report a missing network or service.
-
-Settings:
-- fix(network): apply authenticated proxy per profile
-  - Load profile proxy credentials securely, accept valid hostnames and reconfigure supported clients when settings change.
-
-Menus:
-- fix(downloads): clear download state when deleting a song
-  - Remove the Media3 download request after successful song deletion within the active profile.
-
-Settings:
-- test(network): cover profile proxy migration and challenges
-  - Cover legacy password migration, hostname support and authentication challenge boundaries.
-
-Settings:
-- fix(settings): reveal color theme prerequisites from search
-  - Highlight the theme selector for conditional dark mode and custom color settings and show the required choice.
-
-Menus:
-- fix(menu): preserve removal of the last separator
-  - Keep intentionally removed separators out of the saved burger menu while still adding new actions to existing profiles.
-
-Settings:
-- fix(settings): index server values and show Quick Picks prerequisites
-  - Use the displayed PC server timer options for search and describe the For you switch needed for hidden Quick Picks options.
-
-Menus:
-- fix(menu): remove empty favorites cells from grids
-  - Use the same visibility predicate before adding a grid cell and while drawing the action.
-
-Settings:
-- fix(settings): align card content and page headings
-  - Align room actions and dividers with card badges, use title-only Listen Together cards, and share wrapping page headings.
-
-Menus:
-- fix(menu): avoid duplicate destinations from profile menu
-  - Use single-top navigation for direct menu routes such as Notifications and Settings.
-
-Menus:
-- test(menu): preserve a saved menu without separators
-  - Update the order tests for explicit removal of the separator, keeping the default fallback assertions.
-
-Settings:
-- fix(listen-together): balance room form spacing
-  - Match the gap below the room code input with the room header spacing.
-
-Settings:
-- fix(dialog): center toolbar toggle ripple around its row
-  - Keep the icons and drag handles in place and draw press feedback within a padded outline around the whole row.
-
-Settings:
-- fix(settings): explain thumbnail prerequisites in search
-  - Focus the thumbnail toggle or its background prerequisite for hidden cover animation and blur controls.
-
-Settings:
-- fix(dialog): highlight the selected value like sorting menus
-  - Use the current accent on the selected radio and a subtle background on its row.
-
-Menus:
-- fix(library): honor configurable sort options across views
-  - Use matching sort choices for List and Grid, keep the historical album key, and apply sorting to disliked and cached songs.
-
-Menus:
-- fix(menu): center drag handles on untitled sheets
-  - Give the handle equal top and bottom spacing in titleless List and Grid menus.
-
-Menus:
-- fix(menu): reveal searches opened from overflow
-  - Close the overflow sheet after activating search on the underlying screen.
-
-Menus:
-- fix(charts): keep the country selector available after load failure
-  - Keep the source control visible so the user can switch countries.
-
-Menus:
-- fix(queue): keep mixed selections eligible for playlist adds
-  - Limit the picker to local destinations when queued selections include device files.
-
-Settings:
-- fix(settings): offer app permissions after an audio denial
-  - Expose the Android permission settings entry after a denied local audio request.
-
-Menus:
-- fix(playlists): use one playlist picker across app menus
-  - Keep playlist actions while replacing their nested picker with the library chooser. Center empty states and title controls and respect the library sort for each group.
-
-Menus:
-- fix(playlists): show back only for nested pickers
-  - Keep direct picker headers centered and use matching YouTube badges in the player picker.
-
-Menus:
-- fix(playlists): reject partial adds to remote playlists
-  - Keep mixed selections local when they contain device tracks and guard persistence against partial remote adds.
-
-Settings:
-- fix(settings): scope privacy resets and find profile shortcuts
-  - Separate history preferences from Data, keep stored histories and accounts, and resolve profile shortcuts from settings search.
-
-Menus:
-- fix(playlists): report creation only after it is stored
-  - Wait for the playlist ID before reporting success and let the picker report the subsequent add result.
-
-Menus:
-- fix(playlists): keep sorted picker groups from duplicating entries
-  - Classify playlists from a single snapshot and use the other sort flows solely for ordering.
-
-Menus:
-- fix(playlists): keep the search field below the picker header
-  - Keep search pinned below the separator while leaving title controls in the header.
+- fix(settings): restore toolbar defaults and respect loading state
+  - Include toolbar and sort overrides in the settings snapshot. Keep the selected sort visible and disable collection actions during loading.
+- fix(dialogs): retain input and guard in-flight actions
+  - Preserve dialog state and protect metadata edits, route selection and search retry flows during asynchronous work.
+  - Keep the menu stack scoped to its window, and resolve the restored home tab through the shared fallback.
+- fix(ui): match notification cards to settings surfaces
+  - Share the SettingsSectionCard surface for live and loading entries.
+  - Attenuate the header for read notifications and retain the standard card fill and action contrast.
+- fix(menus): keep navigation and dialog interactions scoped
+  - Revalidate selected targets and retain asynchronous dialog state and shared menu interactions.
+- fix(toolbar): animate action states and report verified outcomes
+  - Crossfade ToolbarGlyph state changes while keeping callbacks attached to the same action.
+  - Add informational long presses and guard playback, queue deletion, and download feedback with the live action state.
+- fix(player): align mini player controls in both dock positions
+  - Give Normal and Glass the same control dimensions and spacing in the expanded and folded dock.
+  - Let Glass buttons pass horizontal drags to an overflowing action row and fade glyph and opacity changes.
 
 Library:
 - fix(playlists): include and pin device playlists in the library
   - Keep device playlists visible in the general and pinned library views and expose pinning on their detail toolbar.
-
-Menus:
-- fix(player): use one blur range in all controls
-  - Keep existing blur values editable in both menu styles and from the cover.
-
-Menus:
-- fix(listen-together): show back in nested room menus
-  - Expose explicit back navigation only when the room or participant sheet has a parent.
-
-Settings:
-- fix(settings): explain cover and Glass search prerequisites
-  - Focus the applicable prerequisites for hidden cover and custom tint controls.
-
-Android Auto:
-- fix(auto): show device playlist folders and scoped playback
-  - Share the full All library, show device playlists and detail folders, and map each action to its own contents with visible folder and artwork icons.
-
-Menus:
-- fix(playlists): show picker origins and device sort
-  - Show matching playlist source icons and use the library sort for the device group.
-
-Settings:
-- fix(settings): open prerequisites and custom server from search
-  - Route hidden player layout options to the controls that enable them and open the custom server field.
-
-Menus:
-- fix(menu): preserve the parent scroll when returning
-  - Keep independent List and Grid positions for each menu entry and retain the existing transitions.
-
-Menus:
-- fix(update): keep active downloads from being replaced
-  - Disable transfer replacement and cache clearing while a download starts or runs.
-
-Menus:
-- fix(playlists): lock remote destinations for device selections
-  - Match destination availability to on-device album and artist selections.
-
-Android Auto:
-- fix(auto): align device folders and playlist icons
-  - Add scoped playback for device album and artist folders and use the folder icon on device playlists.
-
-Android Auto:
-- fix(auto): provide artwork fallback on collection rows
-  - Attach artwork for album and artist rows that lack a thumbnail.
-
-Settings:
-- fix(settings): validate the proxy port
-  - Preserve the stored port when input is invalid and distinguish port and hostname errors.
-
-Settings:
-- fix(settings): explain search prerequisites and align results
-  - Guide users to the required option and let shortcut cards follow the search animation.
-
-Playlists:
-- fix(playlists): protect rewind membership and show lock badges
-  - Apply the same lock policy and badge to protected library thumbnails and playlist headers.
-
-Menus:
-- fix(playlists): share the library picker and subfilters
-  - Remove the old inline picker and use the same groups, controls, and filters across media entry points.
-
-Menus:
-- fix(menu): highlight the current filter choice
-  - Use the selection background and accent treatment from the sorting menu.
-
-Menus:
-- fix(menu): share navigation motion and nested back behavior
-  - Use the app back transition when returning to the actual parent sheet.
-
-Menus:
-- fix(toolbar): align collection overflow and add availability
-  - Keep Import and show Add only for eligible selections, with the Glass separator before overflow.
-
-Menus:
-- fix(lyrics): preserve the menu behind dialogs
-  - Keep provider, edit, and offset dialogs above the originating menu and remove redundant back actions.
-
-Menus:
-- fix(menu): return from room forms to their parent
-  - Give each form a back action that closes only its own sheet.
-
-Menus:
-- fix(menu): preserve context for device groups and playlists
-  - Keep device navigation and selection consistent when opening nested actions.
-
-Android Auto:
-- fix(auto): embed local collection artwork
-  - Load artist and album artwork from local media URIs before sending it to Android Auto.
-
-Settings:
-- fix(settings): align proxy and visualizer options with their modes
-  - Describe available options and their prerequisites using the active mode.
-
-Settings:
-- fix(backup): honor proxy password export opt-in
-  - Keep legacy passwords out of exports unless inclusion is enabled.
-
-Menus:
-- fix(playlists): respect library sorting and device availability
-  - Flatten the picker, align filters with Home, omit locked Rewind destinations, and preserve device navigation.
-
-Menus:
-- fix(menu): place nested back actions on the leading edge
-  - Use left-hand back actions and keep sheet titles centered.
-
-Menus:
-- fix(playlist): keep the parent menu when canceling import
-  - Keep the import dialog above the originating menu in both appearance modes.
-
-Android Auto:
-- fix(auto): honor disabled device playlist folders
-  - Respect the device-category switch for browsing and scoped playback.
-
-Settings:
-- fix(backup): await settings export completion
-  - Report failed writes and keep the backup flow retryable.
-
-Library:
 - fix(library): include device media in the All tabs
   - Use current device membership and keep the existing sort and local detail routes.
-
-Menus:
-- fix(playlist): import complete playlists and podcasts
-  - Do not truncate collection imports by the current search or acknowledge an empty write.
-
-Android Auto:
-- fix(auto): match library labels, order and rewind filters
-  - Keep All first, use YT/YTM, and show only applicable Rewind filters.
-
-Android Auto:
-- fix(auto): share library scope and origin folders
-  - Include verified device media in All and preserve origin, sort, and playback scope across folders.
-
-Library:
 - fix(library): include eligible device media across tabs
   - Keep device favorites, dislikes and listening-based lists tied to verified files and the device library setting.
 
 Android Auto:
+- fix(auto): show device playlist folders and scoped playback
+  - Share the full All library, show device playlists and detail folders, and map each action to its own contents with visible folder and artwork icons.
+- fix(auto): align device folders and playlist icons
+  - Add scoped playback for device album and artist folders and use the folder icon on device playlists.
+- fix(auto): provide artwork fallback on collection rows
+  - Attach artwork for album and artist rows that lack a thumbnail.
+- fix(auto): embed local collection artwork
+  - Load artist and album artwork from local media URIs before sending it to Android Auto.
+- fix(auto): honor disabled device playlist folders
+  - Respect the device-category switch for browsing and scoped playback.
+- fix(auto): match library labels, order and rewind filters
+  - Keep All first, use YT/YTM, and show only applicable Rewind filters.
+- fix(auto): share library scope and origin folders
+  - Include verified device media in All and preserve origin, sort, and playback scope across folders.
 - fix(auto): preserve category navigation and local favorites
   - Show the folders even when a count fails and include eligible device tracks and collections across compatible filters.
-
-Menus:
-- fix(playlist): finish newly confirmed playlist additions
-  - Finish creating and filling a playlist even if the picker closes, while retaining profile ownership.
-
-Menus:
-- fix(menu): disable queue edits for locked guests
-  - Show the queue controls in their disabled state without dismissing the menu.
-
-Settings:
-- fix(backup): validate imports and apply restored language
-  - Reject empty settings imports and apply a valid language after the active database is restored.
-
-Android Auto:
 - fix(auto): align browse labels with app language
   - Use Playlists for the playlist destination and retain the dedicated Quick Picks action.
+- fix(auto): avoid reading song credits for empty browse results
+  - Skip the metadata query on empty lists and keep the invalidation tests on the artist queries used by the browser.
+- fix(auto): respect the pause preference on projection disconnect
+  - Observe actual Android Auto projection transitions in PlayerServiceModern and reuse the existing pause-on-disconnect preference.
+  - Document the audio focus setting used by Android Auto media routing.
+- fix(auto): keep browse counts and podcast episode metadata consistent
+  - Use the active home tabs to determine root invalidation counts.
+  - Preserve the podcast episode type and source when browsing saved collections or resuming the queue.
+- fix(auto): refresh saved playlists and playback commands
+  - Refresh visible playlist metadata on database changes without reloading for listening counters.
+  - Remember playlist visits within the active profile and refresh action availability when radio or the current track changes.
+  - Preserve Stop radio and prevent unsupported starts on local tracks.
+- fix(auto): align collection shuffle and quick picks
+  - Use the configured Quick Picks order and add Play All and Shuffle to browseable collections.
+  - Apply dislikes to the effective shuffle queue while keeping direct track selection and Play All available.
+- fix(auto): align offline browsing with the device library
+  - Use device-library scopes when building Android Auto track and playlist results.
+  - Preserve available local tracks when a remote result cannot be loaded.
 
-Playback:
-- fix(player): label the next favorite action
-  - Use the same add, dislike and remove actions for media controls as in the player.
+Playlists:
+- fix(playlists): protect rewind membership and show lock badges
+  - Apply the same lock policy and badge to protected library thumbnails and playlist headers.
+- refactor(playlist): share the actions, formats and destination picker
+  - Use one four-action dialog, keep import format cancellation and picker Back, and follow Library filters, order and availability.
+- fix(playlist): route collection and toolbar actions through the shared dialog
+  - Remove the legacy menu paths, keep supported import and export behavior, and disable operations on empty collections.
+- fix(playlist): keep loaded tracks available after pagination fails
+  - Enable Add for available tracks after the load settles while reserving full import for complete or saved collections.
+- fix(playlist): keep picker availability and labels current
+  - Refresh destination availability as connectivity changes and use the Playlist actions label for both collection toolbars.
+- fix(playlist): restore collection actions when returning from the picker
+  - Keep the action dialog tied to the menu entry and let available online album tracks be added when pagination fails.
+- fix(playlist): align device destinations with Library
+  - Exclude YouTube sources from the device chip and use its destination mode only while that chip is selected.
+- fix(playlist): prevent source import for manually unlinked albums
+  - Apply the same local-album eligibility rule to the detail toolbar and context menu.
+- fix(playlist): allow creation from Library with empty collections
+  - Keep the picker available for creation in the unfiltered All tab without a selected payload.
+- fix(playlist): match album and artist actions to eligible tracks
+  - Lock incompatible destinations for captured device files and derive Home bulk actions from the same track eligibility as their loaders.
+- fix(playlist): report actual CSV import outcomes
+  - Validate the stored destination and the usable data before writing, then show success only after the complete import commits.
+- fix(playlist): disable empty artist playlist actions
+  - Use the actual track selection for the Artist Overview toolbar and expanded actions.
+- fix(playlist): match device actions to the active file scan
+  - Keep saved playlists visible while gating On-device bulk actions on present tracks; retain Library confirmation above the overflow.
+- fix(playlist): keep playback cache when row downloads are rejected
+  - Defer cache cleanup until accepted; keep playlist and podcast menu dialogs in the correct window.
+- fix(playlist): confirm CSV export only after writing the document
+  - Report open, write and close failures, and preserve selection restoration and output policy.
+- fix(library): report failures loading captured tracks
+  - Surface genuine collection read errors and let cancellation propagate.
+- fix(playlist): disable reordering during library search
+  - Keep custom order editing available on the full playlist list and disallow mutations from filtered positions.
+- fix(playlist): clean up unused export documents
+  - Remove a newly created empty export document when the picker has no usable data and preserve existing bytes.
+- fix(playlist): hide removal swipes from device views
+  - Use the current view editability for both swipe directions.
+- fix(playlist): preserve cache for rejected bulk downloads
+  - Prepare accepted requests only, keep completed downloads and retry failed requests.
+- fix(playlist): use ordered download actions for swipe
+  - Route cancellation and removal through the common helper and hide download gestures on local tracks.
+- fix(playlist): distinguish available tracks from complete imports
+  - Share the picker fallback with albums and require a complete source before importing a collection.
+- fix(playlist): reuse the displayed local alias destination
+  - Avoid a duplicate detail while preserving true source and On-device navigation scopes.
+- fix(playlist): keep the All filter anchored consistently
+  - Share the chip order with Library and the picker and lock the first filter in Settings.
+- fix(innertube): follow playlist continuations without parsed tracks
+  - Preserve continuation tokens from empty batches and reject unrecognized payloads before import.
+- fix(innertube): keep nested and legacy playlist continuation tokens
+  - Preserve the next page from nested sections and historical first-page layouts.
+- fix(playlist): share available device playlists and loading state
+  - Use the same scan in Library and the picker, preserve All and block pin and insertion settings in the forced view.
+- fix(playlist): keep local export tracks stable through the file picker
+  - Capture the displayed tracks or selection before opening the dialog and preserve the source identifier.
+- fix(playlist): keep local playlist actions aligned with visible tracks
+  - Refresh the downloaded sort and protect hidden positions and stale Add or Export scopes.
+- fix(playlist): preserve library and source ordering on import
+  - Keep the saved library sort and open newly created CSV and YouTube playlists in source order with the Custom sort.
+- fix(menu): restore the shared playlist actions dialog on back
+  - Retain the actual parent dialog even for an Add-only action and remove the redundant queue toolbar description.
+- fix(playlist): hide download actions without remote tracks
+  - Hide those actions for device-only playlists and when a mixed playlist search or selection contains only device files.
+- fix(auto): use the saved database sort on legacy favorites routes
+  - Use mobile defaults for legacy browsing and apply the saved database-supported order during playback.
+- fix(playlist): limit smart shuffle to available remote seeds
+  - Avoid requesting recommendations for empty or device-only playlists, and cancel pending work when eligibility changes.
+- fix(auto): group downloads in legacy favorites
+  - Use the same favorites loader for legacy browse and playback, including downloaded grouping and sort direction.
+- fix(playlist): keep saved playlist metadata current
+  - Share the bookmark path between playlists and podcasts and keep the online source identity.
+  - Update titles, authors and tracks together during source refresh, with a fallback for unknown authors.
+- fix(playlists): preserve local edits on source refresh
+  - Keep local membership and order when remote push is disabled, and drop only tracks confirmed removed from the source.
+  - Record complete import snapshots and invalidate them when the link changes.
+  - Reject an advertised continuation without a readable token before publishing remote membership.
+- fix(playlists): validate pagination and retain local removals
+  - Share continuation validation between PlaylistSourceRefresh and Innertube, including the initial token used by online menus. Let SyncYTMusicUtils report incomplete remote loads to the sync queue.
+  - Use PlaylistSourceRefresh provenance to keep locally removed tracks out until the remote source removes and re-adds them.
+  - Check caller cancellation before the PlaylistSourceRefresh publication transaction and finish snapshot bookkeeping once writes have started.
+- fix(playlists): preserve linked edits and resume YouTube publication
+  - Store account ownership, occurrence IDs and local playlist edits in Room 46. Apply only complete remote pages and preserve independent legacy copies.
+  - Save new playlists locally before publication. Check the ordered remote prefix and resume missing tracks with the original YouTube account.
+  - Retain an unresolved creation when YouTube has not confirmed a playlist ID, and retry after a definitive rejection.
+- fix(playlists): resolve YouTube Music continuation pages
+  - Include the WEB_REMIX continuation token in the browse URL and recognize the playlist shelf inside the outer feed.
+  - Load guest mixes for viewing and keep their membership out of persistent import and refresh operations.
+- fix(playlists): protect membership and scoped playlist actions
+  - Reconcile complete source snapshots against captured playlist identities and scoped YouTube work.
+  - Resolve stale occurrences after source changes and expose only supported actions in the playlist dialog.
+  - Keep the library's empty playlist creation separate from adding the displayed tracks.
 
 Favorites:
 - fix(library): confirm all favorite state changes
   - Show persisted changes immediately and supply the name required by dislike messages.
 
-Menus:
-- fix(menu): disable queue edits for listening guests
-  - Match the song menu when Listen Together grants no queue editing permission.
-
 Downloads:
 - fix(offline): protect cached playlist and podcast audio
   - Keep the download confirmation open when offline and remove only actual download requests.
-
-Settings:
-- fix(settings): surface local audio permission in search
-  - Resume explicit local music activation after Android grants audio access.
-
-Settings:
-- fix(backup): describe the scope of settings CSVs
-  - Distinguish merging saved profile settings from restoring the Glass snapshot.
 
 Onboarding:
 - fix(onboarding): align the profile card with settings
   - Reuse the shared card and align profile sources, avatar and photo action.
 
-Menus:
-- fix(menu): respect guest lock for playback tuning
-  - Disable speed and pitch for guests before changing playback preferences.
-
-Settings:
-- fix(search): refresh audio permission results on resume
-  - Reevaluate the audio permission shortcut in global and Data search.
-
-Settings:
-- fix(settings): explain account reset behavior
-  - State that account features are disabled while saved credentials are preserved.
-
-Settings:
-- fix(glass): explain tint strength prerequisites
-  - Explain why tint strength is unavailable and point to the source chooser.
-
-Menus:
-- fix(menu): disable collection playback for locked guests
-  - Apply the same guest guard to the playlist, album and artist shuffle rows and to local artist playback.
-
-Settings:
-- fix(settings): clarify the accounts reset card
-  - Explain account deactivation and credential preservation on the targeted reset.
-
-Settings:
-- fix(history): wait for the listening history deletion
-  - Confirm only after the queued write succeeds and show a distinct failure message.
-
-Settings:
-- fix(history): apply pause without player restart
-  - Use the preference immediately when recording a playback event.
-
-Menus:
-- fix(menu): handle refused picture-in-picture requests
-  - Show the existing failure message when Android refuses entry and close the menu when it succeeds.
-
-Menus:
-- fix(menu): share and align menu header actions
-  - Use the same aligned Back control for menu headers and restore the Information handle and the Listen Together return transition.
-
-Menus:
-- fix(player): apply medley duration changes live
-  - Restart the playback timer with the selected duration without retaining the previous timer.
-
-Menus:
-- fix(menu): label debug log cleanup explicitly
-  - State that disabling debug logs also clears them.
-
-Menus:
-- fix(menu): announce removal for active bookmarks
-  - Use the existing Remove bookmark label for active playlist bookmarks.
-
-Settings:
-- fix(history): keep waveform cache when clearing listens
-  - Delete playback events and leave waveform cleanup to its dedicated storage action.
-
-Settings:
-- fix(settings): remove obsolete service requirement
-  - Keep battery optimization guidance focused on the available controls.
-
-Settings:
-- fix(settings): tighten search result card padding
-  - Use consistent spacing for global and page search results while keeping multiline paths readable.
-
-Settings:
-- fix(sync): respect YouTube sync settings and report progress
-  - Keep queued work, sync direction and status aligned with the active profile settings.
-
 Settings / Menus:
 - fix(logging): stop writing debug logs when disabled
   - Honor the active profile switch before queuing and writing debug logs, including after a settings reset.
-
-Settings:
-- fix(settings): apply window and startup preferences live
-  - Apply the back-button and keep-screen-on settings without restarting and open Search when selected as the default page.
-
-Menus:
-- fix(menu): show diagnostics dialogs above maintenance
-  - Dismiss the Maintenance sheet when opening the related debug and crash log dialogs.
-
-Menus:
-- fix(menu): keep device volume and audio controls in sync
-  - Read hardware volume when opening the menu, apply grid gestures immediately, and avoid duplicate audio option badges.
-
-Settings:
-- fix(settings): request the right restart after cache reset
-  - Account for changes to streaming, download and artwork cache limits while preserving the listening-history settings.
-
-Menus:
-- fix(metadata): update active queue entries by media ID
-  - Refresh the current track when an existing playback entry has a distinct stream cache key.
-
-Settings:
-- fix(settings): apply download quality and Discord changes live
-  - Use the existing runtime listeners when changing download quality, disabling Discord or signing out.
 
 Menus / Settings:
 - fix(dialog): open color pickers on the saved color
   - Initialize the preview and selection markers from the current setting and collect pointer events once per control.
 
-Settings:
-- fix(settings): index available values and reveal prerequisites
-  - Reuse backup and opening choices in search and direct unavailable font, theme and artwork controls to the setting that enables them.
-
 Settings / Playback:
 - fix(player): apply live controls and restart the bound service
   - Drive Medley from playback position, ignore existing audio connections on registration, wire volume-key skips, and wait for player shutdown before rebinding.
 
-Menus:
-- refactor(menu): share the list and grid frame
-  - Reuse the same material, heading, separator and empty state for both menu layouts.
-
-Menus:
-- refactor(menu): share section headings and nested return
-  - Use common rendering primitives for section labels and reopen a parent action on explicit Back.
-
-Menus:
-- fix(dialog): isolate song update checkboxes
-  - Reset options on opening and select only visible operations so offline updates keep their local actions.
-
-Settings:
-- fix(settings): keep choices and feedback consistent
-  - Validate proxy host edits, filter disabled startup tabs, apply custom counts on confirmation, and reveal search prerequisites.
-
-Playlist:
-- refactor(playlist): share the actions, formats and destination picker
-  - Use one four-action dialog, keep import format cancellation and picker Back, and follow Library filters, order and availability.
-
-Playlist:
-- fix(playlist): route collection and toolbar actions through the shared dialog
-  - Remove the legacy menu paths, keep supported import and export behavior, and disable operations on empty collections.
-
 Menus / Lyrics:
 - fix(lyrics): preserve cached lyrics and current-track actions
   - Keep cached or edited lyrics safe during refresh and use the actual lyrics format and network mode for menu choices.
+- fix(menu): align the lyrics controls with the shared frame
+  - Keep search under the header where space allows and render the current lyrics format as information.
+- fix(menu): align lyrics cancel press feedback
+  - Keep the content at its current position and apply the shared six dp ripple inset.
 
 Search:
 - fix(search): align result actions and labels
@@ -1921,98 +2198,8 @@ Search:
 Menus / Playlist:
 - fix(menu): keep sorting feedback consistent
   - Use the shared selected state and verify current sort and Library scope behavior.
-
-Playlist:
-- fix(playlist): keep loaded tracks available after pagination fails
-  - Enable Add for available tracks after the load settles while reserving full import for complete or saved collections.
-
-Menus:
-- refactor(menu): share playback controls and selection styling
-  - Reuse the common icon badge and device volume observer, and show the current audio option in List and Grid.
-
-Settings:
-- fix(settings): explain what enables hidden lyrics settings
-  - Guide search hits to the cover and lyrics artwork switches with the required On or Off value.
-
-Menus:
-- fix(menu): keep nested dialogs and actions in the correct window
-  - Open Extensions and timer dialogs above their source, retain the Listen Together room and remove the unused legacy sheet.
-
-Menus:
-- fix(menu): keep media actions aligned with their source state
-  - Use the common section presentation and respect offline, bookmark and external navigation state.
-
-Menus / Playlist:
 - fix(playlist): use the shared entry point from player and track actions
   - Route track, artist, mini-player and full-player entry points to the same Playlist actions dialog.
-
-Settings:
-- fix(settings): match default page search to enabled tabs
-  - Share the current Home page choices with the selector and keep cached search results aligned with tab visibility.
-
-Menus:
-- fix(menu): align player controls across menu layouts
-  - Apply device volume while dragging in Grid and keep the bottom overflow open behind the sleep timer.
-
-Playlist:
-- fix(playlist): keep picker availability and labels current
-  - Refresh destination availability as connectivity changes and use the Playlist actions label for both collection toolbars.
-
-Playlist:
-- fix(playlist): restore collection actions when returning from the picker
-  - Keep the action dialog tied to the menu entry and let available online album tracks be added when pagination fails.
-
-Menus:
-- refactor(menu): share maintenance section headers
-  - Use the common menu heading for maintenance groups, including its Glass contrast and accessibility semantics.
-
-Menus:
-- fix(menu): keep Listen Together form actions contextual
-  - Show Back only over the room menu and preserve the username draft when joining a room during editing.
-
-Settings:
-- fix(settings): guide search to sync and artwork prerequisites
-  - Point search results to available account controls and to the Modern player when artwork hides the requested setting.
-
-Menus:
-- fix(menu): keep audio quality available after device discovery failure
-  - Retain retry and local quality controls in both layouts and draw the volume badge only once.
-
-Playlist:
-- fix(playlist): align device destinations with Library
-  - Exclude YouTube sources from the device chip and use its destination mode only while that chip is selected.
-
-Settings:
-- fix(settings): surface paired PC devices in search
-  - Focus the existing Paired devices card from Settings search without starting the PC server.
-
-Playlist:
-- fix(playlist): prevent source import for manually unlinked albums
-  - Apply the same local-album eligibility rule to the detail toolbar and context menu.
-
-Menus:
-- fix(menu): display the actual system volume during adjustment
-  - Apply the nearest Android stream step, refresh on release, and keep local volume usable after output discovery errors.
-
-Playlist:
-- fix(playlist): allow creation from Library with empty collections
-  - Keep the picker available for creation in the unfiltered All tab without a selected payload.
-
-Playlist:
-- fix(playlist): match album and artist actions to eligible tracks
-  - Lock incompatible destinations for captured device files and derive Home bulk actions from the same track eligibility as their loaders.
-
-Playlist:
-- fix(playlist): report actual CSV import outcomes
-  - Validate the stored destination and the usable data before writing, then show success only after the complete import commits.
-
-Playlist:
-- fix(playlist): disable empty artist playlist actions
-  - Use the actual track selection for the Artist Overview toolbar and expanded actions.
-
-Settings:
-- fix(settings): explain actionable search prerequisites
-  - Identify the necessary switch, mode, permission or account action without changing settings during search.
 
 Settings / Player:
 - fix(player): apply crossfade settings to pending transitions
@@ -2022,205 +2209,53 @@ Settings / Theme Store:
 - fix(settings): resume GitHub usage after confirmed authorization
   - Restore usage after saving a valid explicit OAuth session and preserve cancellation and profile ownership.
 
-Menus:
-- fix(menu): keep outgoing pages passive and dialogs above their source
-  - Share transition input and accessibility guards and keep mixed native and Glass dialogues in the correct window.
-
-Menus:
-- fix(menu): expose command states and alternate actions
-  - Keep menu toggles, repeat modes, long presses and Playlist availability consistent across List and Grid.
-
-Playlist:
-- fix(playlist): match device actions to the active file scan
-  - Keep saved playlists visible while gating On-device bulk actions on present tracks; retain Library confirmation above the overflow.
-
-Playlist:
-- fix(playlist): keep playback cache when row downloads are rejected
-  - Defer cache cleanup until accepted; keep playlist and podcast menu dialogs in the correct window.
-
-Menus:
-- fix(menu): open album and artist dialogs above their menus
-  - Apply the shared native and Glass window policy to confirmed collection toolbar actions.
-
-Playlist:
-- fix(playlist): confirm CSV export only after writing the document
-  - Report open, write and close failures, and preserve selection restoration and output policy.
-
-Playlist:
-- fix(library): report failures loading captured tracks
-  - Surface genuine collection read errors and let cancellation propagate.
-
-Settings:
-- fix(settings): explain room and notification prerequisites
-  - Show why approval is host-only for a guest, and what enables Rewind alert delivery while preserving notification choices.
-
-Settings:
-- fix(settings): search the actual About contributor counts
-  - Reuse the bundled contributor lists for localized counted results and reject incorrect number matches.
-
-Menus:
-- fix(menu): expose sorting direction action label
-  - Announce and verify the toolbar long press that reverses the sorting direction.
-
-Playlists:
-- fix(playlist): disable reordering during library search
-  - Keep custom order editing available on the full playlist list and disallow mutations from filtered positions.
-
-Playlists:
-- fix(playlist): clean up unused export documents
-  - Remove a newly created empty export document when the picker has no usable data and preserve existing bytes.
-
-Settings:
-- fix(settings): index exact backup retention values
-  - Share the available retention range with search and match the exact number entered.
-
-Menus:
-- fix(menu): share Listen Together section headings
-  - Use the shared section heading so both menu styles adapt text contrast to the active surface.
-
-Menus:
-- fix(menu): update the player external playback action live
-  - Reflect offline changes while the player menu stays open.
-
-Menus:
-- fix(menu): expose Glass handle accessibility actions
-  - Reuse expand, collapse and dismiss actions on the existing Glass handle.
-
-Playlists:
-- fix(playlist): hide removal swipes from device views
-  - Use the current view editability for both swipe directions.
-
-Settings:
-- fix(settings): reset on-device options under Data
-  - Restore local music settings for the active profile and preserve Android permissions and folder exclusions.
-
-Playlists:
-- fix(playlist): preserve cache for rejected bulk downloads
-  - Prepare accepted requests only, keep completed downloads and retry failed requests.
-
-Playlists:
-- fix(playlist): use ordered download actions for swipe
-  - Route cancellation and removal through the common helper and hide download gestures on local tracks.
-
-Playlists:
-- fix(playlist): distinguish available tracks from complete imports
-  - Share the picker fallback with albums and require a complete source before importing a collection.
-
-Playlists:
-- fix(playlist): reuse the displayed local alias destination
-  - Avoid a duplicate detail while preserving true source and On-device navigation scopes.
-
-Playlists:
-- fix(playlist): keep the All filter anchored consistently
-  - Share the chip order with Library and the picker and lock the first filter in Settings.
-
-Settings:
-- fix(settings): align card headings and transition durations
-  - Allow two title lines and consistent animation timings across native and Glass settings.
-
-Menus / Lyrics:
-- fix(menu): align the lyrics controls with the shared frame
-  - Keep search under the header where space allows and render the current lyrics format as information.
-
-Menus:
-- test(dialog): verify live radio selections with the Compose clock
-  - Wait for the dialog choice to recompose before checking its selected state.
-
 Playlists / Podcasts:
 - fix(podcast): keep available episodes after continuation failures
   - Allow adding validated episodes after a load failure and require a complete source for collection import.
 
-Settings:
-- fix(download): admit quality replacements before removal
-  - Bind refreshes to the confirmed profile and quality and protect existing audio when network or scheduling refuses the command.
-
 Settings / Accounts:
 - fix(sync): preserve the library and surface YouTube errors
   - Disconnect the active session safely and report failed or partial pushes without linking incomplete copies.
-
-Playlists:
-- fix(innertube): follow playlist continuations without parsed tracks
-  - Preserve continuation tokens from empty batches and reject unrecognized payloads before import.
-
-Settings / Accounts:
 - fix(sync): honor YouTube history direction during playback
   - Skip upload probes and playback reporting in import-only mode while preserving local playback history.
-
-Playlists:
-- fix(innertube): keep nested and legacy playlist continuation tokens
-  - Preserve the next page from nested sections and historical first-page layouts.
-
-Settings / Accounts:
 - fix(settings): allow disconnecting saved accounts while disabled
   - Keep session removal accessible without re-enabling integrations or discarding other saved identities.
-
-Settings:
-- fix(settings): retain reset results and route reset search cards
-  - Keep the Data reset result after the dialog closes and stop search feedback once the requested dialog is open.
-
-Menus:
-- fix(menu): share visible handle behavior and contrasting media headers
-  - Keep one usable handle per sheet, adapt Information and media headers to custom Glass films, and put waveform refresh under Management.
+- fix(settings): keep account checks read only
+  - Preserve saved credentials and sync preferences when opening cards and distinguish a Discord authorization refusal from temporary errors.
 
 Menus / Queue:
 - fix(queue): share resizing and accessibility actions
   - Use the same thresholds and accessible resize and close actions in both player queues.
 
-Menus / Lyrics:
-- fix(menu): align lyrics cancel press feedback
-  - Keep the content at its current position and apply the shared six dp ripple inset.
-
-Playlists:
-- fix(playlist): share available device playlists and loading state
-  - Use the same scan in Library and the picker, preserve All and block pin and insertion settings in the forced view.
-
-Settings / Accounts:
-- fix(settings): keep account checks read only
-  - Preserve saved credentials and sync preferences when opening cards and distinguish a Discord authorization refusal from temporary errors.
-
-Menus:
-- fix(menu): adapt media and loading headers to Glass surfaces
-  - Share media header foreground treatment and retain a readable handle on the actual loading surface.
-
 Menus / Audio:
 - fix(menu): preview audible playback changes in Grid
   - Apply speed, pitch and playback volume during a gesture while keeping saved values tied to release.
-
-Playlists:
-- fix(playlist): keep local export tracks stable through the file picker
-  - Capture the displayed tracks or selection before opening the dialog and preserve the source identifier.
 
 Menus / Playlists:
 - fix(playlist): block actions on filtered exit rows
   - Keep the exit animation while making excluded rows inert and rejecting stale add and open events.
 
-Settings / Search:
-- fix(settings): explain Rewind alert prerequisites
-  - Explain which Rewind options make alert settings available after opening a search result.
-
 Menus / Search:
 - fix(menu): scope picker search back to the active page
   - Keep the retained search filter from consuming Back while its sheet page animates out.
 
-Menus:
-- fix(menu): return to the parent when deletion is canceled
-  - Keep the item menu open after canceling a deletion confirmation.
-
-Playlists:
-- fix(playlist): keep local playlist actions aligned with visible tracks
-  - Refresh the downloaded sort and protect hidden positions and stale Add or Export scopes.
-
 Playlists / Export:
 - fix(playlist): restore Library CSV exports once tracks load
   - Wait briefly for the original Library view after Android recreates the export screen.
+- fix(playlist): preserve the export destination if data is unavailable
+  - Require a valid export payload before opening the document chosen in Android's file picker.
 
 Menus / Playback:
 - fix(player): preserve the sleep timer when opening the dial
   - Keep duration on opening the dial and hold the final dialog state during dismissal.
+- fix(menu): align Customize sliders and values
+  - Align the tracks and values in List and keep Grid labels readable.
 
 Playlists / On device:
 - fix(playlist): count available device tracks in Library
   - Share scanned-track counts between the Library and the picker, including count sorting and ties.
+- fix(playlist): refresh On device tracks after MediaStore changes
+  - Invalidate the active profile's cached scan on audio change notifications.
 
 Settings / Listen Together:
 - fix(settings): validate Listen Together servers and bind room recovery
@@ -2230,21 +2265,17 @@ Menus / Navigation:
 - fix(menu): deduplicate fallback credits and keep Stop Radio available
   - Deduplicate unlinked artist actions and preserve the Stop Radio control on local tracks.
 
-Menus / Playback:
-- fix(menu): align Customize sliders and values
-  - Align the tracks and values in List and keep Grid labels readable.
-
 Toolbars:
 - fix(toolbar): hide unsupported Home controls
   - Keep historical toolbar preferences and omit the position lock or smart shuffle where unavailable.
-
-Settings / Search:
-- fix(settings): share the main settings search transition
-  - Apply the same search motion policy as the nested settings screens.
+- fix(toolbar): identify actions that stay in the overflow menu
+  - Share the Playlist and Podcast overflow catalog with toolbar settings and retain the older Add search label.
 
 Settings / Appearance:
 - fix(settings): animate conditional controls
   - Use shared layout transitions for Rewind and conditional Appearance controls.
+- fix(settings): retire controls while their exit animation runs
+  - Animate the dependent lyrics background control and prevent interaction with outgoing settings.
 
 Toolbars / Dock:
 - fix(toolbar): preserve native dock order across surfaces
@@ -2254,10 +2285,6 @@ Settings / Sliders:
 - fix(settings): mark the real default on sliders
   - Keep the default detent visible with or without step markers, including the current Glass profile and sync controls.
 
-Playlists / Export:
-- fix(playlist): preserve the export destination if data is unavailable
-  - Require a valid export payload before opening the document chosen in Android's file picker.
-
 Player / Appearance:
 - feat(player): adjust lyrics and visualizer cover dimming
   - Give each overlay a toggle and animated intensity control, store values per profile and share the V3 appearance fields.
@@ -2265,22 +2292,13 @@ Player / Appearance:
 Theme Store:
 - fix(theme-store): enforce manifest and feature compatibility
   - Gate local and online creation and application on the manifest and appearance requirements, while preserving valid Rescue backups.
+- chore(themes): refresh bundled Stock preview metadata
+  - Match the 64 Stock preview images published in the Theme Store.
+  - Update the fallback preview index so its checksums match the catalog assets.
 
 Menus / Information:
 - fix(menu): identify missing media metadata
   - Use translated fallbacks for missing album and collection metadata, while displaying identical title/author text once and keeping navigation.
-
-Playlists / On device:
-- fix(playlist): refresh On device tracks after MediaStore changes
-  - Invalidate the active profile's cached scan on audio change notifications.
-
-Settings / Appearance:
-- fix(settings): retire controls while their exit animation runs
-  - Animate the dependent lyrics background control and prevent interaction with outgoing settings.
-
-Settings / Search:
-- fix(settings): index cover dimming descriptions in display order
-  - Make the lyrics dimming description searchable and match the visualizer control order.
 
 UI / Toast:
 - fix(toast): place notifications above the keyboard
@@ -2290,41 +2308,13 @@ Settings / Glass:
 - fix(settings): collapse Glass effect controls after search
   - Route inactive Ripple and Jelly searches to their switches and keep active slider targets exact.
 
-Toolbars:
-- fix(toolbar): identify actions that stay in the overflow menu
-  - Share the Playlist and Podcast overflow catalog with toolbar settings and retain the older Add search label.
-
-Android Auto:
-- fix(auto): avoid reading song credits for empty browse results
-  - Skip the metadata query on empty lists and keep the invalidation tests on the artist queries used by the browser.
-
 Fix:
 - fix(menu): show an unknown artist when the title is missing
   - Use the translated unknown artist label when the artist title is unavailable.
-
-Fix:
 - fix(settings): retire conditional controls during exit
   - Animate conditional settings and prevent interaction with controls while they disappear.
-
-Fix:
 - fix(auto): handle cold browse and saved queue playback
   - Keep the first browse request valid across initial network observation and defer saved queue playback until the library is ready (issue https://github.com/N-Zik-Group/N-Zik/issues/1015).
-
-Playback:
-- fix(player): keep the player mounted when returning to the app
-  - MainActivity keeps the playback connection while a track is loaded, preserving the full player and mini-player through a background round trip.
-  - PlayerSheetVisibility treats a temporarily missing service as unknown and keeps the existing delay before dismissing a genuinely empty queue.
-- fix(player): hide download controls for on-device tracks
-  - Filter the full player and mini-player actions by the current track source.
-  - Refresh the notification and Android Auto action list when the source changes and reject stale download commands for device files.
-
-Android Auto:
-- fix(auto): respect the pause preference on projection disconnect
-  - Observe actual Android Auto projection transitions in PlayerServiceModern and reuse the existing pause-on-disconnect preference.
-  - Document the audio focus setting used by Android Auto media routing.
-- fix(auto): keep browse counts and podcast episode metadata consistent
-  - Use the active home tabs to determine root invalidation counts.
-  - Preserve the podcast episode type and source when browsing saved collections or resuming the queue.
 
 Rewind:
 - fix(rewind): anchor export options in the lower half
@@ -2332,140 +2322,11 @@ Rewind:
 - fix(rewind): refresh existing hidden playlists after history import
   - Update verified snapshots regardless of visibility and guard against recreating a concurrently removed playlist.
 
-Playlists:
-- fix(playlist): preserve library and source ordering on import
-  - Keep the saved library sort and open newly created CSV and YouTube playlists in source order with the Custom sort.
-- fix(menu): restore the shared playlist actions dialog on back
-  - Retain the actual parent dialog even for an Add-only action and remove the redundant queue toolbar description.
-
-Settings:
-- fix(settings): reflect live notification actions and incomplete YouTube sessions
-  - Apply notification button changes without a restart prompt.
-  - Show incomplete sessions as invalid while keeping account recovery and sign-out available.
-
-Playback:
-- fix(player): animate the download action on source changes
-  - Fade the icon and resize its horizontal slot in the full player and mini-player.
-  - Keep the previous icon and its surface contrast during exit, while blocking taps.
-
 Menus and dialogs:
 - fix(menu): keep stop radio available offline
   - Preserve the active radio action in the album toolbar and in Artist, Song, Player and Video menus.
 - fix(dialog): disable invalid Listen Together room actions
   - Enable Create and Join after their required fields pass validation.
-
-Settings:
-- fix(notification): deduplicate configured player commands
-  - Publish each playback command once, including for existing profiles with identical configured slots.
-
-Playlists:
-- fix(playlist): hide download actions without remote tracks
-  - Hide those actions for device-only playlists and when a mixed playlist search or selection contains only device files.
-- fix(auto): use the saved database sort on legacy favorites routes
-  - Use mobile defaults for legacy browsing and apply the saved database-supported order during playback.
-
-Settings:
-- fix(settings): align YouTube session validity at startup
-  - Use the same authentication check in startup and the account card, and keep invalid sessions out of authenticated browse and search.
-  - Avoid leaving an account change marked as an unrelated streaming-client restart.
-- fix(settings): restart the player without a self-bound controller
-  - Register the Media3 session directly for notifications, preserving the current playback when Android Auto prevents restart.
-  - Keep restart requests across screen recreation within the same process and expire them after a cold launch.
-
-Playback:
-- fix(player): preserve radio stop and block offline starts
-  - Keep Stop radio accessible in both players when a previously active radio goes offline.
-  - Reject unavailable starts before enabling radio or changing the queue.
-
-Playlists:
-- fix(playlist): limit smart shuffle to available remote seeds
-  - Avoid requesting recommendations for empty or device-only playlists, and cancel pending work when eligibility changes.
-- fix(auto): group downloads in legacy favorites
-  - Use the same favorites loader for legacy browse and playback, including downloaded grouping and sort direction.
-
-Theme Store:
-- chore(themes): refresh bundled Stock preview metadata
-  - Match the 64 Stock preview images published in the Theme Store.
-  - Update the fallback preview index so its checksums match the catalog assets.
-
-Playback:
-- feat(player): extend Smart Shuffle across music toolbars
-  - Add independently configurable Smart Shuffle controls to music screens, the player, mini-player and queue.
-  - Interleave recommendations in collection rows and preserve source ordering, queue selection and the current playing item.
-  - Share the queue action across players, exclude podcasts and show recommendation markers in the media session.
-
-Settings:
-- fix(toolbars): preserve configured actions during loading and overflow
-  - Use the saved button order for both inline actions and overflow.
-  - Keep collection toolbars stable during loading and support the added controls in Theme Store V3.
-
-Playlists:
-- fix(playlist): keep saved playlist metadata current
-  - Share the bookmark path between playlists and podcasts and keep the online source identity.
-  - Update titles, authors and tracks together during source refresh, with a fallback for unknown authors.
-
-Settings:
-- fix(accounts): handle expired YouTube sessions consistently
-  - Apply the same YouTube session validity checks during startup, account changes and playback authentication failures.
-  - Use the saved detailed-progress preference when running a full YouTube Music sync.
-
-Playback:
-- fix(player): align mini-player states and queue counters
-  - Use the selected mini-player button color for active playback modes and a disabled tint for inactive ones.
-  - Keep the configured Radio button visible and unavailable when it cannot start, and retain Stop for an active radio.
-  - Match the queue counters' icon, text and color. Use the accent for active Smart Shuffle in the full player.
-
-Playback:
-- feat(player): report Smart Shuffle results
-  - Show one localized result message for each completed activation in Songs, collections and the queue.
-  - Report the number of recommendations accepted by the active collection or applied to the queue, including an empty-result message.
-
-Settings:
-- fix(settings): align the live subsystems row
-  - Use the shared settings-card outset and horizontal padding for the subsystem icon and status text.
-
-Settings:
-- fix(settings): confirm player restart on service reconnect
-  - Keep the Restart player action and confirm a fresh service connection after stopping the old service.
-  - Wait for the activity to return to the foreground when needed and keep audio initialization outside the restart result.
-  - Keep the restart request available when Android Auto still holds the player service.
-
-Android Auto:
-- fix(auto): refresh saved playlists and playback commands
-  - Refresh visible playlist metadata on database changes without reloading for listening counters.
-  - Remember playlist visits within the active profile and refresh action availability when radio or the current track changes.
-  - Preserve Stop radio and prevent unsupported starts on local tracks.
-
-Playback:
-- test(selection): cover delayed queue completion
-  - Verify that an earlier action completion preserves a later selection in the queue.
-
-Settings:
-- fix(settings): restore playback after restarting the player
-  - Release the Listen Together binding while stopping the old player service, then reconnect it.
-  - Suppress Media3 foreground notification updates during that stop to prevent a stale foreground-service start from crashing the app.
-  - Restore the queue, current track, position and playback state even when the persistent queue is disabled. Preserve shuffle order and apply parental controls to the restored queue.
-  - Keep the player sheet in its prior position during the service handoff.
-
-Settings:
-- fix(profiles): serialize profile registry changes
-  - Serialize profile registry changes and recover pending archive publication before editing names.
-  - Keep profile switching and confirmation tied to the selected storage identity, and report failed changes.
-
-Settings:
-- fix(settings): apply cache limits with the correct restart
-  - Validate and persist custom cache limits before requesting a restart.
-  - Restart the application for artwork cache changes and the player service for song cache changes.
-
-Settings:
-- fix(settings): improve maintenance and search results
-  - Keep maintenance file I/O off the UI thread.
-  - Align the artwork quality search values with the choices shown in settings.
-
-Updater:
-- fix(updater): honor the selected update channel and mode
-  - Invalidate stale automatic checks when the update channel or mode changes, and preserve explicit checks.
-  - Validate the active profile's channel before opening the package installer and move download cleanup off the UI thread.
 
 Dialogs:
 - fix(dialogs): make row reordering accessible
@@ -2477,93 +2338,24 @@ Themes:
   - Export the same toolbar visibility the active profile derives from older saved layouts.
   - Select the appearance schema that can preserve Smart Shuffle placement.
 
-Playback:
-- fix(player): restore Listen Together after restarting
-  - Wait for the replacement player and restored queue before reconnecting Listen Together.
-  - Synchronize the new guest session without treating service teardown as an intentional pause.
-
-Menus:
-- fix(menus): keep transitions and actions available
-  - Keep the visible dialog contents mounted through the exit animation.
-  - Keep the import action reachable while an online playlist or podcast is loading.
-
-Android Auto:
-- fix(auto): align collection shuffle and quick picks
-  - Use the configured Quick Picks order and add Play All and Shuffle to browseable collections.
-  - Apply dislikes to the effective shuffle queue while keeping direct track selection and Play All available.
-
 Podcasts:
 - fix(podcasts): preserve episode origins across storage and playback
   - Preserve episode sources in Room 45, player items, Android Auto, database backups and CSV imports and exports.
   - Verify legacy editable copies against the podcast source without changing list order, track membership or known origins.
   - Keep podcast episodes out of Smart Shuffle seeds and update Android Auto when episode origin changes.
 
-Playlists:
-- fix(playlists): preserve local edits on source refresh
-  - Keep local membership and order when remote push is disabled, and drop only tracks confirmed removed from the source.
-  - Record complete import snapshots and invalidate them when the link changes.
-  - Reject an advertised continuation without a readable token before publishing remote membership.
-
 Player:
 - fix(player): match playback menu icon sizes
   - Use the shared 32 dp LeadingIconBadge in Customize list rows, as in the grid.
   - Keep the reset action on the badge and inherit the shared Glass glyph contrast.
 
-Menus:
-- fix(menu): keep the debug logs row within the burger width
-  - Clamp both debug logging labels to the Rescue Center reference used by other burger rows.
-  - Wrap the destructive command when scrolling text is disabled; otherwise keep the marquee without widening the dropdown.
-
-Updater:
-- fix(updater): align changelog bullets with section headings
-  - Use the section heading icon slot and spacing for changelog bullet rows.
-  - Center the marker under the badge and align wrapped text with the section title.
-
-Playlists:
-- fix(playlists): validate pagination and retain local removals
-  - Share continuation validation between PlaylistSourceRefresh and Innertube, including the initial token used by online menus. Let SyncYTMusicUtils report incomplete remote loads to the sync queue.
-  - Use PlaylistSourceRefresh provenance to keep locally removed tracks out until the remote source removes and re-adds them.
-  - Check caller cancellation before the PlaylistSourceRefresh publication transaction and finish snapshot bookkeeping once writes have started.
-
-Updater:
-- fix(updater): route notification installs through the backup flow
-  - Validate the completed APK in UpdateDownloadManager and use the notification to open the regular updater screen.
-  - Keep the backup requirement when the configured folder is invalid, and record completed backup documents when the install flow is canceled.
-  - Keep retryable downloads available after an installer error, retire missing APK notifications, and show the version of the APK being installed.
-
-Settings:
-- fix(settings): synchronize displayed cache preferences
-  - Observe cache preference changes in DataCacheCard so limits and pending locations refresh after resets and external writes.
-  - Use the Settings search index for the cache-location entry in DataStorageBreakdown, including its option values.
-  - Distinguish storage limits from save errors and restore in-memory preferences when a cache setting cannot be persisted.
-
-Playlists:
-- fix(playlists): preserve linked edits and resume YouTube publication
-  - Store account ownership, occurrence IDs and local playlist edits in Room 46. Apply only complete remote pages and preserve independent legacy copies.
-  - Save new playlists locally before publication. Check the ordered remote prefix and resume missing tracks with the original YouTube account.
-  - Retain an unresolved creation when YouTube has not confirmed a playlist ID, and retry after a definitive rejection.
-
 Backups:
 - fix(backup): validate restores and isolate profile playlist covers
   - Validate selected backup inputs before writing and report which parts were installed if a later step fails.
   - Scope custom playlist covers, resets and restore targets to the selected profile. Keep old cover archives readable and resolve covers consistently in the library, Android Auto and the Bridge.
-
-Interface:
-- fix(settings): restore toolbar defaults and respect loading state
-  - Include toolbar and sort overrides in the settings snapshot. Keep the selected sort visible and disable collection actions during loading.
-- fix(dialogs): retain input and guard in-flight actions
-  - Preserve dialog state and protect metadata edits, route selection and search retry flows during asynchronous work.
-  - Keep the menu stack scoped to its window, and resolve the restored home tab through the shared fallback.
-
-Playlists:
-- fix(playlists): resolve YouTube Music continuation pages
-  - Include the WEB_REMIX continuation token in the browse URL and recognize the playlist shelf inside the outer feed.
-  - Load guest mixes for viewing and keep their membership out of persistent import and refresh operations.
-
-Interface:
-- fix(ui): match notification cards to settings surfaces
-  - Share the SettingsSectionCard surface for live and loading entries.
-  - Attenuate the header for read notifications and retain the standard card fill and action contrast.
+- fix(backup): validate scoped imports and exports
+  - Bind the selected files and export operations to the intended profile and generation.
+  - Preserve playlist restore state and route scheduled backups through the correct owner.
 
 Storage:
 - fix(storage): verify profile caches and resume playback after cleanup
@@ -2571,364 +2363,9 @@ Storage:
   - Use SettingsRestartAction to restore the queue, current item, position, and play state after releasing an active cache.
   - Scope image, network, diagnostics, and waveform cleanup to the confirmed targets, and refresh the reported totals.
 
-Backups:
-- fix(backup): validate scoped imports and exports
-  - Bind the selected files and export operations to the intended profile and generation.
-  - Preserve playlist restore state and route scheduled backups through the correct owner.
-
-Playlists:
-- fix(playlists): protect membership and scoped playlist actions
-  - Reconcile complete source snapshots against captured playlist identities and scoped YouTube work.
-  - Resolve stale occurrences after source changes and expose only supported actions in the playlist dialog.
-  - Keep the library's empty playlist creation separate from adding the displayed tracks.
-
-Android Auto:
-- fix(auto): align offline browsing with the device library
-  - Use device-library scopes when building Android Auto track and playlist results.
-  - Preserve available local tracks when a remote result cannot be loaded.
-
 Settings and Theme Store:
 - fix(settings): confirm scoped resets and highlight exact search targets
   - Use confirmation for category resets and bring the exact cleanup option into view without selecting it.
 - fix(theme-store): enforce catalog compatibility and publication state
   - Validate revision and format requirements before applying portable appearance data.
   - Keep partial themes scoped to declared options and preserve the existing appearance during creator authorization failures.
-
-Interface:
-- fix(menus): keep navigation and dialog interactions scoped
-  - Revalidate selected targets and retain asynchronous dialog state and shared menu interactions.
-- fix(toolbar): animate action states and report verified outcomes
-  - Crossfade ToolbarGlyph state changes while keeping callbacks attached to the same action.
-  - Add informational long presses and guard playback, queue deletion, and download feedback with the live action state.
-- fix(player): align mini player controls in both dock positions
-  - Give Normal and Glass the same control dimensions and spacing in the expanded and folded dock.
-  - Let Glass buttons pass horizontal drags to an overflowing action row and fade glyph and opacity changes.
-
-Fixed:
-- fix(playlists): preserve source order and recent play dates
-  - Use the most recent listening event and the playlist position to order tracks in SongPlaylistMapTable. Observe the saved position order in the local playlist menu.
-  - Expose the songs used for cover art and let Android Auto pick the first usable artwork URI before falling back to the playlist icon.
-- fix(innertube): track playlist browse session changes
-  - Advance the browse generation when credentials or authenticated browsing change. Create a playlist transport for the requested generation under the session lock.
-  - Cover account-to-guest transitions, repeated credentials and authenticated browse mode in PlaylistBrowseSessionTest.
-- fix(playlists): retain service import positions and matched tracks
-  - Capture the target playlist, profile and account before importing service rows. Record each imported song at its actual position in an existing playlist.
-  - Transfer the protection for local additions when MatchAlbumUtils replaces an imported track with a matched video.
-- fix(playlists): bind playlist pages and actions to the active session
-  - Scope cached pages, continuation tokens and menu actions to the active profile and browse generation. Drop responses and picker actions after the source changes.
-  - Import or bookmark a complete source in its original order, including explicit tracks hidden from the view. Report remote bookmark failures separately from the local result.
-- fix(sync): scope liked imports and recheck playlist publishing
-  - Bind liked-song imports and their cooldown to the initiating profile and YouTube session. Serialize imports and check ownership before finishing the transaction.
-  - Recheck the sync direction and playlist publishing preference before remote writes.
-- fix(library): report album and artist bookmark outcomes
-  - Check the local write result before confirming an album bookmark or an artist follow.
-  - Report an offline or failed YouTube update separately when the local change succeeds.
-- fix(auto): apply parental controls to album and artist browsing
-  - Use AutoParentalControl for explicit metadata in album, artist and Quick Picks results, including cached tracks.
-  - Preserve album indices after filtering and retain only eligible tracks for subsequent selection.
-- fix(auto): browse song history and on-device folders
-  - Build device-folder rows from the active library scan and the saved folder settings. Apply parental controls to local groups.
-  - Expose listening history with the saved sort and observe history and folder preferences for browser refresh.
-- fix(auto): align queue actions with playable collection tracks
-  - Resolve collection play and shuffle actions from their visible category and skip empty or unavailable queues. Validate the selected track and retain the visible playback order.
-  - Refresh favorites once per controller visit for the bound profile. Check offline rows, explicit selections and the legacy Lucky shuffle fallback.
-- fix(settings): keep resets and search in the selected category
-  - Expose the Rewind reset from its own page and System, reschedule its work and keep unrelated preferences outside category resets.
-  - Apply playback defaults during a global reset, load contributor counts for local About searches and clarify the profile restart prompt.
-- fix(storage): expose category inspection and guard cleanup actions
-  - Make storage category rows focusable, announce the selected state and toggle inspection using keyboard or accessibility actions.
-  - Disable cleanup selection while planning, running or awaiting resolution of an incomplete cleanup.
-- fix(updater): distinguish failed checks and incompatible releases
-  - Record the last check only after a valid release response and distinguish an incompatible release in the updater and settings.
-  - Reset cancellation when automatic checking is enabled again so a previous failure can be retried.
-- fix(menus): validate album, artist and playback actions
-  - Resolve album navigation from the current link or an available online search. Offer artist sharing only for linked sources.
-  - Check the player and guest restrictions for playback actions. Enable waveform refresh only when the audio is available and the download is idle.
-- fix(toolbars): keep action order and overflow consistent
-  - Use the same overflow capacity in Glass and native headers, keep stable collection action identities and preserve the configured player menu position.
-  - Reserve room for track information when mini-player actions overflow and distinguish long presses on the audio and video choices.
-- fix(player): route embedded queue controls to their host
-  - Have the embedded mini-player close its queue or open the host player. Expose the close action to accessibility services.
-  - Check current download entries for queue removal actions and use the shared deletion dialog to resolve eligible items.
-- fix(dialogs): validate artwork and show inline input errors
-  - Validate the remote cover address and decode its image before committing it. Retain the current cover and keep the dialog open on failure.
-  - Place validation feedback below the input in TextInputDialog and prevent dismissal while a cover is being saved.
-- fix(metadata): write only edited tags and cover artwork
-  - Build FFmpeg arguments from fields the user changed. Preserve untouched tags and distinguish explicit tag clearing from fallback display values.
-  - Write Ogg artwork as a picture tag, and update stored song or artist names only when those fields were edited.
-- fix(library): verify local audio deletion before removing tracks
-  - Require both MediaStore deletion and physical file disappearance before removing a local song from the library.
-  - Keep the library entry and report a permission denial or an unverified deletion through the song dialog.
-- fix(logs): export the selected profile and log consistently
-  - Capture the profile, storage generation and log selection for clipboard and document export. Report output failures and avoid success feedback when clipboard access fails.
-  - Open Debug by default after a crash export. Exclude empty sections from combined output and skip export when both logs are empty.
-- fix(search): separate empty suggestions from search history
-  - Use the search bar spacing between the suggestions message and saved history when the suggestions request fails.
-  - Place the gap above or below the message according to the profile's saved display order.
-- fix(menu): keep the profile dropdown width stable while labels scroll
-  - Size the dropdown from the localized Rescue Center label, the icon slot and the row padding. Long labels scroll inside that width.
-  - Verify the divider spans the panel and all four corners of a row receive taps.
-- fix(settings): keep the shortcut viewport full size during navigation
-  - Give the nested settings NavHost the full viewport immediately so the arriving card is visible across its width during the transition.
-  - Verify the Profiles shortcut on the Pixel and cover shortcut routing and back navigation with the existing settings tests.
-- fix(playlists): preserve import order and verify YouTube publication
-  - Keep the source order in newly imported playlists and preserve the saved sort when adding to an existing playlist.
-  - Recheck the local playlist under the publication lock before creating its remote mirror. Check the account and API result when sending saved episodes.
-- fix(settings): validate custom statistics and playlist limits
-  - Keep the shared limit dialog open on invalid input and allow correction in place. Preserve the existing nine-digit limit and minimum saved value of one.
-- test(search): identify the history delete action by its label
-  - Exercise taps and long presses on Delete in each appearance mode even when other controls expose a long press.
-- fix(menu): respect unavailable radio and report artist favorites accurately
-  - Disable the song radio action until the player is available. Report artist favorite changes from the committed profile state.
-- fix(dialogs): report interrupted updates and clarify settings inputs
-  - Finish the current song when a batch is stopped and report its results. Identify the excluded path on removal, retain duplicate input for correction and use the primary action for cache-size changes.
-- fix(playlists): match visible track totals and artist album order
-  - Count and time the currently displayed tracks, including matching recommendations. Sort the Artist and album criterion by artist first.
-- fix(settings): handle shortcut publication failures and label playback duration
-  - Hide unsupported launcher shortcuts on Android 7.0. Keep the selected actions available to retry a refused launcher update. Use localized seconds for the previous-track threshold.
-- fix(downloads): check eligible tracks for collection actions
-  - Check eligible downloads for episodes and collections, keep the confirmed selection available to retry in its originating profile and avoid resubmitting active transfers.
-- fix(toolbar): confirm removal of synchronized favorites
-  - Confirm the affected YouTube favorites and account on long press. Report when a requested import cannot start.
-- fix(player): reflect download and visualizer availability
-  - Keep unavailable player and mini-player actions disabled. Use the current media download status for the label and retain the configured top visualizer slot.
-- fix(dialogs): explain invalid artist and author names
-  - Show validation below the field and close the dialog when the normalized name is unchanged.
-- fix(playlists): restore fixed shuffle controls and local playlist actions
-  - Place Bookmark above the fixed Shuffle and Smart Shuffle controls in the local playlist header. Show an empty message and disable Select when no songs are visible. Keep toolbar actions available across metadata updates and respect the saved order and podcast links.
-- fix(innertube): distinguish complete album pages and read video continuations
-  - Keep available tracks on partial responses and expose whether all pages arrived. Read artist video entries in continuation grids.
-- fix(albums): preserve profile metadata and manual track links on refresh
-  - Protect edited album links and metadata when browsing or refreshing. Keep provider artist credits for queued tracks. Replace remote track associations only after a complete response. Keep newly browsed albums separate from YouTube library imports.
-- fix(auto): match available tracks and preserve playback metadata
-  - Match offline folder counts to playable tracks, include artist video pages, and preserve custom artwork and track numbers across queue resumption. Recheck edited explicit flags and keep the selected occurrence when filtering the queue.
-- fix(toolbar): keep unchanged glyphs steady on refresh
-  - Keep the same toolbar icon steady during a refresh and preserve the fade when its displayed state changes.
-- fix(menu): disable collection playback actions with no eligible tracks
-  - Disable shuffle, play next and enqueue for empty collections. Disable library playback for an artist with no eligible tracks. Keep loading feedback until the result is known.
-- fix(dialogs): keep lyric edits attached to the original song and profile
-  - Keep drafts and file transfers with the original song. Preserve the draft for retry when a write fails.
-- fix(dialogs): allow changes to artist name capitalization
-  - Save intentional letter-case changes and propagate them to linked credits.
-- fix(player): return from the sleep timer dial to its buttons
-  - Tap the duration in the center of the dial to use the plus and minus buttons again with the same duration.
-- fix(playlists): preserve existing favorites and import tracks with unknown duration
-  - Mark existing tracks as favorites when importing into Favorites. Keep otherwise valid Exportify tracks whose duration is missing or invalid.
-- fix(library): count only the playlists shown by the current filters
-  - Update the playlist count when changing a category or searching. Show zero when the grid is empty.
-- fix(settings): refresh battery exemption status on returning to the app
-  - Open the system management page for an already exempt app and request an exemption for a restricted app. Refresh the label when returning to N-Zik.
-- fix(toolbar): disable device collection playback when disconnected
-  - Keep playlist actions available while disabling playback commands without a connected player.
-- fix(auto): skip unmatched imports when resolving playable suggestions
-  - Exclude unmatched imports from playable suggestions and voice queues. Let a valid online result resolve through YouTube and preserve display labels.
-- fix(ui): animate spacing with collection counters and room controls
-  - Include the counter inset in collection transitions and the vertical spacing in Listen Together and Rescue transitions.
-- fix(player): hide unavailable smart shuffle for on-device playback
-  - Hide unsupported Smart Shuffle on local-only playback in the player and mini-player, retaining the action for eligible mixed queues.
-- fix(menu): keep active periods visible and honor reduced motion
-  - Show the active Top period across list and grid. Respect touch exploration for menu rows, metadata and lyrics settings.
-- fix(menu): disable playback for artists with no eligible tracks
-  - Keep stop radio available when no playable tracks remain. Carry the explicit badge on artist carousel videos into parental filtering.
-- fix(dialogs): report log export failures in both log viewers
-  - Use the profile-bound export flow for crash and debug logs and report incomplete writes.
-- fix(lyrics): use consistent bounds for offset controls
-  - Use the same limits for manual input, increment buttons and the lyrics offset slider.
-- fix(accessibility): announce synchronization status
-  - Expose operation status to accessibility services, including rows with no extra detail.
-- fix(playlists): reject reserved metadata prefixes in manual names
-  - Keep internal playlist flags out of names entered during creation or renaming.
-- fix(library): handle network failures during playlist sync
-  - Report transport failures during automatic and manual library sync without changing background retries.
-- fix(playlists): count and time visible local tracks
-  - Match the header count, duration and Smart Shuffle subtotal to the filtered tracks and disable shuffle when every track is unmatched.
-- fix(audio): display the actual requested bass boost strength
-  - Display percentages at the resolution of the Android BassBoost command across the settings and player menus.
-- fix(storage): report configured stream and download cache limits
-  - Use the custom streaming capacity and show the effective download quota when profiles share storage.
-- fix(exports): report partial cache exports and disconnected playback
-  - Show the number of successful and failed exports and report a missing player when the folder picker returns.
-- fix(toolbar): respect selection and playback availability on collections
-  - Keep empty selection inactive, retain queue menus on failure and preserve cached artist songs when a download cannot start.
-- fix(playlists): match online totals and empty states to the song rows
-  - Use the displayed song duration, including library overrides and recommendations, and match search to displayed titles. Show an empty state only after loading finishes.
-- fix(auto): keep album identity and device track order in collections
-  - Keep the first selected edition and device album track order in playback. Recheck local files when using a captured song list.
-- fix(auto): honor excluded device files in voice search
-  - Check on-device voice matches against the current profile scan while preserving eligible streaming results.
-- feat(lyrics): offer saved drafts after Android restores the editor
-  - Offer to resume or discard a draft for its original song and profile. Clear it after saving or cancelling.
-- fix(auto): keep explicit badges on published track titles
-  - Show the explicit badge on Android Auto browse rows after refreshing track credits, in the playback queue and in media notifications. Keep the Smart Shuffle marker before the badge.
-- fix(player): coordinate title badges and toolbar motion with artwork
-  - Keep the accent on both title badges and retire their spacing smoothly. Open lower action slots before fading in and finish fading out before closing them.
-- fix(player): match the audio and video selector to the player buttons
-  - Match the selector height to the upper or lower action cells while keeping its 96 dp width.
-- fix(menu): report the results of playback and collection actions
-  - Report the number of tracks actually published by Play all and Shuffle. Explain supported actions on long press and report rejected commands.
-- fix(dialogs): reopen update and song deletion prompts when requested
-  - Show the update prompt after switching back to Ask. Resolve the song again when opening its deletion prompt from the same menu.
-- fix(playlists): preserve the current library selection after deletion
-  - Clear the selection captured by the confirmed deletion and retain a newer selection.
-- fix(settings): keep search targets visible and support signed slider input
-  - Scroll the on-device library switch above the mini-player. Match the visualizer thickness control to the current preset and offer a signed keyboard for ranges with negative values.
-- fix(auto): follow mobile library settings and offline mode
-  - Keep the full Songs and saved playlist lists visible offline. Check track availability when playing or adding them to the queue.
-  - Refresh Quick Picks when its preferences change and match tab visibility to the mobile app. Respect the history sort direction and use Date when the on-device sort no longer applies.
-  - Apply the Top track limit at the same stage as the mobile list when the device library is disabled.
-  - Bind album and artist dislike commands to the requesting browser and active profile.
-- fix(search): expose video actions and reaction badges in search results
-  - Open the video menu by holding a manual search result in the player. Show saved likes and dislikes in manual results and the online search grid.
-- fix(menu): report unavailable album tracks after a failed load
-  - Keep the error feedback for playback and queue actions when the online album has no local fallback.
-- fix(dialogs): keep pending link edits open and reset cancelled CSV names
-  - Keep the YouTube link editor open while a change is saved. Restore the suggested name each time a new CSV export opens.
-- fix(playlists): protect Rewind track order in custom sorting
-  - Hide the reorder handle and verify playlist protection again before writing new positions.
-- fix(settings): finish storage cleanup search when measurement is unavailable
-  - Show a message if storage measurement stays unavailable and clear the pending request.
-- fix(player): animate Next only when the track changes
-  - Check the result of the skip command before rotating the controls in Modern and the mini-player.
-- fix(auto): revalidate queued tracks and refresh YouTube library origins
-  - Recheck local availability and saved playlist membership before appending a track. Update origin folders when YouTube browse or sync access changes.
-- fix(menu): close shuffle menus after the queue is applied
-  - Keep the menu open when no tracks pass playback filters and preserve any menu opened in the meantime. Use the same long-press help in the toolbar and overflow.
-- fix(playlists): keep link edits bound to their original playlist and honor Auto-Sync
-  - Capture the playlist and profile when the link editor opens and verify both before saving.
-  - Respect the Auto-Sync switch on existing YouTube Music mirrors during automatic sync, including when it changes while tracks load. Keep discovery, manual sync and refresh on opening available.
-- fix(library): open newly created device playlists and hide unavailable pagination
-  - Open an empty playlist created from On device so it can be filled. Hide load-more and retry actions for online playlists in full offline mode.
-- fix(profiles): keep the current profile when saving its replacement fails
-  - Restore the previous selection after a failed write and keep its services and notifications active.
-- fix(auto): recheck local tracks when Android Auto resumes playback
-  - Skip missing files when restoring the queue and retain the saved occurrence and position if its file is still available.
-- fix(menu): enforce parental controls for playlist actions
-  - Check provider and stored explicit flags before queueing tracks or opening the playlist picker. Keep every episode when bookmarking a podcast.
-  - Recognize edited explicit titles when resolving streams and downloads.
-- fix(playlists): honor filtered tracks in playback and downloads
-  - Use the same allowed Smart Shuffle recommendations in the list, totals and playback queue. Close the overflow only after shuffle applies a queue.
-  - Prepare admitted download requests with the shared cache, format and URL invalidation.
-- fix(menu): hide linked playlist sources in full offline mode
-  - Hide the remote destination in list and grid menus and check offline mode again before navigation.
-- fix(toolbar): match artist follow and shuffle feedback
-  - Send the subscription change when entering or leaving Following, allow local-only edits offline, and guard against duplicate taps or stale artist state.
-  - Use the same long-press shuffle help in the toolbar and overflow.
-- fix(backup): guard profile selection and style the import action
-  - Lock the form while it prepares the target picker. Unlock it when the picker is cancelled and show the progress message only while applying a backup.
-  - Use the shared primary and disabled button colors for Import.
-- fix(dialogs): name the artist selector action for accessibility
-  - Give each artist card one selectable target and leave the artwork and text outline out of duplicate announcements.
-- fix(lyrics): accept negative offsets from the numeric keyboard
-  - Request signed numeric input and allow users to clear zero or enter a minus before typing the offset.
-- fix(settings): validate excluded folders and scope refresh search
-  - Use the same path normalization as the media scan and distinguish invalid paths from duplicates.
-  - Hide the on-device refresh result when viewing storage settings for an inactive profile.
-- fix(auto): recheck suggestions and honor the resumed queue limit
-  - Skip missing local tracks when publishing suggestions or building Quick Picks, and recheck saved playlist membership before playing a captured suggestion.
-  - Apply the car queue limit on Android Auto resumption while keeping the selected track and playback position.
-- fix(player): animate Previous only when playback changes
-  - Skip the animation when there is no previous track and the current track is already at the start.
-- fix(playlists): confirm title and author edits
-  - Show the standard confirmation after the updated metadata is saved.
-- fix(on-device): enforce parental controls and handle missing tags
-  - Apply manual explicit markers to On Device lists and local playback. Refresh prepared sources and crossfade when the restriction or marker changes.
-  - Use the filename when the title tag is absent. Show existing fallback labels for missing fields and keep real tags that match those labels.
-  - Prevent missing tags from producing artist or album links. Keep valid links and allow searches from available metadata.
-  - Keep Android Auto display fallbacks out of stored metadata and preserve existing local queue identities.
-- fix(parental): enforce explicit restrictions in Cached, Downloaded and Bridge audio
-  - Reuse the playback title predicate in HomeSongsProjection and Bridge library mappings so manually marked tracks are filtered and ordinary title edits remain visible.
-  - Check the current restriction before issuing a Bridge audio URL or picking an audio source. Fresh GET and HEAD requests through existing URLs return the existing not-found response.
-  - Preserve cached and downloaded bytes and their storage totals when a track is hidden.
-- fix(downloads): protect completed transfers from notification cancellation
-  - Use the Media3 stop acknowledgement to remove only the intended attempt. Keep completed downloads and newer attempts of the same track available.
-  - Recover confirmed cancellations after restart without removing bytes shared by another attempt.
-  - Show bounded byte progress for a known length and an indeterminate bar otherwise. Keep the existing batch count when available.
-- fix(cache): list and play verified complete streaming copies
-  - Validate modern and legacy copies using cache-owned length and real byte coverage. Keep the existing source identity on seek and preserve partial bytes for cleanup.
-  - Include cached songs whose audio Format row is missing or describes another rendition on the phone, in Android Auto and in the Bridge library. Preserve existing sort and parental filters.
-  - Update cache badges from cache changes and use the same validated length for waveform and export. Preserve the legacy export MIME hint when the lengths agree.
-- fix(playback): recover stale streaming sources and enforce prepared parental policy
-  - Classify media CDN failures by typed HTTP status. Invalidate only the rejected stream, keep valid cached bytes and retry within the existing occurrence budget.
-  - Try verified complete cached audio before the failed source supplies bytes. Reprepare at the playback timestamp when an existing byte identity cannot be reused.
-  - Refresh affected remote playback periods when parental controls change. Report an explicit refusal before offline recovery and preserve allowed crossfade preparations and manual Pause.
-- fix(playback): report the actual audio source and recover download metadata
-  - Publish Nerds values for the active Media3 occurrence. Keep same-ID preloads from changing the audible source before handoff.
-  - Show the actual transport and available source fields separately from the stream client. Label local audio On Device and keep genuine unknown fields localized.
-  - Restore missing download publication from the matching persisted attempt and cache descriptor without replacing another streaming format.
-  - Preserve real embedded labels that match a localized fallback, and continue to use fallbacks when tags are absent.
-- fix(playback): route HLS and SABR audio through Media3
-  - Resolve alternate transports only when the selected track needs remote audio. Keep the canonical track ID in the timeline and protect prepared streams and the URL cache across account changes.
-  - Play HLS as audio through a dedicated loader and read SABR media chunks with bounded wait and cancellation. Keep manifests and protocol responses out of the progressive cache.
-  - Renew expired stream URLs and SABR bootstraps once before trying the progressive path. Expose the selected transport and measured audio format in Nerds.
-  - Keep download quality and restoration independent of playback transport. Verify live HLS, progressive, Cached and Downloaded playback on Pixel.
-- fix(playback): preserve verified Nerds metadata
-  - Recover Cached and Downloaded format fields from their exact audio representation and keep stale results from replacing newer data.
-  - Publish verified metadata for completed legacy downloads without assigning a quality preset that was never recorded.
-  - Display channel count, source bit depth, fractional sample rates and partial streaming cache coverage when verified.
-  - Verify the three playback sources on Pixel and cover every Media3 linear PCM encoding in the focused tests.
-- fix(storage): keep the downloaded cache gauge current
-  - Update the Downloaded gauge from committed cache spans while the library screen is open.
-  - Keep cache size reads on the data dispatcher and retain the active profile quota.
-  - Verify the displayed total against real cache bytes after download, row removal and re-download on Pixel.
-- fix(playback): normalize the selected audio source
-  - Use the loudness of the selected playback occurrence and keep neutral gain when its level is missing.
-  - Rebind the native effect on audio-session handoff and retry failed gain writes on media item transitions.
-  - Verify same-ID playback handoff in tests and check the Android effect on Downloaded, Cached and streamed audio on Pixel.
-- fix(parental): keep radio and prepared playback restricted
-  - Store a deliberate explicit clearance only from a manual decision. Preserve the provider flag for old renames and discard internal markers from untrusted controller items.
-  - Keep radio and crossfade publication tied to the selected occurrence when a Room check finishes, and release the owned state on failure.
-  - Keep the visible titles clean across menus, exports, Bridge and restored queues.
-- fix(cache): preserve verified SABR and reused download bytes
-  - Reuse a complete Cached representation that matches the effective download quality and the saved revision without resolving another provider URL.
-  - Validate complete SABR bytes against their format, duration and digest before publication. Reject same-length corruption at playback, export and Bridge open.
-  - Revalidate completed SABR files off the application looper, preserving entries on interrupted or inconclusive verification.
-- fix(downloads): recover typed CDN and SABR rejections
-  - Keep the rejected CDN status and client inside the download attempt. Limit refresh to three extractor resolutions while preserving cached ranges and selected quality.
-  - Renew app-owned SABR attestation only for the matching account, visitor and token. Keep ordinary bootstrap refresh and playback fallback bounded.
-  - Keep cancellation, restore range validation and profile changes from starting a stale retry.
-- fix(downloads): promote complete cached audio offline
-  - Copy verified Cached bytes into the current profile's download cache only when they match the effective download quality. Publish the completed row through DownloadAttemptIndex.
-  - Remove the same song's streaming copy after the download is verified and current readers release it, including when both copies have the same quality.
-  - Preserve the cached source when quota, cancellation or validation prevents the download from completing.
-- fix(playback): preserve stored format on metadata refresh
-  - In StreamResolver.fetchFormatIfMissing, skip re-fetching metadata for a completed download with a recorded quality.
-  - Preserve the Room format when the fallback response supplies a different itag, MIME type or revision.
-- fix(player): keep Nerds rows visible during dismissal
-  - Keep cache coverage and volume in the mounted overlay until its existing exit fade completes.
-  - Verify dismissal and reopening with the Compose animation clock.
-- fix(downloads): refresh progress and completed rows promptly
-  - Wake the existing progress sampler when a transfer starts while retaining idle backoff.
-  - Filter Downloaded from the current completion set without restarting the song query, and verify completed badge state independently of retained streaming bytes.
-- fix(downloads): save cached collections offline
-  - Reuse verified single-track promotion for albums and playlists while preserving the requested download quality.
-  - Report one batch result and keep local copies outside the Media3 network queue. Keep incompatible and partial copies available for existing cache playback.
-  - Verify offline promotion, restart playback, and profile-scoped cleanup and totals on Pixel.
-- fix(playback): verify and resume staged SABR audio
-  - Keep capture in scoped temporary storage, verify the final bytes and timeline, and release incomplete stages.
-  - Bound transport renewal and preserve the selected rendition and attestation context. Check exact seek positions before resuming.
-  - Verify complete and incomplete captures, seek bounds and retry behavior with targeted tests.
-- fix(lyrics): fade in complete prepared lyrics
-  - Preserve provider line breaks and prepare the whole translation or romanization before replacing the visible text.
-  - Prepare second-line variants with the original request and fade the selected variant in without restarting playback or scroll.
-  - Verify synchronized modes and second-line switching without a network on Pixel.
-- fix(playback): preserve audio across offline and transport recovery
-  - Retry a failed download from a verified compatible cache entry and reclaim the replaced attempt when its readers release it.
-  - Save a complete SABR capture over a partial cache entry and resolve proactive playback renewal while the original supplies audio.
-  - Validate partial HTTP responses for fresh and restored downloads before publishing format metadata.
-  - Verify offline retry, cache totals and playback after force-stop on Pixel.
-- fix(playback): preserve SABR handoff and download recovery
-  - Keep the current SABR producer active while a replacement resolves and verifies matching bytes through the current boundary.
-  - Discard slow or incompatible replacements without interrupting the original and arbitrate simultaneous chunks without prioritizing either source.
-  - Give optional download renewal a separate one-shot allowance so an expiry can use a remaining resolution at the selected quality.
-  - Cover handoff, durable capture, session cancellation and retry exhaustion in targeted tests.
-- fix(android): resolve the remaining audio audit discrepancies
-  - Stop carrying retired download quality into progressive or verified cached Room formats, with ownership checks and metadata preservation for a verified matching representation.
-  - Apply manual parental markers to online search and keep confirmed results visible while the next page is checked.
-  - Show persisted download pause in Maintenance even before session events arrive, and use the owning profile quota in the Cached gauge.
-  - Include legacy downloads with unknown quality in the existing update confirmation while preserving the original file until a verified replacement is ready.
-  - Verify the five paths on Pixel and run 96 targeted tests on the final APK source.
-
-Improved:
-- improve(dialogs): make the color picker keyboard accessible
-  - Expose hue as an adjustable range and provide saturation and brightness actions with localized values.
-  - Support directional keys on each color control and skip drawing when the canvas has no usable size.
