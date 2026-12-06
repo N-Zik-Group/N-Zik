@@ -7,6 +7,7 @@ import kotlin.concurrent.Volatile
 
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
+import com.metrolist.innertubex.models.YouTubeLocale as InnerTubeLocale
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -17,6 +18,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.content.TextContent
@@ -207,6 +209,48 @@ internal class InnertubeTransport(private val lock: Any) {
             replacement.regionOverrideActive = session.regionOverrideActive
         }
         transportGeneration++
+    }
+
+    /** Executes next with the current transport or a request-scoped locale. */
+    suspend fun executeNext(
+        videoId: String?,
+        playlistId: String?,
+        playlistSetVideoId: String?,
+        index: Int?,
+        params: String?,
+        continuation: String?,
+        hl: String?,
+        setLogin: Boolean,
+    ): HttpResponse {
+        if (hl != null) {
+            val isolated = innerTubeX.createIsolatedSession(includeAccount = setLogin)
+            isolated.locale = InnerTubeLocale(
+                gl = innerTubeX.locale.gl,
+                hl = hl,
+            )
+            return try {
+                isolated.next(
+                    client = YouTubeClient.WEB_REMIX,
+                    videoId = videoId,
+                    playlistId = playlistId,
+                    playlistSetVideoId = playlistSetVideoId,
+                    index = index,
+                    params = params,
+                    continuation = continuation,
+                )
+            } finally {
+                isolated.close()
+            }
+        }
+        return innerTubeX.next(
+            client = YouTubeClient.WEB_REMIX,
+            videoId = videoId,
+            playlistId = playlistId,
+            playlistSetVideoId = playlistSetVideoId,
+            index = index,
+            params = params,
+            continuation = continuation,
+        )
     }
 
     fun extractionTransport(): Innertube.ExtractionTransport =
