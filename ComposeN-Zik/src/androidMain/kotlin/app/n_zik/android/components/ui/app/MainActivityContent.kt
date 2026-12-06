@@ -37,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +67,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import enums.VisualizerWhiteColorOption
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -108,8 +106,6 @@ import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
 import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
 import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
 import app.n_zik.android.components.settings.common.SettingsFooterMiniPlayerGap
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.components.glass.rememberPlayerArtworkObservation
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.AppNavigation
@@ -125,30 +121,24 @@ import app.n_zik.android.components.navigation.nav.GlassNavigationPlayerGap
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
 import app.n_zik.android.components.onboarding.OnboardingFlow
 import app.n_zik.android.components.player.APP_HEADER_HEIGHT
-import app.n_zik.android.components.player.ArtworkDisplayColors
 import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.NativeMiniPlayerNavigationGap
 import app.n_zik.android.components.player.MiniPlayerQueueOverlay
 import app.n_zik.android.components.player.PaletteFade
-import app.n_zik.android.components.player.SharedArtworkColors
-import app.n_zik.android.components.player.rememberScopedArtworkColorRevision
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.player.landscapeMiniPlayerBottomPadding
 import app.n_zik.android.components.player.miniPlayerSideInset
 import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
 import app.n_zik.android.components.player.miniPlayerTopInset
 import app.n_zik.android.components.player.miniPlayerTopPaddingPx
-import app.n_zik.android.components.player.rememberArtworkDisplayResult
 import app.n_zik.android.components.player.resolvePlayerSheetMediaPresence
 import app.n_zik.android.components.player.shouldComposePlayerSheet
 import app.n_zik.android.components.player.showMiniplayerIfDismissed
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
-import app.n_zik.android.components.theme.DynamicAppearanceOwner
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
-import app.n_zik.android.components.theme.forPaletteMode
 import app.n_zik.android.components.theme.startupAppearance
 import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
@@ -175,9 +165,7 @@ import app.n_zik.android.core.navigation.navigateToPickedPlaylist
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.enums.PipModule
-import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.extensions.discord.DiscordUiState
 import app.n_zik.android.extensions.pip.PipModuleContainer
 import app.n_zik.android.extensions.pip.PipModuleCover
@@ -188,7 +176,6 @@ import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.isMiniplayerHiddenRoute
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.shouldDisablePlayerSheetDismiss
-import app.n_zik.android.nativeSurfaceMix
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics
 import app.n_zik.android.ui.components.LocalMenuState
@@ -207,7 +194,6 @@ import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
 import app.n_zik.android.ui.screens.player.components.rememberPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.InitDownloader
@@ -219,7 +205,6 @@ import app.n_zik.android.utils.appNavBarPresentForRoute
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.enableQuickPicksPageKey
@@ -227,16 +212,12 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.lyricsColorKey
 import app.n_zik.android.utils.pipModuleKey
-import app.n_zik.android.utils.playerControlsColorsKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPlaybackPositionClock
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.toast.trackToastObstruction
-import app.n_zik.android.utils.visualizerEnabledKey
-import app.n_zik.android.utils.visualizerWhiteColorOptionKey
 import app.n_zik.innertube.utils.LocalePreferenceItem
 import app.n_zik.innertube.utils.LocalePreferences
 
@@ -270,7 +251,8 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     }
 
     val coroutineScope = rememberCoroutineScope()
-    val isSystemInDarkTheme by rememberUpdatedState(isSystemInDarkTheme())
+    val systemDark = rememberUpdatedState(isSystemInDarkTheme())
+    val isSystemInDarkTheme by systemDark
     val navController = rememberNavController()
     DisposableEffect(navController) {
         val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
@@ -281,7 +263,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             navController.removeOnDestinationChangedListener(listener)
         }
     }
-    // Issue #881 (gh-881): tolerant saver — a positional saveable shift (foreign payload)
+    // Issue #881 (gh-881): tolerant saver - a positional saveable shift (foreign payload)
     // must restore to the default instead of throwing (spec M5).
     var showQueueOverlay by rememberSaveable(saver = TolerantBoolStateSaver("main.showQueueOverlay")) { mutableStateOf(false) }
     val queueInterceptor = remember(navController) {
@@ -298,7 +280,6 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     val isShowingVisualizer = rememberSaveable(saver = TolerantBoolStateSaver("main.isShowingVisualizer")) { mutableStateOf(false) }
     var animatedGradient by rememberPreference(animatedGradientKey, AnimatedGradient.M3EMorphingCover)
 
-
     LocalePreferences.preference =
         LocalePreferenceItem(
             hl = Locale.getDefault().language,
@@ -311,7 +292,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
     // The saved palette contains only accent + darkness. Reconcile it with the
     // current theme before the first frame, including after activity recreation.
-    var appearance by rememberSaveable(
+    val appearanceState = rememberSaveable(
         saver = TolerantAppearanceStateSaver(
             fallback = ::computeAppearance,
             slot = "main.appearance",
@@ -332,149 +313,16 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     ) {
         mutableStateOf(computeAppearance())
     }
-
-    var fadeFromAppearance by remember { mutableStateOf<Appearance?>(null) }
-    var dynamicArtworkColors by remember(preferences) { mutableStateOf<ArtworkDisplayColors?>(null) }
+    val appearance by appearanceState
     val glassMenuHost = remember { GlassMenuHostState() }
     val menuState = remember { MenuState() }
-
-    fun appearanceSurfaceMix(palette: ColorPalette) = nativeSurfaceMix(
-        preferences.getEnum(colorPaletteModeKey, ColorPaletteMode.Dark),
-        preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic),
-        palette,
-    )
-
-    var surfaceMix by remember { mutableStateOf(appearanceSurfaceMix(appearance.colorPalette)) }
-
-    fun updateAppearance(newAppearance: Appearance, animateGlobal: Boolean = false) {
-        val target = newAppearance.forPaletteMode(preferences.getEnum(colorPaletteModeKey, ColorPaletteMode.Dark))
-        val targetSurfaceMix = appearanceSurfaceMix(target.colorPalette)
-        if (target == appearance && targetSurfaceMix == surfaceMix) return
-        fadeFromAppearance = if (animateGlobal) appearance else null
-        appearance = target
-        surfaceMix = targetSurfaceMix
+    val initializedAppearance = rememberSaveable(saver = TolerantBoolStateSaver("main.hasInitializedAppearance")) {
+        mutableStateOf(false)
     }
-
-    val dynamicAppearanceOwner = remember(preferences, coroutineScope) {
-        DynamicAppearanceOwner(
-            preferences = preferences,
-            scope = coroutineScope,
-            systemIsDark = { isSystemInDarkTheme },
-            loadPalette = { _, _ -> null },
-            loadArtwork = { url ->
-                app.n_zik.android.components.player.SharedArtworkColors.load(this@MainActivityContent, url)
-            },
-            publishArtwork = { colors, animate ->
-                if (dynamicArtworkColors != colors) {
-                    if (animate && fadeFromAppearance == null) fadeFromAppearance = appearance
-                    dynamicArtworkColors = colors
-                }
-            },
-            appearance = { appearance },
-            publish = { next, animate -> updateAppearance(next, animate) },
-            // Compose updates the bars from the displayed page color below.
-            systemBars = {},
-            saveWidget = { palette ->
-                savePaletteForWidget(palette)
-                val service = binder
-                if (service != null) service.refreshArtworkWidgets()
-                else coroutineScope.launch(NzikDispatchers.DATA) {
-                    app.n_zik.android.widget.NZikWidgetManager.updateIdleWidgets(this@MainActivityContent)
-                }
-            },
-        )
-    }
-    DisposableEffect(dynamicAppearanceOwner) {
-        dynamicAppearanceOwner.start()
-        onDispose { dynamicAppearanceOwner.close() }
-    }
-
-    val playerUpdateTrigger by binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0) ?: remember { mutableStateOf(0) }
-    val playerArtwork = rememberPlayerArtworkObservation(binder?.player, playerUpdateTrigger)
-    val latestPlayerArtwork by rememberUpdatedState(playerArtwork)
-    fun setDynamicPalette(
-        player: Player?,
-        animateTheme: Boolean = false,
-        shouldAnimate: () -> Boolean = { animateTheme },
-    ) {
-        val observation = latestPlayerArtwork
-        if (observation.player !== player) return
-        val artwork = observation.state.value
-        val artworkUri = artwork?.uri
-        dynamicAppearanceOwner.refresh(artworkUri, animateTheme,
-            awaitArtworkMetadata = artwork?.mediaId != null, shouldAnimate = shouldAnimate)
-    }
-
-    val artworkColorGeneration by SharedArtworkColors.generation.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    val activityAppearance = rememberMainActivityAppearance(systemDark, appearanceState, initializedAppearance, coroutineScope)
+    val playerUpdateTrigger = activityAppearance.playerUpdateTrigger
+    val playerArtwork = activityAppearance.playerArtwork
     val observedArtwork = playerArtwork.state.value
-    val artworkProfile = ImageCacheFactory.rememberArtworkProfile()
-    val sourceRevision = ImageCacheFactory.rememberArtworkRevision(observedArtwork?.uri, artworkProfile)
-    val colorRevision = rememberScopedArtworkColorRevision(observedArtwork?.uri, artworkProfile)
-    val artworkRevisions = Triple(artworkColorGeneration, sourceRevision, colorRevision)
-    var requestedArtworkRevisions by remember(playerArtwork, observedArtwork, artworkProfile) {
-        mutableStateOf(artworkRevisions)
-    }
-    LaunchedEffect(playerArtwork, observedArtwork, artworkRevisions) {
-        val player = playerArtwork.player ?: return@LaunchedEffect
-        if (requestedArtworkRevisions == artworkRevisions) return@LaunchedEffect
-        requestedArtworkRevisions = artworkRevisions
-        setDynamicPalette(player, animateTheme = true)
-    }
-
-    // Issue #881 (gh-881): tolerant saver (spec M5).
-    var hasInitializedAppearance by rememberSaveable(saver = TolerantBoolStateSaver("main.hasInitializedAppearance")) { mutableStateOf(false) }
-
-    LaunchedEffect(isSystemInDarkTheme) {
-        if (!hasInitializedAppearance) {
-            hasInitializedAppearance = true
-            // The binder may already have extracted/restored the dynamic accent.
-            // Do not replace it with the startup fallback just because this effect runs later.
-            val paletteName = preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
-            updateAppearance(if (paletteName == ColorPaletteName.Dynamic) appearance else computeAppearance())
-            return@LaunchedEffect
-        }
-        val colorPaletteName = preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
-        if (colorPaletteName == ColorPaletteName.Dynamic) {
-            binder?.player?.let { player ->
-                setDynamicPalette(player, animateTheme = true)
-            }
-        } else {
-            val computed = computeAppearance()
-            if (appearance.colorPalette != computed.colorPalette) {
-                updateAppearance(computed, animateGlobal = true)
-            }
-        }
-    }
-
-    DisposableEffect(binder) {
-
-        val listener = mainActivityPreferenceChanges(
-            coroutineScope = coroutineScope,
-            systemIsDark = { isSystemInDarkTheme },
-            appearance = { appearance },
-            setAppearance = { appearance = it },
-            updateAppearance = ::updateAppearance,
-            refreshDynamicPalette = { setDynamicPalette(binder?.player, animateTheme = true) },
-            cancelDynamicAppearance = dynamicAppearanceOwner::cancel,
-        )
-
-        with(preferences) {
-            registerOnSharedPreferenceChangeListener(listener)
-
-            val colorPaletteName =
-                getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
-            if (colorPaletteName == ColorPaletteName.Dynamic) {
-                // A disconnected service has unknown artwork, not an empty queue.
-                binder?.player?.let { player ->
-                    setDynamicPalette(player)
-                }
-            }
-
-            onDispose {
-                        unregisterOnSharedPreferenceChangeListener(listener)
-            }
-        }
-    }
 
     val shimmerClock = rememberShimmerClock()
 
@@ -539,34 +387,15 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
         Timber.tag("MainActivity").d("restoreHiddenBars: restoring hidden bars before player auto-launch")
     }
 
-    val ambientCoverControls by rememberPreference(playerControlsColorsKey, PlayerControlsColors.Monochrome)
-    val ambientLyricsColor by rememberPreference(lyricsColorKey, LyricsColor.White)
-    val ambientVisualizerEnabled by rememberPreference(visualizerEnabledKey, false)
-    val ambientVisualizerColor by rememberPreference(visualizerWhiteColorOptionKey, VisualizerWhiteColorOption.White)
-    val usesDynamicArtwork = selectedPaletteName == ColorPaletteName.Dynamic
-    val needsFixedArtwork = !usesDynamicArtwork && (rememberGlassSettings().enabled ||
-        glassMenuHost.standaloneSettings || ambientCoverControls == PlayerControlsColors.Cover ||
-        ambientLyricsColor == LyricsColor.Cover ||
-        ambientVisualizerEnabled && ambientVisualizerColor == VisualizerWhiteColorOption.Cover)
-    var fixedArtworkColors by remember(preferences) { mutableStateOf<ArtworkDisplayColors?>(null) }
-    if (needsFixedArtwork) {
-        val artwork = playerArtwork.state.value
-        val result = rememberArtworkDisplayResult(artwork?.uri, appearance.colorPalette.isDark,
-            awaitArtworkMetadata = artwork?.mediaId != null)
-        if (result.resolved) SideEffect {
-            if (fixedArtworkColors != result.colors) {
-                if (!isPlayerSheetExpanded.value && fadeFromAppearance == null) fadeFromAppearance = appearance
-                fixedArtworkColors = result.colors
-            }
-        }
-    }
-    val artworkColors = if (usesDynamicArtwork) dynamicArtworkColors else fixedArtworkColors.takeIf { needsFixedArtwork }
+    val artworkColors = rememberMainActivityArtworkColors(
+        selectedPaletteName, glassMenuHost, isPlayerSheetExpanded, appearanceState, activityAppearance,
+    )
 
     ProvideAnimatedAppearance(
         target = appearance,
-        fadeFrom = fadeFromAppearance,
-        onFadeComplete = { fadeFromAppearance = null },
-        targetNativeSurfaceMix = surfaceMix,
+        fadeFrom = activityAppearance.fadeFrom.value,
+        onFadeComplete = { activityAppearance.fadeFrom.value = null },
+        targetNativeSurfaceMix = activityAppearance.surfaceMix.value,
         targetAmbientArtwork = ambientArtworkPaint(artworkColors, appearance.colorPalette.accent),
     ) {
         PageSystemBarAppearance(glassMenuHost)
@@ -576,7 +405,6 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                 .appearanceBackground()
                 .nestedScroll(scaffoldScroll.connection)
         ) {
-
 
         val density = LocalDensity.current
         val windowsInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -971,7 +799,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     val disableClosingPlayerSwipingDown by rememberPreference(disableClosingPlayerSwipingDownKey, false)
                     // Listen Together guest lock (spec-listen-together-guest-lock-hardening,
                     // matrix row MINIPLAYER_DISMISS_GUEST): the dismiss-swipe's onDismiss is
-                    // destructive for the room — it clears the queue synced from the host,
+                    // destructive for the room - it clears the queue synced from the host,
                     // stops the radio and stops the player service. While a guest is locked,
                     // the gesture itself is disabled, so the room cannot be "cleaned" from
                     // a guest device.
@@ -1079,7 +907,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                                     // Guest lock: a blocked "clean the player" attempt is explained by the
                                     // shared throttled toast (the destructive onDismiss is unreachable
                                     // while disabled). The "disable closing swiping down" setting alone
-                                    // stays silent — it is the user's own choice.
+                                    // stays silent - it is the user's own choice.
                                     onDismissBlocked = {
                                         if (ltGuestLocked) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(this@MainActivityContent)
                                     },
@@ -1173,12 +1001,12 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                 }
                 }
         }
-        // Issue #881 (gh-881): tolerant saver — this slot lives in the BoxWithConstraints
+        // Issue #881 (gh-881): tolerant saver - this slot lives in the BoxWithConstraints
         // sub-composition, the exact spot where the 15:23:55 CCE crashed (spec M5).
         val isPlayerInitializedState = rememberSaveable(saver = TolerantBoolStateSaver("main.isPlayerInitialized")) { mutableStateOf(false) }
         LaunchedEffect(playerArtwork, observedArtwork, playerUpdateTrigger) {
             val player = playerArtwork.player ?: return@LaunchedEffect
-            setDynamicPalette(player) { !playerSheetState.isExpanded }
+            activityAppearance.refreshPalette(player) { !playerSheetState.isExpanded }
         }
         MainActivityPlayerPresentation(
             binder = binder,
