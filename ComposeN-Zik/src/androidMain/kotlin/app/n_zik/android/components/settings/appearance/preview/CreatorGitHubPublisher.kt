@@ -1,14 +1,12 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import android.util.Base64
-import app.n_zik.android.components.settings.accounts.githubContributionBlock
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -18,14 +16,17 @@ import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val repo = "N-Zik-Group/N-Zik-Theme-Store"
-private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
+import app.n_zik.android.components.settings.accounts.githubContributionBlock
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+
+internal const val creatorThemeStoreRepo = "N-Zik-Group/N-Zik-Theme-Store"
+internal val creatorThemeStoreHttp = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
 
 internal suspend fun creatorThemeStoreForkExists(
     accountId: Long,
     login: String,
     token: String?,
-    http: OkHttpClient = client,
+    http: OkHttpClient = creatorThemeStoreHttp,
 ): Boolean = withContext(NzikDispatchers.DATA) {
     require(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
     val request = Request.Builder()
@@ -38,7 +39,7 @@ internal suspend fun creatorThemeStoreForkExists(
         check(response.isSuccessful) { "GitHub fork lookup HTTP ${response.code}" }
         val fork = JSONObject(checkNotNull(response.body).string())
         fork.optJSONObject("owner")?.optLong("id") == accountId &&
-            fork.optJSONObject("parent")?.optString("full_name").equals(repo, ignoreCase = true)
+            fork.optJSONObject("parent")?.optString("full_name").equals(creatorThemeStoreRepo, ignoreCase = true)
     }
 }
 
@@ -46,7 +47,7 @@ internal suspend fun creatorThemeStoreForkExists(
 internal suspend fun prepareCreatorThemeStoreFork(
     login: String,
     token: String,
-    http: OkHttpClient = client,
+    http: OkHttpClient = creatorThemeStoreHttp,
 ) = withContext(NzikDispatchers.DATA) {
     fun request(path: String, body: JSONObject?, missing: Boolean): String? {
         val request = Request.Builder().url("https://api.github.com/$path")
@@ -75,7 +76,7 @@ private suspend fun ensureCreatorThemeStoreFork(
     val creatingFork = forkInfo == null
     if (creatingFork) {
         try {
-            request("repos/$repo/forks", JSONObject().put("default_branch_only", true), false)
+            request("repos/$creatorThemeStoreRepo/forks", JSONObject().put("default_branch_only", true), false)
             forkInfo = request(fork, null, true)
         } catch (error: CreatorPublicationHttpError) {
             if (error.status !in setOf(409, 422)) throw error
@@ -88,7 +89,7 @@ private suspend fun ensureCreatorThemeStoreFork(
         delay(2000)
         forkInfo = request(fork, null, true)
     }
-    check(JSONObject(checkNotNull(forkInfo)).getJSONObject("parent").getString("full_name").equals(repo, true))
+    check(JSONObject(checkNotNull(forkInfo)).getJSONObject("parent").getString("full_name").equals(creatorThemeStoreRepo, true))
 }
 
 internal data class CreatorSubmission(val number: Int, val title: String, val state: String, val reason: String? = null, val stateDate: String = "")
@@ -97,7 +98,7 @@ internal suspend fun creatorSubmissions(
     id: Long,
     login: String,
     publicationToken: String?,
-    http: OkHttpClient = client,
+    http: OkHttpClient = creatorThemeStoreHttp,
 ): List<CreatorSubmission> = withContext(NzikDispatchers.DATA) {
     check(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
     val seenPulls = mutableSetOf<Int>()
@@ -106,7 +107,7 @@ internal suspend fun creatorSubmissions(
         var hasNext: Boolean
         do {
             currentCoroutineContext().ensureActive()
-            val url = "https://api.github.com/repos/$repo/pulls?state=all&sort=created&direction=desc&per_page=100&base=main&page=$page"
+            val url = "https://api.github.com/repos/$creatorThemeStoreRepo/pulls?state=all&sort=created&direction=desc&per_page=100&base=main&page=$page"
             val list = creatorHistoryRequest(http, url, publicationToken).use {
                 check(it.isSuccessful) { "GitHub submission history HTTP ${it.code}" }
                 hasNext = it.header("Link").orEmpty().split(',').any { link -> link.contains("rel=\"next\"") }
@@ -142,103 +143,7 @@ internal suspend fun creatorSubmissions(
     }
 }
 
-internal fun creatorPullUrl(number: Int) = "https://github.com/$repo/pull/$number"
-
-private val reportMutex = Mutex()
-
-internal data class ThemeReportResult(val number: Int, val updated: Boolean, val pending: Boolean)
-
-internal suspend fun submitThemeReport(
-    token: String, accountId: Long, theme: StoreTheme, review: StoreReview?, allReviews: Boolean, reason: String,
-): ThemeReportResult = withContext(NzikDispatchers.DATA) {
-    reportMutex.withLock {
-        require(reason.isNotBlank() && reason.themeTextLength <= 2000)
-        fun api(path: String, payload: JSONObject? = null): String {
-            val request = Request.Builder().url("https://api.github.com/$path")
-                .header("Authorization", "Bearer $token")
-                .header("Accept", "application/vnd.github+json")
-            if (payload != null) request.post(payload.toString().toRequestBody("application/json".toMediaType()))
-            return client.newCall(request.build()).execute().use {
-                if (it.code == 401) throw CreatorPublicationSessionExpired()
-                check(it.isSuccessful) { "GitHub report HTTP ${it.code}" }
-                checkNotNull(it.body).string()
-            }
-        }
-        val user = JSONObject(api("user"))
-        if (user.getLong("id") != accountId) throw CreatorPublicationAccountMismatch()
-        githubContributionBlock(accountId)?.let { throw CreatorPublicationBlocked(it) }
-        val login = user.getString("login")
-        check(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
-        val target = when {
-            review != null -> "review:${theme.revision}:${review.author.githubId}"
-            allReviews -> "reviews:${theme.revision}"
-            else -> "theme"
-        }
-        val marker = "<!-- nzik-report:${theme.themeId}:$target -->"
-        val endpoint = "repos/$repo/issues"
-        var page = 1
-        while (true) {
-            val issues = JSONArray(api("$endpoint?state=all&creator=$login&per_page=100&page=$page"))
-            for (index in 0 until issues.length()) {
-                val issue = issues.getJSONObject(index)
-                if (issue.has("pull_request") || issue.optJSONObject("user")?.optLong("id") != accountId) continue
-                if (issue.optString("body").lineSequence().firstOrNull() != marker) continue
-                val number = issue.getInt("number")
-                api("$endpoint/$number/comments", JSONObject().put("body", "Follow-up for revision ${theme.revision}:\n\n${reason.trim()}"))
-                return@withLock ThemeReportResult(number, updated = true, pending = issue.optString("state") == "open")
-            }
-            if (issues.length() < 100) break
-            page++
-        }
-        val body = buildString {
-            appendLine(marker)
-            appendLine("Theme: ${theme.themeId}")
-            appendLine("Revision: ${theme.revision}")
-            appendLine("Catalog: https://github.com/$repo/tree/main/${theme.directory.trimEnd('/')}")
-            appendLine("N-Zik: `nzik://theme/${theme.themeId}/${theme.revision}`")
-            review?.let { appendLine("Reviewer: ${it.author.login} (GitHub ID ${it.author.githubId})") }
-            appendLine()
-            appendLine("Reason:")
-            append(reason.trim())
-        }
-        val title = when {
-            review != null -> "[REPORT] : Review report"
-            allReviews -> "[REPORT] : All reviews report"
-            else -> "[REPORT] : Theme report"
-        }
-        val result = JSONObject(api(endpoint, JSONObject().put("title", title).put("body", body)))
-        ThemeReportResult(result.getInt("number"), updated = false, pending = true)
-    }
-}
-
-internal suspend fun pendingThemeStoreReports(accountId: Long, login: String): Set<String> =
-    withContext(NzikDispatchers.DATA) {
-        require(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
-        val prefix = "<!-- nzik-report:"
-        buildSet {
-            var page = 1
-            while (true) {
-                val request = Request.Builder()
-                    .url("https://api.github.com/repos/$repo/issues?state=open&creator=$login&per_page=100&page=$page")
-                    .header("Accept", "application/vnd.github+json")
-                    .build()
-                val issues = client.newCall(request).execute().use {
-                    check(it.isSuccessful) { "GitHub report status HTTP ${it.code}" }
-                    JSONArray(checkNotNull(it.body).string())
-                }
-                for (index in 0 until issues.length()) {
-                    val issue = issues.getJSONObject(index)
-                    if (issue.has("pull_request") || issue.optJSONObject("user")?.optLong("id") != accountId) continue
-                    val marker = issue.optString("body").lineSequence().firstOrNull() ?: continue
-                    if (marker.startsWith(prefix) && marker.endsWith(" -->")) {
-                        add(marker.removePrefix(prefix).removeSuffix(" -->"))
-                    }
-                }
-                if (issues.length() < 100) break
-                page++
-            }
-        }
-    }
+internal fun creatorPullUrl(number: Int) = "https://github.com/$creatorThemeStoreRepo/pull/$number"
 
 private fun creatorHistoryRequest(http: OkHttpClient, url: String, token: String?): Response {
     val request = Request.Builder().url(url).header("Accept", "application/vnd.github+json")
@@ -250,7 +155,7 @@ private fun creatorHistoryRequest(http: OkHttpClient, url: String, token: String
 }
 
 private fun creatorPullMerged(http: OkHttpClient, number: Int, token: String?): Boolean =
-    creatorHistoryRequest(http, "https://api.github.com/repos/$repo/pulls/$number", token).use {
+    creatorHistoryRequest(http, "https://api.github.com/repos/$creatorThemeStoreRepo/pulls/$number", token).use {
         check(it.isSuccessful)
         JSONObject(checkNotNull(it.body).string()).getBoolean("merged")
     }
@@ -275,7 +180,7 @@ internal suspend fun submitCreatorProfile(
     theme: StoreTheme? = null,
     review: ThemeReviewSubmission? = null,
     withdrawal: StoreTheme? = null,
-    requestClient: OkHttpClient = client,
+    requestClient: OkHttpClient = creatorThemeStoreHttp,
     contributionBlock: suspend (Long) -> String? = ::githubContributionBlock,
 ): String = withContext(NzikDispatchers.DATA) {
     creatorPublicationMutex.withLock {
@@ -312,7 +217,7 @@ internal suspend fun submitCreatorProfile(
         contributionBlock(id)?.let { throw CreatorPublicationBlocked(it) }
         val login = user.getString("login")
         check(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
-        val upstream = "repos/$repo"
+        val upstream = "repos/$creatorThemeStoreRepo"
         if (theme != null) {
             val indexContents = obj("$upstream/contents/catalog/creators/index.json?ref=main")
             val index = JSONObject(Base64.decode(indexContents.getString("content"), Base64.DEFAULT).decodeToString())

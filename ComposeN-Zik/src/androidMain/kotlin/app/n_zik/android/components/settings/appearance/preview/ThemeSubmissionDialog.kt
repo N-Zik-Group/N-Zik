@@ -77,23 +77,6 @@ import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
-internal val requiredPreviews = listOf("player", "queue", "lyrics", "home", "navigation", "album",
-    "artist", "playlist", "local-playlist", "search", "search-albums", "search-artists")
-    .flatMap { listOf("$it-normal", "$it-glass") }
-internal val optionalAutomaticPreviews = listOf("player-playing", "miniplayer-playing", "menu", "dialog")
-    .flatMap { listOf("$it-normal", "$it-glass") }
-
-internal fun previewSlotsForMode(slots: List<String>, followsSystem: Boolean): List<String> =
-    if (!followsSystem) slots else slots.flatMap { slot ->
-        val scene = slot.substringBeforeLast('-').removeSuffix("-light").removeSuffix("-dark")
-        val surface = slot.substringAfterLast('-')
-        listOf("$scene-light-$surface", "$scene-dark-$surface")
-    }
-
-internal val automaticPreviews = (requiredPreviews + optionalAutomaticPreviews).let {
-    it + previewSlotsForMode(it, followsSystem = true)
-}
-internal const val SubmissionPreviewLimit = 4 * 1024 * 1024
 private val SubmissionPreviewMimeTypes = arrayOf("image/png", "image/jpeg", "image/webp", "image/gif")
 internal fun submissionMinimumVersionCode(input: String, current: Int, previous: Int?, requiredMinimum: Int = FirstThemeStoreVersionCode): Int? =
     input.trim().toIntOrNull()?.takeIf { code ->
@@ -302,12 +285,7 @@ internal fun ThemeSubmissionForm(
     }
     fun invalidateGeneratedPreviews() {
         reusePublishedPreviews = false
-        val remaining = JSONObject(previewState)
-        automaticPreviews.forEach { slot ->
-            val path = android.net.Uri.parse(remaining.optString(slot)).path
-            if (path?.contains("/theme-submission-previews/") == true) remaining.remove(slot)
-        }
-        replacePreviews(remaining)
+        replacePreviews(removeGeneratedSubmissionPreviews(JSONObject(previewState)))
     }
     currentPageNavigationEntry()?.let { entry ->
         val cleanup = viewModel<ThemeSubmissionCleanup>(viewModelStoreOwner = entry)
@@ -369,20 +347,11 @@ internal fun ThemeSubmissionForm(
             removeUnusedSubmissionPreviews(context, drafts, received.mapTo(mutableSetOf()) { android.net.Uri.fromFile(it).toString() })
             return@rememberLauncherForActivityResult
         }
-        val bySlot = received.associateBy(File::nameWithoutExtension)
-        val existingSlots = previewSelection.published(existing?.previews.orEmpty(), canReuseAutomaticPreviews)
-            .keys.filter(::isApplicablePreview).toSet()
-        val available = availableAutomaticPreviews(
-            existingSlots + updated.keys().asSequence().filter(::isApplicablePreview),
-            limit, requiredSlots, optionalSlots,
+        mergeCapturedSubmissionPreviews(
+            updated, received, limit,
+            previewSelection.published(existing?.previews.orEmpty(), canReuseAutomaticPreviews).keys,
+            applicablePreviews, requiredSlots, optionalSlots,
         )
-        for (slot in available) {
-            val file = bySlot[slot] ?: continue
-            val previous = android.net.Uri.parse(updated.optString(slot)).path
-            if (previous.isNullOrBlank() || previous.contains("/theme-submission-previews/")) {
-                updated.put(slot, android.net.Uri.fromFile(file).toString())
-            }
-        }
         replacePreviews(updated, received.map { android.net.Uri.fromFile(it).toString() }.toSet())
     }
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -400,24 +369,7 @@ internal fun ThemeSubmissionForm(
         if (step != 2) return@produceState
         value = try {
             withContext(NzikDispatchers.DATA) {
-                packagedSlots.associateWith { slot ->
-                    val uri = previews[slot]
-                    if (uri != null) {
-                        val source = android.net.Uri.parse(uri)
-                        if (source.scheme == "file") {
-                            File(checkNotNull(source.path)).also { check(it.isFile) }.length()
-                        } else {
-                            val resolver = context.contentResolver
-                            val length = resolver.openAssetFileDescriptor(source, "r")?.use { it.length } ?: -1L
-                            if (length >= 0) length else checkNotNull(resolver.openInputStream(source)).use {
-                                it.readThemeBytes(4 * 1024 * 1024).size.toLong()
-                            }
-                        }
-                    } else {
-                        val theme = checkNotNull(existing)
-                        checkNotNull(catalog.preview(theme, publishedPreviews.getValue(slot))).length()
-                    }
-                }
+                submissionPreviewSizes(context, catalog, existing, publishedPreviews, previews, packagedSlots)
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

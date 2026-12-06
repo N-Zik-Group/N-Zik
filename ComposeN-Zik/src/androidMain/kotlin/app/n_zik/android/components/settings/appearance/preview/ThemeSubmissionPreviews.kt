@@ -26,6 +26,83 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal const val SubmissionPreviewMaxEdge = 1920
 
+internal val requiredPreviews = listOf("player", "queue", "lyrics", "home", "navigation", "album",
+    "artist", "playlist", "local-playlist", "search", "search-albums", "search-artists")
+    .flatMap { listOf("$it-normal", "$it-glass") }
+internal val optionalAutomaticPreviews = listOf("player-playing", "miniplayer-playing", "menu", "dialog")
+    .flatMap { listOf("$it-normal", "$it-glass") }
+
+internal fun previewSlotsForMode(slots: List<String>, followsSystem: Boolean): List<String> =
+    if (!followsSystem) slots else slots.flatMap { slot ->
+        val scene = slot.substringBeforeLast('-').removeSuffix("-light").removeSuffix("-dark")
+        val surface = slot.substringAfterLast('-')
+        listOf("$scene-light-$surface", "$scene-dark-$surface")
+    }
+
+internal val automaticPreviews = (requiredPreviews + optionalAutomaticPreviews).let {
+    it + previewSlotsForMode(it, followsSystem = true)
+}
+internal const val SubmissionPreviewLimit = 4 * 1024 * 1024
+
+internal fun removeGeneratedSubmissionPreviews(previews: JSONObject): JSONObject = previews.apply {
+    automaticPreviews.forEach { slot ->
+        val path = Uri.parse(optString(slot)).path
+        if (path?.contains("/theme-submission-previews/") == true) remove(slot)
+    }
+}
+
+internal fun mergeCapturedSubmissionPreviews(
+    updated: JSONObject,
+    received: List<File>,
+    limit: Int,
+    publishedSlots: Set<String>,
+    applicablePreviews: List<String>,
+    requiredSlots: List<String>,
+    optionalSlots: List<String>,
+) {
+    fun isApplicablePreview(slot: String) = slot !in automaticPreviews || slot in applicablePreviews
+    val bySlot = received.associateBy(File::nameWithoutExtension)
+    val existingSlots = publishedSlots.filter(::isApplicablePreview).toSet()
+    val available = availableAutomaticPreviews(
+        existingSlots + updated.keys().asSequence().filter(::isApplicablePreview),
+        limit, requiredSlots, optionalSlots,
+    )
+    for (slot in available) {
+        val file = bySlot[slot] ?: continue
+        val previous = Uri.parse(updated.optString(slot)).path
+        if (previous.isNullOrBlank() || previous.contains("/theme-submission-previews/")) {
+            updated.put(slot, Uri.fromFile(file).toString())
+        }
+    }
+}
+
+internal suspend fun submissionPreviewSizes(
+    context: Context,
+    catalog: ThemeStoreCatalog,
+    existing: StoreTheme?,
+    publishedPreviews: Map<String, StorePreview>,
+    previews: Map<String, String>,
+    packagedSlots: List<String>,
+): Map<String, Long> =
+    packagedSlots.associateWith { slot ->
+        val uri = previews[slot]
+        if (uri != null) {
+            val source = Uri.parse(uri)
+            if (source.scheme == "file") {
+                File(checkNotNull(source.path)).also { check(it.isFile) }.length()
+            } else {
+                val resolver = context.contentResolver
+                val length = resolver.openAssetFileDescriptor(source, "r")?.use { it.length } ?: -1L
+                if (length >= 0) length else checkNotNull(resolver.openInputStream(source)).use {
+                    it.readThemeBytes(4 * 1024 * 1024).size.toLong()
+                }
+            }
+        } else {
+            val theme = checkNotNull(existing)
+            checkNotNull(catalog.preview(theme, publishedPreviews.getValue(slot))).length()
+        }
+    }
+
 internal fun availableAutomaticPreviews(
     existing: Set<String>,
     previewLimit: Int,
