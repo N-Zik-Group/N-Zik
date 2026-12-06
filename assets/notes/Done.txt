@@ -2038,6 +2038,8 @@ Android Auto, Bridge and connected services:
   - Cover both notification types, their action intents and cancellation in Robolectric. Verify 77 targeted tests and open Listen Together on the Pixel VM.
 
 Providers, extensions and network:
+- refactor(innertube): extract playlist mutation commands
+  - Group low-level playlist, subscription, and favorite operations. Preserve HTTP outcomes, batch order, occurrence IDs, and account scoping.
 - refactor(innertube): extract browse request execution
   - Keep shared, localized, guest, and Home browse session behavior behind the existing facade, with focused request tests.
 - refactor(innertube): extract renderer conversions

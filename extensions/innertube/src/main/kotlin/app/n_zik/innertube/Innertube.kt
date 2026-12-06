@@ -8,7 +8,6 @@ import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
-import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
 import okhttp3.Authenticator
 import okhttp3.Cache
@@ -30,6 +29,7 @@ object Innertube {
 
     private val transport = InnertubeTransport(this)
     private val browseExecution = InnertubeBrowseExecution(this)
+    private val mutations = InnertubeMutationCommands(this)
 
     /** Gates outbound transport requests when the app is offline. */
     var offlineGate: (() -> Boolean)?
@@ -216,6 +216,7 @@ object Innertube {
         override val thumbnail: Thumbnail?,
         val explicit: Boolean = false,
     ) : Item() {
+        // A video without its watch ID cannot supply a playable item key.
         override val key get() = info!!.endpoint!!.videoId!!
         override val title get() = info?.name
 
@@ -246,6 +247,7 @@ object Innertube {
         val description: String? = null,
         override val thumbnail: Thumbnail?
     ) : Item() {
+        // Incomplete browse items have no valid navigation key.
         override val key get() = info!!.endpoint!!.browseId!!
         override val title get() = info?.name
 
@@ -261,6 +263,7 @@ object Innertube {
         val description: String? = null,
         override val thumbnail: Thumbnail?
     ) : Item() {
+        // Incomplete browse items have no valid navigation key.
         override val key get() = info!!.endpoint!!.browseId!!
         override val title get() = info?.name
 
@@ -276,6 +279,7 @@ object Innertube {
         val description: String? = null,
         override val thumbnail: Thumbnail?
     ) : Item() {
+        // Incomplete browse items have no valid navigation key.
         override val key get() = info!!.endpoint!!.browseId!!
         override val title get() = info?.name
 
@@ -416,7 +420,7 @@ object Innertube {
     }
 
     suspend fun accountMenu(): HttpResponse {
-        return innerTubeX.accountMenu(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX).requireSuccess("accountMenu")
+        return innerTubeX.accountMenu(YouTubeClient.WEB_REMIX).requireSuccess("accountMenu")
     }
 
     suspend fun next(
@@ -444,7 +448,7 @@ object Innertube {
         params: String? = null,
         continuation: String? = null,
     ) = innerTubeX.search(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client = YouTubeClient.WEB_REMIX,
         query = query,
         params = params,
         continuation = continuation,
@@ -455,7 +459,7 @@ object Innertube {
         videoIds: List<String>? = null,
         playlistId: String? = null,
     ) = innerTubeX.getQueue(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client = YouTubeClient.WEB_REMIX,
         videoIds = videoIds,
         playlistId = playlistId,
     )
@@ -463,114 +467,93 @@ object Innertube {
     suspend fun getSearchSuggestions(
         input: String,
     ) = innerTubeX.getSearchSuggestions(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client = YouTubeClient.WEB_REMIX,
         input = input,
     )
 
-    private suspend fun HttpResponse.requireSuccess(operation: String): HttpResponse {
-        if (!status.isSuccess()) {
-            // Consume and discard response body to prevent resource leak (like Metrolist)
-            runCatching { body<String>() }
-            throw InnertubeHttpException(operation, status)
-        }
-        return this
-    }
-
     suspend fun createPlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         title: String,
-    ) = innerTubeX.createPlaylist(client, title).requireSuccess("createPlaylist")
+    ) = mutations.createPlaylist(client, title)
 
     internal suspend fun createPlaylistForPublication(source: InnerTube, title: String) =
-        source.createPlaylist(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, title).requireSuccess("createPlaylist")
+        mutations.createPlaylistForPublication(source, title)
 
     internal suspend fun appendPlaylistForPublication(source: InnerTube, playlistId: String, videoId: String) =
-        source.addToPlaylist(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, playlistId, videoId)
-            .requireSuccess("addToPlaylist")
+        mutations.appendPlaylistForPublication(source, playlistId, videoId)
 
     suspend fun deletePlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
-    ) = innerTubeX.deletePlaylist(client, playlistId).requireSuccess("deletePlaylist")
+    ) = mutations.deletePlaylist(client, playlistId)
 
     suspend fun renamePlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
         name: String,
-    ) = innerTubeX.renamePlaylist(client, playlistId, name).requireSuccess("renamePlaylist")
+    ) = mutations.renamePlaylist(client, playlistId, name)
 
     suspend fun addToPlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
         videoId: String,
     ) = addToPlaylist(client, playlistId, listOf(videoId))
 
     suspend fun addToPlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
         videoIds: List<String>,
-    ) = videoIds.map { videoId ->
-        innerTubeX.addToPlaylist(client, playlistId, videoId).requireSuccess("addToPlaylist")
-    }.last()
+    ) = mutations.addToPlaylist(client, playlistId, videoIds)
 
     suspend fun removeFromPlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
         videoId: String,
         setVideoId: String? = null,
     ) = removeFromPlaylist(client, playlistId, videoId, listOf(setVideoId))
 
     suspend fun removeFromPlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
         videoId: String,
         setVideoIds: List<String?>,
-    ) = setVideoIds.filterNotNull().map { setVideoId ->
-        innerTubeX.removePlaylistSong(client, playlistId, setVideoId, videoId).requireSuccess("removeFromPlaylist")
-    }.last()
+    ) = mutations.removeFromPlaylist(client, playlistId, videoId, setVideoIds)
 
     suspend fun addPlaylistToPlaylist(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         playlistId: String,
         addPlaylistId: String,
-    ) = innerTubeX.addPlaylistToPlaylist(client, playlistId, addPlaylistId).requireSuccess("addPlaylistToPlaylist")
+    ) = mutations.addPlaylistToPlaylist(client, playlistId, addPlaylistId)
 
     suspend fun subscribeChannel(
         channelId: String,
-    ) = innerTubeX.subscribeChannel(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, channelId).requireSuccess("subscribeChannel")
+    ) = mutations.subscribeChannel(channelId)
 
     suspend fun unsubscribeChannel(
         channelId: String,
-    ) = innerTubeX.unsubscribeChannel(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, channelId).requireSuccess("unsubscribeChannel")
-
+    ) = mutations.unsubscribeChannel(channelId)
 
     suspend fun likePlaylistOrAlbum(
         playlistId: String,
-    ) = innerTubeX.likePlaylist(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, playlistId).requireSuccess("likePlaylist")
+    ) = mutations.likePlaylistOrAlbum(playlistId)
 
     suspend fun removelikePlaylistOrAlbum(
         playlistId: String,
-    ) = innerTubeX.unlikePlaylist(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, playlistId).requireSuccess("unlikePlaylist")
+    ) = mutations.removelikePlaylistOrAlbum(playlistId)
 
-    internal suspend fun changeFavoriteSong(source: InnerTube, videoId: String, like: Boolean) {
-        val client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX
-        if (like) source.likeVideo(client, videoId).requireSuccess("likeVideo")
-        else source.unlikeVideo(client, videoId).requireSuccess("unlikeVideo")
-    }
+    internal suspend fun changeFavoriteSong(source: InnerTube, videoId: String, like: Boolean) =
+        mutations.changeFavoriteSong(source, videoId, like)
 
-    internal suspend fun changeFavoritePlaylist(source: InnerTube, playlistId: String, like: Boolean) {
-        val client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX
-        if (like) source.likePlaylist(client, playlistId).requireSuccess("likePlaylist")
-        else source.unlikePlaylist(client, playlistId).requireSuccess("unlikePlaylist")
-    }
+    internal suspend fun changeFavoritePlaylist(source: InnerTube, playlistId: String, like: Boolean) =
+        mutations.changeFavoritePlaylist(source, playlistId, like)
 
     suspend fun likeVideoOrSong(
         videoId: String,
-    ) = innerTubeX.likeVideo(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, videoId).requireSuccess("likeVideo")
+    ) = mutations.likeVideoOrSong(videoId)
 
     suspend fun removelikeVideoOrSong(
         videoId: String,
-    ) = innerTubeX.unlikeVideo(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, videoId).requireSuccess("unlikeVideo")
+    ) = mutations.removelikeVideoOrSong(videoId)
 
     suspend fun browse(
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
@@ -623,13 +606,13 @@ object Innertube {
         cpn: String,
         playlistId: String? = null,
         clientName: String = "WEB_REMIX",
-    ): io.ktor.client.statement.HttpResponse {
+    ): HttpResponse {
         val freshCpn = (1..16).map {
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_".random()
         }.joinToString("")
-        
+
         return innerTubeX.registerPlayback(
-            client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+            client = YouTubeClient.WEB_REMIX,
             url = url,
             cpn = freshCpn,
             playlistId = playlistId,
@@ -639,57 +622,45 @@ object Innertube {
     suspend fun feedback(
         tokens: List<String>,
     ) = innerTubeX.feedback(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client = YouTubeClient.WEB_REMIX,
         tokens = tokens,
     )
 
     suspend fun getTranscript(
         videoId: String,
     ) = innerTubeX.getTranscript(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client = YouTubeClient.WEB_REMIX,
         videoId = videoId,
     )
 
     suspend fun accountsList() = innerTubeX.accountsList(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB,
+        client = YouTubeClient.WEB,
     )
 
     suspend fun moveSongPlaylist(
         playlistId: String,
         setVideoId: String,
         successorSetVideoId: String,
-    ) = innerTubeX.movePlaylistSong(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
-        playlistId = playlistId,
-        setVideoId = setVideoId,
-        successorSetVideoId = successorSetVideoId,
-    )
+    ) = mutations.moveSongPlaylist(playlistId, setVideoId, successorSetVideoId)
 
     suspend fun setPlaylistThumbnail(
         playlistId: String,
         image: ByteArray,
-    ) = innerTubeX.setPlaylistThumbnail(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
-        playlistId = playlistId,
-        image = image,
-    )
+    ) = mutations.setPlaylistThumbnail(playlistId, image)
 
     suspend fun removePlaylistThumbnail(
         playlistId: String,
-    ) = innerTubeX.removePlaylistThumbnail(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
-        playlistId = playlistId,
-    )
+    ) = mutations.removePlaylistThumbnail(playlistId)
 
     suspend fun deletePrivatelyOwnedEntity(
         entityId: String,
     ) = innerTubeX.deletePrivatelyOwnedEntity(
-        client = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client = YouTubeClient.WEB_REMIX,
         entityId = entityId,
     )
 
     suspend fun player(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         videoId: String,
         playlistId: String? = null,
         signatureTimestamp: Int? = null,
