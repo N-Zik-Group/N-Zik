@@ -2047,6 +2047,7 @@ Providers, extensions and network:
   - Move chip, queue song, and mood conversions behind their existing Innertube entry points and add fixture coverage.
 - refactor(discordrpc): record the gateway transport split
   - Pin the DiscordRPC refactor after verifying the default OkHttp upgrade refusal, Retry-After, and offline behavior.
+  - Move external artwork resolution into ExternalAssets. Preserve the presence generation guard, upload cancellation and retry after an uncached failure.
 - refactor(providers): separate playback reads and request parsing
   - Extract Innertube next execution and album track pagination, preserve account and locale options, and isolate MusicBrainz Wikipedia decoding and Last.fm request fields.
 - refactor(integrations): separate provider, Bridge and room operations
