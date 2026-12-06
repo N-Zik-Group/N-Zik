@@ -2032,6 +2032,8 @@ Android Auto, Bridge and connected services:
   - Cover both notification types, their action intents and cancellation in Robolectric. Verify 77 targeted tests and open Listen Together on the Pixel VM.
 
 Providers, extensions and network:
+- refactor(innertube): extract renderer conversions
+  - Move chip, queue song, and mood conversions behind their existing Innertube entry points and add fixture coverage.
 - refactor(discordrpc): record the gateway transport split
   - Pin the DiscordRPC refactor after verifying the default OkHttp upgrade refusal, Retry-After, and offline behavior.
 - refactor(providers): separate playback reads and request parsing

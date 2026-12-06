@@ -166,13 +166,9 @@ object Innertube {
         val deselectEndpoint: NavigationEndpoint.Endpoint.Browse?,
     ) {
         companion object {
-            fun fromChipCloudChipRenderer(renderer: SectionListRenderer.Header.ChipCloudRenderer.Chip): Chip? {
-                return Chip(
-                    title = renderer.chipCloudChipRenderer.text?.runs?.firstOrNull()?.text ?: return null,
-                    endpoint = renderer.chipCloudChipRenderer.navigationEndpoint?.browseEndpoint,
-                    deselectEndpoint = renderer.chipCloudChipRenderer.onDeselectedCommand?.browseEndpoint,
-                )
-            }
+            /** Converts a home filter chip when it has a title. */
+            fun fromChipCloudChipRenderer(renderer: SectionListRenderer.Header.ChipCloudRenderer.Chip): Chip? =
+                parseChip(renderer)
         }
     }
 
@@ -205,51 +201,8 @@ object Innertube {
 
         companion object {
 
-            fun parse( plRenderer: PlaylistPanelVideoRenderer ): SongItem {
-                val watchEndpoint = plRenderer.navigationEndpoint?.watchEndpoint
-                requireNotNull( watchEndpoint?.videoId )
-
-                //<editor-fold defaultstate="collapsed" desc="Author & album parser">
-                val authors = mutableListOf<Info<NavigationEndpoint.Endpoint.Browse>>()
-                var album: Info<NavigationEndpoint.Endpoint.Browse>? = null
-                plRenderer.longBylineText
-                          ?.runs
-                          ?.groupBy { run ->
-                              run.navigationEndpoint
-                                  ?.browseEndpoint
-                                  ?.browseEndpointContextSupportedConfigs
-                                  ?.browseEndpointContextMusicConfig
-                                  ?.pageType
-                          }
-                          ?.mapNotNull { (pageType, runs) ->
-                              when (pageType) {
-                                  "MUSIC_PAGE_TYPE_ARTIST" -> authors.addAll( runs.map( ::Info ) )
-                                  "MUSIC_PAGE_TYPE_ALBUM"  -> album = runs.firstOrNull()?.let( ::Info )
-                                  else -> return@mapNotNull
-                              }
-                          }
-                //</editor-fold>
-                
-                return SongItem(
-                    info = Info(
-                        // Mustn't add [EXPLICIT_KEY_PREFIX] here
-                        name = plRenderer.title?.text.orEmpty(),
-                        endpoint = watchEndpoint
-                    ),
-                    authors = authors,
-                    album = album,
-                    durationText = plRenderer.lengthText?.text,
-                    thumbnail = plRenderer.thumbnail
-                                          ?.thumbnails
-                                          ?.maxByOrNull {
-                                              it.height ?: 0
-                                          },
-                    explicit = plRenderer.badges
-                                         .any {
-                                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                                         }
-                )
-            }
+            /** Converts a queue renderer, which must identify a playable video. */
+            fun parse(plRenderer: PlaylistPanelVideoRenderer): SongItem = parseQueueSong(plRenderer)
         }
     }
 
@@ -447,13 +400,8 @@ object Innertube {
         val recommendedVideo: VideoItem?,
     )
 
-    fun MusicNavigationButtonRenderer.toMood(): Mood.Item? {
-        return Mood.Item(
-            title = buttonText.runs.firstOrNull()?.text ?: return null,
-            stripeColor = solid?.leftStripeColor ?: return null,
-            endpoint = clickCommand.browseEndpoint ?: return null
-        )
-    }
+    /** Converts an Explore mood button that has a title, stripe and browse target. */
+    fun MusicNavigationButtonRenderer.toMood(): Mood.Item? = parseMood(this)
 
     fun List<Thumbnail>.getBestQuality() =
         maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
