@@ -29,6 +29,7 @@ object Innertube {
     const val DEFAULT_VISITOR_DATA = "CgtMN0FkbDFaWERfdyi8t4u7BjIKCgJWThIEGgAgWQ%3D%3D"
 
     private val transport = InnertubeTransport(this)
+    private val browseExecution = InnertubeBrowseExecution(this)
 
     /** Gates outbound transport requests when the app is offline. */
     var offlineGate: (() -> Boolean)?
@@ -572,45 +573,20 @@ object Innertube {
     ) = innerTubeX.unlikeVideo(com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX, videoId).requireSuccess("unlikeVideo")
 
     suspend fun browse(
-        client: com.metrolist.innertubex.models.YouTubeClient = com.metrolist.innertubex.models.YouTubeClient.WEB_REMIX,
+        client: YouTubeClient = YouTubeClient.WEB_REMIX,
         browseId: String? = null,
         params: String? = null,
         continuation: String? = null,
         setLogin: Boolean = false,
         hl: String? = null,
-    ): HttpResponse {
-        ensureVisitorData()
-        if (hl != null) {
-            // Use isolated session to avoid changing the shared session locale,
-            // which would cancel all in-flight requests via publishSession()
-            val isolated = innerTubeX.createIsolatedSession(includeAccount = setLogin)
-            isolated.locale = com.metrolist.innertubex.models.YouTubeLocale(
-                gl = innerTubeX.locale.gl, hl = hl
-            )
-            return try {
-                isolated.browse(client, browseId, params, continuation, setLogin)
-            } finally {
-                isolated.close()
-            }
-        }
-        return innerTubeX.browse(client, browseId, params, continuation, setLogin)
-    }
+    ): HttpResponse = browseExecution.browse(client, browseId, params, continuation, setLogin, hl)
 
     internal suspend fun browseGuestMix(
         locale: YouTubeLocale,
         browseId: String? = null,
         continuation: String? = null,
         transport: InnerTube = innerTubeX,
-    ): BrowseResponse {
-        val guest = transport.createIsolatedSession(includeAccount = false)
-        try {
-            guest.locale = com.metrolist.innertubex.models.YouTubeLocale(gl = locale.gl, hl = locale.hl)
-            guest.visitorData = null
-            return guest.browse(YouTubeClient.WEB_REMIX, browseId = browseId, continuation = continuation).body()
-        } finally {
-            guest.close()
-        }
-    }
+    ): BrowseResponse = browseExecution.browseGuestMix(locale, browseId, continuation, transport)
 
     internal data class HomeBrowseScope(
         val transport: InnerTube,
@@ -618,14 +594,11 @@ object Innertube {
         val setLogin: Boolean,
     )
 
-    internal suspend fun homeBrowseScope(setLogin: Boolean): HomeBrowseScope {
-        ensureVisitorData()
-        val transport = extractionTransport().innerTube
-        return HomeBrowseScope(transport, transport.sessionSnapshot(), setLogin)
-    }
+    internal suspend fun homeBrowseScope(setLogin: Boolean): HomeBrowseScope =
+        browseExecution.homeBrowseScope(setLogin)
 
     internal suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
-        browseYouTubeHomePage(scope, continuation) { extractionTransport().innerTube }
+        browseExecution.browseHome(scope, continuation)
 
     suspend fun library(browseId: String, tabIndex: Int = 0, requireLibraryRenderer: Boolean = false) = runCatching {
         val response = browse(
