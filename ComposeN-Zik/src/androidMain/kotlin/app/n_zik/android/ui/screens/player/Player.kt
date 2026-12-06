@@ -244,7 +244,6 @@ import app.n_zik.android.components.menu.player.PlayerMenu
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
 import app.n_zik.android.components.dialog.common.ThumbnailOffsetDialog
 import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
-import app.n_zik.android.components.player.rememberCoverSpin
 import app.n_zik.android.components.player.rememberPlayerDecorationsActive
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.utils.DisposableListener
@@ -352,7 +351,6 @@ fun Player(
     artworkInMotion: MutableState<Boolean>? = null,
     onDismiss: () -> Unit,
 ) {
-    // Essentails
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val menuState = LocalMenuState.current
@@ -361,7 +359,6 @@ fun Player(
     val binder = LocalPlayerServiceBinder.current
     val player = preview?.player ?: binder?.player ?: return
     val playerSheetState = LocalPlayerSheetState.current
-    // Settings
     val disablePlayerHorizontalSwipePref by rememberPreference(disablePlayerHorizontalSwipeKey, false)
     // Also off until the sheet is completely open: a horizontal drag on a half-open player (the
     // finger stopped in the middle of the opening) must not skip songs.
@@ -467,8 +464,7 @@ fun Player(
         mutableStateOf(player.isPlaying)
     }
 
-    // Issue #881 (gh-881): tolerant saver — this was the exact 15:23:55 CCE crash slot
-    // (Player.kt:478, spec M5): a foreign payload now restores to the default, never throws.
+    // Issue #881 (gh-881), spec M5: restore foreign saved values to the default to avoid a cast crash.
     val rotateState = rememberSaveable(saver = TolerantBoolStateSaver("player.rotateState")) { mutableStateOf( false ) }
     var isRotated by rotateState
     val rotationAngle by animateFloatAsState(
@@ -517,7 +513,6 @@ fun Player(
         }
     }
 
-    // User preferences (switch)
     val playerSwipeSensitivity by rememberPreference(playerSwipeSensitivityKey, PlayerSwipeSensitivity.Medium)
     val playerContentVisible by rememberPlayerOverlayVisibility(
         playerSheetState = playerSheetState,
@@ -629,8 +624,7 @@ fun Player(
         ?: flowOf(null))
         .collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
 
-    // Issue #881 (gh-881), Phase 3.3: no visibility gate — the gated poll froze the bar
-    // whenever gate and visible UI disagreed.
+    // Issue #881 (gh-881), Phase 3.3: polling stays active because a mismatched visibility gate froze the bar.
 
     // See positionAndDurationState KDoc in PlayerState.kt.
     val positionAndDurationState = player.positionAndDurationState(playerUpdateTrigger)
@@ -1130,24 +1124,49 @@ fun Player(
     }
 
 
+    fun rotateFullscreenArtwork(): Boolean = albumCoverRotation && (isShowingLyrics || showthumbnail)
+
     @Composable
-    fun FullCoverPagerPage() {
-        Box(Modifier.fillMaxSize().combinedClickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = {
-                if (thumbnailTapEnabled && !showthumbnail) {
-                    if (isShowingVisualizer) isShowingVisualizer = false
-                    isShowingLyrics = !isShowingLyrics
-                }
-            },
-            onDoubleClick = {
-                if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
-            },
-            onLongClick = {
-                blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-            },
-        ))
+    fun Modifier.fullscreenArtworkGestures(): Modifier = combinedClickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onClick = {
+            if (thumbnailTapEnabled && !showthumbnail) {
+                if (isShowingVisualizer) isShowingVisualizer = false
+                isShowingLyrics = !isShowingLyrics
+            }
+        },
+        onDoubleClick = {
+            if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
+        },
+        onLongClick = {
+            blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
+        },
+    )
+
+    val fullCoverPagerPage: @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize().fullscreenArtworkGestures())
+    }
+    val fullscreenBlurredCover: @Composable (
+        thumbnailUrl: String,
+        presentationMediaId: String?,
+        publishArtworkColors: Boolean,
+        allowOwnRotation: Boolean,
+        coverModifier: @Composable () -> Modifier,
+    ) -> Unit = { thumbnailUrl, presentationMediaId, publishArtworkColors, allowOwnRotation, coverModifier ->
+        PlayerBlurredCover(
+            thumbnailUrl = thumbnailUrl,
+            fullscreenPresentationMediaId = presentationMediaId,
+            publishArtworkColors = publishArtworkColors,
+            captureBackdrop = false,
+            allowOwnRotation = allowOwnRotation,
+            blurAdjuster = blurAdjuster,
+            showThumbnail = showthumbnail,
+            noBlur = noblur,
+            isShowingLyrics = isShowingLyrics,
+            isShowingVisualizer = isShowingVisualizer,
+            modifier = coverModifier().fullscreenArtworkGestures(),
+        )
     }
 
     if (!isGradientBackgroundEnabled) {
@@ -1371,7 +1390,6 @@ fun Player(
                     if (effectRotationEnabled) isRotated = !isRotated
                 },
                 modifier = Modifier
-                    //.nestedScroll( connection = scrollConnection )
                     .pointerInput(Unit) {
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { _, dragAmount ->
@@ -1636,71 +1654,39 @@ fun Player(
         if (isLandscape) {
          Box{
              if (showFullScreenArtworkPager) {
-                   val fling = flingBehaviorFor(pagerStateFS, sensitivity = playerSwipeSensitivity)
-                   pagerStateFS.AttachPlayerArtworkPager(
-                       player,
-                       playerUpdateTrigger,
-                       appRunningInBackground,
-                       playerContentVisible,
-                   )
-
-                 HorizontalPager(
-                     state = pagerStateFS,
+                 PlayerFullscreenArtworkPager(
+                     pagerState = pagerStateFS,
+                     player = player,
+                     playerUpdateTrigger = playerUpdateTrigger,
+                     appRunningInBackground = appRunningInBackground,
+                     playerContentVisible = playerContentVisible,
+                     swipeSensitivity = playerSwipeSensitivity,
                      beyondViewportPageCount = 1,
-                     flingBehavior = fling,
-                     userScrollEnabled = !(albumCoverRotation && (isShowingLyrics || showthumbnail)),
-                     modifier = Modifier
-                 ) {
-
-                     val isSettledCover = it == pagerStateFS.settledPage
-                     val rotateFullscreenCover = albumCoverRotation && (isShowingLyrics || showthumbnail)
-                     val rotation = rememberCoverSpin(
-                         active = decorationsActive && isSettledCover && rotateFullscreenCover && !fullCoverPresentation,
-                         playing = isActuallyPlaying,
-                         rotationMillis = 30_000,
-                         coastDegrees = 10f,
-                     )
-
-                     if (fullCoverPresentation) FullCoverPagerPage() else PlayerBlurredCover(
-                         thumbnailUrl = coverUrl(mediaItems.getOrNull(it)).orEmpty(),
-                         fullscreenPresentationMediaId = mediaItems.getOrNull(it)?.mediaId?.takeIf { _ ->
-                             expectsForegroundCover && it == pagerStateFS.currentPage
-                         },
-                         publishArtworkColors = visiblePlayerArtwork && it == pagerStateFS.currentPage,
-                         captureBackdrop = false,
-                         allowOwnRotation = decorationsActive && isSettledCover && !rotateFullscreenCover,
-                         blurAdjuster = blurAdjuster,
-                         showThumbnail = showthumbnail,
-                         noBlur = noblur,
-                         isShowingLyrics = isShowingLyrics,
-                         isShowingVisualizer = isShowingVisualizer,
-                         modifier = Modifier.zIndex(if (it == pagerStateFS.currentPage) 1f else 0.9f)
-                                            .conditional(albumCoverRotation) {
-                                                graphicsLayer {
-                                                    scaleX = if (isShowingLyrics || showthumbnail) (screenWidth/screenHeight) + 0.5f else 1f
-                                                    scaleY = if (isShowingLyrics || showthumbnail) (screenWidth/screenHeight) + 0.5f else 1f
-                                                    rotationZ = if ((it == pagerStateFS.settledPage) && (isShowingLyrics || showthumbnail)) rotation.value else 0f
-                                                }
-                                            }
-                                            .clip(uiRoundnessShape()).combinedClickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null,
-                                                onClick = {
-                                                    if (thumbnailTapEnabled && !showthumbnail) {
-                                                        if (isShowingVisualizer) isShowingVisualizer = false
-                                                        isShowingLyrics = !isShowingLyrics
-                                                    }
-                                                },
-                                                onDoubleClick = {
-                                                    if (!lyricsShownOnCover && !showvisthumbnail)
-                                                        showthumbnail = !showthumbnail
-                                                },
-                                                onLongClick = {
-                                                    blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-                                                }
-                                            )
-                     )
-                 }
+                     rotateCover = ::rotateFullscreenArtwork,
+                     decorationsActive = decorationsActive,
+                     isPlaying = { isActuallyPlaying },
+                     fullCoverPresentation = fullCoverPresentation,
+                     expectsForegroundCover = expectsForegroundCover,
+                     visiblePlayerArtwork = visiblePlayerArtwork,
+                     mediaItemAt = { mediaItems.getOrNull(it) },
+                     coverUrl = ::coverUrl,
+                     fullCoverPage = fullCoverPagerPage,
+                     blurredCover = fullscreenBlurredCover,
+                     coverModifier = { page, rotation ->
+                         Modifier
+                             .zIndex(if (page == pagerStateFS.currentPage) 1f else 0.9f)
+                             .conditional(albumCoverRotation) {
+                                 graphicsLayer {
+                                     val rotate = isShowingLyrics || showthumbnail
+                                     val coverScale = if (rotate) (screenWidth / screenHeight) + 0.5f else 1f
+                                     scaleX = coverScale
+                                     scaleY = coverScale
+                                     rotationZ = if (page == pagerStateFS.settledPage && rotate) rotation.value else 0f
+                                 }
+                             }
+                             .clip(uiRoundnessShape())
+                     },
+                 )
 
                  PlayerFullscreenArtworkVeil(playerGradientStartY, blurredVeilEnd, blurredVeilBase)
              }
@@ -1767,9 +1753,6 @@ fun Player(
                              modifier = Modifier
                                  .weight(1f)
                                  .playerArtworkOverflowViewport(artworkShadowOverflow)
-                             /*modifier = Modifier
-                            .weight(1f)*/
-                             //.padding(vertical = 10.dp)
                          ) {
                              if (playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)) {
                                   val fling = flingBehaviorFor(pagerState, sensitivity = playerSwipeSensitivity, snapDurationMillis = CAROUSEL_SETTLE_DURATION_MS)
@@ -2027,135 +2010,114 @@ fun Player(
         } else {
            Box {
                if (showFullScreenArtworkPager) {
-                     val fling = flingBehaviorFor(pagerStateFS, sensitivity = playerSwipeSensitivity)
                     val scaleAnimationFloat by animateFloatAsState(
                         if (isDraggedFS) 0.85f else 1f, label = ""
                     )
-                     pagerStateFS.AttachPlayerArtworkPager(
-                         player,
-                         playerUpdateTrigger,
-                         appRunningInBackground,
-                         playerContentVisible,
-                         settleDelayMillis = if (swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Fade) 0L else 400L,
-                     )
-                    HorizontalPager(
-                        state = pagerStateFS,
-                        beyondViewportPageCount = if (swipeAnimationNoThumbnail != SwipeAnimationNoThumbnail.Circle || albumCoverRotation && (isShowingLyrics || showthumbnail)) 1 else 0,
-                        flingBehavior = fling,
-                        userScrollEnabled = !(albumCoverRotation && (isShowingLyrics || showthumbnail)),
-                        modifier = Modifier
-                            .background(colorPalette().background1)
-                            .pointerInteropFilter {
-                                circleOffsetY = it.y
-                                false
-                            }
-                    ) {
-
-                        val isSettledCover = it == pagerStateFS.settledPage
-                        val rotateFullscreenCover = albumCoverRotation && (isShowingLyrics || showthumbnail)
-                        val rotation = rememberCoverSpin(
-                            active = decorationsActive && isSettledCover && rotateFullscreenCover && !fullCoverPresentation,
-                            playing = isActuallyPlaying,
-                            rotationMillis = 30_000,
-                            coastDegrees = 10f,
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .conditional(albumCoverRotation && (isShowingLyrics || showthumbnail)) {
-                                    zIndex(if (it == pagerStateFS.currentPage) 1f else 0.9f)
+                    PlayerFullscreenArtworkPager(
+                        pagerState = pagerStateFS,
+                        player = player,
+                        playerUpdateTrigger = playerUpdateTrigger,
+                        appRunningInBackground = appRunningInBackground,
+                        playerContentVisible = playerContentVisible,
+                        swipeSensitivity = playerSwipeSensitivity,
+                        beyondViewportPageCount = if (
+                            swipeAnimationNoThumbnail != SwipeAnimationNoThumbnail.Circle || rotateFullscreenArtwork()
+                        ) 1 else 0,
+                        settleDelayMillis = if (swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Fade) 0L else 400L,
+                        rotateCover = ::rotateFullscreenArtwork,
+                        decorationsActive = decorationsActive,
+                        isPlaying = { isActuallyPlaying },
+                        fullCoverPresentation = fullCoverPresentation,
+                        expectsForegroundCover = expectsForegroundCover,
+                        visiblePlayerArtwork = visiblePlayerArtwork,
+                        mediaItemAt = { mediaItems.getOrNull(it) },
+                        coverUrl = ::coverUrl,
+                        fullCoverPage = fullCoverPagerPage,
+                        blurredCover = fullscreenBlurredCover,
+                        pagerModifier = {
+                            Modifier.background(colorPalette().background1)
+                                .pointerInteropFilter {
+                                    circleOffsetY = it.y
+                                    false
                                 }
-                                .conditional(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS) {
-                                    graphicsLayer {
-                                        scaleY = scaleAnimationFloat
-                                        scaleX = scaleAnimationFloat
-                                    }
-                                }
-                        ) {
-                            if (fullCoverPresentation) FullCoverPagerPage() else PlayerBlurredCover(
-                                thumbnailUrl = coverUrl(mediaItems.getOrNull(it)).orEmpty(),
-                                fullscreenPresentationMediaId = mediaItems.getOrNull(it)?.mediaId?.takeIf { _ ->
-                                    expectsForegroundCover && it == pagerStateFS.currentPage
-                                },
-                                publishArtworkColors = visiblePlayerArtwork && it == pagerStateFS.currentPage,
-                                captureBackdrop = false,
-                                allowOwnRotation = decorationsActive && isSettledCover && !rotateFullscreenCover,
-                                blurAdjuster = blurAdjuster,
+                        },
+                        coverModifier = { page, rotation ->
+                            Modifier.playerFullscreenArtworkMotion(
+                                pagerState = pagerStateFS,
+                                page = page,
+                                allowRotation = albumCoverRotation,
+                                shouldRotate = { isShowingLyrics || showthumbnail },
+                                rotation = rotation,
+                                rotatingCoverScale = (screenHeight / screenWidth) + 0.5f,
+                                swipeAnimation = swipeAnimationNoThumbnail,
                                 showThumbnail = showthumbnail,
-                                noBlur = noblur,
-                                isShowingLyrics = isShowingLyrics,
-                                isShowingVisualizer = isShowingVisualizer,
-                                modifier = Modifier.playerFullscreenArtworkMotion(
-                                    pagerState = pagerStateFS,
-                                    page = it,
-                                    allowRotation = albumCoverRotation,
-                                    shouldRotate = { isShowingLyrics || showthumbnail },
-                                    rotation = rotation,
-                                    rotatingCoverScale = (screenHeight / screenWidth) + 0.5f,
-                                    swipeAnimation = swipeAnimationNoThumbnail,
-                                    showThumbnail = showthumbnail,
-                                    isDragged = isDraggedFS,
-                                    circleOriginY = { circleOffsetY },
-                                )
-                                                   .clip(uiRoundnessShape())
-                                                   .clip(uiRoundnessShape()).combinedClickable(
-                                                       interactionSource = remember { MutableInteractionSource() },
-                                                       indication = null,
-                                                       onClick = {
-                                                           if (thumbnailTapEnabled && !showthumbnail) {
-                                                               if (isShowingVisualizer) isShowingVisualizer = false
-                                                               isShowingLyrics = !isShowingLyrics
-                                                           }
-                                                       },
-                                                       onDoubleClick = {
-                                                           if (!lyricsShownOnCover && !showvisthumbnail)
-                                                               showthumbnail = !showthumbnail
-                                                       },
-                                                       onLongClick = {
-                                                           blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-                                                       }
-                                                   )
+                                isDragged = isDraggedFS,
+                                circleOriginY = { circleOffsetY },
                             )
-
-                            if ((swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale) && isDraggedFS){
-                                Column {
-                                    Spacer(modifier = Modifier
-                                        // Same weight-wins-on-expand rule as the portrait artwork slot.
-                                        .conditional((screenWidth <= (screenHeight / 2)) && (!expandedplayer && !isShowingStandaloneLyrics)) {
-                                            height(screenWidth)}
-                                        .conditional((screenWidth > (screenHeight / 2)) || expandedplayer || isShowingStandaloneLyrics) {weight(1f)})
-
-                                    Box(modifier = Modifier
-                                        .conditional(!expandedplayer && !isShowingStandaloneLyrics) {weight(1f)}
-                                    ) {
-                                        val displayItem = mediaItems.getOrNull(it) ?: mediaItem
-                                        val displayLinks = if (displayItem.mediaId == mediaItem.mediaId) currentLinks
-                                            else displayItem.playerTrackLinks(linkCache)
-                                        Controls(
-                                            navController = navController,
-                                            onCollapse = onDismiss,
-                                            expandedplayer = expandedplayer,
-                                            titleExpanded = titleExpanded,
-                                            timelineExpanded = timelineExpanded,
-                                            controlsExpanded = controlsExpanded,
-                                            isShowingLyrics = isShowingLyrics,
-                                            mediaItem = displayItem,
-                                            links = displayLinks,
-                                            shouldBePlaying = shouldBePlaying,
-                                            isBuffering = isBuffering,
-                                            position = { positionAndDurationState.value.first },
-                                            duration = { durationState.value },
+                                .clip(uiRoundnessShape())
+                                .clip(uiRoundnessShape())
+                        },
+                        pageLayout = { page, artwork ->
+                            Box(
+                                modifier = Modifier
+                                    .conditional(rotateFullscreenArtwork()) {
+                                        zIndex(if (page == pagerStateFS.currentPage) 1f else 0.9f)
+                                    }
+                                    .conditional(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS) {
+                                        graphicsLayer {
+                                            scaleY = scaleAnimationFloat
+                                            scaleX = scaleAnimationFloat
+                                        }
+                                    }
+                            ) {
+                                artwork()
+                                if (swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS) {
+                                    Column {
+                                        Spacer(
                                             modifier = Modifier
-                                                .padding(vertical = 4.dp)
-                                                .fillMaxWidth(),
-                                            onBlurScaleChange = { blurAdjuster.strength = it },
-                                            dynamicColorPalette = backgroundPalette.copy(accent = artworkAccent.value)
+                                                // Match the portrait artwork slot when the player expands.
+                                                .conditional(
+                                                    screenWidth <= screenHeight / 2 && !expandedplayer && !isShowingStandaloneLyrics,
+                                                ) { height(screenWidth) }
+                                                .conditional(
+                                                    screenWidth > screenHeight / 2 || expandedplayer || isShowingStandaloneLyrics,
+                                                ) { weight(1f) },
                                         )
+
+                                        Box(
+                                            modifier = Modifier.conditional(!expandedplayer && !isShowingStandaloneLyrics) {
+                                                weight(1f)
+                                            },
+                                        ) {
+                                            val displayItem = mediaItems.getOrNull(page) ?: mediaItem
+                                            val displayLinks = if (displayItem.mediaId == mediaItem.mediaId) currentLinks
+                                                else displayItem.playerTrackLinks(linkCache)
+                                            Controls(
+                                                navController = navController,
+                                                onCollapse = onDismiss,
+                                                expandedplayer = expandedplayer,
+                                                titleExpanded = titleExpanded,
+                                                timelineExpanded = timelineExpanded,
+                                                controlsExpanded = controlsExpanded,
+                                                isShowingLyrics = isShowingLyrics,
+                                                mediaItem = displayItem,
+                                                links = displayLinks,
+                                                shouldBePlaying = shouldBePlaying,
+                                                isBuffering = isBuffering,
+                                                position = { positionAndDurationState.value.first },
+                                                duration = { durationState.value },
+                                                modifier = Modifier
+                                                    .padding(vertical = 4.dp)
+                                                    .fillMaxWidth(),
+                                                onBlurScaleChange = { blurAdjuster.strength = it },
+                                                dynamicColorPalette = backgroundPalette.copy(accent = artworkAccent.value)
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }
+                        },
+                    )
                     PlayerFullscreenArtworkVeil(playerGradientStartY, blurredVeilEnd, blurredVeilBase)
                 }
 
@@ -2191,7 +2153,6 @@ fun Player(
                     .then(if (capturePlayerBackground) playerBackground.background else Modifier)
                     .then(containerModifier)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    //.padding(top = 10.dp)
                     .drawBehind {
                         if (backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.Player) {
                             drawRect(
@@ -2217,9 +2178,7 @@ fun Player(
                 BoxWithConstraints(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        // When expanded, weight() must win alone: with both height() and
-                        // weight() applied the slot size became unpredictable and the
-                        // expand/back actions felt inverted.
+                        // Use weight alone when expanded to keep the artwork slot size predictable.
                         .conditional((screenWidth <= (screenHeight / 2)) && (!expandedplayer && !isShowingStandaloneLyrics)) {height(screenWidth)}
                         .conditional((screenWidth > (screenHeight / 2)) || expandedplayer || isShowingStandaloneLyrics) {weight(1f)}
                         .playerArtworkOverflowViewport(artworkShadowOverflow)

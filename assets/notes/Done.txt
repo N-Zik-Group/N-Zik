@@ -1853,6 +1853,7 @@ Player, queue and audio:
   - Extract BetterLyrics LRC serialization and NextVisualizer Canvas transforms behind their original entry points. Cover the TTML handoff and mirror geometry in Android tests.
 - refactor(player): separate controls, artwork and lyrics presentation
   - Move artwork policy, gradient rendering and pager synchronization out of the main player screen.
+  - Share the fullscreen artwork pager between portrait and landscape in PlayerFullscreenArtworkPager. Keep each orientation's settle timing, adjacent-page budget, gestures and Scale controls.
   - Move the artwork, landscape placement, action bar geometry, waveform, lyrics editor and lyrics overlay effects into focused files.
   - Preserve the player layout settings, gesture targets, Glass motion and overlay save and restore order.
   - Move queue actions and confirmations together while retaining live window selection, download observation and toolbar publication in the queue host.
