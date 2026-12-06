@@ -562,6 +562,7 @@ Refactor:
   - Keep Media3 lifecycle coordination, crossfade handoff and playback command ordering with PlayerServiceModern.
   - Extract Media3 notification and Android Auto button publication, retaining the current-item and download guards and widget refresh order.
   - Move retry counters, the load-policy signal and delayed recovery into PlaybackRetry, preserving the active player and cancellation checks.
+  - Extract format enrichment and its request gate, retaining the metadata lookup, range probe, cache generation checks and conditional Room writes.
 - refactor(player): separate controls, artwork and lyrics presentation
   - Move the artwork, landscape placement, action bar geometry, waveform, lyrics editor and lyrics overlay effects into focused files.
   - Preserve the player layout settings, gesture targets, Glass motion and overlay save and restore order.

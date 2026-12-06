@@ -8,7 +8,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.ProxyInfo
-import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
@@ -25,14 +24,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import okhttp3.Request
 import org.jetbrains.annotations.NonBlocking
 import timber.log.Timber
 
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
@@ -60,9 +57,6 @@ internal const val STREAM_RESOLVER_TAG = "StreamResolver"
  */
 internal const val RESOLUTION_SLOW_THRESHOLD_MS = 10_000L
 
-private val PARTIAL_CONTENT_RANGE = Regex("""bytes\s+0-0/(\d+)""", RegexOption.IGNORE_CASE)
-private val UNSATISFIED_CONTENT_RANGE = Regex("""bytes\s+\*/(\d+)""", RegexOption.IGNORE_CASE)
-
 /** Shared process-lifetime scope for stream work and catalogue enrichment. */
 internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.PLAYBACK)
 
@@ -70,38 +64,6 @@ internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.PLAYBACK)
 // Stream playback uses InnerTubeXPlayer's own PoTokenGenerator instance.
 private val poTokenGenerator = PoTokenGenerator()
 
-/**
- * Issue #881 (Phase 3, Fix A): per-video gate for [fetchFormatIfMissing].
- *
- * The id is marked the moment the fire-and-forget fetch starts (not when it finishes), so rapid
- * data-source re-opens — one per seek on progressive streams — can no longer re-launch
- * redundant player-response fetches while one is still running or already done. Stable outcomes
- * (format saved, or the client response has no selectable adaptive audio format) keep the id
- * marked for the process; a hard failure releases it so the next re-open may retry.
- *
- * Cancellation: [scope] is process-lifetime, so the launched fetch is never cancelled today and
- * the mark is always resolved (saved / released / kept). If the fetch is ever moved to a bounded
- * or cancellable scope, the cancellation path must define its own release semantics — as written,
- * a cancelled fetch would keep the id marked forever.
- */
-internal class FormatFetchGate {
-    private val marked = Collections.synchronizedSet(mutableSetOf<String>())
-
-    /** @return true if [videoId] was not yet marked and now is (the caller owns the fetch). */
-    fun tryMark(videoId: String): Boolean = marked.add(videoId)
-
-    /** Releases a previously marked id so the next open may retry (hard failures only). */
-    fun release(videoId: String) {
-        marked.remove(videoId)
-    }
-
-    /** Empties the gate (stream client settings change — mirrors the former set's `clear`). */
-    fun clear() {
-        marked.clear()
-    }
-}
-
-private val formatFetchGate = FormatFetchGate()
 private val webRemixFailedIds = Collections.synchronizedSet(mutableSetOf<String>())
 
 // Per-client failure tracking: clientName → map of videoId → failure timestamp
@@ -159,150 +121,13 @@ internal suspend fun upsertSongInfo(videoId: String, preferredAlbumId: String? =
     return enrichPlaybackCatalogue(videoId, preferredAlbumId)
 }
 
-/**
- * Fetches format metadata for a videoId if missing from DB.
- * Called fire-and-forget for every playback, including downloaded songs
- * where the stream resolver is bypassed by downloadCache.
- *
- * Uses [playerResponseForMetadata] to get format info (bitrate, codec, etc.)
- * and [playerConfig] for perceptual loudness. Then does a HEAD request
- * on the stream URL to resolve content-length if not provided by the API.
- */
+/** Starts metadata enrichment for a remote track when the fetch gate allows it. */
 internal fun fetchFormatIfMissing(videoId: String) {
-    if (videoId.startsWith(LOCAL_KEY_PREFIX)) return
-    if (videoId.length != 11) return
-    // S5 (offline gate, 2026-10-22): pure network enrichment — offline it can only
-    // DNS-fail, so skip it (the load itself is already fast-failed in [resolvePlaybackStream]).
-//
-    // Seam (not an inline call): the plain-JVM gate test forces it online.
-    if (!fetchFormatIfMissingNetworkCheck()) {
-        Timber.tag(STREAM_RESOLVER_TAG).d("fetchFormatIfMissing skipped for $videoId: no network")
-        return
-    }
-    // Issue #881 (Phase 3, Fix A): mark the id in-flight BEFORE launching. The previous version
-    // added it only after the block completed — which it never did for the silent early exits
-//
-    // below — so every data-source re-open (one per seek on progressive streams) re-launched a
-    // redundant player-response fetch (field logs 2026-10-03: 50/50 and 34/34 seeks each
-//
-    // re-fetched the same videoId, up to two fetches in parallel).
-    if (!formatFetchGate.tryMark(videoId)) return
-    val generation = streamUrlCache.generation(videoId)
-    val owner = boundProcessStorageIdentity()
-    scope.launch(NzikDispatchers.PLAYBACK) {
-        try {
-            val existing = Database.formatTable.findBySongIdDirect(videoId)
-            if (existing?.downloadQuality != null && completedDownload(videoId) != null) return@launch
-            if (existing != null) {
-                Timber.tag(STREAM_RESOLVER_TAG).d("fetchFormatIfMissing: re-fetch $videoId (existing in DB)")
-            } else {
-                Timber.tag(STREAM_RESOLVER_TAG).d("fetchFormatIfMissing: new $videoId (no format in DB)")
-            }
-
-            val response = playerResponseForMetadata(videoId).getOrNull() ?: run {
-                // Request-level failure (network / session): release the gate so the next
-                // re-open may retry; log the exit so the field log shows why it happened.
-                formatFetchGate.release(videoId)
-                Timber.tag(STREAM_RESOLVER_TAG).w("fetchFormatIfMissing: no metadata response for $videoId (gate released, will retry)")
-                return@launch
-            }
-            val api = response.streamingData?.adaptiveFormats
-                ?.filter { it.isAudio && (it.url != null || it.signatureCipher != null) }
-                ?.maxByOrNull { scoreCodec(it.mimeType) * 10000 + (it.bitrate ?: 0) }
-                ?: run {
-                    // Issue #881 (gh-881), Phase 3 Fix A (review patch): split the two "no
-                    // format" outcomes. A successful response WITHOUT streamingData is a
-//
-                    // degraded/transient answer — release the gate so the next re-open may
-                    // retry. The stable "no selectable adaptive audio" outcome (streamingData
-//
-                    // present but empty of selectable audio) keeps the gate marked, no retry.
-//
-                    if (response.streamingData == null) {
-                        formatFetchGate.release(videoId)
-                        Timber.tag(STREAM_RESOLVER_TAG).w("fetchFormatIfMissing: no streamingData in response for $videoId (gate released, will retry)")
-                    } else {
-                        // Stable for this client (WEB_REMIX): keep the gate marked, no retry.
-                        Timber.tag(STREAM_RESOLVER_TAG).w("fetchFormatIfMissing: no adaptive audio format for $videoId (gate kept, no retry)")
-                    }
-                    return@launch
-                }
-            if (existing?.itag != null &&
-                (existing.itag != api.itag || existing.mimeType != api.mimeType ||
-                    existing.lastModified != api.lastModified)
-            ) return@launch
-            val apiPerceptual = response.playerConfig?.audioConfig?.perceptualLoudnessDb
-            val apiLoudness = response.playerConfig?.audioConfig?.loudnessDb
-            val codecs = api.mimeType.substringAfter("codecs=", "").removeSurrounding("\"").takeIf { it.isNotEmpty() }
-
-            // Try to get contentLength: DB > API > HEAD on resolved stream URL
-            val finalSize = existing?.contentLength?.takeIf { it > 0 }
-                ?: api.contentLength?.takeIf { it > 0 }
-                ?: runCatching {
-                    val streamUri = resolveFormatUrl(videoId, api, "WEB_REMIX") ?: return@runCatching null
-                    val headRequest = Request.Builder()
-                        .header("Range", "bytes=0-0")
-                        .url(streamUri.toString())
-                        .build()
-                    NetworkClientFactory.getCachelessClient().newCall(headRequest).execute().use { resp ->
-                        val statusCode = resp.code
-                        val contentRange = resp.header("Content-Range")
-                        val contentLength = resp.header("Content-Length")
-                        when (statusCode) {
-                            206 -> contentRange?.let { PARTIAL_CONTENT_RANGE.find(it) }?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it > 0L }
-                            416 -> contentRange?.let { UNSATISFIED_CONTENT_RANGE.find(it) }?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it > 0L }
-                            200 -> contentLength?.toLongOrNull()?.takeIf { it > 0L }
-                            else -> null
-                        }
-                    }
-                }.onFailure { Timber.tag(STREAM_RESOLVER_TAG).w(it, "HEAD content-length failed for $videoId") }.getOrNull()
-            val finalLoudness = existing?.loudnessDb ?: api.loudnessDb?.toFloat() ?: apiLoudness
-            val finalPerceptual = existing?.perceptualLoudnessDb ?: apiPerceptual
-            val finalBitrate = existing?.bitrate?.takeIf { it > 0 } ?: api.bitrate.toLong()
-            val finalCodecs = existing?.codecs?.takeIf { it.isNotEmpty() } ?: codecs
-            val finalSampleRate = existing?.sampleRate ?: api.audioSampleRate
-            val finalChannels = existing?.audioChannels ?: api.audioChannels
-
-            val formatToSave = Format(
-                songId = videoId,
-                itag = existing?.itag ?: api.itag,
-                mimeType = existing?.mimeType ?: api.mimeType,
-                bitrate = finalBitrate,
-                contentLength = finalSize,
-                lastModified = existing?.lastModified ?: api.lastModified,
-                loudnessDb = finalLoudness,
-                codecs = finalCodecs,
-                sampleRate = finalSampleRate,
-                perceptualLoudnessDb = finalPerceptual,
-                audioChannels = finalChannels,
-                playbackUrl = existing?.playbackUrl,
-                downloadQuality = null
-            )
-            saveFormatSafe(
-                formatToSave,
-                isCurrent = { streamUrlCache.generation(videoId) == generation && boundProcessStorageIdentity() == owner },
-                acceptsPrevious = { it == existing },
-            )
-            // The id stays marked (in-flight marking happened at entry) — no re-fetch for the
-            // process lifetime unless a hard failure released it.
-            Timber.tag(STREAM_RESOLVER_TAG).d("fetchFormatIfMissing: videoId=$videoId" +
-                " existing=${existing != null}" +
-                " apiSize=${api.contentLength}" +
-                " finalSize=$finalSize" +
-                " loudness=$finalLoudness" +
-                " perceptual=$finalPerceptual" +
-                " bitrate=$finalBitrate" +
-                " sampleRate=$finalSampleRate" +
-                " channels=$finalChannels" +
-                " codecs=$finalCodecs")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (e: Exception) {
-            Timber.tag(STREAM_RESOLVER_TAG).w(e, "Failed to fetch missing format for $videoId")
-            // Hard failure: release the gate so the next re-open may retry.
-            formatFetchGate.release(videoId)
-        }
-    }
+    enrichPlaybackFormat(
+        videoId = videoId,
+        isNetworkConnected = { fetchFormatIfMissingNetworkCheck() },
+        fetchMetadata = { playerResponseForMetadata(it) },
+    )
 }
 
 /** Skips catalogue enrichment for the last song format saved by a completed download. */
@@ -351,45 +176,6 @@ internal suspend fun upsertSongFormat(
     } catch (error: Exception) {
         Timber.tag(STREAM_RESOLVER_TAG).w(error, "Unable to save song format")
     }
-}
-
-private fun scoreCodec(mimeType: String): Int = when {
-    mimeType.contains("opus", ignoreCase = true) -> 2
-    mimeType.contains("mp4a", ignoreCase = true) -> 1
-    else -> 0
-}
-
-/**
- * Resolves the stream URL for a given format.
- *
- * - For ANDROID_VR / ANDROID / IOS: uses the direct URL from the format.
- * - For WEB_REMIX / web clients: returns direct URL if available, null otherwise.
- *   Note: Legacy cipher deobfuscation removed — InnerTubeX handles web clients now.
- */
-private suspend fun resolveFormatUrl(
-    videoId: String,
-    format: PlayerResponse.StreamingData.Format,
-    clientName: String
-): Uri? {
-    // Direct URL clients (no signature cipher, no n-transform)
-    val webClients = setOf("WEB", "WEB_REMIX", "WEB_CREATOR", "TVHTML5", "TVHTML5_SIMPLY", "TVHTML5_SIMPLY_EMBEDDED_PLAYER")
-    if (clientName !in webClients) {
-        val directUrl = format.url ?: return null
-        Timber.tag(STREAM_RESOLVER_TAG).d("Direct URL for $clientName: ${directUrl.take(80)}...")
-        return directUrl.toUri()
-    }
-
-    // Legacy cipher pipeline removed — InnerTubeX is now the primary path
-    // For web clients with signatureCipher, we cannot deobfuscate without CipherDeobfuscator
-    val formatUrl = format.url
-    val resolvedUri = if (formatUrl != null) {
-        Uri.parse(formatUrl)
-    } else {
-        Timber.tag(STREAM_RESOLVER_TAG).w("No direct URL for web client $clientName (signatureCipher requires legacy cipher)")
-        null
-    }
-
-    return resolvedUri
 }
 
 /**
@@ -559,22 +345,11 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                 }
             )
         } catch (e: CancellationException) {
-            // InnerTubeX cancels in-flight session-bound requests whenever a new session is
-            // published (e.g. fetchFreshVisitorData during first-time PoToken generation).
-//
-            // Retry once with the stable session instead of letting ExoPlayer re-drive the
-            // whole load from scratch. The message is specific to
-//
-            // InnerTube.cancelStaleSessionRequests; any other cancellation (caller scope
-//
-            // cancelled, ExoPlayer interrupt) propagates as-is. If our own job is being
-//
-            // cancelled, delay() below throws immediately and aborts the retry.
+            // Retry once after InnerTubeX replaces the session, once concurrent publishers settle.
+            // Caller or ExoPlayer cancellation still propagates, including during the delay.
             if (isInnerTubeSessionChangeCancellation(e) && attempt == 0) {
                 lastCancellation = e
                 Timber.tag(STREAM_RESOLVER_TAG).d("Stream resolution cancelled by InnerTube session change for $videoId, retrying once")
-                // Brief pause so concurrent session publishers (visitor-data fetch, PoToken
-                // generation) settle before the retry reads the new session.
                 delay(SESSION_CHANGE_RETRY_DELAY_MS)
                 continue
             }
@@ -678,7 +453,7 @@ fun clearStreamCaches() {
         PlaybackDataStore.clearStreamClients(appContext())
     }
     clearAllFailures()
-    formatFetchGate.clear()
+    clearFormatFetchGate()
     MyDownloadHelper.songUrlCache.clear()
     Timber.tag("StreamResolver").d("All stream caches cleared (format + playback data + webRemix failures + URL cache)")
 }
