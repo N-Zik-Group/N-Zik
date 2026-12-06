@@ -1846,6 +1846,9 @@ Updater, build and diagnostics:
 Refactor:
 
 Player, queue and audio:
+- refactor(media): separate media models, lyrics downloads and visualizer transforms
+  - Move Media3 mapping, provider pagination, and synced-lyrics download behavior out of Utils while preserving playback extras, IDs and result contracts.
+  - Extract BetterLyrics LRC serialization and NextVisualizer Canvas transforms behind their original entry points. Cover the TTML handoff and mirror geometry in Android tests.
 - refactor(player): separate controls, artwork and lyrics presentation
   - Move artwork policy, gradient rendering and pager synchronization out of the main player screen.
   - Move the artwork, landscape placement, action bar geometry, waveform, lyrics editor and lyrics overlay effects into focused files.
@@ -1914,6 +1917,9 @@ Downloads, cache and storage:
   - Preserve action identifiers used by deferred cleanup and keep storage mutations behind the existing profile safeguards.
 
 Library, collections and playlists:
+- refactor(library): separate playlist loading, matching dialogs and metadata writes
+  - Isolate online playlist pagination and progress while retaining live parental preferences, request ownership and retry rules.
+  - Move Home matching dialogs and MediaStore write actions while retaining the menu state, live offline guard, consent and write coordination.
 - refactor(playlists): share import match reconciliation
   - Run both LocalPlaylistSongs match cleanup paths through LocalPlaylistImportReconciliation.
   - Preserve lookup order, Riplay placeholder handling and failure reporting.
@@ -1943,6 +1949,9 @@ Menus, dialogs and toolbars:
   - Retain complete media items and route toolbar actions through the same handlers.
 
 Settings, profiles and maintenance:
+- refactor(settings): separate feedback, backup scheduling and startup maintenance
+  - Move search prerequisites, profile-aware WorkManager scheduling and scheduled-versus-change backup policy into their owning components.
+  - Extract the ordered startup repair passes while retaining dispatch, profile lookup and failure handling.
 - refactor(settings): organize settings cards and search
   - Group and name related controls, keep Profile, About and Update in one card, and apply group headings to the Creator tab.
   - Index visible group labels, Theme Store and reset actions. Distinguish light and dark palette options and reveal the prerequisites of unavailable settings.
@@ -1964,6 +1973,8 @@ Settings, profiles and maintenance:
   - Preserve target selection and profile data reloads. Verify four focused tests, both categories and opening and canceling the import picker on the Pixel VM.
 
 Appearance, artwork and themes:
+- refactor(theme-store): separate catalog parsing, reports and preview preparation
+  - Keep catalog compatibility, report deduplication and preview selection behavior while moving their implementations next to the existing storage and submission owners.
 - refactor(artwork): test the active palette facade
   - Move legacy palette assertions to SharedArtworkColors and the active player and widget entry points. Remove the unused palette functions and isImageCached.
   - Replace the audited wildcard imports and stale TODO comments. Keep the packaged YouTube HTML and Play Store and Android TV assets.
@@ -1994,6 +2005,9 @@ Navigation, notifications and startup:
   - Verify the Debug build and 220 targeted tests. Check cold launch, background return, cold and warm library links, shortcuts, Back, and portrait and landscape scrolling on the Xperia.
 
 Android Auto, Bridge and connected services:
+- refactor(integrations): separate room logging and Discord reconnect policy
+  - Keep Listen Together log order, capacity and Timber forwarding with atomic appends, covered by concurrent producers.
+  - Move Discord reconnect, heartbeat jitter and terminal close decisions behind existing gateway entry points.
 - refactor(auto): extract playlist playback source selection
   - Keep playlist source selection with the Android Auto session and preserve device, downloaded, cached, podcast, and queue-limit handling.
 - refactor(bridge): extract authenticated library routes
@@ -2004,6 +2018,8 @@ Android Auto, Bridge and connected services:
   - Cover both notification types, their action intents and cancellation in Robolectric. Verify 77 targeted tests and open Listen Together on the Pixel VM.
 
 Providers, extensions and network:
+- refactor(providers): separate playback reads and request parsing
+  - Extract Innertube next execution and album track pagination, preserve account and locale options, and isolate MusicBrainz Wikipedia decoding and Last.fm request fields.
 - refactor(integrations): separate provider, Bridge and room operations
   - Split Innertube playlist parsing, Home browsing and the chart and podcast models. Separate Bridge payloads, handlers and downloaded audio reads.
   - Isolate Listen Together role actions, track mapping, wake locks and queue operations alongside the existing room code.
@@ -2015,6 +2031,8 @@ Providers, extensions and network:
   - Assemble Debug, pass 374 targeted tests, and verify the app integration classes and resources are absent from the APK installed on the Pixel.
 
 Interface and accessibility:
+- refactor(search): separate paginated page loading from the list and grid
+  - Preserve loading placeholders, continuation limits and explicit retry through the existing screen paths. Verify search layouts, playlist playback and lyrics on the Pixel emulator.
 - refactor(ui): separate charts and creator previews
   - Extract Quick Picks charts, the Discord presence preview and the Theme Store creator components.
 - refactor(ui): separate theme, settings and shared presentation
