@@ -125,7 +125,6 @@ import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.enums.DurationInMilliseconds
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
@@ -161,11 +160,9 @@ import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
 import app.n_zik.android.utils.broadCastPendingIntent
-import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.closebackgroundPlayerKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
 import app.n_zik.android.utils.fadeInEffect
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
@@ -187,9 +184,7 @@ import app.n_zik.android.utils.playbackPitchKey
 import app.n_zik.android.utils.playbackSpeedKey
 import app.n_zik.android.utils.playbackVolumeKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushHistoryKey
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
@@ -1012,25 +1007,7 @@ class PlayerServiceModern : MediaLibraryService(),
         playbackStats: PlaybackStats
     ) {
         try {
-            val mediaItem =
-                eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
-
-            val totalPlayTimeMs = playbackStats.totalPlayTimeMs
-            val songId = mediaItem.mediaId.split("/").lastOrNull() ?: mediaItem.mediaId
-
-            val minTimeForEvent =
-                preferences.getEnum(exoPlayerMinTimeForEventKey, ExoPlayerMinTimeForEvent.`20s`)
-
-            recordLocalPlaybackHistory(this, mediaItem, songId, totalPlayTimeMs, minTimeForEvent.asMillis)
-
-            val pushHistoryEnabled = preferences.getBoolean(syncPushHistoryKey, false)
-            if (totalPlayTimeMs > minTimeForEvent.asMillis && pushHistoryEnabled &&
-                isYouTubeSyncEnabled() && canPushToYTM() && isNetworkConnected(this@PlayerServiceModern)
-            ) {
-                coroutineScope.launch(NzikDispatchers.DATA) {
-                    publishYouTubePlaybackHistory(songId)
-                }
-            }
+            recordPlaybackStatsHistory(this, coroutineScope, eventTime, playbackStats)
         } catch (e: Exception) {
             Timber.tag("PlayerServiceModern").e(e, "Error in onPlaybackStatsReady")
         }
