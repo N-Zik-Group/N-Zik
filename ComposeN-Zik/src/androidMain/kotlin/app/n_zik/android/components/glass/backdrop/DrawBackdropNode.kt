@@ -289,7 +289,7 @@ internal class DrawBackdropNode(
             val versionChanged = version == null || version != recordedBackdropVersion
             // A version bump with nothing of ours moved only needs a re-record if
             // the changed pixels could be ours. If our whole capture rect falls
-            // inside a region declared static THIS generation (backdropStaticRegion),
+            // inside a region declared static for this generation,
             // the bump is provably from elsewhere - reuse the capture. Undeclared or
             // partially-covered rects fail safe to the original always-record path.
             val versionChangeIsElsewhere = versionChanged && !geometryChanged &&

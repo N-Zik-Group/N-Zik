@@ -82,8 +82,7 @@ private class LayerBackdropNode(
 ) : DrawModifierNode, GlobalPositionAwareModifierNode, Modifier.Node() {
 
     override fun ContentDrawScope.draw() {
-        // Cleared every generation, before children (backdropStaticRegion among
-        // them) redraw and repopulate it below — see LayerBackdrop.staticRegions.
+        // Clear declarations before drawing each new generation.
         backdrop.staticRegions.clear()
 
         // Record the subtree ONCE, then composite that recording to the screen —

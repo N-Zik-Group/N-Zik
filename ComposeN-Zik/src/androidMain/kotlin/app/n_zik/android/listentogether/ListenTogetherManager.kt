@@ -3,7 +3,6 @@
 package app.n_zik.android.listentogether
 
 import android.content.Context
-import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -93,9 +92,6 @@ class ListenTogetherManager(
      */
     @Volatile
     private var guestLocalPause = false
-
-    // Track last sync action time for debouncing (prevents excessive seeking/pausing)
-    private var lastSyncActionTime: Long = 0L
 
     // Track ID being buffered
     private var bufferingTrackId: String? = null
@@ -434,7 +430,6 @@ class ListenTogetherManager(
         isSyncing = false
         bufferCompleteReceivedForTrack = null
         lastRole = RoomRole.NONE
-        lastSyncActionTime = 0L // Reset sync debouncing
         lastAppliedRevision = 0L
         applyNextHostSnapshot = false
         guestQueue.invalidate()
@@ -590,7 +585,6 @@ class ListenTogetherManager(
             when (action.action) {
                 PlaybackActions.PLAY -> {
                     val basePos = actionPosition ?: 0L
-                    val now = SystemClock.elapsedRealtime()
                     val adjustedPos = client.positionAtServerTime(basePos, actionServerTime, isPlaying = true)
 
                     Timber.tag(TAG).d("Guest: PLAY at position $adjustedPos, currently playing=${player.playWhenReady}")
@@ -613,7 +607,6 @@ class ListenTogetherManager(
                             wantPlaying = !guestLocalPause,
                             positionMs = adjustedPos,
                         )
-                        lastSyncActionTime = now
                         return
                     }
 
@@ -643,7 +636,6 @@ class ListenTogetherManager(
                             wantPlaying = !guestLocalPause,
                             positionMs = adjustedPos,
                         )
-                        lastSyncActionTime = now
                         return
                     }
 
@@ -671,12 +663,10 @@ class ListenTogetherManager(
                             ListenTogetherPlayerBridge.play()
                         }
                     }
-                    lastSyncActionTime = now
                 }
 
                 PlaybackActions.PAUSE -> {
                     val pos = actionPosition ?: 0L
-                    val now = SystemClock.elapsedRealtime()
                     driftCorrection.cancel()
 
                     Timber.tag(TAG).d("Guest: PAUSE at position $pos, currently playing=${player.playWhenReady}")
@@ -690,7 +680,6 @@ class ListenTogetherManager(
                         bufferCompleteReceivedForTrack = null
                         bufferingTrackId = null
                         reconcileGuestToHostTrack(pauseTarget, wantPlaying = false, positionMs = pos)
-                        lastSyncActionTime = now
                         return
                     }
 
@@ -716,7 +705,6 @@ class ListenTogetherManager(
 
                     if (guestNeedsTrackReconcile(pauseTarget, localTrackId())) {
                         reconcileGuestToHostTrack(pauseTarget!!, wantPlaying = false, positionMs = pos)
-                        lastSyncActionTime = now
                         return
                     }
 
@@ -730,12 +718,10 @@ class ListenTogetherManager(
                         Timber.tag(TAG).d("Guest: PAUSE seeking ${player.currentPosition} -> $pos (diff ${posDiff}ms)")
                         ListenTogetherPlayerBridge.seekTo(pos)
                     }
-                    lastSyncActionTime = now
                 }
 
                 PlaybackActions.SEEK -> {
                     val pos = actionPosition ?: 0L
-                    val now = SystemClock.elapsedRealtime()
                     val playing = roomState.value?.isPlaying == true
                     val adjustedPos = client.positionAtServerTime(pos, actionServerTime, playing)
 
@@ -767,7 +753,6 @@ class ListenTogetherManager(
                         } else {
                             client.requestSync()
                         }
-                        lastSyncActionTime = now
                         return
                     }
 
@@ -778,16 +763,12 @@ class ListenTogetherManager(
                     if (playing) {
                         driftCorrection.start(seekTarget, pos, actionServerTime)
                     }
-                    lastSyncActionTime = now
                 }
 
                 PlaybackActions.CHANGE_TRACK -> {
                     driftCorrection.cancel()
                     actionTrackInfo?.let { track ->
                         Timber.tag(TAG).d("Guest: CHANGE_TRACK to ${track.title}, queue size=${action.queue?.size}")
-
-                        // Reset sync debounce timer on track change - this is a fresh sync cycle
-                        lastSyncActionTime = 0L
 
                         // If we have a queue, use it! This is the "smart" sync path.
                         if (action.revision > 0L || !action.queue.isNullOrEmpty()) {

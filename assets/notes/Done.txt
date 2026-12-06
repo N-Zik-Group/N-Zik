@@ -2100,6 +2100,12 @@ Updater, build and diagnostics:
   - Share SQLite replacement operations in the Rescue package, isolate playlist matching from the song screen, and move Theme Store preview presentation to its own file.
   - Remove the unused themed menu, legacy browse model, and unreferenced launch helpers.
 
+Bounded Android extractions and Kotlin cleanup:
+- refactor(android): separate song rows, playlist import and service responsibilities
+  - Move the remote download badge to SongRowDownloadIndicator and the playlist picker setup to LocalPlaylistImport. Keep the existing source priority, import destination and saved sort.
+  - Move history admission to LocalPlaybackHistory, favorite download lookup to FavoriteDownloadSources, and blocked-user persistence to ListenTogetherSessionPreferences. Preserve profile and event ordering.
+  - Remove nine unused Kotlin files and obsolete declarations. Keep the active song row, Glass renderer, resources and unfinished YouTube Music work.
+
 Other:
 
 Player, queue and audio:

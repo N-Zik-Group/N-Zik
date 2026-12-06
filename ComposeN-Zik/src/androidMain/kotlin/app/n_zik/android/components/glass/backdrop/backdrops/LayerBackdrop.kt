@@ -102,7 +102,7 @@ class LayerBackdrop internal constructor(
     }
 
     /**
-     * Regions declared static THIS generation by [backdropStaticRegion] children,
+     * Regions declared static for this generation by child content,
      * in this backdrop's own coordinate space. Plain list, not snapshot state, for
      * the same draw-phase-write reason as [contentVersion]. Cleared and rebuilt by
      * [LayerBackdropNode.draw] every time the source re-records, so a stale

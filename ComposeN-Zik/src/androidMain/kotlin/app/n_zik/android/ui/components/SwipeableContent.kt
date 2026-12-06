@@ -26,7 +26,6 @@ import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,17 +50,13 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.innertube.Innertube
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.colorPalette
-import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.albumSwipeLeftActionKey
-import app.n_zik.android.utils.albumSwipeRightActionKey
 import app.n_zik.android.utils.downloadedStateMedia
 import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.isSwipeToActionEnabledKey
@@ -383,44 +378,3 @@ internal fun toggleSwipeDownload(
         downloadedState == DownloadedStateMedia.CACHED_AND_DOWNLOADED
     if (removable) MyDownloadHelper.removeDownload(context, mediaItem) else start()
 }
-
-@OptIn(UnstableApi::class)
-@Composable
-fun SwipeableAlbumItem(
-    albumItem: Innertube.AlbumItem,
-    onPlayNext: () -> Unit,
-    onEnqueue: () -> Unit,
-    onBookmark: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    val album by remember( albumItem.key ) {
-        Database.albumTable
-                .findById( albumItem.key )
-    }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-
-    val albumSwipeLeftAction by rememberPreference(albumSwipeLeftActionKey, AlbumSwipeAction.PlayNext)
-    val albumSwipeRightAction by rememberPreference(albumSwipeRightActionKey, AlbumSwipeAction.Bookmark)
-
-    fun getActionCallback(actionName: AlbumSwipeAction): () -> Unit {
-        return when (actionName) {
-            AlbumSwipeAction.PlayNext -> onPlayNext
-            AlbumSwipeAction.Bookmark -> onBookmark
-            AlbumSwipeAction.Enqueue -> onEnqueue
-            else -> ({})
-        }
-    }
-
-    SwipeableContent(
-        swipeToLeftIcon =  albumSwipeLeftAction.getStateIcon( album?.bookmarkedAt ),
-        swipeToRightIcon =  albumSwipeRightAction.getStateIcon( album?.bookmarkedAt ),
-        onSwipeToLeft = getActionCallback( albumSwipeLeftAction ),
-        onSwipeToRight = getActionCallback( albumSwipeRightAction )
-    ) {
-        content()
-    }
-
-}
-
-
-
-

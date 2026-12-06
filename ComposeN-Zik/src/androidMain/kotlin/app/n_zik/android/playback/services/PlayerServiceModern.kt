@@ -189,8 +189,6 @@ import app.n_zik.android.utils.putEnum
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
 import app.n_zik.android.utils.setGlobalVolume
-import app.n_zik.android.utils.showDownloadButtonBackgroundPlayerKey
-import app.n_zik.android.utils.showLikeButtonBackgroundPlayerKey
 import app.n_zik.android.utils.skipMediaOnErrorKey
 import app.n_zik.android.utils.skipSilenceKey
 import app.n_zik.android.utils.toggleRepeatMode
@@ -399,8 +397,6 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
     private var binder = Binder()
-    private var showLikeButton = true
-    private var showDownloadButton = true
 
     lateinit var audioQualityFormat: AudioQualityFormat
     lateinit var imageQualityFormat: ImageQualityFormat
@@ -574,9 +570,6 @@ class PlayerServiceModern : MediaLibraryService(),
         audioQualityFormat = preferences.getEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
         imageQualityFormat = preferences.getEnum(imageQualityFormatKey, ImageQualityFormat.Auto)
         Timber.tag("NZik_Network").i("PlayerServiceModern: Initialized with Audio Quality: $audioQualityFormat, Image Quality: $imageQualityFormat, Download Quality: ${preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)}")
-
-        showLikeButton = preferences.getBoolean(showLikeButtonBackgroundPlayerKey, true)
-        showDownloadButton = preferences.getBoolean(showDownloadButtonBackgroundPlayerKey, true)
 
         val cacheSize =
             preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)

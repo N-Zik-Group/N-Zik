@@ -1,25 +1,17 @@
 @file:UnstableApi
 package app.n_zik.android.ui.items
 
-import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,15 +34,11 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.uiRoundnessShape
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
@@ -285,109 +273,3 @@ fun AlbumItemPlaceholder(
 }
 
 /** New component that more closely resembles the final [AlbumItem] currently in use. */
-@OptIn(UnstableApi::class)
-@Composable
-fun AlbumPlaceholder(
-    showYear: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    val thumbnailSizeDp = Dimensions.thumbnails.album
-
-    
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy( 12.dp ),
-        modifier = modifier.padding(
-                               vertical = Dimensions.itemsVerticalPadding,
-                               horizontal = 16.dp
-                           )
-                           // [width] placed behind padding to ensure
-                           // outer padding instead of inner
-                           .width( thumbnailSizeDp )
-    ) {
-
-        Row( Modifier.fillMaxWidth() ) {
-            Box(
-                Modifier.size( thumbnailSizeDp )
-                        .clip( thumbnailShape() )
-                        .shimmerEffect()
-            )
-        }
-
-        Row(
-            Modifier.padding( top = 4.dp )
-                    .fillMaxWidth( .7f )
-                    .clip( uiRoundnessShape() )
-        ) {
-            // Title with shimmer effect
-            BasicText(
-                text = "",
-                style = typography().xs.semiBold.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier.weight( 1f ).shimmerEffect()
-            )
-        }
-
-        if( showYear )
-            Row(
-                Modifier.padding( top = 4.dp )
-                        .fillMaxWidth( .3f )
-                        .clip( uiRoundnessShape() )
-            ) {
-                // Year (if enabled) with shimmer effect
-                BasicText(
-                    text = "",
-                    style = typography().xs.semiBold.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.weight( 1f ).shimmerEffect()
-                )
-            }
-    }
-}
-
-
-@Composable
-fun AlbumItemListPlaceholder(
-    thumbnailSizeDp: Dp,
-    modifier: Modifier = Modifier,
-    alternative: Boolean = false,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(thumbnailSizeDp - 8.dp)
-                .clip(thumbnailShape())
-                .shimmerEffect()
-        )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(16.dp)
-                    .clip(uiRoundnessShape())
-                    .shimmerEffect()
-            )
-            Box(
-                Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(12.dp)
-                    .clip(uiRoundnessShape())
-                    .shimmerEffect()
-            )
-        }
-    }
-}
-
-
-
-

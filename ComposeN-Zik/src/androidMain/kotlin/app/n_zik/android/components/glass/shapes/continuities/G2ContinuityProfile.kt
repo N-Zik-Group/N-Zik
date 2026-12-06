@@ -76,14 +76,6 @@ data class G2ContinuityProfile(
                 bezierCurvatureScale = 1.0,
                 arcCurvatureScale = 1.0
             )
-
-        val G1Equivalent: G2ContinuityProfile =
-            G2ContinuityProfile(
-                extendedFraction = 0.0,
-                arcFraction = 1.0,
-                bezierCurvatureScale = 1.0,
-                arcCurvatureScale = 1.0
-            )
     }
 }
 
