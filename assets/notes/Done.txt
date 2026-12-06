@@ -575,6 +575,7 @@ Refactor:
   - Split Innertube playlist parsing, Home browsing and the chart and podcast models. Separate Bridge payloads, handlers and downloaded audio reads.
   - Isolate Listen Together role actions, track mapping, wake locks and queue operations alongside the existing room code.
   - Give Innertube transport and YouTube publication commands their own files while retaining the provider API and isolated session lifetime.
+  - Move artist browsing and continuation parsing into ArtistBrowse, retaining YtMusic call sites, request parameters and response ordering.
 - refactor(storage): separate profile, backup and maintenance operations
   - Extract profile media validation, database reads, rescue file operations and maintenance presentation beside their owning modules.
   - Move profile switching into the core profiles module and preserve the identity lock, preference flush and service shutdown order for screen and shortcut callers.

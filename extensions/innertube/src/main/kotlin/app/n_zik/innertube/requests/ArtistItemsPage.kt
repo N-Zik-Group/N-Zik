@@ -112,7 +112,7 @@ data class ArtistItemsPage(
             }
         }
 
-        fun fromMusicShelfRenderer(renderer: MusicShelfRenderer, headerTitle: String? = null): ArtistItemsPage? {
+        fun fromMusicShelfRenderer(renderer: MusicShelfRenderer, headerTitle: String? = null): ArtistItemsPage {
             return ArtistItemsPage(
                 title = renderer.title?.runs?.firstOrNull()?.text ?: headerTitle.orEmpty(),
                 items = renderer.contents?.mapNotNull { content ->
