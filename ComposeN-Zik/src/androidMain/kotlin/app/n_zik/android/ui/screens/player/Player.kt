@@ -86,8 +86,6 @@ import androidx.compose.foundation.background
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.player.slide.landscapeCarouselDrag
 import app.n_zik.android.components.player.slide.flingBehaviorFor
-import app.n_zik.android.components.player.slide.itemZIndexFor
-import app.n_zik.android.components.player.slide.playerThumbnailCover
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -123,8 +121,7 @@ import app.n_zik.android.components.player.PlayerCarouselCover
 import app.n_zik.android.components.player.PlayerCarouselGeometry
 import app.n_zik.android.components.player.CarouselButtonNavigation
 import app.n_zik.android.components.player.LocalCarouselButtonNavigation
-import app.n_zik.android.components.player.hasArtworkStackOverlap
-import app.n_zik.android.components.player.PlayerCarouselCoverScaleStart
+import app.n_zik.android.components.player.playerCarouselCoverModifier
 import app.n_zik.android.components.player.slide.CAROUSEL_SETTLE_DURATION_MS
 import app.n_zik.android.components.player.PlayerArtworkPageKeys
 import app.n_zik.android.components.player.playerCoverOverlayPolicy
@@ -1466,8 +1463,6 @@ fun Player(
             onFirstCoverPresented = ::onFirstCoverPresented,
         )
 
-        val zIndex = itemZIndexFor(pageIndex, pagerState.currentPage)
-
         PlayerCarouselCover(
             page = pageIndex,
             playingIndex = player.currentMediaItemIndex,
@@ -1482,32 +1477,26 @@ fun Player(
             durationProvider = player::getDuration,
             clickLyricsText = clickLyricsText,
             isLandscape = isLandscape,
-            coverModifier = { hasHostedOverlay ->
-                Modifier.playerThumbnailCover(
-                    pagerState = pagerState,
-                    shadowOverflow = artworkShadowOverflow,
-                    page = pageIndex,
-                    padding = carouselGeometry.coverPadding,
-                    carousel = carousel,
-                    replayArtworkOverflow = carouselGeometry.hasArtworkStackOverlap(thumbnailType),
-                    allowBoundedArtworkOverflow = !hasHostedOverlay,
-                    scaleAlways = false,
-                    scaleStart = PlayerCarouselCoverScaleStart,
-                    thumbnailType = thumbnailType,
-                    showCoverThumbnailAnimation = showCoverThumbnailAnimation,
-                    onTap = { page ->
-                        if (page == pagerState.settledPage && thumbnailTapEnabled) {
-                            if (isShowingVisualizer) isShowingVisualizer = false
-                            isShowingLyrics = !isShowingLyrics
-                        }
-                        if (page != pagerState.settledPage) {
-                            player.playAtIndex(page)
-                        }
-                    },
-                    onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
-                        ({ showThumbnailOffsetDialog = true }) else null,
-                ).zIndex(zIndex)
-            },
+            coverModifier = playerCarouselCoverModifier(
+                pagerState = pagerState,
+                page = pageIndex,
+                geometry = carouselGeometry,
+                carousel = carousel,
+                thumbnailType = thumbnailType,
+                showCoverThumbnailAnimation = showCoverThumbnailAnimation,
+                shadowOverflow = artworkShadowOverflow,
+                onTap = { page ->
+                    if (page == pagerState.settledPage && thumbnailTapEnabled) {
+                        if (isShowingVisualizer) isShowingVisualizer = false
+                        isShowingLyrics = !isShowingLyrics
+                    }
+                    if (page != pagerState.settledPage) {
+                        player.playAtIndex(page)
+                    }
+                },
+                onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
+                    ({ showThumbnailOffsetDialog = true }) else null,
+            ),
         ) {
             PlayerCarouselArtwork(
                 coverPainter = coverPainter,

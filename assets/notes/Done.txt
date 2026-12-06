@@ -207,6 +207,9 @@ Fixed:
 - fix(updater): rank versions safely and offer stable after beta opt-out
   - Compare numeric components and break ties by dev date. Preserve ABI and release-channel eligibility.
   - Share availability across the updater, settings and maintenance. Offer matching stable builds at the same version when beta updates are off.
+- fix(player): clip hosted overlays in the stacked artwork carousel
+  - Disable exterior replay for the card with hosted lyrics or a visualizer until the overlay completes its exit. Keep neighboring replay and restore artwork replay afterward.
+  - Cover spaced and overlapping layouts in pixel tests and sweep the stacked carousel with both overlays on Pixel.
 - fix(downloads): restore the download queue after restart
   - Restore eligible Media3 requests for the owning profile. Keep explicit Pause until Resume and retry temporary foreground service start refusals.
   - Reuse verified spans at the pinned quality. Validate HTTP ranges and response lengths, restart once when the rendition changes, and keep completed downloads away from startup cleanup.

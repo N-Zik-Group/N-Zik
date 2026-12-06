@@ -2,13 +2,15 @@ package app.n_zik.android.components.player
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.ui.styling.Dimensions
+
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.OverlayFade
@@ -21,8 +23,12 @@ import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.player.lyrics.LyricsScreen
+import app.n_zik.android.components.player.slide.itemZIndexFor
+import app.n_zik.android.components.player.slide.playerThumbnailCover
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.enums.ThumbnailType
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
+import app.n_zik.android.ui.styling.Dimensions
 
 /** An embedded cover uses card-sized overlay controls even when saved standalone preferences differ. */
 val LocalPlayerCoverOverlay = staticCompositionLocalOf { false }
@@ -126,6 +132,35 @@ fun PlayerCarouselCover(
         },
         visualizer = { NextVisualizer(isDisplayed = visibility.visualizer, fadeHosted = true) },
     )
+}
+
+/** Binds the carousel frame to the hosted overlays' full transition lifetime. */
+internal fun playerCarouselCoverModifier(
+    pagerState: PagerState,
+    page: Int,
+    geometry: PlayerCarouselGeometry,
+    carousel: Boolean,
+    thumbnailType: ThumbnailType,
+    showCoverThumbnailAnimation: Boolean,
+    shadowOverflow: PlayerArtworkShadowOverflow,
+    onTap: (Int) -> Unit,
+    onLongClick: ((Int) -> Unit)?,
+): @Composable (hasHostedOverlay: Boolean) -> Modifier = { hasHostedOverlay ->
+    Modifier.playerThumbnailCover(
+        pagerState = pagerState,
+        page = page,
+        padding = geometry.coverPadding,
+        carousel = carousel,
+        replayArtworkOverflow = !hasHostedOverlay && geometry.hasArtworkStackOverlap(thumbnailType),
+        allowBoundedArtworkOverflow = !hasHostedOverlay,
+        scaleAlways = false,
+        scaleStart = PlayerCarouselCoverScaleStart,
+        thumbnailType = thumbnailType,
+        showCoverThumbnailAnimation = showCoverThumbnailAnimation,
+        onTap = onTap,
+        onLongClick = onLongClick,
+        shadowOverflow = shadowOverflow,
+    ).zIndex(itemZIndexFor(page, pagerState.currentPage))
 }
 
 @Composable
