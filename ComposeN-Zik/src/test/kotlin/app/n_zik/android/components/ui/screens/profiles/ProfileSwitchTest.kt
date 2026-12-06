@@ -8,16 +8,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.notifications.profileChannelIds
-import app.n_zik.android.core.profiles.selectColdStorageProfile
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileLastUsed
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -31,6 +21,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.core.notifications.profileChannelIds
+import app.n_zik.android.core.profiles.executeProfileSwitch
+import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
+import app.n_zik.android.core.profiles.selectColdStorageProfile
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.profileLastUsed
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.utils.writeProfileEntries
 
 /**
  * Pins the profile switch wiring (spec per-profile-notifications, CAP-3 — the call-sites, not

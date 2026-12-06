@@ -76,13 +76,13 @@ import app.n_zik.android.components.theme.SystemBarAppearance
 import app.n_zik.android.components.theme.configuredApplicationAppearance
 import app.n_zik.android.components.ui.app.MainActivityContent
 import app.n_zik.android.components.ui.screens.home.initialShortcutAction
-import app.n_zik.android.components.ui.screens.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.components.ui.screens.rescue.LibraryStartupScreen
 import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.selectColdStorageProfile

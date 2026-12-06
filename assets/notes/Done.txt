@@ -576,6 +576,7 @@ Refactor:
   - Give Innertube transport and YouTube publication commands their own files while retaining the provider API and isolated session lifetime.
 - refactor(storage): separate profile, backup and maintenance operations
   - Extract profile media validation, database reads, rescue file operations and maintenance presentation beside their owning modules.
+  - Move profile switching into the core profiles module and preserve the identity lock, preference flush and service shutdown order for screen and shortcut callers.
   - Keep archival and restore transaction ordering, storage boundaries and active-profile checks.
   - Move provider artist resolution and evidence out of the Room merge coordinator while retaining the same matches and transaction.
   - Separate backup artwork reference handling and relocation while preserving legacy columns and publication order.

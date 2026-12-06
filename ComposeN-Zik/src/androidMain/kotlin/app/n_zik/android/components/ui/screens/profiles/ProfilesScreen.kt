@@ -1,7 +1,8 @@
 package app.n_zik.android.components.ui.screens.profiles
 
+import kotlin.system.exitProcess
+
 import android.app.Activity
-import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,60 +20,53 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.components.navigation.Skeleton
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.dialog.common.DialogPresence
+
+import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.settings.common.SettingsPageTitle
-import app.n_zik.android.components.settings.common.SettingsPageDescription
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.profileLastUsed
-import app.n_zik.android.utils.readProfileEntriesOrThrow
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.saveProfileLastUsed
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.export.ExportProfileStateDialog
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.import.ImportProfileState
+import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.settings.common.SettingsPageDescription
+import app.n_zik.android.components.settings.common.SettingsPageTitle
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.notifications.cancelProfileNotifications
+import app.n_zik.android.core.notifications.ensureProfileChannels
+import app.n_zik.android.core.notifications.renameProfileChannels
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileNameChange
 import app.n_zik.android.core.profiles.ProfileRegistry
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.notifications.ensureProfileChannels
-import app.n_zik.android.core.notifications.renameProfileChannels
 import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.download.services.MyDownloadService
-import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.FaceAvatar
 import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.utils.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlin.system.exitProcess
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.profileDisplayName
+import app.n_zik.android.utils.profileLastUsed
+import app.n_zik.android.utils.readProfileEntriesOrThrow
+import app.n_zik.android.utils.resolveProfileDisplayName
 
 /** One card row of the profiles page, resolved off the composition (DATA dispatcher). */
 private data class ProfileRow(
@@ -514,42 +508,4 @@ fun ProfileScreen(
             }
         )
     }
-}
-
-internal fun executeRegisteredProfileSwitch(profile: String, context: Context): Boolean =
-    profileStorageIdentity(context, profile)?.let { executeRegisteredProfileSwitch(it, context) } == true
-
-internal fun executeRegisteredProfileSwitch(profile: ProfileStorageIdentity, context: Context): Boolean =
-    DatabaseRestoreJournal.withProfileStorageMutation(context) {
-        if (profileStorageIdentity(context, profile.id) != profile) {
-            return@withProfileStorageMutation false
-        }
-        executeProfileSwitch(profile.id, context)
-    }
-
-
-/** Persists a profile switch before preparing the services and channels for process exit. */
-internal fun executeProfileSwitch(profile: String, context: Context): Boolean {
-    val leftProfile = getActiveProfile(context)
-
-    // Flush the outgoing profile while both accessors still resolve its stores.
-    context.preferences.edit().commit()
-    context.encryptedPreferences.edit().commit()
-    if (!setActiveProfile(profile, context)) return false
-
-    // Pending notifications survive process death, so cancel them on the outgoing channels.
-    cancelProfileNotifications(context, leftProfile)
-
-    context.saveProfileLastUsed(profile, System.currentTimeMillis(), commit = true)
-
-    context.stopService( context.intent<PlayerServiceModern>() )
-    context.stopService( context.intent<MyDownloadService>() )
-
-    // Close other activities
-    (context as? Activity)?.finishAffinity()
-
-    // The 6 channels of the incoming profile must exist before the process dies (the next
-    // boot re-creates them via MainApplication as a safety net).
-    ensureProfileChannels(context, profile)
-    return true
 }
