@@ -596,6 +596,7 @@ Refactor:
   - Separate verified cache and download cleanup under the existing Rescue mutation gate and cover both entry points in the main-process lease test.
 - refactor(ui): separate theme, settings and shared presentation
   - Split Theme Store discovery and filtering, creator publication documents, Glass drawing, settings search, navigation and startup presentation.
+  - Move the shared Theme Store tag filters beside the Store presentation while retaining independent Explore and Downloaded filter drafts.
   - Move the Theme Store creator directory and media reads to ThemeStoreCreatorDirectory, preserving the shared metadata lock, verified cache fallback and media hash checks.
   - Move settings search redirects, aliases and prerequisite resolution beside the search rules. Keep focus, scroll and dialog lifecycles in the page.
   - Extract Rewind presentation and widget layouts and intents while preserving the original actions and rendering rules.

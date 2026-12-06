@@ -3,7 +3,6 @@ package app.n_zik.android.components.settings.appearance.preview
 import android.content.SharedPreferences
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,15 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,12 +36,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -61,9 +53,6 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.AppPullToRefreshBox
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.glassFloatingActionContent
@@ -77,8 +66,6 @@ import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsScrollToTop
 import app.n_zik.android.components.ui.UiButton
-import app.n_zik.android.components.ui.screens.home.GlassHomeChips
-import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
@@ -697,93 +684,6 @@ private fun ThemeStoreLanding(
         }
         GlassFloatingActions(floatingBackdrop) {
             SettingsScrollToTop(gridState, modifier = Modifier.testTag("themeStore.scrollToTop"))
-        }
-    }
-}
-
-@Composable
-internal fun StoreTagFilters(
-    tags: List<String>,
-    effectiveTag: String?,
-    selectedTags: List<String>,
-    onTag: (String?) -> Unit,
-    onAdvanced: (List<String>) -> Unit,
-) {
-    var showFilters by rememberSaveable { mutableStateOf(false) }
-    val shimmer = forceLoadingShimmerPreview()
-    if (tags.isNotEmpty()) {
-        val filtersActive = selectedTags.isNotEmpty()
-        val filterColor = if (filtersActive) colorPalette().red else colorPalette().accent
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (filtersActive) {
-                GlassHomeChips(
-                    chips = listOf(true to stringResource(R.string.theme_store_filtered)),
-                    currentValue = true,
-                    onValueUpdate = { showFilters = true },
-                    modifier = Modifier.weight(1f),
-                    shimmer = shimmer,
-                )
-            } else {
-                GlassHomeChips(
-                    chips = listOf(null to stringResource(R.string.common_option_all)) +
-                        tags.map { it to storeTagLabel(it) },
-                    currentValue = effectiveTag,
-                    onValueUpdate = onTag,
-                    modifier = Modifier.weight(1f),
-                    shimmer = shimmer,
-                )
-            }
-            StoreIconAction(
-                onClick = { showFilters = true },
-                modifier = Modifier.padding(start = 6.dp),
-                size = 32.dp,
-                border = BorderStroke(
-                    1.dp,
-                    filterColor.copy(alpha = if (filtersActive) 1f else 0.35f),
-                ),
-            ) {
-                Icon(
-                    painterResource(R.drawable.settings),
-                    contentDescription = stringResource(R.string.theme_store_filters),
-                    tint = colorPalette().text,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-    if (showFilters) {
-        var draft by remember { mutableStateOf((selectedTags + listOfNotNull(effectiveTag)).distinct()) }
-        DefaultDialog(
-            title = stringResource(R.string.theme_store_filters),
-            onDismiss = { showFilters = false },
-            footer = {
-                ButtonRow(listOf(
-                    DialogButton(stringResource(R.string.common_action_cancel), { showFilters = false }, danger = true),
-                    DialogButton(stringResource(R.string.common_action_apply), {
-                        onAdvanced(draft)
-                        showFilters = false
-                    }, primary = true),
-                ))
-            },
-        ) {
-            tags.forEach { filter ->
-                val checked = filter in draft
-                val onCheckedChange: (Boolean) -> Unit = { selected ->
-                    draft = if (selected) draft + filter else draft - filter
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
-                        .padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f)) { StoreText(storeTagLabel(filter), style = typography().xs) }
-                    Box(Modifier.clearAndSetSemantics { hideFromAccessibility() }) {
-                        Switch(checked = checked, onCheckedChange = onCheckedChange)
-                    }
-                }
-            }
         }
     }
 }
