@@ -124,9 +124,9 @@ class ListenTogetherClient internal constructor(
         private val _pendingSuggestions = MutableStateFlow<List<SuggestionReceivedPayload>>(emptyList())
         val pendingSuggestions: StateFlow<List<SuggestionReceivedPayload>> = _pendingSuggestions.asStateFlow()
 
-        // Blocked usernames (internal list for privacy)
-        private val _blockedUsernames = MutableStateFlow<Set<String>>(emptySet())
-        val blockedUsernames: StateFlow<Set<String>> = _blockedUsernames.asStateFlow()
+        // The startup coroutine reads preferences immediately after launch.
+        private val sessionPreferences = ListenTogetherSessionPreferences(context)
+        val blockedUsernames: StateFlow<Set<String>> = sessionPreferences.blockedUsernames
 
         private val eventLog = ListenTogetherLog()
         val logs: StateFlow<List<LogEntry>> = eventLog.logs
@@ -140,9 +140,6 @@ class ListenTogetherClient internal constructor(
         private val _events = MutableSharedFlow<ListenTogetherEvent>()
         val events: SharedFlow<ListenTogetherEvent> = _events.asSharedFlow()
         private val eventQueue = Channel<ListenTogetherEvent>(Channel.UNLIMITED)
-
-        // The startup coroutine reads preferences immediately after launch.
-        private val sessionPreferences = ListenTogetherSessionPreferences(context)
 
         private var restoreSession = true
 
@@ -190,8 +187,9 @@ class ListenTogetherClient internal constructor(
                 eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_persisted_session, e.message)
             }
 
-            // Also load blocked usernames
-            loadBlockedUsernames()
+            sessionPreferences.loadBlockedUsernames { error ->
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_blocked_usernames, error.message)
+            }
 
             // Migrate old server URL to new one
             migrateServerUrl()
@@ -225,22 +223,9 @@ class ListenTogetherClient internal constructor(
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_loaded_persisted_session, eventLog.logDetail(R.string.listen_together_log_detail_room_and_host, session.roomCode, session.isHost))
         }
 
-        /** Load blocked usernames from storage */
-        private fun loadBlockedUsernames() {
-            try {
-                _blockedUsernames.value = sessionPreferences.readBlockedUsernames()
-            } catch (e: Exception) {
-                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_blocked_usernames, e.message)
-                _blockedUsernames.value = emptySet()
-            }
-        }
-
-        /** Save blocked usernames to storage */
         private fun saveBlockedUsernames() {
-            try {
-                sessionPreferences.saveBlockedUsernames(_blockedUsernames.value)
-            } catch (e: Exception) {
-                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_blocked_usernames, e.message)
+            sessionPreferences.saveBlockedUsernames { error ->
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_blocked_usernames, error.message)
             }
         }
 
@@ -1268,17 +1253,15 @@ class ListenTogetherClient internal constructor(
 
         /** Block a user permanently (internal list). Prevents their join requests and suggestions from appearing. */
         fun blockUser(username: String) {
-            val updated = _blockedUsernames.value.toMutableSet()
-            updated.add(username)
-            _blockedUsernames.value = updated
+            sessionPreferences.blockUser(username)
 
             // Filter out blocked users from pending requests and suggestions
             _pendingJoinRequests.value =
                 _pendingJoinRequests.value
-                    .filter { it.username !in _blockedUsernames.value }
+                    .filter { it.username !in blockedUsernames.value }
             _pendingSuggestions.value =
                 _pendingSuggestions.value
-                    .filter { it.fromUsername !in _blockedUsernames.value }
+                    .filter { it.fromUsername !in blockedUsernames.value }
 
             // Save to storage
             scope.launch {
@@ -1290,9 +1273,7 @@ class ListenTogetherClient internal constructor(
 
         /** Unblock a previously blocked user */
         fun unblockUser(username: String) {
-            val updated = _blockedUsernames.value.toMutableSet()
-            updated.remove(username)
-            _blockedUsernames.value = updated
+            sessionPreferences.unblockUser(username)
 
             // Save to storage
             scope.launch {
@@ -1303,7 +1284,7 @@ class ListenTogetherClient internal constructor(
         }
 
         /** Check if a user is blocked */
-        fun isUserBlocked(username: String): Boolean = username in _blockedUsernames.value
+        fun isUserBlocked(username: String): Boolean = username in blockedUsernames.value
 
         /** Check if currently in a room */
         val isInRoom: Boolean

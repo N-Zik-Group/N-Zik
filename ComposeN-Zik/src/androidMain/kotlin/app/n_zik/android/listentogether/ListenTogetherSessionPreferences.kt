@@ -1,6 +1,10 @@
 package app.n_zik.android.listentogether
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -35,6 +39,9 @@ internal class ListenTogetherSessionPreferences(private val context: Context) {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
+
+    private val _blockedUsernames = MutableStateFlow<Set<String>>(emptySet())
+    val blockedUsernames: StateFlow<Set<String>> = _blockedUsernames.asStateFlow()
 
     fun read(): Session {
         val values = DataStoreUtils.prefs(context).all
@@ -77,17 +84,34 @@ internal class ListenTogetherSessionPreferences(private val context: Context) {
         editor.apply()
     }
 
-    fun readBlockedUsernames(): Set<String> {
-        val blockedJson = DataStoreUtils.getString(context, PREF_BLOCKED_USERS)
-        return if (blockedJson.isNotEmpty()) {
-            json.decodeFromString<List<String>>(blockedJson).toSet()
-        } else {
-            emptySet()
+    fun loadBlockedUsernames(onError: (Exception) -> Unit) {
+        try {
+            val blockedJson = DataStoreUtils.getString(context, PREF_BLOCKED_USERS)
+            _blockedUsernames.value = if (blockedJson.isNotEmpty()) {
+                json.decodeFromString<List<String>>(blockedJson).toSet()
+            } else {
+                emptySet()
+            }
+        } catch (error: Exception) {
+            onError(error)
+            _blockedUsernames.value = emptySet()
         }
     }
 
-    fun saveBlockedUsernames(usernames: Set<String>) {
-        val blockedJson = json.encodeToString(usernames.toList())
-        DataStoreUtils.saveString(context, PREF_BLOCKED_USERS, blockedJson)
+    fun blockUser(username: String) {
+        _blockedUsernames.update { it + username }
+    }
+
+    fun unblockUser(username: String) {
+        _blockedUsernames.update { it - username }
+    }
+
+    fun saveBlockedUsernames(onError: (Exception) -> Unit) {
+        try {
+            val blockedJson = json.encodeToString(_blockedUsernames.value.toList())
+            DataStoreUtils.saveString(context, PREF_BLOCKED_USERS, blockedJson)
+        } catch (error: Exception) {
+            onError(error)
+        }
     }
 }
