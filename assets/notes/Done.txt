@@ -560,6 +560,7 @@ Refactor:
 - refactor(playback): separate playback service responsibilities
   - Give audio effects, notifications, output-device resume, queue persistence, crossfade diagnostics and audio metadata their own implementation files.
   - Keep Media3 lifecycle coordination, crossfade handoff and playback command ordering with PlayerServiceModern.
+  - Extract Media3 notification and Android Auto button publication, retaining the current-item and download guards and widget refresh order.
   - Move retry counters, the load-policy signal and delayed recovery into PlaybackRetry, preserving the active player and cancellation checks.
 - refactor(player): separate controls, artwork and lyrics presentation
   - Move the artwork, landscape placement, action bar geometry, waveform, lyrics editor and lyrics overlay effects into focused files.

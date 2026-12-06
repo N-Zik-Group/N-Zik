@@ -52,7 +52,6 @@ import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -66,7 +65,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -118,8 +116,6 @@ import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.R
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.android.MainActivity
 import app.n_zik.android.appContext
@@ -130,7 +126,6 @@ import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.enums.DurationInMilliseconds
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
-import app.n_zik.android.enums.NotificationButtons
 import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
@@ -1722,50 +1717,19 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-
-
-    private fun buildCustomCommandButtons(): MutableList<CommandButton> {
-        // Listen Together guest (AD-6): the notification shows only play/pause — the custom
-        // buttons below (like/download/repeat/shuffle/…) are hidden; next/prev are hidden via the
-//
-        // guarded available commands. Rebuilt on every lock change (guestLockObserverJob).
-        if (listenTogetherGuestLock.value) return mutableListOf()
-        val notificationPlayerFirstIcon = preferences.getEnum(notificationPlayerFirstIconKey, NotificationButtons.Download)
-        val notificationPlayerSecondIcon = preferences.getEnum(notificationPlayerSecondIconKey, NotificationButtons.Favorites)
-        val mediaItem = currentMediaItem.value
-
-        val commandButtonsList = playbackNotificationButtons(
-            first = notificationPlayerFirstIcon,
-            second = notificationPlayerSecondIcon,
-            allowDownload = !currentMediaIsLocal,
-            state = PlaybackNotificationButtonState(
-                likedAt = currentSong.value.takeIf { it.mediaId == mediaItem?.mediaId }?.likedAt,
-                dislikesEnabled = preferences.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled,
-                downloadState = currentDownloadState(mediaItem),
-                repeatMode = player.repeatMode,
-                shuffleEnabled = player.shuffleModeEnabled,
-                shuffleFlashActive = shuffleOkFlashActive.value,
-                radioActive = ::nzikRadio.isInitialized && nzikRadio.isRadioActive,
-                discoverEnabled = ::nzikRadio.isInitialized && nzikRadio.isDiscoverEnabled,
-            ),
-        )
-
-        val access = AutoAccessPolicy(this, Database, MyDownloadHelper, binder)
-        return commandButtonsList.filter { button -> button.sessionCommand?.let { access.allowsCommand(it.customAction) } != false }.toMutableList()
-    }
-
     private fun updateDefaultNotification() {
-        coroutineScope.launch(NzikDispatchers.UI) {
-            // Issue #866 (gh-866): published through setMediaButtonPreferences instead of the legacy
-            // customLayout channel (setCustomLayout) — the channel Android Auto (17.x) consumes for its
-//
-            // overflow buttons, and the one the media notification reads via MediaNotificationManager →
-            // MediaController.getMediaButtonPreferences — so the state icons built by
-//
-            // buildCustomCommandButtons now reach both.
-            mediaSession.setMediaButtonPreferences( buildCustomCommandButtons() )
-        }
-
+        publishPlaybackNotification(
+            coroutineScope = coroutineScope,
+            session = { mediaSession },
+            preferences = { preferences },
+            currentMediaItem = { currentMediaItem.value },
+            currentSong = { currentSong.value },
+            allowDownload = { !currentMediaIsLocal },
+            player = { player },
+            shuffleFlashActive = { shuffleOkFlashActive.value },
+            radio = { if (::nzikRadio.isInitialized) nzikRadio else null },
+            accessPolicy = { AutoAccessPolicy(this, Database, MyDownloadHelper, binder) },
+        )
     }
 
     fun toggleLike() {
@@ -1901,27 +1865,19 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private fun observeNotificationState() {
-        coroutineScope.launch(NzikDispatchers.UI) {
-            currentSong.collect {
-                updateDefaultNotification()
-                updateWidgets()
-            }
-        }
-        coroutineScope.launch(NzikDispatchers.UI) {
-            combine(currentMediaItem.changes, MyDownloadHelper.downloads) { item, downloads ->
-                item?.mediaId to (downloads[item?.mediaId]?.state ?: Download.STATE_STOPPED)
-            }.distinctUntilChanged().collect {
-                updateDownloadedState()
-            }
-        }
+        observePlaybackNotificationState(
+            coroutineScope = coroutineScope,
+            currentSong = { currentSong },
+            mediaItems = currentMediaItem.changes,
+            publish = ::updateDefaultNotification,
+            refreshWidgets = ::updateWidgets,
+            refreshDownloadState = ::updateDownloadedState,
+        )
     }
-
-    private fun currentDownloadState(mediaItem: MediaItem?): Int =
-        MyDownloadHelper.downloads.value[mediaItem?.mediaId]?.state ?: Download.STATE_STOPPED
 
     /** Refreshes download presentation even when the current track has no Room row. */
     fun updateDownloadedState() {
-        currentSongStateDownload.value = currentDownloadState(currentMediaItem.value)
+        currentSongStateDownload.value = playbackNotificationDownloadState(currentMediaItem.value)
         updateDefaultNotification()
     }
 
@@ -2258,7 +2214,7 @@ class PlayerServiceModern : MediaLibraryService(),
         fun toggleDownload() {
             if (!NetworkQualityHelper.isNetworkConnected(this@PlayerServiceModern)) return
             val mediaItem = currentMediaItem.value?.takeUnless { it.isLocal } ?: return
-            val downloadState = currentDownloadState(mediaItem)
+            val downloadState = playbackNotificationDownloadState(mediaItem)
             manageDownload(
                 context = this@PlayerServiceModern,
                 mediaItem = mediaItem,
