@@ -56,6 +56,7 @@ import app.n_zik.android.components.player.slide.itemZIndexFor
 import app.n_zik.android.components.player.slide.thumbnailCoverTransform
 import app.n_zik.android.components.player.slide.playerThumbnailCover
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -276,7 +277,7 @@ class PlayerArtworkShadowOverflowTest {
         }
     }
 
-    @Test fun `spaced carousel clips detached covers during motion in both directions`() {
+    @Test fun `spaced carousel extends crossing covers only inside the shadow band during scroll`() {
         lateinit var pager: PagerState
         lateinit var scope: CoroutineScope
         val geometry = PlayerCarouselGeometry(240.dp, 0.dp, 30.dp)
@@ -296,7 +297,7 @@ class PlayerArtworkShadowOverflowTest {
                         .playerArtworkOverflowViewport(overflow)) {
                         VerticalPager(
                             state = pager,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().playerArtworkOverflowFade(overflow, true, .25f),
                             pageSize = PageSize.Fixed(geometry.pageSize),
                             pageSpacing = geometry.pageSpacing,
                             beyondViewportPageCount = 2,
@@ -320,22 +321,85 @@ class PlayerArtworkShadowOverflowTest {
                 }
             }
         }
-        fun scrollAndCapture(offset: Float): PixelMap {
-            compose.runOnIdle { scope.launch { pager.scrollToPage(2, offset) } }
-            compose.waitForIdle()
-            compose.runOnIdle { assertEquals(offset, pager.currentPageOffsetFraction, .01f) }
-            return compose.onNodeWithTag("spaced.scene").captureToImage().toPixelMap()
+        fun screenshot() = compose.onNodeWithTag("spaced.scene").captureToImage().toPixelMap()
+        fun assertOutsideBand(pixels: PixelMap) {
+            for (y in listOf(90, 107, 412, 430)) {
+                assertEquals("No artwork can paint beyond the 32 dp shadow band", Color.White, pixels[160, y])
+            }
         }
-        val next = scrollAndCapture(.4f)
-        assertTrue("The next cover still enters the pager",
-            next[160, 345].green > .75f && next[160, 345].red < .2f)
-        assertEquals("The detached next image must stop at the pager", Color.White, next[160, 430])
-        assertEquals("The active image also stays within the spaced pager", Color.White, next[160, 90])
-        val previous = scrollAndCapture(-.4f)
-        assertTrue("The previous cover still enters the pager",
-            previous[160, 165].red > .75f && previous[160, 165].green < .2f)
-        assertEquals("The detached previous image must stop at the pager", Color.White, previous[160, 90])
-        assertEquals("The active image also stays within the spaced pager", Color.White, previous[160, 430])
+        fun assertNeutral(pixel: Color) {
+            assertEquals("Overflow has no colored artwork here", pixel.red, pixel.green, .01f)
+            assertEquals("Overflow has no colored artwork here", pixel.red, pixel.blue, .01f)
+        }
+        fun assertIdle(pixels: PixelMap) {
+            for (y in listOf(129, 390)) assertNeutral(pixels[160, y])
+            assertOutsideBand(pixels)
+        }
+        fun assertCrossingCovers(pixels: PixelMap, movingForward: Boolean) {
+            val upper = pixels[160, 129]
+            val lower = pixels[160, 390]
+            if (movingForward) {
+                assertTrue("Blue artwork continues above the pager", upper.blue - upper.red > .18f)
+                assertTrue("Green artwork continues below the pager", lower.green - lower.red > .18f)
+                assertTrue("The next cover still enters the pager",
+                    pixels[160, 345].green - pixels[160, 345].red > .5f)
+            } else {
+                assertTrue("Red artwork continues above the pager", upper.red - upper.green > .18f)
+                assertTrue("Blue artwork continues below the pager", lower.blue - lower.red > .18f)
+                assertTrue("The previous cover still enters the pager",
+                    pixels[160, 165].red - pixels[160, 165].green > .5f)
+            }
+            for ((edgeY, outerY) in listOf(139 to 129, 380 to 390)) {
+                val edge = pixels[160, edgeY]
+                val outer = pixels[160, outerY]
+                val edgeLightness = minOf(edge.red, edge.green, edge.blue)
+                val outerLightness = minOf(outer.red, outer.green, outer.blue)
+                assertEquals("The shadow band uses the configured fade at y=$edgeY", .60f, edgeLightness, .05f)
+                assertTrue("The cover fades toward the outside of the band", outerLightness > edgeLightness + .06f)
+            }
+        }
+        assertIdle(screenshot())
+        for (offset in listOf(.4f, -.4f, .15f)) {
+            val motion = compose.runOnIdle {
+                scope.launch {
+                    pager.scroll {
+                        scrollBy(offset * (pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing))
+                        awaitCancellation()
+                    }
+                }
+            }
+            try {
+                compose.waitForIdle()
+                compose.runOnIdle {
+                    assertTrue(pager.isScrollInProgress)
+                    assertEquals(offset, pager.currentPageOffsetFraction, .01f)
+                }
+                val pixels = screenshot()
+                if (offset == .15f) {
+                    compose.runOnIdle {
+                        val layout = pager.layoutInfo
+                        val incomingPage = layout.visiblePagesInfo.single { it.index == 3 }
+                        assertEquals("The raw incoming page has about 11 px inside the pager",
+                            (layout.pageSize - 11).toFloat(), incomingPage.offset.toFloat(), 1f)
+                    }
+                    assertNeutral(pixels[160, 400])
+                } else {
+                    assertCrossingCovers(pixels, movingForward = offset > 0f)
+                }
+                assertOutsideBand(pixels)
+            } finally {
+                compose.runOnIdle { motion.cancel() }
+            }
+            compose.waitForIdle()
+            compose.runOnIdle {
+                assertFalse(pager.isScrollInProgress)
+                assertEquals(offset, pager.currentPageOffsetFraction, .01f)
+            }
+            assertIdle(screenshot())
+            compose.runOnIdle { scope.launch { pager.scrollToPage(2) } }
+            compose.waitForIdle()
+            assertIdle(screenshot())
+        }
     }
 
     @Test fun `noncarousel resize retains visible shadows without empty card outlines behind controls`() {

@@ -1466,31 +1466,6 @@ fun Player(
             onFirstCoverPresented = ::onFirstCoverPresented,
         )
 
-        val coverModifier = Modifier.playerThumbnailCover(
-            pagerState = pagerState,
-            shadowOverflow = artworkShadowOverflow,
-            page = pageIndex,
-            padding = carouselGeometry.coverPadding,
-            carousel = carousel,
-            replayArtworkOverflow = carouselGeometry.hasArtworkStackOverlap(thumbnailType),
-            scaleAlways = false,
-            scaleStart = PlayerCarouselCoverScaleStart,
-            thumbnailType = thumbnailType,
-            showCoverThumbnailAnimation = showCoverThumbnailAnimation,
-            onTap = { page ->
-                if (page == pagerState.settledPage && thumbnailTapEnabled) {
-                    if (isShowingVisualizer) isShowingVisualizer =
-                        false
-                    isShowingLyrics = !isShowingLyrics
-                }
-                if (page != pagerState.settledPage) {
-                    player.playAtIndex(page)
-                }
-            },
-            onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
-                ({ showThumbnailOffsetDialog = true }) else null,
-        )
-
         val zIndex = itemZIndexFor(pageIndex, pagerState.currentPage)
 
         PlayerCarouselCover(
@@ -1507,7 +1482,32 @@ fun Player(
             durationProvider = player::getDuration,
             clickLyricsText = clickLyricsText,
             isLandscape = isLandscape,
-            modifier = coverModifier.zIndex(zIndex),
+            coverModifier = { hasHostedOverlay ->
+                Modifier.playerThumbnailCover(
+                    pagerState = pagerState,
+                    shadowOverflow = artworkShadowOverflow,
+                    page = pageIndex,
+                    padding = carouselGeometry.coverPadding,
+                    carousel = carousel,
+                    replayArtworkOverflow = carouselGeometry.hasArtworkStackOverlap(thumbnailType),
+                    allowBoundedArtworkOverflow = !hasHostedOverlay,
+                    scaleAlways = false,
+                    scaleStart = PlayerCarouselCoverScaleStart,
+                    thumbnailType = thumbnailType,
+                    showCoverThumbnailAnimation = showCoverThumbnailAnimation,
+                    onTap = { page ->
+                        if (page == pagerState.settledPage && thumbnailTapEnabled) {
+                            if (isShowingVisualizer) isShowingVisualizer = false
+                            isShowingLyrics = !isShowingLyrics
+                        }
+                        if (page != pagerState.settledPage) {
+                            player.playAtIndex(page)
+                        }
+                    },
+                    onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
+                        ({ showThumbnailOffsetDialog = true }) else null,
+                ).zIndex(zIndex)
+            },
         ) {
             PlayerCarouselArtwork(
                 coverPainter = coverPainter,

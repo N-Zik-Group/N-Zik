@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.Density
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.internal.InverseLayerScope
 
+private val ArtworkOverflowBleed = 32.dp
+
 /** Shares passive artwork recordings between a clipped pager and its player backdrop. */
 class PlayerArtworkShadowOverflow internal constructor() {
     internal var coordinates by mutableStateOf<LayoutCoordinates?>(null)
@@ -59,6 +61,7 @@ internal data class ArtworkShadowFrame(
     val layer: GraphicsLayer,
     val shadow: Boolean,
     val imageOverflow: Boolean,
+    val boundedImageOverflow: Boolean,
     val shadowCache: ArtworkOverflowShadowCache,
 )
 
@@ -130,6 +133,7 @@ fun rememberPlayerArtworkControlsBackdrop(
                         version = 31 * version + frame.shape.hashCode()
                         version = 31 * version + frame.shadow.hashCode()
                         version = 31 * version + frame.imageOverflow.hashCode()
+                        version = 31 * version + frame.boundedImageOverflow.hashCode()
                         version = 31 * version + frame.shadowCache.imageVersion
                         version = 31 * version + System.identityHashCode(frame.layer)
                     }
@@ -190,7 +194,7 @@ fun Modifier.playerArtworkOverflowFade(
 private fun DrawScope.drawArtworkOverflowFade(viewport: Rect, strength: Float, drawSize: Size = size) {
     if (strength <= 0f || viewport.height <= 0f) return
     // Extend the same gradient past both pager edges, where the replay takes over.
-    val extension = 32.dp.toPx()
+    val extension = ArtworkOverflowBleed.toPx()
     drawRect(
         brush = Brush.verticalGradient(
             0f to Color.Transparent,
@@ -206,9 +210,8 @@ private fun DrawScope.drawArtworkOverflowFade(viewport: Rect, strength: Float, d
 }
 
 /**
- * Paints overflowing images behind player content, clipped strictly to this host.
- * Apply after its background, on the common ancestor of artwork, header and information.
- * The host must exclude navigation; [playerArtworkOverflowViewport] marks the pager.
+ * Paints overflowing images behind player content on a shared host that excludes navigation.
+ * Apply after the host background and mark the pager with [playerArtworkOverflowViewport].
  */
 @Composable
 fun Modifier.playerArtworkShadowOverflow(overflow: PlayerArtworkShadowOverflow): Modifier {
@@ -268,29 +271,30 @@ private fun DrawScope.drawPlayerArtworkOverflow(
         }
     }
 
-    val bleed = 32.dp.toPx()
+    val bleed = ArtworkOverflowBleed.toPx()
     val fade = overflow.fade
     fun drawOverflowBand(top: Float, bottom: Float) {
         if (bottom <= top) return
         val band = Rect(0f, top, hostSize.width, bottom)
+        val boundedBand = Rect(band.left, maxOf(top, viewport.top - bleed),
+            band.right, minOf(bottom, viewport.bottom + bleed))
         clipRect(band.left, band.top, band.right, band.bottom) {
             var masked = false
             frames.forEach { (frame, bounds) ->
-                val replaysImage = frame.imageOverflow && stackBounds?.overlaps(bounds) == true
-                val drawsImage = replaysImage && bounds.overlaps(band)
-                val drawsShadow = frame.shadow && bounds.inflate(bleed).overlaps(band)
+                val replaysStackImage = frame.imageOverflow && stackBounds?.overlaps(bounds) == true
+                val paintBand = if (replaysStackImage) band else boundedBand
+                if (paintBand.height <= 0f) return@forEach
+                val drawsImage = (replaysStackImage || frame.boundedImageOverflow) && bounds.overlaps(paintBand)
+                val drawsShadow = frame.shadow && bounds.inflate(bleed).overlaps(paintBand)
                 if (!drawsImage && !drawsShadow) return@forEach
                 if (!masked && fade > 0f) {
                     drawContext.canvas.saveLayer(band, maskPaint)
                     masked = true
                 }
-                if (drawsShadow) {
-                    if (replaysImage) drawArtworkOverflowShadow(bounds, frame)
-                    else clipRect(top = viewport.top - bleed, bottom = viewport.bottom + bleed) {
-                        drawArtworkOverflowShadow(bounds, frame)
-                    }
+                clipRect(paintBand.left, paintBand.top, paintBand.right, paintBand.bottom) {
+                    if (drawsShadow) drawArtworkOverflowShadow(bounds, frame)
+                    if (drawsImage) drawArtworkOverflowImage(bounds, frame)
                 }
-                if (drawsImage) drawArtworkOverflowImage(bounds, frame)
             }
             if (masked) {
                 drawArtworkOverflowFade(viewport, fade, hostSize)
@@ -316,8 +320,9 @@ internal fun Modifier.registerPlayerArtworkShadow(
     isVisible: () -> Boolean = { true },
     shadow: Boolean = true,
     imageOverflow: Boolean = true,
+    boundedImageOverflow: (() -> Boolean)? = null,
 ): Modifier {
-    if (overflow == null || (!shadow && !imageOverflow)) return this
+    if (overflow == null || (!shadow && !imageOverflow && boundedImageOverflow == null)) return this
     val owner = remember { Any() }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentShape by rememberUpdatedState(shape)
@@ -326,18 +331,22 @@ internal fun Modifier.registerPlayerArtworkShadow(
     val currentIsVisible by rememberUpdatedState(isVisible)
     val currentShadow by rememberUpdatedState(shadow)
     val currentImageOverflow by rememberUpdatedState(imageOverflow)
+    val currentBoundedImageOverflow by rememberUpdatedState(boundedImageOverflow)
     val layer = rememberGraphicsLayer()
     val shadowCache = remember { ArtworkOverflowShadowCache() }
     DisposableEffect(overflow, owner) {
         overflow.shadows[owner] = {
             coordinates?.takeIf { currentIsVisible() && it.isAttached }?.let {
-                ArtworkShadowFrame(it, currentShape, currentAlpha(), currentZIndex(), layer, currentShadow, currentImageOverflow, shadowCache)
+                ArtworkShadowFrame(
+                    it, currentShape, currentAlpha(), currentZIndex(), layer, currentShadow, currentImageOverflow,
+                    currentBoundedImageOverflow?.invoke() == true, shadowCache,
+                )
             }
         }
         onDispose { overflow.shadows.remove(owner) }
     }
     return onGloballyPositioned { coordinates = it }.drawWithContent {
-        if (currentImageOverflow) {
+        if (currentImageOverflow || (currentBoundedImageOverflow?.invoke() == true && currentIsVisible())) {
             layer.record { this@drawWithContent.drawContent() }
             shadowCache.imageVersion++
             drawLayer(layer)
@@ -380,7 +389,7 @@ private fun DrawScope.drawArtworkOverflowShadow(bounds: Rect, frame: ArtworkShad
         canvas.clipPath(frame.shadowCache.mask, ClipOp.Difference)
         val alpha = frame.alpha.coerceIn(0f, 1f)
         if (alpha < 1f) {
-            val bleed = 32.dp.toPx()
+            val bleed = ArtworkOverflowBleed.toPx()
             canvas.saveLayer(Rect(-bleed, -bleed, originalWidth + bleed, originalHeight + bleed),
                 frame.shadowCache.alphaPaint.apply { color = Color.Black.copy(alpha = alpha) })
         }

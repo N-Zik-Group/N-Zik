@@ -105,18 +105,14 @@ fun flingBehaviorFor(
     }
 }
 
-/**
- * Returns true when a settled page change should trigger playback.
- */
+/** Returns true when a settled page change should trigger playback. */
 fun shouldPlaySettledPage(
     previousPage: Int,
     settledPage: Int,
     currentMediaItemIndex: Int,
 ): Boolean = previousPage != settledPage && settledPage != currentMediaItemIndex
 
-/**
- * Observes the settled page and plays the newly settled track.
- */
+/** Observes the settled page and plays the newly settled track. */
 @Composable
 fun PagerState.slideSettledPageEffect(
     currentMediaItemIndex: () -> Int,
@@ -170,9 +166,7 @@ internal suspend fun observeSettledPlayerPages(
     }
 }
 
-/**
- * Shared z-index mapping for player thumbnails.
- */
+/** Shared z-index mapping for player thumbnails. */
 fun itemZIndexFor(page: Int, currentPage: Int): Float = when {
     page == currentPage -> 1f
     page == currentPage + 1 || page == currentPage - 1 -> 0.85f
@@ -183,9 +177,7 @@ fun itemZIndexFor(page: Int, currentPage: Int): Float = when {
     else -> 0.57f
 }
 
-/**
- * Shared transform values for player thumbnails.
- */
+/** Shared transform values for player thumbnails. */
 fun thumbnailCoverTransform(pageOffset: Float, alphaStart: Float, scaleStart: Float): Triple<Float, Float, Float> {
     val alphaFraction = 1f - pageOffset.coerceIn(0f, 1f)
     val scaleFraction = 1f - pageOffset.coerceIn(0f, 5f)
@@ -206,9 +198,7 @@ fun Modifier.slideConditional(
     this
 }
 
-/**
- * Shared item modifier chain for the Modern player thumbnails.
- */
+/** Shared item modifier chain for the Modern player thumbnails. */
 @Composable
 fun Modifier.playerThumbnailCover(
     pagerState: PagerState,
@@ -224,6 +214,7 @@ fun Modifier.playerThumbnailCover(
     onLongClick: ((Int) -> Unit)?,
     shadowOverflow: PlayerArtworkShadowOverflow? = null,
     replayArtworkOverflow: Boolean = carousel,
+    allowBoundedArtworkOverflow: Boolean = true,
 ): Modifier = this
     .aspectRatio(1f)
     .padding(all = padding)
@@ -261,6 +252,10 @@ fun Modifier.playerThumbnailCover(
         isVisible = { carousel && replayArtworkOverflow || pagerState.layoutInfo.visiblePagesInfo.any { it.index == page } },
         shadow = thumbnailType == ThumbnailType.Modern,
         imageOverflow = carousel && replayArtworkOverflow,
+        boundedImageOverflow =
+            if (allowBoundedArtworkOverflow && carousel && !replayArtworkOverflow && thumbnailType == ThumbnailType.Modern) {
+                { pagerState.isScrollInProgress }
+            } else null,
     )
     .clip(thumbnailShape())
     .glassImageRim(if (showCoverThumbnailAnimation) CircleShape else thumbnailShape())

@@ -61,6 +61,42 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerCarouselCoverTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun `cover modifier sees each hosted overlay through exit`() {
+        val hidden = PlayerCoverOverlayVisibility(false, false)
+        val visibility = mutableStateOf(hidden)
+        var hasHostedOverlay = false
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassPreviewSettings provides GlassSettings(enabled = false)) {
+                PlayerCoverOverlayHost(
+                    visibility = visibility.value,
+                    coverModifier = { hosted ->
+                        SideEffect { hasHostedOverlay = hosted }
+                        Modifier
+                    },
+                    artwork = { Box(Modifier.size(24.dp)) },
+                    lyrics = { Box(Modifier.size(24.dp)) },
+                    visualizer = { Box(Modifier.size(24.dp)) },
+                )
+            }
+        }
+        compose.runOnIdle { assertEquals(false, hasHostedOverlay) }
+        for (visible in listOf(PlayerCoverOverlayVisibility(true, false), PlayerCoverOverlayVisibility(false, true))) {
+            compose.runOnIdle { visibility.value = visible }
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(600)
+            compose.runOnIdle { assertTrue(hasHostedOverlay) }
+            compose.runOnIdle { visibility.value = hidden }
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(150)
+            compose.runOnIdle { assertTrue("The closing overlay still owns its cover", hasHostedOverlay) }
+            compose.mainClock.advanceTimeBy(600)
+            compose.runOnIdle { assertEquals(false, hasHostedOverlay) }
+        }
+    }
+
     @Test fun `cover overlay fades retain expensive content only until exit in either orientation`() {
         val active = mutableStateOf(false)
         val landscape = mutableStateOf(false)

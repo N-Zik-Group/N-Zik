@@ -98,6 +98,7 @@ fun PlayerCarouselCover(
     clickLyricsText: Boolean,
     isLandscape: Boolean,
     modifier: Modifier = Modifier,
+    coverModifier: @Composable (hasHostedOverlay: Boolean) -> Modifier = { Modifier },
     artwork: @Composable () -> Unit,
 ) {
     val visibility = playerCoverOverlayVisibility(
@@ -107,6 +108,7 @@ fun PlayerCarouselCover(
     PlayerCoverOverlayHost(
         visibility = visibility,
         modifier = modifier,
+        coverModifier = coverModifier,
         artwork = artwork,
         lyrics = {
             if (mediaItem != null) LyricsScreen(
@@ -130,16 +132,19 @@ fun PlayerCarouselCover(
 internal fun PlayerCoverOverlayHost(
     visibility: PlayerCoverOverlayVisibility,
     modifier: Modifier = Modifier,
+    coverModifier: @Composable (hasHostedOverlay: Boolean) -> Modifier = { Modifier },
     artwork: @Composable () -> Unit,
     lyrics: @Composable () -> Unit,
     visualizer: @Composable () -> Unit,
 ) {
     val lyricsTransition = rememberOverlayTransition(visibility.lyrics)
     val visualizerTransition = rememberOverlayTransition(visibility.visualizer)
-    val captureLyricsArtwork = lyricsTransition.hasOverlayContent && coverOverlayNeedsArtwork(GlassScope.Lyrics)
-    val captureVisualizerArtwork = visualizerTransition.hasOverlayContent && coverOverlayNeedsArtwork(GlassScope.Visualizer)
+    val hasLyricsOverlay = lyricsTransition.hasOverlayContent
+    val hasVisualizerOverlay = visualizerTransition.hasOverlayContent
+    val captureLyricsArtwork = hasLyricsOverlay && coverOverlayNeedsArtwork(GlassScope.Lyrics)
+    val captureVisualizerArtwork = hasVisualizerOverlay && coverOverlayNeedsArtwork(GlassScope.Visualizer)
     val artworkBackdrop = if (captureLyricsArtwork || captureVisualizerArtwork) rememberLayerBackdrop() else null
-    Box(modifier) {
+    Box(modifier.then(coverModifier(hasLyricsOverlay || hasVisualizerOverlay))) {
         // Keep artwork in the same composition slot when optical capture is toggled.
         // Only a visible optical overlay records it; neighboring/native pages allocate no layer.
         Box(Modifier.fillMaxSize().then(
