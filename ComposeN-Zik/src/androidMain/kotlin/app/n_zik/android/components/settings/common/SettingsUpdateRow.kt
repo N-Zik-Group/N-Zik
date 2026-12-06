@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.typography
 import app.n_zik.android.updater.services.Updater
@@ -63,8 +62,7 @@ internal fun UpdateRow(
 @Composable
 private fun UpdateRowTrailingStatus() {
     val release = Updater.githubRelease
-    val hasUpdate = release != null &&
-        Updater.isVersionNewer(release.tagName, BuildConfig.VERSION_NAME)
+    val hasUpdate = release != null && Updater.availableRelease === release
     val status = stringResource(
         when {
             Updater.noCompatibleRelease -> R.string.updates_no_update_available

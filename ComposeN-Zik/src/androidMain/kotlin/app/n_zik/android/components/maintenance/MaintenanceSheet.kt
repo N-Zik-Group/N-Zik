@@ -325,10 +325,7 @@ fun MaintenanceSheet(
         DiscordRpcError.RECONNECT_FAILED -> stringResource(R.string.maintenance_discord_reconnect_failed)
     }
     val discordColor = if (discordError == null) palette.textSecondary else palette.red
-    // Use the same live release information as the About update card.
-    val newVersionAvailable = Updater.githubRelease?.let { release ->
-        Updater.isVersionNewer(release.tagName, BuildConfig.VERSION_NAME)
-    } ?: false
+    val newVersionAvailable = Updater.availableRelease != null
     val updateRow = updateRow(BuildConfig.IS_AUTOUPDATE, newVersionAvailable, updateState)
     val updateStatus = updateRow.arg?.let { stringResource(updateRow.resId, it) } ?: stringResource(updateRow.resId)
     val updateColor = palette.rowColor(updateRow.color)

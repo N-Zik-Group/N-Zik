@@ -175,7 +175,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
     val release = Updater.githubRelease.takeIf { BuildConfig.IS_AUTOUPDATE }
     val noCompatibleRelease = BuildConfig.IS_AUTOUPDATE && Updater.noCompatibleRelease
     val newVersion = if (release != null) Updater.getDisplayVersion() else currentVersion
-    val hasUpdate = release != null && Updater.isVersionNewer(release.tagName, currentVersion)
+    val hasUpdate = release != null && Updater.availableRelease === release
     val isFoss = BuildConfig.BUILD_TYPE.equals("foss", ignoreCase = true)
     val currentLabel = Updater.flavorLabel(currentVersion, isFoss) ?: Updater.FlavorLabel(R.string.updates_build_release_label)
     val currentBuildTypeLabel = if (currentLabel.literal != null) currentLabel.literal

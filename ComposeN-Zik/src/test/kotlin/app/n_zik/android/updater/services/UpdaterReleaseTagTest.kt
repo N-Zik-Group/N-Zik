@@ -823,6 +823,56 @@ class UpdaterReleaseTagTest {
 
     // endregion
 
+    @Test
+    fun `ranking compares mixed length numeric components without carrying or overflow`() {
+        val asset = build("N-Zik-release64.apk")
+        val versions = listOf(
+            release("v8.4.0.0.0.0.0.0.0.1", asset),
+            release("v8.4.0.0.0.0.0.0.0.0.99999999999999999999", asset),
+            release("v8.4", asset),
+            release("v7.999999999999999999999999.0", asset),
+        )
+
+        val best = Updater.findBestRelease(versions.reversed(), false, "8.3-r64")
+
+        assertEquals(versions.first(), best)
+        assertTrue(Updater.isVersionNewer(versions[0].tagName, versions[1].tagName))
+        assertTrue(Updater.isVersionNewer("v8.2147483648", "v8.2147483647"))
+    }
+
+    @Test
+    fun `ranking keeps feed order for numeric and dev date ties`() {
+        val stable = release("v8.4", build("N-Zik-release32.apk"))
+        val stableTie = stable.copy(tagName = "v8.04.0")
+        assertEquals(stable, Updater.findBestRelease(listOf(stable, stableTie), false, "8.3-r32"))
+        assertEquals(stableTie, Updater.findBestRelease(listOf(stableTie, stable), false, "8.3-r32"))
+
+        val asset = build("N-Zik-dev32.apk")
+        val older = release("v8.4-dev-20261205", asset)
+        val newer = release("v8.4.0-dev-20261206", asset)
+        val newerTie = newer.copy(tagName = "v8.04-dev-20261206")
+        assertEquals(newer, Updater.findBestRelease(listOf(older, newer, newerTie), true, "8.3-dev32"))
+        assertEquals(newerTie, Updater.findBestRelease(listOf(older, newerTie, newer), true, "8.3-dev32"))
+    }
+
+    @Test
+    fun `same version stable release is available to beta opt outs with a matching ABI`() {
+        val stable64 = release("v8.4.0", build("N-Zik-release64.apk"))
+        val stable32 = release("v8.4.0", build("N-Zik-release32.apk"))
+        val beta = release("v8.4.0-beta", build("N-Zik-beta32.apk"))
+        val feed = listOf(beta, stable64, stable32)
+        val current = "8.4-beta32"
+
+        assertEquals(stable32, Updater.findBestRelease(feed, false, current))
+        assertEquals(beta, Updater.findBestRelease(feed, true, current))
+        assertTrue(isUpdaterReleaseAvailable(stable32, current, false, BuildConfig.APP_NAME))
+        assertFalse(isUpdaterReleaseAvailable(stable64, current, false, BuildConfig.APP_NAME))
+        assertFalse(isUpdaterReleaseAvailable(stable32, current, true, BuildConfig.APP_NAME))
+        assertFalse(isUpdaterReleaseAvailable(beta, current, true, BuildConfig.APP_NAME))
+        assertFalse(isUpdaterReleaseAvailable(stable32, "8.4.0-r32", false, BuildConfig.APP_NAME))
+        assertFalse(isUpdaterReleaseAvailable(stable32, "8.5-beta32", false, BuildConfig.APP_NAME))
+    }
+
     private fun build(name: String) = GithubRelease.Build(
         id = 1u,
         url = "https://api.github.com/repos/N-Zik-Group/N-Zik/releases/assets/1",

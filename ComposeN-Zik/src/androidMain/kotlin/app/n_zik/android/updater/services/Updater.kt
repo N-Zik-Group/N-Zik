@@ -389,11 +389,16 @@ object Updater {
         NewUpdateAvailableDialog.isActive = false
     }
 
+    /** The installable release available to the current build and selected channel. */
+    internal val availableRelease: GithubRelease?
+        get() = githubRelease?.takeIf {
+            isUpdaterReleaseAvailable(it, BuildConfig.VERSION_NAME, releaseChannel != false, BuildConfig.APP_NAME)
+        }
+
     private fun showCheckResult(isForced: Boolean, showDialog: Boolean) {
-        val availableRelease = githubRelease?.takeIf { isVersionNewer(it.tagName, BuildConfig.VERSION_NAME) }
         val hasUpdate = availableRelease != null
         if (showDialog) {
-            NewUpdateAvailableDialog.isActive = availableRelease != null &&
+            NewUpdateAvailableDialog.isActive = hasUpdate &&
                 !UpdateDownloadManager.hasCompletedDownloadFor(getDisplayVersion())
         }
         if (isForced) {

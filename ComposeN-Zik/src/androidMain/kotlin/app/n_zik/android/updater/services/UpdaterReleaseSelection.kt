@@ -1,6 +1,6 @@
 package app.n_zik.android.updater.services
 
-import kotlin.math.pow
+import java.math.BigInteger
 
 import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdaterConstants
@@ -175,33 +175,43 @@ internal fun eligibleUpdaterBuildTypes(
 }
 
 /** Compares base versions before considering the dev build date. */
-internal fun isNewerUpdaterVersion(version1: String, version2: String): Boolean {
-    val v1 = version1.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-    val v2 = version2.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
+private fun compareUpdaterVersions(first: String, second: String): Int {
+    val firstParts = first.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-").split(".")
+    val secondParts = second.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-").split(".")
+    for (index in 0 until maxOf(firstParts.size, secondParts.size)) {
+        val firstPart = firstParts.getOrNull(index)?.toBigIntegerOrNull() ?: BigInteger.ZERO
+        val secondPart = secondParts.getOrNull(index)?.toBigIntegerOrNull() ?: BigInteger.ZERO
+        val order = firstPart.compareTo(secondPart)
+        if (order != 0) return order
+    }
+    return updaterDevDate(first).compareTo(updaterDevDate(second))
+}
 
-    val v1Parts = v1.split(".").map { it.toIntOrNull() ?: 0 }
-    val v2Parts = v2.split(".").map { it.toIntOrNull() ?: 0 }
-
-    val maxLength = maxOf(v1Parts.size, v2Parts.size)
-
-    for (i in 0 until maxLength) {
-        val v1Part = v1Parts.getOrNull(i) ?: 0
-        val v2Part = v2Parts.getOrNull(i) ?: 0
-
-        when {
-            v1Part > v2Part -> return true
-            v1Part < v2Part -> return false
-        }
+private fun updaterDevDate(version: String): Int =
+    if (UpdaterVersion.extractVersionSuffix(version).startsWith(UpdaterConstants.SUFFIX_CHAR_DEV_TAG)) {
+        version.split("-").getOrNull(2)?.toIntOrNull() ?: 0
+    } else {
+        0
     }
 
-    // Compare the dev build dates only after the base versions tie.
-    // Dev tag format: "v7.3.2-dev-20260806", dev versionName: "7.3.2-dev"
-    val date1 = version1.removePrefix(UpdaterConstants.PREFIX_VERSION)
-        .split("-").getOrNull(2)?.toIntOrNull() ?: 0
-    val date2 = version2.removePrefix(UpdaterConstants.PREFIX_VERSION)
-        .split("-").getOrNull(2)?.toIntOrNull() ?: 0
+internal fun isNewerUpdaterVersion(first: String, second: String): Boolean =
+    compareUpdaterVersions(first, second) > 0
 
-    return date1 > date2
+/** Allows opting out of beta when the compatible stable APK has the same version. */
+internal fun isUpdaterReleaseAvailable(
+    release: GithubRelease,
+    currentVersion: String,
+    checkBetaUpdates: Boolean,
+    appName: String,
+): Boolean {
+    val order = compareUpdaterVersions(release.tagName, currentVersion)
+    return order > 0 || (order == 0 &&
+        !checkBetaUpdates &&
+        UpdaterVersion.isBetaFamily(currentVersion) &&
+        UpdaterVersion.extractVersionSuffix(release.tagName).isEmpty() &&
+        eligibleUpdaterBuildTypes(currentVersion, checkBetaUpdates = false).any { type ->
+            release.builds.any { it.name == "$appName-$type.apk" }
+        })
 }
 
 /** Selects the newest release in the enabled channels with a usable APK. */
@@ -246,38 +256,7 @@ internal fun selectUpdaterRelease(
         channelOk && shipsInstallableAsset
     }
 
-    if (eligibleReleases.isEmpty()) return null
-
-    // Right-pad versions to the same length before scoring them.
-    val maxParts = eligibleReleases.maxOf { release ->
-        val version = release.tagName.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-        version.split(".").size
+    return eligibleReleases.maxWithOrNull { first, second ->
+        compareUpdaterVersions(first.tagName, second.tagName)
     }
-
-    val bestRelease = eligibleReleases.maxByOrNull { release ->
-        val version = release.tagName.removePrefix(UpdaterConstants.PREFIX_VERSION).substringBefore("-")
-        val parts = version.split(".").map { it.toIntOrNull() ?: 0 }
-
-        val normalizedParts = parts.toMutableList()
-        while (normalizedParts.size < maxParts) {
-            normalizedParts.add(0)
-        }
-
-        // Base comparable version number (e.g., 1.2.3 -> 1002003)
-        val baseScore = normalizedParts.foldIndexed(0L) { index, acc, part ->
-            acc + (part * (1000.0.pow(maxParts - 1 - index)).toLong())
-        }
-
-        // Date only breaks ties between dev releases with the same base version.
-        val dateBonus = if (UpdaterVersion.isDevFamily(currentVersion)) {
-            val dateStr = release.tagName.split("-").lastOrNull()?.toLongOrNull() ?: 0L
-            dateStr
-        } else {
-            0L
-        }
-
-        baseScore * 100_000_000L + dateBonus
-    }
-
-    return bestRelease
 }
