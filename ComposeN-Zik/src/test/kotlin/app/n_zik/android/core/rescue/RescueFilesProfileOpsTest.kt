@@ -168,6 +168,8 @@ class RescueFilesProfileOpsTest {
             { RescueFiles.deleteBackups(context) },
             { RescueFiles.resetSettings(context) },
             { RescueFiles.restoreSettings(context) },
+            { RescueFiles.clearCache(context) },
+            { RescueFiles.deleteDownloads(context) },
         )
 
         RandomAccessFile(filesDir.resolve("database-main.lock"), "rw").use { handle ->

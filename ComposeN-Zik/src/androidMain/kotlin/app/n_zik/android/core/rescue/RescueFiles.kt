@@ -20,14 +20,10 @@ import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
-import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
-import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.download.utils.InactiveDownloadCleanup
 import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
@@ -50,7 +46,6 @@ import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.isProfileIdSafe
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.proxyPasswordKey
-import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
 import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
@@ -96,10 +91,6 @@ object RescueFiles {
         get() = "data$profileSuffix.db"
 
     internal const val RESCUE_BACKUPS_DIR = "rescue_backups"
-
-    // Cache directories to clear (NEVER exo_downloads or exoplayer_internal.db)
-    private const val STREAMING_CACHE_DIR = "exoplayer"
-    private const val IMAGE_CACHE_DIR = "coil"
 
     /** Android stores profile-specific preference files in the same unsuffixed directory. */
     internal const val SHARED_PREFS_DIR = "shared_prefs"
@@ -501,15 +492,6 @@ object RescueFiles {
     internal fun deleteProfileDataFiles(context: Context, profileId: String): Int =
         RescueProfileOperations.deleteProfileDataFiles(context, profileId)
 
-    /** Both physical image cache roots of every registered non-base profile. */
-    private fun profileImageCaches(context: Context): List<File> =
-        context.readProfileIds().flatMap { id ->
-            val names = resolveProfileDataDirNames(id, emptySet())
-            listOf(context.cacheDir.canonicalFile, context.filesDir.canonicalFile).map { root ->
-                root.resolve(names.imageCacheDir)
-            }
-        }
-
     /** The display name of the document at [uri], or `null` when it cannot be read — used to detect the profile tag carried by a backup/export file name. */
     internal fun documentDisplayName(context: Context, uri: Uri): String? =
         runCatching {
@@ -556,72 +538,14 @@ object RescueFiles {
         RescueDiagnosticLogs.delete(context, rescueTargetProfile())
     }
 
-    // Clear cache
-
     /** Clears verified streaming and image caches across the two internal roots. */
     fun clearCache(context: Context): Result<Int> = runRescueMutation(context) {
-        check(ProfileDataItem.ALL.none { item ->
-            item != ProfileDataItem.WAVEFORMS && isLegacyStorageShared(context, DEFAULT_PROFILE_ID, item)
-        }) { "A legacy cache is still shared and protected" }
-        val imageTargets = cacheTargets(
-            context.cacheDir.canonicalFile,
-            context.filesDir.canonicalFile,
-            profileImageCaches(context),
-            includeStreaming = false,
-        )
-        imageTargets.forEach(ProfileResetSnapshot::validateTree)
-        val streamingFiles = cleanClosedMedia(context, InactiveDownloadCleanup.Kind.STREAMING)
-        streamingFiles + imageTargets.sumOf(::deleteRescueDirectory)
+        RescueMediaCleanup.clearCache(context)
     }
-
-    /** Clears only recognized cache roots. Older unattributed files are retained. */
-    internal fun clearCacheDirs(
-        cacheDir: File,
-        filesDir: File,
-        profileCacheDirs: List<File> = emptyList(),
-        includeStreaming: Boolean = true,
-    ): Int = cacheTargets(cacheDir, filesDir, profileCacheDirs, includeStreaming).let { targets ->
-        targets.forEach(ProfileResetSnapshot::validateTree)
-        targets.sumOf(::deleteRescueDirectory)
-    }
-
-    private fun cacheTargets(
-        cacheDir: File,
-        filesDir: File,
-        profileCacheDirs: List<File>,
-        includeStreaming: Boolean,
-    ): List<File> {
-        val bases = listOf(cacheDir.canonicalFile, filesDir.canonicalFile).distinct()
-        val known = bases.flatMap { base ->
-            buildList {
-                add(base.resolve(IMAGE_CACHE_DIR))
-                if (includeStreaming) add(base.resolve(STREAMING_CACHE_DIR))
-            }
-        }
-        return (known + profileCacheDirs).distinct()
-    }
-
 
     /** Clears offline records and spans without replacing the rest of the Media3 index. */
     fun deleteDownloads(context: Context): Result<Int> = runRescueMutation(context) {
-        cleanClosedMedia(context, InactiveDownloadCleanup.Kind.DOWNLOADS)
-    }
-
-    private fun cleanClosedMedia(context: Context, kind: InactiveDownloadCleanup.Kind): Int {
-        val plans = (listOf(DEFAULT_PROFILE_ID) + context.readProfileIds()).distinct().map { id ->
-            val profile = checkNotNull(profileStorageIdentity(context, id))
-            checkNotNull(InactiveDownloadCleanup.capture(context, profile, kind, allowSelected = true)) {
-                "The selected media store is shared or could not be verified"
-            }
-        }
-        var files = 0
-        plans.forEach { plan ->
-            check(InactiveDownloadCleanup.execute(context, plan, allowSelected = true)) {
-                "The selected media store changed after $files files were cleared"
-            }
-            files += plan.displayedFiles.count { '/' in it }
-        }
-        return files
+        RescueMediaCleanup.deleteDownloads(context)
     }
 
     // Reset database (reversible)
@@ -659,7 +583,7 @@ object RescueFiles {
         check(from.deleteRecursively()) { "Cannot remove ${from.absolutePath} after copying it" }
     }
 
-    /** Swaps the live directory [live] with [backupDir] (the ping-pong of [swapDatabaseFiles] for directory trees): the live tree is parked first under a per-backup swap name, only then replaced by the backup tree — a tree created since the reset becomes the new backup, and the normal path never removes the last good copy of either. */
+    /** Parks the live tree before moving the backup, so a failed rename keeps a recovery copy. */
     internal fun swapDataDir(live: File, backupDir: File) {
         // The backup dir is per-profile, so the entry name alone is a unique
         // (and filesystem-safe) parking slot.

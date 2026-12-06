@@ -455,7 +455,7 @@ class RescueFilesTest {
         // Unrelated persistent file
         File(filesDir, "persistentQueue.data").writeText("keep")
 
-        RescueFiles.clearCacheDirs(cacheDir, filesDir)
+        RescueMediaCleanup.clearCacheDirs(cacheDir, filesDir)
 
         assertFalse(File(cacheDir, "exoplayer").exists())
         assertFalse(File(cacheDir, "coil").exists())
@@ -472,7 +472,7 @@ class RescueFilesTest {
 
     @Test
     fun `clear cache tolerates missing directories`(@TempDir tmp: File) {
-        val deleted = RescueFiles.clearCacheDirs(File(tmp, "nope1"), File(tmp, "nope2"))
+        val deleted = RescueMediaCleanup.clearCacheDirs(File(tmp, "nope1"), File(tmp, "nope2"))
         assertEquals(0, deleted)
     }
 
@@ -492,7 +492,7 @@ class RescueFilesTest {
         File(cacheDir, "exo_downloads").dirWithFile("song.bin")
         File(cacheDir, "exo_downloads_work").dirWithFile("song.bin")
 
-        RescueFiles.clearCacheDirs(
+        RescueMediaCleanup.clearCacheDirs(
             cacheDir,
             filesDir,
             listOf(File(cacheDir, "exoplayer_work"), File(cacheDir, "coil_work"), File(filesDir, "exoplayer_home")),

@@ -582,6 +582,7 @@ Refactor:
   - Separate backup artwork reference handling and relocation while preserving legacy columns and publication order.
   - Move captured storage cleanup plans and execution out of the settings screen, keeping profile identity, reader protection and atomic exclusion.
   - Separate rescue profile deletion, reset and restoration while retaining the mutation guard and boot-time deletion journal recovery.
+  - Separate verified cache and download cleanup under the existing Rescue mutation gate and cover both entry points in the main-process lease test.
 - refactor(ui): separate theme, settings and shared presentation
   - Split Theme Store discovery and filtering, creator publication documents, Glass drawing, settings search, navigation and startup presentation.
   - Move settings search redirects, aliases and prerequisite resolution beside the search rules. Keep focus, scroll and dialog lifecycles in the page.
