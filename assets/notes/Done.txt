@@ -1921,6 +1921,8 @@ Downloads, cache and storage:
   - Preserve action identifiers used by deferred cleanup and keep storage mutations behind the existing profile safeguards.
 
 Library, collections and playlists:
+- refactor(library): extract playlist observation and projection
+  - Separate playlist observation, search, and projection while keeping grid keys, readiness, selection, and reordering.
 - refactor(database): extract ordered write scheduling
   - Move FIFO batch submission and SQLite retry handling into DatabaseWriteScheduler. Keep the saved queue worker separate.
 - refactor(library): extract deferred playlist track source

@@ -1,33 +1,12 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
-
-import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
-
-
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.database.isYouTubePlaylistSource
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
-import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
-import app.n_zik.android.appTextResources
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.uiRoundnessShape
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,27 +14,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.semiBold
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,130 +36,143 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import sh.calvin.reorderable.rememberReorderableLazyGridState
-import sh.calvin.reorderable.ReorderableItem
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.enums.PlaylistSortBy
-import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
-import androidx.navigation.NavController
-import app.n_zik.android.compose.persist.persistList
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.R
-import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
-import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.enums.PlaylistsType
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.components.glass.GlassToolbarButtons
-import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.TabHeader
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.HeaderInfo
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
-import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER
-
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.autoSyncToolbutton
-import app.n_zik.android.utils.autosyncPlaylistsKey
-import app.n_zik.android.utils.importYTMPlaylists
-import app.n_zik.android.utils.importYTMLibrarySongs
-import app.n_zik.android.utils.importYTMUploadedSongs
-import app.n_zik.android.utils.importYTMUploadedAlbums
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.playlistTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-
-import app.n_zik.android.utils.showYtPlaylistsKey
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
-import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.utils.homePlaylistsOrderKey
-import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
-import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
-import app.n_zik.android.components.Sort
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.SongShuffler
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import timber.log.Timber
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.toolbar.Button
+
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.playback.services.isUnmatchedImport
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.typography
-import kotlinx.coroutines.withContext
+import app.n_zik.android.R
+import app.n_zik.android.appTextResources
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
+import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
+import app.n_zik.android.components.glass.GlassFloatingActions
+import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.glass.glassFloatingActionContent
+import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
+import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
+import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
+import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.ui.CollectionSmartShuffleCount
+import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
+import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.isYouTubePlaylistSource
+import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.ondevice.deviceLibraryEnabled
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.playback.services.isUnmatchedImport
+import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.thumbnailShape
-import app.n_zik.android.utils.formatAsTime
+import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.ui.components.tab.TabHeader
+import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.ui.components.themed.Enqueue
+import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
+import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
+import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.ui.items.PlaylistItemPlaceholder
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.onOverlay
+import app.n_zik.android.ui.styling.overlay
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
+import app.n_zik.android.utils.autoSyncToolbutton
+import app.n_zik.android.utils.autosyncPlaylistsKey
+import app.n_zik.android.utils.center
+import app.n_zik.android.utils.color
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.formatAsTime
+import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homePlaylistsOrderKey
+import app.n_zik.android.utils.importYTMLibrarySongs
+import app.n_zik.android.utils.importYTMPlaylists
+import app.n_zik.android.utils.importYTMUploadedAlbums
+import app.n_zik.android.utils.importYTMUploadedSongs
+import app.n_zik.android.utils.player.addNextOffMain
+import app.n_zik.android.utils.player.enqueueOffMain
+import app.n_zik.android.utils.playlistTypeKey
+import app.n_zik.android.utils.rememberDataStoreBooleanPreference
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.utils.showMonthlyPlaylistsKey
+import app.n_zik.android.utils.showOnDevicePlaylistsKey
+import app.n_zik.android.utils.showPinnedPlaylistsKey
+import app.n_zik.android.utils.showYtPlaylistsKey
 
 
 internal fun Modifier.playlistSelectionSemantics(isSelected: Boolean?): Modifier =
@@ -217,17 +203,13 @@ fun HomeLibrary(
 
     var playlistType by rememberPreference(playlistTypeKey, PlaylistsType.Playlist)
     val lazyGridState = rememberLazyGridState()
-    val headerOffsetState = rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val headerOffsetState = rememberSaveable { mutableFloatStateOf(0f) }
     var youtubeLibraryFilter by rememberPreference(YOUTUBE_LIBRARY_FILTER_KEY, YouTubeLibraryFilter.All)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
     // Full offline mode (spec-full-offline-mode): network toolbar actions removed;
     // the import dialog prunes its network choices.
     val offlineMode by OfflineMode.rememberEnabled()
-
-    var items by key(playlistType) { persistList<PlaylistPreview>("home/playlists/$playlistType/items") }
-
-    var itemsOnDisplay by key(playlistType) { persistList<PlaylistPreview>("home/playlists/$playlistType/on_display") }
 
     val context = LocalContext.current
     val previewSession = LocalThemePreview.current
@@ -249,20 +231,6 @@ fun HomeLibrary(
         rewindEnabled && rewindMonthlyPlaylistEnabled, rewindEnabled && rewindYearlyPlaylistEnabled, rewindPlaylistsFilter,
         rewindEnabled = rewindEnabled,
     )
-    val devicePlaylistIds by remember(previewSession) {
-        if (previewSession != null) kotlinx.coroutines.flow.flowOf(emptyList())
-        else Database.songPlaylistMapTable.onDeviceOnlyPlaylistIds()
-    }
-        .collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
-    val playlistIdsWithDeviceTracks by remember(previewSession) {
-        if (previewSession != null) flowOf(emptySet<Long>())
-        else Database.songPlaylistMapTable.playlistIdsWithDeviceTracks().map { it.toSet() }
-    }.collectAsStateWithLifecycle(emptySet(), context = NzikDispatchers.DATA)
-    val onDeviceSource = showOnDevice && playlistType == PlaylistsType.OnDevice && previewSession == null
-    val availableDevicePlaylistSongCounts =
-        if (onDeviceSource) rememberAvailableDevicePlaylistSongCounts() else emptyMap()
-    val scopeWithoutQuery = remember(libraryScope) { libraryScope.copy(query = "") }
-    var filteredItems by key(playlistType) { persistList<PlaylistPreview>("home/playlists/$playlistType/filtered") }
     LaunchedEffect(libraryScope) { itemSelector.isActive = false }
 
     val sort = when( playlistType ) {
@@ -296,15 +264,9 @@ fun HomeLibrary(
     sort.onDeviceCriterionAvailable = deviceLibraryAvailable &&
         (playlistType == PlaylistsType.Playlist || playlistType == PlaylistsType.PinnedPlaylist)
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
-    val deviceSortOrder = sort.sortOrder.takeIf { sort.sortBy == PlaylistSortBy.OnDevice }
-    val sortDevicePlaylistIds = if (deviceSortOrder != null && previewSession == null) {
-        rememberAvailableDevicePlaylistSongCounts()?.keys
-    } else emptySet()
     fun canReorderPlaylists() =
         canReorderHomePlaylists(search.filterQuery, sort.sortBy, sort.sortOrder, positionLock.isLocked())
     val itemSize = ItemSize.init( HOME_LIBRARY_ITEM_SIZE )
-
-    //</editor-fold>
 
     val importMenu = LocalLibraryPlaylistImport.current ?: rememberLibraryPlaylistImportMenu(offlineMode)
     val coroutineScope = rememberCoroutineScope()
@@ -319,66 +281,16 @@ fun HomeLibrary(
         }
     }
 
-    var searchDataReady by remember(playlistType, sort.sortBy, sort.sortOrder) { mutableStateOf(false) }
-    var completedSearchQuery by remember(playlistType, sort.sortBy, sort.sortOrder, items) { mutableStateOf<String?>(null) }
     val forceShimmer = forceLoadingShimmerPreview()
-    LaunchedEffect( playlistType, sort.sortBy, sort.sortOrder ) {
-        if (previewSession != null) {
-            val demoPlaylists = ThemePreviewDemo.playlists
-            items = sort.sortOrder.applyTo(when (sort.sortBy) {
-                PlaylistSortBy.Name -> demoPlaylists.sortedBy { it.playlist.name }
-                PlaylistSortBy.SongCount -> demoPlaylists.sortedBy { it.songCount }
-                else -> demoPlaylists
-            })
-            searchDataReady = true
-            return@LaunchedEffect
-        }
-        Database.playlistTable
-                .sortPreviews( sort.sortBy, if (deviceSortOrder != null) SortOrder.Ascending else sort.sortOrder )
-                .distinctUntilChanged()
-                .flowOn(NzikDispatchers.DATA)
-                .collect {
-                    items = it
-                    searchDataReady = true
-                }
-    }
     fun playlistDisplayName(name: String) = context.rewindDisplayName(cleanPrefix(name))
-
-    LaunchedEffect(searchDataReady, items, libraryScope.query, context) {
-        if (!searchDataReady) return@LaunchedEffect
-        val query = libraryScope.query
-        val candidates = items
-        itemsOnDisplay = withContext(NzikDispatchers.DATA) {
-            if (query.isBlank()) candidates
-            else candidates.filter { libraryScope.matchesName(it.playlist.name, ::playlistDisplayName) }
-        }
-        completedSearchQuery = query
-    }
-
-    val searchReady = searchDataReady && completedSearchQuery == search.filterQuery
-    val deviceIdsReady = devicePlaylistIds != null
-    val deviceSongCountOrder = sort.sortOrder.takeIf { onDeviceSource && sort.sortBy == PlaylistSortBy.SongCount }
-    var projectionReady by remember(
-        searchReady, itemsOnDisplay, scopeWithoutQuery, deviceIdsReady, availableDevicePlaylistSongCounts, deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds,
-    ) {
-        mutableStateOf(false)
-    }
-    LaunchedEffect(
-        searchReady, itemsOnDisplay, scopeWithoutQuery, deviceIdsReady, availableDevicePlaylistSongCounts, deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds,
-    ) {
-        if (!searchReady || !deviceIdsReady || availableDevicePlaylistSongCounts == null || sortDevicePlaylistIds == null) return@LaunchedEffect
-        val candidates = itemsOnDisplay
-        filteredItems = withContext(NzikDispatchers.DATA) {
-            val visible = scopeWithoutQuery.visible(candidates, availableDevicePlaylistSongCounts.keys)
-            if (scopeWithoutQuery.type == PlaylistsType.OnDevice) {
-                projectDevicePlaylistPreviews(visible, availableDevicePlaylistSongCounts, deviceSongCountOrder)
-            } else if (deviceSortOrder != null) {
-                visible.groupByDeviceAvailability(deviceSortOrder) { it.playlist.id in sortDevicePlaylistIds }
-            } else visible
-        }
-        projectionReady = true
-    }
-    val gridReady = searchReady && projectionReady
+    val playlistObservation = observeHomeLibraryPlaylists(
+        context, previewSession, libraryScope, showOnDevice, sort, ::playlistDisplayName,
+    )
+    var itemsOnDisplay by playlistObservation.itemsOnDisplay
+    val filteredItems by playlistObservation.filteredItems
+    val devicePlaylistIds by playlistObservation.devicePlaylistIds
+    val playlistIdsWithDeviceTracks by playlistObservation.playlistIdsWithDeviceTracks
+    val gridReady = playlistObservation.gridReady
     val displayedGrid = rememberHomeFilteredGrid("playlists", lazyGridState, gridReady, filteredItems) { it.playlist.id }
     fun actionTargets() = if (gridReady) {
         homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive)
@@ -473,7 +385,6 @@ fun HomeLibrary(
         else flowOf(emptyMap())
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    // START: Additional playlists
     val homePlaylistsOrderPref by rememberPreference(homePlaylistsOrderKey, "")
 
     val buttonsList = rememberHomeLibraryPlaylistChips(
@@ -483,7 +394,6 @@ fun HomeLibrary(
         showPinnedPlaylists = showPinnedPlaylists,
         showRewind = showRewind,
     )
-    // END - Additional playlists
 
     LaunchedEffect(showPinnedPlaylists, showRewind, showYtPlaylists, showOnDevice, playlistType) {
         if (!showOnDevice && playlistType == PlaylistsType.OnDevice) playlistType = PlaylistsType.Playlist
@@ -499,13 +409,11 @@ fun HomeLibrary(
     val doAutoSync by rememberPreference(autosyncPlaylistsKey, false)
     var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
 
-    // START: Import YTM playlists
     LaunchedEffect(justSynced, doAutoSync) {
         if (previewSession == null && !justSynced) {
             justSynced = runHomeLibrarySync { importYTMPlaylists() }
         }
     }
-    // END: Import YTM playlists
 
 
     var refreshing by remember { mutableStateOf(false) }
@@ -607,7 +515,7 @@ fun HomeLibrary(
                 )
 
                 val hapticFeedback = LocalHapticFeedback.current
-                val reorderableLazyGridState = sh.calvin.reorderable.rememberReorderableLazyGridState(
+                val reorderableLazyGridState = rememberReorderableLazyGridState(
                     lazyGridState = lazyGridState
                 ) { from, to ->
                     if (!canReorderPlaylists()) return@rememberReorderableLazyGridState
