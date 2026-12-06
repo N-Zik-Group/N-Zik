@@ -590,6 +590,7 @@ Refactor:
   - Share the extracted theme archive builder between local save and publication, with the same preview order, captions and checksums.
   - Separate submission page loading and revision resolution from the form while preserving Compose placement, draft and capture state.
   - Move Theme Store preview file retrieval and its shared locks together. Preserve SHA-256 checks, the byte limit, atomic writes and offline fallback.
+  - Separate Explorer search controls, status and grid item declarations. Preserve the screen-owned search state, item keys, section order and actions.
 - refactor(tests): organize regression suites by responsibility
   - Split six large suites while keeping their 252 test cases and the fixtures they rely on.
   - Separate maintenance convergence, jobs and incident scenarios and retain the original 67 test cases.

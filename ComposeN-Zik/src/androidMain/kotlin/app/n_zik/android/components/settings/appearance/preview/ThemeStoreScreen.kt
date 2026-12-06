@@ -1,11 +1,5 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.semantics
-
 import android.content.SharedPreferences
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -48,6 +42,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +56,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
@@ -571,117 +571,66 @@ private fun ThemeStoreLanding(
             }
             when (if (section?.downloaded == true) StoreTab.Downloaded else shownTab) {
                 StoreTab.Explore -> {
-                    item(key = "store-search", span = { GridItemSpan(maxLineSpan) }) {
-                        Box(tabContentModifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                UnifiedSearchBar(
-                                    input = query,
-                                    onInputChanged = { query = it },
-                                    placeholderRes = R.string.theme_store_search,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClear = { query = TextFieldValue() },
-                                    textFieldTestTag = "themeStoreSearch",
-                                )
-                                StoreTagFilters(tags, effectiveTag, selectedTags, { tag = it }) {
-                                    advancedTags = it
-                                    tag = null
-                                }
-                            }
-                        }
-                    }
-                    if (themes == null) {
-                        if (loading) {
-                            items(4, key = { "theme-loading:$it" }) { ThemeStoreCardPlaceholder(tabContentModifier) }
-                        } else item(span = { GridItemSpan(maxLineSpan) }) {
-                            Column(tabContentModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                                UiButton(onClick = { expireThemeStoreReads(); retry++ }) {
-                                    androidx.compose.material3.Text(stringResource(R.string.common_action_retry))
-                                }
-                            }
-                        }
-                    }
+                    exploreThemeSearch(
+                        tabContentModifier = tabContentModifier,
+                        query = { query },
+                        onQueryChange = { query = it },
+                        tags = tags,
+                        effectiveTag = effectiveTag,
+                        selectedTags = selectedTags,
+                        onTagChange = { tag = it },
+                        onAdvancedTagsChange = {
+                            advancedTags = it
+                            tag = null
+                        },
+                    )
                     val hasResults = filtered.isNotEmpty() || matchingCreators.isNotEmpty() ||
                         (isPreviewSection && authorIds.isNotEmpty())
-                    when {
-                        !hasResults && themes != null -> item(key = "store-search-empty", span = { GridItemSpan(maxLineSpan) }) {
-                            Box(tabContentModifier.fillMaxWidth()) {
-                                if (hasExploreQuery) {
-                                    SearchEmptyFeedback(query.text, empty = true, loading = loading || creatorsPending || forceLoadingShimmerPreview())
-                                    SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight))
-                                } else {
-                                    StoreEmptyMessage(R.string.theme_store_no_results, Modifier.heightIn(min = emptyContentHeight))
-                                }
-                            }
-                        }
-                        hasResults -> {
-                            if (isPreviewSection) {
-                                ThemeStoreSection.entries.filter { it != ThemeStoreSection.Authors && !it.downloaded }.forEach { category ->
-                                    val matches = filtered.filter { category.includes(it, verifiedIds) }
-                                    if (matches.isNotEmpty()) {
-                                        item(key = "section:${category.routeKey}", span = { GridItemSpan(maxLineSpan) }) {
-                                            Box(tabContentModifier.animateItem().fillMaxWidth().padding(top = if (category == ThemeStoreSection.New) 0.dp else 20.dp)) {
-                                                StoreSectionHeader(category.label) { onSeeAll(category) }
-                                            }
-                                        }
-                                        items(matches.take(4), key = { "${category.routeKey}:${it.themeId}" }) { theme ->
-                                            ThemeStoreCard(theme, catalog, glass, suspended = "${theme.themeId}:theme" in pendingReports, official = verifiedIds?.contains(theme.author.githubId) == true, modifier = tabContentModifier.animateItem(), showCatalogInfo = true, refreshVersion = retry, download = downloadControl(theme), onOpen = { onOpenTheme(theme) })
-                                        }
-                                    }
-                                }
-                                if (authorIds.isNotEmpty()) {
-                                    item(key = "section:authors", span = { GridItemSpan(maxLineSpan) }) {
-                                        Box(tabContentModifier.animateItem().fillMaxWidth().padding(top = 20.dp)) {
-                                            StoreSectionHeader(R.string.theme_store_authors) { onSeeAll(ThemeStoreSection.Authors) }
-                                        }
-                                    }
-                                    items(authorIds.take(4), key = { "creator:$it" }, span = { GridItemSpan(maxLineSpan) }) { id ->
-                                        Box(tabContentModifier.animateItem()) {
-                                            CreatorCard(
-                                                creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
-                                                followed = follows.any { it.githubId == id }, official = verifiedIds?.contains(id) == true, onFollow = toggleFollow,
-                                                publicationAlerts = publicationAlertsFor(id),
-                                                canSetPublicationAlerts = themes != null,
-                                                onTogglePublicationAlerts = { togglePublicationAlerts(id) },
-                                                onEditProfile = onEditCreator.takeIf { id == ownCreatorId },
-                                            ) { onOpenCreator(id) }
-                                        }
-                                    }
-                                }
-                            } else {
-                                if (matchingCreators.isNotEmpty()) {
-                                    item(key = "search-creators", span = { GridItemSpan(maxLineSpan) }) {
-                                        Box(tabContentModifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150))) {
-                                            StoreSectionHeader(R.string.theme_store_authors)
-                                        }
-                                    }
-                                    items(matchingCreators, key = { "creator-result:$it" }, span = { GridItemSpan(maxLineSpan) }) { id ->
-                                        Box(tabContentModifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150))) {
-                                            CreatorCard(
-                                                creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
-                                                followed = follows.any { it.githubId == id },
-                                                official = verifiedIds?.contains(id) == true,
-                                                onFollow = toggleFollow,
-                                                publicationAlerts = publicationAlertsFor(id),
-                                                canSetPublicationAlerts = themes != null,
-                                                onTogglePublicationAlerts = { togglePublicationAlerts(id) },
-                                                onEditProfile = onEditCreator.takeIf { id == ownCreatorId },
-                                            ) { onOpenCreator(id) }
-                                        }
-                                    }
-                                }
-                                if (section == null && filtered.isNotEmpty()) item(key = "theme-search-results", span = { GridItemSpan(maxLineSpan) }) {
-                                    Box(tabContentModifier.animateItem().fillMaxWidth()) {
-                                        StoreSectionHeader(R.string.theme_store_results)
-                                    }
-                                }
-                                items(filtered, key = { it.themeId }) { theme ->
-                                    ThemeStoreCard(theme, catalog, glass, suspended = "${theme.themeId}:theme" in pendingReports, official = verifiedIds?.contains(theme.author.githubId) == true, modifier = tabContentModifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150)), showCatalogInfo = true, refreshVersion = retry, download = downloadControl(theme), onOpen = { onOpenTheme(theme) })
-                                }
-                            }
-                        }
-                        else -> Unit
-                    }
+                    exploreThemeStatus(
+                        tabContentModifier = tabContentModifier,
+                        hasThemes = { themes != null },
+                        loading = { loading },
+                        hasResults = hasResults,
+                        hasExploreQuery = hasExploreQuery,
+                        creatorsPending = creatorsPending,
+                        query = { query.text },
+                        emptyContentHeight = { emptyContentHeight },
+                        onRetry = retryCatalog,
+                    )
+                    if (hasResults) exploreThemeItems(
+                        section = section,
+                        isPreviewSection = isPreviewSection,
+                        filtered = filtered,
+                        authorIds = authorIds,
+                        matchingCreators = matchingCreators,
+                        verifiedIds = verifiedIds,
+                        tabContentModifier = tabContentModifier,
+                        onSeeAll = onSeeAll,
+                        themeCard = { theme, modifier ->
+                            ThemeStoreCard(
+                                theme, catalog, glass,
+                                suspended = "${theme.themeId}:theme" in pendingReports,
+                                official = verifiedIds?.contains(theme.author.githubId) == true,
+                                modifier = modifier,
+                                showCatalogInfo = true,
+                                refreshVersion = retry,
+                                download = downloadControl(theme),
+                                onOpen = { onOpenTheme(theme) },
+                            )
+                        },
+                        creatorCard = { id ->
+                            CreatorCard(
+                                creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
+                                followed = follows.any { it.githubId == id },
+                                official = verifiedIds?.contains(id) == true,
+                                onFollow = toggleFollow,
+                                publicationAlerts = publicationAlertsFor(id),
+                                canSetPublicationAlerts = themes != null,
+                                onTogglePublicationAlerts = { togglePublicationAlerts(id) },
+                                onEditProfile = onEditCreator.takeIf { id == ownCreatorId },
+                            ) { onOpenCreator(id) }
+                        },
+                    )
                 }
                 StoreTab.Downloaded -> downloadedThemeItems(
                     builtIn = builtIn,
