@@ -1,11 +1,17 @@
 package app.n_zik.android.download.utils
 
 import android.net.Uri
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadProgress
 import androidx.media3.exoplayer.offline.DownloadRequest
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -15,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.enums.DownloadQualityFormat
@@ -78,6 +85,39 @@ class DownloadProgressTrackerTest {
         runCurrent()
         assertEquals(3, sampleNumber)
         assertEquals(mapOf("track" to 0.5f), tracker.progresses.value)
+    }
+
+    @Test
+    fun `the manager looper publishes a sample before processing removal`() = runTest {
+        val thread = HandlerThread("download-manager-test").apply { start() }
+        val looper = thread.looper
+        val tracker = DownloadProgressTracker()
+        val manager = mockk<DownloadManager>()
+        val download = download(request("track").build(), length = 100L, bytes = 25L)
+        var sampleBeforeRemoval: Map<String, Float>? = null
+        every { manager.applicationLooper } returns looper
+        every { manager.currentDownloads } answers {
+            assertEquals(looper, Looper.myLooper())
+            listOf(download)
+        }
+
+        val job = backgroundScope.launch { tracker.track(manager, DownloadProgressTicker()) }
+        try {
+            runCurrent()
+            Handler(looper).post {
+                sampleBeforeRemoval = tracker.progresses.value
+                tracker.remove("track")
+            }
+            shadowOf(looper).idle()
+
+            assertEquals(mapOf("track" to 0.25f), sampleBeforeRemoval)
+            assertEquals(emptyMap<String, Float>(), tracker.progresses.value)
+        } finally {
+            job.cancel()
+            shadowOf(looper).idle()
+            thread.quitSafely()
+            thread.join()
+        }
     }
 
     private fun request(id: String) = DownloadRequest.Builder(id, Uri.parse("https://example.test/track"))

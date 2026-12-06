@@ -462,8 +462,9 @@ object MyDownloadHelper {
                 )
             }
 
+            val manager = downloadManager
             coroutineScope.launch {
-                progressTracker.track(progressTicker) { downloadManager.currentDownloads }
+                progressTracker.track(manager, progressTicker)
             }
             try {
                 getDownloads()
@@ -489,7 +490,6 @@ object MyDownloadHelper {
             } catch (error: Exception) {
                 Timber.tag("MyDownloadHelper").w(error, "Unable to seed the download library from the index")
             }
-            val manager = downloadManager
             Handler(manager.applicationLooper).post {
                 manager.whenInitialized {
                     // A cleanup callback cannot arrive for rejected rows removed directly from the index.

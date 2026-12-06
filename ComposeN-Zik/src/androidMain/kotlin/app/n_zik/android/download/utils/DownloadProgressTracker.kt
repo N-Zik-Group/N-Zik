@@ -2,12 +2,17 @@ package app.n_zik.android.download.utils
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Owns the live progress shared by the app and Bridge readers. */
 @UnstableApi
@@ -15,10 +20,18 @@ internal class DownloadProgressTracker {
     private val mutableProgresses = MutableStateFlow<Map<String, Float>>(emptyMap())
     val progresses = mutableProgresses.asStateFlow()
 
+    suspend fun track(manager: DownloadManager, ticker: DownloadProgressTicker) {
+        withContext(NzikDispatchers.forLooper(manager.applicationLooper)) {
+            track(ticker) { manager.currentDownloads }
+        }
+    }
+
     suspend fun track(ticker: DownloadProgressTicker, readCurrentDownloads: () -> List<Download>) {
         while (currentCoroutineContext().isActive) {
             val currentDownloads = try {
                 readCurrentDownloads()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 Timber.tag("DownloadProgressTracker").w(error, "Unable to sample current downloads")
                 emptyList()
