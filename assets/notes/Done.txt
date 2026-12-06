@@ -1957,6 +1957,8 @@ Menus, dialogs and toolbars:
   - Retain complete media items and route toolbar actions through the same handlers.
 
 Settings, profiles and maintenance:
+- refactor(rescue): extract document actions
+  - Move ordered document launchers and result handlers while preserving profile capture, confirmations, and write guards.
 - refactor(accounts): extract the GitHub login web view
   - Keep device login and installation WebView handling together, with the original URL rules, callbacks, and cleanup.
 - refactor(settings): separate feedback, backup scheduling and startup maintenance

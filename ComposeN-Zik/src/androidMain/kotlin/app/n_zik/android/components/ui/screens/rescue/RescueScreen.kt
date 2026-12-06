@@ -3,13 +3,12 @@ package app.n_zik.android.components.ui.screens.rescue
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+
 import android.app.Activity
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,14 +50,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.export.rememberDatabaseExport
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
-import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.coil.rememberImageLoadingPainter
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -75,21 +73,8 @@ import app.n_zik.android.utils.resolveProfileDisplayName
 
 /** Time left to read the confirmation toast before the `:rescue` process is ended. */
 private const val PROCESS_EXIT_DELAY_MS = 1_500L
+// Block further writes while this process holds pre-restore preferences.
 private var restoreExitPending = false
-
-/** Keep the settings picker independent of the main process import UI. */
-private val IMPORT_SETTINGS_MIMES: Array<String> = arrayOf(
-    "text/csv",
-    "text/comma-separated-values",
-    "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-)
-
-/** MIME types accepted by the Rescue "Import accounts" (profile state) picker. */
-private val IMPORT_PROFILE_STATE_MIMES: Array<String> = arrayOf(
-    "text/plain",
-    "application/octet-stream"
-)
 
 /** Presents recovery actions in the isolated Rescue process. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,10 +90,7 @@ fun RescueScreen() {
 
     RescueFiles.initialize(context)
 
-    // Target profile for the data actions - the selector below the section header
-    // lets the rescue operate a profile other than the active one (its database is
-    // not open, so writing its files directly is safe). In-memory only: the app's
-    // active profile is never switched from here.
+    // Rescue can target another profile without switching the app's active profile.
     var targetProfile by remember { mutableStateOf(RescueFiles.rescueTargetProfile()) }
     var profileOptions by remember { mutableStateOf<List<ProfileOption>>(emptyList()) }
 
@@ -148,8 +130,6 @@ fun RescueScreen() {
     // Category filter: which scope of actions is shown - per-profile (with the profile
     // target as subcategory) or the entire app. All is the default.
     var rescueCategory by remember { mutableStateOf(RescueCategory.ALL) }
-
-    // Set once restored settings are waiting for this process to end: no other write may run.
 
     // Which actions are available depends on files on disk (logs, backups). Read off the main
     // thread and re-read after every action so the cards never stay stale.
@@ -198,11 +178,7 @@ fun RescueScreen() {
             isActive = false,
         )
 
-    /**
-     * Runs [onProceed] - behind a cross-profile confirmation when the picked file's
-     * name carries the tag of another profile (a backup taken under a different
-     * profile). Unprofiled names proceed straight away.
-     */
+    /** Confirms imports whose backup filename names a different profile. */
     fun withCrossProfileGuard(uri: Uri, onProceed: () -> Unit) {
         val tag = RescueFiles.documentDisplayName(context, uri)
             ?.let { RescueFiles.backupProfileTagOf(it, BuildConfig.APP_NAME) }
@@ -213,15 +189,7 @@ fun RescueScreen() {
         }
     }
 
-    // Status of the main process, watched by the process guard (guardWrite). Poll every
-    // second while it is alive: the kill request sent when the screen opened usually lands
-    // within a few seconds, so the status moves on its own. Liveness comes from
-    // RescueProcess.isMainProcessLikelyAlive (below 31 the process probe is trustworthy;
-    // from 31 on the marker refreshed by the main process decides). When the process is
-    // observed dead the pending kill is discarded - a stale flag would make the next
-    // healthy launch end itself at startup. From 31 on, the flag consumed by the kill
-    // receiver also turns the status to "stopped" while the marker is still fresh.
-    // A new kill request restarts the polling via killRequestGeneration.
+    // The kill request and liveness marker can clear at different times on Android 12+.
     var mainProcessRunning by remember { mutableStateOf<Boolean?>(null) }
     var killRequestGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(killRequestGeneration) {
@@ -233,9 +201,7 @@ fun RescueScreen() {
                 // Detection failed: keep the last known state and retry - never cancel on unknown.
                 likelyAlive == null -> Unit
                 likelyAlive -> {
-                    // From 31 on the marker alone is not enough: the kill may have landed
-                    // already - the flag is gone once the kill receiver consumed it, while the
-                    // marker is still fresh for up to 15 s. Unknown flag state → still pending.
+                    // Android 12+ can retain a fresh marker for 15 seconds after the flag is consumed.
                     val killPending =
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             runCatching {
@@ -253,10 +219,7 @@ fun RescueScreen() {
                     }
                 }
                 else -> {
-                    // The main process is observed dead: discard the pending kill request so it
-                    // never leaks into the next launch and makes a healthy app end itself at
-                    // startup (below 31 the trustworthy probe says dead; from 31 on the stale
-                    // marker does - covering a process that died without consuming the flag).
+                    // Discard the request so it cannot kill the next healthy launch.
                     runCatching {
                         withContext(NzikDispatchers.DATA) { RescueProcess.cancelKillRequest(context) }
                     }
@@ -330,13 +293,10 @@ fun RescueScreen() {
         }
     }
 
-    // Helper to check main process before write actions
     fun guardWrite(action: () -> Unit) {
         // A write now would commit this process's stale in-memory preferences over the restored files.
         if (restoreExitPending) return
-        // Likely-alive, not raw probe: from 31 on the probe is restricted to the calling
-        // process and would always say "not running", letting a live main process through. The
-        // DB-busy guard (checkpointWal) stays the last resort when the marker misleads.
+        // Android 12+ limits process queries to the caller. The WAL checkpoint is the final DB guard.
         if (RescueProcess.isMainProcessLikelyAlive(context)) {
             Toasty.warning(context, context.getString(R.string.recovery_main_process_running), Toast.LENGTH_LONG, true).show()
         } else {
@@ -392,124 +352,21 @@ fun RescueScreen() {
         )
     }
 
-    // SAF launchers
-    val exportDatabase = rememberDatabaseExport(
-        prepare = { RescueFiles.prepareDatabaseExport(context) },
+    val documents = rememberRescueDocumentActions(
         context = context,
-        onResult = { showResult(it) },
+        scope = scope,
+        targetProfile = { targetProfile },
+        restoreExitPending = { restoreExitPending },
+        withCrossProfileGuard = ::withCrossProfileGuard,
+        guardWrite = ::guardWrite,
+        showResult = ::showResult,
+        showSettingsResult = ::showSettingsResult,
+        includeYtb = includeYtb,
+        includeDiscord = includeDiscord,
+        includeLastfm = includeLastfm,
+        includeGitHub = includeGitHub,
+        includeProxy = includeProxy,
     )
-
-    val importDbLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
-        withCrossProfileGuard(uri) {
-            guardWrite {
-                scope.launch {
-                    val result = withContext(NzikDispatchers.DATA) { RescueFiles.importDatabase(context, uri) }
-                    showResult(result)
-                }
-            }
-        }
-    }
-
-    val exportSettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri: Uri? ->
-        if (uri == null || restoreExitPending) return@rememberLauncherForActivityResult
-        val profile = targetProfile
-        val exportYouTube = includeYtb.value
-        val exportDiscord = includeDiscord.value
-        val exportLastFm = includeLastfm.value
-        val exportProxy = includeProxy.value
-        val exportGitHub = includeGitHub.value
-        scope.launch {
-            val result = withContext(NzikDispatchers.DATA) {
-                val wantsCredentials = exportYouTube || exportDiscord || exportLastFm || exportProxy || exportGitHub
-                RescueFiles.exportSettings(
-                    context, uri,
-                    if (wantsCredentials) runCatching { profileSecurePrefs(context, profile) } else null,
-                    exportYouTube, exportDiscord, exportLastFm, exportProxy, exportGitHub, profile = profile
-                )
-            }
-            showSettingsResult(result)
-        }
-    }
-
-    val importSettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
-        val profile = targetProfile
-        withCrossProfileGuard(uri) {
-            guardWrite {
-                scope.launch {
-                    val result = withContext(NzikDispatchers.DATA) {
-                        RescueFiles.importSettings(context, uri, profile = profile) {
-                            runCatching { profileSecurePrefs(context, profile) }
-                        }
-                    }
-                    showSettingsResult(result)
-                }
-            }
-        }
-    }
-
-    // Profile state (list + faces) - the archive the auto backup writes
-    val exportProfileStateLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = withContext(NzikDispatchers.DATA) { RescueFiles.exportProfileState(context, uri) }
-            showResult(result, context.getString(R.string.recovery_accounts_exported))
-        }
-    }
-
-    val importProfileStateLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
-        withCrossProfileGuard(uri) {
-            guardWrite {
-                scope.launch {
-                    val result = withContext(NzikDispatchers.DATA) { RescueFiles.importProfileState(context, uri) }
-                    showResult(
-                        result,
-                        result.getOrNull()?.let { applied ->
-                            when {
-                                applied.profiles > 0 ->
-                                    context.getString(R.string.recovery_accounts_imported_count, applied.profiles)
-                                // A base-only archive restores the base face and/or name, not a profile count.
-                                applied.faces > 0 || applied.names > 0 ->
-                                    context.getString(R.string.backup_import_profile_state_complete_base)
-                                else ->
-                                    context.getString(R.string.recovery_accounts_imported_count, 0)
-                            }
-                        }
-                    )
-                }
-            }
-        }
-    }
-
-    val exportLogsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = withContext(NzikDispatchers.DATA) { RescueFiles.exportCrashLogs(context, uri) }
-            result.onSuccess { found ->
-                if (found == true) {
-                    showResult(Result.success(Unit))
-                } else {
-                    Toasty.warning(context, context.getString(R.string.recovery_no_logs), Toast.LENGTH_SHORT, true).show()
-                }
-            }.onFailure { e ->
-                showResult(Result.failure<Unit>(e))
-            }
-        }
-    }
 
     // Confirmation dialog
     DialogPresence(target = confirmAction) { pending ->
@@ -556,7 +413,7 @@ fun RescueScreen() {
             onDismiss = { showCredentialToggles = false },
             onExport = {
                 showCredentialToggles = false
-                exportSettingsLauncher.launch("${BuildConfig.APP_NAME} $date Settings.csv")
+                documents.exportSettings("${BuildConfig.APP_NAME} $date Settings.csv")
             },
         )
     }
@@ -666,18 +523,11 @@ fun RescueScreen() {
             RescueHeader(title = stringResource(R.string.recovery_center))
         },
         containerColor = MaterialTheme.colorScheme.background,
-        // Like the app's screens: the scaffold background stretches behind the transparent
-        // system bars (full height, no band under the nav buttons) and the content scrolls
-        // behind them - the header owns its status-bar padding.
+        // Let content scroll behind the bars; the header owns the top inset.
         contentWindowInsets = WindowInsets(0.dp)
     ) { paddingValues ->
-        // Fake bottom padding: the room the nav buttons take, appended INSIDE the scroll so
-        // the last card can settle above the transparent buttons instead of ending hidden
-        // behind them (0 on devices with a side nav bar).
+        // Reserve the bottom inset inside the scroll so the last card can clear the nav buttons.
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        // The 16dp margin goes INSIDE the scroll: applied before verticalScroll it shrinks the
-        // viewport itself, so the scrolling content is clipped 16dp above the screen bottom
-        // instead of running behind the transparent nav buttons.
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -749,7 +599,7 @@ fun RescueScreen() {
 
                     RescueProfileDatabaseSection(
                         hasLegacyArchives = fileState.protectedHistoryArchives.isNotEmpty(),
-                        exporting = exportDatabase.inProgress,
+                        exporting = documents.databaseExporting,
                         hasBackup = fileState.hasDatabaseBackup,
                         onRecoverLegacyMedia = {
                             val id = targetProfile
@@ -761,11 +611,11 @@ fun RescueScreen() {
                                 }
                             }
                         },
-                        onExport = exportDatabase.launch,
+                        onExport = documents.exportDatabase,
                         onImport = {
                             guardWrite {
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_import_database) {
-                                    importDbLauncher.launch(DatabaseBackup.importMimes)
+                                    documents.importDatabase()
                                 }
                             }
                         },
@@ -807,7 +657,7 @@ fun RescueScreen() {
                         onImport = {
                             guardWrite {
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_import_settings) {
-                                    importSettingsLauncher.launch(IMPORT_SETTINGS_MIMES)
+                                    documents.importSettings()
                                 }
                             }
                         },
@@ -844,7 +694,6 @@ fun RescueScreen() {
                 }
             }
 
-            // ─── ALL ─── (selected category; the app-wide actions - no target profile)
             AnimatedVisibility(
                 visible = rescueCategory == RescueCategory.ALL,
                 enter = rescueCategoryEnter,
@@ -860,14 +709,14 @@ fun RescueScreen() {
                         hasDeletableProfiles = profileOptions.any { it.id != DEFAULT_PROFILE_ID },
                         hasProfileBackups = fileState.profileBackups.isNotEmpty(),
                         onExport = {
-                            exportProfileStateLauncher.launch(
+                            documents.exportProfileState(
                                 "${BuildConfig.APP_NAME}_${targetProfile}_${fullDate}_Profiles_Export.txt"
                             )
                         },
                         onImport = {
                             guardWrite {
                                 confirmAction = ConfirmAction(R.string.recovery_confirm_import_accounts) {
-                                    importProfileStateLauncher.launch(IMPORT_PROFILE_STATE_MIMES)
+                                    documents.importProfileState()
                                 }
                             }
                         },
@@ -894,7 +743,7 @@ fun RescueScreen() {
                         hasLogs = fileState.hasLogs,
                         hasDeletableLogs = fileState.hasDeletableLogs,
                         onExport = {
-                            exportLogsLauncher.launch("${BuildConfig.APP_NAME} $date Logs.txt")
+                            documents.exportLogs("${BuildConfig.APP_NAME} $date Logs.txt")
                         },
                         onDelete = {
                             guardWrite {
