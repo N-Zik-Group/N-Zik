@@ -1917,6 +1917,8 @@ Downloads, cache and storage:
   - Preserve action identifiers used by deferred cleanup and keep storage mutations behind the existing profile safeguards.
 
 Library, collections and playlists:
+- refactor(library): extract deferred playlist track source
+  - Resolve current playlist targets on invocation and leave device scans and track reads deferred. Retain the queue, shuffle, add and CSV source rules.
 - refactor(library): separate playlist loading, matching dialogs and metadata writes
   - Isolate online playlist pagination and progress while retaining live parental preferences, request ownership and retry rules.
   - Move Home matching dialogs and MediaStore write actions while retaining the menu state, live offline guard, consent and write coordination.

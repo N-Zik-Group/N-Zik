@@ -11,7 +11,6 @@ import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.database.isYouTubePlaylistSource
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
@@ -29,11 +28,9 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,7 +77,6 @@ import app.n_zik.android.enums.PlaylistSortBy
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import androidx.navigation.NavController
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
@@ -168,22 +164,16 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.appContext
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.playback.services.isUnmatchedImport
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withPodcastSourceFallback
-import app.n_zik.android.models.Song
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.typography
 import kotlinx.coroutines.withContext
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
@@ -201,9 +191,6 @@ import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 
 internal fun Modifier.playlistSelectionSemantics(isSelected: Boolean?): Modifier =
     if (isSelected == null) this else semantics { selected = isSelected }
-
-internal fun homeLibraryActionSongs(tracks: List<Pair<Song, Playlist?>>, forPlayback: Boolean): List<Pair<Song, Playlist?>> =
-    if (forPlayback) tracks.filterNot { it.first.isUnmatchedImport } else tracks
 
 @Composable
 internal fun HomeLibraryPlaylistCount(displayedGrid: List<PlaylistPreview>?) {
@@ -226,10 +213,8 @@ fun HomeLibrary(
 ) {
     val menuState = LocalMenuState.current
     val binder = LocalPlayerServiceBinder.current
-    
-    // Essentials
 
-    // Non-vital
+
     var playlistType by rememberPreference(playlistTypeKey, PlaylistsType.Playlist)
     val lazyGridState = rememberLazyGridState()
     val headerOffsetState = rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -413,32 +398,12 @@ fun HomeLibrary(
     }
     val action = rememberHomeSongAction("HomeLibrary") {
         if (!gridReady || previewSession != null) return@rememberHomeSongAction null
-        val targets = actionTargets()
-        val ids = targets.map { it.playlist.id }
-        val playlists = targets.associate { it.playlist.id to it.playlist }
-        if (itemSelector.isActive && ids.isEmpty()) return@rememberHomeSongAction null
-        val deviceOnly = playlistType == PlaylistsType.OnDevice
-        val load: suspend () -> List<Pair<Song, Playlist?>> = {
-            val eligible = if (deviceOnly) context.scanDeviceLibrary().songIds else emptySet()
-            loadHomeParentItems(
-                ids, Database.songPlaylistMapTable::songsForHomePlaylists,
-                include = { _, song -> !deviceOnly || (song.isLocal && song.id in eligible) },
-            ) { playlistId, song ->
-                song to playlists[playlistId]
-            }
-        }
-        load
-    }
-    val captureMediaItems = { forPlayback: Boolean ->
-        action.snapshot()?.let { load ->
-            suspend {
-                withContext(NzikDispatchers.DATA) {
-                    load()?.let { homeLibraryActionSongs(it, forPlayback) }?.map { (song, playlist) ->
-                        song.asMediaItem.withPodcastSourceFallback(playlist.podcastEpisodeFallback())
-                    }
-                }
-            }
-        }
+        captureHomeLibraryTracks(
+            context = context,
+            targets = actionTargets(),
+            selectionActive = itemSelector.isActive,
+            deviceOnly = playlistType == PlaylistsType.OnDevice,
+        )
     }
     val smartShuffle = rememberCollectionSmartShuffle(
         key = filteredItems,
@@ -449,12 +414,12 @@ fun HomeLibrary(
     )
     val shuffle = SongShuffler.deferredMediaItems {
         val includeRecommendations = !itemSelector.isActive
-        val load = captureMediaItems(true)
+        val load = action.captureHomeLibraryMediaItems(forPlayback = true)
         load?.let { suspend { it()?.let { tracks -> if (includeRecommendations) smartShuffle.mix(tracks) else tracks } } }
     }
     fun queueSelection(playNext: Boolean) {
         val player = binder?.player ?: return
-        val load = captureMediaItems(true) ?: return
+        val load = action.captureHomeLibraryMediaItems(forPlayback = true) ?: return
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
@@ -473,7 +438,7 @@ fun HomeLibrary(
     val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
-        captureMediaItems = { captureMediaItems(false) },
+        captureMediaItems = { action.captureHomeLibraryMediaItems(forPlayback = false) },
         onFailure = { error, preview ->
             Timber.tag("HomeLibrary").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
         },
@@ -529,7 +494,7 @@ fun HomeLibrary(
 
 
 
-    
+
 
     val doAutoSync by rememberPreference(autosyncPlaylistsKey, false)
     var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
@@ -581,7 +546,6 @@ fun HomeLibrary(
         Box(
             modifier = Modifier
                 .background(colorPalette().background0)
-                //.fillMaxSize()
                 .fillMaxHeight()
                 .fillMaxWidth()
         ) {
@@ -650,7 +614,7 @@ fun HomeLibrary(
                     val mutableItemsOnDisplay = itemsOnDisplay.toMutableList()
                     val fromIndex = mutableItemsOnDisplay.indexOfFirst { it.playlist.id == from.key }
                     val toIndex = mutableItemsOnDisplay.indexOfFirst { it.playlist.id == to.key }
-                    
+
                     if (fromIndex != -1 && toIndex != -1) {
                         val movedItem = mutableItemsOnDisplay.removeAt(fromIndex)
                         mutableItemsOnDisplay.add(toIndex, movedItem)
@@ -670,7 +634,7 @@ fun HomeLibrary(
                             }
                     exportDialog.Render()
                     createPlaylist.Render()
-                    
+
                     HomeLibraryPlaylistDeletionConfirmation(
                         menuState = menuState,
                         target = pendingDeletion,
