@@ -2,6 +2,8 @@ package app.n_zik.android.core.profiles
 
 import android.app.Activity
 import android.content.Context
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.notifications.cancelProfileNotifications
@@ -30,9 +32,7 @@ internal fun executeRegisteredProfileSwitch(profile: ProfileStorageIdentity, con
 internal fun executeProfileSwitch(profile: String, context: Context): Boolean {
     val leftProfile = getActiveProfile(context)
 
-    // Flush the outgoing profile while both accessors still resolve its stores.
-    context.preferences.edit().commit()
-    context.encryptedPreferences.edit().commit()
+    if (!flushOutgoingProfile(context)) return false
     if (!setActiveProfile(profile, context)) return false
 
     // Pending notifications survive process death, so cancel them on the outgoing channels.
@@ -48,4 +48,18 @@ internal fun executeProfileSwitch(profile: String, context: Context): Boolean {
     // The incoming channels must exist before the caller exits the process.
     ensureProfileChannels(context, profile)
     return true
+}
+
+private fun flushOutgoingProfile(context: Context): Boolean {
+    return try {
+        val flushed = context.preferences.edit().commit() &&
+            context.encryptedPreferences.edit().commit()
+        if (!flushed) Timber.tag("ProfileRuntimeSwitch").w("Unable to flush outgoing profile preferences")
+        flushed
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Timber.tag("ProfileRuntimeSwitch").w(error, "Unable to access outgoing profile preferences")
+        false
+    }
 }

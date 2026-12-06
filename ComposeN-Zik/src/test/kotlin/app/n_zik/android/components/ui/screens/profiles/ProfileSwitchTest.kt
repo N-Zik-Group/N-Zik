@@ -9,13 +9,16 @@ import android.content.Intent
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import kotlinx.coroutines.CancellationException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -136,6 +139,91 @@ class ProfileSwitchTest {
         assertEquals(2, failingContext.selectionCommits)
         assertFalse(failingContext.profilePreferences.contains(activeProfileKey))
         assertEquals(DEFAULT_PROFILE_ID, getActiveProfile(failingContext))
+    }
+
+    @Test
+    fun `an ordinary preference commit failure preserves the profile and can be retried`() {
+        assertOutgoingStoreFailure(encrypted = false)
+    }
+
+    @Test
+    fun `an encrypted preference commit failure preserves the profile and can be retried`() {
+        assertOutgoingStoreFailure(encrypted = true)
+    }
+
+    @Test
+    fun `an inaccessible encrypted store preserves the profile and can be retried`() {
+        assertOutgoingStoreFailure(encrypted = true, accessError = IllegalStateException("Store unavailable"))
+    }
+
+    @Test
+    fun `an outgoing store cancellation propagates before activation`() {
+        setActiveProfile("work", context)
+        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        every { context.encryptedPreferences } throws CancellationException("Profile switch cancelled")
+
+        assertThrows(CancellationException::class.java) { executeProfileSwitch("home", context) }
+
+        assertEquals("work", getActiveProfile(context))
+        assertNull(context.profileLastUsed("home"))
+    }
+
+    private fun assertOutgoingStoreFailure(encrypted: Boolean, accessError: Exception? = null) {
+        setActiveProfile("work", context)
+        context.writeProfileEntries(listOf("work" to "Work", "home" to "Home"))
+        val secure = mockk<SharedPreferences>()
+        val secureEditor = mockk<SharedPreferences.Editor>()
+        every { secure.edit() } returns secureEditor
+        var commitsSucceed = false
+        var encryptedCommits = 0
+        every { secureEditor.commit() } answers {
+            encryptedCommits++
+            !encrypted || commitsSucceed
+        }
+        var stoppedServices = 0
+        val switchingContext = object : ContextWrapper(context) {
+            override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+                val preferences = super.getSharedPreferences(name, mode)
+                if (encrypted || name != "preferences_work") return preferences
+                return object : SharedPreferences by preferences {
+                    override fun edit(): SharedPreferences.Editor {
+                        val editor = preferences.edit()
+                        return object : SharedPreferences.Editor by editor {
+                            override fun commit() = commitsSucceed && editor.commit()
+                        }
+                    }
+                }
+            }
+
+            override fun stopService(name: Intent): Boolean {
+                stoppedServices++
+                return true
+            }
+        }
+        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        every { switchingContext.encryptedPreferences } answers {
+            if (!commitsSucceed && accessError != null) throw accessError
+            secure
+        }
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        notifications.createNotificationChannel(NotificationChannel("rewind_work", "Rewind", NotificationManager.IMPORTANCE_LOW))
+        notifications.notify(1, Notification.Builder(context, "rewind_work").build())
+
+        assertFalse(executeRegisteredProfileSwitch("home", switchingContext))
+
+        assertEquals("work", getActiveProfile(context))
+        assertEquals(setOf(1), notifications.activeNotifications.orEmpty().map { it.id }.toSet())
+        assertEquals(0, stoppedServices)
+        assertEquals(if (encrypted && accessError == null) 1 else 0, encryptedCommits)
+        assertNull(context.profileLastUsed("home"))
+        profileChannelIds("home").forEach { assertNull(notifications.getNotificationChannel(it)) }
+
+        commitsSucceed = true
+        assertTrue(executeRegisteredProfileSwitch("home", switchingContext))
+
+        assertEquals("home", getActiveProfile(context))
+        assertEquals(2, stoppedServices)
+        assertTrue(notifications.activeNotifications.orEmpty().isEmpty())
     }
 
     private class FailingProfileSelectionContext(base: Context) : ContextWrapper(base) {

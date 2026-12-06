@@ -201,6 +201,9 @@ Fixed:
 - fix(downloads): sample progress on the Media3 application looper
   - Keep DownloadProgressTracker reads and publication ordered with removal callbacks and retain the transfer wakeup and sampling cadence.
   - Verify looper ownership and removal ordering with the targeted progress tests.
+- fix(profiles): require outgoing preferences to flush before switching
+  - Check both ordinary and encrypted stores in ProfileRuntimeSwitch before activating the destination or stopping services.
+  - Cover reported write failures and retry from the original profile. Exercise a profile switch on Pixel.
 - fix(downloads): restore the download queue after restart
   - Restore eligible Media3 requests for the owning profile. Keep explicit Pause until Resume and retry temporary foreground service start refusals.
   - Reuse verified spans at the pinned quality. Validate HTTP ranges and response lengths, restart once when the rendition changes, and keep completed downloads away from startup cleanup.
