@@ -3,8 +3,6 @@
 
 package app.n_zik.android.listentogether
 
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -65,7 +63,6 @@ class ListenTogetherClient internal constructor(
             private const val MAX_RECONNECT_DELAY_MS = 120000L // Cap at 2 minutes
             private const val PING_INTERVAL_MS = 25000L
             private const val INITIAL_PING_INTERVAL_MS = 250L
-            private const val MAX_LOG_ENTRIES = 500
             private const val SESSION_GRACE_PERIOD_MS = 10 * 60 * 1000L // 10 minutes
 
             // Preference keys (SharedPreferences via DataStoreUtils)
@@ -104,7 +101,7 @@ class ListenTogetherClient internal constructor(
         // Initialize scope early before init block since it's used in observeNetworkChanges()
         private val scope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
-        // State flows - initialized before init block to avoid NullPointerException when accessing log()
+        // State flows - initialized before init block to avoid NullPointerException when recording startup events
         private val _connectionState = MutableStateFlow(ConnectionState.DISCONNECTED)
         val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
 
@@ -131,8 +128,8 @@ class ListenTogetherClient internal constructor(
         private val _blockedUsernames = MutableStateFlow<Set<String>>(emptySet())
         val blockedUsernames: StateFlow<Set<String>> = _blockedUsernames.asStateFlow()
 
-        private val _logs = MutableStateFlow<List<LogEntry>>(emptyList())
-        val logs: StateFlow<List<LogEntry>> = _logs.asStateFlow()
+        private val eventLog = ListenTogetherLog()
+        val logs: StateFlow<List<LogEntry>> = eventLog.logs
 
         // Signals that the async persisted-session load in [init] has finished, so the
         // manager can auto-reconnect to a fresh session (grace window) right after it.
@@ -151,13 +148,11 @@ class ListenTogetherClient internal constructor(
 
         private fun emitEvent(event: ListenTogetherEvent) {
             if (eventQueue.trySend(event).isFailure) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_queue_listen_together_event, event::class.simpleName)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_queue_listen_together_event, event::class.simpleName)
             }
         }
 
-        /**
-         * Observe network changes to trigger reconnections
-         */
+        /** Observe network changes to trigger reconnections */
         private fun observeNetworkChanges() {
             scope.launch {
                 try {
@@ -166,19 +161,19 @@ class ListenTogetherClient internal constructor(
                         isNetworkAvailable = available
 
                         if (available && !previous) {
-                            log(LogLevel.INFO, R.string.listen_together_log_event_network_restored_checking_if_reconnection_needed)
+                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_network_restored_checking_if_reconnection_needed)
                             // Reset attempts when network is restored to allow a fresh set of retries
                             if (_connectionState.value == ConnectionState.ERROR ||
                                 _connectionState.value == ConnectionState.DISCONNECTED
                             ) {
                                 if (sessionCredential != null || _roomState.value != null || pendingAction != null) {
-                                    log(LogLevel.INFO, R.string.listen_together_log_event_network_restored_triggering_reconnection)
+                                    eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_network_restored_triggering_reconnection)
                                     reconnectAttempts = 0 // Reset attempts for a fresh start
                                     connect()
                                 }
                             }
                         } else if (!available && previous) {
-                            log(LogLevel.WARNING, R.string.listen_together_log_event_network_lost)
+                            eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_network_lost)
                         }
                     }
                 } catch (e: Exception) {
@@ -187,14 +182,12 @@ class ListenTogetherClient internal constructor(
             }
         }
 
-        /**
-         * Load persisted session information from storage
-         */
+        /** Load persisted session information from storage */
         private fun loadPersistedSession() {
             try {
                 restorePersistedSession()
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_persisted_session, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_persisted_session, e.message)
             }
 
             // Also load blocked usernames
@@ -211,14 +204,14 @@ class ListenTogetherClient internal constructor(
         @Synchronized
         private fun restorePersistedSession() {
             if (!restoreSession) {
-                log(LogLevel.INFO, R.string.listen_together_log_event_skipping_persisted_session_restore, logDetail(R.string.listen_together_log_detail_restore_superseded))
+                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_skipping_persisted_session_restore, eventLog.logDetail(R.string.listen_together_log_detail_restore_superseded))
                 return
             }
             val session = sessionPreferences.read()
             if (session.token.isEmpty()) return
             val age = System.currentTimeMillis() - session.timestamp
             if (session.roomCode.isEmpty() || age >= SESSION_GRACE_PERIOD_MS) {
-                log(LogLevel.WARNING, R.string.listen_together_log_event_session_expired, logDetail(R.string.listen_together_log_detail_session_age, age))
+                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_session_expired, eventLog.logDetail(R.string.listen_together_log_detail_session_age, age))
                 clearPersistedSession()
                 return
             }
@@ -229,54 +222,46 @@ class ListenTogetherClient internal constructor(
             _userId.value = session.userId.ifEmpty { null }
             wasHost = session.isHost
             sessionStartTime = session.timestamp
-            log(LogLevel.INFO, R.string.listen_together_log_event_loaded_persisted_session, logDetail(R.string.listen_together_log_detail_room_and_host, session.roomCode, session.isHost))
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_loaded_persisted_session, eventLog.logDetail(R.string.listen_together_log_detail_room_and_host, session.roomCode, session.isHost))
         }
 
-        /**
-         * Load blocked usernames from storage
-         */
+        /** Load blocked usernames from storage */
         private fun loadBlockedUsernames() {
             try {
                 _blockedUsernames.value = sessionPreferences.readBlockedUsernames()
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_blocked_usernames, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_load_blocked_usernames, e.message)
                 _blockedUsernames.value = emptySet()
             }
         }
 
-        /**
-         * Save blocked usernames to storage
-         */
+        /** Save blocked usernames to storage */
         private fun saveBlockedUsernames() {
             try {
                 sessionPreferences.saveBlockedUsernames(_blockedUsernames.value)
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_blocked_usernames, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_blocked_usernames, e.message)
             }
         }
 
-        /**
-         * Migrate old server URL to new one if needed
-         */
+        /** Migrate old server URL to new one if needed */
         private fun migrateServerUrl() {
             try {
                 val configuredUrl = DataStoreUtils.getString(context, PREF_SERVER_URL, DEFAULT_SERVER_URL)
                 val normalizedUrl = ListenTogetherServers.normalizeUrl(configuredUrl)
 
                 if (normalizedUrl != configuredUrl && ListenTogetherServers.connectionUrl(normalizedUrl) != null) {
-                    log(LogLevel.INFO, R.string.listen_together_log_event_migrating_server_url, logDetail(R.string.listen_together_log_detail_url_migration, configuredUrl, normalizedUrl))
+                    eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_migrating_server_url, eventLog.logDetail(R.string.listen_together_log_detail_url_migration, configuredUrl, normalizedUrl))
                     if (DataStoreUtils.getString(context, PREF_SERVER_URL, DEFAULT_SERVER_URL) == configuredUrl) {
                         DataStoreUtils.saveString(context, PREF_SERVER_URL, normalizedUrl)
                     }
                 }
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_migrate_server_url, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_migrate_server_url, e.message)
             }
         }
 
-        /**
-         * Save current session information to persistent storage
-         */
+        /** Save current session information to persistent storage */
         private fun savePersistedSession() {
             try {
                 val credential = sessionCredential ?: return
@@ -289,18 +274,16 @@ class ListenTogetherClient internal constructor(
                     serverUrl = credential.serverUrl,
                 )
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_persisted_session, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_persisted_session, e.message)
             }
         }
 
-        /**
-         * Clear persisted session information
-         */
+        /** Clear persisted session information */
         private fun clearPersistedSession() {
             try {
                 sessionPreferences.clear()
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_clear_persisted_session, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_clear_persisted_session, e.message)
             }
         }
 
@@ -331,7 +314,7 @@ class ListenTogetherClient internal constructor(
         private var pendingActionServerUrl: HttpUrl? = null
 
         // Wake lock to keep connection alive when in a room
-        private val wakeLock = ListenTogetherWakeLock(context) { message -> log(LogLevel.DEBUG, message) }
+        private val wakeLock = ListenTogetherWakeLock(context) { message -> eventLog.log(LogLevel.DEBUG, message) }
 
         private val roomNotifications = ListenTogetherNotifications(context)
         private val hostModeration = ListenTogetherHostModeration(
@@ -341,7 +324,7 @@ class ListenTogetherClient internal constructor(
             pendingSuggestions = _pendingSuggestions,
             roomNotifications = roomNotifications,
             onNotHost = { message ->
-                log(LogLevel.ERROR, message, logDetail(R.string.listen_together_log_detail_not_host))
+                eventLog.log(LogLevel.ERROR, message, eventLog.logDetail(R.string.listen_together_log_detail_not_host))
             },
         )
 
@@ -379,9 +362,7 @@ class ListenTogetherClient internal constructor(
             return ListenTogetherServers.connectionUrl(configuredUrl)
         }
 
-        /**
-         * Calculate exponential backoff delay with jitter
-         */
+        /** Calculate exponential backoff delay with jitter */
         private fun calculateBackoffDelay(attempt: Int): Long {
             val exponentialDelay = INITIAL_RECONNECT_DELAY_MS * (2 shl (minOf(attempt - 1, 4)))
             val cappedDelay = minOf(exponentialDelay, MAX_RECONNECT_DELAY_MS)
@@ -390,56 +371,15 @@ class ListenTogetherClient internal constructor(
             return cappedDelay + jitter
         }
 
-        private fun logReason(reason: String?): LogDetail? = when (reason) {
-            LISTEN_TOGETHER_JOIN_BLOCKED_REASON, LISTEN_TOGETHER_BLOCKED_REASON ->
-                logDetail(R.string.listen_together_user_blocked_by_host)
-            "Rejected by host", "Removed by host" -> null
-            else -> reason?.let { raw -> LogDetail { raw } }
-        }
+        fun clearLogs() = eventLog.clearLogs()
 
-        private fun logDetail(@StringRes resource: Int, vararg args: Any?): LogDetail =
-            LogDetail { resources -> resources.getString(resource, *args) }
-
-        private fun log(
-            level: LogLevel,
-            @StringRes messageRes: Int,
-            details: String? = null,
-        ) = log(level, messageRes, details?.let { raw -> LogDetail { raw } })
-
-        private fun log(
-            level: LogLevel,
-            @StringRes messageRes: Int,
-            detail: LogDetail?,
-        ) {
-            val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS"))
-            val entry = LogEntry(timestamp, level, messageRes, detail)
-
-            _logs.value = (_logs.value + entry).takeLast(MAX_LOG_ENTRIES)
-
-            val resources = appTextResources()
-            val message = resources.getString(messageRes)
-            val details = detail?.resolve(resources)
-            when (level) {
-                LogLevel.ERROR -> Timber.tag(TAG).e("$message ${details ?: ""}")
-                LogLevel.WARNING -> Timber.tag(TAG).w("$message ${details ?: ""}")
-                LogLevel.DEBUG -> Timber.tag(TAG).d("$message ${details ?: ""}")
-                LogLevel.INFO -> Timber.tag(TAG).i("$message ${details ?: ""}")
-            }
-        }
-
-        fun clearLogs() {
-            _logs.value = emptyList()
-        }
-
-        /**
-         * Connect to the Listen Together server
-         */
+        /** Connect to the Listen Together server */
         @Synchronized
         fun connect() {
             if (_connectionState.value == ConnectionState.CONNECTED ||
                 _connectionState.value == ConnectionState.CONNECTING
             ) {
-                log(LogLevel.WARNING, R.string.listen_together_log_event_already_connected_or_connecting)
+                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_already_connected_or_connecting)
                 return
             }
 
@@ -451,7 +391,7 @@ class ListenTogetherClient internal constructor(
 
             connectionRequestUrl = serverUrl
             serverClock.reset()
-            log(LogLevel.INFO, R.string.listen_together_log_event_connecting_to_server, serverUrl.redact())
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connecting_to_server, serverUrl.redact())
 
             val request =
                 Request
@@ -478,13 +418,13 @@ class ListenTogetherClient internal constructor(
                                 return@synchronized
                             }
                             connectedServerUrl = serverUrl
-                            log(LogLevel.INFO, R.string.listen_together_log_event_connected_to_server)
+                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connected_to_server)
                             _connectionState.value = ConnectionState.CONNECTED
                             reconnectAttempts = 0
                             startPingJob()
 
                             if (resumeToken != null) {
-                                log(LogLevel.INFO, R.string.listen_together_log_event_attempting_to_reconnect_to_previous_session, logDetail(R.string.listen_together_log_detail_room, storedRoomCode))
+                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_attempting_to_reconnect_to_previous_session, eventLog.logDetail(R.string.listen_together_log_detail_room, storedRoomCode))
                                 sendMessage(MessageTypes.RECONNECT, ReconnectPayload(resumeToken), webSocket)
                             } else {
                                 // Execute any pending action
@@ -507,7 +447,7 @@ class ListenTogetherClient internal constructor(
                             reason: String,
                         ) = synchronized(this@ListenTogetherClient) {
                             if (webSocket !== this@ListenTogetherClient.webSocket) return@synchronized
-                            log(LogLevel.INFO, R.string.listen_together_log_event_server_closing_connection, logDetail(R.string.listen_together_log_detail_close_code_reason, code, reason))
+                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_server_closing_connection, eventLog.logDetail(R.string.listen_together_log_detail_close_code_reason, code, reason))
                             webSocket.close(1000, null)
                             Unit
                         }
@@ -519,7 +459,7 @@ class ListenTogetherClient internal constructor(
                         ) = synchronized(this@ListenTogetherClient) {
                             if (webSocket !== this@ListenTogetherClient.webSocket) return@synchronized
                             clearConnection()
-                            log(LogLevel.INFO, R.string.listen_together_log_event_connection_closed, logDetail(R.string.listen_together_log_detail_close_code_reason, code, reason))
+                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connection_closed, eventLog.logDetail(R.string.listen_together_log_detail_close_code_reason, code, reason))
                             handleDisconnect()
                         }
 
@@ -530,7 +470,7 @@ class ListenTogetherClient internal constructor(
                         ) = synchronized(this@ListenTogetherClient) {
                             if (webSocket !== this@ListenTogetherClient.webSocket) return@synchronized
                             clearConnection()
-                            log(LogLevel.ERROR, R.string.listen_together_log_event_connection_failure, t.message)
+                            eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_connection_failure, t.message)
                             handleConnectionFailure(t)
                         }
                     },
@@ -545,7 +485,7 @@ class ListenTogetherClient internal constructor(
             pendingActionServerUrl = null
             _connectionState.value = ConnectionState.ERROR
             val message = appTextResources().getString(reason)
-            log(LogLevel.ERROR, R.string.listen_together_log_event_connection_failure, message)
+            eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_connection_failure, message)
             emitEvent(ListenTogetherEvent.ConnectionError(message, isServerConfigurationError = true))
         }
 
@@ -568,26 +508,24 @@ class ListenTogetherClient internal constructor(
         private fun sendRoomAction(action: PendingAction, queued: Boolean) {
             when (action) {
                 is PendingAction.CreateRoom -> {
-                    if (queued) log(LogLevel.INFO, R.string.listen_together_log_event_executing_pending_create_room, action.username)
+                    if (queued) eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_executing_pending_create_room, action.username)
                     sendMessage(MessageTypes.CREATE_ROOM, CreateRoomPayload(action.username))
                 }
                 is PendingAction.JoinRoom -> {
-                    if (queued) log(
+                    if (queued) eventLog.log(
                         LogLevel.INFO,
                         R.string.listen_together_log_event_executing_pending_join_room,
-                        logDetail(R.string.listen_together_log_detail_pending_join, action.roomCode, action.username),
+                        eventLog.logDetail(R.string.listen_together_log_detail_pending_join, action.roomCode, action.username),
                     )
                     sendMessage(MessageTypes.JOIN_ROOM, JoinRoomPayload(action.roomCode.uppercase(), action.username))
                 }
             }
         }
 
-        /**
-         * Disconnect from the server
-         */
+        /** Disconnect from the server */
         @Synchronized
         fun disconnect() {
-            log(LogLevel.INFO, R.string.listen_together_log_event_disconnecting_from_server)
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_disconnecting_from_server)
             wakeLock.release() // Release wake lock when disconnecting
             pingJob?.cancel()
             pingJob = null
@@ -668,7 +606,7 @@ class ListenTogetherClient internal constructor(
             try {
                 ensureStartupNotificationChannel(context, NOTIFICATION_CHANNEL_ID, getActiveProfile(context))
             } catch (e: Exception) {
-                log(LogLevel.WARNING, R.string.listen_together_log_event_failed_to_create_notification_channel, e.message)
+                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_failed_to_create_notification_channel, e.message)
             }
         }
 
@@ -685,7 +623,7 @@ class ListenTogetherClient internal constructor(
 
             // If we have a session, try to reconnect
             if (sessionCredential != null && _roomState.value != null) {
-                log(LogLevel.INFO, R.string.listen_together_log_event_connection_lost_will_attempt_to_reconnect)
+                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connection_lost_will_attempt_to_reconnect)
                 handleConnectionFailure(Exception("Connection lost"))
             } else {
                 emitEvent(ListenTogetherEvent.Disconnected)
@@ -700,7 +638,7 @@ class ListenTogetherClient internal constructor(
             val shouldReconnect = sessionCredential != null || _roomState.value != null || pendingAction != null
 
             if (!isNetworkAvailable) {
-                log(LogLevel.WARNING, R.string.listen_together_log_event_connection_failure_waiting_for_network, t.message)
+                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_connection_failure_waiting_for_network, t.message)
                 _connectionState.value = ConnectionState.DISCONNECTED
                 return
             }
@@ -712,10 +650,10 @@ class ListenTogetherClient internal constructor(
                 val delayMs = calculateBackoffDelay(reconnectAttempts)
                 val delaySeconds = delayMs / 1000
 
-                log(
+                eventLog.log(
                     LogLevel.INFO,
                     R.string.listen_together_log_event_attempting_reconnect,
-                    logDetail(R.string.listen_together_log_detail_reconnect_attempt, reconnectAttempts, MAX_RECONNECT_ATTEMPTS, delaySeconds, t.message),
+                    eventLog.logDetail(R.string.listen_together_log_detail_reconnect_attempt, reconnectAttempts, MAX_RECONNECT_ATTEMPTS, delaySeconds, t.message),
                 )
 
                 emitEvent(ListenTogetherEvent.Reconnecting(reconnectAttempts, MAX_RECONNECT_ATTEMPTS))
@@ -724,7 +662,7 @@ class ListenTogetherClient internal constructor(
 
                     // Check if we're still supposed to be reconnecting
                     if (_connectionState.value == ConnectionState.RECONNECTING || _connectionState.value == ConnectionState.DISCONNECTED) {
-                        log(LogLevel.INFO, R.string.listen_together_log_event_reconnecting_after_backoff, logDetail(R.string.listen_together_log_detail_reconnect_delay, delaySeconds))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_reconnecting_after_backoff, eventLog.logDetail(R.string.listen_together_log_detail_reconnect_delay, delaySeconds))
                         connect()
                     }
                 }
@@ -733,10 +671,10 @@ class ListenTogetherClient internal constructor(
 
                 // If we had a session, notify user but keep session data for manual retry
                 if (sessionCredential != null) {
-                    log(
+                    eventLog.log(
                         LogLevel.ERROR,
                         R.string.listen_together_log_event_reconnection_failed,
-                        logDetail(R.string.listen_together_log_detail_reconnect_manual),
+                        eventLog.logDetail(R.string.listen_together_log_detail_reconnect_manual),
                     )
                     emitEvent(
                         ListenTogetherEvent.ConnectionError(
@@ -759,7 +697,7 @@ class ListenTogetherClient internal constructor(
         }
 
         private fun handleMessage(data: ByteArray, serverUrl: HttpUrl) {
-            log(LogLevel.DEBUG, R.string.listen_together_log_event_received_message, logDetail(R.string.listen_together_log_detail_message_bytes, data.size))
+            eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_received_message, eventLog.logDetail(R.string.listen_together_log_detail_message_bytes, data.size))
 
             try {
                 // Decode message using Protobuf
@@ -791,7 +729,7 @@ class ListenTogetherClient internal constructor(
                         savePersistedSession()
 
                         wakeLock.acquire() // Keep connection alive while in room
-                        log(LogLevel.INFO, R.string.listen_together_log_event_room_created, logDetail(R.string.listen_together_log_detail_room_code, payload.roomCode))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_room_created, eventLog.logDetail(R.string.listen_together_log_detail_room_code, payload.roomCode))
                         emitEvent(ListenTogetherEvent.RoomCreated(payload.roomCode, payload.userId))
                         // App custom toast (info variant, app pattern) for room creation so the host sees it regardless of UI
                         Toaster.i(R.string.listen_together_room_created, payload.roomCode)
@@ -802,14 +740,14 @@ class ListenTogetherClient internal constructor(
 
                         // Check if user is blocked
                         if (isUserBlocked(payload.username)) {
-                            log(LogLevel.INFO, R.string.listen_together_log_event_join_request_from_blocked_user_ignored, logDetail(R.string.listen_together_log_detail_user, payload.username))
+                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_join_request_from_blocked_user_ignored, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username))
                             // Silently reject blocked users
                             rejectJoin(payload.userId, LISTEN_TOGETHER_JOIN_BLOCKED_REASON)
                             return
                         }
 
                         _pendingJoinRequests.value += payload
-                        log(LogLevel.INFO, R.string.listen_together_log_event_join_request_received, logDetail(R.string.listen_together_log_detail_user, payload.username))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_join_request_received, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username))
 
                         // Check if auto-approval is enabled
                         val autoApprovalEnabled = DataStoreUtils.getBoolean(context, PREF_AUTO_APPROVAL, false)
@@ -817,7 +755,7 @@ class ListenTogetherClient internal constructor(
                         if (_role.value == RoomRole.HOST) {
                             if (autoApprovalEnabled) {
                                 // Automatically approve the join request
-                                log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_join_request, logDetail(R.string.listen_together_log_detail_user, payload.username))
+                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_join_request, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username))
                                 approveJoin(payload.userId)
                             } else {
                                 // Notify host with Approve/Reject actions
@@ -847,13 +785,13 @@ class ListenTogetherClient internal constructor(
                         savePersistedSession()
 
                         wakeLock.acquire() // Keep connection alive while in room
-                        log(LogLevel.INFO, R.string.listen_together_log_event_joined_room, logDetail(R.string.listen_together_log_detail_room_code, payload.roomCode))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_joined_room, eventLog.logDetail(R.string.listen_together_log_detail_room_code, payload.roomCode))
                         emitEvent(ListenTogetherEvent.JoinApproved(payload.roomCode, payload.userId, payload.state))
                     }
 
                     MessageTypes.JOIN_REJECTED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? JoinRejectedPayload ?: return
-                        log(LogLevel.WARNING, R.string.listen_together_log_event_join_rejected, logReason(payload.reason))
+                        eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_join_rejected, eventLog.logReason(payload.reason))
                         emitEvent(ListenTogetherEvent.JoinRejected(payload.reason))
                     }
 
@@ -867,7 +805,7 @@ class ListenTogetherClient internal constructor(
 
                         roomNotifications.cancelJoinRequest(payload.userId)
 
-                        log(LogLevel.INFO, R.string.listen_together_log_event_user_joined, payload.username)
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_joined, payload.username)
                         emitEvent(ListenTogetherEvent.UserJoined(payload.userId, payload.username))
                     }
 
@@ -877,7 +815,7 @@ class ListenTogetherClient internal constructor(
                             _roomState.value?.copy(
                                 users = _roomState.value!!.users.filter { it.userId != payload.userId },
                             )
-                        log(LogLevel.INFO, R.string.listen_together_log_event_user_left, payload.username)
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_left, payload.username)
                         emitEvent(ListenTogetherEvent.UserLeft(payload.userId, payload.username))
                     }
 
@@ -897,13 +835,13 @@ class ListenTogetherClient internal constructor(
                             // Lost host role
                             _role.value = RoomRole.GUEST
                         }
-                        log(LogLevel.INFO, R.string.listen_together_log_event_host_changed, logDetail(R.string.listen_together_log_detail_new_host, payload.newHostName))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_host_changed, eventLog.logDetail(R.string.listen_together_log_detail_new_host, payload.newHostName))
                         emitEvent(ListenTogetherEvent.HostChanged(payload.newHostId, payload.newHostName))
                     }
 
                     MessageTypes.KICKED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? KickedPayload ?: return
-                        log(LogLevel.WARNING, R.string.listen_together_log_event_kicked_from_room, logReason(payload.reason))
+                        eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_kicked_from_room, eventLog.logReason(payload.reason))
                         wakeLock.release() // Release wake lock when kicked
                         sessionCredential = null
                         clearPersistedSession()
@@ -916,10 +854,10 @@ class ListenTogetherClient internal constructor(
                     MessageTypes.SYNC_PLAYBACK -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? PlaybackActionPayload ?: return
                         if (!acceptPlaybackRevision(payload.revision)) {
-                            log(LogLevel.DEBUG, R.string.listen_together_log_event_discarding_stale_playback_event, logDetail(R.string.listen_together_log_detail_revision, payload.revision))
+                            eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_discarding_stale_playback_event, eventLog.logDetail(R.string.listen_together_log_detail_revision, payload.revision))
                             return
                         }
-                        log(LogLevel.DEBUG, R.string.listen_together_log_event_playback_sync, logDetail(R.string.listen_together_log_detail_action, payload.action))
+                        eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_playback_sync, eventLog.logDetail(R.string.listen_together_log_detail_action, payload.action))
 
                         _roomState.applyPlaybackAction(payload)
 
@@ -929,25 +867,25 @@ class ListenTogetherClient internal constructor(
                     MessageTypes.BUFFER_WAIT -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? BufferWaitPayload ?: return
                         _bufferingUsers.value = payload.waitingFor
-                        log(LogLevel.DEBUG, R.string.listen_together_log_event_waiting_for_buffering, logDetail(R.string.listen_together_log_detail_waiting_users, payload.waitingFor.size))
+                        eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_waiting_for_buffering, eventLog.logDetail(R.string.listen_together_log_detail_waiting_users, payload.waitingFor.size))
                         emitEvent(ListenTogetherEvent.BufferWait(payload.trackId, payload.waitingFor))
                     }
 
                     MessageTypes.BUFFER_COMPLETE -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? BufferCompletePayload ?: return
                         _bufferingUsers.value = emptyList()
-                        log(LogLevel.INFO, R.string.listen_together_log_event_all_users_buffered, logDetail(R.string.listen_together_log_detail_track, payload.trackId))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_all_users_buffered, eventLog.logDetail(R.string.listen_together_log_detail_track, payload.trackId))
                         emitEvent(ListenTogetherEvent.BufferComplete(payload.trackId))
                     }
 
                     MessageTypes.SYNC_STATE -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SyncStatePayload ?: return
                         if (!acceptPlaybackRevision(payload.revision)) {
-                            log(LogLevel.DEBUG, R.string.listen_together_log_event_discarding_stale_sync_state, logDetail(R.string.listen_together_log_detail_revision, payload.revision))
+                            eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_discarding_stale_sync_state, eventLog.logDetail(R.string.listen_together_log_detail_revision, payload.revision))
                             return
                         }
                         _roomState.applyPlaybackSnapshot(payload)
-                        log(LogLevel.INFO, R.string.listen_together_log_event_sync_state_received, logDetail(R.string.listen_together_log_detail_playback_state, payload.isPlaying, payload.position))
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_sync_state_received, eventLog.logDetail(R.string.listen_together_log_detail_playback_state, payload.isPlaying, payload.position))
                         emitEvent(ListenTogetherEvent.SyncStateReceived(payload))
                     }
 
@@ -957,18 +895,18 @@ class ListenTogetherClient internal constructor(
                         if (_role.value == RoomRole.HOST) {
                             // Check if user is blocked
                             if (isUserBlocked(payload.fromUsername)) {
-                                log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_from_blocked_user_ignored, logDetail(R.string.listen_together_log_detail_user, payload.fromUsername))
+                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_from_blocked_user_ignored, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.fromUsername))
                                 return
                             }
 
-                            log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_received, logDetail(R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title))
+                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_received, eventLog.logDetail(R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title))
 
                             // Check if auto-approval of suggestions is enabled
                             val autoApproveSuggestionsEnabled = DataStoreUtils.getBoolean(context, PREF_AUTO_APPROVE_SUGGESTIONS, false)
 
                             if (autoApproveSuggestionsEnabled) {
                                 // Automatically approve the suggestion
-                                log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_suggestion, logDetail(R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title))
+                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_suggestion, eventLog.logDetail(R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title))
                                 approveSuggestion(payload.suggestionId)
                             } else {
                                 // Add to pending list and show notification
@@ -985,7 +923,7 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.SUGGESTION_APPROVED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SuggestionApprovedPayload ?: return
-                        log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_approved, payload.trackInfo.title)
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_approved, payload.trackInfo.title)
 
                         roomNotifications.cancelSuggestion(payload.suggestionId)
 
@@ -997,7 +935,7 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.SUGGESTION_REJECTED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SuggestionRejectedPayload ?: return
-                        log(LogLevel.WARNING, R.string.listen_together_log_event_suggestion_rejected, logReason(payload.reasonOrNull))
+                        eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_suggestion_rejected, eventLog.logReason(payload.reasonOrNull))
 
                         roomNotifications.cancelSuggestion(payload.suggestionId)
 
@@ -1009,7 +947,7 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.ERROR -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? ErrorPayload ?: return
-                        log(LogLevel.ERROR, R.string.listen_together_log_event_server_error, logDetail(R.string.listen_together_log_detail_code_message, payload.code, payload.message))
+                        eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_server_error, eventLog.logDetail(R.string.listen_together_log_detail_code_message, payload.code, payload.message))
 
                         // Handle specific error cases
                         when (payload.code) {
@@ -1024,10 +962,10 @@ class ListenTogetherClient internal constructor(
                                 val roomCode = storedRoomCode
                                 val username = storedUsername
                                 if (roomCode != null && username != null && !wasHost) {
-                                    log(
+                                    eventLog.log(
                                         LogLevel.WARNING,
                                         R.string.listen_together_log_event_session_expired_on_server,
-                                        logDetail(R.string.listen_together_log_detail_rejoin_room, storedRoomCode),
+                                        eventLog.logDetail(R.string.listen_together_log_detail_rejoin_room, storedRoomCode),
                                     )
                                     // Try rejoining as a guest
                                     scope.launch {
@@ -1040,10 +978,10 @@ class ListenTogetherClient internal constructor(
                                     }
                                 } else if (storedRoomCode != null && storedUsername != null) {
                                     // Host session expired - would need to create new room
-                                    log(
+                                    eventLog.log(
                                         LogLevel.WARNING,
                                         R.string.listen_together_log_event_host_session_expired,
-                                        logDetail(R.string.listen_together_log_detail_rejoin_manual, storedRoomCode),
+                                        eventLog.logDetail(R.string.listen_together_log_detail_rejoin_manual, storedRoomCode),
                                     )
                                     clearPersistedSession()
                                     sessionCredential = null
@@ -1070,7 +1008,7 @@ class ListenTogetherClient internal constructor(
                                 )
                             if (firstSample && _role.value == RoomRole.GUEST) requestSync()
                         }
-                        log(LogLevel.DEBUG, R.string.listen_together_log_event_pong_received)
+                        eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_pong_received)
                     }
 
                     MessageTypes.RECONNECTED -> {
@@ -1090,10 +1028,10 @@ class ListenTogetherClient internal constructor(
                         reconnectAttempts = 0
 
                         wakeLock.acquire() // Re-acquire wake lock after reconnection
-                        log(
+                        eventLog.log(
                             LogLevel.INFO,
                             R.string.listen_together_log_event_successfully_reconnected_to_room,
-                            logDetail(R.string.listen_together_log_detail_reconnected_session, payload.roomCode, payload.isHost, reconnectAttempts),
+                            eventLog.logDetail(R.string.listen_together_log_detail_reconnected_session, payload.roomCode, payload.isHost, reconnectAttempts),
                         )
                         emitEvent(ListenTogetherEvent.Reconnected(payload.roomCode, payload.userId, payload.state, payload.isHost))
                     }
@@ -1108,7 +1046,7 @@ class ListenTogetherClient internal constructor(
                                         if (user.userId == payload.userId) user.copy(isConnected = true) else user
                                     },
                             )
-                        log(LogLevel.INFO, R.string.listen_together_log_event_user_reconnected, payload.username)
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_reconnected, payload.username)
                         emitEvent(ListenTogetherEvent.UserReconnected(payload.userId, payload.username))
                     }
 
@@ -1122,16 +1060,16 @@ class ListenTogetherClient internal constructor(
                                         if (user.userId == payload.userId) user.copy(isConnected = false) else user
                                     },
                             )
-                        log(LogLevel.INFO, R.string.listen_together_log_event_user_temporarily_disconnected, payload.username)
+                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_temporarily_disconnected, payload.username)
                         emitEvent(ListenTogetherEvent.UserDisconnected(payload.userId, payload.username))
                     }
 
                     else -> {
-                        log(LogLevel.WARNING, R.string.listen_together_log_event_unknown_message_type, msgType)
+                        eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_unknown_message_type, msgType)
                     }
                 }
             } catch (e: Exception) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_error_parsing_message, e.message)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_error_parsing_message, e.message)
             }
         }
 
@@ -1141,15 +1079,15 @@ class ListenTogetherClient internal constructor(
             socket: WebSocket? = webSocket,
         ): Boolean = try {
             val data = codec.encode(type, payload)
-            log(LogLevel.DEBUG, R.string.listen_together_log_event_sending_message, logDetail(R.string.listen_together_log_detail_protobuf_type, type))
+            eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_sending_message, eventLog.logDetail(R.string.listen_together_log_detail_protobuf_type, type))
 
             val success = socket?.send(okio.ByteString.of(*data)) == true
             if (!success) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_send_message, type)
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_send_message, type)
             }
             success
         } catch (e: Exception) {
-            log(LogLevel.ERROR, R.string.listen_together_log_event_error_encoding_message, logDetail(R.string.listen_together_log_detail_type_error, type, e.message))
+            eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_error_encoding_message, eventLog.logDetail(R.string.listen_together_log_detail_type_error, type, e.message))
             false
         }
 
@@ -1191,7 +1129,7 @@ class ListenTogetherClient internal constructor(
                 is PendingAction.CreateRoom -> R.string.listen_together_log_event_not_connected_queueing_create_room_action
                 is PendingAction.JoinRoom -> R.string.listen_together_log_event_not_connected_queueing_join_room_action
             }
-            log(LogLevel.INFO, waitingMessage)
+            eventLog.log(LogLevel.INFO, waitingMessage)
             pendingAction = action
             pendingActionServerUrl = serverUrl
             if (webSocket != null && connectionRequestUrl != serverUrl) {
@@ -1205,9 +1143,7 @@ class ListenTogetherClient internal constructor(
             }
         }
 
-        /**
-         * Leave the current room
-         */
+        /** Leave the current room */
         @Synchronized
         fun leaveRoom() {
             sendMessageNoPayload(MessageTypes.LEAVE_ROOM)
@@ -1232,35 +1168,25 @@ class ListenTogetherClient internal constructor(
             wakeLock.release()
         }
 
-        /**
-         * Approve a join request (host only)
-         */
+        /** Approve a join request (host only) */
         fun approveJoin(userId: String): Boolean = hostModeration.approveJoin(userId)
 
-        /**
-         * Reject a join request (host only)
-         */
+        /** Reject a join request (host only) */
         fun rejectJoin(
             userId: String,
             reason: String? = null,
         ): Boolean = hostModeration.rejectJoin(userId, reason)
 
-        /**
-         * Kick a user from the room (host only)
-         */
+        /** Kick a user from the room (host only) */
         fun kickUser(
             userId: String,
             reason: String? = null,
         ): Boolean = hostModeration.kickUser(userId, reason)
 
-        /**
-         * Transfer host role to another user (host only)
-         */
+        /** Transfer host role to another user (host only) */
         fun transferHost(newHostId: String): Boolean = hostModeration.transferHost(newHostId)
 
-        /**
-         * Send a playback action (host only)
-         */
+        /** Send a playback action (host only) */
         fun sendPlaybackAction(
             action: String,
             trackId: String? = null,
@@ -1272,7 +1198,7 @@ class ListenTogetherClient internal constructor(
             volume: Float? = null,
         ) {
             if (_role.value != RoomRole.HOST) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_control_playback, logDetail(R.string.listen_together_log_detail_not_host))
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_control_playback, eventLog.logDetail(R.string.listen_together_log_detail_not_host))
                 return
             }
             sendMessage(
@@ -1295,28 +1221,24 @@ class ListenTogetherClient internal constructor(
             )
         }
 
-        /**
-         * Signal that buffering is complete for the current track
-         */
+        /** Signal that buffering is complete for the current track */
         fun sendBufferReady(trackId: String) {
             val sanitizedTrackId = trackId.trim()
             if (sanitizedTrackId.isEmpty()) {
-                log(LogLevel.WARNING, R.string.listen_together_log_event_skipping_buffer_ready, logDetail(R.string.listen_together_log_detail_blank_track_id))
+                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_skipping_buffer_ready, eventLog.logDetail(R.string.listen_together_log_detail_blank_track_id))
                 return
             }
             sendMessage(MessageTypes.BUFFER_READY, BufferReadyPayload(sanitizedTrackId))
         }
 
-        /**
-         * Suggest a track to the host (guest only)
-         */
+        /** Suggest a track to the host (guest only) */
         fun suggestTrack(trackInfo: TrackInfo): Boolean {
             if (!isInRoom) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_suggest_track, logDetail(R.string.listen_together_log_detail_not_in_room))
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_suggest_track, eventLog.logDetail(R.string.listen_together_log_detail_not_in_room))
                 return false
             }
             if (_role.value == RoomRole.HOST) {
-                log(LogLevel.WARNING, R.string.listen_together_log_event_host_should_not_suggest_tracks)
+                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_host_should_not_suggest_tracks)
                 return false
             }
             if (_connectionState.value != ConnectionState.CONNECTED) return false
@@ -1325,34 +1247,26 @@ class ListenTogetherClient internal constructor(
             return sent
         }
 
-        /**
-         * Approve a suggestion (host only)
-         */
+        /** Approve a suggestion (host only) */
         fun approveSuggestion(suggestionId: String): Boolean = hostModeration.approveSuggestion(suggestionId)
 
-        /**
-         * Reject a suggestion (host only)
-         */
+        /** Reject a suggestion (host only) */
         fun rejectSuggestion(
             suggestionId: String,
             reason: String? = null,
         ): Boolean = hostModeration.rejectSuggestion(suggestionId, reason)
 
-        /**
-         * Request current playback state from server (for guest re-sync)
-         */
+        /** Request current playback state from server (for guest re-sync) */
         fun requestSync() {
             if (_roomState.value == null) {
-                log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_request_sync, logDetail(R.string.listen_together_log_detail_not_in_room))
+                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_request_sync, eventLog.logDetail(R.string.listen_together_log_detail_not_in_room))
                 return
             }
-            log(LogLevel.INFO, R.string.listen_together_log_event_requesting_sync_state_from_server)
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_requesting_sync_state_from_server)
             sendMessageNoPayload(MessageTypes.REQUEST_SYNC)
         }
 
-        /**
-         * Block a user permanently (internal list). Prevents their join requests and suggestions from appearing.
-         */
+        /** Block a user permanently (internal list). Prevents their join requests and suggestions from appearing. */
         fun blockUser(username: String) {
             val updated = _blockedUsernames.value.toMutableSet()
             updated.add(username)
@@ -1371,12 +1285,10 @@ class ListenTogetherClient internal constructor(
                 saveBlockedUsernames()
             }
 
-            log(LogLevel.INFO, R.string.listen_together_log_event_user_blocked, username)
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_blocked, username)
         }
 
-        /**
-         * Unblock a previously blocked user
-         */
+        /** Unblock a previously blocked user */
         fun unblockUser(username: String) {
             val updated = _blockedUsernames.value.toMutableSet()
             updated.remove(username)
@@ -1387,32 +1299,24 @@ class ListenTogetherClient internal constructor(
                 saveBlockedUsernames()
             }
 
-            log(LogLevel.INFO, R.string.listen_together_log_event_user_unblocked, username)
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_unblocked, username)
         }
 
-        /**
-         * Check if a user is blocked
-         */
+        /** Check if a user is blocked */
         fun isUserBlocked(username: String): Boolean = username in _blockedUsernames.value
 
-        /**
-         * Check if currently in a room
-         */
+        /** Check if currently in a room */
         val isInRoom: Boolean
             get() = _roomState.value != null
 
-        /**
-         * Check if current user is host
-         */
+        /** Check if current user is host */
         val isHost: Boolean
             get() = _role.value == RoomRole.HOST
 
-        /**
-         * Force reconnection to server (useful for manual recovery)
-         */
+        /** Force reconnection to server (useful for manual recovery) */
         @Synchronized
         fun forceReconnect() {
-            log(LogLevel.INFO, R.string.listen_together_log_event_forcing_reconnection_to_server)
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_forcing_reconnection_to_server)
             reconnectAttempts = 0 // Reset attempts to retry from start
             pingJob?.cancel()
             pingJob = null
@@ -1421,7 +1325,7 @@ class ListenTogetherClient internal constructor(
                 try {
                     clearConnection()?.close(1000, "Forcing reconnection")
                 } catch (e: Exception) {
-                    log(LogLevel.DEBUG, R.string.listen_together_log_event_error_closing_websocket, e.message)
+                    eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_error_closing_websocket, e.message)
                 }
             }
 
@@ -1434,20 +1338,14 @@ class ListenTogetherClient internal constructor(
             }
         }
 
-        /**
-         * Check if there's a persisted session available for recovery
-         */
+        /** Check if there's a persisted session available for recovery */
         val hasPersistedSession: Boolean
             get() = sessionCredential != null
 
-        /**
-         * Get the persisted room code if available
-         */
+        /** Get the persisted room code if available */
         fun getPersistedRoomCode(): String? = storedRoomCode
 
-        /**
-         * Get current session age in milliseconds
-         */
+        /** Get current session age in milliseconds */
         fun getSessionAge(): Long =
             if (sessionStartTime > 0) {
                 System.currentTimeMillis() - sessionStartTime
