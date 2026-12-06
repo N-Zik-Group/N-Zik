@@ -566,6 +566,7 @@ Refactor:
 - refactor(player): separate controls, artwork and lyrics presentation
   - Move the artwork, landscape placement, action bar geometry, waveform, lyrics editor and lyrics overlay effects into focused files.
   - Preserve the player layout settings, gesture targets, Glass motion and overlay save and restore order.
+  - Move queue actions and confirmations together while retaining live window selection, download observation and toolbar publication in the queue host.
   - Move metadata file encoding and temporary artifacts out of EditMetadataDialog while retaining consent and MediaStore writes in the dialog.
   - Extract local tag and embedded cover reads, keeping module preparation and result publication in EditMetadataDialog.
   - Separate Compose artwork and player painter continuity from artwork requests, bitmap loads and cache invalidation.
