@@ -61,7 +61,7 @@ class MyDownloadHelperScheduleFailureToastTest {
     @Test
     fun `a failed download scheduling shows the download-domain toast`() {
         mockkObject(Toaster)
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt")
         coEvery { downloadSyncedLyrics(any()) } just Runs
 
         val original = MyDownloadHelper.scheduleDownloadRequest

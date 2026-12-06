@@ -43,7 +43,7 @@ class PlayerCommandExecutorTest {
         val missing = "missing"
         val table = mockk<SongTable>()
         mockkObject(Database)
-        val utils = "app.n_zik.android.utils.UtilsKt"
+        val utils = "app.n_zik.android.utils.MediaModelConversionsKt"
         mockkStatic(utils)
         try {
             every { Database.songTable } returns table

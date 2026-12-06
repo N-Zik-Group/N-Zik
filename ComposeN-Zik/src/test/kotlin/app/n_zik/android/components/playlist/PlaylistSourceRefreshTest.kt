@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.foundation.layout.size
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.room.Room
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
@@ -131,6 +130,7 @@ class PlaylistSourceRefreshTest {
         every { isYouTubeSyncEnabled() } returns true
         mockkStatic(::isNetworkConnected)
         every { isNetworkConnected(context) } returns true
+        mockkStatic(::playlistYouTubeAccount)
         val session = YouTubeSession("SAPISID=test", null, "test-account", "0")
         every { playlistYouTubeAccount() } returns session
         mockkObject(YtMusic)

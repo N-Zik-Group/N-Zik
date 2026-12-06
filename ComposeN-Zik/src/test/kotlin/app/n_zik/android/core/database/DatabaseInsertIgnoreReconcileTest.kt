@@ -61,7 +61,7 @@ class DatabaseInsertIgnoreReconcileTest {
         val metadata = MediaMetadata.Builder()
             .setExtras(extras)
             .build()
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
         return MediaItem.Builder()
             .setMediaId("s1")
@@ -78,7 +78,7 @@ class DatabaseInsertIgnoreReconcileTest {
         val metadata = MediaMetadata.Builder()
             .setExtras(extras)
             .build()
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
         return MediaItem.Builder()
             .setMediaId("s1")
@@ -113,7 +113,7 @@ class DatabaseInsertIgnoreReconcileTest {
         val stored = existingSong().copy(durationText = "3:48")
         coEvery { songTable.findByIdDirect("s1") } returns stored
         coEvery { Database.insertIgnore(any(), true, any(), false) } coAnswers { callOriginal() }
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns stored.copy(durationText = "0")
 
         Database.insertIgnore(MediaItem.Builder().setMediaId("s1").build(), true, null, false)
@@ -253,7 +253,7 @@ class DatabaseInsertIgnoreReconcileTest {
             .setMediaId("s1")
             .setMediaMetadata(metadata)
             .build()
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
 
         Database.insertIgnore(item, autoFix = false)
@@ -331,7 +331,7 @@ class DatabaseInsertIgnoreReconcileTest {
             .setMediaId("s1")
             .setMediaMetadata(metadata)
             .build()
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
 
         Database.insertIgnore(item, autoFix = false)

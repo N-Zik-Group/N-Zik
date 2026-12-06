@@ -67,7 +67,8 @@ class MyDownloadHelperCommandOrderTest {
         val other = MediaItem.Builder().setMediaId("other-track").build()
 
         mockkObject(Database)
-        mockkStatic("app.n_zik.android.utils.UtilsKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+        mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+        mockkStatic(::isNetworkConnected)
         val originalSchedule = MyDownloadHelper.scheduleDownloadRequest
         try {
             every { Database.asyncTransaction(any(), any()) } just Runs
@@ -107,7 +108,8 @@ class MyDownloadHelperCommandOrderTest {
             releaseMetadata.complete(Unit)
             releaseLyrics.complete(Unit)
             MyDownloadHelper.scheduleDownloadRequest = originalSchedule
-            unmockkStatic("app.n_zik.android.utils.UtilsKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+            unmockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+            unmockkStatic(::isNetworkConnected)
             unmockkObject(Database)
         }
     }
@@ -128,7 +130,7 @@ class MyDownloadHelperCommandOrderTest {
         val scheduled = mutableListOf<DownloadRequest>()
         val originalSchedule = MyDownloadHelper.scheduleDownloadRequest
         mockkObject(ImageCacheFactory)
-        mockkStatic("app.n_zik.android.utils.UtilsKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+        mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
         try {
             coEvery { item.artistTextOrDb() } returns "Artist"
             coEvery { downloadSyncedLyrics(any()) } just Runs
@@ -178,7 +180,7 @@ class MyDownloadHelperCommandOrderTest {
         } finally {
             scheduled.forEach(MyDownloadHelper::releaseDownloadAdd)
             MyDownloadHelper.scheduleDownloadRequest = originalSchedule
-            unmockkStatic("app.n_zik.android.utils.UtilsKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+            unmockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
             unmockkObject(ImageCacheFactory)
         }
     }

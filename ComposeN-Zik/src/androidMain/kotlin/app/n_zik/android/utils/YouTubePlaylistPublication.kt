@@ -1,8 +1,6 @@
 package app.n_zik.android.utils
 
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.YtMusic
+import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -11,6 +9,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.playlist.bindCreatedYouTubePlaylistMirror
@@ -20,12 +19,33 @@ import app.n_zik.android.components.playlist.youtubePlaylistMirrorLock
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.backup.PlaylistRestoreState
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.PlaylistAddResult
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.YtMusic
+
+internal fun playlistYouTubeAccount() = Innertube.youtubeSessionSnapshot().copy(visitorData = null)
+
+suspend fun addToYtPlaylist(localPlaylistId: Long, position: Int, ytplaylistId: String, mediaItems: List<MediaItem>) {
+    val confirmed = Database.playlistTable.findById(localPlaylistId).first()
+        ?.takeIf { it.browseId?.let(::cleanPrefix) == cleanPrefix(ytplaylistId) }
+    val result = if (confirmed != null) addPlaylistItemsFromMenu(confirmed, mediaItems)
+        else PlaylistAddResult.Unavailable
+    when (result) {
+        PlaylistAddResult.Added -> Toaster.done()
+        PlaylistAddResult.AlreadyPresent -> Toaster.i(R.string.playlist_contains_song)
+        PlaylistAddResult.Empty -> Toaster.w(R.string.player_no_song_found)
+        PlaylistAddResult.Unavailable -> Toaster.w(R.string.playlist_add_destination_unavailable)
+        null -> Unit
+    }
+}
 
 suspend fun pushYTMPlaylists(force: Boolean = false): Boolean = publishLocalYouTubePlaylists(force)
 
