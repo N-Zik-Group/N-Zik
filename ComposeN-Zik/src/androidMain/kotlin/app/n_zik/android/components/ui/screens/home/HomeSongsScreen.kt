@@ -1,13 +1,5 @@
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-
-
-import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -19,41 +11,110 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.models.Song
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import timber.log.Timber
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
+import app.n_zik.android.components.dialog.export.rememberCacheExportUi
+import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
+import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
+import app.n_zik.android.components.dialog.search.MatchResultsDialog
+import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.song.UpdateSongDialog
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.glass.glassFloatingActionContent
+import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
+import app.n_zik.android.components.playlist.importPlaylistLink
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.song.PeriodSelector
+import app.n_zik.android.components.tab.ImportSongsFromCSV
+import app.n_zik.android.components.tab.ImportSongsFromServices
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.LikeComponent
+import app.n_zik.android.components.tab.Locator
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.SmartShuffle
+import app.n_zik.android.components.tab.SmartTrash
+import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.tab.canUseSmartTrash
+import app.n_zik.android.components.tab.isGlobalStreamingCleanup
+import app.n_zik.android.components.tab.showSmartShuffleResult
+import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
+import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceSong
+import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
+import app.n_zik.android.core.matching.SongMatch
+import app.n_zik.android.core.matching.SongMatchRequest
+import app.n_zik.android.core.matching.SongMatchStatus
+import app.n_zik.android.core.matching.loadSongMatchFailures
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.ondevice.deviceLibraryEnabled
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
+import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
@@ -61,105 +122,30 @@ import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.Preference
-import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.builtInPlaylistKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.filterByKey
 import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedToolbarOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsDownloadedToolbarOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsFavoritesToolbarOrderKey
+import app.n_zik.android.utils.homeSongsOfflineToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsOnDeviceToolbarOrderKey
+import app.n_zik.android.utils.homeSongsToolbarOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsTopToolbarOrderKey
+import app.n_zik.android.utils.player.addNextOffMain
+import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.utils.filterByKey
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.core.utils.Toaster
-import org.json.JSONArray
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceSong
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.R
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.components.tab.ImportSongsFromCSV
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.LikeComponent
-import app.n_zik.android.components.tab.Locator
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.SmartShuffle
-import app.n_zik.android.components.tab.showSmartShuffleResult
-import app.n_zik.android.components.tab.SmartTrash
-import app.n_zik.android.components.tab.canUseSmartTrash
-import app.n_zik.android.components.tab.isGlobalStreamingCleanup
-import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
-import app.n_zik.android.components.dialog.export.ExportCacheDialog
-import app.n_zik.android.components.dialog.export.CachedLyricsExport
-import app.n_zik.android.components.dialog.export.CachedLyricsExportDialog
-import app.n_zik.android.components.dialog.export.resolveExportPayload
-import app.n_zik.android.core.matching.SongMatch
-import app.n_zik.android.core.matching.SongMatchRequest
-import app.n_zik.android.core.matching.SongMatchStatus
-import app.n_zik.android.core.matching.loadSongMatchFailures
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import timber.log.Timber
-import app.n_zik.android.components.dialog.common.FfmpegPreparation
-import app.n_zik.android.modules.ModuleState
-import app.n_zik.android.components.dialog.common.InProgressDialog
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.search.MatchResultsDialog
-import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
-import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
-import app.n_zik.android.components.playlist.importPlaylistLink
-import app.n_zik.android.components.tab.ImportSongsFromServices
-import app.n_zik.android.components.Sort
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.components.dialog.song.UpdateSongDialog
-import app.n_zik.android.components.song.PeriodSelector
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.enums.SongSortBy
-import app.n_zik.android.utils.homeSongsDownloadedToolbarOrderKey
-import app.n_zik.android.utils.homeSongsToolbarOrderKey
-import app.n_zik.android.utils.homeSongsFavoritesToolbarOrderKey
-import app.n_zik.android.utils.homeSongsOnDeviceToolbarOrderKey
-import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.utils.homeSongsTopToolbarOrderKey
-import app.n_zik.android.utils.homeSongsOfflineToolbarOrderKey
-import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 @RequiresApi(Build.VERSION_CODES.O)
 @UnstableApi
@@ -167,7 +153,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
 @Composable
-fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () -> androidx.compose.ui.unit.Dp = { 0.dp }, scrollContentInsetProvider: () -> androidx.compose.ui.unit.Dp = topContentInsetProvider) {
+fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () -> Dp = { 0.dp }, scrollContentInsetProvider: () -> Dp = topContentInsetProvider) {
     val isThemePreview = LocalThemePreview.current != null
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -262,76 +248,12 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         selectionActive = { itemSelector.isActive },
     )
 
-    var showExportCacheConfirmDialog by remember { mutableStateOf(false) }
-    var showExportCacheLyricsDialog by remember { mutableStateOf(false) }
-    var selectedCacheExport by rememberSaveable { mutableStateOf(false) }
-    var selectedCacheTargets by remember { mutableStateOf<List<Song>?>(null) }
-    var exportCacheLyricsChoice by rememberSaveable { mutableStateOf(CachedLyricsExport.None) }
-    val ffmpegPreparation = remember { FfmpegPreparation() }
-    DisposableEffect(ffmpegPreparation) {
-        onDispose { ffmpegPreparation.dispose() }
-    }
-    var isExportingCache by remember { mutableStateOf(false) }
-    var exportCacheProgress by remember { mutableIntStateOf(0) }
-    var exportCacheTotal by remember { mutableIntStateOf(0) }
-
-    val exportCacheFolderLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { folderUri: Uri? ->
-        val selected = selectedCacheExport
-        val captured = selectedCacheTargets
-        val lyricsChoice = exportCacheLyricsChoice
-        selectedCacheExport = false
-        selectedCacheTargets = null
-        exportCacheLyricsChoice = CachedLyricsExport.None
-        folderUri ?: return@rememberLauncherForActivityResult
-        val songs = resolveExportPayload(selected, captured, ::visibleSongs)
-        if (songs == null) {
-            Toaster.e(R.string.export_selection_lost)
-            return@rememberLauncherForActivityResult
-        }
-        if (songs.isEmpty()) {
-            Toaster.i(R.string.export_no_songs)
-            return@rememberLauncherForActivityResult
-        }
-        val currentBinder = binder
-        if (currentBinder == null) {
-            Toaster.e(R.string.export_cached_songs_player_unavailable)
-            return@rememberLauncherForActivityResult
-        }
-
-        try {
-            val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            appContext().contentResolver.takePersistableUriPermission(folderUri, takeFlags)
-        } catch (e: Exception) {
-            Timber.tag("HomeSongsScreen").w(e, "Failed to take persistable URI permission")
-        }
-
-        exportCacheTotal = songs.size
-        exportCacheProgress = 0
-
-        ExportCacheDialog.batchExport(
-            folderUri = folderUri,
-            songs = songs,
-            binder = currentBinder,
-            lyricsChoice = lyricsChoice,
-            prepareFfmpeg = {
-                withContext(NzikDispatchers.UI) {
-                    ffmpegPreparation.awaitReady().also { state ->
-                        if (state == ModuleState.READY) isExportingCache = true
-                    }
-                }
-            },
-            onProgress = { current, _, _ ->
-                exportCacheProgress = current
-            },
-            onComplete = { successCount, failCount ->
-                isExportingCache = false
-                ExportCacheDialog.reportBatchResult(successCount, failCount)
-            }
-        )
-    }
+    val cacheExport = rememberCacheExportUi(
+        binder = binder,
+        visibleSongs = ::visibleSongs,
+        getTargets = ::getSongs,
+        selectionActive = { itemSelector.isActive },
+    )
     val coroutineScope = rememberCoroutineScope()
 
     var showYouTubeLinkDialog by remember { mutableStateOf(false) }
@@ -615,21 +537,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                 "add_to_favorite" -> add(itemSelector.guard(addToFavorite, hasEligibleSelection))
                 playlistAnchor -> add(addPlaylistAction)
                 "sync_ytm_likes" -> if (!offlineMode && builtInPlaylist == BuiltInPlaylist.Favorites && isYouTubeSyncEnabled()) add(likedSongsSyncButton())
-                // The FFmpeg gate is gone (spec-ffmpeg-extension-module): the module is
-                // downloaded on first use, so the export is always offered (Offline/Downloaded)
                 "export_cache" -> if (builtInPlaylist == BuiltInPlaylist.Offline || builtInPlaylist == BuiltInPlaylist.Downloaded) add(
-                    itemSelector.guard(object : MenuIcon, Descriptive {
-                        override val iconId: Int = R.drawable.export_outline
-                        override val messageId: Int = R.string.export_cached_songs_action
-                        @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-                        override fun onShortClick() {
-                            val targets = getSongs()
-                            if (targets.isEmpty()) return
-                            selectedCacheExport = itemSelector.isActive
-                            selectedCacheTargets = targets.takeIf { selectedCacheExport }
-                            showExportCacheConfirmDialog = true
-                        }
-                    }) { binder != null && hasEligibleSelection() }
+                    itemSelector.guard(cacheExport.action) { binder != null && hasEligibleSelection() }
                 )
                 "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) {
                     val selectionActive = itemSelector.isActive
@@ -667,40 +576,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                     importMenu.Render()
                     exportDialog.Render()
 
-                    AboveMenuDialogPresence(queueMenuState, visible = showExportCacheConfirmDialog) {
-                        val count = resolveExportPayload(selectedCacheExport, selectedCacheTargets, ::visibleSongs)
-                            .orEmpty().size
-                        ConfirmationDialog(
-                            title = stringResource(R.string.export_cached_songs_action),
-                            confirmText = stringResource(R.string.export_cached_songs_action),
-                            text = pluralStringResource(R.plurals.library_export_cached_song_confirmation_count, count, count),
-                            onDismiss = { showExportCacheConfirmDialog = false },
-                            onConfirm = {
-                                showExportCacheConfirmDialog = false
-                                showExportCacheLyricsDialog = true
-                            }
-                        )
-                    }
-                    AboveMenuDialogPresence(queueMenuState, visible = showExportCacheLyricsDialog) {
-                        CachedLyricsExportDialog(
-                            onDismiss = { showExportCacheLyricsDialog = false },
-                            onChoice = { choice ->
-                                exportCacheLyricsChoice = choice
-                                exportCacheFolderLauncher.launch(null)
-                            }
-                        )
-                    }
-                    AboveMenuDialogPresence(queueMenuState, visible = ffmpegPreparation.showsProgress) {
-                        ffmpegPreparation.Render()
-                    }
-                    AboveMenuDialogPresence(queueMenuState, visible = isExportingCache) {
-                        InProgressDialog(
-                            total = exportCacheTotal,
-                            done = exportCacheProgress,
-                            text = stringResource(R.string.export_running_status),
-                            onDismiss = null
-                        )
-                    }
+                    cacheExport.renderDialogs(queueMenuState)
 
                     downloadAllDialog.RenderAboveMenu(queueMenuState)
                     deleteDownloadsDialog.RenderAboveMenu(queueMenuState)

@@ -578,6 +578,7 @@ Refactor:
   - Separate quality refresh, download controls, cached artwork and lyrics reads, Android Auto publication and device library access.
   - Retain the existing cache and download ownership, Android Auto queue limits and request ordering.
   - Extract the file operation shared by single and batch cache exports, retaining source order, cache leases and output checks.
+  - Give Songs cache export its own picker and dialogs, preserving captured selection, the current visible list and the shared export worker.
   - Move Android Auto selection resolution into AutoSelectionResolver while the callback retains request invalidation, limits and queue application.
   - Move download progress sampling and publication into DownloadProgressTracker, retaining Media3 event ordering, the existing ticker and the Android and Bridge readers.
 - refactor(integrations): separate provider, Bridge and room operations
