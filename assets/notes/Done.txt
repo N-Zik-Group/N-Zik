@@ -2033,6 +2033,8 @@ Providers, extensions and network:
   - Assemble Debug, pass 374 targeted tests, and verify the app integration classes and resources are absent from the APK installed on the Pixel.
 
 Interface and accessibility:
+- refactor(quick-picks): separate feed rendering from loading
+  - Keep the existing Quick Picks content and section order together, with profile loading and refresh coordination in the host.
 - refactor(search): separate paginated page loading from the list and grid
   - Preserve loading placeholders, continuation limits and explicit retry through the existing screen paths. Verify search layouts, playlist playback and lyrics on the Pixel emulator.
 - refactor(ui): separate charts and creator previews
