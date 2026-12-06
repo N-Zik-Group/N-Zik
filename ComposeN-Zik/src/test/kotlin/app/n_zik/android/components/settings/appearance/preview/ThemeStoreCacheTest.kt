@@ -1,12 +1,16 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import java.io.File
+import java.io.IOException
+
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,6 +42,56 @@ class ThemeStoreCacheTest {
         assertTrue(runCatching { store.creators() }.exceptionOrNull() is IllegalArgumentException)
         profile = valid.copy(bio = valid.bio + symbol)
         assertTrue(runCatching { store.creators() }.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun `verified creators fall back to the last validated list on disk`() = runTest {
+        val offline = ThemeStoreCatalog(folder.root) { path, limit ->
+            assertEquals("catalog/creators/verified.json", path)
+            assertEquals(ThemeMetadataLimit, limit)
+            throw IOException("Offline")
+        }
+        assertTrue(runCatching { offline.verifiedCreatorIds() }.exceptionOrNull() is IOException)
+
+        var response = """{"schemaVersion":1,"githubIds":[12,34]}"""
+        val online = ThemeStoreCatalog(folder.root) { path, limit ->
+            assertEquals("catalog/creators/verified.json", path)
+            assertEquals(ThemeMetadataLimit, limit)
+            response.encodeToByteArray()
+        }
+        assertEquals(setOf(12L, 34L), online.verifiedCreatorIds())
+
+        response = """{"schemaVersion":1,"githubIds":[56,56]}"""
+        assertTrue(runCatching { online.verifiedCreatorIds() }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(setOf(12L, 34L), offline.verifiedCreatorIds())
+    }
+
+    @Test
+    fun `custom creator media is cached and reused only when its hash matches`() = runTest {
+        val image = byteArrayOf(1, 2, 3)
+        val invalidImage = byteArrayOf(3, 2, 1)
+        val asset = StoreFile("avatar.webp", image.sha256())
+        val media = CreatorMedia("custom", asset)
+        val profile = CreatorProfile(1, 12, "Creator", "Creator", "", media, CreatorMedia("generated"))
+        val cached = File(folder.root, "${asset.sha256}.webp")
+        var response = invalidImage
+        val online = ThemeStoreCatalog(folder.root) { path, limit ->
+            assertEquals("catalog/creators/12/avatar.webp?sha=${asset.sha256}", path)
+            assertEquals(ThemeStoreImageLimit, limit)
+            response
+        }
+
+        assertTrue(runCatching { online.creatorImage(profile, media) }.exceptionOrNull() is IllegalArgumentException)
+        assertFalse(cached.exists())
+
+        response = image
+        assertEquals(cached, online.creatorImage(profile, media))
+        assertArrayEquals(image, cached.readBytes())
+
+        val offline = ThemeStoreCatalog(folder.root) { _, _ -> throw IOException("Offline") }
+        assertEquals(cached, offline.creatorImage(profile, media))
+        cached.writeBytes(invalidImage)
+        assertTrue(runCatching { offline.creatorImage(profile, media) }.exceptionOrNull() is IOException)
     }
 
     @Test
