@@ -1,10 +1,5 @@
 package app.n_zik.android.core.database
 
-import kotlin.coroutines.AbstractCoroutineContextElement
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.coroutineContext
-
-import android.database.sqlite.SQLiteDatabaseLockedException
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -12,9 +7,6 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.albumPage
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -529,7 +521,6 @@ object Database {
     suspend fun mapIgnore( album: Album, mediaItem: MediaItem, position: Int = -1 ) =
         mapIgnore( album, mediaItem.asSong, position )
 
-
     /** Ensures [artist] and each [songs] entry exist, then maps them. */
     suspend fun mapIgnore( artist: Artist, vararg songs: Song ) {
         val compatibleSongs = songs.filter { it.id.startsWith(LOCAL_KEY_PREFIX) == isDeviceArtistId(artist.id) }
@@ -604,66 +595,16 @@ object Database {
     suspend fun mapIgnore( playlist: Playlist, vararg mediaItems: MediaItem ) =
         mapIgnore( playlist, *mediaItems.map( MediaItem::asSong ).toTypedArray() )
 
-    private class QueuedWriteContext : AbstractCoroutineContextElement(Key) {
-        companion object Key : CoroutineContext.Key<QueuedWriteContext>
-    }
-
     private val databaseWorkScope by lazy { NzikDispatchers.fireAndForget(NzikDispatchers.DATA) }
+    private val writeScheduler = DatabaseWriteScheduler(this) { databaseWorkScope }
 
-    // Separate from Room's executors: a batch can suspend on a Room DAO without holding
-    // the executor needed to run its SQL. Keep submitted batches FIFO, including cleanup.
-    private val writeQueue by lazy {
-        Channel<suspend () -> Unit>(Channel.UNLIMITED).also { queue ->
-            databaseWorkScope.launch(QueuedWriteContext()) {
-                for (work in queue) work()
-            }
-        }
-    }
+    /** Queues a write batch. Statements autocommit unless the batch uses [transaction]. */
+    fun asyncTransaction(retries: Int = 3, block: suspend Database.() -> Unit) =
+        writeScheduler.submit(retries, block)
 
-    /**
-     * Schedules a write batch in submission order. Individual statements still autocommit
-     * unless the caller explicitly uses [transaction].
-     */
-    fun asyncTransaction(retries: Int = 3, block: suspend Database.() -> Unit) {
-        writeQueue.trySend {
-            runCatching { runWriteBatch(retries, block) }.onFailure { error ->
-                if (error !is CancellationException) {
-                    Timber.tag("Database").e(error, "Database write batch failed")
-                }
-            }
-        }.getOrThrow()
-    }
-
-    /**
-     * Waits for the batch and any subsequent cleanup in it. A canceled waiter does not
-     * interrupt a submitted batch between SQL and its associated filesystem operations.
-     */
-    internal suspend fun <T> awaitWriteBatch(retries: Int = 3, block: suspend Database.() -> T): T {
-        if (coroutineContext[QueuedWriteContext] != null) {
-            return runWriteBatch(retries, block)
-        }
-        val completed = CompletableDeferred<T>()
-        writeQueue.trySend {
-            runCatching { runWriteBatch(retries, block) }
-                .fold(completed::complete, completed::completeExceptionally)
-        }.getOrThrow()
-        return completed.await()
-    }
-
-    private suspend fun <T> runWriteBatch(retries: Int, block: suspend Database.() -> T): T {
-        require(retries > 0) { "A database write batch requires at least one attempt" }
-        var attempt = 1
-        while (true) {
-            check(!isClosed) { "The database is closed" }
-            try {
-                return block()
-            } catch (error: SQLiteDatabaseLockedException) {
-                if (attempt == retries) throw error
-                delay(200L * attempt)
-                attempt++
-            }
-        }
-    }
+    /** Waits for the write batch and its cleanup, without tying execution to the waiter. */
+    internal suspend fun <T> awaitWriteBatch(retries: Int = 3, block: suspend Database.() -> T): T =
+        writeScheduler.await(retries, block)
 
     /** Updates existing format metadata and publishes the change after the transaction commits. */
     internal suspend fun updateExistingFormat(songId: String, update: (Format) -> Format?) {
@@ -681,7 +622,7 @@ object Database {
     internal fun saveQueueSnapshot(snapshot: () -> List<QueuedMediaItem>) {
         savedQueueWork.enqueue {
             runCatching {
-                runWriteBatch(retries = 3) { queueTable.replaceAll(snapshot()) }
+                writeScheduler.runWithRetry(retries = 3) { queueTable.replaceAll(snapshot()) }
             }.onFailure { error ->
                 if (error !is CancellationException) {
                     Timber.tag("Database").e(error, "Saving persistent queue failed")
