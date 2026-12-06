@@ -4,9 +4,9 @@ import android.content.SharedPreferences
 import timber.log.Timber
 
 import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
+import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.migration.RemovedSettingsMigration
-import app.n_zik.android.core.rescue.RescueFiles.ALL_ENCRYPTED_KEYS
 import app.n_zik.android.core.rescue.RescueFiles.SettingsImportStats
 import app.n_zik.android.utils.ytAuthUserKey
 import app.n_zik.android.utils.ytCookieKey
@@ -50,7 +50,7 @@ internal object RescueSettingRows {
                 imported++
                 return@forEach
             }
-            val targetEditor = if (key in ALL_ENCRYPTED_KEYS) {
+            val targetEditor = if (key in SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS) {
                 if (encryptedEditor == null) {
                     encryptedSkipped++
                     Timber.tag(TAG).d("Skipping encrypted key '%s' (keystore unavailable)", key)

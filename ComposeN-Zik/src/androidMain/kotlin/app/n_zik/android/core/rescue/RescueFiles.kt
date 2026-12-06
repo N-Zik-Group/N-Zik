@@ -19,42 +19,16 @@ import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
-import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
-import app.n_zik.android.extensions.lastfm.lastfmMaxScrobbleDelaySecondsKey
-import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
-import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
-import app.n_zik.android.extensions.lastfm.lastfmSessionKey
-import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.proxyPasswordKey
-import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
-import app.n_zik.android.utils.ytAccountChannelHandleKey
-import app.n_zik.android.utils.ytAccountEmailKey
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
-import app.n_zik.android.utils.ytAuthUserKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.utils.ytVisitorDataKey
 
 /** Owns Rescue file operations that run without Room and serializes mutations with app startup. */
 object RescueFiles {
@@ -95,37 +69,6 @@ object RescueFiles {
     /** Android stores profile-specific preference files in the same unsuffixed directory. */
     internal const val SHARED_PREFS_DIR = "shared_prefs"
 
-    // Encrypted credential keys, built from the real constants so they cannot drift
-    // (const vals are inlined: no app init needed). These lists are the single source of
-    // truth - BackupManager and ExportSettingsDialog must reference them, never re-declare.
-    internal val YTB_KEYS = listOf(
-        ytCookieKey, ytVisitorDataKey, ytDataSyncIdKey, ytAuthUserKey,
-        ytAccountNameKey, ytAccountEmailKey, ytAccountChannelHandleKey,
-        ytAccountThumbnailKey, enableYouTubeLoginKey, enableYouTubeSyncKey,
-        useYtLoginOnlyForBrowseKey
-    )
-    // The legacy section keys plus every advanced-mode key (item 6/7/8): a backup that
-    // carries the token but not the customization is an incomplete backup. The advanced
-    // keys live in the same encrypted prefs, so import routing covers them too.
-    internal val DISCORD_KEYS = listOf(
-        discordPersonalAccessTokenKey, discordAvatarKey, discordUsernameKey,
-        isDiscordPresenceEnabledKey, isDiscordBrowsingEnabledKey
-    ) + discordAdvancedSettingKeys
-    internal val LASTFM_KEYS = listOf(
-        lastfmSessionKey, lastfmUsernameKey, lastfmAvatarUrlKey,
-        isLastfmScrobblingEnabledKey, isLastfmNowPlayingEnabledKey,
-        isLastfmScrobbleEnabledKey, lastfmMinTrackDurationSecondsKey,
-        lastfmScrobbleThresholdPercentKey, lastfmMaxScrobbleDelaySecondsKey
-    )
-    /**
-     * The app's own encrypted setting (the proxy password): not a service credential group, so it
-     * gets its own checkbox instead of riding along with the credential groups.
-     */
-    internal val PROXY_KEYS = listOf(proxyPasswordEncryptedKey)
-    // Every key that lives in the encrypted prefs: import routing must send each one to the
-    // encrypted editor, never to the plain preferences.
-    internal val ALL_ENCRYPTED_KEYS = YTB_KEYS + DISCORD_KEYS + LASTFM_KEYS + PROXY_KEYS + listOf("githubBackupIdentity")
-
     fun initialize(context: Context) {
         if (rescueProfile != null) return
 
@@ -152,53 +95,6 @@ object RescueFiles {
     /** The current rescue target profile (call after [initialize]). */
     internal fun rescueTargetProfile(): String = checkNotNull(rescueProfile) {
         "RescueFiles.initialize(context) must be called first"
-    }
-
-    /**
-     * CSV rows for [PROXY_KEYS] present in [encryptedPrefs]; empty when the password was
-     * never set. Same `Type,Key,Value` shape as the credential entries.
-     */
-    internal fun buildProxyEntries(encryptedPrefs: Map<String, Any?>): List<Triple<String, String, Any>> =
-        PROXY_KEYS.mapNotNull { key ->
-            val value = encryptedPrefs[key] ?: return@mapNotNull null
-            val type = value::class.simpleName ?: "null"
-            if (type == "null") return@mapNotNull null
-            Triple(type, key, value)
-        }
-
-    /**
-     * The full credential section of a settings export: the selected groups plus, when its own
-     * flag is on, the app-owned proxy key. Single source of truth for the assembly - the manual
-     * export dialog, the auto backup and the rescue export must all build the same entries, so
-     * the user's credential selection is respected identically on every path. Empty when nothing
-     * is selected.
-     */
-    internal fun buildCredentialExport(
-        encryptedPrefs: Map<String, Any?>,
-        includeYtb: Boolean,
-        includeDiscord: Boolean,
-        includeLastfm: Boolean,
-        includeProxy: Boolean = false,
-        includeGitHub: Boolean = false,
-        legacyProxyPassword: String? = null,
-    ): List<Triple<String, String, Any>> {
-        if (!includeYtb && !includeDiscord && !includeLastfm && !includeProxy && !includeGitHub) return emptyList()
-        val keys = mutableListOf<String>()
-        if (includeYtb) keys.addAll(YTB_KEYS)
-        if (includeDiscord) keys.addAll(DISCORD_KEYS)
-        if (includeLastfm) keys.addAll(LASTFM_KEYS)
-        if (includeProxy) keys.addAll(PROXY_KEYS)
-        if (includeGitHub) keys.add("githubBackupIdentity")
-        return keys.mapNotNull { key ->
-            // Retain a password from an inactive, unmigrated profile under the encrypted import key.
-            val value = if (key == proxyPasswordEncryptedKey && key !in encryptedPrefs) {
-                legacyProxyPassword?.takeIf { it.isNotEmpty() }
-            } else encryptedPrefs[key]
-            if (value == null) return@mapNotNull null
-            val type = value::class.simpleName ?: "null"
-            if (type == "null") return@mapNotNull null
-            Triple(type, key, value)
-        }
     }
 
     // Process guard
@@ -281,7 +177,7 @@ object RescueFiles {
             val encPrefs = encryptedPrefsResult?.getOrNull()
             if (includeEncrypted && encPrefs != null) {
                 entries.addAll(
-                    buildCredentialExport(
+                    SettingsArchiveCredentials.buildCredentialExport(
                         encPrefs.all,
                         includeYtb,
                         includeDiscord,
@@ -622,9 +518,6 @@ object RescueFiles {
         rollbackFailureMessage = "Could not put the parked database back: %s",
     )
 
-    /**
-     * Returns true if a backup exists from a previous [resetDatabase].
-     */
     fun hasBackup(context: Context): Boolean {
         return File(File(context.filesDir, RESCUE_BACKUPS_DIR), DB_FILE_NAME).exists()
     }
@@ -715,9 +608,6 @@ object RescueFiles {
         profile: String = rescueTargetProfile(),
     ) = RescueSettingsSnapshot.swap(sharedPrefsDir, backupDir, profile)
 
-    /**
-     * Returns true if a settings backup exists from a previous [resetSettings].
-     */
     fun hasSettingsBackup(context: Context): Boolean {
         val backupDir = File(context.filesDir, RESCUE_BACKUPS_DIR)
         return RescueSettingsSnapshot.fileNames(rescueTargetProfile()).any { File(backupDir, it).exists() }

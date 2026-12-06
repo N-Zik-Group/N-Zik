@@ -11,7 +11,6 @@ import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.utils.proxyPasswordKey
 
 internal fun recordBackupOutputs(
@@ -63,7 +62,7 @@ internal suspend fun exportSettings(
         val preferences = profileDataPrefs(context, owner.id)
         val settings = SettingsPreferencesBridge.export(context, preferences, owner.id)
         val secrets = if (includeYtb || includeDiscord || includeLastfm || includeProxy || includeGitHub) {
-            RescueFiles.buildCredentialExport(
+            SettingsArchiveCredentials.buildCredentialExport(
                 profileSecurePrefs(context, owner.id).all,
                 includeYtb,
                 includeDiscord,

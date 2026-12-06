@@ -580,6 +580,7 @@ Refactor:
   - Keep archival and restore transaction ordering, storage boundaries and active-profile checks.
   - Move provider artist resolution and evidence out of the Room merge coordinator while retaining the same matches and transaction.
   - Separate backup artwork reference handling and relocation while preserving legacy columns and publication order.
+  - Share credential selection and row assembly between manual and automatic settings exports and reuse the same encrypted key policy during import.
   - Move captured storage cleanup plans and execution out of the settings screen, keeping profile identity, reader protection and atomic exclusion.
   - Separate rescue profile deletion, reset and restoration while retaining the mutation guard and boot-time deletion journal recovery.
   - Separate verified cache and download cleanup under the existing Rescue mutation gate and cover both entry points in the main-process lease test.
