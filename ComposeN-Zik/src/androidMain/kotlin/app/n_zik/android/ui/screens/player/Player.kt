@@ -1738,7 +1738,7 @@ fun Player(
                     }
                     .then(if (capturePlayerBackground) playerBackground.content else Modifier)
                     .then(playerForegroundClip)
-                    .playerArtworkShadowOverflow(artworkShadowOverflow),
+                    .playerArtworkShadowOverflow(artworkShadowOverflow, protectCarouselEdges = carousel),
                 artwork = {
                     if (showInlineVideo && videoSession != null) {
                         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -2207,7 +2207,7 @@ fun Player(
                     }
                     .then(if (capturePlayerBackground) playerBackground.content else Modifier)
                     .then(playerForegroundClip)
-                    .playerArtworkShadowOverflow(artworkShadowOverflow),
+                    .playerArtworkShadowOverflow(artworkShadowOverflow, protectCarouselEdges = carousel, portrait = true),
 
 
                 header = {

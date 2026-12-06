@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.scrollBy
@@ -81,6 +82,7 @@ internal fun PlayerLowerContentViewport(
     DisposableEffect(geometry) {
         onDispose {
             geometry?.lowerViewport = null
+            geometry?.lowerViewportTop = null
             geometry?.lowerScrollOffset = 0
         }
     }
@@ -109,6 +111,9 @@ internal fun PlayerLowerContentViewport(
         .graphicsLayer { clip = maxScroll > 0 }
         // Match the layout ancestor seen by descendants, inside the graphics-layer coordinator.
         .onPlaced { geometry?.lowerViewport = it }
+        .onGloballyPositioned { coordinates ->
+            geometry?.let { it.lowerViewportTop = it.bounds(coordinates)?.top }
+        }
     Layout(modifier = modifier, content = {
         Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }) { children, constraints ->

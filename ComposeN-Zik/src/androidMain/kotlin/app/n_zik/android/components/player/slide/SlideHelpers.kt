@@ -35,6 +35,7 @@ import app.n_zik.android.utils.doubleShadowDrop
 import app.n_zik.android.components.glass.glassImageRim
 import app.n_zik.android.components.player.ModernPlayerArtworkInset
 import app.n_zik.android.components.player.PlayerArtworkShadowOverflow
+import app.n_zik.android.components.player.playerArtworkNeighborEdge
 import app.n_zik.android.components.player.registerPlayerArtworkShadow
 import app.n_zik.android.thumbnailShape
 import kotlin.math.absoluteValue
@@ -231,6 +232,9 @@ fun Modifier.playerThumbnailCover(
     .slideConditional(thumbnailType == ThumbnailType.Modern) {
         padding(all = ModernPlayerArtworkInset)
     }
+    .slideConditional(carousel && allowBoundedArtworkOverflow && thumbnailType == ThumbnailType.Modern) {
+        playerArtworkNeighborEdge(shadowOverflow, replayArtworkOverflow) { page != pagerState.currentPage }
+    }
     .slideConditional(thumbnailType == ThumbnailType.Modern) {
         doubleShadowDrop(
             if (showCoverThumbnailAnimation) CircleShape else thumbnailShape(),
@@ -252,9 +256,14 @@ fun Modifier.playerThumbnailCover(
         isVisible = { carousel && replayArtworkOverflow || pagerState.layoutInfo.visiblePagesInfo.any { it.index == page } },
         shadow = thumbnailType == ThumbnailType.Modern,
         imageOverflow = carousel && replayArtworkOverflow,
+        carousel = carousel,
+        isNeighbor = { allowBoundedArtworkOverflow && thumbnailType == ThumbnailType.Modern && page != pagerState.currentPage },
         boundedImageOverflow =
             if (allowBoundedArtworkOverflow && carousel && !replayArtworkOverflow && thumbnailType == ThumbnailType.Modern) {
-                { pagerState.isScrollInProgress }
+                {
+                    pagerState.isScrollInProgress ||
+                        (page != pagerState.currentPage && pagerState.currentPageOffsetFraction.absoluteValue <= .001f)
+                }
             } else null,
     )
     .clip(thumbnailShape())

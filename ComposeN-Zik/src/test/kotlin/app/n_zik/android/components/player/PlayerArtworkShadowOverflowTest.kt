@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -19,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.n_zik.android.enums.ThumbnailType
@@ -369,6 +372,97 @@ class PlayerArtworkShadowOverflowTest {
         }
     }
 
+    @Test fun `centered spaced neighbors taper artwork and shadow together at both protected edges`() {
+        lateinit var pager: PagerState
+        lateinit var scope: CoroutineScope
+        var informationTop by mutableStateOf(540.dp)
+        var fadeEnabled by mutableStateOf(false)
+        compose.setContent {
+            pager = rememberPagerState(initialPage = 2) { spacedCarouselColors.size }
+            scope = rememberCoroutineScope()
+            ArtworkCarouselFixture(
+                pager = pager,
+                viewportHeight = 400.dp,
+                informationTop = informationTop,
+                fadeEnabled = fadeEnabled,
+            )
+        }
+        fun screenshot() = compose.onNodeWithTag("moving.carousel").captureToImage().toPixelMap()
+        fun green(pixel: Color) = pixel.green - pixel.red
+        fun red(pixel: Color) = pixel.red - pixel.green
+        fun assertNeutral(pixel: Color) {
+            assertEquals(pixel.red, pixel.green, .01f)
+            assertEquals(pixel.red, pixel.blue, .01f)
+        }
+
+        val settled = screenshot()
+        compose.runOnIdle {
+            assertFalse(pager.isScrollInProgress)
+            assertEquals(2, pager.currentPage)
+            assertEquals(0f, pager.currentPageOffsetFraction, .01f)
+            assertEquals(80, pager.layoutInfo.beforeContentPadding)
+            assertEquals(80, pager.layoutInfo.afterContentPadding)
+        }
+        assertTrue("The lower neighbor is visible at rest", green(settled[160, 531]) > .45f)
+        assertTrue("The lower neighbor fades within its protected edge", green(settled[160, 539]) in .01f..0.15f)
+        val shadow = settled[262, 531]
+        assertNeutral(shadow)
+        assertTrue("The neighboring cover still casts a side shadow", shadow.red < .98f)
+        assertTrue("The same edge tapers the side shadow", settled[262, 539].red > shadow.red)
+        assertEquals(Color.White, settled[160, 540])
+        assertEquals(Color.White, settled[262, 541])
+        assertEquals(Color.Magenta, settled[160, 554])
+        assertEquals(Color.Blue, settled[160, 340])
+
+        compose.runOnIdle { informationTop = 580.dp }
+        val withSpace = screenshot()
+        val insideGreen = green(withSpace[160, 539])
+        val outsideGreen = green(withSpace[160, 540])
+        assertTrue("Artwork joins across the pager edge with room (inside=$insideGreen, outside=$outsideGreen)",
+            abs(insideGreen - outsideGreen) < .08f && outsideGreen > .5f)
+        assertTrue("Artwork tapers before the old shadow allowance ends", green(withSpace[160, 570]) < .2f)
+        for (x in listOf(58, 160, 262)) {
+            assertEquals("No artwork or shadow remains outside the allowance", Color.White, withSpace[x, 572])
+        }
+        for (y in 140 until 572) {
+            val pixel = withSpace[160, y]
+            assertFalse("A detached prefetched page cannot replay yellow or cyan artwork",
+                pixel.green > .75f && ((pixel.red > .75f && pixel.blue < .65f) ||
+                    (pixel.blue > .75f && pixel.red < .65f)))
+        }
+
+        compose.runOnIdle { informationTop = 540.dp }
+        for (offset in listOf(.25f, -.25f)) {
+            val motion = compose.runOnIdle {
+                scope.launch {
+                    pager.scroll {
+                        scrollBy(offset * (pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing))
+                        awaitCancellation()
+                    }
+                }
+            }
+            try {
+                val inside = if (offset > 0) 527 else 152
+                val edge = if (offset > 0) 539 else 140
+                val outside = if (offset > 0) 540 else 139
+                val saturation = if (offset > 0) ::green else ::red
+                for (enabled in listOf(false, true)) {
+                    compose.runOnIdle { fadeEnabled = enabled }
+                    val pixels = screenshot()
+                    assertTrue("The neighbor continues to the taper during a page transition",
+                        saturation(pixels[160, inside]) > .1f)
+                    assertTrue("The protected-edge taper stays smooth with fade enabled or disabled",
+                        saturation(pixels[160, edge]) < saturation(pixels[160, inside]) * .3f)
+                    assertEquals(Color.White, pixels[160, outside])
+                }
+            } finally {
+                compose.runOnIdle { motion.cancel() }
+            }
+            compose.runOnIdle { scope.launch { pager.scrollToPage(2) } }
+            compose.waitForIdle()
+        }
+    }
+
     @Test fun `hosted lyrics stay inside the moving pager until their exit finishes`() =
         exerciseHostedOverlay(PlayerCoverOverlayVisibility(lyrics = true, visualizer = false))
 
@@ -454,6 +548,9 @@ class PlayerArtworkShadowOverflowTest {
         pager: PagerState,
         visibility: PlayerCoverOverlayVisibility = PlayerCoverOverlayVisibility(lyrics = false, visualizer = false),
         geometry: PlayerCarouselGeometry = PlayerCarouselGeometry(240.dp, 0.dp, 30.dp),
+        viewportHeight: Dp = geometry.pageSize,
+        informationTop: Dp? = null,
+        fadeEnabled: Boolean = true,
         onOverlayAttached: (Boolean) -> Unit = {},
     ) {
         val shape = RoundedCornerShape(16.dp)
@@ -461,16 +558,22 @@ class PlayerArtworkShadowOverflowTest {
         CompositionLocalProvider(
             LocalAppearance provides Appearance(DefaultDarkColorPalette, Typography.fallback, shape, shape, shape),
             LocalGlassPreviewSettings provides GlassSettings(enabled = false),
+            LocalPlayerTransportGeometry provides remember { PlayerTransportGeometry() },
         ) {
-            Box(Modifier.size(320.dp, 520.dp).background(Color.White).testTag("moving.carousel")
-                .playerArtworkShadowOverflow(overflow)) {
-                Box(Modifier.align(Alignment.TopCenter).offset(y = 140.dp).size(240.dp)
+            val protected = informationTop != null
+            Box(Modifier.size(320.dp, if (protected) 640.dp else 520.dp)
+                .background(Color.White).testTag("moving.carousel")
+                .playerTransportGeometryHost()
+                .playerArtworkShadowOverflow(overflow, protectCarouselEdges = protected, portrait = protected)) {
+                Box(Modifier.align(Alignment.TopCenter).offset(y = 140.dp).size(240.dp, viewportHeight)
                     .playerArtworkOverflowViewport(overflow)) {
+                    val centering = (viewportHeight - geometry.pageSize) / 2
                     VerticalPager(
                         state = pager,
-                        modifier = Modifier.fillMaxSize().playerArtworkOverflowFade(overflow, true, .25f),
+                        modifier = Modifier.fillMaxSize().playerArtworkOverflowFade(overflow, fadeEnabled, .25f),
                         pageSize = PageSize.Fixed(geometry.pageSize),
                         pageSpacing = geometry.pageSpacing,
+                        contentPadding = PaddingValues(vertical = centering),
                         beyondViewportPageCount = 2,
                     ) { page ->
                         PlayerCoverOverlayHost(
@@ -491,6 +594,14 @@ class PlayerArtworkShadowOverflowTest {
                             lyrics = { OverlayPaint(Color.Magenta, onOverlayAttached) },
                             visualizer = { OverlayPaint(Color.Yellow, onOverlayAttached) },
                         )
+                    }
+                }
+                if (informationTop != null) {
+                    Column(Modifier.align(Alignment.TopCenter).offset(y = informationTop)) {
+                        PlayerLowerContentViewport {
+                            Box(Modifier.size(120.dp, 12.dp))
+                            Box(Modifier.size(120.dp, 6.dp).background(Color.Magenta))
+                        }
                     }
                 }
             }

@@ -61,6 +61,7 @@ class PlayerTransportGeometry {
     internal var transportBackdrop by mutableStateOf<Backdrop?>(null)
     var landscapeInformationTopOutset by mutableStateOf<Float?>(null)
     internal var lowerViewport: LayoutCoordinates? = null
+    internal var lowerViewportTop by mutableStateOf<Float?>(null)
     internal var lowerScrollOffset by mutableIntStateOf(0)
 
     internal fun lowerScrollTranslation(coordinates: LayoutCoordinates): Offset {

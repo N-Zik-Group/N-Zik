@@ -198,6 +198,10 @@ Improved:
   - Remove the legacy loader.xml and its references; retain a transparent status glyph in Rescue. Wavy and animated control loaders remain unchanged.
 
 Fixed:
+- fix(player): align neighboring artwork and shadows at carousel edges
+  - Taper the visible neighboring cover and its shadow within the same measured boundary, including the settled expanded player.
+  - Refresh the boundary when the information area moves. Keep artwork out of the protected controls and preserve hosted overlay clipping.
+  - Verify the protected edge with targeted Compose tests and compare the old and new builds on Pixel with Glass and fade enabled and disabled.
 - fix(downloads): sample progress on the Media3 application looper
   - Keep DownloadProgressTracker reads and publication ordered with removal callbacks and retain the transfer wakeup and sampling cadence.
   - Verify looper ownership and removal ordering with the targeted progress tests.
