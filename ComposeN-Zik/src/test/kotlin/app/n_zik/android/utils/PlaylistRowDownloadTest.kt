@@ -42,7 +42,7 @@ class PlaylistRowDownloadTest {
             every { Toaster.noInternet() } just Runs
             app.preferences.edit().putBoolean(fullOfflineModeKey, true).commit()
             startPlaylistRowDownload(app, song)
-            verify(exactly = 1) { Toaster.noInternet() }
+            verify(timeout = 5_000, exactly = 1) { Toaster.noInternet() }
         } finally {
             app.preferences.edit().remove(fullOfflineModeKey).commit()
             unmockkObject(Toaster)

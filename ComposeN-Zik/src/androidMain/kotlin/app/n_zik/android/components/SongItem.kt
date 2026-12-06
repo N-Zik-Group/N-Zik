@@ -1,26 +1,17 @@
-@file:kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.components
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.glass.glassGlobalIndication
 
 import app.n_zik.android.components.ui.insetPressIndication
-import app.n_zik.android.uiRoundnessShape
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.ui.graphics.drawscope.Stroke
-import app.n_zik.android.utils.getDownloadProgress
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -53,16 +44,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
@@ -71,15 +59,12 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.downloadedStateMedia
-import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.currentMediaItemIdAsState
@@ -96,7 +81,6 @@ import app.n_zik.android.components.song.rememberSongDisplayMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
 import app.n_zik.android.components.glass.GlassSongRowSurface
 import app.n_zik.android.uiRoundnessShape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import app.n_zik.android.MODIFIED_PREFIX
@@ -346,64 +330,8 @@ fun SongItem(
                         modifier = Modifier.size(20.dp),
                     )
                 } else {
-                    val downloadStatesMap = LocalDownloadStatesMap.current
-                    val sharedDownloads = LocalSongRowDownloads.current
-                    val sharedCache = LocalSongRowCachedIds.current
-                    val cacheState = downloadStatesMap[song.id]
-                        ?: if (sharedDownloads != null && sharedCache != null) {
-                            sharedDownloads.mediaState(song.id, song.id in sharedCache)
-                        } else downloadedStateMedia(song.id)
-                    val downloadState = sharedDownloads?.state(song.id) ?: getDownloadState(song.id)
-
-                    val color = when( cacheState ) {
-                        DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED -> colorPalette().textDisabled
-                        else                                          -> colorPalette().text
-                    }
-
-                    if (downloadState == Download.STATE_DOWNLOADING) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clip(uiRoundnessShape()).clickable {
-                                    MyDownloadHelper.handleDownload(context, displaySong, true)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val progress = sharedDownloads?.progress(song.id) ?: getDownloadProgress(song.id)
-                            if (progress > 0.01f && downloadState == Download.STATE_DOWNLOADING) {
-                                CircularWavyProgressIndicator(
-                                    progress = { progress },
-                                    color = colorPalette().accent,
-                                    trackColor = colorPalette().textDisabled,
-                                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
-                                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                                )
-                            } else {
-                                CircularWavyProgressIndicator(
-                                    color = colorPalette().accent,
-                                    trackColor = colorPalette().textDisabled,
-                                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
-                                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                                )
-                            }
-                        }
-                    } else {
-                        val icon = when( downloadState ) {
-                            Download.STATE_REMOVING     -> R.drawable.download
-                            Download.STATE_QUEUED       -> R.drawable.download_progress
-                            Download.STATE_RESTARTING   -> R.drawable.download_progress
-                            else                        -> cacheState.iconId
-                        }
-                        IconButton(
-                            icon = icon,
-                            color = color,
-                            modifier = Modifier.size( 20.dp ),
-                            onClick = {
-                                MyDownloadHelper.handleDownload(context, displaySong, true)
-                            }
-                        )
+                    SongRowDownloadIndicator(song.id) {
+                        MyDownloadHelper.handleDownload(context, displaySong, true)
                     }
                 }
             }
