@@ -1846,6 +1846,8 @@ Updater, build and diagnostics:
 Refactor:
 
 Player, queue and audio:
+- refactor(rewind): extract deck audio lifecycle
+  - Move background music effects beside the Rewind controller and detach the current player listener on exit. Keep the swipe, volume, and handoff behavior.
 - refactor(media): separate media models, lyrics downloads and visualizer transforms
   - Move Media3 mapping, provider pagination, and synced-lyrics download behavior out of Utils while preserving playback extras, IDs and result contracts.
   - Extract BetterLyrics LRC serialization and NextVisualizer Canvas transforms behind their original entry points. Cover the TTML handoff and mirror geometry in Android tests.
