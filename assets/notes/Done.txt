@@ -1983,6 +1983,8 @@ Settings, profiles and maintenance:
   - Preserve target selection and profile data reloads. Verify four focused tests, both categories and opening and canceling the import picker on the Pixel VM.
 
 Appearance, artwork and themes:
+- refactor(theme-store): extract submission preview state
+  - Keep preview import, capture, selection, and cleanup together while preserving draft keys and the submission flow.
 - refactor(appearance): extract activity palette wiring
   - Group Compose palette, artwork revision, and fade handling around DynamicAppearanceOwner while retaining restore and player refresh behavior.
 - refactor(theme-store): extract portable theme field codecs

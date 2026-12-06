@@ -3,9 +3,10 @@ package app.n_zik.android.components.settings.appearance.preview
 import java.io.File
 import java.util.UUID
 
+import android.net.Uri
+import android.text.format.Formatter
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,15 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
+import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
@@ -63,7 +64,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdr
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.image.PickedImageEditor
+import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
@@ -71,13 +72,11 @@ import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
-import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
-private val SubmissionPreviewMimeTypes = arrayOf("image/png", "image/jpeg", "image/webp", "image/gif")
 internal fun submissionMinimumVersionCode(input: String, current: Int, previous: Int?, requiredMinimum: Int = FirstThemeStoreVersionCode): Int? =
     input.trim().toIntOrNull()?.takeIf { code ->
         code >= requiredMinimum && maxOf(FirstThemeStoreVersionCode, current) >= requiredMinimum &&
@@ -117,7 +116,7 @@ internal fun ThemeSubmissionForm(
     val login = account?.takeIf { id > 0 } ?: if (localOnly) "local" else return
     val localCreator = if (localOnly) {
         account?.takeIf { id > 0 }
-            ?: app.n_zik.android.components.navigation.header.rememberHeaderProfileFace().name.takeThemeText(100)
+            ?: rememberHeaderProfileFace().name.takeThemeText(100)
     } else null
     val scope = rememberCoroutineScope()
     val drafts = remember { context.getSharedPreferences("theme_submission_drafts", 0) }
@@ -131,10 +130,10 @@ internal fun ThemeSubmissionForm(
     }
     val obsoleteDraft = existing == null && storedDraft != null &&
         published.any { it.themeId == storedDraft.optString("id") }
-    fun discardDraft(activePreviews: JSONObject? = null) {
+    fun discardDraft(activePreviewUris: Set<String> = emptySet()) {
         val savedPreviews = draftPreviewUris(drafts.getString(key, null))
         drafts.edit().remove(key).apply()
-        removeUnusedSubmissionPreviews(context, drafts, savedPreviews + submissionPreviewUris(activePreviews))
+        removeUnusedSubmissionPreviews(context, drafts, savedPreviews + activePreviewUris)
     }
     LaunchedEffect(key, obsoleteDraft) {
         if (obsoleteDraft) discardDraft()
@@ -159,7 +158,7 @@ internal fun ThemeSubmissionForm(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                timber.log.Timber.tag("ThemeStore").w(error, "Could not verify creator tags")
+                Timber.tag("ThemeStore").w(error, "Could not verify creator tags")
             }
         }
     }
@@ -238,157 +237,25 @@ internal fun ThemeSubmissionForm(
         null -> ""
         else -> stringResource(R.string.theme_store_submission_version_code, minimumVersionCode)
     }
-    val followsSystem = remember(appearance) { themePreviewFollowsSystem(appearance) }
-    val requiredSlots = remember(followsSystem) { previewSlotsForMode(requiredPreviews, followsSystem) }
-    val optionalSlots = remember(followsSystem) { previewSlotsForMode(optionalAutomaticPreviews, followsSystem) }
-    val applicablePreviews = remember(requiredSlots, optionalSlots) { requiredSlots + optionalSlots }
-    var previewPolicyRetry by remember { mutableIntStateOf(0) }
-    val previewPolicy by produceState<Result<Int>?>(null, catalog, localOnly, previewPolicyRetry) {
-        value = null
-        if (!localOnly) {
-            value = try {
-                Result.success(catalog.submissionPreviewLimit())
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                timber.log.Timber.tag("ThemeStore").w(error, "Could not load the publication preview limit")
-                Result.failure(error)
-            }
-        }
-    }
-    val previewLimit = if (localOnly) 128 else previewPolicy?.getOrNull()
-    fun isApplicablePreview(slot: String): Boolean = slot !in automaticPreviews || slot in applicablePreviews
-
-    var reusePublishedPreviews by rememberSaveable(key) { mutableStateOf(draft?.optBoolean("reusePublishedPreviews", true) ?: true) }
-    val canReuseAutomaticPreviews = reusePublishedPreviews && (localOnly || existing?.schemaVersion == manifestSchema)
-    var previewState by rememberSaveable(key) { mutableStateOf(draft?.optJSONObject("previews")?.toString() ?: "{}") }
-    var captionState by rememberSaveable(key) { mutableStateOf(draft?.optJSONObject("captions")?.toString() ?: "{}") }
-    var previewSelectionState by rememberSaveable(key) {
-        mutableStateOf(draft?.optString("previewSelection", "{}") ?: "{}")
-    }
-    val previewSelection = remember(previewSelectionState) {
-        Json.decodeFromString<SubmissionPreviewSelection>(previewSelectionState)
-    }
-    var previewTab by rememberSaveable(key) { mutableIntStateOf(0) }
-    var selectedPreview by rememberSaveable(key) { mutableStateOf<String?>(null) }
-    var expandedPreview by remember(key, previewTab) { mutableStateOf<String?>(null) }
-    val captions = remember(captionState) { JSONObject(captionState) }
-    val previews = remember(previewState, previewSelection, applicablePreviews) { buildMap<String, String> {
-        val saved = JSONObject(previewState)
-        saved.keys().forEach { if (previewSelection.includes(it) && isApplicablePreview(it)) put(it, saved.getString(it)) }
-    } }
-    fun replacePreviews(updated: JSONObject, unused: Set<String> = emptySet()) {
-        val previous = submissionPreviewUris(JSONObject(previewState))
-        previewState = updated.toString()
-        val retained = submissionPreviewUris(updated)
-        removeUnusedSubmissionPreviews(context, drafts, (previous + unused) - retained, retained)
-    }
-    fun invalidateGeneratedPreviews() {
-        reusePublishedPreviews = false
-        replacePreviews(removeGeneratedSubmissionPreviews(JSONObject(previewState)))
-    }
-    currentPageNavigationEntry()?.let { entry ->
-        val cleanup = viewModel<ThemeSubmissionCleanup>(viewModelStoreOwner = entry)
-        SideEffect {
-            val candidates = submissionPreviewUris(JSONObject(previewState))
-            val app = context.applicationContext
-            cleanup.onExit = { removeUnusedSubmissionPreviews(app, drafts, candidates) }
-        }
-    }
-    var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    var importingPreview by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val slot = picking
-        picking = null
-        if (uri != null && slot != null) {
-            importingPreview = true
-            scope.launch {
-                var staged: File? = null
-                try {
-                    val gif = withContext(NzikDispatchers.DATA) {
-                        val source = checkNotNull(context.contentResolver.openInputStream(uri))
-                        source.use { it.readSubmissionGifOrNull() }?.let { bytes ->
-                            requireDecodableSubmissionGif(bytes)
-                            writeSubmissionPreview(context, "gif", bytes).also { staged = it }
-                        }
-                    }
-                    val file = gif ?: run {
-                        val edited = PickedImageEditor.edit(context, uri) ?: return@launch
-                        edited.use { image ->
-                            withContext(NzikDispatchers.DATA) {
-                                prepareSubmissionPreview(context, image.file).also { staged = it }
-                            }
-                        }
-                    }
-                    replacePreviews(JSONObject(previewState).put(slot, android.net.Uri.fromFile(file).toString()))
-                    staged = null
-                    selectedPreview = slot
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    timber.log.Timber.tag("ThemeStore").w(error, "Could not import submission preview")
-                    Toaster.e(R.string.theme_store_preview_import_error)
-                } finally {
-                    staged?.let { removeUnusedSubmissionPreviews(context, drafts, setOf(android.net.Uri.fromFile(it).toString())) }
-                    importingPreview = false
-                }
-            }
-        }
-    }
-    var capturePreviewLimit by rememberSaveable(key) { mutableStateOf<Int?>(null) }
-    val capture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val updated = JSONObject(previewState)
-        val received = result.data?.getStringArrayListExtra(ThemePreviewActivity.CapturedFiles)
-            .orEmpty().map(::File)
-        val limit = previewLimit ?: capturePreviewLimit
-        capturePreviewLimit = null
-        if (received.isEmpty()) return@rememberLauncherForActivityResult
-        if (limit == null) {
-            removeUnusedSubmissionPreviews(context, drafts, received.mapTo(mutableSetOf()) { android.net.Uri.fromFile(it).toString() })
-            return@rememberLauncherForActivityResult
-        }
-        mergeCapturedSubmissionPreviews(
-            updated, received, limit,
-            previewSelection.published(existing?.previews.orEmpty(), canReuseAutomaticPreviews).keys,
-            applicablePreviews, requiredSlots, optionalSlots,
-        )
-        replacePreviews(updated, received.map { android.net.Uri.fromFile(it).toString() }.toSet())
-    }
     var step by rememberSaveable { mutableIntStateOf(0) }
+    val preview = rememberThemeSubmissionPreviewState(
+        context, scope, drafts, key, draft, appearance, existing, manifestSchema, localOnly, catalog, step,
+    )
+    val importingPreview by preview.importingPreview
     var rights by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val awaiting by GitHubAccount.awaiting.collectAsStateWithLifecycle()
-    val publishedPreviews = previewSelection.published(existing?.previews.orEmpty(), canReuseAutomaticPreviews)
-        .filterKeys(::isApplicablePreview)
-    val readyPreviews = publishedPreviews.keys + previews.keys
-    val gallerySlots = previewSelection.gallerySlots(publishedPreviews.keys, previews.keys, requiredSlots, optionalSlots)
-    val packagedSlots = if (localOnly) gallerySlots.filter { it in readyPreviews } else gallerySlots
-    fun captionFor(slot: String): String = captions.optString(slot, publishedPreviews[slot]?.caption.orEmpty())
-    val previewSizes by produceState<Map<String, Long>?>(null, step, previews, existing) {
-        value = null
-        if (step != 2) return@produceState
-        value = try {
-            withContext(NzikDispatchers.DATA) {
-                submissionPreviewSizes(context, catalog, existing, publishedPreviews, previews, packagedSlots)
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            timber.log.Timber.tag("ThemeStore").w(error, "Could not calculate preview size")
-            emptyMap()
-        }
-    }
     fun saveDraft() {
         val previous = draftPreviewUris(drafts.getString(key, null))
         val data = JSONObject().put("id", themeId).put("title", title).put("description", description)
             .put("minVersionCode", minimumVersionInput)
             .put("minimumVersionAutomatic", minimumVersionAutomatic)
-            .put("tags", tags).put("appearance", appearance).put("previews", JSONObject(previews.toMap()))
-            .put("captions", captions)
-            .put("previewSelection", previewSelectionState)
+            .put("tags", tags).put("appearance", appearance).put("previews", JSONObject(preview.previews.toMap()))
+            .put("captions", preview.captions)
+            .put("previewSelection", preview.previewSelection.value)
             .put("fullAppearance", compatibleAppearance ?: storedAppearance).put("categorySelection", selection)
             .put("usingCurrentAppearance", usingCurrentAppearance)
-            .put("reusePublishedPreviews", reusePublishedPreviews)
+            .put("reusePublishedPreviews", preview.reusePublishedPreviews.value)
         drafts.edit().putString(key, data.toString()).apply()
         useDraft = true
         removeUnusedSubmissionPreviews(context, drafts, previous)
@@ -401,8 +268,8 @@ internal fun ThemeSubmissionForm(
         }
         val compatibility = StoreCompatibility(checkNotNull(minimumVersionCode))
         createThemeSubmissionPackage(
-            context, appearance, compatibility, packagedSlots, previews, publishedPreviews,
-            existing, catalog, previewLimit, ::captionFor,
+            context, appearance, compatibility, preview.packagedSlots, preview.previews, preview.publishedPreviews,
+            existing, catalog, preview.previewLimit, preview.captionFor,
         ) { appearanceFile, gallery ->
             StoreTheme(manifestSchema, themeId, revision, title.trim(), description.trim(),
                 if (login == "local") StoreAuthor(0, login) else StoreAuthor(id, login), submissionTags,
@@ -419,13 +286,13 @@ internal fun ThemeSubmissionForm(
                     cacheThemeArchivePreviews(context, theme) { files.getValue(it) }
                 }
                 onLocalSaved(SavedTheme(theme.title, files.getValue(theme.appearance.path).decodeToString(), theme, imported = true, storeOrigin = localTheme?.storeOrigin))
-                discardDraft(JSONObject(previewState))
+                discardDraft(preview.currentPreviewUris())
                 Toaster.s(R.string.theme_store_local_saved)
                 dismiss()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                timber.log.Timber.tag("ThemeStore").w(error, "Could not update local theme")
+                Timber.tag("ThemeStore").w(error, "Could not update local theme")
                 Toaster.e(R.string.theme_store_local_save_failed)
             } finally {
                 busy = false
@@ -442,14 +309,14 @@ internal fun ThemeSubmissionForm(
                 val url = submitCreatorProfile(token, id, files.mapKeys { theme.directory + it.key }, theme)
                 val number = url.substringAfterLast('/').toInt()
                 context.getSharedPreferences("theme_creator_submissions", 0).edit().putString("$id:$number", "open").apply()
-                discardDraft(JSONObject(previewState))
+                discardDraft(preview.currentPreviewUris())
                 notifyCreatorSubmissionSent(context, id, number, R.string.theme_store_theme_submitted)
                 Toaster.s(R.string.theme_store_theme_submitted)
                 dismiss()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (blocked: CreatorPublicationBlocked) {
-                Toaster.e(blocked.publicMessage, android.widget.Toast.LENGTH_LONG)
+                Toaster.e(blocked.publicMessage, Toast.LENGTH_LONG)
             } catch (_: CreatorPublicationProfileRequired) {
                 Toaster.e(R.string.theme_store_published_creator_required)
             } catch (_: CreatorPublicationWorkflowPermission) {
@@ -459,7 +326,7 @@ internal fun ThemeSubmissionForm(
                 GitHubAccount.clearPublicationToken(context)
                 Toaster.i(R.string.theme_store_creator_session_expired)
             } catch (error: Exception) {
-                timber.log.Timber.tag("ThemeStore").w(error, "Theme submission failed")
+                Timber.tag("ThemeStore").w(error, "Theme submission failed")
                 Toaster.e(R.string.theme_store_theme_submit_error)
             } finally {
                 busy = false
@@ -487,7 +354,7 @@ internal fun ThemeSubmissionForm(
         if (step > 0) {
             step--
         } else {
-            removeUnusedSubmissionPreviews(context, drafts, submissionPreviewUris(JSONObject(previewState)))
+            removeUnusedSubmissionPreviews(context, drafts, preview.currentPreviewUris())
             dismiss()
         }
     }
@@ -516,9 +383,9 @@ internal fun ThemeSubmissionForm(
                 backEnabled = !busy && !importingPreview,
                 continueEnabled = when (step) {
                     0 -> informationValid
-                    1 -> !importingPreview && (localOnly || readyPreviews.containsAll(requiredSlots)) &&
-                        previewLimit?.let { packagedSlots.size <= it } == true
-                    else -> informationValid && !busy && previewLimit?.let { packagedSlots.size <= it } == true &&
+                    1 -> !importingPreview && (localOnly || preview.readyPreviews.containsAll(preview.requiredSlots)) &&
+                        preview.previewLimit?.let { preview.packagedSlots.size <= it } == true
+                    else -> informationValid && !busy && preview.previewLimit?.let { preview.packagedSlots.size <= it } == true &&
                         (localOnly || (!awaiting && rights && canPublish))
                 },
             )
@@ -610,7 +477,7 @@ internal fun ThemeSubmissionForm(
                                                     storedAppearance = updated
                                                     usingCurrentAppearance = true
                                                     if (initialAppearance != null) selection = -1
-                                                    invalidateGeneratedPreviews()
+                                                    preview.invalidateGenerated()
                                                 }
                                             },
                                         )
@@ -631,7 +498,7 @@ internal fun ThemeSubmissionForm(
                                             onExpand = { expandedCategory = if (expandedCategory == category) null else category },
                                             onCheckedChange = {
                                                 selection = selection xor (1 shl category.ordinal)
-                                                invalidateGeneratedPreviews()
+                                                preview.invalidateGenerated()
                                             },
                                         )
                                     }
@@ -641,36 +508,32 @@ internal fun ThemeSubmissionForm(
                             SettingsSectionCard(stringResource(R.string.theme_submission_show_theme), R.drawable.ui, bottomSpacing = 0.dp, content = {
                                 Text(stringResource(R.string.theme_submission_previews_description),
                                     color = colorPalette().textSecondary)
-                                if (previewPolicy?.isFailure == true) {
+                                if (preview.previewPolicyFailed) {
                                     SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable))
-                                    PageButton(onClick = { previewPolicyRetry++ }) {
+                                    PageButton(onClick = preview.retryPolicy) {
                                         Text(stringResource(R.string.common_action_retry))
                                     }
                                 }
-                                OtherSettingsEntry(stringResource(R.string.theme_submission_generate_previews), stringResource(R.string.theme_submission_ready, applicablePreviews.count { it in readyPreviews }, applicablePreviews.size), R.drawable.ui,
-                                    isEnabled = previewLimit != null, onClick = {
-                                        capturePreviewLimit = previewLimit
-                                        saveDraft()
-                                        capture.launch(ThemePreviewActivity.submissionIntent(context, appearance))
-                                    })
+                                OtherSettingsEntry(stringResource(R.string.theme_submission_generate_previews), stringResource(R.string.theme_submission_ready, preview.applicablePreviews.count { it in preview.readyPreviews }, preview.applicablePreviews.size), R.drawable.ui,
+                                    isEnabled = preview.previewLimit != null, onClick = { preview.capture(::saveDraft) })
                                 val variants = listOf(
                                     stringResource(R.string.theme_store_preview_normal),
                                     stringResource(R.string.theme_store_preview_glass),
                                 )
-                                val suffix = if (previewTab == 0) "-normal" else "-glass"
-                                val slots = submissionPreviewVariantSlots(gallerySlots, glass = previewTab == 1)
-                                val selected = selectedPreview?.takeIf { it in slots } ?: slots.first()
+                                val previewTab = preview.previewTab.value
+                                val slots = preview.variantSlots
+                                val selected = preview.selectedSlot(slots)
                                 val selectedLabel = submissionPreviewLabel(selected)
-                                val availableGallery = slots.filter { it in readyPreviews }
+                                val availableGallery = slots.filter { it in preview.readyPreviews }
                                 ThemeSubmissionPreviewViewer(
                                     slots = availableGallery,
-                                    initialPage = expandedPreview?.let(availableGallery::indexOf) ?: -1,
+                                    initialPage = preview.expandedPreview.value?.let(availableGallery::indexOf) ?: -1,
                                     existing = existing,
                                     catalog = catalog,
-                                    previews = previews,
-                                    publishedPreviews = publishedPreviews,
-                                    captionFor = ::captionFor,
-                                    onDismiss = { expandedPreview = null },
+                                    previews = preview.previews,
+                                    publishedPreviews = preview.publishedPreviews,
+                                    captionFor = preview.captionFor,
+                                    onDismiss = preview.dismissViewer,
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                     ThemeSubmissionPreviewThumbnails(
@@ -680,53 +543,37 @@ internal fun ThemeSubmissionForm(
                                         selected = selected,
                                         existing = existing,
                                         catalog = catalog,
-                                        previews = previews,
-                                        publishedPreviews = publishedPreviews,
-                                        captionFor = ::captionFor,
-                                        onTabSelected = { previewTab = it },
-                                        onSelect = { slot, showPreview ->
-                                            selectedPreview = slot
-                                            if (showPreview) expandedPreview = slot
-                                        },
+                                        previews = preview.previews,
+                                        publishedPreviews = preview.publishedPreviews,
+                                        captionFor = preview.captionFor,
+                                        onTabSelected = preview.changeTab,
+                                        onSelect = preview.select,
                                     )
                                     PageButton(
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !importingPreview,
-                                        onClick = {
-                                            picking = selected
-                                            picker.launch(SubmissionPreviewMimeTypes)
-                                        },
+                                        onClick = { preview.pick(selected) },
                                     ) {
-                                        Text(stringResource(if (selected in readyPreviews) R.string.theme_store_preview_replace_selected
+                                        Text(stringResource(if (selected in preview.readyPreviews) R.string.theme_store_preview_replace_selected
                                             else R.string.theme_store_preview_choose_selected, selectedLabel))
                                     }
                                     PageButton(
                                         modifier = Modifier.fillMaxWidth(),
-                                        enabled = !importingPreview && previewLimit?.let { packagedSlots.size < it } == true,
-                                        onClick = {
-                                            picking = "extra-${UUID.randomUUID()}$suffix"
-                                            picker.launch(SubmissionPreviewMimeTypes)
-                                        },
+                                        enabled = !importingPreview && preview.previewLimit?.let { preview.packagedSlots.size < it } == true,
+                                        onClick = { preview.addExtra(previewTab != 0) },
                                     ) { Text(stringResource(R.string.theme_store_preview_add_extra)) }
-                                    if (selected in readyPreviews && selected !in automaticPreviews) {
+                                    if (selected in preview.readyPreviews && selected !in automaticPreviews) {
                                         PageButton(
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !importingPreview,
-                                            onClick = {
-                                                previewSelectionState = Json.encodeToString(previewSelection.withoutExtra(selected))
-                                                replacePreviews(JSONObject(previewState).apply { remove(selected) })
-                                                captionState = JSONObject(captionState).apply { remove(selected) }.toString()
-                                                selectedPreview = null
-                                            },
+                                            onClick = { preview.removeExtra(selected) },
                                         ) { Text(stringResource(R.string.theme_store_preview_remove_extra)) }
                                     }
                                     SettingsDescription(stringResource(R.string.theme_store_preview_import_requirements_with_gif))
-                                    if (selected in readyPreviews) {
-                                        SubmissionField(captionFor(selected), { caption ->
-                                            if (caption.themeTextLength <= 160) {
-                                                captionState = JSONObject(captionState).put(selected, caption).toString()
-                                            }
-                                        }, if (selected in requiredSlots) stringResource(R.string.theme_store_caption_for, selectedLabel)
+                                    if (selected in preview.readyPreviews) {
+                                        SubmissionField(preview.captionFor(selected), { caption ->
+                                            preview.changeCaption(selected, caption)
+                                        }, if (selected in preview.requiredSlots) stringResource(R.string.theme_store_caption_for, selectedLabel)
                                         else stringResource(R.string.theme_store_preview_extra_title))
                                     }
                                 }
@@ -734,23 +581,23 @@ internal fun ThemeSubmissionForm(
                             })
                         }
                         2 -> {
-                            val configurationSize = android.text.format.Formatter.formatShortFileSize(
+                            val configurationSize = Formatter.formatShortFileSize(
                                 context, appearance.encodeToByteArray().size.toLong(),
                             )
-                            val playerSlot = if (followsSystem) {
+                            val playerSlot = if (preview.followsSystem) {
                                 if (colorPalette().isDark) "player-dark" else "player-light"
                             } else "player"
-                            val summarySlot = if (rememberGlassSettings().enabled && "$playerSlot-glass" in readyPreviews) {
+                            val summarySlot = if (rememberGlassSettings().enabled && "$playerSlot-glass" in preview.readyPreviews) {
                                 "$playerSlot-glass"
                             } else "$playerSlot-normal"
-                            val localCover = previews[summarySlot]?.let(android.net.Uri::parse)?.path?.let(::File)
-                            val previous = publishedPreviews[summarySlot]
+                            val localCover = preview.previews[summarySlot]?.let(Uri::parse)?.path?.let(::File)
+                            val previous = preview.publishedPreviews[summarySlot]
                             val remoteCover = if (localCover == null && existing != null && previous != null) {
                                 rememberStorePreview(existing, previous, catalog, 0)?.file
                             } else null
                             ThemeSubmissionSummaryPreview(
                                 cover = localCover ?: remoteCover,
-                                caption = { captionFor(summarySlot).ifBlank { submissionPreviewLabel(summarySlot) } },
+                                caption = { preview.captionFor(summarySlot).ifBlank { submissionPreviewLabel(summarySlot) } },
                                 title = { title },
                                 creator = localCreator ?: login,
                                 official = { !localOnly && canUseReservedTags },
@@ -760,10 +607,10 @@ internal fun ThemeSubmissionForm(
                             ThemeSubmissionSummaryDetails(
                                 context = context,
                                 configurationSize = configurationSize,
-                                count = readyPreviews.size,
-                                previewSizes = { previewSizes },
-                                gallerySlots = gallerySlots,
-                                captionFor = ::captionFor,
+                                count = preview.readyPreviews.size,
+                                previewSizes = { preview.previewSizes.value },
+                                gallerySlots = preview.gallerySlots,
+                                captionFor = preview.captionFor,
                                 revision = revision.takeUnless { localOnly },
                                 minimumVersionLabel = minimumVersionLabel,
                             )
@@ -788,7 +635,7 @@ internal fun ThemeSubmissionForm(
                                     Text(stringResource(R.string.theme_submission_review_explanation), style = typography().xs)
                                     Row(
                                         Modifier.fillMaxWidth().toggleable(rights, enabled = !busy,
-                                            role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { rights = it }),
+                                            role = Role.Checkbox, onValueChange = { rights = it }),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
