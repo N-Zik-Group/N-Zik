@@ -1,14 +1,12 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import android.util.AtomicFile
-import app.n_zik.android.BuildConfig
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
+
+import android.util.AtomicFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -16,6 +14,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import timber.log.Timber
+
+import app.n_zik.android.BuildConfig
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal const val ThemeMetadataLimit = 512 * 1024
@@ -33,7 +33,7 @@ internal val themeCatalogMetadataFiles = setOf(
 
 internal fun <T> withThemeCatalogMetadata(action: () -> T): T = synchronized(catalogSnapshotLock, action)
 internal const val ThemeDocumentLimit = 128 * 1024
-private const val PreviewLimit = 4 * 1024 * 1024
+internal const val ThemeStoreImageLimit = 4 * 1024 * 1024
 internal const val ThemeLegacyMaxVersionCode = ThemeAppearanceV2MinimumVersionCode - 1
 internal const val ThemeCatalogV1Path = "catalog/themes/index.json"
 internal const val ThemeCatalogV2Path = "catalog/themes/index-v2.json"
@@ -290,6 +290,7 @@ internal class ThemeStoreCatalog(
     private val snapshotV3 = AtomicFile(File(directory, CatalogV3FileName))
     private val supportsV2 = appVersionCode >= ThemeAppearanceV2MinimumVersionCode
     private val supportsV3 = appVersionCode >= ThemeAppearanceV3MinimumVersionCode
+    private val previewCache = ThemeStorePreviewCache(directory, fetch)
     internal val previewMetadata = android.util.LruCache<String, StoreCardPreview>(128)
 
     suspend fun cached(): List<StoreTheme>? = cachedState()?.themes
@@ -456,33 +457,8 @@ internal class ThemeStoreCatalog(
         }
     }
 
-    internal suspend fun requirePreview(theme: StoreTheme, preview: StorePreview): File {
-        require(preview in theme.previews)
-        val lock = catalogPreviewLocks[preview.sha256.take(2).toInt(16) % catalogPreviewLocks.size]
-        return lock.withLock {
-            runInterruptible(NzikDispatchers.DATA) { previewFile(theme, preview) }
-        }
-    }
-
-    private fun previewFile(theme: StoreTheme, preview: StorePreview): File {
-        val file = File(directory, "${preview.sha256}.${preview.path.substringAfterLast('.')}")
-        val cached = try {
-            if (file.isFile) file.inputStream().use { it.readThemeBytes(PreviewLimit) } else null
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("ThemeStore").w(error, "Could not read cached preview for %s", theme.themeId)
-            null
-        }
-        if (cached?.sha256() != preview.sha256) {
-            val previewDirectory = if (theme.themeId == BundledThemeId) StockPreviewDirectory else theme.directory
-            val bytes = fetch("$previewDirectory${preview.path}?sha=${preview.sha256}", PreviewLimit)
-            require(bytes.sha256() == preview.sha256)
-            check(directory.isDirectory || directory.mkdirs() || directory.isDirectory)
-            writeThemeFile(AtomicFile(file), bytes)
-        }
-        return file
-    }
+    internal suspend fun requirePreview(theme: StoreTheme, preview: StorePreview): File =
+        previewCache.requirePreview(theme, preview)
 
     suspend fun verifiedCreatorIds(): Set<Long> = runInterruptible(NzikDispatchers.DATA) {
         val disk = AtomicFile(File(directory, VerifiedCreatorsFileName))
@@ -528,8 +504,8 @@ internal class ThemeStoreCatalog(
         if (media.source != "custom" || !creatorAssetPath.matches(asset.path) || !themeStoreSha256Pattern.matches(asset.sha256)) return null
         return runInterruptible(NzikDispatchers.DATA) {
             val file = File(directory, "${asset.sha256}.${asset.path.substringAfterLast('.')}")
-            if (file.isFile && file.inputStream().use { it.readThemeBytes(PreviewLimit) }.sha256() == asset.sha256) return@runInterruptible file
-            val bytes = fetch("catalog/creators/${profile.githubId}/${asset.path}?sha=${asset.sha256}", PreviewLimit)
+            if (file.isFile && file.inputStream().use { it.readThemeBytes(ThemeStoreImageLimit) }.sha256() == asset.sha256) return@runInterruptible file
+            val bytes = fetch("catalog/creators/${profile.githubId}/${asset.path}?sha=${asset.sha256}", ThemeStoreImageLimit)
             require(bytes.sha256() == asset.sha256)
             check(directory.isDirectory || directory.mkdirs() || directory.isDirectory)
             writeThemeFile(AtomicFile(file), bytes)
@@ -596,7 +572,6 @@ internal fun themeStoreCatalog(context: android.content.Context, offline: Boolea
         fetchStoreFile(path, limit)
     }
 
-private val catalogPreviewLocks = List(8) { Mutex() }
 internal fun InputStream.readThemeBytes(limit: Int): ByteArray {
     val output = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(8192)
