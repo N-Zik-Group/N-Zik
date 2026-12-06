@@ -2,19 +2,13 @@ package app.n_zik.android.core.backup
 
 import java.io.File
 import java.time.LocalDateTime
-import java.time.Year
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.work.Data
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -73,16 +67,7 @@ object BackupManager {
     const val UNIT_WEEKS = 4
     const val UNIT_MONTHS = 5
 
-    private const val WORK_NAME = "AutoBackupWorker"
-    private const val CHANGE_WORK_NAME = "AutoBackupOnDatabaseChange"
-    private const val DATABASE_CHANGE = "backup_database_change"
     private val backupMutex = Mutex()
-
-    internal fun isDatabaseChangeBackup(input: Data): Boolean = input.getBoolean(DATABASE_CHANGE, false)
-
-    private fun cancelDatabaseChangeBackup(workManager: WorkManager, owner: ProfileStorageIdentity) {
-        workManager.cancelUniqueWork(ProfileWorkOwner.name(CHANGE_WORK_NAME, owner))
-    }
 
     internal fun calendarPreferenceRange(key: String): IntRange? = when (key) {
         PREF_SCHEDULE_HOUR -> 0..23
@@ -104,111 +89,12 @@ object BackupManager {
         scheduleBackup(context, interval, owner)
     }
 
-    internal fun scheduleBackup(context: Context, interval: Int, owner: ProfileStorageIdentity) {
-        if (!ProfileWorkOwner.exists(context, owner)) return
-        Timber.tag("AutoBackup").d("scheduleBackup called with interval: $interval")
-        val workManager = WorkManager.getInstance(context)
-        val workName = ProfileWorkOwner.name(WORK_NAME, owner)
-        workManager.cancelUniqueWork(WORK_NAME)
-        val prefs = profileDataPrefs(context, owner.id)
-        if (interval == INTERVAL_NONE || !isEnabled(prefs) || prefs.getString(PREF_URI, "").isNullOrBlank()) {
-            workManager.cancelUniqueWork(workName)
-            cancelDatabaseChangeBackup(workManager, owner)
-            return
-        }
+    internal fun scheduleBackup(context: Context, interval: Int, owner: ProfileStorageIdentity) =
+        AutoBackupScheduler.scheduleBackup(context, interval, owner)
 
-        val now = LocalDateTime.now()
-        var targetTime = now
-        val settings = prefs.all
-        fun calendarPreference(key: String, defaultValue: Int): Int =
-            (settings[key] as? Int)?.takeIf { it in checkNotNull(calendarPreferenceRange(key)) } ?: defaultValue
+    fun triggerOnChangeBackup(context: Context) = AutoBackupScheduler.triggerOnChangeBackup(context)
 
-        when (interval) {
-            INTERVAL_HOURLY -> {
-                targetTime = now.plusHours(1)
-            }
-            INTERVAL_CUSTOM -> {
-                val value = prefs.getInt(PREF_CUSTOM_INTERVAL_VALUE, 12).toLong()
-                val unit = prefs.getInt(PREF_CUSTOM_INTERVAL_UNIT, UNIT_HOURS)
-                targetTime = when (unit) {
-                    UNIT_MINUTES -> now.plusMinutes(value)
-                    UNIT_HOURS -> now.plusHours(value)
-                    UNIT_DAYS -> now.plusDays(value)
-                    UNIT_WEEKS -> now.plusWeeks(value)
-                    UNIT_MONTHS -> now.plusMonths(value)
-                    else -> now.plusHours(value)
-                }
-            }
-            INTERVAL_DAILY -> {
-                val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
-                targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
-                if (!targetTime.isAfter(now)) {
-                    targetTime = targetTime.plusDays(1)
-                }
-            }
-            INTERVAL_WEEKLY -> {
-                val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
-                val dayOfWeek = calendarPreference(PREF_SCHEDULE_DAY_OF_WEEK, 1)
-                targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
-                val daysUntilTarget = (dayOfWeek - targetTime.dayOfWeek.value + 7) % 7
-                targetTime = targetTime.plusDays(daysUntilTarget.toLong())
-                if (!targetTime.isAfter(now)) targetTime = targetTime.plusWeeks(1)
-            }
-            INTERVAL_MONTHLY -> {
-                val hour = calendarPreference(PREF_SCHEDULE_HOUR, 2)
-                val dayOfMonth = calendarPreference(PREF_SCHEDULE_DAY_OF_MONTH, 1)
-                targetTime = now.withHour(hour).withMinute(0).withSecond(0).withNano(0)
-
-                val maxDays = targetTime.month.length(Year.isLeap(targetTime.year.toLong()))
-                targetTime = targetTime.withDayOfMonth(minOf(dayOfMonth, maxDays))
-
-                if (!targetTime.isAfter(now)) {
-                    targetTime = targetTime.plusMonths(1)
-                    val nextMaxDays = targetTime.month.length(Year.isLeap(targetTime.year.toLong()))
-                    targetTime = targetTime.withDayOfMonth(minOf(dayOfMonth, nextMaxDays))
-                }
-            }
-        }
-
-        val initialDelay = ChronoUnit.MILLIS.between(now, targetTime)
-        Timber.tag("AutoBackup").d("scheduleBackup: Enqueuing work with delay $initialDelay ms (Target time: $targetTime)")
-
-        val request = OneTimeWorkRequestBuilder<AutoBackupWorker>()
-            .setInputData(ProfileWorkOwner.input(owner))
-            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
-            .build()
-
-        workManager.enqueueUniqueWork(
-            workName,
-            ExistingWorkPolicy.REPLACE,
-            request
-        )
-    }
-
-    fun triggerOnChangeBackup(context: Context) {
-        val owner = ProfileWorkOwner.capture(context) ?: return
-        if (!ProfileWorkOwner.isBound(context, owner)) return
-        val prefs = profileDataPrefs(context, owner.id)
-        val interval = prefs.getInt(PREF_INTERVAL, INTERVAL_NONE)
-        if (interval == INTERVAL_NONE) return
-
-        if (!isEnabled(prefs) || !prefs.getBoolean(PREF_DB_CHANGE, false) ||
-            prefs.getString(PREF_URI, "").isNullOrBlank()
-        ) return
-
-        val input = Data.Builder().putAll(ProfileWorkOwner.input(owner)).putBoolean(DATABASE_CHANGE, true).build()
-        val request = OneTimeWorkRequestBuilder<AutoBackupWorker>()
-            .setInputData(input)
-            .setInitialDelay(1, TimeUnit.MINUTES)
-            .build()
-
-        // Coalesce bursts without pushing the deadline back or replacing a running backup.
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            ProfileWorkOwner.name(CHANGE_WORK_NAME, owner),
-            ExistingWorkPolicy.KEEP,
-            request
-        )
-    }
+    internal fun isDatabaseChangeBackup(input: Data): Boolean = AutoBackupScheduler.isDatabaseChangeBackup(input)
 
     suspend fun executePreInstallBackup(context: Context): Boolean {
         val owner = ProfileWorkOwner.capture(context) ?: return false
@@ -361,7 +247,6 @@ object BackupManager {
         val owner = ProfileWorkOwner.capture(context) ?: return
         if (!ProfileWorkOwner.isBound(context, owner)) return
         val prefs = profileDataPrefs(context, owner.id)
-        val workName = ProfileWorkOwner.name(WORK_NAME, owner)
         val uriString = prefs.getString(PREF_URI, "") ?: ""
         if (uriString.isEmpty()) return
 
@@ -391,17 +276,13 @@ object BackupManager {
                 Timber.tag("AutoBackup").w("Backup location is invalid or missing. Resetting PREF_URI.")
                 prefs.edit().putString(PREF_URI, "").apply()
                 prefs.edit().putInt(PREF_INTERVAL, INTERVAL_NONE).apply()
-                val workManager = WorkManager.getInstance(context)
-                workManager.cancelUniqueWork(workName)
-                cancelDatabaseChangeBackup(workManager, owner)
+                AutoBackupScheduler.cancel(context, owner)
             }
         } catch (e: Exception) {
             Timber.tag("AutoBackup").e(e, "Error verifying backup location")
             prefs.edit().putString(PREF_URI, "").apply()
             prefs.edit().putInt(PREF_INTERVAL, INTERVAL_NONE).apply()
-            val workManager = WorkManager.getInstance(context)
-            workManager.cancelUniqueWork(workName)
-            cancelDatabaseChangeBackup(workManager, owner)
+            AutoBackupScheduler.cancel(context, owner)
         }
     }
 }

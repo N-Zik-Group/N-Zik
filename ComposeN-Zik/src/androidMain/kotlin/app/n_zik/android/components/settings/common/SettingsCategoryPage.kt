@@ -97,7 +97,6 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.StringResourceIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
@@ -393,26 +392,10 @@ fun SettingsCategoryPage(
                 settingsNestedDialog(nested.dialogId)?.hideDialog()
                 registry.nestedTarget = null
             }
-            val requirement = searchPrerequisite?.let { prerequisite ->
-                val labelRes = prerequisite.labelRes ?: AllSettingsEntryTargets.firstOrNull { it.id == prerequisite.target }?.labelRes
-                labelRes?.let {
-                    val label = context.getString(it)
-                    val choices = (prerequisite.choices.map(context::getString) + prerequisite.literalChoices).joinToString(" / ")
-                    if (choices.isEmpty()) label else "$label › $choices"
-                }
-            }
-            val rewindParents = if (unavailable) unavailableRewindNotificationParents(requestedTarget) {
-                DataStoreUtils.getBoolean(context, it, true)
-            } else emptyList()
             showMessage(
-                when {
-                    rewindParents.isNotEmpty() -> context.getString(
-                        R.string.settings_target_rewind_notification_prerequisite,
-                        rewindParents.joinToString(" / ", transform = context::getString),
-                    )
-                    requirement != null -> context.getString(R.string.settings_target_prerequisite, requirement)
-                    else -> unavailableMessage
-                },
+                settingsTargetPrerequisiteMessage(
+                    context, requestedTarget, searchPrerequisite, unavailable, unavailableMessage,
+                ),
             )
         }
         val resolved = if (unavailable) {
