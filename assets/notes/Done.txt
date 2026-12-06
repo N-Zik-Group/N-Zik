@@ -1953,6 +1953,8 @@ Menus, dialogs and toolbars:
   - Retain complete media items and route toolbar actions through the same handlers.
 
 Settings, profiles and maintenance:
+- refactor(accounts): extract the GitHub login web view
+  - Keep device login and installation WebView handling together, with the original URL rules, callbacks, and cleanup.
 - refactor(settings): separate feedback, backup scheduling and startup maintenance
   - Move search prerequisites, profile-aware WorkManager scheduling and scheduled-versus-change backup policy into their owning components.
   - Extract the ordered startup repair passes while retaining dispatch, profile lookup and failure handling.
