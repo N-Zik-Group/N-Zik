@@ -1973,6 +1973,8 @@ Settings, profiles and maintenance:
   - Preserve target selection and profile data reloads. Verify four focused tests, both categories and opening and canceling the import picker on the Pixel VM.
 
 Appearance, artwork and themes:
+- refactor(theme-store): extract portable theme field codecs
+  - Move the concrete import and export field codecs to ThemeFieldCodecs while preserving the shared schema, JSON grammar and V1-V3 compatibility.
 - refactor(theme-store): separate catalog parsing, reports and preview preparation
   - Keep catalog compatibility, report deduplication and preview selection behavior while moving their implementations next to the existing storage and submission owners.
 - refactor(artwork): test the active palette facade
