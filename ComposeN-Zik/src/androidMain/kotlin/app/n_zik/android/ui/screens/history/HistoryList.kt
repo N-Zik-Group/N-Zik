@@ -40,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,9 +57,6 @@ import androidx.compose.ui.util.fastDistinctBy
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.requests.HistoryPage
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -77,13 +73,6 @@ import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.ui.components.themed.Title
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.components.ui.screens.home.quickpicks.QuickPicksAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.currentQuickPicksAccountIdentity
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.syncImportHistoryKey
-import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -94,8 +83,6 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import kotlinx.coroutines.flow.catch
@@ -190,22 +177,14 @@ fun HistoryList(
     }
 
 
+    var selectedHistoryType by rememberPreference(historyTypeKey, HistoryType.History)
+    val youtubeHistory = rememberYouTubeHistory(selectedHistoryType)
+    val historyPage = youtubeHistory.page
     val buttonsList = mutableListOf(HistoryType.History to stringResource(R.string.library_history_title))
-    val syncImportHistory by rememberPreference(syncImportHistoryKey, false)
-    val useLoginForBrowse by rememberPreference(useLoginForBrowseKey, true)
-    val sessionGeneration = encryptedPreferencesUpdateTrigger
-    val profileId = getActiveProfile(context)
-    val onlineHistoryOwner = remember(profileId, sessionGeneration, useLoginForBrowse, syncImportHistory) {
-        if (syncImportHistory && isYouTubeSyncEnabled()) {
-            YouTubeHistoryOwner(profileId, currentQuickPicksAccountIdentity())
-        } else null
-    }
-    if (onlineHistoryOwner != null) {
+    if (youtubeHistory.isAvailable) {
         buttonsList += HistoryType.YTMHistory to stringResource(R.string.sync_youtube_history_title)
     }
-
-    var selectedHistoryType by rememberPreference(historyTypeKey, HistoryType.History)
-    val historyType = if (onlineHistoryOwner == null) HistoryType.History else selectedHistoryType
+    val historyType = if (youtubeHistory.isAvailable) selectedHistoryType else HistoryType.History
 
     val sort = Sort<HistorySortOrder>(Preference.HISTORY_SORT_BY, Preference.HISTORY_SORT_ORDER, historySortMenuOrderKey, "hist")
 
@@ -231,35 +210,6 @@ fun HistoryList(
         eventResults.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
     }
     val events = loadedEvents?.getOrNull().orEmpty()
-
-    var isYTMLoading by remember(onlineHistoryOwner) { mutableStateOf(false) }
-    var didYTMRefreshFail by remember(onlineHistoryOwner) { mutableStateOf(false) }
-    var youtubeHistoryRetry by remember { mutableIntStateOf(0) }
-
-    var cachedHistory by persist<CachedYouTubeHistory>("home/history/accountPage")
-    val historyPage = cachedHistory?.takeIf { it.owner == onlineHistoryOwner }?.page
-    LaunchedEffect(historyType, onlineHistoryOwner, sessionGeneration, youtubeHistoryRetry) {
-        val owner = onlineHistoryOwner ?: return@LaunchedEffect
-        if (historyType != HistoryType.YTMHistory) return@LaunchedEffect
-
-        fun ownerStillCurrent(): Boolean =
-            owner.profileId == getActiveProfile(context) && owner.account == currentQuickPicksAccountIdentity() &&
-                isYouTubeSyncEnabled()
-
-        isYTMLoading = true
-        try {
-            val result = withContext(NzikDispatchers.DATA) {
-                if (!ownerStillCurrent()) return@withContext null
-                YtMusic.getHistory(setLogin = true)
-            } ?: return@LaunchedEffect
-            (result.exceptionOrNull() as? CancellationException)?.let { throw it }
-            if (sessionGeneration != encryptedPreferencesUpdateTrigger || !ownerStillCurrent()) return@LaunchedEffect
-            result.getOrNull()?.let { cachedHistory = CachedYouTubeHistory(owner, it) }
-            didYTMRefreshFail = result.isFailure
-        } finally {
-            isYTMLoading = false
-        }
-    }
 
     val query = search.filterQuery
     val filteredEvents = remember(events, query, deviceSort) {
@@ -357,11 +307,11 @@ fun HistoryList(
         val forceShimmer = forceLoadingShimmerPreview()
         val isLoading = forceShimmer || when (historyType) {
             HistoryType.History -> loadedEvents == null
-            HistoryType.YTMHistory -> historyPage == null && (isYTMLoading || !didYTMRefreshFail)
+            HistoryType.YTMHistory -> historyPage == null && (youtubeHistory.isLoading || !youtubeHistory.didRefreshFail)
         }
         val loadFailed = when (historyType) {
             HistoryType.History -> loadedEvents?.isFailure == true
-            HistoryType.YTMHistory -> didYTMRefreshFail && !isYTMLoading
+            HistoryType.YTMHistory -> youtubeHistory.didRefreshFail && !youtubeHistory.isLoading
         }
         val showKnownHistoryShimmer = forceShimmer && when (historyType) {
             HistoryType.History -> filteredEvents.isNotEmpty()
@@ -397,7 +347,7 @@ fun HistoryList(
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
                 PageButton(onClick = {
-                    if (historyType == HistoryType.History) localHistoryRetry++ else youtubeHistoryRetry++
+                    if (historyType == HistoryType.History) localHistoryRetry++ else youtubeHistory.retry()
                 }) {
                     BasicText(stringResource(R.string.common_action_retry), style = typography().s)
                 }
@@ -667,10 +617,6 @@ fun HistoryList(
     }
 }
 }
-
-private data class YouTubeHistoryOwner(val profileId: String, val account: QuickPicksAccountIdentity)
-
-private data class CachedYouTubeHistory(val owner: YouTubeHistoryOwner, val page: HistoryPage)
 
 @Composable
 private fun HistorySectionTitle(title: String, modifier: Modifier = Modifier, shimmer: Boolean = false) {
