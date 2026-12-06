@@ -9,10 +9,13 @@ import app.n_zik.android.bridge.audio.asAudioStream
 import app.n_zik.android.bridge.command.BridgeCommand
 import app.n_zik.android.bridge.command.BridgeCommandExecutor
 import app.n_zik.android.bridge.command.CommandResult
+import app.n_zik.android.bridge.library.ArtworkResult
+import app.n_zik.android.bridge.library.LibraryProvider
 import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
 import app.n_zik.android.bridge.pairing.IssuedDevice
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
 import app.n_zik.android.bridge.state.BridgeStateHub
+import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.bridge.state.playingSample
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
@@ -24,7 +27,9 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.content.TextContent
@@ -92,13 +97,17 @@ class ActiveClientTest {
             })
     }
 
-    private fun newCore(pingTimeoutMs: Long = BridgeContract.PING_TIMEOUT_MS) = BridgeServerCore(
+    private fun newCore(
+        pingTimeoutMs: Long = BridgeContract.PING_TIMEOUT_MS,
+        libraryProvider: LibraryProvider = LibraryProvider.EMPTY,
+    ) = BridgeServerCore(
         serverName = "Pixel test",
         deviceStore = store,
         stateHub = hub,
         pingTimeoutMs = pingTimeoutMs,
         commandExecutor = executor,
         audioLibrary = audio,
+        libraryProvider = libraryProvider,
         // Host JVM tests have no Android device ABI for the metadata feature probe.
         featuresProvider = { BridgeContract.features(ffmpegAvailable = false) },
     )
@@ -283,6 +292,70 @@ class ActiveClientTest {
         assertEquals(HttpStatusCode.Unauthorized, revoked.status)
         assertEquals("DEVICE_REVOKED", json(revoked.bodyAsText())["code"]?.jsonPrimitive?.content)
         sessionA.close()
+    }
+
+    @Test
+    fun `library artwork and writes authenticate before accessing the provider or parsing the body`() = testApplication {
+        val artwork = byteArrayOf(1, 2, 3)
+        val providerCalls = mutableListOf<String>()
+        val library = object : LibraryProvider by LibraryProvider.EMPTY {
+            override suspend fun playlistArtwork(playlistId: Long): ArtworkResult {
+                providerCalls += "artwork:$playlistId"
+                return ArtworkResult.Image(artwork, "image/png")
+            }
+
+            override suspend fun setSongLike(songId: String, state: TrackLike): TrackLike {
+                providerCalls += "like:$songId"
+                return state
+            }
+        }
+        mount(newCore(libraryProvider = library))
+        val session = wsClient().openSession(deviceA.deviceToken)
+        assertEquals("snapshot", session.nextJson().type())
+        val coverPath = "/api/v1/library/playlists/7/artwork"
+        val likePath = "/api/v1/library/songs/$TRACK/like"
+        try {
+            val missing = client.get(coverPath)
+            assertEquals(HttpStatusCode.Unauthorized, missing.status)
+            assertEquals("UNAUTHORIZED", json(missing.bodyAsText())["code"]?.jsonPrimitive?.content)
+            val revoked = client.post(likePath) {
+                bearerAuth("revoked-token")
+                setBody("{")
+            }
+            assertEquals(HttpStatusCode.Unauthorized, revoked.status)
+            assertEquals("DEVICE_REVOKED", json(revoked.bodyAsText())["code"]?.jsonPrimitive?.content)
+            assertConflict(client.get(coverPath) { bearerAuth(deviceB.deviceToken) }, deviceA, "PC-A")
+            assertConflict(
+                client.post(likePath) {
+                    bearerAuth(deviceB.deviceToken)
+                    setBody("{")
+                },
+                deviceA,
+                "PC-A",
+            )
+            assertTrue(providerCalls.isEmpty())
+
+            val invalid = client.post(likePath) {
+                bearerAuth(deviceA.deviceToken)
+                setBody("{")
+            }
+            assertEquals(HttpStatusCode.BadRequest, invalid.status)
+            assertTrue(providerCalls.isEmpty())
+            val cover = client.get(coverPath) { bearerAuth(deviceA.deviceToken) }
+            assertEquals(HttpStatusCode.OK, cover.status)
+            assertEquals("image/png", cover.headers[HttpHeaders.ContentType])
+            assertEquals(BridgeContract.ARTWORK_CACHE_CONTROL, cover.headers[HttpHeaders.CacheControl])
+            assertTrue(artwork.contentEquals(cover.readRawBytes()))
+            val like = client.post(likePath) {
+                bearerAuth(deviceA.deviceToken)
+                setBody("""{"state":"liked"}""")
+            }
+            assertEquals(HttpStatusCode.OK, like.status)
+            assertEquals("liked", json(like.bodyAsText())["state"]?.jsonPrimitive?.content)
+            assertEquals(listOf("artwork:7", "like:$TRACK"), providerCalls)
+        } finally {
+            session.close()
+        }
     }
 
     // runBlocking: JUnit test entry point driving the real suspend start/stop of the CIO engine

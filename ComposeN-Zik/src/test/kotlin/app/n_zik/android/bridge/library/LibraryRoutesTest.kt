@@ -601,8 +601,12 @@ class LibraryRoutesTest {
 
         for (path in listOf(
             "/api/v1/library/songs",
+            "/api/v1/library/songs/recommendations",
             "/api/v1/library/playlists",
             "/api/v1/library/playlists/7/songs",
+            "/api/v1/library/playlists/7/artwork",
+            "/api/v1/library/rewind",
+            "/api/v1/library/dislikeMode",
             "/api/v1/library/albums",
             "/api/v1/library/albums/MPREb_1/songs",
             "/api/v1/library/albums/MPREb_1/artwork",
@@ -610,6 +614,7 @@ class LibraryRoutesTest {
             "/api/v1/library/artists/UC1/songs",
             "/api/v1/library/artists/UC2/artwork",
             "/api/v1/library/cache",
+            "/api/v1/library/locate",
             "/api/v1/artwork/id-a",
         )) {
             val missing = client.get(path)
@@ -623,8 +628,10 @@ class LibraryRoutesTest {
         for (path in listOf(
             "/api/v1/library/songs/id-a/like",
             "/api/v1/library/albums/MPREb_1/bookmark",
+            "/api/v1/library/albums/MPREb_1/like",
             "/api/v1/library/artists/UC1/follow",
             "/api/v1/library/playlists/7/pin",
+            "/api/v1/library/playlists/7/bookmark",
         )) {
             val missing = client.post(path) { setBody("{}") }
             assertEquals(HttpStatusCode.Unauthorized, missing.status, path)
@@ -634,7 +641,8 @@ class LibraryRoutesTest {
             assertEquals("DEVICE_REVOKED", revoked.errorCode(), path)
         }
         assertTrue(library.calls.isEmpty())
-        assertEquals(null, library.artworkSize)
+        assertEquals(0, library.cacheSpaceRequest)
+        assertNull(library.artworkSize)
     }
 
     @Test

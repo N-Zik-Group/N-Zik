@@ -8,20 +8,11 @@ import app.n_zik.android.bridge.command.CommandResult
 import app.n_zik.android.bridge.command.ListCommandExecutor
 import app.n_zik.android.bridge.command.ListCommandResult
 import app.n_zik.android.bridge.command.ParsedCommand
-import app.n_zik.android.bridge.library.ArtworkResult
-import app.n_zik.android.bridge.library.LibraryMapping
 import app.n_zik.android.bridge.library.LibraryProvider
-import app.n_zik.android.bridge.library.LibraryQueries
 import app.n_zik.android.bridge.library.SongRecommendations
 import app.n_zik.android.bridge.library.SongRecommendationsState
-import app.n_zik.android.bridge.library.handleAlbums
-import app.n_zik.android.bridge.library.handleArtists
-import app.n_zik.android.bridge.library.handleLocate
-import app.n_zik.android.bridge.library.handlePlaylistSongs
-import app.n_zik.android.bridge.library.handlePlaylists
-import app.n_zik.android.bridge.library.handleSongs
+import app.n_zik.android.bridge.library.registerLibraryRoutes
 import app.n_zik.android.bridge.library.respondArtwork
-import app.n_zik.android.bridge.library.respondTracks
 import app.n_zik.android.bridge.pairing.CodeValidation
 import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
@@ -34,7 +25,6 @@ import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.PongMessage
 import app.n_zik.android.bridge.state.encodeServerMessage
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
@@ -51,9 +41,7 @@ import io.ktor.server.plugins.origin
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.path
 import io.ktor.server.request.receiveText
-import io.ktor.server.response.header
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import io.ktor.server.routing.post
@@ -265,43 +253,7 @@ internal class BridgeServerCore(
                 // Contract §10: read-only library consultation, Bearer only
                 route("library") {
                     install(bearerAuth)
-                    get("songs") { call.handleSongs(libraryProvider) }
-                    // Since 1.12.0 (`library.recommendations`): the smart shuffle of the phone's Songs tab
-                    get("songs/recommendations") { call.respond(LibraryMapping.recommendations(songRecommendations())) }
-                    get("playlists") { call.handlePlaylists(libraryProvider) }
-                    get("playlists/{id}/songs") { call.handlePlaylistSongs(libraryProvider) }
-                    // Since 1.7.2: the phone's custom playlist cover (no `size` parameter: the local file is served as-is)
-                    get("playlists/{id}/artwork") { call.handlePlaylistArtwork() }
-                    get("rewind") { call.handleRewind() }
-                    get("dislikeMode") { call.handleDislikeMode() }
-                    get("albums") { call.handleAlbums(libraryProvider) }
-                    get("albums/{id}/songs") {
-                        val id = call.parameters["id"].orEmpty()
-                        call.respondTracks("Unknown album") { libraryProvider.albumSongs(id) }
-                    }
-                    get("albums/{id}/artwork") {
-                        val id = call.parameters["id"].orEmpty()
-                        call.respondArtwork { size -> libraryProvider.albumArtwork(id, size) }
-                    }
-                    get("artists") { call.handleArtists(libraryProvider) }
-                    get("artists/{id}/songs") {
-                        val id = call.parameters["id"].orEmpty()
-                        call.respondTracks("Unknown artist") { libraryProvider.artistSongs(id) }
-                    }
-                    get("artists/{id}/artwork") {
-                        val id = call.parameters["id"].orEmpty()
-                        call.respondArtwork { size -> libraryProvider.artistArtwork(id, size) }
-                    }
-                    get("cache") { call.handleCache() }
-                    // Since 1.10.0 (`library.locate`): position of a track in a whole list
-                    get("locate") { call.handleLocate(libraryProvider) }
-                    // Contract §10.2 (since 1.7): the explicit writes, local Room only
-                    post("songs/{id}/like") { call.handleSongLike(libraryProvider) }
-                    post("albums/{id}/bookmark") { call.handleAlbumBookmark(libraryProvider) }
-                    post("albums/{id}/like") { call.handleAlbumLike(libraryProvider) }
-                    post("artists/{id}/follow") { call.handleArtistFollow(libraryProvider) }
-                    post("playlists/{id}/pin") { call.handlePlaylistPin(libraryProvider) }
-                    post("playlists/{id}/bookmark") { call.handlePlaylistBookmark(libraryProvider) }
+                    registerLibraryRoutes(libraryProvider, songRecommendations)
                 }
                 // Contract §10.5 (since 1.10.0, `ui.settings`): the phone's UI settings
                 route("ui") {
@@ -595,40 +547,6 @@ internal class BridgeServerCore(
                 respondError(HttpStatusCode.UnprocessableEntity, BridgeErrorCode.PLAYER_REJECTED, "The player refused the command")
             ListCommandResult.Unavailable ->
                 respondError(HttpStatusCode.ServiceUnavailable, BridgeErrorCode.PLAYER_UNAVAILABLE, "The phone's player is not available")
-        }
-    }
-
-    // --- Contract §10.2 (since 1.7): the explicit writes, local Room only ---
-
-    /** Contract §10 `/library/cache` (since 1.7.1): the phone's disk caches, used vs configured cap. */
-    private suspend fun ApplicationCall.handleCache() {
-        respond(libraryProvider.cacheSpace())
-    }
-
-    /** Contract §10 `/library/rewind` (since 1.7.2): the phone's Month/Year/All row state. */
-    private suspend fun ApplicationCall.handleRewind() {
-        respond(libraryProvider.rewindState())
-    }
-
-    /** Contract §10 `/library/dislikeMode` (since 1.7.2): the phone's `DislikeMode` per collection. */
-    private suspend fun ApplicationCall.handleDislikeMode() {
-        respond(libraryProvider.dislikeMode())
-    }
-
-    /** Contract §10 `/library/playlists/{id}/artwork` (since 1.7.2): the phone's custom playlist cover, `404` without one. */
-    private suspend fun ApplicationCall.handlePlaylistArtwork() {
-        val id = LibraryQueries.parsePlaylistId(parameters["id"])
-        val result = id?.let { libraryProvider.playlistArtwork(it) } ?: ArtworkResult.NotFound
-        when (result) {
-            is ArtworkResult.Image -> {
-                val type = runCatching { ContentType.parse(result.contentType) }.getOrDefault(ContentType.Image.JPEG)
-                response.header(HttpHeaders.CacheControl, BridgeContract.ARTWORK_CACHE_CONTROL)
-                respondBytes(result.bytes, type)
-            }
-
-            ArtworkResult.NotFound -> respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "No custom cover")
-            ArtworkResult.UpstreamFailed ->
-                respondError(HttpStatusCode.BadGateway, BridgeErrorCode.AUDIO_UPSTREAM_FAILED, "The artwork could not be fetched")
         }
     }
 

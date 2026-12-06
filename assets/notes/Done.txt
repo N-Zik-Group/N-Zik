@@ -572,6 +572,9 @@ Refactor:
 - refactor(playback): remove unused format enrichment
   - Remove the obsolete per-song fetch gate and its reset hook. Active playback and download publication still verify audio source ownership before writing Room metadata.
   - Verify source and format provenance with the targeted suites and a streamed-to-downloaded replay on Pixel.
+- refactor(bridge): extract authenticated library routes
+  - Keep the authenticated group in BridgeServerCore and place the 21 library registrations in LibraryRoutes.
+  - Preserve route order and artwork responses. Log invalid MIME types before the existing JPEG fallback and cover device guards in HTTP tests.
 - refactor(playback): separate playback service responsibilities
   - Give audio effects, notifications, output-device resume, queue persistence, crossfade diagnostics and audio metadata their own implementation files.
   - Keep Media3 lifecycle coordination, crossfade handoff and playback command ordering with PlayerServiceModern.
