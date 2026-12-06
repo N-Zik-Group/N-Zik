@@ -1,8 +1,9 @@
 package app.n_zik.android.updater.services
 
-import app.n_zik.android.appTextResources
-import app.n_zik.android.updater.models.GithubRelease
-import app.n_zik.android.updater.models.UpdaterConstants
+import java.io.IOException
+import java.net.UnknownHostException
+import java.nio.file.NoSuchFileException
+
 import android.os.Looper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -14,51 +15,48 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastFirstOrNull
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import okhttp3.Request
+import timber.log.Timber
+
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.components.settings.common.hasAutoUpdate
-import app.n_zik.android.updater.models.CheckUpdateState
-import app.n_zik.android.ui.components.themed.SecondaryTextButton
+import app.n_zik.android.appTextResources
+import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
+import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import app.n_zik.android.components.settings.common.EnumValueSelectorSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.utils.checkUpdateStateKey
+import app.n_zik.android.components.settings.common.hasAutoUpdate
+import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.components.themed.SecondaryTextButton
+import app.n_zik.android.updater.models.CheckUpdateState
+import app.n_zik.android.updater.models.GithubRelease
+import app.n_zik.android.updater.models.UpdateEndpoints
+import app.n_zik.android.updater.models.UpdaterConstants
 import app.n_zik.android.utils.checkBetaUpdatesKey
-import app.n_zik.android.utils.updateCancelledKey
+import app.n_zik.android.utils.checkUpdateStateKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.lastUpdateCheckKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import app.n_zik.android.updater.models.UpdateEndpoints
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import okhttp3.Request
-import timber.log.Timber
-import java.net.UnknownHostException
-import java.nio.file.NoSuchFileException
-import androidx.compose.runtime.mutableStateOf
-import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
-import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import app.n_zik.android.utils.updateCancelledKey
 
 object Updater {
     var isCheckingForUpdate by mutableStateOf(false)
     var isFetchingChangelog by mutableStateOf(false)
     var latestChangelog: String? by mutableStateOf(null)
     var currentChangelog: String? by mutableStateOf(null)
-    /**
-     * The APK selected for the current user. Set together with [githubRelease]
-     * in `fetchUpdate` (only after a successful asset extraction), so [build]
-     * is only valid while [githubRelease] is non-null.
-     */
+    /** APK selected alongside [githubRelease]. */
     lateinit var build: GithubRelease.Build
     var githubRelease: GithubRelease? by mutableStateOf(null)
     internal var noCompatibleRelease by mutableStateOf(false)
@@ -69,158 +67,43 @@ object Updater {
     private var checkGeneration = 0L
     private var automaticFetchGeneration: Long? = null
 
-    /** Extracts the APK build type name (asset-name base) from the version string: "8.4.5-r64" returns "release64", "8.4.5-beta32" returns "beta32", "8.4.5-m32" returns "minified32", "8.4.5-dev64-20261013" returns "dev64"; unknown suffixes default to "release64" */
-    fun extractBuildType(versionStr: String): String {
-        return when (extractVersionSuffix(versionStr)) {
-            UpdaterConstants.SUFFIX_CHAR_RELEASE64 -> UpdaterConstants.TYPE_RELEASE64
-            UpdaterConstants.SUFFIX_CHAR_RELEASE32 -> UpdaterConstants.TYPE_RELEASE32
-            UpdaterConstants.SUFFIX_CHAR_MINIFIED64 -> UpdaterConstants.TYPE_MINIFIED64
-            UpdaterConstants.SUFFIX_CHAR_MINIFIED32 -> UpdaterConstants.TYPE_MINIFIED32
-            UpdaterConstants.SUFFIX_CHAR_BETA64 -> UpdaterConstants.TYPE_BETA64
-            UpdaterConstants.SUFFIX_CHAR_BETA32 -> UpdaterConstants.TYPE_BETA32
-            UpdaterConstants.SUFFIX_CHAR_DEV64 -> UpdaterConstants.TYPE_DEV64
-            UpdaterConstants.SUFFIX_CHAR_DEV32 -> UpdaterConstants.TYPE_DEV32
-            else -> UpdaterConstants.TYPE_RELEASE64
-        }
-    }
+    /** Returns the asset build type, defaulting to release64 for unknown suffixes. */
+    fun extractBuildType(versionStr: String): String = UpdaterVersion.extractBuildType(versionStr)
 
-    /** Extracts the version suffix from the version string: "8.4.5-r64" returns "r64", "8.4.5-beta32" returns "beta32", "8.4.5-dev64-20261013" returns "dev64" */
-    fun extractVersionSuffix(versionStr: String): String {
-        val parts = versionStr.removePrefix(UpdaterConstants.PREFIX_VERSION).split("-")
-        return if (parts.size > 1) parts[1] else ""
-    }
+    /** Reads the family and ABI suffix without the dev build date. */
+    fun extractVersionSuffix(versionStr: String): String = UpdaterVersion.extractVersionSuffix(versionStr)
 
-    /** Returns true for the dev build family — the "dev64"/"dev32" version-name suffixes plus the shared dated release tag's "dev" suffix (tags keep the pre-rename form and are parsed through the same helpers). */
-    fun isDevFamily(versionStr: String): Boolean {
-        val suffix = extractVersionSuffix(versionStr)
-        return suffix == UpdaterConstants.SUFFIX_CHAR_DEV64 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_DEV32 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_DEV_TAG
-    }
+    /** Recognizes both installed dev versions and shared dev release tags. */
+    fun isDevFamily(versionStr: String): Boolean = UpdaterVersion.isDevFamily(versionStr)
 
-    /**
-     * Returns true for the minified build family — "minified64" and "minified32".
-     */
-    fun isMinifiedFamily(versionStr: String): Boolean {
-        val suffix = extractVersionSuffix(versionStr)
-        return suffix == UpdaterConstants.SUFFIX_CHAR_MINIFIED64 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_MINIFIED32
-    }
+    /** Identifies an installed minified build. */
+    fun isMinifiedFamily(versionStr: String): Boolean = UpdaterVersion.isMinifiedFamily(versionStr)
 
     internal fun supportsBetaUpdatePreference(version: String): Boolean =
-        !isMinifiedFamily(version) && !isDevFamily(version)
+        UpdaterVersion.supportsBetaUpdatePreference(version)
 
-    /**
-     * Returns true for the beta build family — the "beta64"/"beta32"
-     * version-name suffixes plus the beta release tag's "beta" suffix.
-     */
-    fun isBetaFamily(versionStr: String): Boolean {
-        val suffix = extractVersionSuffix(versionStr)
-        return suffix == UpdaterConstants.SUFFIX_CHAR_BETA64 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_BETA32 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_BETA_TAG
-    }
+    /** Recognizes both installed beta versions and shared beta release tags. */
+    fun isBetaFamily(versionStr: String): Boolean = UpdaterVersion.isBetaFamily(versionStr)
 
-    /**
-     * Returns true for the stable build family — the "r64"/"r32"/"m64"/"m32"
-     * version-name suffixes, plus a missing suffix (a plain stable version).
-     */
-    fun isStableFamily(versionStr: String): Boolean {
-        val suffix = extractVersionSuffix(versionStr)
-        return suffix.isEmpty() ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_RELEASE64 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_RELEASE32 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_MINIFIED64 ||
-            suffix == UpdaterConstants.SUFFIX_CHAR_MINIFIED32
-    }
+    /** Recognizes release and minified builds as well as plain stable tags. */
+    fun isStableFamily(versionStr: String): Boolean = UpdaterVersion.isStableFamily(versionStr)
 
-    /**
-     * True when the updater knows how to serve the flavor (stable, dev or
-     * beta family, or no suffix). Unrecognized suffixes are targeted at the
-     * non-existent "-unknown" tag, so they end up with a clean "no update".
-     */
-    internal fun isKnownFlavor(versionStr: String): Boolean {
-        return isStableFamily(versionStr) || isDevFamily(versionStr) || isBetaFamily(versionStr)
-    }
+    internal fun isKnownFlavor(versionStr: String): Boolean = UpdaterVersion.isKnownFlavor(versionStr)
 
-    /**
-     * Returns the GitHub release tag matching the given version string.
-     *
-     * Release tags are shared per channel and keep the pre-rename form:
-     * stable "v8.4.5", beta "v8.4.5-beta", dev "v8.4.5-dev-<date>" — both the
-     * 64-bit and the 32-bit APKs ride on the same release, so the per-ABI
-     * suffix is mapped back to the shared channel tag.
-     * e.g., "8.4.0-dev64-20261013" returns "v8.4.0-dev-20261013",
-     * "8.4.0-dev32" (undated, not producible by the build) returns "v8.4.0-dev",
-     * "8.4.0-beta64" / "8.4.0-beta32" return "v8.4.0-beta",
-     * "8.4.0-r64" / "8.4.0-m32" return "v8.4.0",
-     * "8.4.0-xyz" (unrecognized) returns the non-existent "v8.4.0-unknown"
-     */
-    fun releaseTag(versionStr: String): String {
-        val clean = versionStr.removePrefix(UpdaterConstants.PREFIX_VERSION)
-        return when {
-            isDevFamily(clean) -> {
-                // Both ABIs share the dated dev tag: the per-ABI suffix
-                // ("dev64"/"dev32") maps back to the shared "dev" tag part
-                val tag = clean.replaceFirst(
-                    UpdaterConstants.SUFFIX_CHAR_DEV32,
-                    UpdaterConstants.SUFFIX_CHAR_DEV_TAG
-                ).replaceFirst(
-                    UpdaterConstants.SUFFIX_CHAR_DEV64,
-                    UpdaterConstants.SUFFIX_CHAR_DEV_TAG
-                )
-                UpdaterConstants.PREFIX_VERSION + tag
-            }
-            clean.endsWith(UpdaterConstants.SUFFIX_BETA64) ->
-                UpdaterConstants.PREFIX_VERSION + clean.removeSuffix("64")
-            clean.endsWith(UpdaterConstants.SUFFIX_BETA32) ->
-                UpdaterConstants.PREFIX_VERSION + clean.removeSuffix("32")
-            isStableFamily(clean) ->
-                UpdaterConstants.PREFIX_VERSION + clean.substringBefore("-")
-            // Unrecognized flavor: target a tag that does not exist, so the
-            // updater reports a clean "no update" instead of offering a
-            // stable APK to an unrecognized build
-            else ->
-                UpdaterConstants.PREFIX_VERSION +
-                clean.substringBefore("-") +
-                UpdaterConstants.SUFFIX_UNKNOWN
-        }
-    }
+    /** Maps the installed version to its shared release tag. */
+    fun releaseTag(versionStr: String): String = UpdaterVersion.releaseTag(versionStr)
 
-    /**
-     * Returns the APK asset name hosted on the GitHub release matching the
-     * given version, e.g. "N-Zik-release64.apk" for the release64 flavor or
-     * "N-Zik-dev32.apk" for the dev32 flavor.
-     */
-    fun assetName(appName: String, versionStr: String): String {
-        return "$appName-${extractBuildType(versionStr)}.apk"
-    }
+    /** Returns the public filename for the version's APK. */
+    fun assetName(appName: String, versionStr: String): String = UpdaterVersion.assetName(appName, versionStr)
 
-    /**
-     * The flavor label shared by the header badge, the About badge, the
-     * updater screen and the new-update popup — one source of truth so the
-     * same build reads the same everywhere (RELEASE, RELEASE 32, MINIFIED,
-     * MINIFIED 32, BETA, BETA 32, DEV, DEV 32, plus FOSS and DEBUG).
-     *
-     * [resId] carries the localized label (0 when [literal] is used),
-     * [append32] asks the caller to append the " 32" marker, and [literal]
-     * is a fixed text ("FOSS", or an unknown suffix uppercased).
-     */
+    /** Localized badge label with an optional 32-bit marker or literal fallback. */
     data class FlavorLabel(
         val resId: Int = 0,
         val append32: Boolean = false,
         val literal: String? = null
     )
 
-    /**
-     * Returns the flavor label for the given version name, or null when the
-     * version carries no suffix (badges stay hidden, label consumers fall
-     * back to the release label).
-     *
-     * The foss build type always yields the fixed "FOSS" text. Both version
-     * names ("8.4.0-r32") and display versions ("v8.4.0-r32", the input the
-     * updater screen and popup derive) work.
-     */
+    /** Returns a localized badge label, or null for a version without a suffix. */
     fun flavorLabel(versionName: String, isFoss: Boolean = false): FlavorLabel? {
         if (isFoss) return FlavorLabel(literal = "FOSS")
         val suffix = extractVersionSuffix(versionName)
@@ -239,19 +122,13 @@ object Updater {
         }
     }
 
-    /**
-     * Returns the GitHub download URL of the APK matching the given version
-     * (release tag + asset name).
-     *
-     * [UpdateEndpoints.RELEASE_DOWNLOAD_URL] already carries the "v" prefix, so the
-     * tag is appended without it.
-     */
+    /** Returns the public GitHub URL for the version's APK. */
     fun redownloadUrl(appName: String, versionStr: String): String {
         val tag = releaseTag(versionStr).removePrefix(UpdaterConstants.PREFIX_VERSION)
         return "${UpdateEndpoints.RELEASE_DOWNLOAD_URL}$tag/${assetName(appName, versionStr)}"
     }
 
-    /** Returns the changelog URL for the given version: dev-family builds (dev64 + dev32) share a single "dev.txt", every other flavor uses its version code. */
+    /** Uses one changelog for both dev ABIs and version codes for other builds. */
     fun currentChangelogUrl(versionCode: Int, versionStr: String): String {
         return if (isDevFamily(versionStr)) {
             "${UpdateEndpoints.CHANGELOGS_URL}/dev.txt"
@@ -260,50 +137,15 @@ object Updater {
         }
     }
 
-    /**
-     * Returns the version-name suffix ("-r64"/"-r32", "-m64"/"-m32",
-     * "-beta64"/"-beta32", "-dev64"/"-dev32") for the selected build's APK
-     * asset name.
-     */
-    fun getBuildSuffix(): String {
-        if (!::build.isInitialized) return UpdaterConstants.SUFFIX_RELEASE64
-        val name = build.name
-        return when {
-            name.contains(UpdaterConstants.TYPE_BETA64, ignoreCase = true) -> UpdaterConstants.SUFFIX_BETA64
-            name.contains(UpdaterConstants.TYPE_BETA32, ignoreCase = true) -> UpdaterConstants.SUFFIX_BETA32
-            name.contains(UpdaterConstants.TYPE_MINIFIED64, ignoreCase = true) -> UpdaterConstants.SUFFIX_MINIFIED64
-            name.contains(UpdaterConstants.TYPE_MINIFIED32, ignoreCase = true) -> UpdaterConstants.SUFFIX_MINIFIED32
-            name.contains(UpdaterConstants.TYPE_DEV64, ignoreCase = true) -> UpdaterConstants.SUFFIX_DEV64
-            name.contains(UpdaterConstants.TYPE_DEV32, ignoreCase = true) -> UpdaterConstants.SUFFIX_DEV32
-            name.contains(UpdaterConstants.TYPE_RELEASE64, ignoreCase = true) -> UpdaterConstants.SUFFIX_RELEASE64
-            name.contains(UpdaterConstants.TYPE_RELEASE32, ignoreCase = true) -> UpdaterConstants.SUFFIX_RELEASE32
-            else -> UpdaterConstants.SUFFIX_RELEASE64
-        }
-    }
+    /** Returns the selected APK suffix, defaulting to release64. */
+    fun getBuildSuffix(): String =
+        if (::build.isInitialized) UpdaterVersion.buildSuffix(build.name)
+        else UpdaterConstants.SUFFIX_RELEASE64
 
-    /**
-     * Returns the display version with suffix, avoiding duplication.
-     * Release tags are shared per channel ("v8.4.5", "v8.4.5-beta",
-     * "v8.4.5-dev-<date>") and carry no per-ABI marker, so the ABI part of
-     * the build's suffix is composed onto the tag.
-     * e.g., tagName="v8.4.5-beta", build=N-Zik-beta32.apk returns "v8.4.5-beta32"
-     * e.g., tagName="v8.4.5-dev-20261013", build=N-Zik-dev64.apk returns "v8.4.5-dev64-20261013"
-     * e.g., tagName="v8.4.5", build=N-Zik-release32.apk returns "v8.4.5-r32"
-     */
+    /** Returns the selected release's display version with its ABI suffix. */
     fun getDisplayVersion(): String {
         val tag = githubRelease?.tagName ?: return BuildConfig.VERSION_NAME
-        val suffix = getBuildSuffix()
-        return when {
-            // Beta tag: append only the ABI part ("v8.4.5-beta" + "-beta64" → "v8.4.5-beta64")
-            tag.endsWith(UpdaterConstants.SUFFIX_BETA_TAG) ->
-                tag + suffix.substringAfter(UpdaterConstants.SUFFIX_CHAR_BETA_TAG, "")
-            // Dated dev tag: the ABI marker sits between "dev" and the date
-            // ("v8.4.5-dev-20261013" + "-dev32" → "v8.4.5-dev32-20261013")
-            tag.contains(UpdaterConstants.SUFFIX_DEV_TAG) ->
-                tag.replaceFirst(UpdaterConstants.SUFFIX_DEV_TAG, "$suffix-")
-            // Plain stable tag → append the full suffix
-            else -> "$tag$suffix"
-        }
+        return UpdaterVersion.displayVersion(tag, getBuildSuffix())
     }
 
     @Synchronized
@@ -315,78 +157,40 @@ object Updater {
         checkBetaUpdates: Boolean
     ): List<String> = eligibleUpdaterBuildTypes(currentVersion, checkBetaUpdates)
 
-    /**
-     * Visible for testing: selects the APK build matching the current flavor
-     * from a release's assets (see `UpdaterReleaseTagTest`). The list stays
-     * 32-aware, so a 32-bit user is never pointed at a 64-bit APK
-     * (un-installable on a 32-bit-only device). Unknown flavors have no
-     * matching asset and report "no update".
-     */
     internal fun extractBuild(
         assets: List<GithubRelease.Build>,
         checkBetaUpdates: Boolean = false,
         currentVersion: String = BuildConfig.VERSION_NAME
     ): GithubRelease.Build {
-        val appName = BuildConfig.APP_NAME
-
-        // Unknown flavors target the non-existent "-unknown" tag — there is no
-        // base asset to fall back to, so a clean "no update" is the correct
-        // outcome (a missing suffix, i.e. foss, still falls back below)
-        if (!isKnownFlavor(currentVersion)) {
+        val selected = selectUpdaterBuild(assets, BuildConfig.APP_NAME, currentVersion, checkBetaUpdates)
+        if (selected == null) {
             Timber.tag("Updater").w("No matching build found for $currentVersion")
             throw NoSuchFileException("")
         }
-
-        // Known flavors: their targeted asset names in priority order
-        for (buildType in targetBuildTypes(currentVersion, checkBetaUpdates)) {
-            val fileName = "$appName-$buildType.apk"
-            val foundBuild = assets.fastFirstOrNull { it.name == fileName }
-            if (foundBuild != null) {
-                return foundBuild
-            }
+        if (selected.usedFallback) {
+            Timber.tag("Updater").w("No targeted build found, falling back to ${selected.build.name}")
         }
-
-        // Known flavors whose targeted assets are missing (e.g. a beta user
-        // with beta disabled facing a beta-only release): fall back to the
-        // asset of their own build type
-        val base = extractBuildType(currentVersion)
-        for (fileName in listOf("$appName-$base.apk")) {
-            val fallbackBuild = assets.fastFirstOrNull { it.name == fileName }
-            if (fallbackBuild != null) {
-                Timber.tag("Updater").w("No targeted build found, falling back to $fileName")
-                return fallbackBuild
-            }
-        }
-
-        Timber.tag("Updater").w("No matching build found for $currentVersion")
-        throw NoSuchFileException("")
+        return selected.build
     }
 
     fun isVersionNewer(version1: String, version2: String): Boolean =
         isNewerUpdaterVersion(version1, version2)
 
-    /**
-     * Sends out requests to Github for latest version.
-     *
-     * Results are downloaded, filtered, and saved to [build]
-     *
-     * > **NOTE**: This is a blocking process, it should never run on UI thread
-     */
+    /** Fetches and publishes the selected release on a worker thread. */
     private fun fetchUpdate(checkBetaUpdates: Boolean, checkId: Long) {
         assert(Looper.myLooper() != Looper.getMainLooper()) {
             "Cannot run fetch update on main thread"
         }
 
-        // Get all releases to find the best one
         val url = UpdateEndpoints.RELEASES_API_URL
         val request = Request.Builder().url(url).build()
         val resBody = NetworkClientFactory.getClient().newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw java.io.IOException("Release request failed: HTTP ${response.code}")
+                throw IOException("Release request failed: HTTP ${response.code}")
             }
             response.body?.string()
         }
-        if (resBody.isNullOrBlank()) throw java.io.IOException("Empty release response")
+        if (resBody.isNullOrBlank()) throw IOException("Empty release response")
 
         val json = Json {
             ignoreUnknownKeys = true
@@ -397,10 +201,9 @@ object Updater {
                 .putLong(lastUpdateCheckKey, System.currentTimeMillis())
                 .apply()
         }) return
-        
-        // Find the best release based on current version and beta preferences
+
         val bestRelease = findBestRelease(releases, checkBetaUpdates)
-        
+
         if (bestRelease != null) {
             // Only publish releases with an APK compatible with this device.
             val selectedBuild = extractBuild(bestRelease.builds, checkBetaUpdates)
@@ -412,8 +215,6 @@ object Updater {
 
             try {
                 val downloadUrl = if (isDevFamily(bestRelease.tagName)) {
-                    // Dev builds use a single generic changelog file (the
-                    // version code is irrelevant for the dev family)
                     currentChangelogUrl(BuildConfig.VERSION_CODE, bestRelease.tagName)
                 } else {
                     // Stable/beta: find the exact version code linked in the release body
@@ -446,14 +247,13 @@ object Updater {
         try {
             isFetchingChangelog = true
             val downloadUrl = currentChangelogUrl(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
-            
+
             val txtReq = Request.Builder().url(downloadUrl).build()
             val txtRes = NetworkClientFactory.getClient().newCall(txtReq).execute()
             if (txtRes.isSuccessful) {
                 val fetchedChangelog = txtRes.body?.string()
                 if (!fetchedChangelog.isNullOrBlank()) {
                     currentChangelog = fetchedChangelog
-                    // Cache the changelog locally
                     appContext().preferences.edit()
                         .putString(CHANGELOG_CACHE_KEY, fetchedChangelog)
                         .putInt(CHANGELOG_VERSION_KEY, BuildConfig.VERSION_CODE)
@@ -462,7 +262,6 @@ object Updater {
             }
         } catch (e: Exception) {
             Timber.tag("Updater").e(e, "Error fetching current changelog")
-            // If network fails, try to load from cache
             if (currentChangelog.isNullOrBlank()) {
                 loadCachedChangelog()
             }
@@ -471,14 +270,12 @@ object Updater {
         }
     }
 
-    /**
-     * Loads changelog from local cache if available
-     */
+    /** Restores the cached changelog for the installed version. */
     fun loadCachedChangelog() {
         val prefs = appContext().preferences
         val cachedVersion = prefs.getInt(CHANGELOG_VERSION_KEY, -1)
         val cachedChangelog = prefs.getString(CHANGELOG_CACHE_KEY, null)
-        
+
         if (cachedVersion == BuildConfig.VERSION_CODE && !cachedChangelog.isNullOrBlank()) {
             currentChangelog = cachedChangelog
         }
@@ -488,7 +285,13 @@ object Updater {
         releases: List<GithubRelease>,
         checkBetaUpdates: Boolean,
         currentVersion: String = BuildConfig.VERSION_NAME
-    ): GithubRelease? = selectUpdaterRelease(releases, checkBetaUpdates, currentVersion)
+    ): GithubRelease? {
+        if (!isKnownFlavor(currentVersion)) {
+            val suffix = extractVersionSuffix(currentVersion)
+            Timber.tag("Updater").d("Unknown version suffix '$suffix'. Targeting the unknown tag, no update is offered")
+        }
+        return selectUpdaterRelease(releases, checkBetaUpdates, currentVersion, BuildConfig.APP_NAME)
+    }
 
     private inline fun withCurrentCheck(checkId: Long, action: () -> Unit): Boolean = synchronized(this) {
         if (checkGeneration != checkId) return@synchronized false
@@ -616,11 +419,7 @@ object Updater {
         NewUpdateAvailableDialog.isCancelled = true
     }
 
-    /**
-     * Builds without auto-update (debug/foss) never run an update check and never fetch the
-     * beta channel: the stored settings (possibly written by an updater build on the same
-     * device) are forced off so they cannot leak into a manual check or the displayed state.
-     */
+    /** Disables update checks and beta selection on builds without auto-update. */
     internal fun effectiveUpdaterSettings(
         storedState: CheckUpdateState,
         storedBeta: Boolean,
@@ -647,9 +446,7 @@ object Updater {
 
             AnimatedVisibility(
                 visible = checkUpdateState != CheckUpdateState.Disabled && BuildConfig.IS_AUTOUPDATE,
-                // Slide in from right + fade in effect.
                 enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(initialAlpha = 0f),
-                // Slide out from left + fade out effect.
                 exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(targetAlpha = 0f)
             ) {
                 SecondaryTextButton(

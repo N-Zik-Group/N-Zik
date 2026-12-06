@@ -601,6 +601,7 @@ Refactor:
   - Move the shared Theme Store tag filters beside the Store presentation while retaining independent Explore and Downloaded filter drafts.
   - Move the Theme Store creator directory and media reads to ThemeStoreCreatorDirectory, preserving the shared metadata lock, verified cache fallback and media hash checks.
   - Move settings search redirects, aliases and prerequisite resolution beside the search rules. Keep focus, scroll and dialog lifecycles in the page.
+  - Separate updater version and APK selection rules from the update check lifecycle while retaining build compatibility and direct-download fallbacks.
   - Extract Rewind presentation and widget layouts and intents while preserving the original actions and rendering rules.
   - Share the extracted theme archive builder between local save and publication, with the same preview order, captions and checksums.
   - Separate submission page loading and revision resolution from the form while preserving Compose placement, draft and capture state.
