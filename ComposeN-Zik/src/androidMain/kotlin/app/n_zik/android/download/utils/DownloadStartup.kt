@@ -1,11 +1,23 @@
 package app.n_zik.android.download.utils
 
+import java.util.UUID
+
+import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadProgress
 import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadProgress
 import androidx.media3.exoplayer.offline.DownloadRequest
-import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import timber.log.Timber
+
+import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.download.services.DownloadProgressNotification
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.utils.getActiveProfile
 
 internal const val DOWNLOAD_STARTUP_HOLD = -18091
 
@@ -46,4 +58,43 @@ internal fun DownloadManager.whenInitialized(action: () -> Unit) {
             action()
         }
     })
+}
+
+@UnstableApi
+internal suspend fun MyDownloadHelper.restoreDownloadsOnForeground(
+    context: Context,
+    startupManager: StateFlow<DownloadManager?>,
+) {
+    val manager = startupManager.first { it != null } ?: return
+    val owner = ProfileDownloadCommands.capture(context)
+    val protected = LegacyMediaAccess.isProtected(context, getActiveProfile(context), ProfileDataItem.DOWNLOADS)
+    val paused = owner?.isPaused(context) == true
+    val queue = if (protected || owner == null || !isBoundDownloadOwner(owner)) {
+        emptyList()
+    } else {
+        manager.currentDownloads
+    }
+    DownloadProgressNotification(context).reconcilePaused(queue, paused, batchTotal, batchCompleted)
+    if (!paused && owner != null && queue.any(Download::isPendingStartupTransfer)) {
+        startRestoredDownloads(context, owner, manager)
+    }
+}
+
+@UnstableApi
+internal suspend fun MyDownloadHelper.startPendingStartupTransfers(
+    context: Context,
+    owner: ProfileDownloadCommands,
+    manager: DownloadManager,
+) {
+    repeat(3) { attempt ->
+        if (!isBoundDownloadOwner(owner) || owner != ProfileDownloadCommands.capture(context) ||
+            owner.isPaused(context) || manager.currentDownloads.none(Download::isPendingStartupTransfer)
+        ) return
+        val error = owner.sendRestore(context).exceptionOrNull() ?: return
+        if (error !is IllegalStateException || attempt == 2) {
+            Timber.tag("MyDownloadHelper").w(error, "The pending download queue could not be started")
+            return
+        }
+        delay(1_000L)
+    }
 }

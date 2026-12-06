@@ -1902,6 +1902,8 @@ Player, queue and audio:
   - Preserve the service's retry order, delays, cache invalidation and seek behavior.
 
 Downloads, cache and storage:
+- refactor(downloads): extract foreground queue restoration
+  - Move paused notification reconciliation and pending transfer retries to DownloadStartup while retaining owner and cache admission checks.
 - refactor(storage): separate maintenance snapshots and rescue components
   - Move snapshot collection and shared Rescue UI out of their screen files.
 - refactor(storage): separate profile, backup and maintenance operations

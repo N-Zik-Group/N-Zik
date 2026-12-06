@@ -36,7 +36,6 @@ import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -67,7 +66,6 @@ import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.download.services.DownloadProgressNotification
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
@@ -195,7 +193,6 @@ object MyDownloadHelper {
 
     // URL cache with LRU eviction (max 500 entries): uses StreamUrlCache for headers/client tracking
     internal val songUrlCache = app.n_zik.android.playback.services.StreamUrlCache()
-
 
     var downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
 
@@ -560,32 +557,11 @@ object MyDownloadHelper {
         return StreamingCacheReaders.reserveIdle(cache, setOf(id, request.progressiveCacheKey))
     }
 
-    internal suspend fun restoreDownloadsOnForeground(context: Context) {
-        val manager = startupManager.first { it != null } ?: return
-        val owner = ProfileDownloadCommands.capture(context)
-        val protected = LegacyMediaAccess.isProtected(context, getActiveProfile(context), ProfileDataItem.DOWNLOADS)
-        val paused = owner?.isPaused(context) == true
-        val queue = if (protected || owner == null || !isBoundDownloadOwner(owner)) emptyList()
-        else manager.currentDownloads
-        DownloadProgressNotification(context).reconcilePaused(queue, paused, batchTotal, batchCompleted)
-        if (!paused && owner != null && queue.any(Download::isPendingStartupTransfer)) {
-            startRestoredDownloads(context, owner, manager)
-        }
-    }
+    internal suspend fun restoreDownloadsOnForeground(context: Context) =
+        restoreDownloadsOnForeground(context, startupManager)
 
-    internal suspend fun startRestoredDownloads(context: Context, owner: ProfileDownloadCommands, manager: DownloadManager) {
-        repeat(3) { attempt ->
-            if (!isBoundDownloadOwner(owner) || owner != ProfileDownloadCommands.capture(context) ||
-                owner.isPaused(context) || manager.currentDownloads.none(Download::isPendingStartupTransfer)
-            ) return
-            val error = owner.sendRestore(context).exceptionOrNull() ?: return
-            if (error !is IllegalStateException || attempt == 2) {
-                Timber.tag("MyDownloadHelper").w(error, "The pending download queue could not be started")
-                return
-            }
-            delay(1_000L)
-        }
-    }
+    internal suspend fun startRestoredDownloads(context: Context, owner: ProfileDownloadCommands, manager: DownloadManager) =
+        startPendingStartupTransfers(context, owner, manager)
 
     /** Checks completed spans and SABR digests off the application looper at startup. */
     internal fun revalidateCompletedDownloads(
