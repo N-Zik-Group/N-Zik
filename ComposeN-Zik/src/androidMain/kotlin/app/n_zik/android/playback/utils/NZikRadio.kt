@@ -5,7 +5,6 @@ import android.content.Context
 import android.widget.Toast
 import androidx.annotation.MainThread
 import androidx.annotation.OptIn
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -61,20 +60,8 @@ class NZikRadio(
         private set
 
     private var radioJob: Job? = null
-    private var lastAutoFillTail: QueueTail? = null
-    private var previousAutoFillBoundary: QueueEntry? = null
-
-    // Crossfade clones the playlist into a second player, where window UIDs can change.
-    private data class QueueEntry(val index: Int, val item: MediaItem)
-
-    private data class QueueTail(
-        val entry: QueueEntry,
-        val firstItem: MediaItem,
-        val itemCount: Int,
-        val shuffleEnabled: Boolean,
-    )
-
-    private data class AutoFillPosition(val tail: QueueTail, val remaining: Int, val hasPreviousBoundary: Boolean)
+    private var lastAutoFillTail: RadioQueueTail? = null
+    private var previousAutoFillBoundary: RadioQueueEntry? = null
 
     // The test dispatcher makes fetches deterministic in NZikRadioTest.
     internal var fetchDispatcher: CoroutineDispatcher = NzikDispatchers.DATA
@@ -147,8 +134,8 @@ class NZikRadio(
         }
 
         val player = binder.player
-        val occurrence = currentQueueEntry(player)
-        val tail = player.mediaItemCount.takeIf { it > 0 }?.let { queueTail(player, it - 1) }
+        val occurrence = radioCurrentQueueEntry(player)
+        val tail = player.mediaItemCount.takeIf { it > 0 }?.let { radioQueueTail(player, it - 1) }
         val profile = getActiveProfile(context)
         launchRadioRequest { request ->
             fun cancelPendingSeed() {
@@ -166,9 +153,9 @@ class NZikRadio(
                 withContext(fetchDispatcher) {
                     publishWithCommittedPlaybackMarkers(listOf(mediaItem.mediaId)) { markers ->
                         if (!ownsRadioRequest(request, profile) ||
-                            binder.player !== player || currentQueueEntry(player) != occurrence ||
+                            binder.player !== player || radioCurrentQueueEntry(player) != occurrence ||
                             player.mediaItemCount != (tail?.itemCount ?: 0) ||
-                            (tail != null && queueTail(player, tail.entry.index) != tail)
+                            (tail != null && radioQueueTail(player, tail.entry.index) != tail)
                         ) return@publishWithCommittedPlaybackMarkers false
                         if (isParentalControlEnabled() && isExplicitForPlayback(markers[mediaItem.mediaId], mediaItem) == true) {
                             Toaster.e(R.string.parental_control_is_enabled)
@@ -185,16 +172,6 @@ class NZikRadio(
             }
         }
     }
-
-    private fun currentQueueEntry(player: Player): QueueEntry? =
-        player.currentMediaItem?.let { QueueEntry(player.currentMediaItemIndex, it) }
-
-    private fun queueTail(player: Player, index: Int): QueueTail = QueueTail(
-        QueueEntry(index, player.getMediaItemAt(index)),
-        player.getMediaItemAt(0),
-        player.mediaItemCount,
-        player.shuffleModeEnabled,
-    )
 
     private fun isParentalControlEnabled(): Boolean =
         context.preferences.getBoolean(parentalControlEnabledKey, false)
@@ -318,34 +295,9 @@ class NZikRadio(
         )
     }
 
-    private fun findAutoFillPosition(player: Player): AutoFillPosition? {
+    private fun findAutoFillPosition(player: Player): RadioAutoFillPosition? {
         if (listenTogetherGuestLock.value || (!isRadioActive && !isAutoFillEnabled)) return null
-        if (player.repeatMode != Player.REPEAT_MODE_OFF) return null
-        val count = player.mediaItemCount
-        var index = player.currentMediaItemIndex
-        if (index !in 0 until count) return null
-
-        val shuffle = player.shuffleModeEnabled
-        if (!shuffle && count - index > AUTO_FILL_REMAINING_TRACKS + 1) return null
-
-        val timeline = player.currentTimeline
-        var hasPreviousBoundary = false
-        val previousBoundary = previousAutoFillBoundary
-        for (remaining in 0..AUTO_FILL_REMAINING_TRACKS) {
-            if (previousBoundary != null && index == previousBoundary.index && player.getMediaItemAt(index) == previousBoundary.item) {
-                hasPreviousBoundary = true
-            }
-            val next = if (shuffle) {
-                timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
-            } else {
-                (index + 1).takeIf { it < count } ?: C.INDEX_UNSET
-            }
-            if (next == C.INDEX_UNSET) {
-                return AutoFillPosition(queueTail(player, index), remaining, hasPreviousBoundary)
-            }
-            index = next
-        }
-        return null
+        return findRadioAutoFillPosition(player, AUTO_FILL_REMAINING_TRACKS) { previousAutoFillBoundary }
     }
 
     fun showReminderIfNeeded() {
@@ -377,7 +329,7 @@ class NZikRadio(
         append: Boolean,
         isExplicit: Boolean = false,
         source: String = "start",
-        autoFillTail: QueueTail? = null,
+        autoFillTail: RadioQueueTail? = null,
     ) {
         val profile = getActiveProfile(context)
         launchRadioRequest(onFailure = {
@@ -402,9 +354,9 @@ class NZikRadio(
             }
 
             val player = binder.player
-            val occurrence = currentQueueEntry(player)
+            val occurrence = radioCurrentQueueEntry(player)
             val itemCount = player.mediaItemCount
-            val tail = itemCount.takeIf { it > 0 }?.let { queueTail(player, it - 1) }
+            val tail = itemCount.takeIf { it > 0 }?.let { radioQueueTail(player, it - 1) }
             fun publish(committed: Map<String, CommittedExplicitMarker>): Boolean {
                 if (!ownsRadioRequest(request, profile)) return false
                 val allowed = if (isParentalControlEnabled()) {
@@ -414,8 +366,8 @@ class NZikRadio(
                 if (autoFillTail != null) {
                     if (findAutoFillPosition(binder.player)?.tail != autoFillTail) return false
                     previousAutoFillBoundary = autoFillTail.entry
-                } else if (!append && (binder.player !== player || currentQueueEntry(player) != occurrence ||
-                        player.mediaItemCount != itemCount || (tail != null && queueTail(player, tail.entry.index) != tail))
+                } else if (!append && (binder.player !== player || radioCurrentQueueEntry(player) != occurrence ||
+                        player.mediaItemCount != itemCount || (tail != null && radioQueueTail(player, tail.entry.index) != tail))
                 ) return false
                 injectIntoPlayer(allowed, append, extendShuffleOrder = autoFillTail != null)
                 return false

@@ -132,10 +132,8 @@ import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.core.profiles.mediaCacheDir
-import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.extensions.lastfm.LastFmScrobbleManager
 import app.n_zik.lastfm.LastFm
 import app.n_zik.android.isHandleAudioFocusEnabled
@@ -243,9 +241,7 @@ internal data class MediaCacheLocation(
  * unit-testable.
  */
 internal fun mediaCacheLocation(context: Context): MediaCacheLocation {
-    val profileId = getActiveProfile(context)
-    val names = resolveProfileDataDirNames(profileId, context.profileSharedItems(profileId))
-    return MediaCacheLocation(mediaCacheDir(context, profileId), names.mediaCacheDir, names.mediaCacheIndexDb)
+    return resolvePlaybackMediaCacheLocation(context)
 }
 
 @UnstableApi

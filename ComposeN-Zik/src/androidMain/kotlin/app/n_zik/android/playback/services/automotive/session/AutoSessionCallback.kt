@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.service.media.MediaBrowserService.BrowserRoot
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -330,20 +329,6 @@ class AutoSessionCallback(
         val defaultSessionCommands = controllerCommands.defaultsFor(session)
         synchronized(selectionRequestLock) { currentContainers.remove(controller) }
         return Futures.immediateFuture(controllerCommands.accept(controller, defaultSessionCommands))
-    }
-
-    private fun standardBrowseHints(hints: Bundle?): List<String> = listOf(
-        BrowserRoot.EXTRA_SUGGESTED, BrowserRoot.EXTRA_RECENT, BrowserRoot.EXTRA_OFFLINE,
-        MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
-        MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE,
-        MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT,
-        MediaConstants.EXTRA_KEY_ROOT_CHILDREN_BROWSABLE_ONLY,
-        "androidx.media.MediaBrowserCompat.Extras.KEY_ROOT_CHILDREN_SUPPORTED_FLAGS",
-        "android.media.browse.CONTENT_STYLE_SUPPORTED",
-    ).mapNotNull { key ->
-        @Suppress("DEPRECATION")
-        val value = hints?.get(key)
-        if (value is Boolean || value is Int) "$key=$value" else null
     }
 
     override fun onPostConnect(

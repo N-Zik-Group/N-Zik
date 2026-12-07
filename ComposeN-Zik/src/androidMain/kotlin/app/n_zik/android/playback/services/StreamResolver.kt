@@ -132,29 +132,8 @@ internal suspend fun upsertSongFormat(
     isCurrent: () -> Boolean = { true },
 ) {
     try {
-        // Extract codecs from mimeType (e.g. "audio/webm; codecs=opus" -> "opus")
-        val codecs = format.mimeType
-            .substringAfter("codecs=", "")
-            .removeSurrounding("\"")
-            .takeIf { it.isNotEmpty() }
-
-        // Prefer audioConfig.loudnessDb (player-level, more reliable) over format-level loudnessDb
-        val loudnessDb = audioConfigLoudnessDb ?: format.loudnessDb?.toFloat()
-
-        val formatToSave = Format(
-            songId = videoId,
-            itag = format.itag,
-            mimeType = format.mimeType,
-            bitrate = format.bitrate.toLong(),
-            contentLength = format.contentLength,
-            lastModified = format.lastModified,
-            loudnessDb = loudnessDb,
-            codecs = codecs,
-            sampleRate = format.audioSampleRate,
-            perceptualLoudnessDb = perceptualLoudnessDb,
-            audioChannels = format.audioChannels,
-            playbackUrl = playbackUrl,
-            downloadQuality = downloadQuality
+        val formatToSave = completedDownloadFormat(
+            videoId, format, perceptualLoudnessDb, playbackUrl, audioConfigLoudnessDb, downloadQuality,
         )
         saveFormatSafe(formatToSave, isCurrent, createPlaceholder = true, fromCompletedDownload = true)
         justInserted = videoId
