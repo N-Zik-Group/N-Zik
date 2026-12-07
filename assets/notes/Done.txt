@@ -2162,6 +2162,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(data): separate Room, artwork and Rescue helpers
   - Move exact Room SQL, database insert handling, artwork bitmap requests and Rescue helpers.
   - Keep the schema, query order and API contracts. Compare SQL literals against the original sources.
+- refactor(themes): separate Theme Store and preview responsibilities
+  - Move Theme Store presentation, submission and creator helpers, portable preview support and detail presentation.
+  - Keep theme comparison, loading, published settings and preview contracts.
 
 Other:
 

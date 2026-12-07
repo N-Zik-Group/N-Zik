@@ -1,3 +1,6 @@
+@file:JvmName("ThemePreviewFormatKt")
+@file:JvmMultifileClass
+
 package app.n_zik.android.components.settings.appearance.preview
 
 import java.util.Locale
@@ -10,7 +13,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 import app.n_zik.android.components.dialog.settings.defaultHomeTabsOrder
-import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassQuality
 import app.n_zik.android.components.glass.glassAmountKey
@@ -54,7 +56,6 @@ import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
-import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumSwipeLeftActionKey
 import app.n_zik.android.utils.albumSwipeRightActionKey
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
@@ -62,7 +63,6 @@ import app.n_zik.android.utils.applyFontPaddingKey
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.utils.clickOnLyricsTextKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
@@ -109,12 +109,8 @@ import app.n_zik.android.utils.lyricsSizeKey
 import app.n_zik.android.utils.lyricsSizeLKey
 import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.miniPlayerButtonOrderKey
 import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.navigationBarTypeKey
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
-import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
-import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
@@ -129,8 +125,6 @@ import app.n_zik.android.utils.showBackgroundLyricsKey
 import app.n_zik.android.utils.showButtonPlayerMenuKey
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showLyricsStateKey
-import app.n_zik.android.utils.showMiniPlayerSmartShuffleKey
-import app.n_zik.android.utils.showButtonPlayerSmartShuffleKey
 import app.n_zik.android.utils.showSecondLineKey
 import app.n_zik.android.utils.showTopActionsBarKey
 import app.n_zik.android.utils.transitionEffectKey
@@ -165,61 +159,6 @@ internal const val ThemePureBlackMinimumVersionCode = 101
 internal const val ThemeM3eAlwaysShowShapesMinimumVersionCode = 101
 internal const val ThemeCustomToolbarsMinimumVersionCode = 101
 internal const val ThemeBurgerMenuShortcutsMinimumVersionCode = 101
-private const val SPARSE_BOTTOM_ACTION_SPACING_MINIMUM_VERSION_CODE = 101
-private const val PLAYER_ACTION_BAR_WIDTH_MINIMUM_VERSION_CODE = 101
-private val playerActionBarWidthKeys = setOf(playerActionBarWidthKey, playerActionBarFollowsTimelineKey)
-
-private val coverDimmingKeys = setOf(
-    visualizerCoverDimmingOpacityKey, lyricsCoverDimmingEnabledKey, lyricsCoverDimmingOpacityKey,
-)
-
-/** Feature compatibility is independent of the portable document schema. */
-internal fun themeAppearanceFeatureMinimumVersionCode(settings: Map<ThemeCategory, ThemeSettings>): Int {
-    val pureBlack = if (settings[ThemeCategory.COLORS]?.plain?.get(colorPaletteModeKey) == ColorPaletteMode.PureBlack.name)
-        ThemePureBlackMinimumVersionCode else 0
-    val alwaysShowShapes = if (settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.containsKey(m3eAlwaysShowShapesKey) == true)
-        ThemeM3eAlwaysShowShapesMinimumVersionCode else 0
-    val customToolbars = if (settings[ThemeCategory.NAVIGATION]?.plain?.keys?.hasCustomToolbarSettings() == true)
-        ThemeCustomToolbarsMinimumVersionCode else 0
-    val burgerShortcuts = if (settings[ThemeCategory.NAVIGATION]?.plain?.hasBurgerMenuShortcuts() == true)
-        ThemeBurgerMenuShortcutsMinimumVersionCode else 0
-    val sparseActionSpacing = if (settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.containsKey(actionspacedevenlyKey) == true)
-        SPARSE_BOTTOM_ACTION_SPACING_MINIMUM_VERSION_CODE else 0
-    val actionBarWidth = if (settings[ThemeCategory.PLAYER_AND_QUEUE]?.plain?.keys?.any(playerActionBarWidthKeys::contains) == true)
-        PLAYER_ACTION_BAR_WIDTH_MINIMUM_VERSION_CODE else 0
-    return maxOf(pureBlack, alwaysShowShapes, customToolbars, burgerShortcuts, sparseActionSpacing, actionBarWidth)
-}
-
-internal fun themeAppearancePublicationMinimumVersionCode(source: String): Int {
-    val schema = requireNotNull(themeAppearanceSchema(Json.parseToJsonElement(source) as JsonObject))
-    val schemaMinimum = themeSchemaMinimumVersionCode(schema)
-    return maxOf(schemaMinimum, themeAppearanceFeatureMinimumVersionCode(parseThemeAppearance(source, allowEmptyCategories = true)))
-}
-
-internal fun themeAppearanceSchemaFor(
-    versionCode: Int,
-    preferences: Map<String, *> = emptyMap<String, Any>(),
-): Int = when {
-    versionCode >= ThemeAppearanceV3MinimumVersionCode || playerActionBarTopSlotsKey in preferences ||
-        preferences[playerActionBarBottomAudioVideoKey] == true ||
-        preferences[actionspacedevenlyKey] is Boolean ||
-        playerActionBarWidthKeys.any(preferences::containsKey) ||
-        coverDimmingKeys.any(preferences::containsKey) ||
-        preferences[showMiniPlayerSmartShuffleKey] is Boolean ||
-        preferences[showButtonPlayerSmartShuffleKey] is Boolean ||
-        listOf(miniPlayerButtonOrderKey, playerActionBarButtonOrderKey).any { key ->
-            (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains("smart_shuffle") == true
-        } || hasV3ToolbarSettings(preferences) -> ThemeAppearanceV3
-    versionCode >= ThemeAppearanceV2MinimumVersionCode -> ThemeAppearanceV2
-    else -> 1
-}
-
-internal fun themeSchemaMinimumVersionCode(schema: Int): Int = when (schema) {
-    ThemeAppearanceV3 -> ThemeAppearanceV3MinimumVersionCode
-    ThemeAppearanceV2 -> ThemeAppearanceV2MinimumVersionCode
-    else -> FirstThemeStoreVersionCode
-}
-
 internal fun parseThemeAppearance(source: String): Map<ThemeCategory, ThemeSettings> =
     parseThemeAppearance(source, allowEmptyCategories = false)
 
