@@ -10,10 +10,6 @@ import androidx.compose.ui.draw.clip
 
 import app.n_zik.android.uiRoundnessShape
 
-import app.n_zik.android.core.database.BookmarkStateManager
-import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.core.database.PlaylistStateManager
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -57,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
@@ -66,9 +61,6 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.StatisticsCategory
 import app.n_zik.android.enums.StatisticsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
@@ -105,22 +97,12 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showStatsListeningTimeKey
 import app.n_zik.android.utils.statisticsCategoryKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.utils.enqueue
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.LocalDownloadStatesMap
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.download.utils.MyDownloadHelper
-import androidx.media3.exoplayer.offline.Download
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 
 
@@ -163,100 +145,11 @@ fun StatisticsPage(
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
 
     val limit = maxStatisticsItems.toInt(maxStatisticsItemsCustomValue)
-    val artistResults by remember(from, limit) {
-        Database.eventTable
-                .findArtistsMostPlayedBetween(
-                    from = from,
-                    limit = limit
-                )
-                .distinctUntilChanged()
-    }.collectAsStateWithLifecycle<List<Artist>?>(null, context = NzikDispatchers.DATA)
-    val albumResults by remember(from, limit) {
-        Database.eventTable
-                .findAlbumsMostPlayedBetween(
-                    from = from,
-                    limit = limit
-                )
-                .distinctUntilChanged()
-    }.collectAsStateWithLifecycle<List<Album>?>(null, context = NzikDispatchers.DATA)
-    val playlistResults by remember(from, limit) {
-        Database.eventTable
-                .findPlaylistMostPlayedBetweenAsPreview(
-                    from = from,
-                    limit = limit
-                )
-                .distinctUntilChanged()
-    }.collectAsStateWithLifecycle<List<PlaylistPreview>?>(null, context = NzikDispatchers.DATA)
-    val artists = artistResults.orEmpty()
-    val albums = albumResults.orEmpty()
-    val playlists = playlistResults.orEmpty()
-    val totalPlayTimesFlow = remember(from) {
-        Database.eventTable
-            .getTotalPlayTimeBetween(from = from)
-            .distinctUntilChanged()
-    }
-    val totalPlayTimes by totalPlayTimesFlow.collectAsStateWithLifecycle<Long?>(null, context = NzikDispatchers.DATA)
-
-    val distinctSongsPlayedCountFlow = remember(from) {
-        Database.eventTable
-            .countDistinctSongsPlayedBetween(from = from)
-            .distinctUntilChanged()
-    }
-    val distinctSongsPlayedCount by distinctSongsPlayedCountFlow.collectAsStateWithLifecycle<Int?>(null, context = NzikDispatchers.DATA)
-
-    val songsWithLikeStates by remember(from, parentalControlEnabled, limit) {
-        // Multiply in Long and cap to avoid Int overflow (Unlimited or large Custom values)
-        val fetchLimit = (limit.toLong() *
-            (if (parentalControlEnabled) 5L else 1L))
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
-        Database.eventTable
-            .findSongsMostPlayedBetween(
-                from = from,
-                limit = fetchLimit
-            )
-            .distinctUntilChanged()
-            .map { list ->
-                list.filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
-                    .take(limit)
-            }
-            .flatMapLatest { songsList ->
-                val songIds = songsList.map { it.id }
-                if (songIds.isEmpty()) {
-                    kotlinx.coroutines.flow.flowOf(Pair(emptyList<Song>(), emptyMap<String, Boolean?>()))
-                } else {
-                    LikeStateManager.getLikeStates(songIds)
-                        .map { likeMap -> Pair(songsList, likeMap) }
-                }
-            }
-    }.collectAsStateWithLifecycle<Pair<List<Song>, Map<String, Boolean?>>?>(null, context = NzikDispatchers.DATA)
-
-    val songs = songsWithLikeStates?.first.orEmpty()
-    val likeStatesMap = songsWithLikeStates?.second.orEmpty()
-    val songIds = remember(songs) { songs.map { it.id } }
-    val playlistStatesMap by remember(songIds) {
-        PlaylistStateManager.getPlaylistStates(songIds)
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-
-    // Download state cache
-    val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
-    val downloadedIds by remember {
-        derivedStateOf {
-            downloadsMapState.values
-                .filter { it.state == Download.STATE_COMPLETED }
-                .mapTo(HashSet()) { it.request.id }
-        }
-    }
-    val downloadStatesMap by remember {
-        derivedStateOf {
-            songs.associate { song ->
-                song.id to when {
-                    song.id in downloadedIds -> DownloadedStateMedia.DOWNLOADED
-                    else -> DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
-                }
-            }
-        }
-    }
+    val data = collectStatisticsPageData(from, limit, parentalControlEnabled)
+    val songs = data.songResults.orEmpty()
+    val artists = data.artistResults.orEmpty()
+    val albums = data.albumResults.orEmpty()
+    val playlists = data.playlistResults.orEmpty()
 
     var statisticsCategory by rememberPreference(
         statisticsCategoryKey,
@@ -270,24 +163,11 @@ fun StatisticsPage(
     )
     val forceShimmer = forceLoadingShimmerPreview()
     val categoryLoading = when (statisticsCategory) {
-        StatisticsCategory.Songs -> songsWithLikeStates == null
-        StatisticsCategory.Artists -> artistResults == null
-        StatisticsCategory.Albums -> albumResults == null
-        StatisticsCategory.Playlists -> playlistResults == null
+        StatisticsCategory.Songs -> data.songResults == null
+        StatisticsCategory.Artists -> data.artistResults == null
+        StatisticsCategory.Albums -> data.albumResults == null
+        StatisticsCategory.Playlists -> data.playlistResults == null
     }
-
-    val artistBookmarkIds = remember(artists) { artists.map { it.id } }
-    val artistBookmarkStatesMap by remember(artistBookmarkIds) {
-        BookmarkStateManager.getArtistBookmarkStates(artistBookmarkIds)
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-    val albumBookmarkIds = remember(albums) { albums.map { it.id } }
-    val albumBookmarkStatesMap by remember(albumBookmarkIds) {
-        BookmarkStateManager.getAlbumBookmarkStates(albumBookmarkIds)
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-    val playlistBookmarkIds = remember(playlists) { playlists.map { it.playlist.id.toString() } }
-    val playlistBookmarkStatesMap by remember(playlistBookmarkIds) {
-        BookmarkStateManager.getPlaylistBookmarkStates(playlistBookmarkIds)
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
     Box(
         modifier = Modifier
@@ -296,7 +176,7 @@ fun StatisticsPage(
             .fillMaxHeight()
             .fillMaxWidth()
     ) {
-        CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
+        CompositionLocalProvider(LocalDownloadStatesMap provides data.downloadStatesMap) {
             val lazyGridState = rememberLazyGridState()
             LazyVerticalGrid(
                 state = lazyGridState,
@@ -356,10 +236,10 @@ fun StatisticsPage(
                                 key = "headerListeningTime",
                                 span = { GridItemSpan(maxLineSpan) }
                             ) {
-                                val title = distinctSongsPlayedCount?.let { count ->
+                                val title = data.distinctSongsPlayedCount?.let { count ->
                                     pluralStringResource(R.plurals.statistics_songs_heard_count, count, count)
                                 }
-                                val summary = totalPlayTimes?.let { duration ->
+                                val summary = data.totalPlayTimes?.let { duration ->
                                     stringResource(R.string.statistics_time_spent_format, formatAsTime(duration))
                                 }
                                 StatisticsListeningSummary(title, summary, forceShimmer)
@@ -381,8 +261,8 @@ fun StatisticsPage(
                         ) {
                             SongItem(
                                 song = songs[it],
-                                isLiked = likeStatesMap[songs[it].id],
-                                inPlaylist = playlistStatesMap[songs[it].id],
+                                isLiked = data.likeStatesMap[songs[it].id],
+                                inPlaylist = data.playlistStatesMap[songs[it].id],
                                 navController = navController,
                                 onClick = {
                                     binder?.stopRadio()
@@ -434,7 +314,7 @@ fun StatisticsPage(
                             thumbnailSizePx = artistThumbnailSizePx,
                             thumbnailSizeDp = artistThumbnailSizeDp,
                             alternative = true,
-                            bookmarkState = artistBookmarkStatesMap[artists[it].id],
+                            bookmarkState = data.artistBookmarkStatesMap[artists[it].id],
                             observeBookmarkState = false,
                             modifier = Modifier
                                 .clip(uiRoundnessShape()).combinedClickable(
@@ -497,7 +377,7 @@ fun StatisticsPage(
                             thumbnailSizeDp = albumThumbnailSizeDp,
                             alternative = true,
                             showAuthors = true,
-                            bookmarkState = albumBookmarkStatesMap[albums[it].id],
+                            bookmarkState = data.albumBookmarkStatesMap[albums[it].id],
                             observeBookmarkState = false,
                             modifier = Modifier
                                 .clip(uiRoundnessShape()).combinedClickable(

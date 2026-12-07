@@ -2113,6 +2113,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(updater): extract the download footer
   - Move the footer to UpdaterFooter under the existing Scaffold. Reuse its Glass settings and backdrop, keep the APK preparation owner and preserve retry, progress and fallback actions.
   - Cover transfer states and the captured APK path in a mounted footer test. Verify the Debug GitHub footer on Pixel with OTA disabled.
+- refactor(statistics): isolate page data collection
+  - Move Room subscriptions and row state to StatisticsPageData with the same period, result limits, lifecycle, parental filter and loading states.
+  - Verify totals and categories on Pixel with Today and 1 Week and preserve the existing ranked rendering and empty state.
 - refactor(android): remove verified dead Mobile and Innertube code
   - Remove unused Compose helpers, the unreachable PiP exit path, and redundant pre-API-24 branches in network, audio output, and context helpers.
   - Drop obsolete Innertube search and chart implementations. Preserve the active menu's 11 serialized types and cover their descriptors and JSON round trip.
