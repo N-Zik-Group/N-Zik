@@ -2104,6 +2104,9 @@ Updater, build and diagnostics:
   - Remove the unused themed menu, legacy browse model, and unreferenced launch helpers.
 
 Bounded Android extractions and Kotlin cleanup:
+- refactor(android): remove verified unused Kotlin code
+  - Drop six unused timer, loader, restart, drawing, receiver and validation files with their obsolete PiP and settings declarations.
+  - Remove the pre-Android 6 audio discovery branch, unused playback and protocol helpers, unused UI state and the discarded Innertube subtitle calculation.
 - refactor(android): separate song rows, playlist import and service responsibilities
   - Move the remote download badge to SongRowDownloadIndicator and the playlist picker setup to LocalPlaylistImport. Keep the existing source priority, import destination and saved sort.
   - Move history admission to LocalPlaybackHistory, favorite download lookup to FavoriteDownloadSources, and blocked-user persistence to ListenTogetherSessionPreferences. Preserve profile and event ordering.

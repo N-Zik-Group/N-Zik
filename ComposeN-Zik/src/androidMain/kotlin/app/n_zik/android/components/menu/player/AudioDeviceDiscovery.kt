@@ -56,168 +56,164 @@ internal fun loadDevices(
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val devices = mutableListOf<AudioDevice>()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val audioDevices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val audioDevices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
 
-            audioDevices.forEach { deviceInfo ->
-                val device = if (isBluetoothAudioType(deviceInfo.type)) {
-                    val btDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        try {
-                            if (ActivityCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.BLUETOOTH_CONNECT
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                val bluetoothManager = context.getSystemService(
-                                    Context.BLUETOOTH_SERVICE
-                                ) as BluetoothManager
-                                val bluetoothAdapter = bluetoothManager.adapter
-                                val pairedDevices = bluetoothAdapter?.bondedDevices
-                                if (pairedDevices != null) PermissionUsageJournal.record(context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.USED)
-                                pairedDevices?.find {
-                                    it.name == deviceInfo.productName.toString()
+        audioDevices.forEach { deviceInfo ->
+            val device = if (isBluetoothAudioType(deviceInfo.type)) {
+                val btDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        if (ActivityCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.BLUETOOTH_CONNECT
+                            ) == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            val bluetoothManager = context.getSystemService(
+                                Context.BLUETOOTH_SERVICE
+                            ) as BluetoothManager
+                            val bluetoothAdapter = bluetoothManager.adapter
+                            val pairedDevices = bluetoothAdapter?.bondedDevices
+                            if (pairedDevices != null) PermissionUsageJournal.record(context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.USED)
+                            pairedDevices?.find {
+                                it.name == deviceInfo.productName.toString()
+                            }
+                        } else null
+                    } catch (e: Exception) {
+                        null
+                    }
+                } else null
+
+                val customName = btDevice?.let { dev ->
+                    @SuppressLint("MissingPermission")
+                    val alias = dev.alias
+                    val btName = dev.name
+                    when {
+                        !alias.isNullOrBlank() -> alias
+                        !btName.isNullOrBlank() -> btName
+                        else -> null
+                    }
+                } ?: deviceInfo.productName?.toString()
+
+                val batteryLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        if (ActivityCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.BLUETOOTH_CONNECT
+                            ) == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            btDevice?.let { device ->
+                                try {
+                                    val method = BluetoothDevice::class.java.getMethod(
+                                        "getBatteryLevel"
+                                    )
+                                    val level = method.invoke(device) as? Int
+                                    level
+                                } catch (e: Exception) {
+                                    null
                                 }
-                            } else null
-                        } catch (e: Exception) {
-                            null
-                        }
-                    } else null
+                            }
+                        } else null
+                    } catch (e: Exception) {
+                        null
+                    }
+                } else null
 
-                    val customName = btDevice?.let { dev ->
-                        @SuppressLint("MissingPermission")
-                        val alias = dev.alias
-                        val btName = dev.name
-                        when {
-                            !alias.isNullOrBlank() -> alias
-                            !btName.isNullOrBlank() -> btName
-                            else -> null
-                        }
-                    } ?: deviceInfo.productName?.toString()
-
-                    val batteryLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        try {
-                            if (ActivityCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.BLUETOOTH_CONNECT
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                btDevice?.let { device ->
-                                    try {
-                                        val method = BluetoothDevice::class.java.getMethod(
-                                            "getBatteryLevel"
-                                        )
-                                        val level = method.invoke(device) as? Int
-                                        level
-                                    } catch (e: Exception) {
-                                        null
-                                    }
-                                }
-                            } else null
-                        } catch (e: Exception) {
-                            null
-                        }
-                    } else null
-
+                AudioDevice(
+                    name = customName?.takeIf(String::isNotBlank) ?: context.getString(R.string.audio_output_bluetooth_device_label),
+                    type = AudioDeviceType.BLUETOOTH,
+                    isConnected = true,
+                    isActive = false,
+                    batteryLevel = if (batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100) batteryLevel else null,
+                    deviceId = deviceInfo.id,
+                    hardwareType = deviceInfo.type
+                )
+            } else when (deviceInfo.type) {
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> {
                     AudioDevice(
-                        name = customName?.takeIf(String::isNotBlank) ?: context.getString(R.string.audio_output_bluetooth_device_label),
-                        type = AudioDeviceType.BLUETOOTH,
+                        name = context.getString(R.string.audio_output_wired_headphones_label),
+                        type = AudioDeviceType.WIRED_HEADPHONES,
                         isConnected = true,
                         isActive = false,
-                        batteryLevel = if (batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100) batteryLevel else null,
                         deviceId = deviceInfo.id,
                         hardwareType = deviceInfo.type
                     )
-                } else when (deviceInfo.type) {
-                    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> {
-                        AudioDevice(
-                            name = context.getString(R.string.audio_output_wired_headphones_label),
-                            type = AudioDeviceType.WIRED_HEADPHONES,
-                            isConnected = true,
-                            isActive = false,
-                            deviceId = deviceInfo.id,
-                            hardwareType = deviceInfo.type
-                        )
-                    }
-                    AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> {
-                        AudioDevice(
-                            name = deviceInfo.productName?.toString() ?: context.getString(R.string.audio_output_usb_audio_label),
-                            type = AudioDeviceType.USB_HEADSET,
-                            isConnected = true,
-                            isActive = false,
-                            deviceId = deviceInfo.id,
-                            hardwareType = deviceInfo.type
-                        )
-                    }
-                    AudioDeviceInfo.TYPE_BUS -> AudioDevice(
-                        name = deviceInfo.productName?.toString()?.takeIf(String::isNotBlank)
-                            ?: context.getString(R.string.audio_output_external_speaker_label),
-                        type = AudioDeviceType.EXTERNAL_SPEAKER,
+                }
+                AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> {
+                    AudioDevice(
+                        name = deviceInfo.productName?.toString() ?: context.getString(R.string.audio_output_usb_audio_label),
+                        type = AudioDeviceType.USB_HEADSET,
                         isConnected = true,
+                        isActive = false,
                         deviceId = deviceInfo.id,
-                        hardwareType = deviceInfo.type,
+                        hardwareType = deviceInfo.type
                     )
-                    AudioDeviceInfo.TYPE_HDMI -> {
-                        AudioDevice(
-                            name = "HDMI",
-                            type = AudioDeviceType.HDMI,
-                            isConnected = true,
-                            isActive = false,
-                            deviceId = deviceInfo.id,
-                            hardwareType = deviceInfo.type
-                        )
-                    }
-                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> {
-                        AudioDevice(
-                            name = context.getString(R.string.audio_output_phone_speaker_label),
-                            type = AudioDeviceType.PHONE_SPEAKER,
-                            isConnected = true,
-                            isActive = false,
-                            deviceId = deviceInfo.id,
-                            hardwareType = deviceInfo.type
-                        )
-                    }
-                    else -> null
                 }
-                device?.let { devices.add(it) }
-            }
-
-            val activeDevice = determineActiveDevice(audioManager, audioDevices, preferredDeviceId)
-            val updatedDevices = devices.map { device ->
-                val isActive = device.deviceId == activeDevice?.id
-                val isCar = isActive && isCarProjectionActive
-                val displayName = when {
-                    isCar -> context.getString(R.string.automotive_title)
-                    device.type == AudioDeviceType.PHONE_SPEAKER -> context.getString(R.string.audio_output_this_phone_label)
-                    else -> device.name
-                }
-
-                device.copy(
-                    name = displayName,
-                    isActive = isActive,
-                    isCar = isCar,
-                    batteryLevel = if (isCar) null else device.batteryLevel
+                AudioDeviceInfo.TYPE_BUS -> AudioDevice(
+                    name = deviceInfo.productName?.toString()?.takeIf(String::isNotBlank)
+                        ?: context.getString(R.string.audio_output_external_speaker_label),
+                    type = AudioDeviceType.EXTERNAL_SPEAKER,
+                    isConnected = true,
+                    deviceId = deviceInfo.id,
+                    hardwareType = deviceInfo.type,
                 )
+                AudioDeviceInfo.TYPE_HDMI -> {
+                    AudioDevice(
+                        name = "HDMI",
+                        type = AudioDeviceType.HDMI,
+                        isConnected = true,
+                        isActive = false,
+                        deviceId = deviceInfo.id,
+                        hardwareType = deviceInfo.type
+                    )
+                }
+                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> {
+                    AudioDevice(
+                        name = context.getString(R.string.audio_output_phone_speaker_label),
+                        type = AudioDeviceType.PHONE_SPEAKER,
+                        isConnected = true,
+                        isActive = false,
+                        deviceId = deviceInfo.id,
+                        hardwareType = deviceInfo.type
+                    )
+                }
+                else -> null
+            }
+            device?.let { devices.add(it) }
+        }
+
+        val activeDevice = determineActiveDevice(audioManager, audioDevices, preferredDeviceId)
+        val updatedDevices = devices.map { device ->
+            val isActive = device.deviceId == activeDevice?.id
+            val isCar = isActive && isCarProjectionActive
+            val displayName = when {
+                isCar -> context.getString(R.string.automotive_title)
+                device.type == AudioDeviceType.PHONE_SPEAKER -> context.getString(R.string.audio_output_this_phone_label)
+                else -> device.name
             }
 
-            val sortedDevices = updatedDevices.sortedWith(
-                compareBy<AudioDevice> {
-                    when (it.type) {
-                        AudioDeviceType.PHONE_SPEAKER -> 0
-                        AudioDeviceType.WIRED_HEADPHONES -> 1
-                        AudioDeviceType.USB_HEADSET -> 2
-                        AudioDeviceType.BLUETOOTH -> 3
-                        else -> 4
-                    }
-                }
-                .thenBy { it.isCar } // Show phone outputs before Android Auto.
-                .thenByDescending { it.isActive }
-                .thenBy { it.name }
+            device.copy(
+                name = displayName,
+                isActive = isActive,
+                isCar = isCar,
+                batteryLevel = if (isCar) null else device.batteryLevel
             )
-
-            onSuccess(sortedDevices.distinctBy { it.deviceId })
-        } else {
-            loadDevicesLegacy(context, onSuccess)
         }
+
+        val sortedDevices = updatedDevices.sortedWith(
+            compareBy<AudioDevice> {
+                when (it.type) {
+                    AudioDeviceType.PHONE_SPEAKER -> 0
+                    AudioDeviceType.WIRED_HEADPHONES -> 1
+                    AudioDeviceType.USB_HEADSET -> 2
+                    AudioDeviceType.BLUETOOTH -> 3
+                    else -> 4
+                }
+            }
+            .thenBy { it.isCar } // Show phone outputs before Android Auto.
+            .thenByDescending { it.isActive }
+            .thenBy { it.name }
+        )
+
+        onSuccess(sortedDevices.distinctBy { it.deviceId })
     } catch (e: Exception) {
         Timber.tag("AudioDeviceMenu").w(e, "Failed to load audio devices")
         onError(context.getString(R.string.audio_output_devices_unavailable))
@@ -229,8 +225,6 @@ private fun determineActiveDevice(
     audioDevices: Array<AudioDeviceInfo>,
     preferredDeviceId: Int?
 ): AudioDeviceInfo? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
-
     if (preferredDeviceId != null) {
         val preferred = audioDevices.find { it.id == preferredDeviceId }
         if (preferred != null) return preferred
@@ -258,26 +252,6 @@ private fun determineActiveDevice(
             }
         else -> audioDevices.find { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
     }
-}
-
-@Suppress("DEPRECATION")
-private fun loadDevicesLegacy(context: Context, onSuccess: (List<AudioDevice>) -> Unit) {
-    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    val devices = mutableListOf<AudioDevice>()
-
-    if (audioManager.isBluetoothA2dpOn) {
-        devices.add(AudioDevice(context.getString(R.string.audio_output_bluetooth_device_label), AudioDeviceType.BLUETOOTH, true, true))
-    }
-    if (audioManager.isWiredHeadsetOn) {
-        devices.add(AudioDevice(context.getString(R.string.audio_output_wired_headphones_label), AudioDeviceType.WIRED_HEADPHONES, true, true))
-    }
-    if (audioManager.isSpeakerphoneOn) {
-        devices.add(AudioDevice(context.getString(R.string.audio_output_external_speaker_label), AudioDeviceType.EXTERNAL_SPEAKER, true, true))
-    }
-    if (devices.isEmpty() || !devices.any { it.isActive }) {
-        devices.add(AudioDevice(context.getString(R.string.audio_output_phone_speaker_label), AudioDeviceType.PHONE_SPEAKER, true, true))
-    }
-    onSuccess(devices.filter { it.isActive }.take(1))
 }
 
 internal fun checkBluetoothPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

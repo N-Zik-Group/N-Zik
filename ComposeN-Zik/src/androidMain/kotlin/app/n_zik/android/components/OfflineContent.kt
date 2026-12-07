@@ -40,13 +40,8 @@ fun OfflineContent(
 }
 
 /**
- * Shared offline branch for screens whose content needs the network: the
- * centered [OfflineContent] message when offline, the usual [Loader] while the
- * fetch is in flight when online. [onReconnect], when provided, is invoked once
- * on the offline→online transition so the screen can reload automatically.
- * Public (like [OfflineContent]): it must also be callable from the public
- * inline legacy composables (ItemsPage/ItemsGridPage), which Kotlin forbids
- * calling internal functions from.
+ * Shows [OfflineContent] offline and [FullPageLoader] while fetching online.
+ * @param onReconnect Called once per offline-to-online transition.
  */
 @Composable
 fun OfflineAwareLoader(

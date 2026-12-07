@@ -25,18 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Compose UI tests for the shared header badge container ([HeaderBadgeBox]), used by both
- * the version badge ([HeaderVersionBadge]) and the debug badge ([DebugLogsBadge]).
- *
- * JUnit 4 + [RobolectricTestRunner], executed through the project's junit-vintage-engine
- * on the JUnit 5 platform (the `createComposeRule()` rule only works with JUnit 4),
- * with the plain [Application] so the app's heavy init (DI, Room, player) is skipped.
- *
- * Covers the spec's badge I/O matrix rows: LONG_LABEL (clamped to the reference width —
- * the marquee is draw-only and finite, not observable through layout in a unit test),
- * SHORT_LABEL (compact badge) and REFERENCE (the "DEBUG" badge is the width reference).
- */
+/** Exercises the layout and interaction shared by the version and debug badges. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class HeaderVersionBadgeTest {

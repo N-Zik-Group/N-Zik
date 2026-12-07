@@ -19,10 +19,7 @@ import app.n_zik.android.utils.resolvePlayerTrackName
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import app.n_zik.android.components.player.playerInfoAwareContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -34,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,7 +65,6 @@ import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.utils.buttonzoomoutKey
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.isCompositionLaunched
 import app.n_zik.android.utils.isDownloadedSong
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isLandscape
@@ -148,8 +143,6 @@ internal fun Controls(
     }
 
     isDownloaded = preview == null && isDownloadedSong(mediaId)
-
-    var showSelectDialog by remember { mutableStateOf(false) }
 
     var playerTimelineSize by rememberPreference(
         playerTimelineSizeKey,

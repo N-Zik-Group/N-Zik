@@ -228,13 +228,7 @@ val Song.isUnmatched: Boolean
     get() = (id.length != 11 || (durationText == "00:00" && totalPlayTimeMs == 1L))
             && !id.startsWith(LOCAL_KEY_PREFIX)
 
-/**
- * The resolved (cache dir, index DB name) of a profile's streaming media cache
- * (spec-profile-data-separation): [dir] is null when the media cache is Disabled —
- * the caller then uses a process-local temp dir named [tempDirName] that deletes itself
- * after close. [indexDbName] is the base `exoplayer_internal.db` when the media cache is
- * shared, the suffixed `exoplayer_internal_<id>.db` when it is separate.
- */
+/** Selects a temporary directory when [dir] is null and a per-profile index when the cache is separate. */
 internal data class MediaCacheLocation(
     val dir: File?,
     val tempDirName: String,
@@ -285,14 +279,7 @@ class PlayerServiceModern : MediaLibraryService(),
     private val destructionStarted = CompletableDeferred<Unit>()
     private var stoppedStreamingCleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)? = null
 
-    /**
-     * One-shot "open player" token of the session activity (spec-notification-click-opens-player,
-     * option B): minted ONCE per service instance — static for the session's lifetime, a service
-     * restart mints a fresh one. Carried in the notification content intent's extra; the consumer
-     * live-compares the tap token against this value at deployment: equal → legitimate tap
-     * (including a second cold tap while the service lives); different → stale re-delivery
-     * (process death → restarted service) → rejected. Exposed via [Binder.openPlayerToken].
-     */
+    // The token stays valid for this service instance. A restarted service rejects old notification taps.
     private val openPlayerToken = System.currentTimeMillis()
     private var mediaLibrarySessionCallback: AutoSessionCallback =
         AutoSessionCallback(this, Database, MyDownloadHelper, playbackReady)
@@ -307,14 +294,7 @@ class PlayerServiceModern : MediaLibraryService(),
     internal val activePlaybackSources = ActivePlaybackSourceSessions()
     val playerUpdateTrigger = MutableStateFlow(0)
 
-    /**
-     * Guarded delegation facade for every EXTERNAL entry point (UI via [Binder.player],
-     * notification buttons, MediaSession / lockscreen / automotive) — Listen Together
-     * guest-lock policy (spec-listen-together-guest-lock-hardening, spine AD-1/AD-2/AD-6).
-     * Rebuilt on every crossfade swap so the guard always tracks the current [player] (AD-5).
-     * The raw [player] is reached only by the service's internal logic and the host sync
-     * bridge [ListenTogetherPlayerBridge] (AD-4) — never by external callers.
-     */
+    // External commands go through the guest guard. Rebind it at handoff so it owns the current player.
     private lateinit var guestGuardPlayer: ListenTogetherGuestGuardPlayer
     private val menuQueueEdits = MenuQueueEdits(
         currentPlayer = { if (::guestGuardPlayer.isInitialized && !isDestroying) guestGuardPlayer else null },
@@ -1675,7 +1655,7 @@ class PlayerServiceModern : MediaLibraryService(),
         )
     }
 
-    /** Issue #866 (gh-866): shows the transient shuffle confirmation icon (`R.drawable.shuffle_ok`) on every shuffle button — the Android Auto overflow, the media notification (via `updateDefaultNotification`) and the in-app UI (reactive Compose state) — for `SHUFFLE_OK_FLASH_MS`, then restores the base icon. */
+    /** Flashes shuffle confirmation in the app, notification and Android Auto overflow (issue #866). */
     private fun triggerShuffleOkFlash() {
         shuffleOkFlashJob?.cancel()
         shuffleOkFlashActive.value = true
@@ -2200,19 +2180,9 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         fun toggleShuffle() {
-            // External command (notification / automotive).
-            // Issue #866 (gh-866): shuffle the ACTUAL queue — same behavior as the in-app queue
-//
-            // button (Shuffler.queue: current song first, rest shuffled). The previous
-            // toggleShuffleMode() only flipped the player's internal shuffle mode, which has no
-//
-            // visible effect on N-Zik's dynamic (auto-filled) queue. Routed through the guarded
-            // facade so a Listen Together guest is no-oped + toasted (spine AD-1/AD-2).
+            // Dynamic queues need reordering. The guest guard blocks remote guests.
             guestGuardPlayer.shuffleQueue()
-            // Transient "shuffle registered" confirmation on the command buttons (Android Auto +
-            // media notification only, see triggerShuffleOkFlash) — skipped for a blocked guest,
-//
-            // whose operation was no-oped by the guarded facade.
+            // A blocked guest command has no successful shuffle to acknowledge.
             if (!listenTogetherGuestLock.value) triggerShuffleOkFlash()
             updateDefaultNotification()
         }
@@ -2927,9 +2897,6 @@ class PlayerServiceModern : MediaLibraryService(),
 
         const val SleepTimerNotificationId = 1002
         const val SleepTimerNotificationChannelId = "sleep_timer_channel_id"
-
-        val PlayerErrorsToReload = arrayOf(416, 4003)
-        val PlayerErrorsToSkip = arrayOf(2000)
 
         const val ROOT = "root"
         const val SONG = "song"

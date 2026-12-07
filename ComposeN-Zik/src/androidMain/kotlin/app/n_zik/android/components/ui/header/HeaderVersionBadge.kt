@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -21,37 +20,27 @@ import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
-import app.n_zik.android.colorPalette
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.typography
-import app.n_zik.android.updater.services.Updater
 import app.n_zik.android.components.glass.GlassCustomChip
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.ui.iconBadgeBackground
 
-/** Reference label for the header badges: the rendered width of this title at the badge style caps the width of EVERY header badge (version + debug) — no badge may be wider than the "DEBUG" badge; longer labels scroll in a marquee instead. */
+/** Reference title used to measure the width cap for every header badge. */
 internal const val HEADER_BADGE_REF_TITLE = "DEBUG"
 
 private const val HEADER_BADGE_H_PADDING = 4
 private const val HEADER_BADGE_V_PADDING = 1
 
-/** Finite marquee for the header badges: a few full passes, then the scroll stops and the label settles back at its start position — the badges must not spin forever in the action bar (the platform default is [MarqueeDefaults]-equivalent: 3 iterations). */
+/** Stops the badge marquee after three passes. */
 private const val HEADER_BADGE_MARQUEE_ITERATIONS = 3
 
-/** The badge style: 14sp bold — the "Rescue Center" burger item size (labelLarge), which is the maximum text size for header badges. */
+/** Matches the Rescue Center menu label size. */
 @Composable
 private fun headerBadgeStyle(): TextStyle = typography().xs.bold
 
-/**
- * Rendered width of [reference] at [style] — a hard width cap for labels: any wider
- * label is clamped to it and scrolls in a marquee. The header badges use the "DEBUG"
- * badge title as reference; the burger "Enable debug logs" item uses the "Rescue
- * Center" menu label. Measuring at the same style keeps the cap exact for whatever
- * font is loaded.
- */
+/** Measures the label cap at the current style and font. */
 @Composable
 internal fun clampedLabelMaxWidth(reference: String, style: TextStyle): Dp {
     val textMeasurer = rememberTextMeasurer()
@@ -60,17 +49,7 @@ internal fun clampedLabelMaxWidth(reference: String, style: TextStyle): Dp {
     }
 }
 
-/**
- * Shared container for the header badges (version + debug).
- *
- * The label is one line, capped at the "DEBUG" badge width: a shorter label keeps a
- * compact badge, a longer one scrolls in a marquee (honoring the global
- * "disable scrolling text" setting, which falls back to ellipsis).
- *
- * @param text badge label
- * @param color badge tint (background at 0.2 alpha + text)
- * @param onToggle tap handler; null for non-interactive badges
- */
+/** Caps badge labels at the DEBUG width, with a marquee or ellipsis for overflow. */
 @Composable
 internal fun HeaderBadgeBox(
     text: String,
@@ -107,34 +86,4 @@ internal fun HeaderBadgeBox(
     } else {
         label(modifier.iconBadgeBackground(fill, shape, glassSettings).clip(shape))
     }
-}
-
-/**
- * Version badge of the app header (RELEASE / RELEASE 32, MINIFIED / MINIFIED 32,
- * BETA / BETA 32, DEV / DEV 32, FOSS, DEBUG) — rendered from
- * `Updater.flavorLabel`, the single source of truth for flavor labels.
- * Hidden for versions without a suffix.
- *
- * Same container and width cap as the debug badge: a label longer than "DEBUG"
- * (e.g. "MINIFIED 32") scrolls in a marquee instead of widening the header.
- */
-@Composable
-fun HeaderVersionBadge(
-    modifier: Modifier = Modifier
-) {
-    val isFoss = BuildConfig.BUILD_TYPE.equals("foss", ignoreCase = true)
-    val label = Updater.flavorLabel(BuildConfig.VERSION_NAME, isFoss) ?: return
-
-    // Single source of truth for all flavor labels (Updater.flavorLabel):
-    // RELEASE / RELEASE 32, MINIFIED / MINIFIED 32, BETA / BETA 32,
-    //
-    // DEV / DEV 32, FOSS, DEBUG
-    val badgeText = label.literal
-        ?: stringResource(label.resId) + if (label.append32) " 32" else ""
-
-    HeaderBadgeBox(
-        text = badgeText,
-        color = colorPalette().accent,
-        modifier = modifier
-    )
 }

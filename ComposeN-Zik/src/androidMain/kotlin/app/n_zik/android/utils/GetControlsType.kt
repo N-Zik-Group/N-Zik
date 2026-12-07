@@ -73,7 +73,6 @@ fun GetControls(
             playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient
 
     var playbackSpeed by rememberPreference(playbackSpeedKey, 1f)
-    var setPlaybackDuration by remember { mutableStateOf(false) }
 
     val menuState = LocalMenuState.current
     val menuStyle = rememberPreference(menuStyleKey, MenuStyle.List)

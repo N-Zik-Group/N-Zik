@@ -52,7 +52,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.updateCancelledKey
 
 object Updater {
-    var isCheckingForUpdate by mutableStateOf(false)
     var isFetchingChangelog by mutableStateOf(false)
     var latestChangelog: String? by mutableStateOf(null)
     var currentChangelog: String? by mutableStateOf(null)

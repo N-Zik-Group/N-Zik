@@ -1,8 +1,6 @@
 package app.n_zik.android.components.settings.common
 
-import android.content.Context
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,66 +32,21 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ColorPreviewSwatch
 import app.n_zik.android.components.dialog.common.DialogColorPicker
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.StringListDialog
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.ui.horizontalLayoutOutset
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.ValidationType
 import app.n_zik.android.R
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-
-/** Entry row that opens a dialog to add/remove items of a string list. */
-@Composable
-inline fun StringListValueSelectorSettingsEntry(
-    title: String,
-    text: String,
-    addTitle: String,
-    addPlaceholder: String,
-    conflictTitle: String,
-    removeTitle: String,
-    context: Context,
-    list: List<String>,
-    crossinline add: (String) -> Unit,
-    crossinline remove: (String) -> Unit
-) {
-    var showStringListDialog by remember {
-        mutableStateOf(false)
-    }
-
-
-    DialogPresence(visible = showStringListDialog) {
-        StringListDialog(
-            title = title,
-            addTitle = addTitle,
-            addPlaceholder = addPlaceholder,
-            removeTitle = removeTitle,
-            conflictTitle = conflictTitle,
-            list = list,
-            add = add,
-            remove = remove,
-            onDismiss = { showStringListDialog = false },
-        )
-    }
-    SettingsEntry(
-        title = title,
-        text = text,
-        onClick = {
-            showStringListDialog = true
-        }
-    )
-}
 
 /** Generic value selector entry bound to an enum. */
 @Composable
@@ -355,43 +306,6 @@ fun SettingsEntry(
     }
 }
 
-/** Entry row that opens a text input dialog. */
-@Composable
-fun TextDialogSettingEntry(
-    title: String,
-    text: String,
-    currentText: String,
-    onTextSave: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    isEnabled: Boolean = true,
-    validationType: ValidationType = ValidationType.None
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    DialogPresence(visible = showDialog) {
-        SettingsInputDialog(
-            title = title,
-            initialValue = currentText,
-            placeholder = title,
-            onDismiss = { showDialog = false },
-            onSetValue = {
-                onTextSave(it)
-            }
-        ).apply {
-            showDialog()
-            Render()
-        }
-    }
-    SettingsEntry(
-        title = title,
-        text = text,
-        isEnabled = isEnabled,
-        onClick = { showDialog = true },
-        trailingContent = { },
-        modifier = modifier
-    )
-}
-
 /** Entry row that opens a color picker; shows a color swatch. */
 @Composable
 fun ColorSettingEntry(
@@ -420,36 +334,5 @@ fun ColorSettingEntry(
             Toaster.n( R.string.settings_theme_color_applied_format, title )
         }
     }
-
-}
-
-/** Entry row with an icon as trailing content instead of an arrow. */
-@Composable
-fun ButtonBarSettingEntry(
-    title: String,
-    text: String,
-    icon: Int,
-    iconSize: Dp = 24.dp,
-    iconColor: Color? = null,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isEnabled: Boolean = true
-) {
-    SettingsEntry(
-        title = title,
-        text = text,
-        isEnabled = isEnabled,
-        onClick = onClick,
-        trailingContent = {
-            Image(
-                painter = painterResource(icon),
-                colorFilter = ColorFilter.tint(iconColor ?: colorPalette().text),
-                modifier = Modifier.size(iconSize),
-                contentDescription = null,
-                contentScale = ContentScale.Fit
-            )
-        },
-        modifier = modifier
-    )
 
 }

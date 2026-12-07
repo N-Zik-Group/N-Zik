@@ -100,7 +100,6 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
 
     val binder = LocalPlayerServiceBinder.current
     val service = binder?.service
-    var showDevicePopup by remember { mutableStateOf(false) }
 
     val carConnection = remember { CarConnection(context) }
     val carConnectionType by carConnection.type.observeAsState(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
