@@ -44,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,17 +60,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dev.rebelonion.translator.Language
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.glass.GlassArea
@@ -82,9 +74,6 @@ import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.core.backup.BackupManager
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.Languages
@@ -101,11 +90,9 @@ import app.n_zik.android.utils.checkUpdateStateKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.lastUpdateCheckKey
 import app.n_zik.android.utils.otherLanguageAppUpdateKey
 import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
@@ -146,20 +133,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
     var isTranslationActive by rememberPreference("updateTranslationActive", BuildConfig.IS_AUTOUPDATE && appLang != "en")
     var showLanguageDialog by remember { mutableStateOf(false) }
 
-    var showInstallWarningDialog by remember { mutableStateOf(false) }
-    var apkPathToInstall by remember { mutableStateOf<String?>(null) }
-    var isPreInstallBackupRunning by remember { mutableStateOf(false) }
-    var preInstallBackupJob by remember { mutableStateOf<Job?>(null) }
-    val autoBackupEnabled = BackupManager.isEnabled(context.preferences)
-    val preInstallBackupEnabled by rememberPreference(BackupManager.PREF_PRE_INSTALL, false)
-    val preInstallCoroutineScope = rememberCoroutineScope()
-
-    fun cancelPreInstallBackup() {
-        if (!isPreInstallBackupRunning) return
-        isPreInstallBackupRunning = false
-        preInstallBackupJob?.cancel()
-        Toaster.w(R.string.downloads_cancelled)
-    }
+    val installPreparation = if (BuildConfig.IS_AUTOUPDATE) rememberUpdateInstallPreparation() else null
 
     // Preserve download results and any active download across screen exits.
     DisposableEffect(Unit) {
@@ -295,37 +269,7 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
                                     }
                                 } else if (state is UpdateDownloadManager.DownloadState.Completed) {
                                     UpdaterActionCard(
-                                        onClick = {
-                                                val apkPath = state.filePath
-                                                if (preInstallBackupJob?.isCompleted == false) return@UpdaterActionCard
-                                                if (autoBackupEnabled && preInstallBackupEnabled) {
-                                                    apkPathToInstall = apkPath
-                                                    isPreInstallBackupRunning = true
-                                                    preInstallBackupJob = preInstallCoroutineScope.launch {
-                                                        try {
-                                                            val success = withContext(NzikDispatchers.DATA) {
-                                                                BackupManager.executePreInstallBackup(context)
-                                                            }
-                                                            if (success) {
-                                                                UpdateDownloadManager.installApk(context, apkPath)
-                                                            } else {
-                                                                Toaster.e(R.string.backup_before_update_failed)
-                                                            }
-                                                        } catch (cancelled: CancellationException) {
-                                                            throw cancelled
-                                                        } catch (e: Exception) {
-                                                            Timber.tag("UpdateScreen").e(e, "Pre-install backup failed with exception")
-                                                            Toaster.e(R.string.backup_before_update_failed)
-                                                        } finally {
-                                                            isPreInstallBackupRunning = false
-                                                        }
-                                                    }
-                                                } else {
-                                                    apkPathToInstall = apkPath
-                                                    showInstallWarningDialog = true
-                                                }
-
-                                        },
+                                        onClick = { installPreparation?.request(state.filePath) },
                                         modifier = Modifier
                                             .fillMaxWidth(),
                                         colors = CardDefaults.cardColors(containerColor = colorPalette().accent),
@@ -720,49 +664,8 @@ private fun UpdateScreenContent(navController: NavController, settingsTarget: St
             }
         }
 
-        DialogPresence(target = apkPathToInstall.takeIf { BuildConfig.IS_AUTOUPDATE && showInstallWarningDialog }) { installationPath ->
-            ConfirmationDialog(
-                title = stringResource(R.string.updates_install_dialog_title),
-                text = stringResource(R.string.updates_install_confirmation_message),
-                onDismiss = { showInstallWarningDialog = false },
-                onConfirm = {
-                    val apkPath = installationPath
-                    showInstallWarningDialog = false
-                    if (apkPath != null) {
-                        UpdateDownloadManager.installApk(context, apkPath)
-                    }
-                },
-                confirmText = stringResource(R.string.updates_install_confirm),
-                cancelText = stringResource(R.string.updates_install_cancel_for_backup)
-            )
-        }
-
-        DialogPresence(visible = isPreInstallBackupRunning) {
-            DialogFrame(
-                onDismiss = ::cancelPreInstallBackup,
-                title = stringResource(R.string.backup_before_update_running_title),
-                footer = {
-                    ButtonRow(listOf(DialogButton(
-                        text = stringResource(R.string.common_action_cancel),
-                        onClick = ::cancelPreInstallBackup,
-                        danger = true,
-                    )))
-                },
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularWavyProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = colorPalette().accent,
-                    )
-                    BasicText(
-                        text = stringResource(R.string.backup_before_update_running_message),
-                        style = typography().s.copy(color = colorPalette().textSecondary)
-                    )
-                }
-            }
+        if (installPreparation != null) {
+            UpdateInstallPreparationDialogs(installPreparation)
         }
     }
 }

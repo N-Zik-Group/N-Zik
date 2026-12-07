@@ -2113,6 +2113,9 @@ Bounded Android extractions and Kotlin cleanup:
 - build(network): remove the unused Ktor Brotli adapter
   - Remove the custom encoder module and the three unused project dependencies. Keep Ktor gzip and deflate in OldTube, Last.fm and LRCLIB.
   - Preserve MetrolistExtractor's Brotli decoder at the existing resolved 0.1.2 in OldTube and Android with a version constraint. Check the four dependency graphs and the Android Debug DEX classes.
+- refactor(updater): extract install preparation
+  - Move pre-install backup, confirmation and progress to UpdateInstallPreparation. Preserve user preferences, the captured APK path and UpdateDownloadManager's validation.
+  - Verify duplicate requests, failure, cancellation, disposal and stale confirmations. Assemble Debug and Minified64, pass 165 tests and open the updater on the Pixel Debug build.
 - refactor(android): remove verified unused Kotlin code
   - Drop six unused timer, loader, restart, drawing, receiver and validation files with their obsolete PiP and settings declarations.
   - Remove the pre-Android 6 audio discovery branch, unused playback and protocol helpers, unused UI state and the discarded Innertube subtitle calculation.
