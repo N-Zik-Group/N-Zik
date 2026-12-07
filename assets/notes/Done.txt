@@ -2174,6 +2174,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(auto): separate browsing and playback test fixtures
   - Move Android Auto browse, queue, shuffle and offline test fixtures by responsibility.
   - Keep the same test runners, inputs and assertions.
+- test(playback): separate service and session fixtures
+  - Move playback recovery, radio, SABR, crossfade and Listen Together fixtures next to their tests.
+  - Preserve the player, queue and session assertions.
 
 Other:
 

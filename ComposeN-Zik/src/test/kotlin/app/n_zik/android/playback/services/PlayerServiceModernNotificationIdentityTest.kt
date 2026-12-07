@@ -61,6 +61,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.playback.services.PlayerNotificationIdentityTestFixtures.fadePlayer
+import app.n_zik.android.playback.services.PlayerNotificationIdentityTestFixtures.icon
+import app.n_zik.android.playback.services.PlayerNotificationIdentityTestFixtures.item
 
 /** Exercises the real service button builder and session publication with delayed data sources. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -445,23 +448,6 @@ class PlayerServiceModernNotificationIdentityTest {
         return outgoing to incoming
     }
 
-    private fun fadePlayer(id: String, listeners: MutableList<Player.Listener>) = mockk<ExoPlayer>(relaxed = true) {
-        every { audioSessionId } returns 77
-        every { currentMediaItem } returns item(id)
-        every { mediaMetadata } returns item(id).mediaMetadata
-        every { volume } returns 0.8f
-        every { playWhenReady } returns true
-        every { repeatMode } returns Player.REPEAT_MODE_ALL
-        every { shuffleModeEnabled } returns true
-        every { playbackParameters } returns PlaybackParameters(1.5f)
-        every { skipSilenceEnabled } returns true
-        every { playbackState } returns Player.STATE_READY
-        every { playerError } returns null
-        // The fade loop gates its clock on actual audio flow, not just playWhenReady.
-        every { isPlaying } returns true
-        every { addListener(any()) } answers { listeners += firstArg<Player.Listener>(); Unit }
-    }
-
     private fun transition(id: String) {
         service.currentMediaItem.value = item(id)
         service.updateDownloadedState()
@@ -490,11 +476,6 @@ class PlayerServiceModernNotificationIdentityTest {
         val favorites = buttons.single { it.sessionCommand == NotificationButtons.Favorites.sessionCommand }
         assertEquals(appTextResources().getString(resId), favorites.displayName.toString())
     }
-
-    private fun icon(buttons: List<CommandButton>, button: NotificationButtons): Int =
-        buttons.single { it.sessionCommand == button.sessionCommand }.iconResId
-
-    private fun item(id: String): MediaItem = MediaItem.Builder().setMediaId(id).build()
 
     private fun startPreparedCrossfade() {
         val duration = service.preferences.getInt(crossfadeDurationKey, 3_000)

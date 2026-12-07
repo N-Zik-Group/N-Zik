@@ -15,7 +15,6 @@ import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -41,7 +40,6 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.appContext
 import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -67,10 +65,15 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.playback.services.PersistentQueueTestFixtures.mediaItem
+import app.n_zik.android.playback.services.PersistentQueueTestFixtures.providerUri
+import app.n_zik.android.playback.services.PersistentQueueTestFixtures.row
+import app.n_zik.android.playback.services.PersistentQueueTestFixtures.savedQueueAfterWrites
+import app.n_zik.android.playback.services.PersistentQueueTestFixtures.service
+import app.n_zik.android.playback.services.PersistentQueueTestFixtures.setField
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -438,20 +441,6 @@ class PersistentQueueTest {
         }
     }
 
-    private fun savedQueueAfterWrites(): List<QueuedMediaItem> = runBlocking { Database.readSavedQueue() }
-
-    private fun service(player: ExoPlayer) = Robolectric.buildService(PlayerServiceModern::class.java).get().apply {
-        this.player = player
-        setField("isPersistentQueueEnabled", true)
-    }
-
-    private fun PlayerServiceModern.setField(name: String, value: Any) {
-        PlayerServiceModern::class.java.getDeclaredField(name).apply {
-            isAccessible = true
-            set(this@setField, value)
-        }
-    }
-
     @Test
     fun `library insertion preserves valid covers and repairs stale covers only from durable artwork`() = runBlocking<Unit> {
         val token = providerUri("source/obsolete")
@@ -490,25 +479,4 @@ class PersistentQueueTest {
     private fun restore(item: MediaItem, artworkContext: Context = context): MediaItem =
         runBlocking { PersistentQueueArtwork.restore(artworkContext, "default", item) { db.songTable.findByIdDirect(it)?.thumbnailUrl } }
 
-    private fun row(mediaId: String, position: Long? = null, id: Long = 0) =
-        QueuedMediaItem(id = id, mediaItem = mediaItem(mediaId), position = position)
-
-    private fun providerUri(path: String) = Uri.parse("content://${ArtworkContentProvider.AUTHORITY}/$path")
-
-    private fun mediaItem(
-        id: String,
-        artwork: Uri? = null,
-        original: String? = null,
-        modified: Boolean = false,
-        albumId: String? = null,
-    ): MediaItem =
-        MediaItem.Builder().setMediaId(id).setMediaMetadata(MediaMetadata.Builder()
-            .setTitle(id)
-            .setArtworkUri(artwork)
-            .setExtras(Bundle().apply {
-                putString(ORIGINAL_ARTWORK_SOURCE_EXTRA, original)
-                putBoolean("isCoverModified", modified)
-                putString("albumId", albumId)
-            })
-            .build()).build()
 }

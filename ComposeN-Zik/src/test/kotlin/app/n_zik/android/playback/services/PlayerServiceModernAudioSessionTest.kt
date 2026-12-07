@@ -6,7 +6,6 @@ import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.PresetReverb
-import android.os.Parcel
 import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
 import androidx.media3.common.FlagSet
@@ -56,8 +55,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAudioEffect
 
@@ -480,37 +477,5 @@ class PlayerServiceModernAudioSessionTest {
 
     private fun effectField(name: String) = PlaybackAudioEffects::class.java.getDeclaredField(name).apply {
         isAccessible = true
-    }
-}
-
-/** Fails the native constructor once while retaining Robolectric's real effect lifecycle. */
-@Implements(AudioEffect::class)
-class RetryableAudioEffectShadow : ShadowAudioEffect() {
-    // Android 13 added device routing and attribution arguments to the native constructor.
-    @Implementation(minSdk = 33, maxSdk = 33)
-    @Suppress("UNUSED_PARAMETER")
-    protected fun native_setup(
-        audioEffectThis: Any?,
-        type: String?,
-        uuid: String?,
-        priority: Int,
-        audioSession: Int,
-        deviceType: Int,
-        deviceAddress: String?,
-        id: IntArray?,
-        descriptor: Array<Any?>?,
-        attributionSource: Parcel?,
-        probe: Boolean,
-    ): Int {
-        if (failNextBassBoostSetup && type == AudioEffect.EFFECT_TYPE_BASS_BOOST.toString()) {
-            failNextBassBoostSetup = false
-            return AudioEffect.ERROR_NO_INIT
-        }
-        return super.native_setup(audioEffectThis, type, uuid, priority, audioSession, id,
-            descriptor, null)
-    }
-
-    companion object {
-        var failNextBassBoostSetup = false
     }
 }

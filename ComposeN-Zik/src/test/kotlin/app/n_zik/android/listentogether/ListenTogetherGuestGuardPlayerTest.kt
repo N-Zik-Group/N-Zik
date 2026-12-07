@@ -2,20 +2,20 @@ package app.n_zik.android.listentogether
 
 import android.app.Application
 import android.content.Context
-import androidx.media3.common.AudioAttributes
+
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
+
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionParameters
+
 import androidx.media3.common.util.UnstableApi
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.After
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertFalse
+
+
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -64,137 +64,20 @@ class ListenTogetherGuestGuardPlayerTest {
 
     private fun item(id: String) = MediaItem.Builder().setMediaId(id).build()
 
-    /** Records command mutations while Robolectric initializes Android-backed Media3 defaults. */
-    private class CommandsStub(
-        val upstream: Player.Commands,
-        val builder: Player.Commands.Builder,
-        val built: Player.Commands,
-    )
-
-    private fun commandsStub(): CommandsStub {
-        val builder = mockk<Player.Commands.Builder>(relaxed = true)
-        val upstreamCommands = mockk<Player.Commands>(relaxed = true)
-        val built = mockk<Player.Commands>(relaxed = true)
-        every { upstreamCommands.contains(any()) } returns true
-        every { upstreamCommands.buildUpon() } returns builder
-        every { builder.addAllCommands() } returns builder
-        every { builder.remove(any()) } returns builder
-        every { builder.build() } returns built
-        return CommandsStub(upstreamCommands, builder, built)
-    }
-
     // ── Locked: AD-2 matrix ops are no-ops ─────────────────────────────────────────────
 
     @Test
-    fun `locked queue ops are no-ops`() {
-        listenTogetherGuestLock.value = true
-        guard.setMediaItems(listOf(item()))
-        guard.setMediaItems(listOf(item()), true)
-        guard.setMediaItems(listOf(item()), 0, 0L)
-        guard.setMediaItem(item())
-        guard.setMediaItem(item(), 0L)
-        guard.setMediaItem(item(), true)
-        guard.addMediaItem(item())
-        guard.addMediaItem(0, item())
-        guard.addMediaItems(listOf(item()))
-        guard.addMediaItems(0, listOf(item()))
-        guard.moveMediaItem(0, 1)
-        guard.moveMediaItems(0, 1, 2)
-        guard.replaceMediaItem(0, item())
-        guard.replaceMediaItems(0, 1, listOf(item()))
-        guard.removeMediaItem(0)
-        guard.removeMediaItems(0, 1)
-        guard.clearMediaItems()
-
-        verify(exactly = 0) {
-            upstream.setMediaItems(any())
-            upstream.setMediaItems(any(), any())
-            upstream.setMediaItems(any(), any(), any())
-            upstream.setMediaItem(any())
-            upstream.setMediaItem(any<MediaItem>(), any<Long>())
-            upstream.setMediaItem(any<MediaItem>(), any<Boolean>())
-            upstream.addMediaItem(any())
-            upstream.addMediaItem(any(), any())
-            upstream.addMediaItems(any())
-            upstream.addMediaItems(any(), any())
-            upstream.moveMediaItem(any(), any())
-            upstream.moveMediaItems(any(), any(), any())
-            upstream.replaceMediaItem(any(), any())
-            upstream.replaceMediaItems(any(), any(), any())
-            upstream.removeMediaItem(any())
-            upstream.removeMediaItems(any(), any())
-            upstream.clearMediaItems()
-        }
-        assertEquals(1, toasts.size)
-    }
-
-    @Test
-    fun `locked seek and track ops are no-ops`() {
-        listenTogetherGuestLock.value = true
-        guard.seekTo(1234L)
-        guard.seekTo(0, 1234L)
-        guard.seekBack()
-        guard.seekForward()
-        guard.seekToDefaultPosition()
-        guard.seekToDefaultPosition(0)
-        guard.seekToNext()
-        guard.seekToNextMediaItem()
-        guard.seekToPrevious()
-        guard.seekToPreviousMediaItem()
-
-        verify(exactly = 0) {
-            upstream.seekTo(any())
-            upstream.seekTo(any(), any())
-            upstream.seekBack()
-            upstream.seekForward()
-            upstream.seekToDefaultPosition()
-            upstream.seekToDefaultPosition(any())
-            upstream.seekToNext()
-            upstream.seekToNextMediaItem()
-            upstream.seekToPrevious()
-            upstream.seekToPreviousMediaItem()
-        }
-        assertEquals(1, toasts.size)
-    }
-
-    @Test
-    fun `locked mode speed and stop ops are no-ops`() {
-        listenTogetherGuestLock.value = true
-        guard.setRepeatMode(Player.REPEAT_MODE_ONE)
-        guard.setShuffleModeEnabled(true)
-        guard.setPlaybackParameters(PlaybackParameters(1.5f, 1f))
-        guard.setPlaybackSpeed(1.5f)
-        guard.stop()
-
-        verify(exactly = 0) {
-            upstream.setRepeatMode(any())
-            upstream.setShuffleModeEnabled(any())
-            upstream.setPlaybackParameters(any())
-            upstream.setPlaybackSpeed(any())
-            upstream.stop()
-        }
-        assertEquals(1, toasts.size)
-    }
-
-    @Test
-    fun `locked unlisted mutation ops are fail-closed no-ops`() {
-        // AD-2 fail-closed: every operation not explicitly listed as "passing" is blocked.
-        // (Device volume is deliberately NOT on this list — it is a pass-through like
+    fun `locked queue ops are no-ops`() = GuestGuardLockedMutationCases.`locked queue ops are no-ops`(upstream, guard, toasts)
 
-        // setVolume: a guest's own output volume is theirs, "volume stays available".)
-        listenTogetherGuestLock.value = true
-        guard.setTrackSelectionParameters(TrackSelectionParameters.DEFAULT)
-        guard.setPlaylistMetadata(MediaMetadata.EMPTY)
-        guard.setAudioAttributes(AudioAttributes.DEFAULT, false)
-
-        verify(exactly = 0) {
-            upstream.setTrackSelectionParameters(any())
-            upstream.setPlaylistMetadata(any())
-            upstream.setAudioAttributes(any(), any())
-        }
-        assertEquals(1, toasts.size)
-    }
-
+    @Test
+    fun `locked seek and track ops are no-ops`() = GuestGuardLockedMutationCases.`locked seek and track ops are no-ops`(upstream, guard, toasts)
+
+    @Test
+    fun `locked mode speed and stop ops are no-ops`() = GuestGuardLockedMutationCases.`locked mode speed and stop ops are no-ops`(upstream, guard, toasts)
+
+    @Test
+    fun `locked unlisted mutation ops are fail-closed no-ops`() = GuestGuardLockedMutationCases.`locked unlisted mutation ops are fail-closed no-ops`(upstream, guard, toasts)
+
     // ── Locked: play/pause/volume/queries still pass through ──────────────────────────
 
     @Test
@@ -329,66 +212,17 @@ class ListenTogetherGuestGuardPlayerTest {
     // ── AD-6: available commands hide next/prev/shuffle/stop for guests ────────────────
 
     @Test
-    fun `locked available commands strip the guest-blocked commands from the builder`() {
-        val stub = commandsStub()
-        every { upstream.getAvailableCommands() } returns stub.upstream
-        listenTogetherGuestLock.value = true
-
-        val commands = guard.getAvailableCommands()
-
-        assertSame(stub.built, commands)
-        // Every guest-blocked command (AD-2/AD-6) is stripped exactly once…
-        ListenTogetherGuestGuardPlayer.GUEST_LOCKED_HIDDEN_COMMANDS.forEach { command ->
-            verify(exactly = 1) { stub.builder.remove(command) }
-        }
-        // …while play/pause and prepare (guest-allowed) are never stripped.
-        verify(exactly = 0) { stub.builder.remove(Player.COMMAND_PLAY_PAUSE) }
-        verify(exactly = 0) { stub.builder.remove(Player.COMMAND_PREPARE) }
-    }
-
+    fun `locked available commands strip the guest-blocked commands from the builder`() = GuestGuardCommandCases.`locked available commands strip the guest-blocked commands from the builder`(upstream, guard)
+
     @Test
-    fun `unlocked available commands keep every transport command`() {
-        val stub = commandsStub()
-        every { upstream.getAvailableCommands() } returns stub.upstream
-        listenTogetherGuestLock.value = false
-
-        val commands = guard.getAvailableCommands()
-
-        assertSame(stub.built, commands)
-        // Unlocked: nothing is stripped — the full command set is forwarded as-is.
-        verify(exactly = 0) { stub.builder.remove(any()) }
-    }
-
+    fun `unlocked available commands keep every transport command`() = GuestGuardCommandCases.`unlocked available commands keep every transport command`(upstream, guard)
+
     @Test
-    fun `locked isCommandAvailable denies blocked commands only`() {
-        every { upstream.isCommandAvailable(any()) } returns true
-        listenTogetherGuestLock.value = true
-
-        assertFalse(guard.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
-        assertFalse(guard.isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE))
-        assertFalse(guard.isCommandAvailable(Player.COMMAND_STOP))
-        assertTrue(guard.isCommandAvailable(Player.COMMAND_PLAY_PAUSE))
-        assertTrue(guard.isCommandAvailable(Player.COMMAND_SET_VOLUME))
-    }
-
+    fun `locked isCommandAvailable denies blocked commands only`() = GuestGuardCommandCases.`locked isCommandAvailable denies blocked commands only`(upstream, guard)
+
     @Test
-    fun `announceAvailableCommandsChanged notifies registered listeners with the guarded commands`() {
-        val stub = commandsStub()
-        every { upstream.getAvailableCommands() } returns stub.upstream
-        listenTogetherGuestLock.value = true
-        val listener = mockk<Player.Listener>()
-
-        guard.addListener(listener)
-        guard.announceAvailableCommandsChanged()
-
-        // The listener receives the exact commands object the guard built (the guarded set).
-        verify { listener.onAvailableCommandsChanged(stub.built) }
-
-        guard.removeListener(listener)
-        guard.announceAvailableCommandsChanged()
-        verify(exactly = 1) { listener.onAvailableCommandsChanged(any()) }
-    }
-
+    fun `announceAvailableCommandsChanged notifies registered listeners with the guarded commands`() = GuestGuardCommandCases.`announceAvailableCommandsChanged notifies registered listeners with the guarded commands`(upstream, guard)
+
     // ── Explicit user requirements (2026-09-29) ────────────────────────────────────────────
 
     @Test

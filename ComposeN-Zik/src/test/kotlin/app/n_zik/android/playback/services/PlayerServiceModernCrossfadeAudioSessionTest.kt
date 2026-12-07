@@ -10,8 +10,6 @@ import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.os.Handler
 import androidx.media3.common.C
-import androidx.media3.common.FlagSet
-import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
@@ -25,7 +23,6 @@ import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.coEvery
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -71,9 +68,14 @@ import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.close
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.events
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.open
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.stubPreparedMarkerReads
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.underlyingPlayer
 
 /** Exercises audio-session ownership through the real crossfade swap and captured listeners. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -906,16 +908,6 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         }
     }
 
-    /** Follow the actual session facades instead of treating a setter call as a completed bind. */
-    private fun underlyingPlayer(player: Player): Player = when (player) {
-        is ForwardingPlayer -> underlyingPlayer(player.wrappedPlayer)
-        is SeekCoalescingPlayer -> underlyingPlayer(
-            SeekCoalescingPlayer::class.java.getDeclaredField("upstream")
-                .apply { isAccessible = true }.get(player) as Player
-        )
-        else -> player
-    }
-
     @Test
     fun `service speed callback preserves the prepared player and hands off at the updated threshold`() {
         val outgoing = Target("A", 41)
@@ -966,19 +958,6 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         verify(exactly = 0) { replacement.player.prepare() }
         val incomingItem = incoming.player.currentMediaItem
         verify(exactly = 1) { service.onMediaItemTransition(incomingItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) }
-    }
-
-    private fun stubPreparedMarkerReads(vararg songs: Song) {
-        mockkObject(Database)
-        val table = mockk<SongTable>()
-        every { Database.songTable } returns table
-        coEvery { table.findByIdsDirect(any()) } answers {
-            val ids = firstArg<List<String>>()
-            songs.filter { it.id in ids }
-        }
-        coEvery { Database.awaitWriteBatch<Boolean>(any(), any()) } coAnswers {
-            secondArg<suspend Database.() -> Boolean>()(Database)
-        }
     }
 
     @Test
@@ -1360,7 +1339,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         }
 
         fun events(event: Int) {
-            listeners.toList().forEach { it.onEvents(rawCallbackPlayer, this@PlayerServiceModernCrossfadeAudioSessionTest.events(event)) }
+            listeners.toList().forEach { it.onEvents(rawCallbackPlayer, CrossfadeAudioSessionTestFixtures.events(event)) }
         }
     }
 
@@ -1381,8 +1360,6 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         }
     }
 
-    private fun events(event: Int) = Player.Events(FlagSet.Builder().add(event).build())
-
     private fun broadcasts(): List<Intent> = shadowOf(application).broadcastIntents.filter {
         it.action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION ||
             it.action == AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION
@@ -1393,12 +1370,6 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     private fun assertSessions(vararg expected: Pair<String, Int>) = assertEquals(expected.toList(), sessionHistory())
-
-    private fun open(id: Int) = AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION to id
-
-    private fun close(id: Int) = AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION to id
-
-    private fun field(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply { isAccessible = true }
 
     private val audioEffects: PlaybackAudioEffects
         get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {

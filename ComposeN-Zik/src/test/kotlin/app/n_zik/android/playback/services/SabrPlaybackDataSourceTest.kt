@@ -1,30 +1,18 @@
 package app.n_zik.android.playback.services
 
-import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.IOException
 import java.io.InterruptedIOException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-import android.net.Uri
 import androidx.media3.common.C
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceException
-import androidx.media3.datasource.DataSpec
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
-import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
-import com.metrolist.innertubex.sabr.SabrFailureKind
-import com.metrolist.innertubex.sabr.SabrFormatId
-import com.metrolist.innertubex.sabr.SabrProtocolException
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -47,6 +35,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.models.Format
+import app.n_zik.android.playback.services.SabrPlaybackDataSourceTestFixtures.chunk
+import app.n_zik.android.playback.services.SabrPlaybackDataSourceTestFixtures.readAll
+import app.n_zik.android.playback.services.SabrPlaybackDataSourceTestFixtures.renewalBootstrap
+import app.n_zik.android.playback.services.SabrPlaybackDataSourceTestFixtures.request
+import app.n_zik.android.playback.services.SabrPlaybackDataSourceTestFixtures.source
 
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)
@@ -406,17 +399,6 @@ class SabrPlaybackDataSourceTest {
         assertSame(rejection, SabrPlaybackDataSource.producerFailure(rejection))
     }
 
-    private fun renewalBootstrap(lastModified: Long = 123L): SabrBootstrap = mockk {
-        every { videoId } returns "abcdefghijk"
-        every { audioFormat } returns SabrFormatId(251, lastModified, "")
-        every { audioTrackId } returns null
-        every { isDrc } returns false
-        every { mimeType } returns "audio/webm"
-        every { durationMs } returns 10_000L
-        every { contentLengthBytes } returns 5L
-        every { poToken } returns null
-    }
-
     @Test
     fun `unknown length reaches EOF after a contiguous audio payload`() {
         val source = source(null, chunk(0, "abc", initialization = true), chunk(3, "def"))
@@ -493,86 +475,16 @@ class SabrPlaybackDataSourceTest {
     }
 
     @Test
-    fun `stalled producers become bounded IO timeouts`() {
-        val source = SabrPlaybackDataSource(null, { flow { awaitCancellation() } }, durationMs = 0L, readTimeoutMs = 250L)
-        try {
-            val error = assertThrows(DataSourceException::class.java) { source.open(request()) }
-            assertEquals(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, error.reason)
-            assertTrue(error.cause is SocketTimeoutException)
-        } finally {
-            source.close()
-        }
-    }
+    fun `stalled producers become bounded IO timeouts`() = SabrSourceFailureCases.`stalled producers become bounded IO timeouts`()
 
     @Test
-    fun `wrapped DNS failures retain offline classification without endpoint details`() {
-        val source = SabrPlaybackDataSource(null, {
-            flow { throw IllegalStateException("endpoint detail", UnknownHostException("host detail")) }
-        }, durationMs = 0L)
-        try {
-            val error = assertThrows(UnknownHostException::class.java) { source.open(request()) }
-            assertTrue(isDnsFailure(error))
-            generateSequence<Throwable>(error) { it.cause }.take(8).forEach {
-                assertTrue(it is UnknownHostException)
-                assertEquals("SABR audio DNS lookup failed", it.message)
-            }
-        } finally {
-            source.close()
-        }
-    }
+    fun `wrapped DNS failures retain offline classification without endpoint details`() = SabrSourceFailureCases.`wrapped DNS failures retain offline classification without endpoint details`()
 
     @Test
-    fun `SABR HTTP 404 requests a fresh bootstrap without provider details`() {
-        val source = SabrPlaybackDataSource(null, {
-            flow { throw SabrProtocolException("provider detail", httpStatusCode = 404) }
-        }, durationMs = 0L)
-        try {
-            val error = assertThrows(SabrBootstrapExpiredException::class.java) { source.open(request()) }
-            assertTrue(error.isPlaybackRepresentationChange())
-            generateSequence<Throwable>(error) { it.cause }.take(8).forEach {
-                assertTrue(it is SabrBootstrapExpiredException)
-                assertEquals("SABR playback requires a new bootstrap", it.message)
-            }
-        } finally {
-            source.close()
-        }
-    }
+    fun `SABR HTTP 404 requests a fresh bootstrap without provider details`() = SabrSourceFailureCases.`SABR HTTP 404 requests a fresh bootstrap without provider details`()
 
     @Test
-    fun `typed attestation rejection remains distinct from ordinary reload`() {
-        val reload = SabrPlaybackDataSource.producerFailure(
-            SabrProtocolException("provider detail", kind = SabrFailureKind.RELOAD_PLAYER),
-        )
-        val attestation = SabrPlaybackDataSource.producerFailure(
-            SabrProtocolException("provider detail", kind = SabrFailureKind.ATTESTATION_REQUIRED),
-        )
+    fun `typed attestation rejection remains distinct from ordinary reload`() = SabrSourceFailureCases.`typed attestation rejection remains distinct from ordinary reload`()
 
-        assertEquals(SabrBootstrapExpiredException::class.java, reload.javaClass)
-        assertEquals(SabrAttestationRejectedException::class.java, attestation.javaClass)
-        assertTrue(attestation.isPlaybackRepresentationChange())
-        assertEquals(null, attestation.cause)
-    }
 
-    private fun source(length: Long?, vararg chunks: SabrChunk): SabrPlaybackDataSource =
-        SabrPlaybackDataSource(length, { flowOf(*chunks) }, durationMs = 0L)
-
-    private fun chunk(start: Long, bytes: String, startMs: Long? = null, initialization: Boolean = false): SabrChunk =
-        SabrChunk(bytes.encodeToByteArray(), start, initialization, null, startMs, null)
-
-    private fun request(position: Long = 0L, length: Long = C.LENGTH_UNSET.toLong()): DataSpec =
-        DataSpec.Builder()
-            .setUri(Uri.parse("nzik-audio:track"))
-            .setPosition(position)
-            .setLength(length)
-            .build()
-
-    private fun readAll(source: SabrPlaybackDataSource): ByteArray {
-        val data = ByteArrayOutputStream()
-        val buffer = ByteArray(3)
-        while (true) {
-            val count = source.read(buffer, 0, buffer.size)
-            if (count == C.RESULT_END_OF_INPUT) return data.toByteArray()
-            data.write(buffer, 0, count)
-        }
-    }
 }
