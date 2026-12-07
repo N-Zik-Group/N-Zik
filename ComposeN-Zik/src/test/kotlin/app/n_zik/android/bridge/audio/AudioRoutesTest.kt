@@ -42,7 +42,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -51,60 +50,16 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import timber.log.Timber
-
-private const val NOW = 1_790_000_000_000L
-private const val ONLINE = "dQw4w9WgXcQ"
-private const val LOCAL = "local:42"
-private const val FAILING = "failingTrk1"
-private const val UNREACHABLE = "unreachabl1"
-private const val GONE = "local:43"
-private const val TRUNCATED = "truncated11"
-private const val DURATION_MS = 212_000L
-
-/** Deterministic bytes: a file whose every byte depends on its position. */
-private val FILE = ByteArray(300_000) { (it * 31 + 7).toByte() }
-
-/** In-memory phone audio: [ONLINE] and [LOCAL] have bytes, [FAILING] and [UNREACHABLE] fail upstream, [GONE] vanishes when its stream opens, [TRUNCATED] ends before its announced length. */
-private class FakeAudioLibrary : AudioLibrary {
-    val openedQualities = mutableListOf<AudioQuality>()
-
-    override suspend fun track(trackId: String): AudioTrackInfo? = when (trackId) {
-        ONLINE, FAILING, UNREACHABLE, TRUNCATED -> AudioTrackInfo(DURATION_MS)
-        LOCAL, GONE -> AudioTrackInfo(null)
-        else -> null
-    }
-
-    override suspend fun open(trackId: String, quality: AudioQuality): AudioOpenResult {
-        openedQualities += quality
-        return when (trackId) {
-            ONLINE, LOCAL -> AudioOpenResult.Ready(object : AudioByteSource {
-                override val length = FILE.size.toLong()
-                override val contentType = "audio/webm"
-                override suspend fun openStream(position: Long, length: Long): AudioStream =
-                    ByteArrayInputStream(FILE, position.toInt(), length.toInt()).asAudioStream()
-            })
-            FAILING -> AudioOpenResult.UpstreamFailed
-            UNREACHABLE -> AudioOpenResult.Ready(object : AudioByteSource {
-                override val length = 10L
-                override val contentType = "audio/mp4"
-                override suspend fun openStream(position: Long, length: Long): AudioStream = throw IOException("upstream down")
-            })
-            GONE -> AudioOpenResult.Ready(object : AudioByteSource {
-                override val length = 10L
-                override val contentType = "audio/mpeg"
-                override suspend fun openStream(position: Long, length: Long): AudioStream =
-                    throw AudioSourceGoneException("deleted")
-            })
-            TRUNCATED -> AudioOpenResult.Ready(object : AudioByteSource {
-                override val length = FILE.size.toLong()
-                override val contentType = "audio/webm"
-                override suspend fun openStream(position: Long, length: Long): AudioStream =
-                    ByteArrayInputStream(FILE, 0, 1_000).asAudioStream()
-            })
-            else -> AudioOpenResult.NotFound
-        }
-    }
-}
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.DURATION_MS
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.FAILING
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.FILE
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.FakeAudioLibrary
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.GONE
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.LOCAL
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.NOW
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.ONLINE
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.TRUNCATED
+import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.UNREACHABLE
 
 class AudioRoutesTest {
 

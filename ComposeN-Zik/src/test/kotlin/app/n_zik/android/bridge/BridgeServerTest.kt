@@ -15,7 +15,6 @@ import app.n_zik.android.bridge.library.libSong
 import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
 import app.n_zik.android.bridge.pairing.OfferResult
-import app.n_zik.android.bridge.pairing.PairingCodeManager
 import app.n_zik.android.bridge.pairing.PairingQrPayload
 import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.ErrorMessage
@@ -67,6 +66,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.bridge.BridgePairingTestFixtures.PairingFixture
+import app.n_zik.android.bridge.BridgePairingTestFixtures.validate
 
 private const val REQUEST_ID = "q1w2e3r4t5y6u7i8o9p0aa"
 
@@ -398,24 +399,6 @@ class BridgeServerTest {
     }
 
     // --- Pairing (contract §4.5) and device authentication (contract §2, §4.7) ---
-
-    private class PairingFixture {
-        val codes = PairingCodeManager()
-        val store = JsonPairedDeviceStore(InMemoryPairedDeviceStorage())
-        val core = BridgeServerCore(serverName = "Pixel test", deviceStore = store, pairingCodes = codes)
-
-        fun openCode(): String {
-            codes.open()
-            return requireNotNull(codes.code.value) { "No active code" }.code
-        }
-    }
-
-    private suspend fun ApplicationTestBuilder.validate(code: String, requestId: String?, deviceName: String = "PC-SALON") =
-        client.post("/api/v1/pairing/validate") {
-            contentType(ContentType.Application.Json)
-            val id = requestId?.let { "\"$it\"" } ?: "null"
-            setBody("""{"code":"$code","requestId":$id,"deviceName":"$deviceName"}""")
-        }
 
     @Test
     fun `QR validation with the bound requestId issues a token`() = testApplication {

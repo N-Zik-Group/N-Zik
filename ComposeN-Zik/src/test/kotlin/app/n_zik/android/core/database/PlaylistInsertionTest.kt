@@ -81,13 +81,11 @@ class PlaylistInsertionTest {
         setActiveProfile("default", context)
     }
 
-    private fun add(vararg ids: String) = runBlocking<Unit> {
-        Database.mapIgnore(playlist, *ids.map { Song.makePlaceholder(it) }.toTypedArray())
-    }
+    private fun add(vararg ids: String) = PlaylistInsertionTestData.add(playlist, *ids)
 
     private fun begin() = preferences.set(playlist.id, PlaylistInsertionPosition.Beginning)
-    private fun ids() = runBlocking { db.songPlaylistMapTable.songsByPositionDirect(playlist.id).map { it.id } }
-    private fun positions() = runBlocking { ids().map { db.songPlaylistMapTable.findPositionOf(it, playlist.id) } }
+    private fun ids() = PlaylistInsertionTestData.ids(db, playlist)
+    private fun positions() = PlaylistInsertionTestData.positions(db, playlist)
 
     @Test fun `online import commits songs and playlist in source order`() = runBlocking<Unit> {
         val source = Playlist(name = "Online import", browseId = "VLPLfixture")

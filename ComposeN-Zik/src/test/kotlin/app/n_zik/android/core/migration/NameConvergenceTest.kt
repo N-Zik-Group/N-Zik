@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Contract for the name convergence rules ([NameConvergence]) — the pure functions that carry the frozen rules: - a token is the result of `cleanPrefix` applied to the whole text AND to every token (a leaked prefix inside a token is cleaned and matched as the name itself), split on `,`, trimmed; matching is whole-token and case-insensitive ("Aran" never touches "Aran One"); - a copy follows a rename only if its token equals the row's current name (agreement rule), and its `modified:` prefix is kept on replace; - a 1:1 rename is exactly one token changed, the rest identical; - the sweep rewrites a copy with the COMPLETE list of linked row names (link order, cleaned+trimmed names, distinct case-insensitively) when every copy name is backed by a linked row (whole token, or each part of a duet "A & B" with the spaced " & " separator — a bare "&" is never a separator) — repairs prefix leaks, duets, duplicates and completes partial lists; a name without a linked id skips the copy; custom `modified:` copies are never touched; - no prefix is ever inserted at a token position, and no write happens for a text that did not actually change. */
+/** Covers the agreement and rewrite rules used by the linked-name sweep. */
 class NameConvergenceTest {
 
     // ---- diffSingleRename (1:1 rename detection) ----
@@ -449,64 +449,22 @@ class NameConvergenceTest {
 
     // ---- uniqueCandidate (dialog candidate resolution) ----
 
-    private fun artist(id: String, name: String) = Artist(id = id, name = name)
-
     @Test
-    fun exactlyOneLinkedRowWithThatNameIsTheCandidate() {
-        val row = artist("UC1", "Aran")
-        assertEquals(row, NameConvergence.uniqueCandidate(listOf(artist("UC2", "B"), row), "Aran"))
-    }
-
+    fun exactlyOneLinkedRowWithThatNameIsTheCandidate() = NameConvergenceCandidateCases.exactlyOneLinkedRowWithThatNameIsTheCandidate()
+
     @Test
-    fun noLinkedRowWithThatNameMeansNoCandidate() {
-        assertNull(NameConvergence.uniqueCandidate(listOf(artist("UC1", "B")), "NoAki"))
-        assertNull(NameConvergence.uniqueCandidate(emptyList(), "Aran"))
-    }
-
+    fun noLinkedRowWithThatNameMeansNoCandidate() = NameConvergenceCandidateCases.noLinkedRowWithThatNameMeansNoCandidate()
+
     @Test
-    fun twoOrMoreLinkedRowsWithThatNameMeansNoCandidate() {
-        // ambiguity: in doubt, nothing moves
-        assertNull(
-            NameConvergence.uniqueCandidate(
-                listOf(artist("UC1", "Aran"), artist("UC2", "Aran")),
-                "Aran"
-            )
-        )
-    }
-
+    fun twoOrMoreLinkedRowsWithThatNameMeansNoCandidate() = NameConvergenceCandidateCases.twoOrMoreLinkedRowsWithThatNameMeansNoCandidate()
+
     @Test
-    fun candidateMatchIsWholeTokenAndCaseInsensitive() {
-        // "Aran" does not match the row "Aran One"
-        assertNull(NameConvergence.uniqueCandidate(listOf(artist("UC1", "Aran One")), "Aran"))
-        // but case does not matter
-        assertEquals(
-            artist("UC1", "ARAN"),
-            NameConvergence.uniqueCandidate(listOf(artist("UC1", "ARAN")), "aran")
-        )
-    }
-
+    fun candidateMatchIsWholeTokenAndCaseInsensitive() = NameConvergenceCandidateCases.candidateMatchIsWholeTokenAndCaseInsensitive()
+
     @Test
-    fun candidateMatchIgnoresTheRowModifiedPrefix() {
-        assertEquals(
-            artist("UC1", "modified:Aran"),
-            NameConvergence.uniqueCandidate(listOf(artist("UC1", "modified:Aran")), "Aran")
-        )
-    }
-
+    fun candidateMatchIgnoresTheRowModifiedPrefix() = NameConvergenceCandidateCases.candidateMatchIgnoresTheRowModifiedPrefix()
+
     @Test
-    fun candidateMatchIgnoresTrailingSpacesInTheRowName() {
-        // the live database has row names with trailing spaces ("RoughSketch  "):
-        // the stored name must still match the trimmed copy token
-        assertEquals(
-            artist("UC1", "Aran  "),
-            NameConvergence.uniqueCandidate(listOf(artist("UC1", "Aran  ")), "Aran")
-        )
-        // a trailing space on the row name must not create ambiguity or a miss
-        assertNull(
-            NameConvergence.uniqueCandidate(
-                listOf(artist("UC1", "Aran"), artist("UC2", "Aran ")),
-                "Aran"
-            )
-        )
-    }
+    fun candidateMatchIgnoresTrailingSpacesInTheRowName() = NameConvergenceCandidateCases.candidateMatchIgnoresTrailingSpacesInTheRowName()
+
 }

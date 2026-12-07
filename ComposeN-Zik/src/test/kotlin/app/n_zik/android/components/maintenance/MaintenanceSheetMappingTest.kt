@@ -12,9 +12,6 @@ import org.junit.Test
 
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.DbCleanupLinkRecord
-import app.n_zik.android.core.maintenance.DedupGroupRecord
-import app.n_zik.android.core.maintenance.DedupGroupStatus
-import app.n_zik.android.core.maintenance.DedupSkipReason
 import app.n_zik.android.core.maintenance.DownloadRevalidationRecord
 import app.n_zik.android.core.maintenance.MaintenanceConvergenceState
 import app.n_zik.android.core.maintenance.MaintenanceDbCleanupState
@@ -26,92 +23,28 @@ import app.n_zik.android.updater.services.UpdateDownloadManager
 
 class MaintenanceSheetMappingTest {
     @Test
-    fun resolvedGroupShowsItsMergedCount() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.RESOLVED, mergedRows = 2))
-
-        assertEquals(R.string.maintenance_status_resolved, display.statusResId)
-        assertEquals(R.string.maintenance_dedup_merged, display.detailResId)
-        assertEquals(2, display.detailArgs)
-        assertNull(display.detailArgs2)
-    }
+    fun resolvedGroupShowsItsMergedCount() = MaintenanceDedupDetailCases.resolvedGroupShowsItsMergedCount()
 
     @Test
-    fun resolvedGroupShowingBothMergedAndFlaggedUsesTheCombinedString() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.RESOLVED, mergedRows = 2, flaggedRows = 1))
-
-        assertEquals(R.string.maintenance_status_resolved, display.statusResId)
-        assertEquals(R.string.maintenance_dedup_merged_flagged, display.detailResId)
-        assertEquals(2, display.detailArgs)
-        assertEquals(1, display.detailArgs2)
-    }
+    fun resolvedGroupShowingBothMergedAndFlaggedUsesTheCombinedString() = MaintenanceDedupDetailCases.resolvedGroupShowingBothMergedAndFlaggedUsesTheCombinedString()
 
     @Test
-    fun resolvedGroupWithoutMergesShowsItsFlaggedCount() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.RESOLVED, flaggedRows = 1))
-
-        assertEquals(R.string.maintenance_status_resolved, display.statusResId)
-        assertEquals(R.string.maintenance_dedup_flagged, display.detailResId)
-        assertEquals(1, display.detailArgs)
-        assertNull(display.detailArgs2)
-    }
+    fun resolvedGroupWithoutMergesShowsItsFlaggedCount() = MaintenanceDedupDetailCases.resolvedGroupWithoutMergesShowsItsFlaggedCount()
 
     @Test
-    fun resolvedGroupWithoutMergesNorFlagsHasNoDetail() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.RESOLVED))
-
-        assertEquals(R.string.maintenance_status_resolved, display.statusResId)
-        assertNull(display.detailResId)
-        assertNull(display.detailArgs)
-        assertNull(display.detailArgs2)
-    }
+    fun resolvedGroupWithoutMergesNorFlagsHasNoDetail() = MaintenanceDedupDetailCases.resolvedGroupWithoutMergesNorFlagsHasNoDetail()
 
     @Test
-    fun songResolvedGroupUsesTheSameDetailMapping() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.SONG_RESOLVED, mergedRows = 3))
-
-        assertEquals(R.string.maintenance_status_song_resolved, display.statusResId)
-        assertEquals(R.string.maintenance_dedup_merged, display.detailResId)
-        assertEquals(3, display.detailArgs)
-        assertNull(display.detailArgs2)
-    }
+    fun songResolvedGroupUsesTheSameDetailMapping() = MaintenanceDedupDetailCases.songResolvedGroupUsesTheSameDetailMapping()
 
     @Test
-    fun skippedGroupsShowTheirReason() {
-        assertEquals(
-            R.string.maintenance_skip_custom_name,
-            dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.SKIPPED, skipReason = DedupSkipReason.CUSTOM_NAME)).detailResId,
-        )
-        assertEquals(
-            R.string.maintenance_skip_offline,
-            dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.SKIPPED, skipReason = DedupSkipReason.OFFLINE)).detailResId,
-        )
-        assertEquals(
-            R.string.maintenance_skip_no_candidate,
-            dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.SKIPPED, skipReason = DedupSkipReason.NO_UNANIMOUS_CANDIDATE)).detailResId,
-        )
-        assertEquals(
-            R.string.maintenance_skip_network_failure,
-            dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.SKIPPED, skipReason = DedupSkipReason.NETWORK_FAILURE)).detailResId,
-        )
-    }
+    fun skippedGroupsShowTheirReason() = MaintenanceDedupDetailCases.skippedGroupsShowTheirReason()
 
     @Test
-    fun skippedGroupWithoutReasonHasNoDetail() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.SKIPPED))
-
-        assertEquals(R.string.maintenance_status_skipped, display.statusResId)
-        assertNull(display.detailResId)
-        assertNull(display.detailArgs)
-    }
+    fun skippedGroupWithoutReasonHasNoDetail() = MaintenanceDedupDetailCases.skippedGroupWithoutReasonHasNoDetail()
 
     @Test
-    fun deferredGroupHasNoDetail() {
-        val display = dedupGroupDisplay(DedupGroupRecord("A", DedupGroupStatus.DEFERRED))
-
-        assertEquals(R.string.maintenance_status_deferred, display.statusResId)
-        assertNull(display.detailResId)
-        assertNull(display.detailArgs)
-    }
+    fun deferredGroupHasNoDetail() = MaintenanceDedupDetailCases.deferredGroupHasNoDetail()
 
     @Test
     fun dbCleanupEmptyResMapsNoDataCleanAndCounterSentence() {

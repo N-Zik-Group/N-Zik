@@ -1,35 +1,15 @@
 package app.n_zik.android.bridge.library
 
-import app.n_zik.android.bridge.AlbumDto
-import app.n_zik.android.bridge.AlbumLike
-import app.n_zik.android.bridge.ArtistDto
-import app.n_zik.android.bridge.ArtistFollow
-import app.n_zik.android.bridge.AuthResult
-import app.n_zik.android.bridge.BridgeJson
 import app.n_zik.android.bridge.BridgeServerCore
-import app.n_zik.android.bridge.CacheSpaceDto
-import app.n_zik.android.bridge.DislikeModeDto
-import app.n_zik.android.bridge.DeviceAuthenticator
-import app.n_zik.android.bridge.LibraryCacheDto
-import app.n_zik.android.bridge.PlaylistDto
-import app.n_zik.android.bridge.PlaylistOrigin
-import app.n_zik.android.bridge.RewindStateDto
-import app.n_zik.android.bridge.state.TrackDto
-import app.n_zik.android.bridge.state.TrackLike
-import app.n_zik.android.bridge.state.TrackSource
 import app.n_zik.android.core.rewind.RewindPlaylists
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.JsonNull
@@ -42,191 +22,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
-private const val TOKEN = "valid-token"
-
-/** The full request of `GET /library/songs`: filter, sort, direction and the Top period. */
-private data class SongQuery(val filter: SongFilter, val sort: SongSort, val reverse: Boolean, val period: TopPeriod?)
-
-/** In-memory library standing in for the phone's database: it sorts like the phone does. */
-private class FakeLibrary : LibraryProvider {
-    val calls = mutableListOf<String>()
-    var albumFilter: CollectionFilter? = null
-    var artworkSize: Int? = null
-    var playlistRequest: Triple<PlaylistsFilter, PlaylistSort, Boolean>? = null
-    var playlistRewind: RewindPlaylists.Filter? = RewindPlaylists.Filter.Month
-    var playlistCalls = 0
-    var albumRequest: Triple<CollectionFilter, AlbumSort, Boolean>? = null
-    var artistRequest: Triple<CollectionFilter, ArtistSort, Boolean>? = null
-    var songRequest: SongQuery? = null
-    var playlistSongsRequest: Pair<PlaylistSongSort, Boolean>? = null
-
-    val songList = listOf(
-        libSong("id-b", "Bravo", liked = true),
-        libSong("id-a", "alpha"),
-        libSong("local:1", "Charlie"),
-    )
-
-    override suspend fun songs(filter: SongFilter, sort: SongSort, reverse: Boolean, period: TopPeriod?): List<TrackDto> {
-        calls += "songs"
-        songRequest = SongQuery(filter, sort, reverse, period)
-        val kept = when (filter) {
-            SongFilter.ALL -> songList
-            SongFilter.LIKED -> songList.filter { it.isLiked }
-            SongFilter.LOCAL -> songList.filter { it.source == TrackSource.LOCAL }
-            SongFilter.DOWNLOADED -> songList.filter { it.isDownloaded }
-            // The fake keeps no disliked songs, no cache and no play events
-            SongFilter.DISLIKED -> emptyList()
-            SongFilter.OFFLINE -> emptyList()
-            SongFilter.TOP -> songList.reversed()
-        }
-        return kept.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }).let { if (reverse) it.reversed() else it }
-    }
-
-    override suspend fun playlists(filter: PlaylistsFilter, sort: PlaylistSort, reverse: Boolean, rewindFilter: RewindPlaylists.Filter?): List<PlaylistDto> {
-        calls += "playlists"
-        playlistCalls++
-        playlistRequest = Triple(filter, sort, reverse)
-        playlistRewind = rewindFilter
-        return listOf(
-            PlaylistDto("7", "Zebra", 2, "id-a", origin = PlaylistOrigin.YTMUSIC, isPinned = true, isBookmarked = true, browseId = "VLCOMPLEX"),
-            PlaylistDto("3", "apple", 0, null),
-        ).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }).let { if (reverse) it.reversed() else it }
-    }
-
-    override suspend fun playlistSongs(playlistId: Long, sort: PlaylistSongSort, reverse: Boolean): List<TrackDto>? {
-        calls += "playlistSongs"
-        playlistSongsRequest = sort to reverse
-        // The fake's playlist 7 holds two known tracks with known durations (the header sum)
-        return if (playlistId == 7L) listOf(
-            libSong("local:1", "Charlie", durationMs = 120_000L),
-            libSong("id-b", "Bravo", durationMs = 200_000L, liked = true),
-        ) else null
-    }
-
-    override suspend fun albums(filter: CollectionFilter, sort: AlbumSort, reverse: Boolean): List<AlbumDto> {
-        calls += "albums"
-        albumFilter = filter
-        albumRequest = Triple(filter, sort, reverse)
-        return listOf(
-            AlbumDto("MPREb_2", "Zulu", "B", "2020", 3, false),
-            AlbumDto("MPREb_1", "echo", null, null, 1, true),
-        ).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }).let { if (reverse) it.reversed() else it }
-    }
-
-    override suspend fun albumSongs(albumId: String): List<TrackDto>? =
-        calls.add("albumSongs").let { if (albumId == "MPREb_1") listOf(songList[1]) else null }
-
-    override suspend fun artists(filter: CollectionFilter, sort: ArtistSort, reverse: Boolean): List<ArtistDto> {
-        calls += "artists"
-        artistRequest = Triple(filter, sort, reverse)
-        return listOf(ArtistDto("UC2", "yann", 4, true), ArtistDto("UC1", "Abba", 1, false))
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }).let { if (reverse) it.reversed() else it }
-    }
-
-    override suspend fun artistSongs(artistId: String): List<TrackDto>? =
-        calls.add("artistSongs").let { if (artistId == "UC1") listOf(songList[0]) else null }
-
-    override suspend fun trackArtwork(trackId: String, size: Int): ArtworkResult {
-        calls += "trackArtwork"
-        artworkSize = size
-        return when (trackId) {
-            "id-a" -> ArtworkResult.Image(PNG, "image/png")
-            "local:1" -> ArtworkResult.Image(JPEG, "image/jpeg")
-            "id-b" -> ArtworkResult.UpstreamFailed
-            else -> ArtworkResult.NotFound
-        }
-    }
-
-    override suspend fun albumArtwork(albumId: String, size: Int): ArtworkResult =
-        calls.add("albumArtwork").let { if (albumId == "MPREb_1") ArtworkResult.Image(JPEG, "image/jpeg") else ArtworkResult.NotFound }
-
-    override suspend fun artistArtwork(artistId: String, size: Int): ArtworkResult =
-        calls.add("artistArtwork").let { if (artistId == "UC2") ArtworkResult.UpstreamFailed else ArtworkResult.NotFound }
-
-    override suspend fun playlistArtwork(playlistId: Long): ArtworkResult =
-        calls.add("playlistArtwork").let { if (playlistId == 7L) ArtworkResult.Image(PNG, "image/png") else ArtworkResult.NotFound }
-
-    var cacheSpaceRequest = 0
-
-    override suspend fun cacheSpace(): LibraryCacheDto {
-        cacheSpaceRequest++
-        return LibraryCacheDto(
-            cached = CacheSpaceDto(usedBytes = 1_000L, maxBytes = 2_000L),
-            // The download cap is unlimited on this fake (the phone hides its bar then)
-            downloaded = CacheSpaceDto(usedBytes = 3_000L, maxBytes = null),
-        )
-    }
-
-    override suspend fun rewindState(): RewindStateDto =
-        calls.add("rewindState").let { RewindStateDto(monthlyEnabled = true, yearlyEnabled = false, filter = "year") }
-
-    override suspend fun dislikeMode(): DislikeModeDto =
-        calls.add("dislikeMode").let { DislikeModeDto(songs = true, albums = false, artists = true) }
-
-    // Writes (contract §10.2, since 1.7): `null` when the target is unknown, like the reads
-    val songLikes = linkedMapOf("id-a" to TrackLike.NEUTRAL, "id-b" to TrackLike.LIKED, "local:1" to TrackLike.NEUTRAL)
-    val albumBookmarks = linkedMapOf("MPREb_1" to false, "MPREb_2" to false)
-    val albumLikes = linkedMapOf("MPREb_1" to AlbumLike.NEUTRAL, "MPREb_2" to AlbumLike.BOOKMARKED)
-    val artistFollows = linkedMapOf("UC1" to ArtistFollow.NEUTRAL, "UC2" to ArtistFollow.NEUTRAL)
-    val playlistPins = linkedMapOf(3L to false, 7L to false)
-    val playlistBookmarks = linkedMapOf(3L to false, 7L to true)
-
-    override suspend fun setSongLike(songId: String, state: TrackLike): TrackLike? {
-        calls += "setSongLike"
-        return if (songLikes.containsKey(songId)) { songLikes[songId] = state; state } else null
-    }
-
-    override suspend fun setAlbumBookmark(albumId: String, bookmarked: Boolean): Boolean? {
-        calls += "setAlbumBookmark"
-        return if (albumBookmarks.containsKey(albumId)) { albumBookmarks[albumId] = bookmarked; bookmarked } else null
-    }
-
-    override suspend fun setArtistFollow(artistId: String, state: ArtistFollow): ArtistFollow? {
-        calls += "setArtistFollow"
-        return if (artistFollows.containsKey(artistId)) { artistFollows[artistId] = state; state } else null
-    }
-
-    override suspend fun setAlbumLike(albumId: String, state: AlbumLike): AlbumLike? {
-        calls += "setAlbumLike"
-        return if (albumLikes.containsKey(albumId)) { albumLikes[albumId] = state; state } else null
-    }
-
-    override suspend fun setPlaylistPin(playlistId: Long, pinned: Boolean): Boolean? {
-        calls += "setPlaylistPin"
-        return if (playlistPins.containsKey(playlistId)) { playlistPins[playlistId] = pinned; pinned } else null
-    }
-
-    override suspend fun setPlaylistBookmark(playlistId: Long, bookmarked: Boolean): Boolean? {
-        calls += "setPlaylistBookmark"
-        return if (playlistBookmarks.containsKey(playlistId)) { playlistBookmarks[playlistId] = bookmarked; bookmarked } else null
-    }
-
-    companion object {
-        val PNG = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10)
-        val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
-    }
-}
+import app.n_zik.android.bridge.library.LibraryRoutesTestFixtures.FakeLibrary
+import app.n_zik.android.bridge.library.LibraryRoutesTestFixtures.SongQuery
+import app.n_zik.android.bridge.library.LibraryRouteTestClient.acceptOnly
+import app.n_zik.android.bridge.library.LibraryRouteTestClient.errorCode
+import app.n_zik.android.bridge.library.LibraryRouteTestClient.getAuthed
+import app.n_zik.android.bridge.library.LibraryRouteTestClient.itemIds
+import app.n_zik.android.bridge.library.LibraryRouteTestClient.json
+import app.n_zik.android.bridge.library.LibraryRouteTestClient.mount
 
 class LibraryRoutesTest {
-
-    private val acceptOnly = DeviceAuthenticator { token ->
-        if (token == TOKEN) AuthResult.Accepted(deviceId = "test-device") else AuthResult.Revoked
-    }
-
-    private fun ApplicationTestBuilder.mount(library: LibraryProvider) {
-        application { BridgeServerCore(serverName = "Pixel test", authenticator = acceptOnly, libraryProvider = library).install(this) }
-    }
-
-    private suspend fun ApplicationTestBuilder.getAuthed(path: String): HttpResponse =
-        client.get(path) { bearerAuth(TOKEN) }
-
-    private suspend fun HttpResponse.json(): JsonObject = BridgeJson.parseToJsonElement(bodyAsText()).jsonObject
-
-    private suspend fun HttpResponse.errorCode(): String? = json()["code"]?.jsonPrimitive?.content
-
-    private fun JsonObject.itemIds(key: String = "id"): List<String> =
-        this.getValue("items").jsonArray.map { it.jsonObject.getValue(key).jsonPrimitive.content }
 
     @Test
     fun `songs filter, sort and reverse pass through to the provider`() = testApplication {
@@ -484,59 +289,10 @@ class LibraryRoutesTest {
     }
 
     @Test
-    fun `album like writes set the explicit tri-state on the phone`() = testApplication {
-        val library = FakeLibrary()
-        mount(library)
-
-        val disliked = client.post("/api/v1/library/albums/MPREb_1/like") {
-            bearerAuth(TOKEN); setBody("""{"state":"disliked"}""")
-        }
-        assertEquals(HttpStatusCode.OK, disliked.status)
-        assertEquals("disliked", disliked.json().getValue("state").jsonPrimitive.content)
-        assertEquals(AlbumLike.DISLIKED, library.albumLikes["MPREb_1"])
-
-        val bookmarked = client.post("/api/v1/library/albums/MPREb_2/like") {
-            bearerAuth(TOKEN); setBody("""{"state":"bookmarked"}""")
-        }
-        assertEquals(HttpStatusCode.OK, bookmarked.status)
-        assertEquals("bookmarked", bookmarked.json().getValue("state").jsonPrimitive.content)
-
-        assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/library/albums/MPREb_9/like") {
-            bearerAuth(TOKEN); setBody("""{"state":"neutral"}""")
-        }.status)
-        assertEquals(HttpStatusCode.BadRequest, client.post("/api/v1/library/albums/MPREb_1/like") {
-            bearerAuth(TOKEN); setBody("""{"state":"bogus"}""")
-        }.status)
-        // The rejected writes left the states untouched
-        assertEquals(AlbumLike.DISLIKED, library.albumLikes["MPREb_1"])
-        assertEquals(AlbumLike.BOOKMARKED, library.albumLikes["MPREb_2"])
-    }
+    fun `album like writes set the explicit tri-state on the phone`() = LibraryCollectionWriteCases.`album like writes set the explicit tri-state on the phone`()
 
     @Test
-    fun `playlist bookmark writes set the phone isYoutubePlaylist column`() = testApplication {
-        val library = FakeLibrary()
-        mount(library)
-
-        val off = client.post("/api/v1/library/playlists/7/bookmark") {
-            bearerAuth(TOKEN); setBody("""{"bookmarked":false}""")
-        }
-        assertEquals(HttpStatusCode.OK, off.status)
-        assertEquals(false, off.json().getValue("bookmarked").jsonPrimitive.boolean)
-        assertEquals(false, library.playlistBookmarks[7L])
-
-        val on = client.post("/api/v1/library/playlists/3/bookmark") {
-            bearerAuth(TOKEN); setBody("""{"bookmarked":true}""")
-        }
-        assertEquals(HttpStatusCode.OK, on.status)
-        assertEquals(true, on.json().getValue("bookmarked").jsonPrimitive.boolean)
-
-        assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/library/playlists/99/bookmark") {
-            bearerAuth(TOKEN); setBody("""{"bookmarked":true}""")
-        }.status)
-        assertEquals(HttpStatusCode.BadRequest, client.post("/api/v1/library/playlists/abc/bookmark") {
-            bearerAuth(TOKEN); setBody("""{"bookmarked":true}""")
-        }.status)
-    }
+    fun `playlist bookmark writes set the phone isYoutubePlaylist column`() = LibraryCollectionWriteCases.`playlist bookmark writes set the phone isYoutubePlaylist column`()
 
     @Test
     fun `albums and artists are sorted A to Z with their songs and the library filter by default`() = testApplication {
@@ -646,110 +402,16 @@ class LibraryRoutesTest {
     }
 
     @Test
-    fun `song like write answers the resulting state and writes the fake library`() = testApplication {
-        val library = FakeLibrary()
-        mount(library)
-
-        val response = client.post("/api/v1/library/songs/id-a/like") {
-            bearerAuth(TOKEN)
-            setBody("""{"state":"disliked"}""")
-        }
-
-        assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals("disliked", response.json()["state"]?.jsonPrimitive?.content)
-        assertEquals(TrackLike.DISLIKED, library.songLikes["id-a"])
-        assertTrue("setSongLike" in library.calls)
-
-        val neutral = client.post("/api/v1/library/songs/id-a/like") {
-            bearerAuth(TOKEN)
-            setBody("""{"state":"neutral"}""")
-        }
-        assertEquals(HttpStatusCode.OK, neutral.status)
-        assertEquals("neutral", neutral.json()["state"]?.jsonPrimitive?.content)
-        assertEquals(TrackLike.NEUTRAL, library.songLikes["id-a"])
-    }
+    fun `song like write answers the resulting state and writes the fake library`() = LibraryMutationCases.`song like write answers the resulting state and writes the fake library`()
 
     @Test
-    fun `album bookmark and playlist pin answer the resulting booleans`() = testApplication {
-        val library = FakeLibrary()
-        mount(library)
-
-        val album = client.post("/api/v1/library/albums/MPREb_1/bookmark") {
-            bearerAuth(TOKEN)
-            setBody("""{"bookmarked":true}""")
-        }
-        assertEquals(HttpStatusCode.OK, album.status)
-        assertEquals(true, album.json()["bookmarked"]?.jsonPrimitive?.boolean)
-        assertEquals(true, library.albumBookmarks["MPREb_1"])
-
-        val pin = client.post("/api/v1/library/playlists/7/pin") {
-            bearerAuth(TOKEN)
-            setBody("""{"pinned":false}""")
-        }
-        assertEquals(HttpStatusCode.OK, pin.status)
-        assertEquals(false, pin.json()["pinned"]?.jsonPrimitive?.boolean)
-        assertEquals(false, library.playlistPins[7L])
-    }
+    fun `album bookmark and playlist pin answer the resulting booleans`() = LibraryMutationCases.`album bookmark and playlist pin answer the resulting booleans`()
 
     @Test
-    fun `artist follow write answers the resulting tri-state`() = testApplication {
-        val library = FakeLibrary()
-        mount(library)
-
-        for (state in listOf("followed", "disliked", "neutral")) {
-            val response = client.post("/api/v1/library/artists/UC2/follow") {
-                bearerAuth(TOKEN)
-                setBody("""{"state":"$state"}""")
-            }
-            assertEquals(HttpStatusCode.OK, response.status, state)
-            assertEquals(state, response.json()["state"]?.jsonPrimitive?.content, state)
-        }
-        assertEquals(ArtistFollow.NEUTRAL, library.artistFollows["UC2"])
-        assertTrue("setArtistFollow" in library.calls)
-    }
+    fun `artist follow write answers the resulting tri-state`() = LibraryMutationCases.`artist follow write answers the resulting tri-state`()
 
     @Test
-    fun `write routes reject unknown targets and invalid bodies`() = testApplication {
-        val library = FakeLibrary()
-        mount(library)
-
-        // Unknown targets -> 404 NOT_FOUND
-        assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/library/songs/ghost/like") {
-            bearerAuth(TOKEN); setBody("""{"state":"liked"}""")
-        }.status)
-        assertEquals("NOT_FOUND", client.post("/api/v1/library/songs/ghost/like") {
-            bearerAuth(TOKEN); setBody("""{"state":"liked"}""")
-        }.errorCode())
-        assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/library/albums/ghost/bookmark") {
-            bearerAuth(TOKEN); setBody("""{"bookmarked":true}""")
-        }.status)
-        assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/library/artists/ghost/follow") {
-            bearerAuth(TOKEN); setBody("""{"state":"followed"}""")
-        }.status)
-        assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/library/playlists/99/pin") {
-            bearerAuth(TOKEN); setBody("""{"pinned":true}""")
-        }.status)
-
-        // Invalid bodies -> 400 BAD_REQUEST (no write happened)
-        for (body in listOf("""{"state":"bogus"}""", """{"state":42}""", """not json""", """{"other":"liked"}""", "")) {
-            assertEquals(HttpStatusCode.BadRequest, client.post("/api/v1/library/songs/id-a/like") {
-                bearerAuth(TOKEN); setBody(body)
-            }.status, "body $body")
-        }
-        assertEquals(HttpStatusCode.BadRequest, client.post("/api/v1/library/playlists/abc/pin") {
-            bearerAuth(TOKEN); setBody("""{"pinned":true}""")
-        }.status)
-        assertEquals(HttpStatusCode.BadRequest, client.post("/api/v1/library/playlists/7/pin") {
-            bearerAuth(TOKEN); setBody("""{"pinned":"bogus"}""")
-        }.status)
-        assertEquals(HttpStatusCode.BadRequest, client.post("/api/v1/library/albums/MPREb_1/bookmark") {
-            bearerAuth(TOKEN); setBody("""{"bookmarked":"bogus"}""")
-        }.status)
-        assertEquals(TrackLike.NEUTRAL, library.songLikes["id-a"])
-        assertEquals(false, library.albumBookmarks["MPREb_1"])
-        assertEquals(ArtistFollow.NEUTRAL, library.artistFollows["UC2"])
-        assertEquals(false, library.playlistPins[7L])
-    }
+    fun `write routes reject unknown targets and invalid bodies`() = LibraryMutationCases.`write routes reject unknown targets and invalid bodies`()
 
     @Test
     fun `songs carry the like tri-state and playlists their origin, pin and bookmark`() = testApplication {

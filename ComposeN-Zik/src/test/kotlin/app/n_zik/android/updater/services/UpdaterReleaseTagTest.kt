@@ -2,16 +2,13 @@ package app.n_zik.android.updater.services
 
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
-import app.n_zik.android.updater.models.GithubRelease
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.nio.file.NoSuchFileException
+import app.n_zik.android.updater.services.UpdaterReleaseFixtures.build
+import app.n_zik.android.updater.services.UpdaterReleaseFixtures.release
 
 /** Pins channel and ABI routing and release asset eligibility. */
 class UpdaterReleaseTagTest {
@@ -154,458 +151,122 @@ class UpdaterReleaseTagTest {
     // region flavorLabel
 
     @Test
-    fun `flavorLabel maps the 64-bit flavors to their labels without the 32 marker`() {
-        val r64 = Updater.flavorLabel("8.4.0-r64")
-        assertEquals(R.string.updates_build_release_label, r64?.resId)
-        assertFalse(r64?.append32 == true)
-        assertNull(r64?.literal)
-        assertEquals(R.string.updates_build_minified_label, Updater.flavorLabel("8.4.0-m64")?.resId)
-        assertEquals(R.string.updates_build_beta_label, Updater.flavorLabel("8.4.0-beta64")?.resId)
-        assertEquals(R.string.updates_build_dev_label, Updater.flavorLabel("8.4.0-dev64-20261013")?.resId)
-        assertEquals(R.string.updates_build_debug_label, Updater.flavorLabel("8.4.0-debug")?.resId)
-    }
+    fun `flavorLabel maps the 64-bit flavors to their labels without the 32 marker`() = UpdaterFlavorPresentationCases.`flavorLabel maps the 64-bit flavors to their labels without the 32 marker`()
 
     @Test
-    fun `flavorLabel maps the 32-bit flavors to their label plus the 32 marker`() {
-        val r32 = Updater.flavorLabel("8.4.0-r32")
-        assertEquals(R.string.updates_build_release_label, r32?.resId)
-        assertTrue(r32?.append32 == true)
-        assertEquals(R.string.updates_build_minified_label, Updater.flavorLabel("8.4.0-m32")?.resId)
-        assertTrue(Updater.flavorLabel("8.4.0-m32")?.append32 == true)
-        assertEquals(R.string.updates_build_beta_label, Updater.flavorLabel("8.4.0-beta32")?.resId)
-        assertTrue(Updater.flavorLabel("8.4.0-beta32")?.append32 == true)
-        assertEquals(R.string.updates_build_dev_label, Updater.flavorLabel("8.4.0-dev32-20261013")?.resId)
-        assertTrue(Updater.flavorLabel("8.4.0-dev32-20261013")?.append32 == true)
-    }
+    fun `flavorLabel maps the 32-bit flavors to their label plus the 32 marker`() = UpdaterFlavorPresentationCases.`flavorLabel maps the 32-bit flavors to their label plus the 32 marker`()
 
     @Test
-    fun `flavorLabel works on the display versions used by the updater screen and popup`() {
-        assertEquals(R.string.updates_build_release_label, Updater.flavorLabel("v8.5.0-r64")?.resId)
-        assertTrue(Updater.flavorLabel("v8.5.0-r32")?.append32 == true)
-        assertTrue(Updater.flavorLabel("v8.5.0-beta32")?.append32 == true)
-        assertEquals(R.string.updates_build_dev_label, Updater.flavorLabel("v8.5.0-dev32-20261013")?.resId)
-        assertEquals(R.string.updates_build_beta_label, Updater.flavorLabel("v8.5.0-beta64")?.resId)
-    }
+    fun `flavorLabel works on the display versions used by the updater screen and popup`() = UpdaterFlavorPresentationCases.`flavorLabel works on the display versions used by the updater screen and popup`()
 
     @Test
-    fun `flavorLabel returns the FOSS literal for the foss build type regardless of the suffix`() {
-        assertEquals("FOSS", Updater.flavorLabel("8.4.0-r64", isFoss = true)?.literal)
-        assertEquals("FOSS", Updater.flavorLabel("8.4.0", isFoss = true)?.literal)
-        assertNull(Updater.flavorLabel("8.4.0-r64")?.literal)
-    }
+    fun `flavorLabel returns the FOSS literal for the foss build type regardless of the suffix`() = UpdaterFlavorPresentationCases.`flavorLabel returns the FOSS literal for the foss build type regardless of the suffix`()
 
     @Test
-    fun `flavorLabel returns null for a version without suffix so badges stay hidden`() {
-        assertNull(Updater.flavorLabel("8.4.0"))
-    }
+    fun `flavorLabel returns null for a version without suffix so badges stay hidden`() = UpdaterFlavorPresentationCases.`flavorLabel returns null for a version without suffix so badges stay hidden`()
 
     @Test
-    fun `flavorLabel uppercases an unknown suffix instead of falling back silently`() {
-        assertEquals("GAMMA", Updater.flavorLabel("8.4.0-gamma")?.literal)
-    }
+    fun `flavorLabel uppercases an unknown suffix instead of falling back silently`() = UpdaterFlavorPresentationCases.`flavorLabel uppercases an unknown suffix instead of falling back silently`()
 
     // endregion
 
     // region isDevFamily
 
     @Test
-    fun `isDevFamily detects only the dev flavors`() {
-        assertTrue(Updater.isDevFamily("8.4.0-dev64-20261013"))
-        assertTrue(Updater.isDevFamily("8.4.0-dev32-20261013"))
-        assertFalse(Updater.isDevFamily("8.4.0-beta64"))
-        assertFalse(Updater.isDevFamily("8.4.0-r64"))
-        assertFalse(Updater.isDevFamily("8.4.0-m64"))
-        assertFalse(Updater.isDevFamily("8.4.0"))
-    }
+    fun `isDevFamily detects only the dev flavors`() = UpdaterFlavorPresentationCases.`isDevFamily detects only the dev flavors`()
 
     @Test
-    fun `isDevFamily recognizes the shared dated release tag form used for tag parsing`() {
-        assertTrue(Updater.isDevFamily("v8.4.0-dev-20261013"))
-        assertFalse(Updater.isDevFamily("v8.4.0-beta"))
-        assertFalse(Updater.isDevFamily("v8.4.0"))
-    }
+    fun `isDevFamily recognizes the shared dated release tag form used for tag parsing`() = UpdaterFlavorPresentationCases.`isDevFamily recognizes the shared dated release tag form used for tag parsing`()
 
     @Test
-    fun `family helpers detect each channel`() {
-        assertTrue(Updater.isMinifiedFamily("8.4.0-m64"))
-        assertTrue(Updater.isMinifiedFamily("8.4.0-m32"))
-        assertFalse(Updater.isMinifiedFamily("8.4.0-r32"))
-
-        assertTrue(Updater.isBetaFamily("8.4.0-beta64"))
-        assertTrue(Updater.isBetaFamily("8.4.0-beta32"))
-        assertFalse(Updater.isBetaFamily("8.4.0-dev64-20261013"))
-        assertFalse(Updater.isBetaFamily("8.4.0-r64"))
-    }
+    fun `family helpers detect each channel`() = UpdaterFlavorPresentationCases.`family helpers detect each channel`()
 
     @Test
-    fun `family helpers recognize the release tag forms used for tag parsing`() {
-        assertTrue(Updater.isBetaFamily("v8.4.0-beta"))
-        assertFalse(Updater.isBetaFamily("v8.4.0-dev-20261013"))
-    }
+    fun `family helpers recognize the release tag forms used for tag parsing`() = UpdaterFlavorPresentationCases.`family helpers recognize the release tag forms used for tag parsing`()
 
     // endregion
 
     // region getBuildSuffix
 
     @Test
-    fun `getBuildSuffix returns the per-ABI version suffix for the post-rename assets`() {
-        Updater.build = build("N-Zik-release64.apk")
-        assertEquals("-r64", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-release32.apk")
-        assertEquals("-r32", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-minified64.apk")
-        assertEquals("-m64", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-minified32.apk")
-        assertEquals("-m32", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-beta64.apk")
-        assertEquals("-beta64", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-beta32.apk")
-        assertEquals("-beta32", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-dev64.apk")
-        assertEquals("-dev64", Updater.getBuildSuffix())
-
-        Updater.build = build("N-Zik-dev32.apk")
-        assertEquals("-dev32", Updater.getBuildSuffix())
-    }
+    fun `getBuildSuffix returns the per-ABI version suffix for the post-rename assets`() = UpdaterFlavorPresentationCases.`getBuildSuffix returns the per-ABI version suffix for the post-rename assets`()
 
     // endregion
 
     // region getDisplayVersion
 
     @Test
-    fun `getDisplayVersion inserts the ABI marker into the shared dated dev tag`() {
-        val build = build("N-Zik-dev64.apk")
-        Updater.build = build
-        Updater.githubRelease = release("v8.4.0-dev-20261013", build)
-
-        assertEquals("v8.4.0-dev64-20261013", Updater.getDisplayVersion())
-    }
+    fun `getDisplayVersion inserts the ABI marker into the shared dated dev tag`() = UpdaterFlavorPresentationCases.`getDisplayVersion inserts the ABI marker into the shared dated dev tag`()
 
     @Test
-    fun `getDisplayVersion inserts the 32-bit marker into the shared dated dev tag`() {
-        val build = build("N-Zik-dev32.apk")
-        Updater.build = build
-        Updater.githubRelease = release("v8.4.0-dev-20261013", build)
-
-        assertEquals("v8.4.0-dev32-20261013", Updater.getDisplayVersion())
-    }
+    fun `getDisplayVersion inserts the 32-bit marker into the shared dated dev tag`() = UpdaterFlavorPresentationCases.`getDisplayVersion inserts the 32-bit marker into the shared dated dev tag`()
 
     @Test
-    fun `getDisplayVersion appends the ABI part to the shared beta tag`() {
-        val build = build("N-Zik-beta64.apk")
-        Updater.build = build
-        Updater.githubRelease = release("v8.4.0-beta", build)
-
-        assertEquals("v8.4.0-beta64", Updater.getDisplayVersion())
-
-        val build32 = build("N-Zik-beta32.apk")
-        Updater.build = build32
-        assertEquals("v8.4.0-beta32", Updater.getDisplayVersion())
-    }
+    fun `getDisplayVersion appends the ABI part to the shared beta tag`() = UpdaterFlavorPresentationCases.`getDisplayVersion appends the ABI part to the shared beta tag`()
 
     @Test
-    fun `getDisplayVersion appends the full suffix to the stable tag`() {
-        val build = build("N-Zik-release64.apk")
-        Updater.build = build
-        Updater.githubRelease = release("v8.4.0", build)
-
-        assertEquals("v8.4.0-r64", Updater.getDisplayVersion())
-
-        val build32 = build("N-Zik-release32.apk")
-        Updater.build = build32
-        assertEquals("v8.4.0-r32", Updater.getDisplayVersion())
-
-        val minified32 = build("N-Zik-minified32.apk")
-        Updater.build = minified32
-        assertEquals("v8.4.0-m32", Updater.getDisplayVersion())
-    }
+    fun `getDisplayVersion appends the full suffix to the stable tag`() = UpdaterFlavorPresentationCases.`getDisplayVersion appends the full suffix to the stable tag`()
 
     @Test
-    fun `getDisplayVersion falls back to the current version without a release`() {
-        assertNull(Updater.githubRelease)
-
-        assertEquals(BuildConfig.VERSION_NAME, Updater.getDisplayVersion())
-    }
+    fun `getDisplayVersion falls back to the current version without a release`() = UpdaterFlavorPresentationCases.`getDisplayVersion falls back to the current version without a release`()
 
     // endregion
 
     // region findBestRelease
 
     @Test
-    fun `findBestRelease picks the newest dev release for a dev64 user`() {
-        // Dev releases ship both dev assets under the shared dated tag
-        val older = release("v8.4.0-dev-20261012", build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-        val newest = release("v8.4.0-dev-20261013", build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-        val stable = release("v8.4.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(stable, newest, older),
-            checkBetaUpdates = false,
-            currentVersion = "8.4.0-dev64-20261012"
-        )
-
-        assertEquals("v8.4.0-dev-20261013", best?.tagName)
-    }
+    fun `findBestRelease picks the newest dev release for a dev64 user`() = UpdaterReleaseSelectionCases.`findBestRelease picks the newest dev release for a dev64 user`()
 
     @Test
-    fun `findBestRelease picks the newest dev release for a dev32 user`() {
-        val older = release("v8.4.0-dev-20261012", build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-        val newest = release("v8.4.0-dev-20261013", build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-        val stable = release("v8.4.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(stable, older, newest),
-            checkBetaUpdates = false,
-            currentVersion = "8.4.0-dev32-20261012"
-        )
-
-        assertEquals("v8.4.0-dev-20261013", best?.tagName)
-    }
+    fun `findBestRelease picks the newest dev release for a dev32 user`() = UpdaterReleaseSelectionCases.`findBestRelease picks the newest dev release for a dev32 user`()
 
     @Test
-    fun `findBestRelease keeps the minified64 user on stable releases only`() {
-        // Stable releases ship the minified64 asset
-        val stable = release("v8.4.0", build("N-Zik-minified64.apk"))
-        val beta = release("v8.4.0-beta", build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk"))
-        val olderStable = release("v8.3.5", build("N-Zik-minified64.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(beta, stable, olderStable),
-            checkBetaUpdates = true,
-            currentVersion = "8.4.0-m64"
-        )
-
-        assertEquals("v8.4.0", best?.tagName)
-    }
+    fun `findBestRelease keeps the minified64 user on stable releases only`() = UpdaterReleaseSelectionCases.`findBestRelease keeps the minified64 user on stable releases only`()
 
     @Test
-    fun `findBestRelease gives a release32 user the beta release when beta is enabled`() {
-        // Ground truth: the beta release ships the beta32 asset, the stable one the release32 asset
-        val stable = release("v8.4.0", build("N-Zik-release32.apk"))
-        val beta = release("v8.4.1-beta", build("N-Zik-beta32.apk"))
-
-        assertEquals(
-            "v8.4.1-beta",
-            Updater.findBestRelease(listOf(stable, beta), checkBetaUpdates = true, currentVersion = "8.4.0-r32")?.tagName
-        )
-        assertEquals(
-            "v8.4.0",
-            Updater.findBestRelease(listOf(stable, beta), checkBetaUpdates = false, currentVersion = "8.4.0-r32")?.tagName
-        )
-    }
+    fun `findBestRelease gives a release32 user the beta release when beta is enabled`() = UpdaterReleaseSelectionCases.`findBestRelease gives a release32 user the beta release when beta is enabled`()
 
     @Test
-    fun `findBestRelease gives a beta32 user the beta release`() {
-        val stable = release("v8.4.0", build("N-Zik-release32.apk"))
-        val beta = release("v8.4.1-beta", build("N-Zik-beta32.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(stable, beta),
-            checkBetaUpdates = true,
-            currentVersion = "8.4.0-beta32"
-        )
-
-        assertEquals("v8.4.1-beta", best?.tagName)
-    }
+    fun `findBestRelease gives a beta32 user the beta release`() = UpdaterReleaseSelectionCases.`findBestRelease gives a beta32 user the beta release`()
 
     @Test
-    fun `findBestRelease ignores the beta flag for dev family users`() {
-        val beta = release("v8.5.0-beta", build("N-Zik-beta64.apk"))
-        val dev = release("v8.5.0-dev-20261013", build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(beta, dev),
-            checkBetaUpdates = true,
-            currentVersion = "8.4.0-dev64-20261012"
-        )
-
-        assertEquals("v8.5.0-dev-20261013", best?.tagName)
-    }
+    fun `findBestRelease ignores the beta flag for dev family users`() = UpdaterReleaseSelectionCases.`findBestRelease ignores the beta flag for dev family users`()
 
     @Test
-    fun `findBestRelease skips a beta release that ships no 32-bit asset for a 32-bit user`() {
-        // A beta release published without the 32-bit asset must be skipped —
-        // the user falls back to the best stable release that ships release32
-        val betaOnly64 = release("v8.5.0-beta", build("N-Zik-beta64.apk"))
-        val stable = release("v8.5.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(betaOnly64, stable),
-            checkBetaUpdates = true,
-            currentVersion = "8.4.0-r32"
-        )
-
-        assertEquals("v8.5.0", best?.tagName)
-    }
+    fun `findBestRelease skips a beta release that ships no 32-bit asset for a 32-bit user`() = UpdaterReleaseSelectionCases.`findBestRelease skips a beta release that ships no 32-bit asset for a 32-bit user`()
 
     @Test
-    fun `findBestRelease returns null when no release ships an installable asset for a 32-bit user`() {
-        val only64 = release("v8.5.0", build("N-Zik-release64.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(only64),
-            checkBetaUpdates = false,
-            currentVersion = "8.4.0-r32"
-        )
-
-        assertNull(best)
-    }
+    fun `findBestRelease returns null when no release ships an installable asset for a 32-bit user`() = UpdaterReleaseSelectionCases.`findBestRelease returns null when no release ships an installable asset for a 32-bit user`()
 
     @Test
-    fun `findBestRelease returns null when no dev release ships the dev32 asset`() {
-        val devOnly64 = release("v8.5.0-dev-20261013", build("N-Zik-dev64.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(devOnly64),
-            checkBetaUpdates = false,
-            currentVersion = "8.4.0-dev32-20261012"
-        )
-
-        assertNull(best)
-    }
+    fun `findBestRelease returns null when no dev release ships the dev32 asset`() = UpdaterReleaseSelectionCases.`findBestRelease returns null when no dev release ships the dev32 asset`()
 
     @Test
-    fun `findBestRelease ignores stable and beta releases for a dev user`() {
-        val stable = release("v8.4.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-        val beta = release("v8.4.0-beta", build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk"))
-        val dev = release("v8.3.9-dev-20260101", build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(stable, beta, dev),
-            checkBetaUpdates = false,
-            currentVersion = "8.4.0-dev64-20260102"
-        )
-
-        assertEquals("v8.3.9-dev-20260101", best?.tagName)
-    }
+    fun `findBestRelease ignores stable and beta releases for a dev user`() = UpdaterReleaseSelectionCases.`findBestRelease ignores stable and beta releases for a dev user`()
 
     @Test
-    fun `findBestRelease skips an asset-less release for a known flavor`() {
-        // A docs-only (asset-less) release must not win for a user with a
-        // known flavor — the best release that actually ships an installable
-        // APK is selected instead
-        val assetlessNewest = release("v8.5.0")
-        val stable = release("v8.4.0", build("N-Zik-release64.apk"))
-
-        val best = Updater.findBestRelease(
-            listOf(assetlessNewest, stable),
-            checkBetaUpdates = false,
-            currentVersion = "8.4.0-r64"
-        )
-
-        assertEquals("v8.4.0", best?.tagName)
-    }
+    fun `findBestRelease skips an asset-less release for a known flavor`() = UpdaterReleaseSelectionCases.`findBestRelease skips an asset-less release for a known flavor`()
 
     @Test
-    fun `findBestRelease offers no update to an unknown flavor user`() {
-        // Unknown flavors target the non-existent "-unknown" tag, so no
-        // release matches — a clean "no update" instead of a stable fallback
-        val assetless = release("v8.5.0")
-        val stable = release("v8.4.0", build("N-Zik-release64.apk"))
-
-        assertNull(
-            Updater.findBestRelease(
-                listOf(assetless, stable),
-                checkBetaUpdates = false,
-                currentVersion = "8.4.0-debug"
-            )
-        )
-    }
+    fun `findBestRelease offers no update to an unknown flavor user`() = UpdaterReleaseSelectionCases.`findBestRelease offers no update to an unknown flavor user`()
 
     @Test
-    fun `findBestRelease does not fall back to stable releases for an unknown flavor`() {
-        val beta = release("v8.5.0-beta", build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk"))
-        val stable = release("v8.5.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        assertNull(
-            Updater.findBestRelease(
-                listOf(beta, stable),
-                checkBetaUpdates = false,
-                currentVersion = "8.4.0-gamma64"
-            )
-        )
-    }
+    fun `findBestRelease does not fall back to stable releases for an unknown flavor`() = UpdaterReleaseSelectionCases.`findBestRelease does not fall back to stable releases for an unknown flavor`()
 
     @Test
-    fun `findBestRelease rejects releases shipping only full and full32 assets for both ABIs`() {
-        val legacy = release("v8.5.0", build("N-Zik-full.apk"), build("N-Zik-full32.apk"))
-
-        for (abi in listOf("64", "32")) {
-            for (checkBeta in listOf(false, true)) {
-                assertNull(Updater.findBestRelease(listOf(legacy), checkBetaUpdates = checkBeta, currentVersion = "8.4.0-r$abi"))
-            }
-        }
-    }
+    fun `findBestRelease rejects releases shipping only full and full32 assets for both ABIs`() = UpdaterReleaseSelectionCases.`findBestRelease rejects releases shipping only full and full32 assets for both ABIs`()
 
     @Test
-    fun `findBestRelease skips newer legacy-only releases for older compatible modern releases`() {
-        val legacy = release("v8.6.0", build("N-Zik-full.apk"), build("N-Zik-full32.apk"))
-        val modern = release("v8.5.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        for (abi in listOf("64", "32")) {
-            val best = Updater.findBestRelease(listOf(legacy, modern), checkBetaUpdates = false, currentVersion = "8.4.0-r$abi")
-            assertEquals(modern, best)
-            assertEquals("N-Zik-release$abi.apk", Updater.extractBuild(requireNotNull(best).builds, currentVersion = "8.4.0-r$abi").name)
-        }
-    }
+    fun `findBestRelease skips newer legacy-only releases for older compatible modern releases`() = UpdaterReleaseSelectionCases.`findBestRelease skips newer legacy-only releases for older compatible modern releases`()
 
     @Test
-    fun `beta-disabled release and beta users cannot select legacy-only stable assets`() {
-        val legacy = release("v8.6.0", build("N-Zik-full.apk"), build("N-Zik-full32.apk"))
-        val beta = release("v8.7.0-beta", build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk"))
-        val modern = release("v8.5.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        for (abi in listOf("64", "32")) {
-            for (flavor in listOf("r$abi", "beta$abi")) {
-                val version = "8.4.0-$flavor"
-                assertNull(Updater.findBestRelease(listOf(legacy, beta), checkBetaUpdates = false, currentVersion = version))
-                assertThrows(NoSuchFileException::class.java) {
-                    Updater.extractBuild(legacy.builds, checkBetaUpdates = false, currentVersion = version)
-                }
-                val best = Updater.findBestRelease(listOf(legacy, beta, modern), checkBetaUpdates = false, currentVersion = version)
-                assertEquals(modern, best)
-                assertEquals("N-Zik-release$abi.apk", Updater.extractBuild(requireNotNull(best).builds, checkBetaUpdates = false, currentVersion = version).name)
-            }
-        }
-    }
+    fun `beta-disabled release and beta users cannot select legacy-only stable assets`() = UpdaterReleaseSelectionCases.`beta-disabled release and beta users cannot select legacy-only stable assets`()
 
     @Test
-    fun `beta-enabled release and beta users select modern beta assets for their ABI`() {
-        val legacy = release("v8.7.0", build("N-Zik-full.apk"), build("N-Zik-full32.apk"))
-        val beta = release("v8.6.0-beta", build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk"))
-        val modern = release("v8.5.0", build("N-Zik-release64.apk"), build("N-Zik-release32.apk"))
-
-        for (abi in listOf("64", "32")) {
-            for (flavor in listOf("r$abi", "beta$abi")) {
-                val version = "8.4.0-$flavor"
-                val best = Updater.findBestRelease(listOf(legacy, modern, beta), checkBetaUpdates = true, currentVersion = version)
-                assertEquals(beta, best)
-                assertEquals("N-Zik-beta$abi.apk", Updater.extractBuild(requireNotNull(best).builds, checkBetaUpdates = true, currentVersion = version).name)
-            }
-        }
-    }
+    fun `beta-enabled release and beta users select modern beta assets for their ABI`() = UpdaterReleaseSelectionCases.`beta-enabled release and beta users select modern beta assets for their ABI`()
 
     @Test
-    fun `minified users ignore releases that ship only legacy minified assets`() {
-        val legacy = release("v8.5.0", build("N-Zik-minified.apk"))
-
-        for (checkBeta in listOf(false, true)) {
-            assertNull(Updater.findBestRelease(listOf(legacy), checkBetaUpdates = checkBeta, currentVersion = "8.4.0-m64"))
-        }
-        assertNull(Updater.findBestRelease(listOf(legacy), checkBetaUpdates = false, currentVersion = "8.4.0-m32"))
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(legacy.builds, currentVersion = "8.4.0-m64")
-        }
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(legacy.builds, currentVersion = "8.4.0-m32")
-        }
-    }
+    fun `minified users ignore releases that ship only legacy minified assets`() = UpdaterReleaseSelectionCases.`minified users ignore releases that ship only legacy minified assets`()
 
     // endregion
 
@@ -653,125 +314,34 @@ class UpdaterReleaseTagTest {
     // region extractBuild
 
     @Test
-    fun `extractBuild gives the dev32 user the dev32 asset`() {
-        val assets = listOf(build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-
-        val chosen = Updater.extractBuild(assets, currentVersion = "8.4.0-dev32-20261012")
-
-        assertEquals("N-Zik-dev32.apk", chosen.name)
-    }
+    fun `extractBuild gives the dev32 user the dev32 asset`() = UpdaterAssetSelectionCases.`extractBuild gives the dev32 user the dev32 asset`()
 
     @Test
-    fun `extractBuild gives the dev64 user the dev64 asset`() {
-        val assets = listOf(build("N-Zik-dev64.apk"), build("N-Zik-dev32.apk"))
-
-        val chosen = Updater.extractBuild(assets, currentVersion = "8.4.0-dev64-20261012")
-
-        assertEquals("N-Zik-dev64.apk", chosen.name)
-    }
+    fun `extractBuild gives the dev64 user the dev64 asset`() = UpdaterAssetSelectionCases.`extractBuild gives the dev64 user the dev64 asset`()
 
     @Test
-    fun `extractBuild keeps the stable flavor selection`() {
-        val assets = listOf(build("N-Zik-beta64.apk"), build("N-Zik-release64.apk"), build("N-Zik-minified64.apk"))
-
-        assertEquals("N-Zik-release64.apk", Updater.extractBuild(assets, currentVersion = "8.4.0-r64").name)
-        // beta user with the beta channel enabled gets the beta asset; disabled they get release
-        assertEquals("N-Zik-beta64.apk", Updater.extractBuild(assets, checkBetaUpdates = true, currentVersion = "8.4.0-beta64").name)
-        assertEquals("N-Zik-release64.apk", Updater.extractBuild(assets, checkBetaUpdates = false, currentVersion = "8.4.0-beta64").name)
-        assertEquals("N-Zik-minified64.apk", Updater.extractBuild(assets, currentVersion = "8.4.0-m64").name)
-    }
+    fun `extractBuild keeps the stable flavor selection`() = UpdaterAssetSelectionCases.`extractBuild keeps the stable flavor selection`()
 
     @Test
-    fun `extractBuild gives 32-bit users the 32-bit assets`() {
-        val assets = listOf(
-            build("N-Zik-release64.apk"), build("N-Zik-release32.apk"),
-            build("N-Zik-minified64.apk"), build("N-Zik-minified32.apk"),
-            build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk")
-        )
-
-        assertEquals("N-Zik-release32.apk", Updater.extractBuild(assets, currentVersion = "8.4.0-r32").name)
-        assertEquals("N-Zik-minified32.apk", Updater.extractBuild(assets, currentVersion = "8.4.0-m32").name)
-        assertEquals("N-Zik-beta32.apk", Updater.extractBuild(assets, checkBetaUpdates = true, currentVersion = "8.4.0-beta32").name)
-        // beta32 with beta disabled falls back to the 32-bit release asset
-        assertEquals("N-Zik-release32.apk", Updater.extractBuild(assets, checkBetaUpdates = false, currentVersion = "8.4.0-beta32").name)
-    }
+    fun `extractBuild gives 32-bit users the 32-bit assets`() = UpdaterAssetSelectionCases.`extractBuild gives 32-bit users the 32-bit assets`()
 
     @Test
-    fun `extractBuild gives the release32 user the beta32 asset when beta is enabled`() {
-        val assets = listOf(
-            build("N-Zik-release64.apk"), build("N-Zik-release32.apk"),
-            build("N-Zik-beta64.apk"), build("N-Zik-beta32.apk")
-        )
-
-        assertEquals("N-Zik-beta32.apk", Updater.extractBuild(assets, checkBetaUpdates = true, currentVersion = "8.4.0-r32").name)
-        assertEquals("N-Zik-release32.apk", Updater.extractBuild(assets, checkBetaUpdates = false, currentVersion = "8.4.0-r32").name)
-    }
+    fun `extractBuild gives the release32 user the beta32 asset when beta is enabled`() = UpdaterAssetSelectionCases.`extractBuild gives the release32 user the beta32 asset when beta is enabled`()
 
     @Test
-    fun `extractBuild refuses a 64-bit fallback for 32-bit users`() {
-        // A release without any 32-bit asset: a 64-bit APK must never be
-        // offered to a 32-bit-only device — "no update" is the correct outcome
-        val assets = listOf(build("N-Zik-release64.apk"), build("N-Zik-beta64.apk"))
-
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(assets, currentVersion = "8.4.0-r32")
-        }
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(assets, checkBetaUpdates = true, currentVersion = "8.4.0-beta32")
-        }
-    }
+    fun `extractBuild refuses a 64-bit fallback for 32-bit users`() = UpdaterAssetSelectionCases.`extractBuild refuses a 64-bit fallback for 32-bit users`()
 
     @Test
-    fun `extractBuild refuses a 64-bit fallback for dev32 and minified32 users`() {
-        val devOnly64 = listOf(build("N-Zik-dev64.apk"))
-        val minifiedOnly64 = listOf(build("N-Zik-minified64.apk"))
-
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(devOnly64, currentVersion = "8.4.0-dev32-20261012")
-        }
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(minifiedOnly64, currentVersion = "8.4.0-m32")
-        }
-    }
+    fun `extractBuild refuses a 64-bit fallback for dev32 and minified32 users`() = UpdaterAssetSelectionCases.`extractBuild refuses a 64-bit fallback for dev32 and minified32 users`()
 
     @Test
-    fun `extractBuild refuses any base-asset fallback for an unknown flavor`() {
-        // Unknown flavors target the non-existent "-unknown" tag — even a
-        // release carrying the base asset must not be offered to them
-        val assets = listOf(build("N-Zik-release64.apk"), build("N-Zik-beta64.apk"))
-
-        assertThrows(NoSuchFileException::class.java) {
-            Updater.extractBuild(assets, currentVersion = "8.4.0-debug")
-        }
-    }
+    fun `extractBuild refuses any base-asset fallback for an unknown flavor`() = UpdaterAssetSelectionCases.`extractBuild refuses any base-asset fallback for an unknown flavor`()
 
     @Test
-    fun `modern assets win over full and full32 assets in mixed releases for both ABIs`() {
-        val mixed = release(
-            "v8.5.0",
-            build("N-Zik-full.apk"), build("N-Zik-full32.apk"),
-            build("N-Zik-release64.apk"), build("N-Zik-release32.apk")
-        )
-
-        for (abi in listOf("64", "32")) {
-            val version = "8.4.0-r$abi"
-            assertEquals(mixed, Updater.findBestRelease(listOf(mixed), checkBetaUpdates = false, currentVersion = version))
-            assertEquals("N-Zik-release$abi.apk", Updater.extractBuild(mixed.builds, currentVersion = version).name)
-        }
-    }
+    fun `modern assets win over full and full32 assets in mixed releases for both ABIs`() = UpdaterAssetSelectionCases.`modern assets win over full and full32 assets in mixed releases for both ABIs`()
 
     @Test
-    fun `extractBuild rejects full and full32 assets for both release ABIs`() {
-        val assets = listOf(build("N-Zik-full.apk"), build("N-Zik-full32.apk"))
-
-        for (abi in listOf("64", "32")) {
-            for (checkBeta in listOf(false, true)) {
-                assertThrows(NoSuchFileException::class.java) {
-                    Updater.extractBuild(assets, checkBetaUpdates = checkBeta, currentVersion = "8.4.0-r$abi")
-                }
-            }
-        }
-    }
+    fun `extractBuild rejects full and full32 assets for both release ABIs`() = UpdaterAssetSelectionCases.`extractBuild rejects full and full32 assets for both release ABIs`()
 
     // endregion
 
@@ -873,20 +443,4 @@ class UpdaterReleaseTagTest {
         assertFalse(isUpdaterReleaseAvailable(stable32, "8.5-beta32", false, BuildConfig.APP_NAME))
     }
 
-    private fun build(name: String) = GithubRelease.Build(
-        id = 1u,
-        url = "https://api.github.com/repos/N-Zik-Group/N-Zik/releases/assets/1",
-        name = name,
-        size = 1u,
-        createdAt = "2026-10-13T04:59:11Z",
-        downloadUrl = "https://github.com/N-Zik-Group/N-Zik/releases/download/v8.4.0-dev-20261013/$name"
-    )
-
-    private fun release(tagName: String, vararg builds: GithubRelease.Build): GithubRelease = GithubRelease(
-        id = 1u,
-        tagName = tagName,
-        name = tagName,
-        body = "",
-        builds = builds.toList()
-    )
 }

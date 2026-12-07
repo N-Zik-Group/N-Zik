@@ -2,7 +2,7 @@ package app.n_zik.android.core.rescue
 
 import android.content.ContentResolver
 import android.content.Context
-import android.content.SharedPreferences
+
 import android.net.Uri
 import app.n_zik.android.core.backup.ProfileStateArchive
 import io.mockk.every
@@ -20,17 +20,10 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Base64
+import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.faceLine
+import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.nameLine
 
-/**
- * Tests the profile-state core of [RescueFiles] (spec-profiles-page-face, import/export
- * adaptation): the archive is a single .txt combining the profile list (id + display name)
- * and a base64 face line per profile that has a custom face. The export writes the list
- * lines plus the face lines; the import restores the names file, the display names and the
- * faces after the JPEG check. A legacy list-only .txt (no face lines) is still importable,
- * and an unsafe / non-base64 / non-JPEG face line is dropped while the list is kept. The
- * context is a fresh mock — these functions do not depend on the rescue target profile, so
- * no [RescueFiles.initialize] is needed here.
- */
+/** Covers profile-state archives independently of the active rescue target. */
 class RescueFilesProfileStateTest {
 
     @TempDir
@@ -44,56 +37,19 @@ class RescueFilesProfileStateTest {
     // The real profile_preferences store, backed by an in-memory map.
     private val store = mutableMapOf<String, Any?>()
 
-    // The fluent put chain hands the editor back; inside `answers { }` the receiver is
-    // the MockKAnswerScope, so the mock is referenced by name, not `this`.
-    private val editor = mockk<SharedPreferences.Editor>(relaxed = true)
-
-    init {
-        every { editor.commit() } returns true
-        every { editor.putString(any(), any()) } answers {
-            store[firstArg<String>()] = secondArg<String>()
-            editor
-        }
-        every { editor.remove(any()) } answers {
-            store.remove(firstArg<String>())
-            editor
-        }
-    }
-
-    @BeforeEach
-    fun setup() {
-        filesDir = File(tmp, "files").apply { mkdirs() }
-        val prefs = mockk<SharedPreferences> {
-            every { edit() } answers { editor }
-            // Reads go through the same in-memory map the editor writes to.
-            every { getString(any(), any()) } answers { store[firstArg<String>()] as String? }
-        }
-        resolver = mockk()
-        context = mockk()
-        every { context.filesDir } returns filesDir
-        every { context.cacheDir } returns tmp.resolve("cache").apply { mkdirs() }
-        every { context.externalCacheDir } returns null
-        every { context.externalCacheDirs } returns emptyArray()
-        val appInfo = mockk<android.content.pm.ApplicationInfo>()
-        android.content.pm.ApplicationInfo::class.java.getDeclaredField("dataDir").apply {
-            isAccessible = true
-            set(appInfo, tmp.absolutePath)
-        }
-        every { context.applicationInfo } returns appInfo
-        every { context.getDatabasePath(any()) } answers { tmp.resolve("databases").apply { mkdirs() }.resolve(firstArg<String>()) }
+    private val editor = ProfileStateMockEnvironment.profileStateEditor(store)
 
-        every { context.contentResolver } returns resolver
-        every { context.getSharedPreferences("profile_preferences", Context.MODE_PRIVATE) } returns prefs
-    }
-
+    @BeforeEach
+    fun setup() {
+        filesDir = File(tmp, "files").apply { mkdirs() }
+        val prefs = ProfileStateMockEnvironment.profileStatePreferences(editor, store)
+        resolver = mockk()
+        context = mockk()
+        ProfileStateMockEnvironment.wireProfileStateContext(tmp, filesDir, resolver, context, prefs)
+    }
+
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2)
     private val notJpeg = "not a jpeg".toByteArray()
-
-    private fun faceLine(id: String, bytes: ByteArray): String =
-        "__face__$id\t${Base64.getEncoder().encodeToString(bytes)}"
-
-    private fun nameLine(id: String, name: String): String =
-        "__name__$id\t$name"
 
     // Export
 

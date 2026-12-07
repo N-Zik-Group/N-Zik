@@ -17,8 +17,6 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,6 +24,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import timber.log.Timber
+import app.n_zik.android.core.database.InsertIgnoreReconcileTestFixtures.DatabaseCaptureTree
+import app.n_zik.android.core.database.InsertIgnoreReconcileTestFixtures.existingSong
+import app.n_zik.android.core.database.InsertIgnoreReconcileTestFixtures.existingSongWithArtists
 
 /**
  * Contract for artist↔song mapping reconciliation in [Database.insertIgnore]
@@ -49,43 +50,12 @@ class DatabaseInsertIgnoreReconcileTest {
 
     private val extras = mockk<Bundle>(relaxed = true)
 
-    private fun existingSong() = Song(id = "s1", title = "Song", durationText = null, thumbnailUrl = null)
-
-    private fun mediaItemWithAuthors(names: List<String>, ids: List<String>): MediaItem {
-        every { extras.getStringArrayList("artistNames") } returns ArrayList(names)
-        every { extras.getStringArrayList("artistIds") } returns ArrayList(ids)
-        every { extras.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA) } returns null
-        // Platform-type default of a relaxed Bundle mock is "" (not null) — pin it so
-        // the album branch stays out of the test
-        every { extras.getString("albumId") } returns null
-        val metadata = MediaMetadata.Builder()
-            .setExtras(extras)
-            .build()
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
-        every { any<MediaItem>().asSong } returns existingSong()
-        return MediaItem.Builder()
-            .setMediaId("s1")
-            .setMediaMetadata(metadata)
-            .build()
-    }
-
-    private fun mediaItemWithNamesOnly(names: List<String>): MediaItem {
-        every { extras.getStringArrayList("artistNames") } returns ArrayList(names)
-        // No browse IDs: forces the names-only branch
-        every { extras.getStringArrayList("artistIds") } returns null
-        every { extras.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA) } returns null
-        every { extras.getString("albumId") } returns null
-        val metadata = MediaMetadata.Builder()
-            .setExtras(extras)
-            .build()
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
-        every { any<MediaItem>().asSong } returns existingSong()
-        return MediaItem.Builder()
-            .setMediaId("s1")
-            .setMediaMetadata(metadata)
-            .build()
-    }
-
+    private fun mediaItemWithAuthors(names: List<String>, ids: List<String>): MediaItem =
+        InsertIgnoreReconcileTestFixtures.mediaItemWithAuthors(extras, names, ids)
+
+    private fun mediaItemWithNamesOnly(names: List<String>): MediaItem =
+        InsertIgnoreReconcileTestFixtures.mediaItemWithNamesOnly(extras, names)
+
     @Before
     fun setup() {
         mockkObject(Database)
@@ -270,11 +240,6 @@ class DatabaseInsertIgnoreReconcileTest {
     // displayed artistsText must be aligned to the same names. `modified:` values are
     // never overwritten and an unchanged value skips the write.
 
-    private fun existingSongWithArtists(artistsText: String) = Song(
-        id = "s1", title = "Song", artistsText = artistsText,
-        durationText = null, thumbnailUrl = null
-    )
-
     @Test
     fun reinsertWithAuthorIdsAlignsArtistsTextToMappedNames() = runBlocking<Unit> {
         val upserted = mutableListOf<Song>()
@@ -439,12 +404,6 @@ class DatabaseInsertIgnoreReconcileTest {
     }
 
     // ---- diagnostics logging: per-pair detail before the delete (I/O matrix rows) ----
-
-    private class DatabaseCaptureTree(val captured: MutableList<String>) : Timber.Tree() {
-        override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-            if (tag == "Database") captured += message
-        }
-    }
 
     @Test
     fun reconcileIdsLogsOneLinePerDroppedPair() = runBlocking<Unit> {

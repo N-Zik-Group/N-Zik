@@ -1,18 +1,13 @@
 package app.n_zik.android.core.rescue
 
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 import android.content.Context
 import android.content.SharedPreferences
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import io.mockk.verify
-import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -21,28 +16,18 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 import app.n_zik.android.core.backup.SettingsArchiveCredentials
-import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
 import app.n_zik.android.extensions.discord.discordAdvancedShowStateKey
 import app.n_zik.android.extensions.discord.discordAdvancedStateTemplateKey
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
-import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
-import app.n_zik.android.extensions.lastfm.lastfmMaxScrobbleDelaySecondsKey
-import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
-import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
-import app.n_zik.android.extensions.lastfm.lastfmSessionKey
-import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.ytAuthUserKey
 import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.dirWithFile
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFixture
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.roundTrip
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.writeDb
 
 /**
  * Unit tests for the parts of [RescueFiles] that do not need the Android framework.
@@ -53,22 +38,6 @@ import app.n_zik.android.utils.ytCookieKey
  * file-based cores of the destructive actions (clear cache, delete downloads) on temp dirs.
  */
 class RescueFilesTest {
-
-    private val githubIdentityFixture = """{"id":123,"login":"fixture-user"}"""
-
-    private fun applySettingsWithGitHubFixture(
-        rows: List<Triple<String, String, String>>,
-        plain: SharedPreferences.Editor,
-        encrypted: SharedPreferences.Editor,
-    ): RescueFiles.SettingsImportStats {
-        mockkStatic(::parseGitHubBackupIdentity)
-        return try {
-            every { parseGitHubBackupIdentity(githubIdentityFixture) } returns mockk<JSONObject>()
-            RescueFiles.applySettingRows(rows, plain, encrypted)
-        } finally {
-            unmockkStatic(::parseGitHubBackupIdentity)
-        }
-    }
 
 
     @Test
@@ -104,342 +73,97 @@ class RescueFilesTest {
     // SQLite header validation
 
     @Test
-    fun `valid SQLite header is accepted`() {
-        val header = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
-        assertTrue(RescueFiles.isValidSqliteHeader(header))
-    }
+    fun `valid SQLite header is accepted`() = RescueFileFormatCases.`valid SQLite header is accepted`()
 
     @Test
-    fun `header with extra bytes after magic is accepted`() {
-        val header = "SQLite format 3\u0000EXTRA_DATA_HERE".toByteArray(Charsets.US_ASCII)
-        assertTrue(RescueFiles.isValidSqliteHeader(header))
-    }
+    fun `header with extra bytes after magic is accepted`() = RescueFileFormatCases.`header with extra bytes after magic is accepted`()
 
     @Test
-    fun `non-SQLite header is rejected`() {
-        val header = "This is not SQL".toByteArray(Charsets.US_ASCII)
-        assertFalse(RescueFiles.isValidSqliteHeader(header))
-    }
+    fun `non-SQLite header is rejected`() = RescueFileFormatCases.`non-SQLite header is rejected`()
 
     @Test
-    fun `empty header is rejected`() {
-        assertFalse(RescueFiles.isValidSqliteHeader(ByteArray(0)))
-    }
+    fun `empty header is rejected`() = RescueFileFormatCases.`empty header is rejected`()
 
     @Test
-    fun `short header is rejected`() {
-        val header = "SQLite".toByteArray(Charsets.US_ASCII)
-        assertFalse(RescueFiles.isValidSqliteHeader(header))
-    }
+    fun `short header is rejected`() = RescueFileFormatCases.`short header is rejected`()
 
     @Test
-    fun `random binary data is rejected`() {
-        val header = ByteArray(16) { (it * 37).toByte() }
-        assertFalse(RescueFiles.isValidSqliteHeader(header))
-    }
+    fun `random binary data is rejected`() = RescueFileFormatCases.`random binary data is rejected`()
 
     // Settings CSV round trip (writer + reader used by export/import)
 
-    private fun roundTrip(entries: List<Triple<String, String, Any>>): List<Triple<String, String, String>> {
-        val out = ByteArrayOutputStream()
-        RescueFiles.writeSettingsCsv(out, entries)
-        return RescueFiles.readSettingsCsv(ByteArrayInputStream(out.toByteArray()))
-    }
+    @Test
+    fun `plain entries round trip`() = RescueFileFormatCases.`plain entries round trip`()
 
     @Test
-    fun `plain entries round trip`() {
-        val result = roundTrip(
-            listOf(
-                Triple("String", "language", "en"),
-                Triple("Int", "count", 42),
-                Triple("Boolean", "flag", true)
-            )
-        )
-        assertEquals(
-            listOf(
-                Triple("String", "language", "en"),
-                Triple("Int", "count", "42"),
-                Triple("Boolean", "flag", "true")
-            ),
-            result
-        )
-    }
+    fun `values with comma quote and line break round trip`() = RescueFileFormatCases.`values with comma quote and line break round trip`()
 
     @Test
-    fun `values with comma quote and line break round trip`() {
-        // Multi-line values are exactly what a line-by-line parser breaks on.
-        val original = "a \"complex\", value\nwith newline"
-        val result = roundTrip(listOf(Triple("String", "key", original)))
-        assertEquals(listOf(Triple("String", "key", original)), result)
-    }
+    fun `empty value is preserved`() = RescueFileFormatCases.`empty value is preserved`()
 
     @Test
-    fun `empty value is preserved`() {
-        val result = roundTrip(listOf(Triple("String", "key", "")))
-        assertEquals(listOf(Triple("String", "key", "")), result)
-    }
+    fun `header only file yields no rows`() = RescueFileFormatCases.`header only file yields no rows`()
 
     @Test
-    fun `header only file yields no rows`() {
-        val rows = RescueFiles.readSettingsCsv(ByteArrayInputStream("Type,Key,Value\r\n".toByteArray()))
-        assertTrue(rows.isEmpty())
-    }
-
-    @Test
-    fun `rows without a key are dropped`() {
-        val csv = "Type,Key,Value\r\nString,,orphan\r\nString,kept,v\r\n"
-        val rows = RescueFiles.readSettingsCsv(ByteArrayInputStream(csv.toByteArray()))
-        assertEquals(listOf(Triple("String", "kept", "v")), rows)
-    }
+    fun `rows without a key are dropped`() = RescueFileFormatCases.`rows without a key are dropped`()
 
     // Credential export assembly (shared by the manual export, auto backup, rescue)
 
-    private val sparseCredentialPrefs: Map<String, Any> = mapOf(
-        lastfmSessionKey to "session123",
-        lastfmUsernameKey to "NEVARLeVrai",
-        lastfmAvatarUrlKey to "https://s.example/avatar.jpg",
-        isLastfmScrobblingEnabledKey to true,
-        isLastfmNowPlayingEnabledKey to true,
-        isLastfmScrobbleEnabledKey to true,
-        lastfmMinTrackDurationSecondsKey to 30,
-        lastfmScrobbleThresholdPercentKey to 50,
-        lastfmMaxScrobbleDelaySecondsKey to 50,
-        discordPersonalAccessTokenKey to "discord-token"
-    )
+    @Test
+    fun `lastfm credentials are exported only when includeLastfm is true`() = RescueCredentialArchiveCases.`lastfm credentials are exported only when includeLastfm is true`()
 
     @Test
-    fun `lastfm credentials are exported only when includeLastfm is true`() {
-        val without = SettingsArchiveCredentials.buildCredentialExport(sparseCredentialPrefs, false, false, false)
-        val with = SettingsArchiveCredentials.buildCredentialExport(sparseCredentialPrefs, false, false, true)
-
-        assertTrue(without.isEmpty())
-        assertEquals(
-            setOf(
-                lastfmSessionKey, lastfmUsernameKey, lastfmAvatarUrlKey, isLastfmScrobblingEnabledKey,
-                isLastfmNowPlayingEnabledKey, isLastfmScrobbleEnabledKey, lastfmMinTrackDurationSecondsKey,
-                lastfmScrobbleThresholdPercentKey, lastfmMaxScrobbleDelaySecondsKey
-            ),
-            with.map { it.second }.toSet()
-        )
-    }
+    fun `each credential group is independent of the others`() = RescueCredentialArchiveCases.`each credential group is independent of the others`()
 
     @Test
-    fun `each credential group is independent of the others`() {
-        val discordOnly = SettingsArchiveCredentials.buildCredentialExport(sparseCredentialPrefs, false, true, false)
-
-        assertEquals(1, discordOnly.size)
-        assertEquals(discordPersonalAccessTokenKey, discordOnly.single().second)
-    }
+    fun `entries carry the value type name and the raw value`() = RescueCredentialArchiveCases.`entries carry the value type name and the raw value`()
 
     @Test
-    fun `entries carry the value type name and the raw value`() {
-        val with = SettingsArchiveCredentials.buildCredentialExport(sparseCredentialPrefs, false, false, true)
-        val session = with.first { it.second == lastfmSessionKey }
-
-        assertEquals("String", session.first)
-        assertEquals("session123", session.third)
-    }
+    fun `missing credentials are skipped without failing the export`() = RescueCredentialArchiveCases.`missing credentials are skipped without failing the export`()
 
     @Test
-    fun `missing credentials are skipped without failing the export`() {
-        val with = SettingsArchiveCredentials.buildCredentialExport(
-            mapOf(lastfmSessionKey to "session123"),
-            false,
-            false,
-            true
-        )
-
-        assertEquals(1, with.size)
-        assertEquals(lastfmSessionKey, with.single().second)
-    }
+    fun `each selection exports exactly its own group and the proxy only when its box is checked`() = RescueCredentialArchiveCases.`each selection exports exactly its own group and the proxy only when its box is checked`()
 
     @Test
-    fun `each selection exports exactly its own group and the proxy only when its box is checked`() {
-        val allKeys: Map<String, Any> = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.associateWith { "v" }
-
-        val ytb = SettingsArchiveCredentials.buildCredentialExport(allKeys, true, false, false).map { it.second }.toSet()
-        assertEquals(SettingsArchiveCredentials.YTB_KEYS.toSet(), ytb)
-
-        val discord = SettingsArchiveCredentials.buildCredentialExport(allKeys, false, true, false).map { it.second }.toSet()
-        assertEquals(SettingsArchiveCredentials.DISCORD_KEYS.toSet(), discord)
-
-        val lastfm = SettingsArchiveCredentials.buildCredentialExport(allKeys, false, false, true).map { it.second }.toSet()
-        assertEquals(SettingsArchiveCredentials.LASTFM_KEYS.toSet(), lastfm)
-
-        val ytbWithProxy = SettingsArchiveCredentials.buildCredentialExport(allKeys, true, false, false, true).map { it.second }.toSet()
-        assertEquals(SettingsArchiveCredentials.YTB_KEYS.toSet() + SettingsArchiveCredentials.PROXY_KEYS.toSet(), ytbWithProxy)
-
-        val proxyOnly = SettingsArchiveCredentials.buildCredentialExport(allKeys, false, false, false, true).map { it.second }.toSet()
-        assertEquals(SettingsArchiveCredentials.PROXY_KEYS.toSet(), proxyOnly)
-
-        val githubOnly = SettingsArchiveCredentials.buildCredentialExport(allKeys, false, false, false, includeGitHub = true)
-        assertEquals(listOf("githubBackupIdentity"), githubOnly.map { it.second })
-
-        val all = SettingsArchiveCredentials.buildCredentialExport(
-            allKeys, true, true, true, true, includeGitHub = true,
-        ).map { it.second }
-        val expected = SettingsArchiveCredentials.YTB_KEYS +
-            SettingsArchiveCredentials.DISCORD_KEYS +
-            SettingsArchiveCredentials.LASTFM_KEYS +
-            SettingsArchiveCredentials.PROXY_KEYS +
-            "githubBackupIdentity"
-        assertEquals(expected, all)
-    }
+    fun `every on off combination of the credential selection exports exactly those groups`() = RescueCredentialArchiveCases.`every on off combination of the credential selection exports exactly those groups`()
 
     @Test
-    fun `every on off combination of the credential selection exports exactly those groups`() {
-        val allKeys: Map<String, Any> = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.associateWith { "v" }
-
-        for (ytb in listOf(false, true)) {
-            for (discord in listOf(false, true)) {
-                for (lastfm in listOf(false, true)) {
-                    for (proxy in listOf(false, true)) {
-                        val expected = (
-                            (if (ytb) SettingsArchiveCredentials.YTB_KEYS else emptyList()) +
-                            (if (discord) SettingsArchiveCredentials.DISCORD_KEYS else emptyList()) +
-                            (if (lastfm) SettingsArchiveCredentials.LASTFM_KEYS else emptyList()) +
-                            (if (proxy) SettingsArchiveCredentials.PROXY_KEYS else emptyList())
-                            ).toSet()
-                        val got = SettingsArchiveCredentials.buildCredentialExport(allKeys, ytb, discord, lastfm, proxy).map { it.second }.toSet()
-                        assertEquals(expected, got, "selection ytb=$ytb discord=$discord lastfm=$lastfm proxy=$proxy")
-                    }
-                }
-            }
-        }
-    }
+    fun `import restores every plain key and every encrypted key to its own store`() = RescueCredentialArchiveCases.`import restores every plain key and every encrypted key to its own store`()
 
     @Test
-    fun `import restores every plain key and every encrypted key to its own store`() {
-        val rows: List<Triple<String, String, Any>> = listOf(
-            Triple<String, String, Any>("String", "languageApp", "en"),
-            Triple<String, String, Any>("Int", "downloadQuality", 2),
-            Triple<String, String, Any>("Long", "lastSyncMillis", 1_729_000_000_000L),
-            Triple<String, String, Any>("Float", "playbackSpeed", 1.5),
-            Triple<String, String, Any>("Boolean", "persistentQueue", true)
-        ) + SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.map { key ->
-            Triple<String, String, Any>("String", key, if (key == "githubBackupIdentity") githubIdentityFixture else "credential")
-        }
-
-        val csvRows = roundTrip(rows)
-        assertEquals(rows.size, csvRows.size)
-
-        val plain = editor()
-        val encrypted = editor()
-        val stats = applySettingsWithGitHubFixture(csvRows, plain, encrypted)
-
-        assertEquals(
-            RescueFiles.SettingsImportStats(imported = rows.size, encryptedSkipped = 0),
-            stats
-        )
-        verify { plain.putString("languageApp", "en") }
-        verify { plain.putInt("downloadQuality", 2) }
-        verify { plain.putLong("lastSyncMillis", 1_729_000_000_000L) }
-        verify { plain.putFloat("playbackSpeed", 1.5f) }
-        verify { plain.putBoolean("persistentQueue", true) }
-        verify(exactly = 1) { plain.putString(any(), any()) }
-        verify(exactly = 1) { plain.putInt(any(), any()) }
-        verify(exactly = 1) { plain.putLong(any(), any()) }
-        verify(exactly = 1) { plain.putFloat(any(), any()) }
-        verify(exactly = 1) { plain.putBoolean(any(), any()) }
-        verify(exactly = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.size) { encrypted.putString(any(), any()) }
-        verify { encrypted.putString("githubBackupIdentity", githubIdentityFixture) }
-    }
-
-    // Encrypted key routing
-
-    private val allKeysMap: Map<String, Any?> = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.associateWith { "x" }
-
-    private fun credentialKeys(ytb: Boolean, discord: Boolean, lastfm: Boolean, includeProxy: Boolean = false): Set<String> =
-        SettingsArchiveCredentials.buildCredentialExport(allKeysMap, ytb, discord, lastfm, includeProxy)
-            .map { it.second }
-            .toSet()
+    fun `YouTube keys match the regular settings export`() = RescueCredentialArchiveCases.`YouTube keys match the regular settings export`()
 
     @Test
-    fun `YouTube keys match the regular settings export`() {
-        assertEquals(SettingsArchiveCredentials.YTB_KEYS.toSet(), credentialKeys(ytb = true, discord = false, lastfm = false))
-    }
+    fun `Discord keys match the regular settings export`() = RescueCredentialArchiveCases.`Discord keys match the regular settings export`()
 
     @Test
-    fun `Discord keys match the regular settings export`() {
-        assertEquals(SettingsArchiveCredentials.DISCORD_KEYS.toSet(), credentialKeys(ytb = false, discord = true, lastfm = false))
-    }
+    fun `Discord keys cover every advanced presence setting`() = RescueCredentialArchiveCases.`Discord keys cover every advanced presence setting`()
 
     @Test
-    fun `Discord keys cover every advanced presence setting`() {
-        assertTrue(
-            discordAdvancedSettingKeys.all { it in SettingsArchiveCredentials.DISCORD_KEYS },
-            "every advanced Discord setting must be exported and import-routed with the credentials"
-        )
-    }
+    fun `Discord keys still carry the legacy section keys`() = RescueCredentialArchiveCases.`Discord keys still carry the legacy section keys`()
 
     @Test
-    fun `Discord keys still carry the legacy section keys`() {
-        val legacyKeys = listOf(
-            discordPersonalAccessTokenKey, discordAvatarKey, discordUsernameKey,
-            isDiscordPresenceEnabledKey, isDiscordBrowsingEnabledKey
-        )
-        assertTrue(
-            legacyKeys.all { it in SettingsArchiveCredentials.DISCORD_KEYS },
-            "the legacy Discord section keys must remain exported"
-        )
-    }
+    fun `Last fm keys match the regular settings export`() = RescueCredentialArchiveCases.`Last fm keys match the regular settings export`()
 
     @Test
-    fun `Last fm keys match the regular settings export`() {
-        assertEquals(SettingsArchiveCredentials.LASTFM_KEYS.toSet(), credentialKeys(ytb = false, discord = false, lastfm = true))
-    }
+    fun `Last fm session key is treated as encrypted`() = RescueCredentialArchiveCases.`Last fm session key is treated as encrypted`()
 
     @Test
-    fun `Last fm session key is treated as encrypted`() {
-        assertTrue(lastfmSessionKey in SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS)
-    }
+    fun `normal preference keys are not encrypted`() = RescueCredentialArchiveCases.`normal preference keys are not encrypted`()
 
     @Test
-    fun `normal preference keys are not encrypted`() {
-        assertFalse("languageApp" in SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS)
-        assertFalse("persistentQueue" in SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS)
-        assertFalse("skipSilence" in SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS)
-    }
+    fun `YTB DISCORD and LASTFM key lists are disjoint`() = RescueCredentialArchiveCases.`YTB DISCORD and LASTFM key lists are disjoint`()
 
     @Test
-    fun `YTB DISCORD and LASTFM key lists are disjoint`() {
-        val ytb = SettingsArchiveCredentials.YTB_KEYS.toSet()
-        val discord = SettingsArchiveCredentials.DISCORD_KEYS.toSet()
-        val lastfm = SettingsArchiveCredentials.LASTFM_KEYS.toSet()
-
-        assertTrue((ytb intersect discord).isEmpty(), "YTB and Discord keys overlap")
-        assertTrue((ytb intersect lastfm).isEmpty(), "YTB and Last.fm keys overlap")
-        assertTrue((discord intersect lastfm).isEmpty(), "Discord and Last.fm keys overlap")
-    }
+    fun `ALL_ENCRYPTED_KEYS is the union of the credential groups and the app-owned encrypted settings`() = RescueCredentialArchiveCases.`ALL_ENCRYPTED_KEYS is the union of the credential groups and the app-owned encrypted settings`()
 
     @Test
-    fun `ALL_ENCRYPTED_KEYS is the union of the credential groups and the app-owned encrypted settings`() {
-        val expected = (
-            SettingsArchiveCredentials.YTB_KEYS + SettingsArchiveCredentials.DISCORD_KEYS + SettingsArchiveCredentials.LASTFM_KEYS + SettingsArchiveCredentials.PROXY_KEYS + "githubBackupIdentity"
-            ).toSet()
-        assertEquals(expected, SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.toSet())
-    }
+    fun `the proxy password key is treated as encrypted`() = RescueCredentialArchiveCases.`the proxy password key is treated as encrypted`()
 
     @Test
-    fun `the proxy password key is treated as encrypted`() {
-        assertTrue(proxyPasswordEncryptedKey in SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS)
-    }
-
-    @Test
-    fun `buildProxyEntries exports the password when set and is empty otherwise`() {
-        val withPassword = SettingsArchiveCredentials.buildProxyEntries(mapOf(proxyPasswordEncryptedKey to "s3cret"))
-        assertEquals(listOf(Triple("String", proxyPasswordEncryptedKey, "s3cret")), withPassword)
-
-        val empty = SettingsArchiveCredentials.buildProxyEntries(mapOf(proxyPasswordEncryptedKey to null))
-        assertTrue(empty.isEmpty())
-    }
+    fun `buildProxyEntries exports the password when set and is empty otherwise`() = RescueCredentialArchiveCases.`buildProxyEntries exports the password when set and is empty otherwise`()
 
     // Clear cache / delete downloads (file-based cores)
-
-    private fun File.dirWithFile(name: String): File = apply {
-        mkdirs()
-        File(this, name).writeText("x")
-    }
 
     @Test
     fun `clear cache removes caches but never downloaded media`(@TempDir tmp: File) {
@@ -518,15 +242,6 @@ class RescueFilesTest {
     }
 
     // Database files: reset / restore / import
-
-    /** Writes a database main file, plus the side files that are given, into [dir]. */
-    private fun writeDb(dir: File, main: String, wal: String? = null, shm: String? = null): File {
-        dir.mkdirs()
-        val db = File(dir, "data.db").apply { writeText(main) }
-        wal?.let { File(dir, "data.db-wal").writeText(it) }
-        shm?.let { File(dir, "data.db-shm").writeText(it) }
-        return db
-    }
 
     @Test
     fun `moving a database takes its wal and shm along and leaves no stale side file behind`(@TempDir tmp: File) {
@@ -668,8 +383,6 @@ class RescueFilesTest {
     }
 
     // Settings import routing (credentials vs regular settings)
-
-    private fun editor() = mockk<SharedPreferences.Editor>(relaxed = true)
 
     @Test
     fun `credential keys go to the encrypted editor and the rest to the plain one`() {

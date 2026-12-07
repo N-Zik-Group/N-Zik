@@ -2168,6 +2168,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(android): separate settings keys and Rewind presentation
   - Move settings key groups and Rewind presentation support into their owning packages.
   - Preserve the order of 2,131 resource alias pairs and the existing preference and Rewind behavior.
+- test(android): separate data and integration test fixtures
+  - Move database, Bridge, Rescue, maintenance and updater fixtures alongside the existing test entry points.
+  - Preserve the original assertions and test discovery.
 
 Other:
 
