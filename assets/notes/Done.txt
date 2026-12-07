@@ -2183,6 +2183,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(glass): separate rendering and interaction scenarios
   - Move Glass scene and interaction scenarios from their JUnit entry-point files.
   - Keep the Compose rules, fixture ownership and assertions.
+- test(player): separate artwork and transport scenarios
+  - Move player rendering, artwork, layout and transport fixtures without renaming annotated test entry points.
+  - The portrait artwork size case passed on isolated replay after an intermittent grouped failure.
 
 Other:
 

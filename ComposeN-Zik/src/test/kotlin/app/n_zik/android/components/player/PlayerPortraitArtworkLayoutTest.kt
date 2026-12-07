@@ -35,12 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
@@ -119,6 +116,8 @@ import org.robolectric.annotation.GraphicsMode
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalTextApi::class)
 class PlayerPortraitArtworkLayoutTest {
+    private val playerPortraitArtworkMeasurements by lazy { PlayerPortraitArtworkMeasurements(compose) }
+
     @get:Rule val compose = createComposeRule()
     @get:Rule val files = TemporaryFolder()
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
@@ -196,17 +195,17 @@ class PlayerPortraitArtworkLayoutTest {
                 }
             }
         } }
-        compose.waitUntil(10_000) { paintedCoverSize("small.viewport").first > 0 }
+        compose.waitUntil(10_000) { playerPortraitArtworkMeasurements.paintedCoverSize("small.viewport").first > 0 }
         for (playerType in listOf(PlayerType.Essential, PlayerType.Modern)) {
             compose.runOnIdle { type.value = playerType; slotHeight.value = 464.dp; preference.value = 100f }
-            compose.waitUntil(10_000) { paintedCoverSize("small.viewport").first > 0 }
+            compose.waitUntil(10_000) { playerPortraitArtworkMeasurements.paintedCoverSize("small.viewport").first > 0 }
             for (height in listOf(464.dp, 448.dp, 148.dp, 60.dp, 32.dp, 31.dp, 30.dp, 17.dp, 16.dp, 0.dp)) {
                 for (size in listOf(100f, 90f, 100f)) {
                     compose.runOnIdle { type.value = playerType; slotHeight.value = height; preference.value = size }
                     val decoration = if (playerType == PlayerType.Essential) 16.dp else 0.dp
                     val expected = (minOf(448.dp, (height - decoration).coerceAtLeast(0.dp)) -
                         playerThumbnailPadding(size) * 2 - if (playerType == PlayerType.Modern) 20.dp else 0.dp).coerceAtLeast(0.dp)
-                    val painted = paintedCoverSize("small.viewport")
+                    val painted = playerPortraitArtworkMeasurements.paintedCoverSize("small.viewport")
                     val label = "type=$playerType height=$height size=$size"
                     assertEquals("Actual cover width $label", with(compose.density) { expected.toPx() },
                         painted.first.toFloat(), 2f)
@@ -260,9 +259,9 @@ class PlayerPortraitArtworkLayoutTest {
         }
         for (enabled in listOf(false, true, false)) {
             compose.runOnIdle { optional.value = enabled }
-            val cover = bounds("budget.cover")
-            val info = bounds("budget.info")
-            val toolbar = bounds("budget.toolbar")
+            val cover = playerPortraitArtworkMeasurements.bounds("budget.cover")
+            val info = playerPortraitArtworkMeasurements.bounds("budget.info")
+            val toolbar = playerPortraitArtworkMeasurements.bounds("budget.toolbar")
             assertEquals(448f * compose.density.density, cover.height, 1f)
             assertEquals(cover.bottom, info.top, 1f)
             assertEquals(900f * compose.density.density, toolbar.bottom, 1f)
@@ -334,7 +333,7 @@ class PlayerPortraitArtworkLayoutTest {
                     })
             }
         } }
-        compose.waitUntil(10_000) { paintedCoverSize().first > 0 }
+        compose.waitUntil(10_000) { playerPortraitArtworkMeasurements.paintedCoverSize().first > 0 }
         for (usableHeight in listOf(900.dp, 925.dp, 997.dp)) for (isExpanded in listOf(true, false)) {
             for (enabled in listOf(false, true, false)) for (preference in listOf(100f, 90f, 100f)) {
                 compose.runOnIdle {
@@ -345,10 +344,10 @@ class PlayerPortraitArtworkLayoutTest {
                     Snapshot.sendApplyNotifications()
                 }
                 val label = "height=$usableHeight expanded=$isExpanded glass=$enabled size=$preference"
-                val pixels = paintedCoverSize()
+                val pixels = playerPortraitArtworkMeasurements.paintedCoverSize()
                 val width = with(compose.density) { 448.dp.toPx() }
                 val verticalPadding = with(compose.density) { 16.dp.toPx() }
-                val available = bounds("real.viewport").height - bounds("real.header").height - measuredNaturalLower
+                val available = playerPortraitArtworkMeasurements.bounds("real.viewport").height - playerPortraitArtworkMeasurements.bounds("real.header").height - measuredNaturalLower
                 val slotHeight = minOf(width + verticalPadding, available)
                 val expected = minOf(width, slotHeight - verticalPadding) -
                     with(compose.density) { playerThumbnailPadding(preference).toPx() * 2 }
@@ -356,16 +355,16 @@ class PlayerPortraitArtworkLayoutTest {
                 assertEquals("Artwork stays square $label", pixels.first.toFloat(), pixels.second.toFloat(), 1f)
                 if (usableHeight == 997.dp && preference == 100f)
                     assertEquals("Full width is actually painted when it fits $label", width, pixels.first.toFloat(), 2f)
-                val slot = bounds("real.artworkSlot")
-                val info = bounds("player.informationRegion.info")
-                val transport = bounds("player.transport.row")
-                val actions = bounds("real.actions")
-                assertTrue("Cover below header $label", slot.top >= bounds("real.header").bottom - 1f)
+                val slot = playerPortraitArtworkMeasurements.bounds("real.artworkSlot")
+                val info = playerPortraitArtworkMeasurements.bounds("player.informationRegion.info")
+                val transport = playerPortraitArtworkMeasurements.bounds("player.transport.row")
+                val actions = playerPortraitArtworkMeasurements.bounds("real.actions")
+                assertTrue("Cover below header $label", slot.top >= playerPortraitArtworkMeasurements.bounds("real.header").bottom - 1f)
                 assertTrue("Metadata below artwork slot $label", info.top >= slot.bottom - 1f)
                 assertTrue("Transport clears metadata $label", transport.top >= info.bottom - 1f)
-                assertTrue("Transport clears toolbar $label", transport.bottom <= bounds(
+                assertTrue("Transport clears toolbar $label", transport.bottom <= playerPortraitArtworkMeasurements.bounds(
                     if (enabled) "player.actionToolbar.material" else "real.lower.lyrics").top + 1f)
-                assertTrue("Toolbar remains accessible $label", actions.bottom <= bounds("real.viewport").bottom + 1f)
+                assertTrue("Toolbar remains accessible $label", actions.bottom <= playerPortraitArtworkMeasurements.bounds("real.viewport").bottom + 1f)
             }
         }
     }
@@ -438,13 +437,13 @@ class PlayerPortraitArtworkLayoutTest {
                     Snapshot.sendApplyNotifications()
                 }
                 val label = "height=$usableHeight expanded=$isExpanded glass=$enabled"
-                val cover = bounds("visible.cover")
-                val slot = bounds("visible.artwork")
-                val info = bounds("player.informationRegion.info")
-                val timeline = bounds("player.informationRegion.timeline")
-                val transport = bounds("player.transport.row")
-                val menu = bounds("visible.menu")
-                val viewport = bounds("visible.viewport")
+                val cover = playerPortraitArtworkMeasurements.bounds("visible.cover")
+                val slot = playerPortraitArtworkMeasurements.bounds("visible.artwork")
+                val info = playerPortraitArtworkMeasurements.bounds("player.informationRegion.info")
+                val timeline = playerPortraitArtworkMeasurements.bounds("player.informationRegion.timeline")
+                val transport = playerPortraitArtworkMeasurements.bounds("player.transport.row")
+                val menu = playerPortraitArtworkMeasurements.bounds("visible.menu")
+                val viewport = playerPortraitArtworkMeasurements.bounds("visible.viewport")
                 assertTrue("Metadata retains real height $label", info.height > 0f)
                 assertTrue("Timeline retains real height $label", timeline.height > 0f)
                 assertTrue("Transport retains real height $label", transport.height > 0f)
@@ -453,7 +452,7 @@ class PlayerPortraitArtworkLayoutTest {
                 assertTrue("Transport clears information $label", transport.top >= timeline.bottom - 1f)
                 assertTrue("Transport clears actions $label", transport.bottom <= menu.top + 1f)
                 assertTrue("Actions stay inside viewport $label", menu.bottom <= viewport.bottom + 1f)
-                assertEquals("Actions retain bottom slot $label", viewport.bottom, bounds("visible.actions").bottom, 1f)
+                assertEquals("Actions retain bottom slot $label", viewport.bottom, playerPortraitArtworkMeasurements.bounds("visible.actions").bottom, 1f)
             }
         }
     }
@@ -503,15 +502,6 @@ class PlayerPortraitArtworkLayoutTest {
         val revision = ImageCacheFactory.artworkFileRevision(uri.toString())
         artworkCache[MemoryCache.Key("local-artwork-fixture-$revision")] = MemoryCache.Value(decoded.asImage())
         return uri
-    }
-
-    private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-
-    private fun paintedCoverSize(tag: String = "real.thumbnail"): Pair<Int, Int> {
-        val pixels = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage().toPixelMap()
-        fun red(x: Int, y: Int) = pixels[x, y].let { it.red > .9f && it.green < .1f && it.blue < .1f }
-        return (0 until pixels.width).count { red(it, pixels.height / 2) } to
-            (0 until pixels.height).count { red(pixels.width / 2, it) }
     }
 
     @Composable private fun AppearanceProvider(content: @Composable () -> Unit) {
