@@ -2186,6 +2186,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(player): separate artwork and transport scenarios
   - Move player rendering, artwork, layout and transport fixtures without renaming annotated test entry points.
   - The portrait artwork size case passed on isolated replay after an intermittent grouped failure.
+- test(settings): separate settings and search test fixtures
+  - Move settings page, storage and search support alongside the original test suites.
+  - Preserve all 45 SettingsSearchTargetTest cases and their CI filter.
 
 Other:
 

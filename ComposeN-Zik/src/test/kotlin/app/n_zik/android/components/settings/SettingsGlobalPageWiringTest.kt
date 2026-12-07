@@ -1,9 +1,7 @@
 package app.n_zik.android.components.settings
 
 import androidx.compose.foundation.layout.WindowInsets
-
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -17,7 +15,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import android.app.Application
 import android.content.Context
-import android.os.Looper
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -59,7 +56,6 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.SettingsGlobalPage
 import app.n_zik.android.components.settings.common.SettingsPageItem
-import app.n_zik.android.components.settings.common.SettingsUpdateItem
 import app.n_zik.android.components.settings.common.searchSettingsEntries
 import app.n_zik.android.components.settings.common.parentCard
 import app.n_zik.android.components.settings.common.hasAutoUpdate
@@ -85,7 +81,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.text.SimpleDateFormat
-import java.time.Duration
 import java.util.Date
 import java.util.Locale
 
@@ -93,6 +88,8 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class SettingsGlobalPageWiringTest {
+
+    private val settingsGlobalResultsFixture by lazy { SettingsGlobalResultsFixture(composeRule) }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -131,32 +128,10 @@ class SettingsGlobalPageWiringTest {
     }
 
     /**
-     * Drives the frozen Compose clock and the Robolectric main looper until
-     * [condition] holds (or [timeoutMs] elapses). No `waitForIdle` in the loop:
-     * on a frozen clock the infinite marquee keeps it from ever settling, so
-     * advancing the clock IS the pump. [label] is reported on timeout.
-     */
-    private fun pumpUntil(label: String, timeoutMs: Long, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            composeRule.mainClock.advanceTimeBy(250)
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250))
-            if (condition()) return
-        }
-        assertTrue("[$label] not met within ${timeoutMs}ms", condition())
-    }
-
-    /** One pump step: settles click handlers and finite animations on the frozen clock. */
-    private fun settle() {
-        composeRule.mainClock.advanceTimeBy(500)
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
-    }
-
-    /**
      * Composes the page on a frozen clock and pumps until [ready]. The default
      * marker is "both group cards are composed" (first + last row present).
      */
-    private fun showGlobalPage(ready: () -> Boolean = { pageIsComposed() }) {
+    private fun showGlobalPage(ready: () -> Boolean = { settingsGlobalResultsFixture.pageIsComposed() }) {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             CompositionLocalProvider(LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0), LocalAppearance provides appearance, LocalSettingsSearchMessage provides { messages += it }) {
@@ -166,14 +141,9 @@ class SettingsGlobalPageWiringTest {
                 )
             }
         }
-        pumpUntil("the global page is composed", 30_000) { ready() }
-        settle()
+        settingsGlobalResultsFixture.pumpUntil("the global page is composed", 30_000) { ready() }
+        settingsGlobalResultsFixture.settle()
     }
-
-    private fun pageIsComposed(): Boolean = runCatching {
-        composeRule.onNodeWithTag("settings_global_update").fetchSemanticsNode()
-        composeRule.onNodeWithTag("settings_global_category_system").fetchSemanticsNode()
-    }.isSuccess
 
     @Test fun activeProfileSharesTheFirstCardWithAboutAndUpdateAndOpensProfiles() {
         val face = mutableStateOf(ProfileFace("First Listener", FaceAvatar.Initials("First Listener")))
@@ -187,7 +157,7 @@ class SettingsGlobalPageWiringTest {
                 SettingsGlobalPage(onItemSelected = { selectedItem = it }, onCardSelected = { _, _ -> })
             }
         }
-        pumpUntil("profile shortcut", 30_000) {
+        settingsGlobalResultsFixture.pumpUntil("profile shortcut", 30_000) {
             runCatching { composeRule.onNodeWithTag("settings_global_profile_open").fetchSemanticsNode() }.isSuccess
         }
         composeRule.onNodeWithText("First Listener").assertIsDisplayed()
@@ -199,12 +169,12 @@ class SettingsGlobalPageWiringTest {
         assertTrue(profile.fetchSemanticsNode().boundsInRoot.top < about.fetchSemanticsNode().boundsInRoot.top)
         assertTrue(about.fetchSemanticsNode().boundsInRoot.top < update.fetchSemanticsNode().boundsInRoot.top)
         composeRule.runOnIdle { face.value = ProfileFace("Second Listener", FaceAvatar.Initials("Second Listener")) }
-        settle()
-        pumpUntil("updated profile name", 30_000) {
+        settingsGlobalResultsFixture.settle()
+        settingsGlobalResultsFixture.pumpUntil("updated profile name", 30_000) {
             runCatching { composeRule.onNodeWithText("Second Listener").assertIsDisplayed() }.isSuccess
         }
         profile.performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
         assertEquals("profiles", selectedItem?.categoryId)
     }
 
@@ -238,17 +208,17 @@ class SettingsGlobalPageWiringTest {
         composeRule.onNodeWithText("Audio controls").assertDoesNotExist()
         composeRule.onNodeWithText("Network controls").assertDoesNotExist()
         composeRule.onNodeWithTag("settings_global_search").performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithTag("settings_global_category_about", useUnmergedTree = true).assertIsNotDisplayed()
         composeRule.onNodeWithTag("settings_global_update", useUnmergedTree = true).assertIsNotDisplayed()
         composeRule.onNodeWithText("Audio controls").assertExists()
         composeRule.onNodeWithText("Network controls").assertExists()
         composeRule.onNodeWithTag("settings_global_search").performTextInput("Audio")
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithText("Audio controls").assertExists()
         composeRule.onNodeWithText("Network controls").assertDoesNotExist()
         composeRule.onNodeWithText("Audio controls").performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onAllNodesWithText("Audio controls").assertCountEquals(1)
         composeRule.onNodeWithTag("settings_global_search").assertTextEquals("Audio controls")
     }
@@ -264,7 +234,7 @@ class SettingsGlobalPageWiringTest {
                 SettingsGlobalPage(onItemSelected = {}, onCardSelected = { _, _ -> })
             }
         }
-        pumpUntil("global page", 30_000) { pageIsComposed() }
+        settingsGlobalResultsFixture.pumpUntil("global page", 30_000) { settingsGlobalResultsFixture.pageIsComposed() }
         val list = composeRule.onNodeWithTag("settings_global_list").fetchSemanticsNode()
         val root = composeRule.onRoot().fetchSemanticsNode()
         assertEquals("navigation/player overlays must not clip the viewport", root.boundsInRoot.bottom, list.boundsInRoot.bottom, 1f)
@@ -273,34 +243,25 @@ class SettingsGlobalPageWiringTest {
         composeRule.onNodeWithTag("settings_global_list").performSemanticsAction(SemanticsActions.ScrollBy) {
             it(0f, 100000f)
         }
-        settle()
+        settingsGlobalResultsFixture.settle()
         val last = composeRule.onNodeWithTag("settings_global_category_system").fetchSemanticsNode()
         assertTrue("the final row must clear navigation/player overlays", last.boundsInRoot.bottom <= list.boundsInRoot.bottom - expectedPixels + 1f)
-    }
-
-    private fun assertGlobalCannotScroll() {
-        val list = composeRule.onNodeWithTag("settings_global_list")
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1000f) }
-        settle()
-        val range = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        assertEquals("no forward or backward scroll range", 0f, range.maxValue(), 0f)
-        assertEquals(0f, range.value(), 0f)
     }
 
     @Test fun focusedBlankAndUnmatchedAndSingleResultSearchesCannotScroll() {
         showGlobalPage()
         composeRule.onNodeWithTag("settings_global_search").performClick()
-        settle()
-        assertGlobalCannotScroll()
+        settingsGlobalResultsFixture.settle()
+        settingsGlobalResultsFixture.assertGlobalCannotScroll()
         composeRule.onNodeWithTag("settings_global_search").performTextInput("zzz_no_match")
-        settle()
-        assertGlobalCannotScroll()
+        settingsGlobalResultsFixture.settle()
+        settingsGlobalResultsFixture.assertGlobalCannotScroll()
         composeRule.onNodeWithTag("settings_global_search").performSemanticsAction(SemanticsActions.SetText) {
             it(androidx.compose.ui.text.AnnotatedString(context.getString(R.string.settings_audio_skip_silence_label)))
         }
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithTag("settings_global_entry_general.audio_effects.skip_silence").assertIsDisplayed()
-        assertGlobalCannotScroll()
+        settingsGlobalResultsFixture.assertGlobalCannotScroll()
     }
 
     @Test
@@ -425,12 +386,12 @@ class SettingsGlobalPageWiringTest {
         }
 
         val blockedMessage = composeRule.onNodeWithTag("settings_global_update_blocked_message", useUnmergedTree = true)
-        pumpUntil("the blocked explanation is composed", 30_000) {
+        settingsGlobalResultsFixture.pumpUntil("the blocked explanation is composed", 30_000) {
             runCatching { blockedMessage.fetchSemanticsNode().boundsInRoot.height > 0f }.getOrDefault(false)
         }
 
         composeRule.onNodeWithTag("settings_global_update").assertIsEnabled().performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
         assertEquals(NavRoutes.updater.name, selectedItem?.route)
         assertTrue(
             "the blocked explanation must be shown on the right of the row",
@@ -450,7 +411,7 @@ class SettingsGlobalPageWiringTest {
         showGlobalPage()
 
         composeRule.onNodeWithTag("settings_global_update").performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
 
         val item = selectedItem
         assertEquals(NavRoutes.updater.name, item?.route)
@@ -464,7 +425,7 @@ class SettingsGlobalPageWiringTest {
 
         // Exercise the route callback directly; this is not a scrolling test.
         composeRule.onNodeWithTag("settings_global_category_youtube").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        settle()
+        settingsGlobalResultsFixture.settle()
 
         val item = selectedItem
         assertEquals("youtube", item?.categoryId)
@@ -481,7 +442,7 @@ class SettingsGlobalPageWiringTest {
             .performTextInput(context.getString(R.string.settings_audio_skip_silence_label))
 
         val result = composeRule.onNodeWithTag("settings_global_entry_general.audio_effects.skip_silence")
-        pumpUntil("the exact setting result is composed", 30_000) {
+        settingsGlobalResultsFixture.pumpUntil("the exact setting result is composed", 30_000) {
             runCatching { result.fetchSemanticsNode() }.isSuccess
         }
         assertTrue(
@@ -496,7 +457,7 @@ class SettingsGlobalPageWiringTest {
         )
 
         result.performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
 
         assertEquals("legacy callback fallback must retain the source tab", 0 to "", selectedCard)
     }
@@ -506,7 +467,7 @@ class SettingsGlobalPageWiringTest {
         showGlobalPage()
         composeRule.onNodeWithTag("settings_global_search")
             .performTextInput(context.getString(R.string.common_playback_section_title))
-        settle()
+        settingsGlobalResultsFixture.settle()
         val category = hasTestTag("settings_result_category_playback")
         composeRule.onNode(category).assertIsDisplayed()
         composeRule.onNode(
@@ -521,13 +482,13 @@ class SettingsGlobalPageWiringTest {
 
         composeRule.onNodeWithTag("settings_global_search")
             .performTextInput(context.getString(R.string.updates_automatic_check_title))
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithTag("settings_global_list")
             .performScrollToKey("item_${R.string.updates_automatic_check_title}")
-        settle()
+        settingsGlobalResultsFixture.settle()
 
         val result = composeRule.onNodeWithTag("settings_global_result_update")
-        pumpUntil("the Update item result is composed", 30_000) {
+        settingsGlobalResultsFixture.pumpUntil("the Update item result is composed", 30_000) {
             runCatching { result.fetchSemanticsNode() }.isSuccess
         }
         assertTrue(
@@ -536,7 +497,7 @@ class SettingsGlobalPageWiringTest {
         )
 
         result.performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
 
         assertEquals("${NavRoutes.updater.name}?settingsTarget=automatic-check", selectedItem?.route)
     }
@@ -602,11 +563,11 @@ class SettingsGlobalPageWiringTest {
 
         composeRule.onNodeWithTag("settings_global_search")
             .performTextInput(context.getString(R.string.theme_store_edit_creator))
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithTag("settings_global_list").performScrollToKey("item_${R.string.theme_store_edit_creator}")
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithTag(tag).assertIsDisplayed().performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
 
         assertEquals(route, selectedItem?.route)
     }
@@ -616,12 +577,12 @@ class SettingsGlobalPageWiringTest {
         every { hasAutoUpdate() } returns false
         showGlobalPage()
         composeRule.onNodeWithTag("settings_global_search").performTextInput("update")
-        settle()
-        scrollToGlobalNode("settings_global_result_update")
+        settingsGlobalResultsFixture.settle()
+        settingsGlobalResultsFixture.scrollToGlobalNode("settings_global_result_update")
 
         val result = composeRule.onNodeWithTag("settings_global_result_update")
         result.assertIsEnabled().performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
         assertEquals(NavRoutes.updater.name, selectedItem?.route)
         composeRule.onNodeWithTag("settings_global_update_blocked_message", useUnmergedTree = true).assertExists()
     }
@@ -644,34 +605,22 @@ class SettingsGlobalPageWiringTest {
                 }
             }
         }
-        pumpUntil("global navigation entry", 30_000) { pageIsComposed() }
+        settingsGlobalResultsFixture.pumpUntil("global navigation entry", 30_000) { settingsGlobalResultsFixture.pageIsComposed() }
         val query = context.getString(R.string.audio_effects)
         composeRule.onNodeWithTag("settings_global_search").performTextInput(query)
-        settle()
-        scrollToGlobalNode("settings_global_result_0_${R.string.audio_effects}")
+        settingsGlobalResultsFixture.settle()
+        settingsGlobalResultsFixture.scrollToGlobalNode("settings_global_result_0_${R.string.audio_effects}")
         val result = composeRule.onNodeWithTag("settings_global_result_0_${R.string.audio_effects}")
-        pumpUntil("audio result", 30_000) { runCatching { result.fetchSemanticsNode() }.isSuccess }
+        settingsGlobalResultsFixture.pumpUntil("audio result", 30_000) { runCatching { result.fetchSemanticsNode() }.isSuccess }
         result.performSemanticsAction(SemanticsActions.OnClick) { it() }
-        pumpUntil("destination", 30_000) {
+        settingsGlobalResultsFixture.pumpUntil("destination", 30_000) {
             runCatching { composeRule.onNodeWithText("Destination").fetchSemanticsNode() }.isSuccess
         }
         composeRule.runOnIdle { navigation.popBackStack() }
-        pumpUntil("restored result", 30_000) { runCatching { result.fetchSemanticsNode() }.isSuccess }
-        scrollToGlobalNode("settings_global_search")
+        settingsGlobalResultsFixture.pumpUntil("restored result", 30_000) { runCatching { result.fetchSemanticsNode() }.isSuccess }
+        settingsGlobalResultsFixture.scrollToGlobalNode("settings_global_search")
         composeRule.onNodeWithTag("settings_global_search").assertTextEquals(query)
         composeRule.onNodeWithTag("settings_global_category_playback").assertDoesNotExist()
-    }
-
-    private fun scrollToGlobalNode(tag: String) {
-        val key = when {
-            tag == "settings_global_search" -> "search_controls"
-            tag == "settings_global_result_update" -> "item_${R.string.common_action_update}"
-            tag.startsWith("settings_global_entry_") -> "entry_${tag.removePrefix("settings_global_entry_")}"
-            tag.startsWith("settings_global_result_") -> "card_${tag.removePrefix("settings_global_result_")}"
-            else -> error("Unknown global item tag: $tag")
-        }
-        composeRule.onNodeWithTag("settings_global_list").performScrollToKey(key)
-        settle()
     }
 
     @Test
@@ -681,14 +630,14 @@ class SettingsGlobalPageWiringTest {
         val lastTag = "settings_global_entry_${results.last().id}"
         showGlobalPage()
         composeRule.onNodeWithTag("settings_global_search").performTextInput("e")
-        settle()
+        settingsGlobalResultsFixture.settle()
         composeRule.onNodeWithTag("settings_global_entry_${results.first().id}").assertExists()
         composeRule.onNodeWithTag(lastTag).assertDoesNotExist()
         val range = composeRule.onNodeWithTag("settings_global_list").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("many results must retain genuine scrolling", range.maxValue() > 0f)
-        scrollToGlobalNode(lastTag)
+        settingsGlobalResultsFixture.scrollToGlobalNode(lastTag)
         composeRule.onNodeWithTag(lastTag).assertIsDisplayed().performClick()
-        settle()
+        settingsGlobalResultsFixture.settle()
         assertEquals(results.last().tab to results.last().parentCard().focusId, selectedCard)
     }
 
@@ -698,7 +647,7 @@ class SettingsGlobalPageWiringTest {
 
         composeRule.onNodeWithTag("settings_global_search").performTextInput("zzz_no_match")
 
-        pumpUntil("the no-results toast is emitted", 30_000) {
+        settingsGlobalResultsFixture.pumpUntil("the no-results toast is emitted", 30_000) {
             messages.contains(context.getString(R.string.search_no_results_message))
         }
         composeRule.onNodeWithText(context.getString(R.string.search_no_results_message)).assertDoesNotExist()

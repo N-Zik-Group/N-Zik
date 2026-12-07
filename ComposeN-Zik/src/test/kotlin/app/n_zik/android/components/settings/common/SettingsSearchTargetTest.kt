@@ -1,9 +1,5 @@
 package app.n_zik.android.components.settings.common
 
-import androidx.compose.foundation.layout.WindowInsets
-
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-
 import android.Manifest
 import android.app.Application
 import android.content.Context
@@ -11,14 +7,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -32,14 +24,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.AnimatedGradient
@@ -56,7 +45,6 @@ import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.autoDownloadSongKey
@@ -91,8 +79,6 @@ import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDi
 import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
-import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
-import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
 import app.n_zik.android.components.settings.data.measureStorage
 import app.n_zik.android.components.settings.data.partitionStorage
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
@@ -119,6 +105,15 @@ import org.robolectric.shadows.ShadowStatFs
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class SettingsSearchTargetTest {
+    private val settingsSearchTargetHarness by lazy {
+        SettingsSearchTargetHarness(
+            composeRule,
+            context,
+            appearance,
+            messages,
+        )
+    }
+
     @get:Rule val composeRule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val appearance = Appearance(
@@ -147,63 +142,25 @@ class SettingsSearchTargetTest {
 
     private val messages = mutableListOf<String>()
 
-    private fun show(
-        category: String,
-        target: String,
-        parent: String,
-        chrome: Dp = 0.dp,
-        restoration: StateRestorationTester? = null,
-        bottomChrome: Dp = 0.dp,
-        lifecycleOwner: LifecycleOwner? = null,
-    ) {
-        val content: @Composable () -> Unit = {
-            CompositionLocalProvider(
-                LocalPlayerAwareWindowInsets provides WindowInsets(bottom = bottomChrome),
-                LocalAppearance provides appearance,
-                LocalSettingsSearchMessage provides { messages += it },
-                LocalAppHeaderContentInset provides { chrome },
-                LocalAppHeaderOverlayInset provides { chrome },
-                LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current),
-            ) {
-                SettingsCategoryPage(category, mockk(relaxed = true), target, parent)
-            }
-        }
-        if (restoration != null) restoration.setContent(content) else composeRule.setContent(content)
-    }
-
-    private fun pumpUntil(label: String, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 30_000
-        while (System.currentTimeMillis() < deadline) {
-            composeRule.mainClock.advanceTimeBy(50)
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
-            if (condition()) return
-        }
-        assertTrue("$label; messages=$messages", condition())
-    }
-
-    private fun highlighted(id: String, expected: Boolean): Boolean =
-        composeRule.onAllNodes(SemanticsMatcher.expectValue(SettingsTargetId, id), useUnmergedTree = true)
-            .fetchSemanticsNodes().singleOrNull()?.config?.getOrNull(SettingsTargetHighlighted) == expected
-
     @Test fun hiddenSilenceDurationHighlightsItsSwitchAndExpiresWithoutWrites() {
         context.preferences.edit().putBoolean(skipSilenceKey, false).commit()
         val before = context.preferences.all.toMap()
         val target = "general.audio_effects.minimum_silence_length"
         val parent = "general.audio_effects.skip_silence"
-        show("audio", target, parent = "")
-        pumpUntil("hidden duration must highlight its enable switch") { highlighted(parent, true) }
+        settingsSearchTargetHarness.show("audio", target, parent = "")
+        settingsSearchTargetHarness.pumpUntil("hidden duration must highlight its enable switch") { settingsSearchTargetHarness.highlighted(parent, true) }
         composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithTag("settings.target.unavailable").assertDoesNotExist()
         val requirement = "${context.getString(R.string.settings_audio_skip_silence_label)} › ${context.getString(R.string.common_state_on)}"
         assertEquals(listOf(context.getString(R.string.settings_target_prerequisite, requirement)), messages)
         assertEquals(before, context.preferences.all)
         repeat(4) { pulse ->
-            if (pulse > 0) pumpUntil("next highlight pulse must appear") { highlighted(parent, true) }
-            pumpUntil("highlight pulse must turn off") { highlighted(parent, false) }
+            if (pulse > 0) settingsSearchTargetHarness.pumpUntil("next highlight pulse must appear") { settingsSearchTargetHarness.highlighted(parent, true) }
+            settingsSearchTargetHarness.pumpUntil("highlight pulse must turn off") { settingsSearchTargetHarness.highlighted(parent, false) }
         }
         composeRule.mainClock.advanceTimeBy(1000)
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1000))
-        assertTrue("there must be no fifth pulse", highlighted(parent, false))
+        assertTrue("there must be no fifth pulse", settingsSearchTargetHarness.highlighted(parent, false))
         assertEquals("fallback message must be emitted only once", 1, messages.size)
         assertEquals("target focus and highlight must never apply preferences", before, context.preferences.all)
     }
@@ -214,9 +171,9 @@ class SettingsSearchTargetTest {
         val entry = AllSettingsEntryTargets.single {
             it.id == "network.download.settings_enable_autodownload_song_when_playlist_bookmarked"
         }
-        show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes))
-        pumpUntil("The playlist download toggle must be highlighted with automatic downloads off") {
-            highlighted(entry.id, true)
+        settingsSearchTargetHarness.show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes))
+        settingsSearchTargetHarness.pumpUntil("The playlist download toggle must be highlighted with automatic downloads off") {
+            settingsSearchTargetHarness.highlighted(entry.id, true)
         }
         composeRule.onNodeWithTag("settings.target.${entry.id}", useUnmergedTree = true)
             .assertIsDisplayed().assertIsNotEnabled()
@@ -225,7 +182,7 @@ class SettingsSearchTargetTest {
     }
 
     @Test fun `search for disabled gain highlights the normalization switch`() {
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "audio",
             target = "general.audio_effects.settings_loudness_base_gain",
             prerequisite = "general.audio_effects.loudness_normalization",
@@ -235,7 +192,7 @@ class SettingsSearchTargetTest {
     }
 
     @Test fun `search for disabled picture in picture content highlights its switch`() {
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "general.picture_in_picture.settings_pip_module",
             prerequisite = "general.picture_in_picture.settings_enable_pip",
@@ -246,7 +203,7 @@ class SettingsSearchTargetTest {
 
     @Test fun `search for hidden hold to speed rate explains why and highlights its switch`() {
         context.preferences.edit().putBoolean(holdToSpeedUpKey, false).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.cover_and_thumbnail.hold_to_speed_up_rate",
             prerequisite = "appearance.cover_and_thumbnail.hold_to_speed_up",
@@ -257,7 +214,7 @@ class SettingsSearchTargetTest {
 
     @Test fun `search for hidden artwork animation style highlights the animation switch`() {
         context.preferences.edit().putBoolean(showCoverThumbnailAnimationKey, false).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.cover_and_thumbnail.cover_thumbnail_animation_type",
             prerequisite = "appearance.cover_and_thumbnail.show_cover_thumbnail_animation",
@@ -271,7 +228,7 @@ class SettingsSearchTargetTest {
             .putString(playerBackgroundColorsKey, PlayerBackgroundColors.BlurredCoverColor.name)
             .putBoolean(showthumbnailKey, false)
             .commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.cover_and_thumbnail.cover_thumbnail_animation_type",
             prerequisite = "appearance.cover_and_thumbnail.show_thumbnail",
@@ -281,32 +238,16 @@ class SettingsSearchTargetTest {
     }
 
     @Test fun hiddenShrinkWhenPausedRoutesToCoverVisibility() {
-        assertHiddenCoverControlPrerequisite(PlayerType.Essential, "thumbnailpause")
+        settingsSearchTargetHarness.assertHiddenCoverControlPrerequisite(PlayerType.Essential, "thumbnailpause")
     }
 
     @Test fun hiddenFadingEdgeRoutesToCoverVisibility() {
-        assertHiddenCoverControlPrerequisite(PlayerType.Modern, "fadingedge")
-    }
-
-    private fun assertHiddenCoverControlPrerequisite(playerType: PlayerType, target: String) {
-        context.preferences.edit()
-            .putString(playerTypeKey, playerType.name)
-            .putString(playerBackgroundColorsKey, PlayerBackgroundColors.BlurredCoverColor.name)
-            .putBoolean(showthumbnailKey, false)
-            .commit()
-        val id = "appearance.cover_and_thumbnail.$target"
-        val parentCard = AllSettingsEntryTargets.single { it.id == id }.parentCard("player")
-        val parent = settingsCardTargetId(context, parentCard.tab, parentCard.titleRes)
-        show("player", id, parent)
-        pumpUntil("Show thumbnail is highlighted; settings target: $id") {
-            highlighted("appearance.cover_and_thumbnail.show_thumbnail", true)
-        }
-        composeRule.onNodeWithTag("settings.target.$id", useUnmergedTree = true).assertDoesNotExist()
+        settingsSearchTargetHarness.assertHiddenCoverControlPrerequisite(PlayerType.Modern, "fadingedge")
     }
 
     @Test fun `search for hidden fullscreen lyrics controls leads to the cover lyrics switch`() {
         context.preferences.edit().putBoolean(showlyricsthumbnailKey, true).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.full_screen_lyrics_components.controls",
             prerequisite = "appearance.txt_lyrics.show_lyrics_thumbnail",
@@ -320,7 +261,7 @@ class SettingsSearchTargetTest {
             .putBoolean(showlyricsthumbnailKey, false)
             .putBoolean(showTotalTimeQueueKey, false)
             .commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.full_screen_lyrics_components.show_total_time_of_queue",
             prerequisite = "appearance.colors_and_background.show_total_time_of_queue",
@@ -335,7 +276,7 @@ class SettingsSearchTargetTest {
             .putBoolean(showthumbnailKey, true)
             .putString(playerTypeKey, PlayerType.Essential.name)
             .commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.full_screen_lyrics_components.statsfornerds",
             prerequisite = "appearance.player_presets_and_layout.playertype",
@@ -345,7 +286,7 @@ class SettingsSearchTargetTest {
     }
 
     @Test fun `search for removing a missing profile photo explains where to add it`() {
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "profiles",
             target = "embedded.profile.face_photo_remove",
             prerequisite = "embedded.profile.face_photo",
@@ -355,7 +296,7 @@ class SettingsSearchTargetTest {
 
     @Test fun `search for hidden lyrics background leads to the cover lyrics switch`() {
         context.preferences.edit().putBoolean(showlyricsthumbnailKey, false).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.txt_lyrics.show_background_in_lyrics",
             prerequisite = "appearance.txt_lyrics.show_lyrics_thumbnail",
@@ -370,7 +311,7 @@ class SettingsSearchTargetTest {
             .putBoolean(showthumbnailKey, false)
             .putBoolean(showlyricsthumbnailKey, true)
             .commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.txt_lyrics.show_lyrics_thumbnail",
             prerequisite = "appearance.cover_and_thumbnail.show_thumbnail",
@@ -381,7 +322,7 @@ class SettingsSearchTargetTest {
 
     @Test fun `hidden gradient style routes to the background selector`() {
         context.preferences.edit().putString(playerBackgroundColorsKey, PlayerBackgroundColors.BlurredCoverColor.name).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.colors_and_background.gradienttype",
             prerequisite = "appearance.colors_and_background.background_colors",
@@ -395,7 +336,7 @@ class SettingsSearchTargetTest {
             .putString(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient.name)
             .putString(animatedGradientKey, AnimatedGradient.Linear.name)
             .commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.colors_and_background.m3e_always_show_shapes",
             prerequisite = "appearance.colors_and_background.gradienttype",
@@ -408,7 +349,7 @@ class SettingsSearchTargetTest {
     }
 
     @Test fun `search for the inactive swipe variant highlights the swipe switch actually shown`() {
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.player_behavior_and_visuals.disable_vertical_swipe",
             prerequisite = "appearance.player_behavior_and_visuals.disable_horizontal_swipe",
@@ -417,7 +358,7 @@ class SettingsSearchTargetTest {
 
     @Test fun `search for hidden swipe sensitivity highlights the active swipe switch`() {
         context.preferences.edit().putBoolean(disablePlayerHorizontalSwipeKey, true).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.player_behavior_and_visuals.player_swipe_sensitivity",
             prerequisite = "appearance.player_behavior_and_visuals.disable_horizontal_swipe",
@@ -430,8 +371,8 @@ class SettingsSearchTargetTest {
         context.preferences.edit().putBoolean(visualizerEnabledKey, true)
             .putFloat(visualizerLineThicknessKey, 15f).commit()
         val target = "appearance.player_behavior_and_visuals.visualizer_line_thickness"
-        show("player", target, parent = "")
-        pumpUntil("visualizer thickness is highlighted") { highlighted(target, true) }
+        settingsSearchTargetHarness.show("player", target, parent = "")
+        settingsSearchTargetHarness.pumpUntil("visualizer thickness is highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
         val slider = composeRule.onNode(
             hasAnyAncestor(hasTestTag("settings.target.$target")) and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress),
             useUnmergedTree = true,
@@ -446,14 +387,14 @@ class SettingsSearchTargetTest {
             .putInt(currentVisualizerKey, 2)
             .commit()
         val target = "appearance.player_behavior_and_visuals.visualizer_line_thickness"
-        show("player", target, parent = "")
-        pumpUntil("visualizer thickness is highlighted") { highlighted(target, true) }
+        settingsSearchTargetHarness.show("player", target, parent = "")
+        settingsSearchTargetHarness.pumpUntil("visualizer thickness is highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
         composeRule.onNodeWithText(context.getString(R.string.visualizer_line_thickness)).assertIsNotEnabled()
     }
 
     @Test fun `search for custom visualizer color highlights the visible source choice`() {
         context.preferences.edit().putBoolean(visualizerEnabledKey, true).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.player_behavior_and_visuals.color_custom",
             prerequisite = "appearance.player_behavior_and_visuals.visualizer_white_color_option",
@@ -472,9 +413,9 @@ class SettingsSearchTargetTest {
         val entry = searchSettingsEntries(context, query).first()
         assertEquals("nested.privacy.permissions.open.0.clear", entry.id)
 
-        show("privacy", entry.id, parent = "")
+        settingsSearchTargetHarness.show("privacy", entry.id, parent = "")
 
-        pumpUntil("clear history button highlighted") { highlighted(entry.id, true) }
+        settingsSearchTargetHarness.pumpUntil("clear history button highlighted") { settingsSearchTargetHarness.highlighted(entry.id, true) }
         composeRule.onNodeWithTag("permission_journal_dialog").assertIsDisplayed()
         composeRule.onNodeWithTag("settings.target.${entry.id}", useUnmergedTree = true)
             .assertIsDisplayed()
@@ -492,8 +433,8 @@ class SettingsSearchTargetTest {
             // Keep the UI clock and the first sample independent of real I/O scheduling.
             val sample = requireNotNull(partitionStorage(totalBytes = 1_000L, freeBytes = 800L, appBytes = emptyMap()))
             coEvery { measureStorage(any()) } returns sample
-            show("data", target, parent = "")
-            pumpUntil("The theme cache option must be visible and highlighted") { highlighted(target, true) }
+            settingsSearchTargetHarness.show("data", target, parent = "")
+            settingsSearchTargetHarness.pumpUntil("The theme cache option must be visible and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
             composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed().assertIsOff()
             assertTrue(messages.isEmpty())
             assertEquals(before, context.preferences.all)
@@ -516,7 +457,7 @@ class SettingsSearchTargetTest {
             .map { it.canonicalFile }.distinct()
         volumes.forEach { ShadowStatFs.registerStats(it, 0, 0, 0) }
         try {
-            show("data", target, parent = "", lifecycleOwner = owner)
+            settingsSearchTargetHarness.show("data", target, parent = "", lifecycleOwner = owner)
 
             composeRule.mainClock.advanceTimeBy(6_000)
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6))
@@ -524,11 +465,11 @@ class SettingsSearchTargetTest {
             composeRule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
 
             val unavailable = context.getString(R.string.settings_target_unavailable)
-            pumpUntil("unavailable cleanup search reports failure") { messages.contains(unavailable) }
+            settingsSearchTargetHarness.pumpUntil("unavailable cleanup search reports failure") { messages.contains(unavailable) }
             composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertDoesNotExist()
 
             volumes.forEach { ShadowStatFs.registerStats(it, 10_000, 8_000, 8_000) }
-            pumpUntil("manual cleanup becomes available after storage measurement recovers") {
+            settingsSearchTargetHarness.pumpUntil("manual cleanup becomes available after storage measurement recovers") {
                 composeRule.onAllNodesWithTag("data.storage.cleanup.all", useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
@@ -549,10 +490,10 @@ class SettingsSearchTargetTest {
         val route = Uri.parse(entry.destinationRoute(context, "data", stale))
         val before = context.preferences.all.toMap()
 
-        show("data", requireNotNull(route.getQueryParameter("target")), parent = "")
+        settingsSearchTargetHarness.show("data", requireNotNull(route.getQueryParameter("target")), parent = "")
 
         val unavailable = context.getString(R.string.settings_target_unavailable)
-        pumpUntil("stale storage identity rejected") { messages.contains(unavailable) }
+        settingsSearchTargetHarness.pumpUntil("stale storage identity rejected") { messages.contains(unavailable) }
         composeRule.onNodeWithTag("settings.target.${entry.id}", useUnmergedTree = true).assertDoesNotExist()
         assertEquals(before, context.preferences.all)
     }
@@ -562,7 +503,7 @@ class SettingsSearchTargetTest {
         assertEquals(false, context.hasDeviceAudioPermission())
         val prerequisite = "other.on_device.enabled"
         val bottomChrome = 96.dp
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "data",
             target = "other.on_device.folders",
             prerequisite = prerequisite,
@@ -585,7 +526,7 @@ class SettingsSearchTargetTest {
         val profilePrefs = profileDataPrefs(context, "default")
         profilePrefs.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, true).commit()
         val before = profilePrefs.all.toMap()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "data",
             target = "other.on_device.scan_on_startup",
             prerequisite = LocalMusicPermissionTarget,
@@ -601,7 +542,7 @@ class SettingsSearchTargetTest {
         mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns accountPrefs
         try {
-            assertSearchHighlightsPrerequisite(
+            settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
                 category = "youtube",
                 target = "accounts.youtube_music.account_login",
                 prerequisite = "accounts.youtube_music.enable_youtube_music_login",
@@ -617,7 +558,7 @@ class SettingsSearchTargetTest {
     @Test fun `search for a hidden custom palette color highlights the palette selector`() {
         context.preferences.edit().putString(colorPaletteNameKey, ColorPaletteName.Dynamic.name).commit()
 
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "interface",
             target = "ui.theme.color_background_1.dark",
             prerequisite = "ui.theme.theme",
@@ -629,7 +570,7 @@ class SettingsSearchTargetTest {
     @Test fun `search for keep dark mode points to the dynamic theme`() {
         context.preferences.edit().putString(colorPaletteNameKey, ColorPaletteName.Default.name).commit()
 
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "interface",
             target = "ui.theme.respect_brightness",
             prerequisite = "ui.theme.theme",
@@ -640,7 +581,7 @@ class SettingsSearchTargetTest {
     @Test fun `search for custom colors points to the custom colors theme`() {
         context.preferences.edit().putString(colorPaletteNameKey, ColorPaletteName.Dynamic.name).commit()
 
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "interface",
             target = "ui.theme.customcolor",
             prerequisite = "ui.theme.theme",
@@ -651,7 +592,7 @@ class SettingsSearchTargetTest {
     @Test fun `search for a hidden queue preview count highlights the enable switch`() {
         context.preferences.edit().putBoolean(showNextSongsInPlayerKey, false).commit()
 
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "player",
             target = "appearance.player_behavior_and_visuals.songs_number_to_show",
             prerequisite = "appearance.player_behavior_and_visuals.show_next_songs_in_player",
@@ -663,7 +604,7 @@ class SettingsSearchTargetTest {
     @Test fun `search for disabled Quick Picks content highlights its availability switch`() {
         context.preferences.edit().putBoolean(enableQuickPicksPageKey, false).commit()
 
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "ai",
             target = "ai.quick_picks.quick_picks_content",
             prerequisite = "ai.tab_general.enable_quick_picks_page",
@@ -674,7 +615,7 @@ class SettingsSearchTargetTest {
 
     @Test fun `search for the disabled Quick Picks card highlights its availability switch`() {
         context.preferences.edit().putBoolean(enableQuickPicksPageKey, false).commit()
-        assertSearchHighlightsPrerequisite(
+        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "ai",
             target = settingsCardTargetId(context, 3, R.string.recommendations_title),
             prerequisite = "ai.tab_general.enable_quick_picks_page",
@@ -690,47 +631,19 @@ class SettingsSearchTargetTest {
             it.nestedDestination?.openerId == "ai.quick_picks.quick_picks_content" &&
                 it.nestedDestination.itemId == "tips"
         }
-        show("ai", "ai.quick_picks.tips", parent = "")
+        settingsSearchTargetHarness.show("ai", "ai.quick_picks.tips", parent = "")
 
-        pumpUntil("For You visibility in the Content dialog must be highlighted") {
-            highlighted(prerequisite.id, true)
+        settingsSearchTargetHarness.pumpUntil("For You visibility in the Content dialog must be highlighted") {
+            settingsSearchTargetHarness.highlighted(prerequisite.id, true)
         }
-        assertEquals(before, context.preferences.all)
-    }
-
-    private fun assertSearchHighlightsPrerequisite(
-        category: String,
-        target: String,
-        prerequisite: String,
-        requiredChoices: List<Int> = emptyList(),
-        requiredLabel: Int? = null,
-        bottomChrome: Dp = 0.dp,
-    ) {
-        val before = context.preferences.all.toMap()
-        show(category, target, parent = "", bottomChrome = bottomChrome)
-        pumpUntil("The setting that reveals the hidden result must be highlighted") {
-            highlighted(prerequisite, true)
-        }
-        composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, prerequisite), useUnmergedTree = true)
-            .assertIsDisplayed()
-        composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertDoesNotExist()
-        val expectedMessage = if (requiredLabel != null || requiredChoices.isNotEmpty()) {
-            val label = context.getString(requiredLabel ?: R.string.common_color_source_theme)
-            val choices = requiredChoices.joinToString(" / ") { context.getString(it) }
-            val requirement = if (choices.isEmpty()) label else "$label › $choices"
-            context.getString(R.string.settings_target_prerequisite, requirement)
-        } else {
-            context.getString(R.string.settings_target_unavailable)
-        }
-        assertEquals(listOf(expectedMessage), messages)
         assertEquals(before, context.preferences.all)
     }
 
     @Test fun farOffscreenCardIsComposedBeforeExactTargetAvailabilityIsChecked() {
         val before = context.preferences.all.toMap()
         val target = "about.contributors.translators"
-        show("about", target, "card.8.contributors")
-        pumpUntil("the offscreen contributors row must be composed and highlighted") { highlighted(target, true) }
+        settingsSearchTargetHarness.show("about", target, "card.8.contributors")
+        settingsSearchTargetHarness.pumpUntil("the offscreen contributors row must be composed and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
         assertTrue("an uncomposed lazy card must not be reported unavailable", messages.isEmpty())
         assertEquals(before, context.preferences.all)
     }
@@ -738,8 +651,8 @@ class SettingsSearchTargetTest {
     @Test fun storageCardSearchLeavesItsInfoActionBelowChrome() {
         val chrome = 64.dp
         val target = settingsCardTargetId(context, 4, R.string.storage_breakdown_title)
-        show("data", target, "", chrome)
-        pumpUntil("Storage card must be positioned and highlighted") { highlighted(target, true) }
+        settingsSearchTargetHarness.show("data", target, "", chrome)
+        settingsSearchTargetHarness.pumpUntil("Storage card must be positioned and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
         val info = composeRule.onNodeWithContentDescription(context.getString(R.string.storage_breakdown_info_title))
         info.assertIsDisplayed().assertHasClickAction()
         assertTrue(info.fetchSemanticsNode().boundsInRoot.top >= with(composeRule.density) { chrome.toPx() })
@@ -753,8 +666,8 @@ class SettingsSearchTargetTest {
         val target = "general.picture_in_picture.open"
         val entry = AllSettingsEntryTargets.single { it.id == target }
         val chrome = 64.dp
-        show("player", target, settingsCardTargetId(context, entry.tab, entry.cardTitleRes), chrome)
-        pumpUntil("PiP search must reach the exact Open row") { highlighted(target, true) }
+        settingsSearchTargetHarness.show("player", target, settingsCardTargetId(context, entry.tab, entry.cardTitleRes), chrome)
+        settingsSearchTargetHarness.pumpUntil("PiP search must reach the exact Open row") { settingsSearchTargetHarness.highlighted(target, true) }
         val row = composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(row.fetchSemanticsNode().boundsInRoot.top >= with(composeRule.density) { chrome.toPx() })
         assertTrue(messages.isEmpty())
@@ -771,8 +684,8 @@ class SettingsSearchTargetTest {
             .commit()
         val before = context.preferences.all.toMap()
         val target = "card.2.player_presets_and_layout"
-        show("player", target, target)
-        pumpUntil("player target must be measured and highlighted") { highlighted(target, true) }
+        settingsSearchTargetHarness.show("player", target, target)
+        settingsSearchTargetHarness.pumpUntil("player target must be measured and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
         composeRule.onNodeWithTag("settings.target.unavailable").assertDoesNotExist()
         assertTrue(messages.isEmpty())
         assertEquals("opening a search destination must not normalize player settings", before, context.preferences.all)
@@ -785,9 +698,9 @@ class SettingsSearchTargetTest {
             it.nestedDestination?.itemId == "top.action.audioVideo"
         }
 
-        show("player", entry.id, parent = "")
+        settingsSearchTargetHarness.show("player", entry.id, parent = "")
 
-        pumpUntil("the unassigned action is shown in the selector") { highlighted(entry.id, true) }
+        settingsSearchTargetHarness.pumpUntil("the unassigned action is shown in the selector") { settingsSearchTargetHarness.highlighted(entry.id, true) }
         composeRule.onNodeWithTag("valueSelectorList").assertIsDisplayed()
         composeRule.onNodeWithTag("settings.target.${entry.id}", useUnmergedTree = true)
             .assertIsDisplayed()
@@ -802,9 +715,9 @@ class SettingsSearchTargetTest {
         val entry = searchSettingsEntries(context, query).first()
         assertEquals("nested.embedded.burger.burger_menu.0.addSeparator", entry.id)
 
-        show("interface", entry.id, parent = "")
+        settingsSearchTargetHarness.show("interface", entry.id, parent = "")
 
-        pumpUntil("add separator button is highlighted") { highlighted(entry.id, true) }
+        settingsSearchTargetHarness.pumpUntil("add separator button is highlighted") { settingsSearchTargetHarness.highlighted(entry.id, true) }
         composeRule.onNodeWithTag("settings.target.${entry.id}", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertHasClickAction()
@@ -820,8 +733,8 @@ class SettingsSearchTargetTest {
             } == true
         }
         val before = context.preferences.all.toMap()
-        show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes))
-        pumpUntil("the nested last option must be visible and highlighted") { highlighted(entry.id, true) }
+        settingsSearchTargetHarness.show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes))
+        settingsSearchTargetHarness.pumpUntil("the nested last option must be visible and highlighted") { settingsSearchTargetHarness.highlighted(entry.id, true) }
         composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, entry.id), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("settingsDialogTab1").assertIsSelected()
         assertTrue("search must open the customization dialog", HomeSongsSortSettingsDialog.isActive)
@@ -837,11 +750,11 @@ class SettingsSearchTargetTest {
             } == true
         }
         val restoration = StateRestorationTester(composeRule)
-        show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes),
+        settingsSearchTargetHarness.show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes),
             restoration = restoration)
-        pumpUntil("the target dialog was opened") { highlighted(entry.id, true) }
+        settingsSearchTargetHarness.pumpUntil("the target dialog was opened") { settingsSearchTargetHarness.highlighted(entry.id, true) }
         composeRule.runOnUiThread { HomeSongsSortSettingsDialog.hideDialog() }
-        pumpUntil("the target dialog finished dismissing") {
+        settingsSearchTargetHarness.pumpUntil("the target dialog finished dismissing") {
             composeRule.onAllNodesWithTag("settingsDialogTab0").fetchSemanticsNodes().isEmpty()
         }
 
@@ -863,24 +776,24 @@ class SettingsSearchTargetTest {
             } == true
         }
         val before = context.preferences.all.toMap()
-        show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes))
-        pumpUntil("the requested Songs Favorites option must be highlighted") { highlighted(entry.id, true) }
+        settingsSearchTargetHarness.show(entry.parentCard().categoryId(), entry.id, settingsCardTargetId(context, entry.tab, entry.cardTitleRes))
+        settingsSearchTargetHarness.pumpUntil("the requested Songs Favorites option must be highlighted") { settingsSearchTargetHarness.highlighted(entry.id, true) }
         composeRule.onNodeWithTag("settingsDialogTab1").assertIsSelected()
         composeRule.runOnUiThread { HomeSongsToolbarSettingsDialog.hideDialog() }
-        pumpUntil("the search dialog must finish dismissing") {
+        settingsSearchTargetHarness.pumpUntil("the search dialog must finish dismissing") {
             composeRule.onAllNodesWithTag("settingsDialogTab0").fetchSemanticsNodes().isEmpty()
         }
         composeRule.runOnUiThread { HomeArtistsToolbarSettingsDialog.showDialog() }
-        pumpUntil("a manually opened Artists dialog must retain its default tab") {
+        settingsSearchTargetHarness.pumpUntil("a manually opened Artists dialog must retain its default tab") {
             runCatching { composeRule.onNodeWithTag("settingsDialogTab0").assertIsSelected() }.isSuccess
         }
         composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, entry.id), useUnmergedTree = true).assertDoesNotExist()
         composeRule.runOnUiThread { HomeArtistsToolbarSettingsDialog.hideDialog() }
-        pumpUntil("the Artists dialog must finish dismissing") {
+        settingsSearchTargetHarness.pumpUntil("the Artists dialog must finish dismissing") {
             composeRule.onAllNodesWithTag("settingsDialogTab0").fetchSemanticsNodes().isEmpty()
         }
         composeRule.runOnUiThread { HomeSongsToolbarSettingsDialog.showDialog() }
-        pumpUntil("manually reopening Songs must also retain its default tab") {
+        settingsSearchTargetHarness.pumpUntil("manually reopening Songs must also retain its default tab") {
             runCatching { composeRule.onNodeWithTag("settingsDialogTab0").assertIsSelected() }.isSuccess
         }
         composeRule.onNode(SemanticsMatcher.expectValue(SettingsTargetId, entry.id), useUnmergedTree = true).assertDoesNotExist()

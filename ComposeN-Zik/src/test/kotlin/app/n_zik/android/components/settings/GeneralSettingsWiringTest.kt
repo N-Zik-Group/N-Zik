@@ -8,16 +8,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.components.settings.general.GeneralPipCard
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
-import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
-import app.n_zik.android.components.settings.common.RestartPlayerService
-import app.n_zik.android.components.settings.common.SettingsPlayerRestart
-
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.playback.services.PlayerServiceModern
-
 import app.n_zik.android.components.settings.general.GeneralSettingsContent
 import app.n_zik.android.components.tab.Search
 import androidx.compose.ui.test.onNodeWithTag
@@ -50,7 +42,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
@@ -60,7 +51,6 @@ import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.general.GeneralSettings
 import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
 import app.n_zik.android.shortcuts.SHORTCUT_ALBUMS_ID
 import app.n_zik.android.shortcuts.appShortcutsEnabledKey
@@ -81,7 +71,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.time.Duration
 
 /**
  * Wiring tests for the n_zik General settings tab (spec-settings-global-page,
@@ -104,6 +93,14 @@ import java.time.Duration
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class GeneralSettingsWiringTest {
 
+    private val generalSettingsCardScenarios by lazy {
+        GeneralSettingsCardScenarios(
+            composeRule,
+            context,
+            appearance,
+        )
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -123,26 +120,6 @@ class GeneralSettingsWiringTest {
         val mainApplication = mockk<MainApplication>()
         every { mainApplication.applicationContext } returns context
         Dependencies.init(mainApplication)
-    }
-
-    private fun showGeneralTab(
-        focus: String = "",
-        binder: PlayerServiceModern.Binder? = null,
-        restartPlayer: SettingsPlayerRestart? = null,
-    ) {
-        val restartState = SettingsPlayerRestartState()
-        composeRule.setContent {
-            CompositionLocalProvider(
-                LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
-                LocalPlayerServiceBinder provides binder,
-                LocalSettingsPlayerRestart provides restartPlayer,
-                LocalSettingsPlayerRestartState provides restartState,
-                LocalAppearance provides appearance,
-            ) {
-                GeneralSettings(focus = focus)
-            }
-        }
-        composeRule.waitForIdle()
     }
 
     @Test
@@ -195,57 +172,6 @@ class GeneralSettingsWiringTest {
         composeRule.onRoot().performTouchInput { click(position) }
         assertFalse(context.preferences.getBoolean(enablePictureInPictureAutoKey, false))
         composeRule.mainClock.advanceTimeBy(250)
-    }
-
-    /**
-     * Drives the frozen Compose clock and the Robolectric main looper until
-     * [condition] holds (or [timeoutMs] elapses). No `waitForIdle` in the loop:
-     * on a frozen clock a pending entry animation keeps it from ever settling,
-     * so the loop would block forever - advancing the clock IS the pump.
-     * [label] is reported on timeout.
-     */
-    private fun pumpUntil(label: String, timeoutMs: Long, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            composeRule.mainClock.advanceTimeBy(250)
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250))
-            if (condition()) return
-        }
-        assertTrue("[$label] not met within ${timeoutMs}ms", condition())
-    }
-
-    private val cardTitles: List<Int> = listOf(
-        R.string.settings_languages_title,
-        R.string.common_playback_section_title,
-        R.string.player_controls,
-        R.string.settings_queue_management_title,
-        R.string.settings_app_behavior_title,
-        R.string.audio_effects,
-        R.string.settings_gestures_title,
-        R.string.settings_picture_in_picture_title,
-        R.string.settings_launcher_shortcuts_title,
-        R.string.settings_reset,
-    )
-
-    private fun cardTitleIsShown(titleRes: Int): Boolean =
-        composeRule
-            .onAllNodesWithText(context.getString(titleRes), substring = false, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .isNotEmpty()
-
-    /**
-     * Clicks the unique row carrying the given description. In the merged
-     * tree the clickable row node merges its descendant texts (title +
-     * description), and the description strings are unique per row, so the
-     * merged node is the row itself. The row can be below the 640px viewport:
-     * `performScrollTo` first, otherwise the touch lands outside the window
-     * and the click never fires.
-     */
-    private fun clickRowByDescription(descriptionRes: Int) {
-        composeRule
-            .onNodeWithText(context.getString(descriptionRes))
-            .performScrollTo()
-            .performClick()
     }
 
     @Test
@@ -307,14 +233,14 @@ class GeneralSettingsWiringTest {
                 hasText(context.getString(R.string.settings_current_value, defaultThreshold))
         ).assertExists()
         composeRule.onAllNodes(isEditable()).assertCountEquals(0)
-        assertTrue(cardTitleIsShown(R.string.common_playback_section_title))
-        assertTrue(!cardTitleIsShown(R.string.settings_languages_title))
-        assertTrue(!cardTitleIsShown(R.string.settings_reset))
+        assertTrue(generalSettingsCardScenarios.cardTitleIsShown(R.string.common_playback_section_title))
+        assertTrue(!generalSettingsCardScenarios.cardTitleIsShown(R.string.settings_languages_title))
+        assertTrue(!generalSettingsCardScenarios.cardTitleIsShown(R.string.settings_reset))
     }
 
     @Test
     fun theGeneralTabShowsAllTenCards() {
-        showGeneralTab()
+        generalSettingsCardScenarios.showGeneralTab()
 
         composeRule
             .onNodeWithText(context.getString(R.string.settings_general_title), substring = false)
@@ -323,78 +249,34 @@ class GeneralSettingsWiringTest {
             .onNodeWithText(context.getString(R.string.settings_general_page_description), substring = false)
             .fetchSemanticsNode()
 
-        cardTitles.forEach { titleRes ->
+        generalSettingsCardScenarios.cardTitles.forEach { titleRes ->
             assertTrue(
                 "the card '${context.getString(titleRes)}' must be composed with an empty search",
-                cardTitleIsShown(titleRes)
+                generalSettingsCardScenarios.cardTitleIsShown(titleRes)
             )
         }
     }
 
     @Test
-    fun theTabSearchFiltersTheCardsToTheMatchingOne() {
-        showGeneralTab()
-
-        composeRule
-            .onNode(isEditable())
-            .performTextInput(context.getString(R.string.settings_audio_skip_silence_label))
-        composeRule.waitForIdle()
-
-        assertTrue(
-            "the card whose keywords match the query must stay",
-            cardTitleIsShown(R.string.audio_effects)
-        )
-        assertTrue(
-            "a non-matching card must be filtered out",
-            !cardTitleIsShown(R.string.settings_languages_title)
-        )
-        assertTrue(
-            "a non-matching card must be filtered out",
-            !cardTitleIsShown(R.string.common_playback_section_title)
-        )
-    }
+    fun theTabSearchFiltersTheCardsToTheMatchingOne() =
+        generalSettingsCardScenarios.theTabSearchFiltersTheCardsToTheMatchingOne()
 
     @Test
-    fun thePipFocusScrollsThePipCardIntoView() {
-        // The burger long press deep-links to settings?tab=0&focus=pip; the tab
-        // must scroll until the PiP card is in view. The frozen clock drives the
-        // scroll animation by hand (see the class KDoc).
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            CompositionLocalProvider(LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0), LocalAppearance provides appearance) {
-                GeneralSettings(focus = "pip")
-            }
-        }
-
-        val pipTitles = composeRule.onAllNodesWithText(
-            context.getString(R.string.settings_picture_in_picture_title),
-            substring = false,
-            useUnmergedTree = true
-        )
-        pumpUntil("the focused PiP card is scrolled into the viewport", 30_000) {
-            val nodes = runCatching { pipTitles.fetchSemanticsNodes() }.getOrDefault(emptyList())
-            nodes.any { it.boundsInRoot.height > 0f && it.boundsInRoot.top in 0f..640f }
-        }
-
-        val nodes = pipTitles.fetchSemanticsNodes()
-        assertTrue(
-            "the focused PiP card must be inside the 640px viewport",
-            nodes.any { it.boundsInRoot.top in 0f..640f }
-        )
-    }
+    fun thePipFocusScrollsThePipCardIntoView() =
+        generalSettingsCardScenarios.thePipFocusScrollsThePipCardIntoView()
 
     @Test
     fun restartBarStaysPendingOnFailureAndClearsOnSuccess() {
         val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
         every { binder.canRestartFromSettings } returns true
         lateinit var completeRestart: (Boolean) -> Unit
-        showGeneralTab(binder = binder, restartPlayer = { requestedBinder, _, _, onComplete ->
+        generalSettingsCardScenarios.showGeneralTab(binder = binder, restartPlayer = { requestedBinder, _, _, onComplete ->
             requestedBinder.restartForegroundOrStop()
             completeRestart = onComplete
         })
 
         // The auto-load entry sets restartService when toggled.
-        clickRowByDescription(R.string.player_auto_load_songs_in_queue_description)
+        generalSettingsCardScenarios.clickRowByDescription(R.string.player_auto_load_songs_in_queue_description)
         composeRule.waitForIdle()
 
         assertTrue(
@@ -431,9 +313,9 @@ class GeneralSettingsWiringTest {
 
     @Test
     fun theResetEntryRestoresDefaultsAndShowsTheRestartBar() {
-        showGeneralTab()
+        generalSettingsCardScenarios.showGeneralTab()
 
-        clickRowByDescription(R.string.settings_restore_default_settings)
+        generalSettingsCardScenarios.clickRowByDescription(R.string.settings_restore_default_settings)
         composeRule.onNode(
             hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
                 hasAnyAncestor(hasTestTag("dialogFrameFooter")),
@@ -449,10 +331,10 @@ class GeneralSettingsWiringTest {
         )
     }
     @Test fun autoLoadRemainsFunctionalWhenOnlyQueueManagementIsComposed() {
-        showSelectedCard(R.string.settings_queue_management_title)
+        generalSettingsCardScenarios.showSelectedCard(R.string.settings_queue_management_title)
         composeRule.waitForIdle()
-        assertTrue(!cardTitleIsShown(R.string.player_controls))
-        clickRowByDescription(R.string.player_auto_load_songs_in_queue_description)
+        assertTrue(!generalSettingsCardScenarios.cardTitleIsShown(R.string.player_controls))
+        generalSettingsCardScenarios.clickRowByDescription(R.string.player_auto_load_songs_in_queue_description)
         composeRule.waitForIdle()
         assertTrue(!context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
             .getBoolean(app.n_zik.android.utils.autoLoadSongsInQueueKey, true))
@@ -460,36 +342,16 @@ class GeneralSettingsWiringTest {
             .fetchSemanticsNodes().isNotEmpty())
     }
 
-    private fun showSelectedCard(titleRes: Int) {
-        val restartState = SettingsPlayerRestartState()
-        composeRule.setContent {
-            CompositionLocalProvider(
-                LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
-                LocalAppearance provides appearance,
-                LocalSettingsPlayerRestartState provides restartState,
-            ) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    GeneralSettingsContent(
-                        search = Search(initialVisible = false),
-                        selectedCards = setOf(titleRes),
-                    )
-                    RestartPlayerService()
-                }
-            }
-        }
-        composeRule.waitForIdle()
-    }
-
     @Test
     fun playbackAutomationKeepsDefaultsAndWritesOriginalPreferences() {
-        showSelectedCard(R.string.common_playback_section_title)
+        generalSettingsCardScenarios.showSelectedCard(R.string.common_playback_section_title)
         val preferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-        assertTrue(!cardTitleIsShown(R.string.settings_app_behavior_title))
-        assertTrue(!cardTitleIsShown(R.string.player_controls))
-        clickRowByDescription(R.string.settings_playback_resume_on_connection_description)
-        clickRowByDescription(R.string.settings_playback_skip_on_error_description)
-        clickRowByDescription(R.string.settings_playback_pause_at_zero_volume_description)
-        clickRowByDescription(R.string.settings_playback_pause_on_headphone_disconnect_description)
+        assertTrue(!generalSettingsCardScenarios.cardTitleIsShown(R.string.settings_app_behavior_title))
+        assertTrue(!generalSettingsCardScenarios.cardTitleIsShown(R.string.player_controls))
+        generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_resume_on_connection_description)
+        generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_skip_on_error_description)
+        generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_pause_at_zero_volume_description)
+        generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_pause_on_headphone_disconnect_description)
         composeRule.waitForIdle()
         assertTrue(preferences.getBoolean(app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey, false))
         assertTrue(preferences.getBoolean(app.n_zik.android.utils.skipMediaOnErrorKey, false))
@@ -499,24 +361,7 @@ class GeneralSettingsWiringTest {
     }
 
     @Test
-    fun persistentQueueKeepsResumeOnStartConditionalWithoutResettingItsPreference() {
-        showSelectedCard(R.string.settings_queue_management_title)
-        val preferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-        val resumeDescription = context.getString(R.string.settings_playback_resume_on_start_description)
-        composeRule.onAllNodesWithText(resumeDescription).assertCountEquals(0)
-        clickRowByDescription(R.string.settings_player_persistent_queue_description)
-        composeRule.waitForIdle()
-        composeRule.onAllNodesWithText(resumeDescription).assertCountEquals(1)
-        clickRowByDescription(R.string.settings_playback_resume_on_start_description)
-        composeRule.waitForIdle()
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.persistentQueueKey, false))
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.resumePlaybackOnStartKey, false))
-        composeRule.onAllNodesWithText(context.getString(R.string.settings_player_action_restart_service)).assertCountEquals(1)
-        clickRowByDescription(R.string.settings_player_persistent_queue_description)
-        composeRule.waitForIdle()
-        composeRule.onAllNodesWithText(resumeDescription).assertCountEquals(0)
-        assertTrue(!preferences.getBoolean(app.n_zik.android.utils.persistentQueueKey, true))
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.resumePlaybackOnStartKey, false))
-    }
+    fun persistentQueueKeepsResumeOnStartConditionalWithoutResettingItsPreference() =
+        generalSettingsCardScenarios.persistentQueueKeepsResumeOnStartConditionalWithoutResettingItsPreference()
 
 }
