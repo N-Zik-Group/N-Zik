@@ -2177,6 +2177,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(playback): separate service and session fixtures
   - Move playback recovery, radio, SABR, crossfade and Listen Together fixtures next to their tests.
   - Preserve the player, queue and session assertions.
+- test(ui): separate menu, lyrics and feature scenarios
+  - Move existing menu, dialog, lyrics, Rewind and feature scenarios into cohesive files.
+  - Keep their JUnit entry points, fixtures and assertions.
 
 Other:
 

@@ -3,7 +3,6 @@ package app.n_zik.android.components.theme
 import android.app.Application
 import android.os.Looper
 import java.time.Duration
-import kotlin.math.abs
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -40,7 +38,6 @@ import app.n_zik.android.components.glass.LocalGlassArtworkTint
 import app.n_zik.android.components.navigation.nav.navigationTabInk
 import app.n_zik.android.typography
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +51,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [33], application = Application::class)
 @OptIn(ExperimentalMaterial3Api::class)
 class AppearanceRecompositionTest {
+    private val appearanceAnimationAssertions by lazy { AppearanceAnimationAssertions(red, blue, green) }
+
     @get:Rule val composeRule = createComposeRule()
 
     private val red = appearance(Color.Red)
@@ -197,7 +196,7 @@ class AppearanceRecompositionTest {
         }
         advanceFrames(96)
         composeRule.runOnIdle {
-            assertIntermediate(colors.last(), red, blue)
+            appearanceAnimationAssertions.assertIntermediate(colors.last(), red, blue)
             assertEquals(stableContentCount, contentCount)
             assertEquals(stableUnrelatedCount, unrelatedCount)
         }
@@ -297,7 +296,7 @@ class AppearanceRecompositionTest {
         }
         advanceFrames(96)
         composeRule.runOnIdle {
-            assertIntermediate(colors.last(), red, blue)
+            appearanceAnimationAssertions.assertIntermediate(colors.last(), red, blue)
             assertEquals(stableContentCount, contentCount)
             assertEquals(stableUnrelatedCount, unrelatedCount)
         }
@@ -333,7 +332,7 @@ class AppearanceRecompositionTest {
             artworkInMotion.value = false
         }
         advanceFrames(180)
-        composeRule.runOnIdle { assertIntermediate(displayed.last(), red, blue) }
+        composeRule.runOnIdle { appearanceAnimationAssertions.assertIntermediate(displayed.last(), red, blue) }
         advanceFrames(400)
         composeRule.runOnIdle { assertEquals(blue, displayed.last()) }
     }
@@ -366,8 +365,8 @@ class AppearanceRecompositionTest {
         repeat(3) {
             advanceFrames(32)
             composeRule.runOnIdle {
-                assertIntermediate(globalColors.last(), red, blue)
-                assertPaletteColorsNear(globalColors.last(), scopedColors.last())
+                appearanceAnimationAssertions.assertIntermediate(globalColors.last(), red, blue)
+                appearanceAnimationAssertions.assertPaletteColorsNear(globalColors.last(), scopedColors.last())
                 assertEquals(stableCount, unrelatedCount)
             }
         }
@@ -380,15 +379,15 @@ class AppearanceRecompositionTest {
         }
         advanceFrames(16)
         composeRule.runOnIdle {
-            assertRetargetContinuity(requireNotNull(origin), globalColors.first(), blue)
-            assertRetargetContinuity(requireNotNull(origin), scopedColors.first(), blue)
-            assertPaletteColorsNear(globalColors.first(), scopedColors.first())
+            appearanceAnimationAssertions.assertRetargetContinuity(requireNotNull(origin), globalColors.first(), blue)
+            appearanceAnimationAssertions.assertRetargetContinuity(requireNotNull(origin), scopedColors.first(), blue)
+            appearanceAnimationAssertions.assertPaletteColorsNear(globalColors.first(), scopedColors.first())
             stableCount = unrelatedCount
         }
         repeat(9) {
             advanceFrames(32)
             composeRule.runOnIdle {
-                assertPaletteColorsNear(globalColors.last(), scopedColors.last())
+                appearanceAnimationAssertions.assertPaletteColorsNear(globalColors.last(), scopedColors.last())
                 assertEquals(stableCount, unrelatedCount)
             }
         }
@@ -417,7 +416,7 @@ class AppearanceRecompositionTest {
             target.value = blue
         }
         advanceFrames(112)
-        composeRule.runOnIdle { assertIntermediate(colors.last(), red, blue) }
+        composeRule.runOnIdle { appearanceAnimationAssertions.assertIntermediate(colors.last(), red, blue) }
         composeRule.runOnIdle {
             fadeFrom.value = null
             target.value = green
@@ -455,13 +454,13 @@ class AppearanceRecompositionTest {
         var origin: Appearance? = null
         composeRule.runOnIdle {
             origin = colors.last()
-            assertIntermediate(requireNotNull(origin), red, blue)
+            appearanceAnimationAssertions.assertIntermediate(requireNotNull(origin), red, blue)
             colors.clear()
             target.value = green
         }
         advanceFrames(16)
         composeRule.runOnIdle {
-            assertRetargetContinuity(requireNotNull(origin), colors.first(), blue)
+            appearanceAnimationAssertions.assertRetargetContinuity(requireNotNull(origin), colors.first(), blue)
         }
         advanceFrames(400)
         composeRule.runOnIdle {
@@ -487,39 +486,12 @@ class AppearanceRecompositionTest {
         SideEffect(onCompose)
     }
 
-    private fun assertIntermediate(value: Appearance, from: Appearance, target: Appearance) {
-        assertNotEquals(from.colorPalette.background0, value.colorPalette.background0)
-        assertNotEquals(target.colorPalette.background0, value.colorPalette.background0)
-        assertEquals(value.colorPalette.text, value.typography.s.color)
-        assertTrue(value.colorPalette.background0.alpha > 0f)
-    }
-
     private fun advanceFrames(durationMillis: Long) {
         repeat(((durationMillis + 15) / 16).toInt()) {
             composeRule.mainClock.advanceTimeByFrame()
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
             composeRule.waitForIdle()
         }
-    }
-
-    private fun assertPaletteColorsNear(expected: Appearance, actual: Appearance) {
-        val expectedColor = expected.colorPalette.background0
-        val actualColor = actual.colorPalette.background0
-        assertEquals(expectedColor.red, actualColor.red, 2f / 255f)
-        assertEquals(expectedColor.green, actualColor.green, 2f / 255f)
-        assertEquals(expectedColor.blue, actualColor.blue, 2f / 255f)
-    }
-
-    private fun assertRetargetContinuity(previous: Appearance, origin: Appearance, oldTarget: Appearance) {
-        val before = previous.colorPalette.background0
-        val after = origin.colorPalette.background0
-        val endpoint = oldTarget.colorPalette.background0
-        // The old animation can deliver one final frame before target recomposition cancels it.
-        assertTrue(abs(before.red - after.red) <= 0.16f)
-        assertTrue(abs(before.green - after.green) <= 0.16f)
-        assertTrue(abs(before.blue - after.blue) <= 0.16f)
-        assertNotEquals(endpoint, after)
-        assertEquals(after, origin.typography.s.color)
     }
 
     private fun assertRenderedColor(tag: String, expected: Color) {

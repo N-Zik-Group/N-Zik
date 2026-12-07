@@ -35,13 +35,11 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.requests.song
 import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
-import app.n_zik.android.R
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -99,39 +97,6 @@ class RunSongUpdateTest {
         position = 4,
         isYoutubeSong = true
     )
-
-    private fun author(name: String, browseId: String? = null) =
-        Innertube.Info<NavigationEndpoint.Endpoint.Browse>(
-            name = name,
-            endpoint = browseId?.let { NavigationEndpoint.Endpoint.Browse(browseId = it) }
-        )
-
-    private fun songItem(
-        title: String,
-        authors: List<Innertube.Info<NavigationEndpoint.Endpoint.Browse>>,
-        thumbnailUrl: String? = null
-    ) = Innertube.SongItem(
-        info = Innertube.Info(
-            name = title,
-            endpoint = NavigationEndpoint.Endpoint.Watch(
-                videoId = "video_00001",
-                watchEndpointMusicSupportedConfigs = NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs(
-                    NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig("MUSIC_VIDEO_TYPE_ATV")
-                )
-            )
-        ),
-        authors = authors,
-        album = null,
-        durationText = null,
-        thumbnail = thumbnailUrl?.let {
-            Thumbnail(url = it, height = null, width = null)
-        }
-    )
-
-    /** MockK's suspend-mocking support unwraps any `returns` value that is itself a `kotlin.Result` one level, which collides with `Innertube.song`'s `Result<SongItem?>?`-typed return; wrapping the intended value in one extra `Result.success(...)` layer absorbs that single unwrap. */
-    @Suppress("UNCHECKED_CAST")
-    private fun fetchResult(value: Result<Innertube.SongItem?>): Result<Innertube.SongItem?>? =
-        Result.success(value) as Result<Innertube.SongItem?>?
 
     @Before
     fun setup() {
@@ -241,10 +206,10 @@ class RunSongUpdateTest {
     @Test
     fun aFetchBoxTriggersExactlyOneFetch() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem("Fetched title", listOf(author("Tanchiky", "UC_A")))
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
 
         runBlocking {
-            coEvery { Innertube.song(any()) } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song(any()) } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(title = true))
             coVerify(exactly = 1) { Innertube.song("video_00001") }
         }
@@ -253,10 +218,10 @@ class RunSongUpdateTest {
     @Test
     fun titleBoxOnlyReplacesTheTitle() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem("Fetched title", listOf(author("Tanchiky", "UC_A")))
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(title = true))
         }
 
@@ -271,13 +236,13 @@ class RunSongUpdateTest {
     @Test
     fun authorsBoxReplacesArtistsTextAndReconcilesTheLinks() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem(
+        val item = SongUpdateProviderFixtures.songItem(
             "Fetched title",
-            listOf(author("Tanchiky", "UC_A"), author("siromaru", "UC_B"))
+            listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A"), SongUpdateProviderFixtures.author("siromaru", "UC_B"))
         )
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -300,10 +265,10 @@ class RunSongUpdateTest {
     @Test
     fun thumbnailBoxAppliesTheFetchedThumbnail() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem("Fetched title", emptyList(), thumbnailUrl = "https://fetched/thumb")
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", emptyList(), thumbnailUrl = "https://fetched/thumb")
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(thumbnail = true))
         }
 
@@ -319,13 +284,13 @@ class RunSongUpdateTest {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
         coEvery { artistTable.findByIdDirect("UC_A") } returns Artist(id = "UC_A", name = "Stored Name A")
         coEvery { artistTable.findByIdDirect("UC_B") } returns null
-        val item = songItem(
+        val item = SongUpdateProviderFixtures.songItem(
             "Fetched title",
-            listOf(author("Entry A", "UC_A"), author("Entry B", "UC_B"))
+            listOf(SongUpdateProviderFixtures.author("Entry A", "UC_A"), SongUpdateProviderFixtures.author("Entry B", "UC_B"))
         )
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -343,7 +308,7 @@ class RunSongUpdateTest {
     @Test
     fun updateReplacePayloadTakesOutOfSnapshotFieldsFromTheStoredRow() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem("Fetched title", listOf(author("Tanchiky", "UC_A")))
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
 
         // the entry carries model defaults (null/0/-1/false) - a snapshot built
         // from a MediaItem would clobber the stored row with those if the
@@ -355,7 +320,7 @@ class RunSongUpdateTest {
         assertEquals(false, entry.isYoutubeSong)
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(title = true))
         }
 
@@ -388,10 +353,10 @@ class RunSongUpdateTest {
     @Test
     fun cacheOpsAreSkippedWhenTheCacheBoxIsUnticked() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem("Fetched title", listOf(author("Tanchiky", "UC_A")))
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(title = true))
         }
 
@@ -408,13 +373,13 @@ class RunSongUpdateTest {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
         coEvery { artistTable.findByNameDirect("LocalArtist") } returns
             Artist(id = "LOCAL_1", name = "LocalArtist")
-        val item = songItem(
+        val item = SongUpdateProviderFixtures.songItem(
             "Fetched title",
-            listOf(author("Tanchiky", "UC_A"), author("LocalArtist", null))
+            listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A"), SongUpdateProviderFixtures.author("LocalArtist", null))
         )
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -429,19 +394,19 @@ class RunSongUpdateTest {
     @Test
     fun junkAuthorEntriesAreSkippedConsistentlyByTextAndLinks() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem(
+        val item = SongUpdateProviderFixtures.songItem(
             "Fetched title",
             listOf(
-                author("&", "UC_SEP"),   // pure separator carrying a browse id
-                author("and", "UC_AND"), // standalone conjunction with a browse id
-                author("  ", null),      // blank name
-                author("Tanchiky", "UC_A"),
-                author("siromaru", "UC_B")
+                SongUpdateProviderFixtures.author("&", "UC_SEP"),   // pure separator carrying a browse id
+                SongUpdateProviderFixtures.author("and", "UC_AND"), // standalone conjunction with a browse id
+                SongUpdateProviderFixtures.author("  ", null),      // blank name
+                SongUpdateProviderFixtures.author("Tanchiky", "UC_A"),
+                SongUpdateProviderFixtures.author("siromaru", "UC_B")
             )
         )
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -467,10 +432,10 @@ class RunSongUpdateTest {
     @Test
     fun modifiedStoredArtistsTextIsResetAndReconciled() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow.copy(artistsText = "modified:Custom")
-        val item = songItem("Fetched title", listOf(author("Tanchiky", "UC_A")))
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -488,10 +453,10 @@ class RunSongUpdateTest {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
         // the video queue fetch returns an empty author list (the channel
         // byline is filtered out): fetched artistsText is ""
-        val item = songItem("Fetched title", emptyList())
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", emptyList())
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -509,10 +474,10 @@ class RunSongUpdateTest {
     @Test
     fun nonBlankFetchedArtistsStillOverwriteTheStoredValue() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = songItem("Fetched title", listOf(author("Tanchiky", "UC_A")))
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -527,10 +492,10 @@ class RunSongUpdateTest {
     @Test
     fun modifiedStoredArtistsTextSurvivesABlankFetch() {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow.copy(artistsText = "modified:Custom")
-        val item = songItem("Fetched title", emptyList())
+        val item = SongUpdateProviderFixtures.songItem("Fetched title", emptyList())
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(item))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
 
@@ -551,10 +516,10 @@ class RunSongUpdateTest {
         // reset, not just one arbitrary row (findAlbumsOfDirect, no LIMIT 1).
         coEvery { albumMapTable.findAlbumsOfDirect("video_00001") } returns
             listOf( Album( id = "ALB_1" ), Album( id = "ALB_2" ) )
-        val item = songItem( "Fetched title", emptyList() )
+        val item = SongUpdateProviderFixtures.songItem( "Fetched title", emptyList() )
 
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult( Result.success( item ) )
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult( Result.success( item ) )
             runSongUpdate( binder, entry, SongUpdateSelection( authors = true ) )
         }
 
@@ -578,7 +543,7 @@ class RunSongUpdateTest {
 
         runBlocking {
             coEvery { Innertube.song("video_00001") } returns
-                fetchResult(Result.failure<Innertube.SongItem?>(RuntimeException("network down")))
+                SongUpdateProviderFixtures.fetchResult(Result.failure<Innertube.SongItem?>(RuntimeException("network down")))
             runSongUpdate(binder, entry, SongUpdateSelection(title = true, authors = true, thumbnail = true))
         }
 
@@ -603,7 +568,7 @@ class RunSongUpdateTest {
         coEvery { songTable.findByIdDirect("video_00001") } returns storedRow.copy(thumbnailUrl = "modified:file:///custom.jpg")
         // The suspend dialog action is awaited synchronously in this JVM test.
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(songItem("Fetched", emptyList())))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fetched", emptyList())))
             runSongUpdate(binder, entry, SongUpdateSelection(thumbnail = true))
         }
         val updated = slot<Song>()
@@ -618,7 +583,7 @@ class RunSongUpdateTest {
         coEvery { lyricsTable.resetFetchTtlBySongId("video_00001") } throws IllegalStateException("late write failure")
         // The suspend dialog action is awaited synchronously in this JVM test.
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(songItem("Fresh", emptyList(), "https://provider/cover")))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList(), "https://provider/cover")))
             runSongUpdate(binder, entry, SongUpdateSelection(thumbnail = true, cache = true))
         }
         verify(exactly = 1) { internal.beginTransaction() }
@@ -641,7 +606,7 @@ class RunSongUpdateTest {
         }
         // Hold the queued write until after switching the profile.
         runBlocking {
-            coEvery { Innertube.song("video_00001") } returns fetchResult(Result.success(songItem("Fresh", emptyList(), "https://provider/cover")))
+            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList(), "https://provider/cover")))
             val update = launch(start = CoroutineStart.UNDISPATCHED) {
                 runSongUpdate(binder, entry, SongUpdateSelection(thumbnail = true))
             }
@@ -668,7 +633,7 @@ class RunSongUpdateTest {
         coEvery { songTable.findByIdDirect(entry.id) } returns storedRow
         // Await the asynchronous dialog action while holding the queued write.
         runBlocking {
-            coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", emptyList())))
+            coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList())))
             val update = launch(start = CoroutineStart.UNDISPATCHED) {
                 runSongUpdate(binder, entry, SongUpdateSelection(title = true))
             }
@@ -690,7 +655,7 @@ class RunSongUpdateTest {
         coEvery { songTable.findByIdDirect(entry.id) } returns null
         // The suspend dialog action must finish its transaction before assertions.
         runBlocking {
-            coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", emptyList())))
+            coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList())))
             runSongUpdate(binder, entry, SongUpdateSelection(title = true))
         }
         coVerify(io.mockk.Ordering.ORDERED) {
@@ -716,10 +681,10 @@ class RunSongUpdateTest {
     @Test
     fun `different fetched video cannot replace metadata or remove custom cover`() {
         coEvery { songTable.findByIdDirect(entry.id) } returns storedRow
-        val wrong = songItem("Wrong song", listOf(author("Wrong artist", "UC_WRONG")), "https://wrong/cover")
+        val wrong = SongUpdateProviderFixtures.songItem("Wrong song", listOf(SongUpdateProviderFixtures.author("Wrong artist", "UC_WRONG")), "https://wrong/cover")
             .copy(info = Innertube.Info("Wrong song", NavigationEndpoint.Endpoint.Watch(videoId = "other_00001")))
         runBlocking {
-            coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(wrong))
+            coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(wrong))
             runSongUpdate(binder, entry, SongUpdateSelection(true, true, true, true, true))
         }
         coVerify { songTable.updateReplace(match {
@@ -743,7 +708,7 @@ class RunSongUpdateTest {
             storedRow.copy(id = "custom_0001", artistsText = "modified:Different"),
         )
         runBlocking {
-            coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", listOf(author("Tanger", "UC_A")))))
+            coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", listOf(SongUpdateProviderFixtures.author("Tanger", "UC_A")))))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
         coVerify { artistTable.upsert(match<List<Artist>> { it.single() == artist.copy(name = "Tanger") }) }
@@ -759,7 +724,7 @@ class RunSongUpdateTest {
         coEvery { artistTable.findByIdDirect(artist.id) } returns artist
         coEvery { mapTable.findArtistsOfDirect(entry.id) } returns emptyList()
         runBlocking {
-            coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", listOf(author("Tanger", "UC_A")))))
+            coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", listOf(SongUpdateProviderFixtures.author("Tanger", "UC_A")))))
             runSongUpdate(binder, entry, SongUpdateSelection(authors = true))
         }
         coVerify { artistTable.upsert(listOf(artist)) }
@@ -770,7 +735,7 @@ class RunSongUpdateTest {
     fun `provider 404 with local resets reports partial completion`() = runBlocking {
         val response = mockk<io.ktor.client.statement.HttpResponse>(relaxed = true)
         every { response.status } returns io.ktor.http.HttpStatusCode.NotFound
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.failure(
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.failure(
             io.ktor.client.plugins.ClientRequestException(response, "Not Found")))
         val report = runSongUpdateReport(binder, entry, SongUpdateSelection(title = true, playtime = true, favorite = true))
         assertTrue(report.partial)
@@ -780,7 +745,7 @@ class RunSongUpdateTest {
 
     @Test
     fun `fetch-only failure never claims other resets completed`() = runBlocking {
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.failure(IllegalStateException("Unavailable")))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.failure(IllegalStateException("Unavailable")))
         val report = runSongUpdateReport(binder, entry, SongUpdateSelection(title = true))
         assertEquals(false, report.completed)
         assertEquals(false, report.anyCompleted)
@@ -789,7 +754,7 @@ class RunSongUpdateTest {
 
     @Test
     fun `fetch IO failure is network but database IO failure is storage`() = runBlocking {
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.failure(java.net.UnknownHostException()))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.failure(java.net.UnknownHostException()))
         val network = runSongUpdateReport(binder, entry, SongUpdateSelection(title = true))
         assertEquals(setOf(SongUpdateIssue.NETWORK), network.issues)
         coEvery { songTable.updateReplace(any()) } throws java.io.IOException("Disk failure")
@@ -800,7 +765,7 @@ class RunSongUpdateTest {
 
     @Test
     fun `missing artists and cover are named while valid title completes`() = runBlocking {
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", emptyList())))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList())))
         val report = runSongUpdateReport(binder, entry, SongUpdateSelection(title = true, authors = true, thumbnail = true))
         assertTrue(report.partial)
         assertEquals(setOf(SongUpdateIssue.MISSING_ARTISTS, SongUpdateIssue.MISSING_COVER), report.issues)
@@ -818,7 +783,7 @@ class RunSongUpdateTest {
 
     @Test
     fun `cover failure after committed metadata is partial`() = runBlocking {
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", emptyList(), "https://provider/cover")))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList(), "https://provider/cover")))
         every { SongUpdateCoverReset.reset(any(), any(), any(), any(), any()) } throws java.io.IOException("Disk failure")
         val report = runSongUpdateReport(binder, entry, SongUpdateSelection(thumbnail = true))
         assertTrue(report.partial)
@@ -839,7 +804,7 @@ class RunSongUpdateTest {
     @Test
     fun `cancellation inside provider Result propagates without resetting anything`() = runBlocking {
         val cancellation = kotlinx.coroutines.CancellationException("cancelled")
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.failure(cancellation))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.failure(cancellation))
         try {
             runSongUpdateReport(binder, entry, SongUpdateSelection(title = true, playtime = true))
             org.junit.Assert.fail("Cancellation must propagate")
@@ -849,11 +814,10 @@ class RunSongUpdateTest {
         coVerify(exactly = 0) { songTable.updateReplace(any()) }
     }
 
-
     @Test
     fun `incomplete artist links report partial while preserving mapping safeguards`() = runBlocking {
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(
-            songItem("Fresh", listOf(author("Named artist")))))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(
+            SongUpdateProviderFixtures.songItem("Fresh", listOf(SongUpdateProviderFixtures.author("Named artist")))))
         val report = runSongUpdateReport(binder, entry, SongUpdateSelection(authors = true))
         assertTrue(report.partial)
         assertEquals(setOf(SongUpdateIssue.INCOMPLETE_ARTISTS), report.issues)
@@ -862,24 +826,23 @@ class RunSongUpdateTest {
 
     @Test
     fun `wrong video reports ignored information without touching custom cover`() = runBlocking {
-        val wrong = songItem("Wrong", emptyList(), "https://wrong/cover").copy(
+        val wrong = SongUpdateProviderFixtures.songItem("Wrong", emptyList(), "https://wrong/cover").copy(
             info = Innertube.Info("Wrong", NavigationEndpoint.Endpoint.Watch(videoId = "other_00001")))
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(wrong))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(wrong))
         val report = runSongUpdateReport(binder, entry, SongUpdateSelection(thumbnail = true))
         assertEquals(setOf(SongUpdateIssue.WRONG_SONG), report.issues)
         assertEquals(false, report.anyCompleted)
         verify(exactly = 0) { SongUpdateCoverReset.reset(any(), any(), any(), any(), any()) }
     }
 
-
     @Test
     fun `explicit provider without a title preserves stored title and reports missing title`() = runBlocking {
         coEvery { songTable.findByIdDirect(entry.id) } returns storedRow
         for (title in listOf<String?>(null, "", "   ")) {
-            val provider = songItem("Temporary", emptyList()).let {
+            val provider = SongUpdateProviderFixtures.songItem("Temporary", emptyList()).let {
                 it.copy(info = requireNotNull(it.info).copy(name = title), explicit = true)
             }
-            coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(provider))
+            coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(provider))
             val failed = runSongUpdateReport(binder, entry, SongUpdateSelection(title = true))
             assertEquals(setOf(SongUpdateIssue.MISSING_TITLE), failed.issues)
             assertEquals(false, failed.anyCompleted)
@@ -893,7 +856,7 @@ class RunSongUpdateTest {
 
     @Test
     fun `author fallback issue reaches partial report while selected local reset completes`() = runBlocking {
-        coEvery { Innertube.song(entry.id) } returns fetchResult(Result.success(songItem("Fresh", emptyList())))
+        coEvery { Innertube.song(entry.id) } returns SongUpdateProviderFixtures.fetchResult(Result.success(SongUpdateProviderFixtures.songItem("Fresh", emptyList())))
         coEvery { withVideoAuthorFallback(any(), any(), any(), any(), any()) } coAnswers {
             arg<(SongUpdateIssue) -> Unit>(3)(SongUpdateIssue.NETWORK)
             secondArg<Innertube.SongItem?>()
@@ -903,7 +866,6 @@ class RunSongUpdateTest {
         assertTrue(SongUpdateIssue.NETWORK in report.issues)
         coVerify { songTable.updateReplace(match { it.totalPlayTimeMs == 0L }) }
     }
-
 
     @Test
     fun `waveform deletion failure reports partial after playback cache removal completes`() = runBlocking {

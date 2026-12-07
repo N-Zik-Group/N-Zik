@@ -1,17 +1,14 @@
 package app.n_zik.android.components
 
 import android.app.Application
-import android.os.Looper
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -28,9 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
@@ -47,7 +42,6 @@ import app.n_zik.android.components.musicbrainz.insights.AlbumInsightsViewModel
 import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsScreen
 import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsViewModel
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksContent
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksState
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -57,10 +51,6 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.BrowseEndpoint
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.requests.HomePage
 import app.n_zik.innertube.requests.songInfo
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -74,7 +64,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.math.abs
 
@@ -110,6 +99,16 @@ import kotlin.math.abs
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class OfflineContentTest {
+
+    private val offlineQuickPicksScenarios by lazy {
+        OfflineQuickPicksScenarios(
+            composeRule,
+            appearance,
+            offlineMessage,
+            tipsTitle,
+            mixedForYouTitle,
+        )
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -148,137 +147,6 @@ class OfflineContentTest {
         runBlocking { withContext(NzikDispatchers.DATA) { DatabaseInitializer.Instance.clearAllTables() } }
     }
 
-    /**
-     * Bounded real-time wait that also idles Robolectric's paused main looper: the
-     * ViewModel coroutines (Main) and the Room queries (real NzikDispatchers.DATA
-     * threads) run off the test thread, so the condition must be re-checked against
-     * real time, not the compose main clock.
-     */
-    private fun waitUntilReal(timeoutMs: Long, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(50)
-        }
-        assertTrue("condition not met within ${timeoutMs}ms", condition())
-    }
-
-    /**
-     * Compose variant of [waitUntilReal]: besides idling the main looper it must also
-     * advance the fake main clock — recompositions and the `LaunchedEffect` restarts
-     * (the fetch effects, the offline→online transition) only fire on a frame, which a
-     * plain looper idle never produces (same rationale as
-     * `RescueScreenProcessStatusTest.awaitStatus`).
-     */
-    private fun composeWaitUntil(timeoutMs: Long, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            composeRule.mainClock.advanceTimeBy(250)
-            composeRule.waitForIdle()
-            if (condition()) return
-            Thread.sleep(25)
-        }
-        assertTrue("condition not met within ${timeoutMs}ms", condition())
-    }
-
-    /** Absence check — `onAllNodesWithText` never throws (unlike `onNodeWithText`). */
-    private fun assertNoText(text: String, description: String) {
-        assertTrue(
-            description,
-            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty(),
-        )
-    }
-
-    private fun artistItem(): Innertube.ArtistItem =
-        Innertube.ArtistItem(
-            info = Innertube.Info(
-                name = "Test Artist",
-                endpoint = NavigationEndpoint.Endpoint.Browse(browseId = "artist-1"),
-            ),
-            subscribersCountText = null,
-            thumbnail = Thumbnail(url = "https://i.ytimg.com/vi/artist-1/hqdefault.jpg", height = null, width = null),
-        )
-
-    /** A YTM home page holding one populated "Mixed for you" section. */
-    private fun mixedForYouPage(): HomePage =
-        HomePage(
-            sections = listOf(
-                HomePage.Section(
-                    title = "Mixed for you",
-                    label = null,
-                    thumbnail = null,
-                    endpoint = BrowseEndpoint(browseId = "FEmusic_mixed_for_you"),
-                    items = listOf(artistItem()),
-                )
-            ),
-            chips = emptyList(),
-        )
-
-    /**
-     * [HomeQuickPicksState] with plain states (no DataStore persistence): the
-     * content composable never calls load()/refresh() itself — the screen-level
-     * `refresh` lambda is what the tests observe.
-     */
-    private fun quickPicksState(loadedData: Boolean, homePageInit: HomePage?): HomeQuickPicksState =
-        HomeQuickPicksState(
-            trendingList = mutableStateOf(emptyList()),
-            trending = mutableStateOf(null),
-            trendingInit = null,
-            relatedPageResult = mutableStateOf(null),
-            discoverPageResult = mutableStateOf(null),
-            discoverPageInit = mutableStateOf(null),
-            homePageResult = mutableStateOf(null),
-            homePageInit = mutableStateOf(homePageInit),
-            chartsPageResult = mutableStateOf(null),
-            chartsPageInit = mutableStateOf(null),
-            loadedQuickPicks = mutableStateOf(true),
-            loadedData = mutableStateOf(loadedData),
-            playEventType = PlayEventsType.MostPlayed,
-            selectedCountryCode = Countries.ZZ,
-            parentalControlEnabled = false,
-            localCount = 6,
-            recommendations = mutableStateOf(emptyList()),
-            ytmQuickPicks = mutableStateOf(emptyList()),
-            refreshing = mutableStateOf(false),
-            refreshKey = mutableIntStateOf(0),
-        )
-
-    private fun quickPicksContent(
-        isOnline: Boolean,
-        state: HomeQuickPicksState,
-        refresh: () -> Unit = {},
-    ) {
-        // No marquee/animation frames to pump: the texts are asserted as-is.
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            CompositionLocalProvider(LocalAppearance provides appearance) {
-                HomeQuickPicksContent(
-                    state = state,
-                    scrollState = rememberLazyListState(),
-                    isOnline = isOnline,
-                    refresh = refresh,
-                    navController = mockk<NavController>(relaxed = true),
-                    onAlbumClick = {},
-                    onArtistClick = {},
-                    onPlaylistClick = {},
-                    onSearchClick = {},
-                    onMoodClick = {},
-                    onChipClick = {},
-                    onSettingsClick = {},
-                    onPlayEventTypeChange = {},
-                    onSelectedCountryCodeChange = {},
-                    currentYouTubeLoggedIn = false,
-                    playEventType = PlayEventsType.MostPlayed,
-                    selectedCountryCode = Countries.ZZ,
-                    parentalControlEnabled = false,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                )
-            }
-        }
-        composeRule.waitForIdle()
-    }
-
     // I/O matrix: OFFLINE_ONLINE_CONTENT — the shared message, centered.
     @Test
     fun offlineContentShowsTheCenteredMessage() {
@@ -311,96 +179,28 @@ class OfflineContentTest {
     //
     // by the message, even when YTM data is already in memory.
     @Test
-    fun quickPicksOfflineShowsTheMessageInsteadOfTheYtmSections() {
-        quickPicksContent(
-            isOnline = false,
-            state = quickPicksState(loadedData = true, homePageInit = mixedForYouPage()),
-        )
-
-        composeRule.onNodeWithText(offlineMessage).assertIsDisplayed()
-        // The local "For You" header renders directly — it needs no network.
-        composeRule.onNodeWithText(tipsTitle).assertIsDisplayed()
-        // The YTM section (and its shimmer) is gone, replaced by the message.
-        assertNoText(mixedForYouTitle, "the YTM section (and its shimmer) must be replaced by the message")
-    }
+    fun quickPicksOfflineShowsTheMessageInsteadOfTheYtmSections() =
+        offlineQuickPicksScenarios.quickPicksOfflineShowsTheMessageInsteadOfTheYtmSections()
 
     // I/O matrix: ONLINE_OK — online with loaded data, the normal content renders
     // and no offline message.
     @Test
-    fun quickPicksOnlineWithLoadedDataShowsTheContent() {
-        quickPicksContent(
-            isOnline = true,
-            state = quickPicksState(loadedData = true, homePageInit = mixedForYouPage()),
-        )
-
-        composeRule.onNodeWithText("Test Artist").assertIsDisplayed()
-        assertNoText(offlineMessage, "online with loaded data must not show the offline message")
-    }
+    fun quickPicksOnlineWithLoadedDataShowsTheContent() =
+        offlineQuickPicksScenarios.quickPicksOnlineWithLoadedDataShowsTheContent()
 
     // I/O matrix: ONLINE_FETCH_FAILS — online while the fetch is in flight, the
     // loader/shimmer is kept (current online behavior unchanged).
     @Test
-    fun quickPicksOnlineWhileLoadingKeepsTheShimmer() {
-        quickPicksContent(
-            isOnline = true,
-            state = quickPicksState(loadedData = false, homePageInit = null),
-        )
-
-        composeRule.onNodeWithText(mixedForYouTitle).assertIsDisplayed()
-        assertNoText(offlineMessage, "online while loading must keep the shimmer, not the message")
-    }
+    fun quickPicksOnlineWhileLoadingKeepsTheShimmer() =
+        offlineQuickPicksScenarios.quickPicksOnlineWhileLoadingKeepsTheShimmer()
 
     // I/O matrix: RECONNECT — starting offline, the offline→online transition
     // triggers exactly one refresh (never on the initial composition); the
     //
     // message disappears.
     @Test
-    fun quickPicksReconnectTriggersRefreshOnceAndHidesTheMessage() {
-        var isOnline by mutableStateOf(false)
-        var refreshCount = 0
-
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            CompositionLocalProvider(LocalAppearance provides appearance) {
-                HomeQuickPicksContent(
-                    state = quickPicksState(loadedData = true, homePageInit = mixedForYouPage()),
-                    scrollState = rememberLazyListState(),
-                    isOnline = isOnline,
-                    refresh = { refreshCount++ },
-                    navController = mockk<NavController>(relaxed = true),
-                    onAlbumClick = {},
-                    onArtistClick = {},
-                    onPlaylistClick = {},
-                    onSearchClick = {},
-                    onMoodClick = {},
-                    onChipClick = {},
-                    onSettingsClick = {},
-                    onPlayEventTypeChange = {},
-                    onSelectedCountryCodeChange = {},
-                    currentYouTubeLoggedIn = false,
-                    playEventType = PlayEventsType.MostPlayed,
-                    selectedCountryCode = Countries.ZZ,
-                    parentalControlEnabled = false,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                )
-            }
-        }
-        composeRule.waitForIdle()
-
-        // Composed offline from the start: no refresh on the initial composition.
-        assertEquals(0, refreshCount)
-        composeRule.onNodeWithText(offlineMessage).assertIsDisplayed()
-
-        composeRule.runOnIdle { isOnline = true }
-        composeWaitUntil(10_000) { refreshCount == 1 }
-
-        assertEquals(
-            "the offline→online transition must trigger exactly one refresh",
-            1,
-            refreshCount,
-        )
-        assertNoText(offlineMessage, "the offline message must disappear after the reconnect")
-    }
+    fun quickPicksReconnectTriggersRefreshOnceAndHidesTheMessage() =
+        offlineQuickPicksScenarios.quickPicksReconnectTriggersRefreshOnceAndHidesTheMessage()
 
     // OFFLINE_ONLINE_CONTENT — the branch the ArtistScreen/legacy screens use:
     // message when offline, plain loader when online.
@@ -427,7 +227,7 @@ class OfflineContentTest {
         }
         composeRule.waitForIdle()
 
-        assertNoText(offlineMessage, "online must keep the loader, not the offline message")
+        offlineQuickPicksScenarios.assertNoText(offlineMessage, "online must keep the loader, not the offline message")
     }
 
     // RECONNECT — with an onReconnect handler (ArtistScreen refetch), the
@@ -452,14 +252,14 @@ class OfflineContentTest {
         assertEquals(0, reconnectCount)
 
         composeRule.runOnIdle { isOnline = true }
-        composeWaitUntil(10_000) { reconnectCount == 1 }
+        offlineQuickPicksScenarios.composeWaitUntil(10_000) { reconnectCount == 1 }
 
         assertEquals(
             "the offline→online transition must invoke onReconnect exactly once",
             1,
             reconnectCount,
         )
-        assertNoText(offlineMessage, "the offline message must disappear after the reconnect")
+        offlineQuickPicksScenarios.assertNoText(offlineMessage, "the offline message must disappear after the reconnect")
     }
 
     // ── Vague 2 ─────────────────────────────────────────────────────────────────
@@ -490,7 +290,7 @@ class OfflineContentTest {
         }
         composeRule.waitForIdle()
 
-        composeWaitUntil(10_000) {
+        offlineQuickPicksScenarios.composeWaitUntil(10_000) {
             composeRule.onAllNodesWithText(offlineMessage).fetchSemanticsNodes().isNotEmpty()
         }
         // The local params stay visible alongside the banner.
@@ -505,7 +305,7 @@ class OfflineContentTest {
         val vm = ArtistInsightsViewModel(ApplicationProvider.getApplicationContext<Application>())
         vm.loadArtist("missing-artist-id")
 
-        waitUntilReal(10_000) { !vm.state.value.isLoading }
+        offlineQuickPicksScenarios.waitUntilReal(10_000) { !vm.state.value.isLoading }
 
         assertFalse(
             "missing DB row must end the load instead of leaving the Loader stuck",
@@ -519,7 +319,7 @@ class OfflineContentTest {
         val vm = AlbumInsightsViewModel(ApplicationProvider.getApplicationContext<Application>())
         vm.loadAlbum("missing-album-id")
 
-        waitUntilReal(10_000) { !vm.state.value.isLoading }
+        offlineQuickPicksScenarios.waitUntilReal(10_000) { !vm.state.value.isLoading }
 
         assertFalse(
             "missing DB row must end the load instead of leaving the Loader stuck",
@@ -546,7 +346,7 @@ class OfflineContentTest {
         }
         composeRule.waitForIdle()
 
-        composeWaitUntil(10_000) {
+        offlineQuickPicksScenarios.composeWaitUntil(10_000) {
             composeRule.onAllNodesWithText(unableToLoad).fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -567,7 +367,7 @@ class OfflineContentTest {
         }
         composeRule.waitForIdle()
 
-        composeWaitUntil(10_000) {
+        offlineQuickPicksScenarios.composeWaitUntil(10_000) {
             composeRule.onAllNodesWithText(unableToLoad).fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -600,10 +400,10 @@ class OfflineContentTest {
         }
         composeRule.waitForIdle()
 
-        composeWaitUntil(10_000) {
+        offlineQuickPicksScenarios.composeWaitUntil(10_000) {
             composeRule.onAllNodesWithText("Offline Artist").fetchSemanticsNodes().isNotEmpty()
         }
-        assertNoText(unableToLoad, "local content must render without the error message")
+        offlineQuickPicksScenarios.assertNoText(unableToLoad, "local content must render without the error message")
     }
 
     @Test
@@ -638,9 +438,9 @@ class OfflineContentTest {
         }
         composeRule.waitForIdle()
 
-        composeWaitUntil(10_000) {
+        offlineQuickPicksScenarios.composeWaitUntil(10_000) {
             composeRule.onAllNodesWithText("Offline Album").fetchSemanticsNodes().isNotEmpty()
         }
-        assertNoText(unableToLoad, "local content must render without the error message")
+        offlineQuickPicksScenarios.assertNoText(unableToLoad, "local content must render without the error message")
     }
 }
