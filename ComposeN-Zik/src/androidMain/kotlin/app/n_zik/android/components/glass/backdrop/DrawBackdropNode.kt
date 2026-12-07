@@ -40,7 +40,6 @@ import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastCoerceIn
 
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
@@ -94,9 +93,8 @@ internal class DrawBackdropNode(
 
     private var graphicsLayer: GraphicsLayer? = null
 
-    // Only allocated when loopBucket is non-null. One recorded+effect-processed
-    // layer per bucket, reused forever once present - see drawBucketedLayer.
-    // Capped defensively; an evicted bucket simply re-records next visit.
+    // A loop repeats the same source pixels per bucket, so version changes leave the pool intact.
+    // Changed capture inputs clear the pool.
     private var loopPool: HashMap<Int, GraphicsLayer>? = null
 
     internal fun clearLoopPool() {
@@ -110,11 +108,7 @@ internal class DrawBackdropNode(
 
     private var padding by mutableFloatStateOf(0f)
 
-    // True whenever the surface's own state changed in a way that invalidates the
-    // previously recorded backdrop layer (element update, effect retune, first
-    // attach). When false, draw() reuses the last record unless the source content
-    // version, size or offset moved - so surface-local redraws (e.g. a glass rim
-    // highlight animation) no longer re-record the whole backdrop source per frame.
+    // Surface-local animations can replay the previous capture while the source and geometry stay stable.
     internal var surfaceDirty = true
 
     private var recordedBackdropVersion: Int? = null
@@ -122,11 +116,6 @@ internal class DrawBackdropNode(
     private var recordedBackdropSize: IntSize = IntSize.Zero
 
     private fun currentBackdropVersion(): Int? = backdrop.contentVersion
-
-    /** True if [rect] falls entirely inside a region [backdrop] declared static
-     *  this generation - see [LayerBackdrop.isFullyStatic]. */
-    private fun isFullyStatic(rect: Rect): Boolean =
-        (backdrop as? LayerBackdrop)?.isFullyStatic(rect) == true
 
     /** Position of this surface within the backdrop source's coordinate space. */
     private fun currentBackdropOffset(): Offset? {
@@ -192,15 +181,6 @@ internal class DrawBackdropNode(
         }
     }
 
-    /**
-     * Loop-bucket path: one recorded+effect-processed layer per bucket, computed
-     * once and reused forever after (unlike the single-layer path below, this
-     * never re-records an existing bucket just because the source's contentVersion
-     * bumped - a looping backdrop's pixels at a given bucket are the same every
-     * repeat by definition). Geometry changes (this surface itself moving or
-     * resizing) invalidate every pooled bucket, since they were all captured at
-     * the old size/offset.
-     */
     /** True on the previous frame; see the hand-over in [drawBackdropLayer]. */
     private var wasHolding = false
 
@@ -275,49 +255,14 @@ internal class DrawBackdropNode(
             val version = currentBackdropVersion()
             val offset = currentBackdropOffset()
 
-            // Re-record only when the source pixels changed (version bump from the
-            // source's own node) or this surface's size/position moved. Non-layer
-            // backdrops have no version, so `version == null` keeps them recording
-            // every draw, matching the original behavior.
-            // Once frozen, hold the last capture. Only skip when there IS one -
-            // a surface frozen before it ever recorded would otherwise draw an
-            // empty layer.
+            // Unversioned sources still need a new capture on every draw outside a hold.
             val hasRecording = recordedBackdropSize != IntSize.Zero
             val geometryChanged = surfaceDirty ||
                 offset != recordedBackdropOffset ||
                 recordSize != recordedBackdropSize
             val versionChanged = version == null || version != recordedBackdropVersion
-            // A version bump with nothing of ours moved only needs a re-record if
-            // the changed pixels could be ours. If our whole capture rect falls
-            // inside a region declared static for this generation,
-            // the bump is provably from elsewhere - reuse the capture. Undeclared or
-            // partially-covered rects fail safe to the original always-record path.
-            val versionChangeIsElsewhere = versionChanged && !geometryChanged &&
-                offset != null && isFullyStatic(Rect(offset, recordSize.toSize()))
-            // Frozen holds the last capture - but only while this surface is
-            // where it was when it took it. A pane that has moved and kept its
-            // old recording is reflecting somewhere else on the screen: the mini
-            // player sliding as the bar folds showed the page from the position
-            // it used to be in, not the one under it.
-            //
-            // Unless the caller says it is worth it anyway, which is what
-            // [heldWhileMoving] is for: a surface in the middle of changing
-            // shape re-records on every frame of the animation, which is the
-            // most expensive thing this app does at the busiest moment it does
-            // it. A reflection that lags for the length of a morph is not
-            // something anyone can see; the alternative, taking the glass away
-            // and putting it back, is.
-            // Held, but not indefinitely.
-            //
-            // A capture frozen for the whole of an animation is a reflection
-            // that has to be corrected at the end of it, and that correction is
-            // a visible jump however it is dressed up: the fade meant to cover
-            // it belongs to a node the animation is about to throw away, since
-            // the bar's two states are two different pieces of composition. The
-            // answer is not to let it drift that far. While held, the capture is
-            // still refreshed a few times a second, which costs three or four
-            // recordings across a fold instead of one per frame, and leaves
-            // nothing at the end big enough to see.
+            // Moving surfaces need a fresh reflection unless the caller allows lag during a morph.
+            // The next draw after the hold threshold can refresh the capture for the handover.
             val now = System.nanoTime()
             val heldLongEnough = (now - lastRecordedAt) / 1_000_000f >= HoldRefreshMillis
             val inMotion = !live && frozen()
@@ -326,30 +271,16 @@ internal class DrawBackdropNode(
                 !heldLongEnough &&
                 (!geometryChanged || heldWhileMoving())
 
-            // Coming out of a hold always takes a fresh capture, whether or not
-            // anything else says to.
-            //
-            // Without this the held reflection could last for good: the page
-            // only bumps its version when it redraws, and a page that has
-            // stopped scrolling does not redraw. So the surface sat on the
-            // capture it took before the scroll - the bar showing a piece of
-            // artwork that had long since moved on, in a screen where nothing
-            // was moving to correct it.
+            // Ending any hold forces a refresh because an idle source may keep its version.
             val refreshAfterHold = wasHolding && !holding
             val needsRecord = when {
                 live -> true
                 holding -> false
                 refreshAfterHold -> true
-                else -> (geometryChanged || versionChanged) && !versionChangeIsElsewhere
+                else -> geometryChanged || versionChanged
             }
 
-            // The first capture after a hold is a jump: the reflection has been
-            // still through a whole animation and then, in one frame, it is
-            // right again. That cut is more noticeable than the staleness it
-            // corrects, so the old capture is kept and the new one is brought up
-            // over it. Only after a hold - an ordinary re-record during a scroll
-            // is a small change from the frame before it, and crossing them
-            // would only cost an extra layer for nothing.
+            // Fade after motion ends, when the stale capture is most visible.
             val endingHold = refreshAfterHold && !live && !inMotion
             val layer = if (endingHold) {
                 val context = requireGraphicsContext()
@@ -517,9 +448,7 @@ internal class DrawBackdropNode(
 
     fun invalidateDrawCache() {
         observeDependencies()
-        // Observed effect state can change without an element update (and thus
-        // without Compose's automatic node invalidation). Repainting is needed
-        // even when the effect's padding stays unchanged.
+        // An observed effect can change without an element update or new padding.
         invalidateDraw()
     }
 

@@ -1988,6 +1988,9 @@ Settings, profiles and maintenance:
   - Preserve target selection and profile data reloads. Verify four focused tests, both categories and opening and canceling the import picker on the Pixel VM.
 
 Appearance, artwork and themes:
+- refactor(glass): remove unused shapes and static capture branch
+  - Remove the twelve unused continuous-shape files and the static-region shortcut with no producer.
+  - Retain the active Glass capture, hold and handover paths. Verify 21 targeted tests and artwork player transitions on the Pixel emulator.
 - refactor(theme-store): extract submission preview state
   - Keep preview import, capture, selection, and cleanup together while preserving draft keys and the submission flow.
 - refactor(appearance): extract activity palette wiring

@@ -21,13 +21,8 @@ import androidx.compose.ui.platform.InspectorInfo
 import app.n_zik.android.components.glass.backdrop.internal.recordLayer
 
 /**
- * @param drawOnScreen False when a sibling presents the recorded content above another layer.
- * @param frozen while this returns true the source is NOT re-recorded: the content is
- *   drawn straight to the screen on Compose's normal incremental path, and sampling glass
- *   surfaces keep replaying the last capture. Used during scroll, where re-recording the
- *   whole tree every frame is by far the most expensive thing the app does (measured on
- *   Home: 47ms of record with it, 1.9ms without). The screen itself stays live — only the
- *   blur behind the chrome lags, which is invisible against moving content.
+ * @param drawOnScreen True to also draw the source content on screen.
+ * @param frozen Reuse an existing capture. When drawing on-screen, Compose still draws updated children.
  */
 fun Modifier.layerBackdrop(
     backdrop: LayerBackdrop,
@@ -82,34 +77,14 @@ private class LayerBackdropNode(
 ) : DrawModifierNode, GlobalPositionAwareModifierNode, Modifier.Node() {
 
     override fun ContentDrawScope.draw() {
-        // Clear declarations before drawing each new generation.
-        backdrop.staticRegions.clear()
-
-        // Record the subtree ONCE, then composite that recording to the screen —
-        // rather than drawing the tree, then walking it a second time to record
-        // it for glass to sample.
-        //
-        // Measured on a Galaxy M34 (120Hz, 8.33ms budget) scrolling Home on v1.4:
-        // frame time was 89ms median with measure+layout at 0.03ms and the GPU at
-        // 4ms, i.e. essentially all of it in display-list recording — 38.6ms
-        // median, 42.9ms p90. Recording cost scales with the number of draw ops in
-        // the tree, not with pixels, so the second traversal was close to a
-        // straight doubling of the frame's dominant cost. (It also explains why
-        // tuning the glass resolution scale changed nothing: that only affects GPU
-        // work, which had headroom to spare.)
-        //
-        // Safe to composite from the layer because the recorded content is what
-        // belongs on screen anyway: the app's onDraw fills an opaque background
-        // before drawContent(), so the layer is opaque and drawing it is
-        // equivalent to having drawn the tree directly.
-        // While frozen, take Compose's ordinary draw path instead. That path reuses
-        // every child RenderNode that did not change; layer.record { drawContent() }
-        // cannot, so it re-issues the whole subtree every frame. Skipping the version
-        // bump is what keeps the glass surfaces on their existing captures.
+        // Frozen draws can reuse unchanged child RenderNodes instead of re-recording the subtree.
+        // On Home, recording took 47ms versus 1.9ms of drawing on the incremental path.
         if (frozen() && backdrop.hasRecording) {
             if (drawOnScreen) backdrop.onDraw(this@draw)
             return
         }
+        // When drawing on screen, replay the recording to avoid traversing the source twice.
+        // On a Galaxy M34 scrolling Home on v1.4, display-list recording took 38.6ms median (42.9ms p90).
         backdrop.isRecording = true
         try {
             recordLayer(this@LayerBackdropNode, backdrop.graphicsLayer) { backdrop.onDraw(this@draw) }
@@ -117,8 +92,6 @@ private class LayerBackdropNode(
             backdrop.isRecording = false
         }
         if (drawOnScreen) drawLayer(backdrop.graphicsLayer)
-        // Notify sampling glass surfaces that the source pixels changed, so they
-        // re-record their own layers. When the source is static they skip it.
         backdrop.contentRecorded()
     }
 

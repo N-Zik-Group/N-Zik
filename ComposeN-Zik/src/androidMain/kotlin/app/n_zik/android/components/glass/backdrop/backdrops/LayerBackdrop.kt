@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,6 +34,7 @@ private val DefaultOnDraw: ContentDrawScope.() -> Unit = { drawContent() }
 // A coordinate argument can describe the sampling origin without owning the destination.
 internal val opticalRecordingCoordinates = ThreadLocal<LayoutCoordinates?>()
 
+/** Remembers a backdrop for the graphics layer and recording callback. */
 @Composable
 fun rememberLayerBackdrop(
     graphicsLayer: GraphicsLayer = rememberGraphicsLayer(),
@@ -45,6 +45,7 @@ fun rememberLayerBackdrop(
     }
 }
 
+/** Lets Glass surfaces sample recorded content in their own coordinate space. */
 @Stable
 class LayerBackdrop internal constructor(
     val graphicsLayer: GraphicsLayer,
@@ -55,33 +56,14 @@ class LayerBackdrop internal constructor(
 
     internal var layerCoordinates: LayoutCoordinates? by mutableStateOf(null)
 
-    /**
-     * Capture generation bumped by [LayerBackdropModifier]'s node each time this
-     * backdrop's content is re-recorded. Glass surfaces read it during their draw
-     * pass to skip re-recording their own layers when the source is static (e.g.
-     * a surface-local animation such as the rim highlight drift), which used to
-     * re-capture the whole screen on every frame.
-     *
-     * Its recording counter is deliberately a plain field, NOT snapshot state. It is
-     * written and read during the draw phase by every sampling glass surface;
-     * as snapshot state that read registered a draw dependency, so the write at
-     * the end of each frame invalidated every surface, which dirtied the root
-     * layer, which re-ran this node's draw and bumped the counter again. That
-     * loop redrew the whole app at the GPU's maximum rate forever, on every
-     * screen, with nothing on screen moving — measured 394 draws in 5s on a
-     * static settings list, with no recomposition, measure or layout in the
-     * trace. Raw source recordings replay their RenderNode by reference. Exported
-     * material input changes additionally publish one snapshot revision after the
-     * new recording is ready, so retained nested consumers refresh their processed
-     * captures without making every ordinary source record observable.
-     */
+    // A snapshot write per recording would invalidate sampling draws and re-record this layer.
+    // The feedback loop caused 394 draws in 5s on a static settings list without recomposition or layout.
     private var recordingVersion: Int = 0
     private var materialRevision by mutableIntStateOf(0)
     private var pendingMaterialChange: Boolean = false
 
-    // Ordinary records never write snapshot state. Changed material inputs publish
-    // their revision only after recording: retained child layers can otherwise refresh
-    // before their enclosing layer draws and sample the previous export indefinitely.
+    // Ordinary recordings advance a draw-local generation. Material changes publish a snapshot
+    // revision after recording so retained children sample the new layer.
     override val contentVersion: Int get() = recordingVersion + materialRevision
 
     internal fun materialChanged() {
@@ -101,34 +83,7 @@ class LayerBackdrop internal constructor(
         }
     }
 
-    /**
-     * Regions declared static for this generation by child content,
-     * in this backdrop's own coordinate space. Plain list, not snapshot state, for
-     * the same draw-phase-write reason as [contentVersion]. Cleared and rebuilt by
-     * [LayerBackdropNode.draw] every time the source re-records, so a stale
-     * declaration from a since-removed or since-changed composable never lingers
-     * past the generation it was made in.
-     */
-    internal val staticRegions = ArrayList<Rect>()
-
-    /**
-     * True if [rect] (in this backdrop's coordinate space) falls entirely inside a
-     * single region declared static this generation. Deliberately checks a single
-     * covering rect rather than the union of several: a target only partly covered
-     * by static declarations is treated as unstable rather than pulled into
-     * region-union math, so a miss only costs a skipped optimization, never a
-     * stale pixel on a sampling glass surface.
-     */
-    internal fun isFullyStatic(rect: Rect): Boolean =
-        staticRegions.any { region ->
-            region.left <= rect.left && region.top <= rect.top &&
-                region.right >= rect.right && region.bottom >= rect.bottom
-        }
-
-    /**
-     * True once the source has been recorded at least once. Freezing before that would
-     * leave sampling surfaces replaying an empty layer.
-     */
+    /** Prevents freezing before there is a capture to replay. */
     internal val hasRecording: Boolean get() = recordingVersion > 0
 
     private var inverseLayerScope: InverseLayerScope? = null
