@@ -244,20 +244,6 @@ internal fun SettingsSectionHeaderIcon(
     }
 }
 
-/** Section label used above a group of entries, preserving its localized casing. */
-@Composable
-fun SettingsEntryGroupText(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    val outset = LocalSettingsCardRowOutset.current
-    BasicText(
-        text = title,
-        style = typography().xs.semiBold.copy(colorPalette().accent),
-        modifier = modifier
-            .padding(start = settingsCardRowHorizontalPadding(outset) - outset)
-    )
-}
 
 /**
  * Description line under an entry; red semi-bold when [important].

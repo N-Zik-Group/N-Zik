@@ -2908,19 +2908,6 @@ class PlayerServiceModern : MediaLibraryService(),
         /** The base (unsuffixed) streaming cache directory name — see [ProfileDataDirNames.MEDIA_CACHE_DIR]. */
         const val CACHE_DIRNAME = ProfileDataDirNames.MEDIA_CACHE_DIR
 
-        private val STATS_HOSTS = setOf("s.youtube.com", "www.youtube.com", "music.youtube.com")
-        private val STATS_PATHS = setOf("/api/stats/playback", "/api/stats/watchtime")
-
-        fun isValidStatsUrl(url: String): Boolean {
-            return try {
-                val parsed = io.ktor.http.Url(url)
-                parsed.protocol.name == "https" &&
-                    parsed.port == 443 &&
-                    parsed.host in STATS_HOSTS &&
-                    parsed.encodedPath in STATS_PATHS &&
-                    parsed.user == null
-            } catch (_: Exception) { false }
-        }
     }
 
 }

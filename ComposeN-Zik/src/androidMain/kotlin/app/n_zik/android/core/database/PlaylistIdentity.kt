@@ -145,13 +145,6 @@ internal suspend fun Database.addTracksToStoredPlaylist(
     return result
 }
 
-/** Legacy target pickers dispatch callbacks only after rechecking their current stored row. */
-fun dispatchPlaylistMembershipEdit(playlistId: Long, edit: () -> Unit) {
-    Database.asyncTransaction {
-        editStoredPlaylistMembership(playlistId) { edit() }
-    }
-}
-
 /** Applies user additions/removals atomically against the current target's membership policy. */
 suspend fun editStoredPlaylistMembership(playlistId: Long, edit: suspend Database.() -> Unit): Boolean {
     var edited = false

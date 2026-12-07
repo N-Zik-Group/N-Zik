@@ -59,9 +59,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Local and online artist action bars share the same visible footprint. */
-const val ArtistToolbarActionCount = 4
-
 class FollowButton private constructor(
     private val localOnly: Boolean,
     private val enabled: Boolean,

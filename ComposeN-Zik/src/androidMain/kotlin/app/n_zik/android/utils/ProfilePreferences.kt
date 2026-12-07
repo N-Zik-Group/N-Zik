@@ -148,14 +148,6 @@ fun Context.clearProfileFaceEntries(profileId: String) {
     }
 }
 
-/** [ProfileInfo] of [profileId], resolved against the app default name. */
-fun Context.profileInfo(profileId: String, defaultName: String): ProfileInfo =
-    ProfileInfo(
-        id = profileId,
-        displayName = resolveProfileDisplayName(profileId, profileDisplayName(profileId), defaultName),
-        lastUsed = profileLastUsed(profileId),
-    )
-
 /** The profile entries (stable ID + stored display name) read from [PROFILE_NAMES_FILE_NAME] (empty when the file is missing or unreadable). */
 fun Context.readProfileEntries(): List<Pair<String, String>> =
     runCatching { readProfileEntriesOrThrow() }.onFailure {

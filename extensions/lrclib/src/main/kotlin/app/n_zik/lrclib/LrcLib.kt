@@ -11,13 +11,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.serialization.kotlinx.json.json
 import app.n_zik.lrclib.models.Track
-import app.n_zik.lrclib.utils.ProxyPreferences
-import app.n_zik.lrclib.utils.getProxy
 import app.n_zik.lrclib.utils.runCatchingCancellable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
-import java.net.InetSocketAddress
-import java.net.Proxy
 import kotlin.time.Duration
 import okhttp3.Protocol
 import okhttp3.Response
@@ -73,12 +69,6 @@ object LrcLib {
                         }
                         chain.proceed(chain.request())
                     }
-                }
-            }
-
-            ProxyPreferences.preference?.let {
-                engine {
-                    proxy = getProxy(it)
                 }
             }
 

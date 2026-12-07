@@ -2,8 +2,6 @@ package app.n_zik.android.core.utils
 
 import java.text.DateFormat
 import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
@@ -42,11 +40,6 @@ object TimeDateUtils {
 
     fun timeNoDelimiter(): String = timeFormatNoDelimiter().format( Date() )
 
-    /**
-     * @return epoch millis represents the start of [date]
-     */
-    fun toStartDateMillis( date: LocalDate ): Long =
-        date.atStartOfDay( ZoneId.systemDefault() ).toInstant().toEpochMilli()
 }
 
 

@@ -46,16 +46,6 @@ private fun MediaItem.artistTextOrNull(): String? {
     return null
 }
 
-@Composable
-fun MediaItem.titleWithFallback(): String {
-    displayTrackTitle(mediaMetadata.playbackTitleTag)?.takeIf { !isLocal || localTrackTag(it) != null }?.let { return it }
-    val dbSong by remember(mediaId) {
-        Database.songTable.findById(mediaId)
-    }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
-    displayTrackTitle(dbSong?.title)?.takeIf { !isLocal || localTrackTag(it) != null }?.let { return it }
-    return stringResource(R.string.metadata_unknown_title)
-}
-
 internal fun displayTrackTitle(title: String?): String? =
     title?.let { cleanPrefix(cleanPrefix(it)) }?.takeIf { it.isNotBlank() && it != "null" }
 
@@ -260,16 +250,6 @@ internal fun editedPlaybackAlbumFor(
         !isDeviceAlbumId(album.id) && isUserEditedPlaybackAlbumId(album.id) &&
             (album.id == "$MODIFIED_PREFIX$explicitId" || originalId(album.id) == explicitId)
     }
-}
-
-@Composable
-fun MediaItem.albumIdWithFallback(initialAlbumId: String? = null): String? {
-    val preferences = LocalContext.current.preferences
-    val songId = mediaId.substringAfterLast('/')
-    val storedAlbums by remember(mediaId, preferences) {
-        Database.songAlbumMapTable.findAlbumsOf(songId)
-    }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
-    return playbackAlbumId(storedAlbums, initialAlbumId) { preferences.trackBrowseIdOrigin(songId, it) }
 }
 
 internal fun MediaItem.playbackAlbumId(

@@ -20,8 +20,6 @@ interface Menu {
     fun MenuComponent()
 
     fun openMenu() = menuState.display { MenuComponent() }
-
-    fun closeMenu() = menuState.hide()
 }
 
 

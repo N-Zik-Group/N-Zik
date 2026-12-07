@@ -5,21 +5,9 @@ import java.net.UnknownHostException
 import java.nio.file.NoSuchFileException
 
 import android.os.Looper
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -33,22 +21,16 @@ import app.n_zik.android.appContext
 import app.n_zik.android.appTextResources
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
-import app.n_zik.android.components.settings.common.EnumValueSelectorSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.hasAutoUpdate
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.ui.components.themed.SecondaryTextButton
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.updater.models.UpdaterConstants
-import app.n_zik.android.utils.checkBetaUpdatesKey
-import app.n_zik.android.utils.checkUpdateStateKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.lastUpdateCheckKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.updateCancelledKey
 
 object Updater {
@@ -431,44 +413,5 @@ object Updater {
     ): Pair<CheckUpdateState, Boolean> =
         if (autoUpdateEnabled) storedState to storedBeta else CheckUpdateState.Disabled to false
 
-    @Composable
-    fun SettingEntry() {
-        var checkUpdateState by rememberPreference(checkUpdateStateKey, CheckUpdateState.Enabled)
-        var checkBetaUpdates by rememberPreference(checkBetaUpdatesKey, isBetaFamily(BuildConfig.VERSION_NAME))
-        if (!BuildConfig.IS_AUTOUPDATE)
-            checkUpdateState = CheckUpdateState.Disabled
-
-        Row(Modifier.fillMaxWidth()) {
-            EnumValueSelectorSettingsEntry(
-                title = stringResource(R.string.updates_automatic_check_title),
-                selectedValue = checkUpdateState,
-                onValueSelected = { checkUpdateState = it },
-                valueText = { it.text },
-                isEnabled = BuildConfig.IS_AUTOUPDATE,
-                modifier = Modifier.weight(1f)
-            )
-
-            AnimatedVisibility(
-                visible = checkUpdateState != CheckUpdateState.Disabled && BuildConfig.IS_AUTOUPDATE,
-                enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(initialAlpha = 0f),
-                exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(targetAlpha = 0f)
-            ) {
-                SecondaryTextButton(
-                    text = stringResource(R.string.updates_action_check_now),
-                    onClick = { checkForUpdate(true, checkBetaUpdates) },
-                    modifier = Modifier.padding(end = 24.dp)
-                )
-            }
-        }
-
-        SettingsDescription(
-            stringResource(
-                if (BuildConfig.IS_AUTOUPDATE)
-                    R.string.updates_automatic_check_description
-                else
-                    R.string.updates_manual_update_install_source_message
-            )
-        )
-    }
 }
 

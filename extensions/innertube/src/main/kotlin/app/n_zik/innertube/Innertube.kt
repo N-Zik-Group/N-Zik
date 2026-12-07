@@ -13,8 +13,6 @@ import okhttp3.Authenticator
 import okhttp3.Cache
 
 import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.models.AccountInfo
-import app.n_zik.innertube.models.AccountMenuResponse
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicNavigationButtonRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
@@ -410,18 +408,6 @@ object Innertube {
 
     fun List<Thumbnail>.getBestQuality() =
         maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
-
-    suspend fun accountInfo(): Result<AccountInfo?> = runCatching {
-        accountMenu()
-            .body<AccountMenuResponse>()
-            .actions?.get(0)?.openPopupAction?.popup?.multiPageMenuRenderer
-            ?.header?.activeAccountHeaderRenderer
-            ?.toAccountInfo()
-    }
-
-    suspend fun accountMenu(): HttpResponse {
-        return innerTubeX.accountMenu(YouTubeClient.WEB_REMIX).requireSuccess("accountMenu")
-    }
 
     suspend fun next(
         videoId: String?,

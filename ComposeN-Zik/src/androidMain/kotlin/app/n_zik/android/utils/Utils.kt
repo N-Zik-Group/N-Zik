@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.DateUtils
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,20 +56,6 @@ fun getVersionName(): String {
     }
     return ""
 }
-@RequiresApi(Build.VERSION_CODES.P)
-@Composable
-fun getLongVersionCode(): Long {
-    val context = LocalContext.current
-    try {
-        val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        return pInfo.longVersionCode
-    } catch (e: PackageManager.NameNotFoundException) {
-        Timber.tag("Utils").e(e, "Failed to get long version code")
-    }
-    return 0L
-}
-
-
 inline val isAtLeastAndroid6
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
 
@@ -79,9 +64,6 @@ inline val isAtLeastAndroid7
 
 inline val isAtLeastAndroid8
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-
-inline val isAtLeastAndroid81
-    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
 
 inline val isAtLeastAndroid10
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -94,9 +76,6 @@ inline val isAtLeastAndroid12
 
 inline val isAtLeastAndroid13
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-
-inline val isAtLeastAndroid14
-    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
 fun Modifier.conditional(condition : Boolean, modifier : Modifier.() -> Modifier) : Modifier {
     return if (condition) {

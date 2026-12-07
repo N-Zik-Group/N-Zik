@@ -2107,6 +2107,9 @@ Updater, build and diagnostics:
   - Remove the unused themed menu, legacy browse model, and unreferenced launch helpers.
 
 Bounded Android extractions and Kotlin cleanup:
+- refactor(android): remove audited unused Mobile code
+  - Remove 19 unused Android declarations and four obsolete account or proxy files from the Innertube, Last.fm and LRCLIB extensions.
+  - Retain the active account transport, profile proxy, offline provider guards and code covered by the existing tests.
 - refactor(android): remove verified dead Mobile and Innertube code
   - Remove unused Compose helpers, the unreachable PiP exit path, and redundant pre-API-24 branches in network, audio output, and context helpers.
   - Drop obsolete Innertube search and chart implementations. Preserve the active menu's 11 serialized types and cover their descriptors and JSON round trip.

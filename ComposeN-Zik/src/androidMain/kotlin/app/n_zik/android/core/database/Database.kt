@@ -644,11 +644,6 @@ object Database {
     suspend fun transaction(block: suspend Database.() -> Unit) =
         LibraryWriteTracking.transaction(_internal, block)
 
-    /** Runs a read callback off the main thread without occupying Room's query executor. */
-    fun asyncQuery(block: suspend Database.() -> Unit) {
-        databaseWorkScope.launch { block() }
-    }
-
     fun checkpoint() = _internal.query( SimpleSQLiteQuery("PRAGMA wal_checkpoint(FULL)") )
                                      .use {
                                          if( it.moveToFirst() ) it.getInt( 0 ) else -1

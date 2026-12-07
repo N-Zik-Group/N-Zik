@@ -193,9 +193,6 @@ data class SettingsPageGroup(
 
 val SettingsPageGroups: List<SettingsPageGroup> = (1..7).map(::SettingsPageGroup)
 
-/** Legacy About tab destination. */
-val SettingsAboutItem = SettingsCategories.first { it.tab == 8 }
-
 /** Global order starts with Profiles, About and Update. Glass follows the Interface destinations. */
 val SettingsPageItems: List<SettingsPageItem> = OrganizedSettingsCategories.map { category ->
     SettingsPageItem(category.labelRes, category.iconRes, category.descriptionRes, category.group, categoryId = category.id)

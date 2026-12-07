@@ -17,8 +17,6 @@ import app.n_zik.lastfm.models.LastFmResponse
 import app.n_zik.lastfm.models.LastFmUserInfoResponse
 import app.n_zik.lastfm.models.largestImageUrl
 import app.n_zik.lastfm.utils.LastFmAuthUtils
-import app.n_zik.lastfm.utils.ProxyPreferences
-import app.n_zik.lastfm.utils.getProxy
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -84,12 +82,6 @@ object LastFm {
                         }
                         chain.proceed(chain.request())
                     }
-                }
-            }
-
-            ProxyPreferences.preference?.let {
-                engine {
-                    proxy = getProxy(it)
                 }
             }
 
