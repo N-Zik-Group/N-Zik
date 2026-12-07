@@ -8,7 +8,6 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import android.os.Build
 import android.os.Process
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
@@ -559,12 +558,8 @@ object RescueFiles {
         } else {
             // If keystore is broken, try to delete the file directly
             runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    context.deleteSharedPreferences("secure_preferences$suffix")
-                    Timber.tag(TAG).i("Encrypted preferences file deleted (keystore unavailable)")
-                } else {
-                    Timber.tag(TAG).w("Cannot clear encrypted preferences: keystore unavailable and API < 24")
-                }
+                context.deleteSharedPreferences("secure_preferences$suffix")
+                Timber.tag(TAG).i("Encrypted preferences file deleted (keystore unavailable)")
             }.onFailure {
                 Timber.tag(TAG).e(it, "Failed to delete encrypted preferences file")
             }

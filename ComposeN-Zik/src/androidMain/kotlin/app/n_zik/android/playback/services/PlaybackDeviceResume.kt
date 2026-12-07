@@ -4,7 +4,6 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 
-import app.n_zik.android.utils.isAtLeastAndroid6
 
 internal class PlaybackDeviceResume {
     private data class Registration(val manager: AudioManager, val callback: AudioDeviceCallback)
@@ -30,7 +29,6 @@ internal class PlaybackDeviceResume {
     }
 
     fun unregister() {
-        if (!isAtLeastAndroid6) return
         registration?.let { it.manager.unregisterAudioDeviceCallback(it.callback) }
         registration = null
     }

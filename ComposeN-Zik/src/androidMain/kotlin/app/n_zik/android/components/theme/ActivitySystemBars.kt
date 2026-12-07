@@ -9,7 +9,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-import app.n_zik.android.utils.isAtLeastAndroid6
 import app.n_zik.android.utils.isAtLeastAndroid8
 
 internal class ActivitySystemBars(
@@ -73,12 +72,6 @@ internal class ActivitySystemBars(
             } else if (updateVisibility) {
                 show(WindowInsetsCompat.Type.statusBars())
             }
-        }
-
-        if (!isAtLeastAndroid6) {
-            @Suppress("DEPRECATION")
-            window.statusBarColor =
-                (if (appearance.statusIsDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
         }
 
         if (!isAtLeastAndroid8) {

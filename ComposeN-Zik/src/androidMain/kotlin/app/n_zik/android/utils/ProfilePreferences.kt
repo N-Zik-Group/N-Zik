@@ -40,13 +40,6 @@ fun setActiveProfile(profileName: String, context: Context): Boolean {
     return false
 }
 
-/** Profile metadata keyed by the stable ID that owns its data files. */
-data class ProfileInfo(
-    val id: String,
-    val displayName: String,
-    val lastUsed: Long?,
-)
-
 /** Key of the display name of [profileId] in `profile_preferences`. */
 fun profileDisplayNameKey(profileId: String): String = "displayName_$profileId"
 

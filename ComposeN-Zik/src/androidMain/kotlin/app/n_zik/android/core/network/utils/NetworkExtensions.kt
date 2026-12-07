@@ -25,12 +25,6 @@ inline val Context.isMetered: Boolean
     get() = NetworkQualityHelper.isMetered(this)
 
 /**
- * Returns the current network transport type (WIFI, CELLULAR, etc.).
- */
-inline val Context.networkType: String
-    get() = NetworkQualityHelper.getCurrentNetworkType(this)
-
-/**
  * Returns the current network quality (LOW, MEDIUM, HIGH).
  */
 inline val Context.networkQuality: NetworkQuality

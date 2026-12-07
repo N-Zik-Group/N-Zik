@@ -313,10 +313,6 @@ object YtMusic {
         )
     }
 
-    suspend fun getAlbumSongs(playlistId: String, onProgress: ((loaded: Int) -> Unit)? = null): Result<List<Innertube.SongItem>> = runCatching {
-        fetchAlbumTracks(playlistId, onProgress).songs
-    }
-
     internal data class AlbumTracks(val songs: List<Innertube.SongItem>, val complete: Boolean)
 
     internal suspend fun collectAlbumTracks(

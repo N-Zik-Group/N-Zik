@@ -211,18 +211,16 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
             IntentFilter("android.media.VOLUME_CHANGED_ACTION")
         )
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            context.registerReceiver(
-                audioDeviceReceiver,
-                IntentFilter().apply {
-                    addAction(AudioManager.ACTION_HEADSET_PLUG)
-                    addAction(AudioManager.ACTION_HDMI_AUDIO_PLUG)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                    }
+        context.registerReceiver(
+            audioDeviceReceiver,
+            IntentFilter().apply {
+                addAction(AudioManager.ACTION_HEADSET_PLUG)
+                addAction(AudioManager.ACTION_HDMI_AUDIO_PLUG)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
                 }
-            )
-        }
+            }
+        )
 
         if (!checkBluetoothPermission(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -234,20 +232,16 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
         // Timers below; cancelled in onDispose.
         val timerScope = NzikDispatchers.fireAndForget(NzikDispatchers.UI)
 
-        val audioDeviceCallback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            object : AudioDeviceCallback() {
-                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-                    refreshDevices()
-                }
-                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-                    refreshDevices()
-                }
+        val audioDeviceCallback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                refreshDevices()
             }
-        } else null
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
-            audioManager.registerAudioDeviceCallback(audioDeviceCallback, null) // null = main looper
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                refreshDevices()
+            }
         }
+
+        audioManager.registerAudioDeviceCallback(audioDeviceCallback, null) // null = main looper
 
         val bluetoothReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -275,9 +269,7 @@ fun AudioDeviceMenu(onDismiss: () -> Unit) {
         onDispose {
             timerScope.cancel()
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
-                    audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
-                }
+                audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
                 context.unregisterReceiver(volumeChangeReceiver)
                 context.unregisterReceiver(audioDeviceReceiver)
                 context.unregisterReceiver(bluetoothReceiver)

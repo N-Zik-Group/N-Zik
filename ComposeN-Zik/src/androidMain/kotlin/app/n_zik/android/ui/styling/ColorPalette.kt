@@ -258,9 +258,6 @@ inline val ColorPalette.overlay: Color
 inline val ColorPalette.onOverlay: Color
     get() = PureBlackColorPalette.text
 
-inline val ColorPalette.onOverlayShimmer: Color
-    get() = PureBlackColorPalette.shimmer
-
 inline val ColorPalette.applyPitchBlack: ColorPalette
     get() = this.copy(
         isDark = true,

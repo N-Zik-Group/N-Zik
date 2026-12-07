@@ -24,7 +24,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
-import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
@@ -169,8 +168,6 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.isAtLeastAndroid6
-import app.n_zik.android.utils.isAtLeastAndroid7
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
@@ -739,15 +736,13 @@ class PlayerServiceModern : MediaLibraryService(),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
-        if (isAtLeastAndroid7) {
-            val noisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-            ContextCompat.registerReceiver(
-                this,
-                audioBecomingNoisyReceiver,
-                noisyFilter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        }
+        val noisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        ContextCompat.registerReceiver(
+            this,
+            audioBecomingNoisyReceiver,
+            noisyFilter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         runCatching {
             carConnection = CarConnection(applicationContext).type
@@ -1626,7 +1621,6 @@ class PlayerServiceModern : MediaLibraryService(),
     }
 
     private fun maybeResumePlaybackWhenDeviceConnected() {
-        if (!isAtLeastAndroid6) return
         if (!preferences.getBoolean(resumePlaybackWhenDeviceConnectedKey, false)) {
             playbackDeviceResume.unregister()
             return
@@ -2064,7 +2058,6 @@ class PlayerServiceModern : MediaLibraryService(),
                 guestGuardPlayer.reportBlockedOp()
                 return false
             }
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
             val manager = audioManager ?: (getSystemService(AUDIO_SERVICE) as? AudioManager) ?: return false
             val device = deviceId?.let { id ->
                 manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id } ?: return false
@@ -2203,7 +2196,7 @@ class PlayerServiceModern : MediaLibraryService(),
                 appContext(),
                 100,
                 Intent(value).setPackage(appContext().packageName),
-                PendingIntent.FLAG_UPDATE_CURRENT.or(if (isAtLeastAndroid6) PendingIntent.FLAG_IMMUTABLE else 0)
+                PendingIntent.FLAG_UPDATE_CURRENT.or(PendingIntent.FLAG_IMMUTABLE)
             )
 
         companion object {

@@ -138,22 +138,6 @@ object NetworkQualityHelper {
         }
     }
 
-    fun getCurrentNetworkType(context: Context): String {
-        return try {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            val nw = cm.activeNetwork ?: return "-"
-            val actNw = cm.getNetworkCapabilities(nw) ?: return "-"
-            when {
-                actNw.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "WIFI"
-                actNw.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ETHERNET"
-                actNw.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "CELLULAR"
-                else -> "?"
-            }
-        } catch (e: Exception) {
-            "?"
-        }
-    }
-
     fun getCurrentNetworkQuality(context: Context): NetworkQuality {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

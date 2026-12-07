@@ -23,7 +23,6 @@ import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.isAtLeastAndroid6
 import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.utils.jumpPreviousKey
 import app.n_zik.android.utils.pauseBetweenSongsKey
@@ -82,19 +81,17 @@ fun GeneralPlaybackCard(
                 stringResource(R.string.settings_group_automatic_playback),
                 Modifier.settingsSearchTarget("general.playback.section.automatic"),
             )
-            if (isAtLeastAndroid6) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("general.app_behavior.resume_playback"),
-                    title = stringResource(R.string.settings_playback_resume_on_connection_label),
-                    text = stringResource(R.string.settings_playback_resume_on_connection_description),
-                    isChecked = resumePlaybackWhenDeviceConnected,
-                    onCheckedChange = {
-                        resumePlaybackWhenDeviceConnected = it
-                        onRestartServiceSet()
-                    },
-                    icon = R.drawable.play
-                )
-            }
+            OtherSwitchSettingEntry(
+                modifier = Modifier.settingsSearchTarget("general.app_behavior.resume_playback"),
+                title = stringResource(R.string.settings_playback_resume_on_connection_label),
+                text = stringResource(R.string.settings_playback_resume_on_connection_description),
+                isChecked = resumePlaybackWhenDeviceConnected,
+                onCheckedChange = {
+                    resumePlaybackWhenDeviceConnected = it
+                    onRestartServiceSet()
+                },
+                icon = R.drawable.play
+            )
 
             OtherSwitchSettingEntry(
                 modifier = Modifier.settingsSearchTarget("general.player_controls.player_pause_on_volume_zero"),

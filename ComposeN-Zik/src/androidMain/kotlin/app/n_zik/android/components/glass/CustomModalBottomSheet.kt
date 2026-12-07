@@ -1,8 +1,8 @@
 package app.n_zik.android.components.glass
 
-import android.os.Build
 import android.view.View
 import android.view.WindowManager
+import android.graphics.Color.TRANSPARENT
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -205,10 +205,8 @@ fun CustomModalBottomSheet(
 
                         val applyInsets = {
                             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                                window.statusBarColor = android.graphics.Color.TRANSPARENT
-                                window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                            }
+                            window.statusBarColor = TRANSPARENT
+                            window.navigationBarColor = TRANSPARENT
 
                             val insetsController = WindowCompat.getInsetsController(window, view)
                             insetsController.isAppearanceLightNavigationBars = lightNavigation

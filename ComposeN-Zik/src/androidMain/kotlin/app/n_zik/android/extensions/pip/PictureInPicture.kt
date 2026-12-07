@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.appContext
 import app.n_zik.android.utils.isAtLeastAndroid12
-import app.n_zik.android.utils.isAtLeastAndroid7
 import app.n_zik.android.utils.isAtLeastAndroid8
 import timber.log.Timber
 
@@ -25,7 +24,6 @@ internal fun supportsPictureInPicture(context: Context): Boolean =
 
 @Suppress("DEPRECATION")
 fun Activity.maybeEnterPip() = when {
-    !isAtLeastAndroid7 -> false
     !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) -> false
     else -> runCatching {
         if (isAtLeastAndroid8) enterPictureInPictureMode(PictureInPictureParams.Builder().build())

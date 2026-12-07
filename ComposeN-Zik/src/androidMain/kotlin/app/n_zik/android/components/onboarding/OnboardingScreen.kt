@@ -368,8 +368,7 @@ fun OnboardingScreen(
  * defaults to "yes" so a denial keeps the re-ask path (never jumps straight to settings).
  */
 private fun Context.shouldShowRationale(permission: String): Boolean =
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) false
-    else (this as? Activity)?.shouldShowRequestPermissionRationale(permission) ?: true
+    (this as? Activity)?.shouldShowRequestPermissionRationale(permission) ?: true
 
 @Composable
 private fun OnboardingActionButton(status: PermissionStatus, onClick: () -> Unit) {

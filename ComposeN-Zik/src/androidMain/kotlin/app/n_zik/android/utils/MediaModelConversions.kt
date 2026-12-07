@@ -21,7 +21,6 @@ import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.ondevice.deviceTag
 import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
@@ -45,16 +44,6 @@ private fun Bundle.putTrackArtists(authors: List<Innertube.Info<NavigationEndpoi
     putStringArrayList("artistIds", ArrayList(linked.mapNotNull { it.second }))
     putStringArrayList(ARTIST_LINKED_NAMES_EXTRA, ArrayList(linked.map { it.first }))
 }
-
-val Innertube.AlbumItem.asAlbum: Album
-    get() = Album (
-        id = key,
-        title = info?.name,
-        thumbnailUrl = thumbnail?.url,
-        year = year,
-        // Keep provider author entry names whole to match stored names.
-        authorsText = authors.artistEntryNames().joinToString(", "),
-    )
 
 private const val PODCAST_BROWSE_ID_EXTRA = "podcastBrowseId"
 

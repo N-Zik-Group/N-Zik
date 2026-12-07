@@ -2138,6 +2138,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(discordrpc): update the gateway frame extraction
   - Move gateway frame encoding and test fixtures inside DiscordRPC.
   - Keep frame data and socket lookup order. Verify 51 gateway tests and Debug and Minified64.
+- refactor(android): remove unused declarations and old SDK guards
+  - Drop 10 unused declarations across Mobile and Innertube and simplify 17 unreachable pre-API-24 guards.
+  - Keep the playlist bookmark collection in Statistics because it can verify a YouTube session.
 
 Other:
 
