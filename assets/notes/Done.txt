@@ -2144,6 +2144,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(playback): separate audio service responsibilities
   - Move media cache policy, download admission, stream resolution and radio request helpers next to their owners.
   - Preserve the Media3 service and Android Auto callback lifecycle, queue ownership and provider selection.
+- refactor(player): separate player and Glass responsibilities
+  - Extract player window lookup, layout helpers, menu and queue selection, artwork and Glass geometry.
+  - Preserve Compose ownership, accessibility and existing player and Glass behavior.
 
 Other:
 

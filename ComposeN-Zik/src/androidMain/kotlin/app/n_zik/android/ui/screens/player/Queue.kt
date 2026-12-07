@@ -263,14 +263,9 @@ fun Queue(
         } else queueSnapshot.rows
         val queueSearchPending = queueSnapshot.source !== windowsInQueue ||
             queueSnapshot.input != search.filterQuery
-        fun selectedQueueWindows(): List<Timeline.Window> {
-            val candidates = when {
-                !itemSelector.isActive || search.filterQuery.isBlank() -> windowsInQueue
-                queueSearchPending -> emptyList()
-                else -> rowsOnDisplay.map { it.window }
-            }
-            return itemSelector.actionTargets(candidates, { it }, { it.uid }, selectionOrder = true)
-        }
+        fun selectedQueueWindows() = selectedPlayerQueueWindows(
+            itemSelector, search.filterQuery, windowsInQueue, queueSearchPending, rowsOnDisplay,
+        )
         fun getSongs() = playerQueueBulkSongs(queueSnapshot, selectedQueueWindows(), emptyList())
         fun currentQueueIndex(uid: Any): Int = findPlayerQueueWindowIndex(player.currentTimeline, uid)
 

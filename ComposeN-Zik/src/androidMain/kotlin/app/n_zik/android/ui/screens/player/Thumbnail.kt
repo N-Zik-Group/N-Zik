@@ -1,3 +1,6 @@
+@file:JvmName("ThumbnailKt")
+@file:JvmMultifileClass
+
 package app.n_zik.android.ui.screens.player
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
@@ -11,7 +14,6 @@ import app.n_zik.android.components.player.coverOverlayNeedsArtwork
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.rememberGlassRawPressFeedback
-
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
@@ -46,7 +48,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -99,7 +100,6 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isRawConnectionFailure
 import app.n_zik.android.playback.services.isStreamResolutionOffline
 import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
 import app.n_zik.android.ui.components.themed.RotateThumbnailCoverAnimation
 import app.n_zik.android.ui.styling.Dimensions
@@ -138,13 +138,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val THUMBNAIL_TRANSITION_MS = 500
 private const val ARTWORK_PREFETCH_SETTLE_TIMEOUT_MS = 1200L
-
-@UnstableApi
-internal fun Player.neighboringThumbnailUrls(): List<String> =
-    listOf(nextMediaItemIndex, previousMediaItemIndex)
-        .filter { it in 0 until mediaItemCount && it != currentMediaItemIndex }
-        .mapNotNull { getMediaItemAt(it).mediaMetadata.artworkUri?.toString() }
-        .distinct()
 
 @ExperimentalAnimationApi
 @UnstableApi
@@ -619,6 +612,3 @@ fun Modifier.thumbnailpause(
         }
 
 }
-
-
-

@@ -1,7 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.platform.testTag
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.player.rememberMiniPlayerProgress
@@ -56,6 +55,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
@@ -728,13 +728,6 @@ internal fun miniFoldSpacing(resting: Dp, progress: () -> Float): Arrangement.Ho
         }
     }
 
-private fun miniFoldPadding(values: () -> PaddingValues): PaddingValues = object : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = values().calculateLeftPadding(layoutDirection)
-    override fun calculateTopPadding() = values().calculateTopPadding()
-    override fun calculateRightPadding(layoutDirection: LayoutDirection) = values().calculateRightPadding(layoutDirection)
-    override fun calculateBottomPadding() = values().calculateBottomPadding()
-}
-
 internal fun Modifier.miniFoldSize(
     width: (() -> Dp)? = null,
     height: (() -> Dp)? = null,
@@ -750,15 +743,5 @@ internal fun Modifier.miniFoldSize(
         minHeight = fittedHeight ?: constraints.minHeight,
         maxHeight = fittedHeight ?: constraints.maxHeight,
     ))
-    layout(child.width, child.height) { child.placeRelative(0, 0) }
-}
-
-private fun Modifier.reserveMiniPlayerSongInfo(): Modifier = layout { measurable, constraints ->
-    val actionWidth = if (constraints.hasBoundedWidth) {
-        val available = constraints.maxWidth
-        val textReserve = minOf(64.dp.roundToPx(), (available - 48.dp.roundToPx()).coerceAtLeast(0))
-        (available - textReserve).coerceAtLeast(constraints.minWidth)
-    } else constraints.maxWidth
-    val child = measurable.measure(constraints.copy(maxWidth = actionWidth))
     layout(child.width, child.height) { child.placeRelative(0, 0) }
 }

@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -504,13 +503,4 @@ internal class DrawBackdropNode(
         exportedShadow = null
         exportedInnerShadow = null
     }
-}
-
-/** Observes film reads separately so their updates do not invalidate the optical capture. */
-private class MaterialObserverNode(
-    private val changed: () -> Unit,
-) : ObserverModifierNode, Modifier.Node() {
-    fun observeMaterial(block: () -> Unit) = observeReads(block)
-
-    override fun onObservedReadsChanged() = changed()
 }

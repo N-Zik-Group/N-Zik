@@ -127,7 +127,6 @@ import app.n_zik.android.components.player.PlayerArtworkPageKeys
 import app.n_zik.android.components.player.playerCoverOverlayPolicy
 import app.n_zik.android.components.player.playerCoverArtworkVisible
 import app.n_zik.android.components.player.playerStandaloneVisualizerVisible
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -333,9 +332,7 @@ import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.LocalIsShowingVisualizer
 import androidx.compose.ui.platform.LocalView
 import app.n_zik.android.LocalIsShowingLyrics
-import android.app.Activity
 import android.view.Window
-import android.content.ContextWrapper
 import app.n_zik.android.core.sync.YouTubeSync
 
 
@@ -825,14 +822,7 @@ fun Player(
     val view = LocalView.current
     val globalIsDark = color.isDark
     
-    fun getWindow(): Window? {
-        var context = view.context
-        while (context is ContextWrapper) {
-            if (context is Activity) return context.window
-            context = context.baseContext
-        }
-        return null
-    }
+    fun getWindow() = findPlayerWindow(view.context)
 
     val totalPlayTimes = rememberPlayerQueueDuration(queueTimeline, mediaItems, showTotalTimeQueue, getActiveProfile(context))
 
