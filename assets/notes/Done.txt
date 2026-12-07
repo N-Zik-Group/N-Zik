@@ -2135,6 +2135,9 @@ Bounded Android extractions and Kotlin cleanup:
   - Move the remote download badge to SongRowDownloadIndicator and the playlist picker setup to LocalPlaylistImport. Keep the existing source priority, import destination and saved sort.
   - Move history admission to LocalPlaybackHistory, favorite download lookup to FavoriteDownloadSources, and blocked-user persistence to ListenTogetherSessionPreferences. Preserve profile and event ordering.
   - Remove nine unused Kotlin files and obsolete declarations. Keep the active song row, Glass renderer, resources and unfinished YouTube Music work.
+- refactor(discordrpc): update the gateway frame extraction
+  - Move gateway frame encoding and test fixtures inside DiscordRPC.
+  - Keep frame data and socket lookup order. Verify 51 gateway tests and Debug and Minified64.
 
 Other:
 
