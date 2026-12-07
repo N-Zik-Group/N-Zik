@@ -6,28 +6,10 @@ import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.models.GetSearchSuggestionsResponse
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.SearchSuggestionsResponse
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.models.splitBySeparator
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
-
-suspend fun Innertube.searchSuggestions(input: String) = runCatchingNonCancellable {
-    val response = getSearchSuggestions(input = input).body<SearchSuggestionsResponse>()
-
-    response
-        .contents
-        ?.firstOrNull()
-        ?.searchSuggestionsSectionRenderer
-        ?.contents
-        ?.mapNotNull { content ->
-            content
-                .searchSuggestionRenderer
-                ?.navigationEndpoint
-                ?.searchEndpoint
-                ?.query
-        }
-}
 
 suspend fun Innertube.searchSuggestionsWithItems(input: String) = runCatchingNonCancellable {
     val response = getSearchSuggestions(input = input).body<GetSearchSuggestionsResponse>()

@@ -64,16 +64,6 @@ suspend fun Innertube.discoverPageNewAlbums() = discoverPage().map { page ->
     Innertube.DiscoverPageAlbums(newReleaseAlbums = page.newReleaseAlbums)
 }
 
-suspend fun Innertube.discoverPageNewAlbumsComplete() = runCatching {
-    val response = browse(browseId = "FEmusic_new_releases_albums").body<BrowseResponse>()
-
-    Innertube.DiscoverPageAlbums(
-        newReleaseAlbums = response.contents?.singleColumnBrowseResultsRenderer?.tabs
-            ?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.gridRenderer?.items?.mapNotNull { it.musicTwoRowItemRenderer?.toNewReleaseAlbumPage() }
-            .orEmpty()
-    )
-}
-
 fun MusicTwoRowItemRenderer.toNewReleaseAlbumPage() = Innertube.AlbumItem(
     info = Innertube.Info(
         name = title?.text,

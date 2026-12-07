@@ -4,14 +4,12 @@ package app.n_zik.android.ui.components.themed
 import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,10 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,17 +30,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
-import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
-import kotlin.random.Random
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
@@ -80,8 +72,6 @@ fun Header(
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier
-            //.padding(horizontal = 16.dp, vertical = 16.dp)
-            //.height(Dimensions.mediumheaderHeight)
             .fillMaxWidth()
     ) {
         titleContent()
@@ -96,66 +86,6 @@ fun Header(
     }
 }
 
-@Composable
-fun HeaderPlaceholder(
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        contentAlignment = Alignment.CenterEnd,
-        modifier = modifier
-            .padding(horizontal = 16.dp)
-            .height(Dimensions.headerHeight)
-            .fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(remember { 0.25f + Random.nextFloat() * 0.5f })
-                .clip(uiRoundnessShape())
-                .shimmerEffect()
-        ) {
-            BasicText(
-                text = "",
-                style = typography().xxl.medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/*
-@SuppressLint("SuspiciousIndentation")
-@Composable
-fun HeaderWithIcon (
-    title: String,
-    modifier: Modifier,
-    @DrawableRes iconId: Int,
-    showIcon: Boolean = true,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-){
-    Row (
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ){
-
-            HalfHeader(
-                title = title,
-                modifier = Modifier
-                    .fillMaxSize(0.9f)
-            )
-
-            if (showIcon)
-            SecondaryButton(
-                iconId = iconId,
-                enabled = enabled,
-                onClick = onClick,
-            )
-
-
-    }
-}
- */
 
 @SuppressLint("SuspiciousIndentation")
 @Composable
@@ -169,12 +99,10 @@ fun HeaderWithIcon (
     maxTitleLines: Int = 1,
     onClick: () -> Unit
 ){
-    //val disableIconButtonOnTop by rememberPreference(disableIconButtonOnTopKey, false)
     Row (
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            //.requiredHeight(Dimensions.halfheaderHeight)
             .padding(horizontal = 12.dp, vertical = 8.dp)
 
     ){

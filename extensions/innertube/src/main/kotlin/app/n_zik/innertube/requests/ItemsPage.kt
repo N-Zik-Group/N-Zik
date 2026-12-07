@@ -3,7 +3,6 @@ package app.n_zik.innertube.requests
 import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.ContinuationResponse
 import app.n_zik.innertube.models.GridRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
@@ -34,23 +33,6 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
             ?.musicShelfRenderer,
         gridRenderer = sectionListRendererContent
             ?.gridRenderer,
-        fromMusicResponsiveListItemRenderer = fromMusicResponsiveListItemRenderer,
-        fromMusicTwoRowItemRenderer = fromMusicTwoRowItemRenderer,
-    )
-}
-
-suspend fun <T : Innertube.Item> Innertube.itemsPageContinuation(
-    continuation: String,
-    fromMusicResponsiveListItemRenderer: (MusicResponsiveListItemRenderer) -> T? = { null },
-    fromMusicTwoRowItemRenderer: (MusicTwoRowItemRenderer) -> T? = { null },
-) = runCatchingNonCancellable {
-    val response = browse(continuation = continuation).body<ContinuationResponse>()
-
-    itemsPageFromMusicShelRendererOrGridRenderer(
-        musicShelfRenderer = response
-            .continuationContents
-            ?.musicShelfContinuation,
-        gridRenderer = null,
         fromMusicResponsiveListItemRenderer = fromMusicResponsiveListItemRenderer,
         fromMusicTwoRowItemRenderer = fromMusicTwoRowItemRenderer,
     )

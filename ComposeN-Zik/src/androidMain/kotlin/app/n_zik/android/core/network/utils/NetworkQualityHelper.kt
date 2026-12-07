@@ -6,7 +6,6 @@ import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -94,11 +93,9 @@ object NetworkQualityHelper {
                 metered = true
             }
 
-            // 2. Check System Data Saver (API 24+)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                if (cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) {
-                    metered = true
-                }
+            // 2. Check System Data Saver
+            if (cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) {
+                metered = true
             }
 
             // 3. Check user override preference in the app (Manual button)
@@ -121,14 +118,9 @@ object NetworkQualityHelper {
     private fun physicalNetworkConnected(context: Context): Boolean {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val capabilities = cm.getNetworkCapabilities(cm.activeNetwork)
-                capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
-                        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-            } else {
-                @Suppress("DEPRECATION")
-                cm.activeNetworkInfo?.isConnected == true
-            }
+            val capabilities = cm.getNetworkCapabilities(cm.activeNetwork)
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
         } catch (e: Exception) {
             false
         }
@@ -139,13 +131,8 @@ object NetworkQualityHelper {
         if (OfflineMode.enabled(context)) return false
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val capabilities = cm.getNetworkCapabilities(cm.activeNetwork)
-                capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-            } else {
-                @Suppress("DEPRECATION")
-                cm.activeNetworkInfo?.isConnected == true
-            }
+            val capabilities = cm.getNetworkCapabilities(cm.activeNetwork)
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         } catch (e: Exception) {
             false
         }
@@ -241,7 +228,7 @@ object NetworkQualityHelper {
     private fun observeEffectiveConnection(context: Context): Flow<Boolean> = combine(
         callbackFlow {
             val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            if (connectivityManager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            if (connectivityManager == null) {
                 trySend(physicalNetworkConnected(context))
                 close()
                 return@callbackFlow
@@ -250,12 +237,8 @@ object NetworkQualityHelper {
             val callback = object : NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
                     super.onCapabilitiesChanged(network, networkCapabilities)
-                    val connected = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                                networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                    } else {
-                        networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    }
+                    val connected = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                            networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     trySend(connected)
                 }
 

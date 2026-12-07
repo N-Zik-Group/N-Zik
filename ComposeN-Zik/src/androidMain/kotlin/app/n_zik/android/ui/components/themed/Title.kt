@@ -198,26 +198,6 @@ fun Title3Actions(
 }
 
 @Composable
-fun TitleSection(
-    title: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = title,
-        style = TextStyle(
-            fontSize = typography().xl.bold.fontSize,
-            fontWeight = typography().xl.bold.fontWeight,
-            color = colorPalette().text,
-            textAlign = TextAlign.Start
-        ),
-        modifier = modifier.padding(end = 12.dp)
-
-    )
-
-
-}
-
-@Composable
 fun TitleMiniSection(
     title: String,
     modifier: Modifier = Modifier

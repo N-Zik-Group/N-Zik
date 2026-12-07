@@ -9,8 +9,6 @@ import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.playlistPage
-import app.n_zik.innertube.models.oddElements
-import app.n_zik.innertube.models.splitBySeparator
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.PageHelper
 
@@ -39,34 +37,9 @@ data class AlbumPage(
             return title?.runs?.firstOrNull()?.text
         }
 
-        fun getYear(response: BrowseResponse): Int? {
-            val title = getHeader(response)?.subtitle ?: response.header?.musicDetailHeaderRenderer?.subtitle
-            return title?.runs?.lastOrNull()?.text?.toIntOrNull()
-        }
-
         fun getThumbnail(response: BrowseResponse): String? {
             return response.background?.musicThumbnailRenderer?.getThumbnailUrl() ?: response.header?.musicDetailHeaderRenderer?.thumbnail
                 ?.croppedSquareThumbnailRenderer?.getThumbnailUrl()
-        }
-
-        fun getArtists(response: BrowseResponse): List<Info<NavigationEndpoint.Endpoint.Browse>> {
-            val artists = getHeader(response)?.straplineTextOne?.runs?.oddElements()?.map {
-                    Innertube.Info(
-                        name = it.text,
-                        endpoint = NavigationEndpoint.Endpoint.Browse(
-                            browseId = it.navigationEndpoint?.browseEndpoint?.browseId
-                        )
-                    )
-            } ?: response.header?.musicDetailHeaderRenderer?.subtitle?.runs?.splitBySeparator()?.getOrNull(1)?.oddElements()?.map {
-                Innertube.Info(
-                    name = it.text,
-                    endpoint = NavigationEndpoint.Endpoint.Browse(
-                        browseId = it.navigationEndpoint?.browseEndpoint?.browseId
-                    )
-                )
-            } ?: emptyList()
-
-            return artists
         }
 
         private fun getHeader(response: BrowseResponse): MusicResponsiveHeaderRenderer? {

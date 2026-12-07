@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.secondary
@@ -246,43 +244,6 @@ internal fun SettingsSectionHeaderIcon(
     }
 }
 
-/**
- * Groups settings entries under an optional title and description, with a trailing spacer.
- */
-@Composable
-fun SettingsGroup(
-    title: String? = null,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    important: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit
-) = Column(modifier = modifier) {
-    if (title != null) {
-        SettingsEntryGroupText(title = title)
-    }
-
-    description?.let { description ->
-        SettingsDescription(
-            text = description,
-            important = important
-        )
-    }
-
-    content()
-
-    SettingsGroupSpacer()
-}
-
-/** Group separator. */
-@Composable
-fun SettingsGroupSpacer(
-    modifier: Modifier = Modifier,
-) {
-    Spacer(
-        modifier = modifier
-    )
-}
-
 /** Section label used above a group of entries, preserving its localized casing. */
 @Composable
 fun SettingsEntryGroupText(
@@ -295,21 +256,6 @@ fun SettingsEntryGroupText(
         style = typography().xs.semiBold.copy(colorPalette().accent),
         modifier = modifier
             .padding(start = settingsCardRowHorizontalPadding(outset) - outset)
-    )
-}
-
-/** Top-level description text for a settings screen. */
-@Composable
-fun SettingsTopDescription(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    BasicText(
-        text = text,
-        style = typography().xs.secondary,
-        modifier = modifier
-            .padding(start = 12.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
     )
 }
 

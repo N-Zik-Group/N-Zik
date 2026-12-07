@@ -41,10 +41,6 @@ internal fun glassSurfaceDarkness(settings: GlassSettings): Float =
     maxOf(paletteDarkness(), glassArtworkDarkness(settings))
 
 @Composable
-internal fun glassArtworkForcesDark(settings: GlassSettings): Boolean =
-    glassArtworkDarkness(settings) > 0f
-
-@Composable
 internal fun glassArtworkDarkness(settings: GlassSettings): Float =
     if (settings.source == GlassTintSource.Artwork) currentGlassArtworkTint()?.darkness ?: 0f else 0f
 

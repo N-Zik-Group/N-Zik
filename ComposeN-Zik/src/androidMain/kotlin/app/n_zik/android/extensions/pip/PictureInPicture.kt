@@ -3,7 +3,6 @@ package app.n_zik.android.extensions.pip
 import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -43,34 +42,18 @@ fun Activity.setAutoEnterPip(autoEnterIfPossible: Boolean) = if (isAtLeastAndroi
         .build()
 ) else Unit
 
-fun Activity.maybeExitPip() = when {
-    !isAtLeastAndroid7 -> false
-    !isInPictureInPictureMode -> false
-    else -> runCatching {
-        moveTaskToBack(false)
-        application.startActivity(
-            Intent(this, javaClass).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-        )
-    }.onFailure(::logError).isSuccess
-}
-
 @Composable
 fun rememberPipHandler(key: Any = Unit): PipHandler {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivityNullable() }
     return remember(activity, key) {
-        PipHandler(
-            enterPip = { activity?.maybeEnterPip() },
-            exitPip = { activity?.maybeExitPip() }
-        )
+        PipHandler(enterPip = { activity?.maybeEnterPip() })
     }
 }
 
 @Immutable
-data class PipHandler (
+data class PipHandler(
     private val enterPip: () -> Boolean?,
-    private val exitPip: () -> Boolean?
 ) {
     fun enterPictureInPictureMode() = enterPip() == true
-    fun exitPictureInPictureMode() = exitPip() == true
 }

@@ -15,10 +15,8 @@ import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.ModernBlackColorPalette
 import app.n_zik.android.ui.styling.PureBlackColorPalette
-import app.n_zik.android.utils.autosyncKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.handleAudioFocusEnabledKey
 import app.n_zik.android.utils.isConnectionMeteredEnabledKey
 import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
@@ -124,8 +122,6 @@ fun ytAccountThumbnail() = appContext().encryptedPreferences.getString(ytAccount
 fun isConnectionMeteredEnabled() = appContext().preferences.getBoolean(isConnectionMeteredEnabledKey, false)
 fun isHandleAudioFocusEnabled() = appContext().preferences.getBoolean(handleAudioFocusEnabledKey, true)
 fun isPauseOnHeadphoneDisconnectEnabled() = appContext().preferences.getBoolean(pauseOnHeadphoneDisconnectKey, true)
-fun isBassBoostEnabled() = appContext().preferences.getBoolean(bassboostEnabledKey, false)
-
 /** Resolve native fills before Glass applies its own material and opacity. */
 internal fun nativeSurfaceColor(
     base: Color,

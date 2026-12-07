@@ -2,7 +2,6 @@ package app.n_zik.innertube.requests
 
 import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.ContinuationResponse
 import app.n_zik.innertube.models.NextResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
@@ -59,18 +58,6 @@ suspend fun Innertube.nextPage(videoId: String?, playlistId: String? = null, pla
                 ?.toSongsPage()
         )
     }
-
-suspend fun Innertube.nextPageContinuation(continuation: String) = runCatchingNonCancellable {
-    val response = next(
-        videoId = null,
-        continuation = continuation,
-    ).body<ContinuationResponse>()
-
-    response
-        .continuationContents
-        ?.playlistPanelContinuation
-        ?.toSongsPage()
-}
 
 private fun NextResponse.MusicQueueRenderer.Content.PlaylistPanelRenderer?.toSongsPage() =
     Innertube.ItemsPage(

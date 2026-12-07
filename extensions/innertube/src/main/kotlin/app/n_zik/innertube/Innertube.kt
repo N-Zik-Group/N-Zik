@@ -626,13 +626,6 @@ object Innertube {
         tokens = tokens,
     )
 
-    suspend fun getTranscript(
-        videoId: String,
-    ) = innerTubeX.getTranscript(
-        client = YouTubeClient.WEB_REMIX,
-        videoId = videoId,
-    )
-
     suspend fun accountsList() = innerTubeX.accountsList(
         client = YouTubeClient.WEB,
     )

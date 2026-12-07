@@ -19,10 +19,7 @@ import app.n_zik.android.utils.resolvePlayerTrackName
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import app.n_zik.android.components.player.playerInfoAwareContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,9 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
@@ -52,7 +46,6 @@ import androidx.navigation.NavController
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.enums.ButtonState
 import app.n_zik.android.enums.PlayerControlsType
 import app.n_zik.android.enums.PlayerInfoType
 import app.n_zik.android.enums.PlayerPlayButtonType
@@ -63,7 +56,6 @@ import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtis
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
 import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
-import app.n_zik.android.utils.buttonzoomoutKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.isDownloadedSong
 import app.n_zik.android.utils.isExplicit
@@ -484,29 +476,6 @@ internal fun Controls(
             )
         }
     }
-}
-
-fun Modifier.bounceClick() = composed {
-    var buttonState by remember { mutableStateOf(ButtonState.Idle) }
-    var buttonzoomout by rememberPreference(buttonzoomoutKey,true)
-    val scale by animateFloatAsState(if ((buttonState == ButtonState.Pressed) && (buttonzoomout)) 0.8f else 1f)
-
-    this
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-        .pointerInput(buttonState) {
-            awaitPointerEventScope {
-                buttonState = if (buttonState == ButtonState.Pressed) {
-                    waitForUpOrCancellation()
-                    ButtonState.Idle
-                } else {
-                    awaitFirstDown(false)
-                    ButtonState.Pressed
-                }
-            }
-        }
 }
 
 

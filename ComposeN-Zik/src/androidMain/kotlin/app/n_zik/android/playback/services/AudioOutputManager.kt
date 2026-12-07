@@ -102,8 +102,6 @@ class AudioOutputManager internal constructor(
 
     @SuppressLint("NewApi", "deprecation")
     fun getAvailableDevices(): List<AudioDevice> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return emptyList()
-
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             .filter { it.isSink && it.type != AudioDeviceInfo.TYPE_TELEPHONY }
 
@@ -132,13 +130,11 @@ class AudioOutputManager internal constructor(
             }
         }
 
-        // Fallback to legacy MediaRouter if no active playback (API 24+)
-        val mediaRouterDeviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val mediaRouter = context.getSystemService(Context.MEDIA_ROUTER_SERVICE) as MediaRouter
-            mediaRouter.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)?.deviceType
-        } else null
+        // Fallback to legacy MediaRouter if no active playback.
+        val mediaRouter = context.getSystemService(Context.MEDIA_ROUTER_SERVICE) as MediaRouter
+        val mediaRouterDeviceType = mediaRouter.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)?.deviceType
 
-        if (activeRouteId == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        if (activeRouteId == null) {
             when (mediaRouterDeviceType) {
                 MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH -> {
                     activeRouteId = devices.firstOrNull { 

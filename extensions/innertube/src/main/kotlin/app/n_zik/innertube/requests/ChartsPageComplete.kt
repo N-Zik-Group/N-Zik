@@ -78,39 +78,6 @@ fun Innertube.PlaylistItem.Companion.fromComplete(renderer: MusicCarouselShelfRe
     ).takeIf { it.info?.endpoint?.browseId != null }
 }
 
-fun Innertube.ArtistItem.Companion.fromC(renderer: List<MusicCarouselShelfRenderer.Content>): List<Innertube.ArtistItem> {
-
-    val thumbnail = renderer.firstOrNull()?.musicResponsiveListItemRenderer
-        ?.thumbnail
-        ?.musicThumbnailRenderer
-        ?.thumbnail
-        ?.thumbnails
-        ?.getBestQuality()?.toThumbnail()
-
-    return listOf(
-        Innertube.ArtistItem(
-            info = Innertube.Info(
-                name = renderer.firstOrNull()?.musicResponsiveListItemRenderer
-                    ?.flexColumns?.firstOrNull()
-                    ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                    ?.text,
-                endpoint = NavigationEndpoint.Endpoint.Browse(
-                    browseId = renderer.firstOrNull()?.musicResponsiveListItemRenderer
-                        ?.navigationEndpoint?.browseEndpoint?.browseId,
-                    params = null,
-                    browseEndpointContextSupportedConfigs = null
-                )
-            ),
-            subscribersCountText = renderer.firstOrNull()?.musicResponsiveListItemRenderer
-                ?.flexColumns?.getOrNull(1)
-                ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                ?.text,
-            thumbnail = thumbnail
-        )
-    )
-
-}
-
 fun parseChart(data: SectionListRenderer?): Innertube.ChartsPage? {
     if (data?.contents != null) {
         val listTrendingItem: ArrayList<Innertube.SongItem> = arrayListOf()

@@ -38,10 +38,6 @@ fun Player.restoreGlobalVolume() {
     volume = GlobalVolume
 }
 
-fun Player.saveGlobalVolume() {
-    GlobalVolume = volume
-}
-
 fun Player.setGlobalVolume(v: Float) {
     GlobalVolume = v
 }
