@@ -2156,6 +2156,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(library): separate navigation and library presentation
   - Extract browse, history, metadata, playlists, search and statistics presentation from their owning screens and menus.
   - Keep existing sorting, filtering, playlist selection and network rules.
+- refactor(ui): separate navigation and profile presentation
+  - Move app-launch bar restoration, navigation, settings and profile presentation helpers beside their owners.
+  - Keep onboarding and profile lifecycle behavior.
 
 Other:
 

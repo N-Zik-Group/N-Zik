@@ -28,7 +28,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -90,7 +89,6 @@ import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.intents.DeferredLibraryIntents
@@ -967,15 +965,4 @@ val LocalDownloadStatesMap = staticCompositionLocalOf<Map<String, app.n_zik.andr
  * Routes where the player sheet and mini-player slide out of view.
  */
 internal fun isMiniplayerHiddenRoute(currentRoute: String?): Boolean =
-    currentRoute?.let { route ->
-        route == NavRoutes.rewind.name ||
-            route.startsWith("${NavRoutes.rewind.name}?") ||
-            route?.substringBefore('?') == NavRoutes.updater.name ||
-            route == NavRoutes.notifications.name ||
-            route.substringBefore('?') == NavRoutes.themeStore.name ||
-            route.substringBefore('?') == NavRoutes.themeStoreNew.name ||
-            route.substringBefore('/') == NavRoutes.themeStoreDetail.name ||
-            route.substringBefore('/') == NavRoutes.themeStoreCreator.name ||
-            route == NavRoutes.themeStoreCreatorSettings.name ||
-            route.substringBefore('/') == NavRoutes.themeStoreSubmission.name
-    } ?: false
+    hidesMiniplayerForRoute(currentRoute)

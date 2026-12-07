@@ -2,16 +2,13 @@ package app.n_zik.android.components.navigation
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.glassNativeSurfaceTint
 import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.LocalBottomBarOffset
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
 import app.n_zik.android.components.player.APP_HEADER_HEIGHT
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
-
 
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
@@ -41,7 +38,6 @@ import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
 import app.n_zik.android.core.navigation.SettingsBackNavigation
 import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.theme.appearanceBackground
-
 
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -146,15 +142,6 @@ fun NavHostController.navigateClean(route: String, context: Context) {
     } else {
         navigate(route)
     }
-}
-
-@Composable
-private fun navigationStatusColor(settings: GlassSettings): Color {
-    val base = navigationSurfaceColor()
-    if (!settings.usesGlassMaterial(GlassArea.Nav)) return base
-    // The Glass film slider owns coverage independently of native navigation alpha.
-    val tinted = glassNativeSurfaceTint(settings, base.copy(alpha = 1f))
-    return tinted.copy(alpha = tinted.alpha * settings.film.coerceIn(0f, 1f))
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -591,8 +578,3 @@ fun AppNavigation(
     }
     }
 }
-
-
-
-
-

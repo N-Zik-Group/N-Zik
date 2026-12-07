@@ -43,14 +43,12 @@ import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.notifications.ensureProfileChannels
 import app.n_zik.android.core.notifications.renameProfileChannels
-import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileNameChange
 import app.n_zik.android.core.profiles.ProfileRegistry
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileStorageGeneration
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
@@ -67,31 +65,6 @@ import app.n_zik.android.utils.profileDisplayName
 import app.n_zik.android.utils.profileLastUsed
 import app.n_zik.android.utils.readProfileEntriesOrThrow
 import app.n_zik.android.utils.resolveProfileDisplayName
-
-/** One card row of the profiles page, resolved off the composition (DATA dispatcher). */
-private data class ProfileRow(
-    val owner: ProfileStorageIdentity,
-    val displayName: String,
-    val face: ProfileFace,
-    val lastUsed: Long?,
-    val dbSizeBytes: Long?,
-    val settingsSizeBytes: Long?,
-    /** Sizes of the profile's separate data directories. */
-    val imagesSizeBytes: Long?,
-    val songCacheSizeBytes: Long?,
-    val downloadsSizeBytes: Long?,
-    /** The items the profile shares with the base (the sharing toggles' state). */
-    val sharedItems: Set<ProfileDataItem>,
-) {
-    val id: String get() = owner.id
-}
-
-/** Whole page state: the active profile, the base-first card rows and the export eligibility. */
-private data class ProfilePageState(
-    val activeId: String,
-    val rows: List<ProfileRow>,
-    val hasState: Boolean,
-)
 
 @Composable
 fun ProfileScreen(

@@ -367,7 +367,6 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     val bottomBarOffsetState = scaffoldScroll.bars.bottomOffset
     var topBarOffset by topBarOffsetState
     var bottomBarOffset by bottomBarOffsetState
-    val offsetAnimationJob = scaffoldScroll.bars.animationJob
     val floatingDock = scaffoldScroll.dock
     val floatingDockEnabled = floatingDock.enabled
     val floatingDockProgress = floatingDock.progress
@@ -376,15 +375,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
     // The player would keep the hidden offset because its scroll guard blocks reveal.
     fun restoreHiddenBars() {
-        if (topBarOffset == 0f && bottomBarOffset == 0f) return
-        scaffoldScroll.bars.visible.value = true
-        offsetAnimationJob.value?.cancel()
-        offsetAnimationJob.value = coroutineScope.launch {
-            // Match the player's auto-expansion delay.
-            launch { androidx.compose.animation.core.Animatable(topBarOffset).animateTo(0f, androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { topBarOffset = value } }
-            launch { androidx.compose.animation.core.Animatable(bottomBarOffset).animateTo(0f, androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { bottomBarOffset = value } }
-        }
-        Timber.tag("MainActivity").d("restoreHiddenBars: restoring hidden bars before player auto-launch")
+        restoreBarsForPlayerLaunch(coroutineScope, scaffoldScroll.bars)
     }
 
     val artworkColors = rememberMainActivityArtworkColors(
