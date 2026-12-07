@@ -229,22 +229,7 @@ class ListenTogetherClient internal constructor(
             }
         }
 
-        /** Migrate old server URL to new one if needed */
-        private fun migrateServerUrl() {
-            try {
-                val configuredUrl = DataStoreUtils.getString(context, PREF_SERVER_URL, DEFAULT_SERVER_URL)
-                val normalizedUrl = ListenTogetherServers.normalizeUrl(configuredUrl)
-
-                if (normalizedUrl != configuredUrl && ListenTogetherServers.connectionUrl(normalizedUrl) != null) {
-                    eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_migrating_server_url, eventLog.logDetail(R.string.listen_together_log_detail_url_migration, configuredUrl, normalizedUrl))
-                    if (DataStoreUtils.getString(context, PREF_SERVER_URL, DEFAULT_SERVER_URL) == configuredUrl) {
-                        DataStoreUtils.saveString(context, PREF_SERVER_URL, normalizedUrl)
-                    }
-                }
-            } catch (e: Exception) {
-                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_migrate_server_url, e.message)
-            }
-        }
+        private fun migrateServerUrl() = migrateListenTogetherServerUrl(context, eventLog, DEFAULT_SERVER_URL)
 
         /** Save current session information to persistent storage */
         private fun savePersistedSession() {

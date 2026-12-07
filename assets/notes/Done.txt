@@ -2150,6 +2150,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(lyrics): separate lyrics rendering and edit helpers
   - Move lyrics menu, screen, karaoke and edit support into files beside their owners.
   - Keep existing lyrics timing, rendering and menu entry points.
+- refactor(integrations): separate Bridge and session helpers
+  - Move bounded helpers for Bridge, Listen Together, Discord presence and YouTube Music model handling.
+  - Keep active protocol paths, owner lifecycles and unfinished publication work.
 
 Other:
 

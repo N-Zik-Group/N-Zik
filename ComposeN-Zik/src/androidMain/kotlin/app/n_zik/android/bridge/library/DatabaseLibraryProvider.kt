@@ -47,18 +47,13 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.enums.StatisticsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.mediaCacheLocation
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
@@ -404,27 +399,8 @@ internal class DatabaseLibraryProvider(
         if (reverse) sortedBy { it.id in downloaded } else sortedByDescending { it.id in downloaded }
 
     /** The window and the cap of the phone's Top tab (its own settings: the period and the item count); a wire [period] overrides the phone's period, exactly like the phone's own period selector. */
-    private fun topPlaylist(period: TopPeriod?): Pair<Long, Int> {
-        val prefs = appContext.preferences
-        val periodType = period?.statisticsType() ?: prefs.getEnum(
-            Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key,
-            Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.default,
-        )
-        val limit = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
-            .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
-        return periodType.timeStampInMillis() to limit
-    }
-
-    /** The phone's period behind a wire value, so the bridge tops out exactly like the phone's own screens. */
-    private fun TopPeriod.statisticsType() = when (this) {
-        TopPeriod.TODAY -> StatisticsType.Today
-        TopPeriod.WEEK -> StatisticsType.OneWeek
-        TopPeriod.MONTH -> StatisticsType.OneMonth
-        TopPeriod.THREE_MONTHS -> StatisticsType.ThreeMonths
-        TopPeriod.SIX_MONTHS -> StatisticsType.SixMonths
-        TopPeriod.YEAR -> StatisticsType.OneYear
-        TopPeriod.ALL_TIME -> StatisticsType.All
-    }
+    private fun topPlaylist(period: TopPeriod?): Pair<Long, Int> =
+        bridgeTopPlaylist(appContext, period)
 
     private suspend fun readCachedSongIds(read: suspend (Cache) -> Set<String>): Set<String> =
         runCatching { openMediaCache(read).orEmpty() }

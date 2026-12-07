@@ -6,8 +6,6 @@ import app.n_zik.android.cleanPrefix
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.innertube.Innertube
@@ -60,6 +58,8 @@ import timber.log.Timber
 import app.n_zik.android.core.utils.PropUtils
 
 private val youtubeSyncVideoId = Regex("[A-Za-z0-9_-]{11}")
+
+internal fun isYouTubeSyncVideoId(videoId: String): Boolean = youtubeSyncVideoId.matches(videoId)
 
 internal fun isYouTubeSyncLike(songId: String, likedAt: Long?): Boolean =
     (likedAt ?: 0) > 0 && youtubeSyncVideoId.matches(songId)
@@ -571,45 +571,14 @@ internal suspend fun completeYouTubePlaylistLibrary(
         .distinctBy { it.key.removePrefix("VL") }
 }
 
-suspend fun savePodcast(podcastId: String): Boolean = withContext(NzikDispatchers.DATA) {
-    if (!isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext())) return@withContext false
-    val result = YtMusic.likePlaylistOrAlbum(podcastId)
-    if (result.exceptionOrNull() is CancellationException) result.getOrThrow()
-    if (result.isSuccess) Toaster.s( R.string.library_favorites_added )
-    else Toaster.e( R.string.sync_failed )
-    result.isSuccess
-}
+suspend fun savePodcast(podcastId: String): Boolean = saveYouTubePodcast(podcastId)
 
-suspend fun unsavePodcast(podcastId: String): Boolean = withContext(NzikDispatchers.DATA) {
-    if (!isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext())) return@withContext false
-    val result = YtMusic.removelikePlaylistOrAlbum(podcastId)
-    if (result.exceptionOrNull() is CancellationException) result.getOrThrow()
-    if (result.isSuccess) Toaster.s( R.string.library_favorites_removed )
-    else Toaster.e( R.string.sync_failed )
-    result.isSuccess
-}
+suspend fun unsavePodcast(podcastId: String): Boolean = unsaveYouTubePodcast(podcastId)
 
-suspend fun addEpisodeToSavedEpisodes(videoId: String): Boolean = withContext(NzikDispatchers.DATA) {
-    if (!isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext())) return@withContext false
-    if (!youtubeSyncVideoId.matches(videoId)) return@withContext false
-    PlaylistEditThrottle.throttle("SE")
-    val result = YtMusic.addToPlaylist("SE", videoId)
-    if (result.exceptionOrNull() is CancellationException) result.getOrThrow()
-    if (result.isSuccess) Toaster.s( R.string.library_favorites_added )
-    else Toaster.e( R.string.sync_failed )
-    result.isSuccess
-}
+suspend fun addEpisodeToSavedEpisodes(videoId: String): Boolean = addYouTubeSavedEpisode(videoId)
 
-suspend fun removeEpisodeFromSavedEpisodes(videoId: String, setVideoId: String? = null): Boolean = withContext(NzikDispatchers.DATA) {
-    if (!isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext())) return@withContext false
-    if (!youtubeSyncVideoId.matches(videoId)) return@withContext false
-    PlaylistEditThrottle.throttle("SE")
-    val result = YtMusic.removeFromPlaylist("SE", videoId, setVideoId)
-    if (result.exceptionOrNull() is CancellationException) result.getOrThrow()
-    if (result.isSuccess) Toaster.s( R.string.library_favorites_removed )
-    else Toaster.e( R.string.sync_failed )
-    result.isSuccess
-}
+suspend fun removeEpisodeFromSavedEpisodes(videoId: String, setVideoId: String? = null): Boolean =
+    removeYouTubeSavedEpisode(videoId, setVideoId)
 
 internal suspend fun pushYTMLikedSongs(
     force: Boolean,

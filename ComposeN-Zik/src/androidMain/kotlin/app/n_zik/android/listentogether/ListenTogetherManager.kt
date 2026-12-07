@@ -1,3 +1,6 @@
+@file:JvmName("ListenTogetherManagerKt")
+@file:JvmMultifileClass
+
 // Ported from Metrolist (GPL-3.0, https://github.com/MetrolistGroup/Metrolist).
 // The guestNeedsTrackReconcile predicate rejects null targets before guarded assertions.
 package app.n_zik.android.listentogether
@@ -18,13 +21,6 @@ import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-
-private const val ACTIVE_PLAYBACK_SYNC_TOLERANCE_MS = 2_000L
-
-internal fun shouldSeekDuringActivePlayback(
-    positionDifferenceMs: Long,
-    playbackReady: Boolean,
-): Boolean = playbackReady && positionDifferenceMs > ACTIVE_PLAYBACK_SYNC_TOLERANCE_MS
 
 /**
  * Manager that bridges the Listen Together WebSocket client with the music player.

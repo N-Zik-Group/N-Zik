@@ -567,13 +567,6 @@ internal class BridgeServerCore(
         respond(AudioUrlResponse(trackId, quality.wire, url, expiresAtMs, track.durationMs))
     }
 
-    /** `quality` of a forge body, `null` when the body or the value is invalid. */
-    private fun parseForgeQuality(body: String): AudioQuality? {
-        val json = runCatching { BridgeJson.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
-        val quality = json["quality"] as? JsonPrimitive ?: return null
-        return if (quality.isString) AudioQuality.parse(quality.content) else null
-    }
-
     private suspend fun handleSession(session: DefaultWebSocketServerSession, claim: SessionClaim, authorizationHeader: String?) {
         val stream = SessionStream(session, claim.device.deviceId)
         sessions[session] = stream

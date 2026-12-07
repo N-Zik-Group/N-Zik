@@ -427,8 +427,7 @@ object ListenTogetherPlayerBridge {
         isListenTogetherItem: Boolean,
         pauseListenHistory: Boolean,
         listenTogetherHistoryEnabled: Boolean,
-    ): Boolean =
-        !pauseListenHistory && (!isListenTogetherItem || listenTogetherHistoryEnabled)
+    ): Boolean = recordsListenTogetherHistory(isListenTogetherItem, pauseListenHistory, listenTogetherHistoryEnabled)
 
     /**
      * Decision for the stream library-metadata flow
@@ -443,8 +442,7 @@ object ListenTogetherPlayerBridge {
     fun shouldRunStreamInfoUpsert(
         isListenTogether: Boolean,
         listenTogetherHistoryEnabled: Boolean,
-    ): Boolean =
-        !isListenTogether || listenTogetherHistoryEnabled
+    ): Boolean = permitsListenTogetherMetadata(isListenTogether, listenTogetherHistoryEnabled)
 
     /**
      * Decision for [Player.prepare] after a queue sync / before playback.

@@ -4,11 +4,6 @@ import android.content.Context
 import androidx.media3.common.MediaItem
 import app.n_zik.android.core.network.utils.isNetworkAvailable
 import app.n_zik.android.R
-import app.n_zik.android.utils.albumTitleOrDb
-import app.n_zik.android.utils.artistTextOrDb
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.core.utils.Toaster
 import com.metrolist.music.discordrpc.DiscordRpc
 import com.metrolist.music.discordrpc.DiscordRpcConnection
@@ -685,29 +680,9 @@ class DiscordPresenceManager(
     /**
      * Media info for template rendering (title may carry the speed suffix).
      */
-    private suspend fun mediaInfo(mediaItem: MediaItem): DiscordMediaInfo {
-        val cleanTitle = cleanPrefix(mediaItem.mediaMetadata.title?.toString() ?: "").takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.metadata_unknown_title)
-        return DiscordMediaInfo(
-            // Same explicit marker as the activity title above (the app's
-            // MediaItem.isExplicit, like the notification).
-            title = if (mediaItem.isExplicit) "\uD83C\uDD74 $cleanTitle" else cleanTitle,
-            artist = mediaItem.artistTextOrDb().takeIf { it.isNotBlank() } ?: context.getString(R.string.metadata_unknown_artist),
-            // Album resolved from metadata then DB (see sendPlayingPresence) — the image
-            // tooltips render from this info, so they stay consistent with the activity lines.
-            albumName = mediaItem.albumTitleOrDb().takeIf { it.isNotBlank() && it != "null" },
-            songId = mediaItem.mediaId,
-            isLocal = mediaItem.isLocal,
-        )
-    }
+    private suspend fun mediaInfo(mediaItem: MediaItem): DiscordMediaInfo =
+        discordMediaInfo(context, mediaItem)
 
     /** Localized strings for the presence content (item 6): resolved from strings.xml so no user-facing text is hardcoded in the builder (translatable per locale). */
-    private fun discordStrings() = DiscordStrings(
-        nameFallback = context.getString(R.string.discord_presence_name),
-        buttonGetNZik = context.getString(R.string.discord_presence_button_get_nzik),
-        buttonListenYtmusic = context.getString(R.string.discord_presence_button_listen_ytmusic),
-        pausedLineDefault = context.getString(R.string.discord_presence_pause_default),
-        unknownAlbum = context.getString(R.string.discord_template_unknown_album),
-        appVersion = getVersionName(context),
-    )
+    private fun discordStrings() = discordPresenceStrings(context, ::getVersionName)
 }
