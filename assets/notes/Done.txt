@@ -2116,6 +2116,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(statistics): isolate page data collection
   - Move Room subscriptions and row state to StatisticsPageData with the same period, result limits, lifecycle, parental filter and loading states.
   - Verify totals and categories on Pixel with Today and 1 Week and preserve the existing ranked rendering and empty state.
+- refactor(discordrpc): update the gateway payload refactor
+  - Update the submodule for typed IDENTIFY, RESUME and HEARTBEAT construction. Preserve serialization, sequence and the socket lifecycle.
+  - Assemble Debug and Minified64 and pass 36 gateway tests, 68 Innertube tests and 186 selected Android tests. Keep the delivery local.
 - refactor(android): remove verified dead Mobile and Innertube code
   - Remove unused Compose helpers, the unreachable PiP exit path, and redundant pre-API-24 branches in network, audio output, and context helpers.
   - Drop obsolete Innertube search and chart implementations. Preserve the active menu's 11 serialized types and cover their descriptors and JSON round trip.
