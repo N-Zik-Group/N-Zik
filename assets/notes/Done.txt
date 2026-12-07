@@ -2159,6 +2159,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(ui): separate navigation and profile presentation
   - Move app-launch bar restoration, navigation, settings and profile presentation helpers beside their owners.
   - Keep onboarding and profile lifecycle behavior.
+- refactor(data): separate Room, artwork and Rescue helpers
+  - Move exact Room SQL, database insert handling, artwork bitmap requests and Rescue helpers.
+  - Keep the schema, query order and API contracts. Compare SQL literals against the original sources.
 
 Other:
 

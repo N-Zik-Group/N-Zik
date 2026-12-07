@@ -1,6 +1,5 @@
 package app.n_zik.android.core.database
 
-import android.database.SQLException
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -8,7 +7,6 @@ import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import androidx.room.Upsert
-import app.n_zik.android.core.ondevice.DEVICE_ALBUM_PREFIX
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
@@ -549,15 +547,7 @@ interface AlbumTable {
     suspend fun deleteById(id: String): Int
 
     //<editor-fold defaultstate="collapsed" desc="Sort bookmarked">
-    @Query("""
-        SELECT DISTINCT *
-        FROM Album
-        WHERE bookmarkedAt IS NOT NULL
-        ORDER BY 
-            CASE WHEN position = -1 THEN 1 ELSE 0 END ASC,
-            CASE WHEN position = -1 THEN ROWID ELSE position END ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_BOOKMARKED_BY_POSITION)
     fun sortBookmarkedByPosition( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
     fun sortBookmarkedByTitle( limit: Int = Int.MAX_VALUE ): Flow<List<Album>> =
         allBookmarked( limit ).map { list ->
@@ -574,65 +564,16 @@ interface AlbumTable {
             list.sortedBy( Album::cleanAuthorsText )
         }
 
-    @Query("""
-        SELECT DISTINCT A.* 
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id 
-        WHERE A.bookmarkedAt IS NOT NULL
-        GROUP BY A.id
-        ORDER BY COUNT(sam.songId) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_BOOKMARKED_BY_SONGS_COUNT)
     fun sortBookmarkedBySongsCount( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        LEFT JOIN Event E ON E.songId = sam.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-            AND (E.id IS NOT NULL OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*'))
-        GROUP BY A.id
-        ORDER BY COALESCE(SUM(E.playtime), 0) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_BOOKMARKED_BY_LISTENING_TIME)
     fun sortBookmarkedByListeningTime(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        LEFT JOIN Event E ON E.songId = sam.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-            AND (E.id IS NOT NULL OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*'))
-        GROUP BY A.id
-        ORDER BY COUNT(E.id) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_BOOKMARKED_BY_PLAY_COUNT)
     fun sortBookmarkedByPlayCount(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        JOIN Song S ON S.id = sam.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-        GROUP BY A.id
-        ORDER BY SUM(
-            CASE 
-                WHEN S.durationText LIKE '%:%:%' THEN (
-                    (SUBSTR(S.durationText, 1, INSTR(S.durationText, ':') - 1) * 3600) + 
-                    (SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1, INSTR(SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1), ':') - 1) * 60) + 
-                    SUBSTR(S.durationText, INSTR(S.durationText, ':') + INSTR(SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1), ':') + 1)
-                )
-                ELSE (
-                    (SUBSTR(S.durationText, 1, INSTR(S.durationText, ':') - 1) * 60) + 
-                    (SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1))
-                )
-            END 
-        ) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_BOOKMARKED_BY_DURATION)
     // Duration conversion is baked into SQL syntax to reduce code complexity
     // at the cost of unfriendly syntax, potentially makes it harder to maintain or reuse.
     fun sortBookmarkedByDuration( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
@@ -664,17 +605,7 @@ interface AlbumTable {
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Sort albums in library">
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        JOIN Song S ON S.id = sam.songId
-        WHERE S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL
-            OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*' AND S.id LIKE 'local:%')
-        ORDER BY 
-            CASE WHEN A.position = -1 THEN A.ROWID ELSE A.position END ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_POSITION)
     fun sortInLibraryByPosition(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
     fun sortInLibraryByTitle( limit: Int = Int.MAX_VALUE ): Flow<List<Album>> =
@@ -692,70 +623,16 @@ interface AlbumTable {
             list.sortedBy( Album::cleanAuthorsText )
         }
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Song S
-        JOIN SongAlbumMap sam ON sam.songId = S.id
-        JOIN Album A ON A.id = sam.albumId
-        WHERE S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL
-            OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*' AND S.id LIKE 'local:%')
-        GROUP BY A.id
-        ORDER BY COUNT(sam.songId) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_SONGS_COUNT)
     fun sortInLibraryBySongsCount(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        JOIN Song S ON S.id = sam.songId
-        LEFT JOIN Event E ON E.songId = sam.songId
-        WHERE ((S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL) AND E.id IS NOT NULL)
-            OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*' AND S.id LIKE 'local:%')
-        GROUP BY A.id
-        ORDER BY COALESCE(SUM(E.playtime), 0) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_LISTENING_TIME)
     fun sortInLibraryByListeningTime(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        JOIN Song S ON S.id = sam.songId
-        LEFT JOIN Event E ON E.songId = sam.songId
-        WHERE ((S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL) AND E.id IS NOT NULL)
-            OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*' AND S.id LIKE 'local:%')
-        GROUP BY A.id
-        ORDER BY COUNT(E.id) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_PLAY_COUNT)
     fun sortInLibraryByPlayCount(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Song S
-        JOIN SongAlbumMap sam ON sam.songId = S.id
-        JOIN Album A ON A.id = sam.albumId
-        WHERE S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL
-            OR (:includeDeviceGroups AND A.id GLOB '$DEVICE_ALBUM_PREFIX*' AND S.id LIKE 'local:%')
-        GROUP BY A.id
-        ORDER BY SUM(
-            CASE 
-                WHEN S.durationText LIKE '%:%:%' THEN (
-                    (SUBSTR(S.durationText, 1, INSTR(S.durationText, ':') - 1) * 3600) + 
-                    (SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1, INSTR(SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1), ':') - 1) * 60) + 
-                    SUBSTR(S.durationText, INSTR(S.durationText, ':') + INSTR(SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1), ':') + 1)
-                )
-                ELSE (
-                    (SUBSTR(S.durationText, 1, INSTR(S.durationText, ':') - 1) * 60) + 
-                    (SUBSTR(S.durationText, INSTR(S.durationText, ':') + 1))
-                )
-            END 
-        ) ASC
-        LIMIT :limit
-    """)
+    @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_DURATION)
     fun sortInLibraryByDuration(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
     /**
@@ -785,4 +662,3 @@ interface AlbumTable {
     }.map( sortOrder::applyTo ).take( limit )
     //</editor-fold>
 }
-

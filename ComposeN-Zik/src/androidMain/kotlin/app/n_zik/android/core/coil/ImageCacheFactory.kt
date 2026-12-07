@@ -25,7 +25,6 @@ import coil3.decode.DataSource
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
-import coil3.request.CachePolicy
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -33,7 +32,6 @@ import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Precision
 import coil3.size.Scale
-import coil3.toBitmap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -44,7 +42,6 @@ import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.appTextResources
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.image.keepsOriginalArtwork
 import app.n_zik.android.components.player.ArtworkSource
@@ -530,94 +527,9 @@ object ImageCacheFactory {
         cacheDecodedBitmap: Boolean = true,
         profile: String? = null,
     ): Bitmap? {
-        require(requestSize == null || requestSize > 0)
-        if (url.isNullOrBlank() || url == "null") {
-            return null
-        }
-
-        val owner = profile ?: getActiveProfile(appContext())
-        val defaultDecision = getDownloadDecision(url)
-        val decision = qualityOverride?.let { quality ->
-            defaultDecision.copy(
-                quality = quality,
-                original = false,
-                useNetwork = defaultDecision.useNetwork || quality.ordinal > defaultDecision.quality.ordinal,
-            )
-        } ?: defaultDecision
-        var currentUrl = url.thumbnail(decision.sourceSize)
-        val fileRevision = if (isFileArtwork(url)) withContext(NzikDispatchers.DATA) {
-            artworkFileRevision(url)
-        } else ""
-        var lastError: String? = null
-
-        while (currentUrl != null) {
-            if (getActiveProfile(appContext()) != owner) return null
-            val data = artworkRequestData(currentUrl, owner) ?: return null
-            val isLocalFile = isFileArtwork(currentUrl)
-
-            val cacheKey = requestCacheKey(currentUrl, decision.quality, owner, data).withFileRevision(fileRevision)
-            val requestBuilder = ImageRequest.Builder(appContext())
-                .data(data)
-                .diskCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .allowHardware(allowHardware)
-                .networkCachePolicy(if (cacheOnly) CachePolicy.DISABLED else CachePolicy.ENABLED)
-                .scale(if (cropToSquare) Scale.FILL else Scale.FIT)
-
-            if (!cacheDecodedBitmap) {
-                requestBuilder.memoryCachePolicy(CachePolicy.READ_ONLY).precision(Precision.INEXACT)
-            }
-
-            val boundedSize = requestSize ?: 1000.takeIf { isLocalFile || decision.original }
-            if (boundedSize != null) {
-                requestBuilder.size(boundedSize, boundedSize)
-            }
-
-            val request = requestBuilder.build()
-
-            val result = LOADER.execute(request)
-            if (getActiveProfile(appContext()) != owner) return null
-            if (result.image != null) {
-                val dataSource = (result as? SuccessResult)?.dataSource
-
-                if (!cacheOnly && dataSource != null && dataSource != DataSource.MEMORY_CACHE) {
-                    PlaylistThumbnailStore.save(currentUrl)
-                }
-                if (!cacheOnly && decision.useNetwork) {
-                    cacheMetadataStore.save(url, decision.quality)
-                }
-                return result.image?.toBitmap() ?: run {
-                    Timber.tag("ImageCacheFactory").w("Null bitmap for image result")
-                    return null
-                }
-            }
-
-            lastError = (result as? ErrorResult)?.throwable?.message ?: appTextResources().getString(R.string.image_error_unknown)
-
-            // Un-swap fallback for loadBitmap
-            val id = currentUrl.learnablePlaylistArtworkId()
-            if (currentUrl != url && id != null) {
-
-                if (!cacheOnly) {
-                    clearCacheForKey(currentUrl, decision.quality, invalidateColors = false)
-                    PlaylistThumbnailStore.clear(id)
-                }
-                currentUrl = url
-                continue
-            }
-
-            if (lastError.contains("404") && currentUrl.contains("i.ytimg.com/vi/")) {
-                val fallback = currentUrl.getNextYouTubeFallback()
-                if (fallback != null) {
-
-                    currentUrl = fallback
-                    continue
-                }
-            }
-            break
-        }
-
-        return null
+        return loadArtworkBitmap(
+            url, allowHardware, requestSize, qualityOverride, cacheOnly, cropToSquare, cacheDecodedBitmap, profile,
+        )
     }
 
     suspend fun preloadImage(thumbnailUrl: String?, playerDisplayEdge: Int? = null) {

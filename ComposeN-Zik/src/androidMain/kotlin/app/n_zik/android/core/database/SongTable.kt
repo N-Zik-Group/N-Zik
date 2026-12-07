@@ -1,6 +1,5 @@
 package app.n_zik.android.core.database
 
-import android.database.SQLException
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Embedded
@@ -24,7 +23,6 @@ import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.durationToMillis
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 
@@ -411,15 +409,7 @@ interface SongTable {
     suspend fun updateTotalPlayTime( songId: String, value: Long, isIncrement: Boolean = false ): Int
 
     //<editor-fold defaultstate="collapsed" desc="Sort all">
-    @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
-        WHERE CASE WHEN :dislikedOnly THEN likedAt < 0 ELSE totalPlayTimeMs >= :excludeHidden END
-        ORDER BY 
-            CASE WHEN position = -1 THEN 1 ELSE 0 END ASC,
-            CASE WHEN position = -1 THEN ROWID ELSE position END ASC
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_ALL_BY_POSITION)
     fun sortAllByPosition(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>>
 
     fun sortAllByPlayTime(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>> =
@@ -432,15 +422,7 @@ interface SongTable {
             list.sortedBy( Song::relativePlayTime )
         }
 
-    @Query("""
-        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, S.podcastBrowseId, COUNT(E.songId) as playCount
-        FROM Song S
-        LEFT JOIN Event E ON E.songId = S.id
-        WHERE CASE WHEN :dislikedOnly THEN S.likedAt < 0 ELSE S.totalPlayTimeMs >= :excludeHidden END
-        GROUP BY S.id
-        ORDER BY playCount ASC
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_ALL_BY_PLAY_COUNT)
     fun sortAllByPlayCount(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>>
 
     fun sortAllByTitle(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>> =
@@ -448,14 +430,7 @@ interface SongTable {
             list.sortedBy( Song::cleanTitle )
         }
 
-    @Query("""
-        SELECT DISTINCT S.* 
-        FROM Song S 
-        LEFT JOIN Event E ON E.songId = S.id 
-        WHERE CASE WHEN :dislikedOnly THEN S.likedAt < 0 ELSE S.totalPlayTimeMs >= :excludeHidden END
-        ORDER BY E.timestamp ASC
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_ALL_BY_DATE_PLAYED)
     fun sortAllByDatePlayed(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>>
 
     fun sortAllByLikedAt(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>> =
@@ -475,19 +450,7 @@ interface SongTable {
             }
         }
 
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM Song S
-        LEFT JOIN SongAlbumMap sam ON sam.songId = S.id
-        LEFT JOIN Album A ON A.id = sam.albumId
-        WHERE CASE WHEN :dislikedOnly THEN S.likedAt < 0 ELSE S.totalPlayTimeMs >= :excludeHidden END
-        ORDER BY 
-            CASE 
-                WHEN A.title LIKE '$MODIFIED_PREFIX%' THEN SUBSTR(A.title, LENGTH('$MODIFIED_PREFIX') + 1)
-                ELSE A.title
-            END
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_ALL_BY_ALBUM_NAME)
     fun sortAllByAlbumName(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>>
 
     /**
@@ -544,15 +507,7 @@ interface SongTable {
     }
 
     //<editor-fold defaultstate="collapsed" desc="Sort favorites">
-    @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
-        WHERE likedAt IS NOT NULL AND likedAt > 0
-        ORDER BY 
-            CASE WHEN position = -1 THEN 1 ELSE 0 END ASC,
-            CASE WHEN position = -1 THEN ROWID ELSE position END ASC
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_FAVORITES_BY_POSITION)
     fun sortFavoritesByPosition( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     fun sortFavoritesByArtist( limit: Int = Int.MAX_VALUE ): Flow<List<Song>> =
@@ -570,15 +525,7 @@ interface SongTable {
             list.sortedBy( Song::relativePlayTime )
         }
 
-    @Query("""
-        SELECT DISTINCT S.id, S.title, S.artistsText, S.durationText, S.thumbnailUrl, S.likedAt, S.totalPlayTimeMs, S.position, S.isYoutubeSong, S.podcastBrowseId, COUNT(E.songId) as playCount
-        FROM Song S
-        LEFT JOIN Event E ON E.songId = S.id
-        WHERE S.likedAt IS NOT NULL AND S.likedAt > 0
-        GROUP BY S.id
-        ORDER BY playCount ASC
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_FAVORITES_BY_PLAY_COUNT)
     fun sortFavoritesByPlayCount( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     fun sortFavoritesByTitle( limit: Int = Int.MAX_VALUE ): Flow<List<Song>> =
@@ -591,14 +538,7 @@ interface SongTable {
             list.sortedBy( Song::likedAt )
         }
 
-    @Query("""
-        SELECT DISTINCT S.* 
-        FROM Song S 
-        LEFT JOIN Event E ON E.songId = S.id 
-        WHERE likedAt IS NOT NULL AND likedAt > 0
-        ORDER BY E.timestamp ASC
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_FAVORITES_BY_DATE_PLAYED)
     fun sortFavoritesByDatePlayed( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     fun sortFavoritesByDuration( limit: Int = Int.MAX_VALUE ): Flow<List<Song>> =
@@ -608,19 +548,7 @@ interface SongTable {
             }
         }
 
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM Song S
-        LEFT JOIN SongAlbumMap sam ON sam.songId = S.id
-        LEFT JOIN Album A ON A.id = sam.albumId
-        WHERE likedAt IS NOT NULL AND likedAt > 0
-        ORDER BY 
-            CASE 
-                WHEN A.title LIKE '$MODIFIED_PREFIX%' THEN SUBSTR(A.title, LENGTH('$MODIFIED_PREFIX') + 1)
-                ELSE A.title
-            END
-        LIMIT :limit
-    """)
+    @Query(SongOrderQueries.SORT_FAVORITES_BY_ALBUM_NAME)
     fun sortFavoritesByAlbumName( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     /**
@@ -676,4 +604,3 @@ interface SongTable {
     @Query("UPDATE Song SET totalPlayTimeMs = 0 WHERE id IN (:ids)")
     suspend fun resetPlayTimeByIds(ids: List<String>): Int
 }
-

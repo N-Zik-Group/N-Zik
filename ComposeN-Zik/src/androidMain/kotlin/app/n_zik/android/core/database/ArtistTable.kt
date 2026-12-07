@@ -9,7 +9,6 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
-import app.n_zik.android.core.ondevice.DEVICE_ARTIST_PREFIX
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
@@ -552,45 +551,17 @@ interface ArtistTable {
     suspend fun deleteById(id: String): Int
 
     //<editor-fold defaultstate="collapsed" desc="Sort all">
-    @Query("""
-        SELECT DISTINCT * 
-        FROM Artist
-        WHERE bookmarkedAt IS NOT NULL
-        ORDER BY 
-            CASE WHEN position = -1 THEN 1 ELSE 0 END ASC,
-            CASE WHEN position = -1 THEN ROWID ELSE position END ASC
-        LIMIT :limit
-    """)
+    @Query(ArtistOrderQueries.SORT_FOLLOWING_BY_POSITION)
     fun sortFollowingByPosition( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>>
     fun sortFollowingByName( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>> =
         allFollowing( limit ).map { list ->
             list.sortedBy( Artist::cleanName )
         }
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Artist A
-        JOIN SongArtistMap SAM ON SAM.artistId = A.id
-        LEFT JOIN Event E ON E.songId = SAM.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-            AND (E.id IS NOT NULL OR (:includeDeviceGroups AND (A.id GLOB '$DEVICE_ARTIST_PREFIX*' OR A.id LIKE 'local:%')))
-        GROUP BY A.id
-        ORDER BY COALESCE(SUM(E.playtime), 0) ASC
-        LIMIT :limit
-    """)
+    @Query(ArtistOrderQueries.SORT_FOLLOWING_BY_LISTENING_TIME)
     fun sortFollowingByListeningTime(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Artist A
-        JOIN SongArtistMap SAM ON SAM.artistId = A.id
-        LEFT JOIN Event E ON E.songId = SAM.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-            AND (E.id IS NOT NULL OR (:includeDeviceGroups AND (A.id GLOB '$DEVICE_ARTIST_PREFIX*' OR A.id LIKE 'local:%')))
-        GROUP BY A.id
-        ORDER BY COUNT(E.id) ASC
-        LIMIT :limit
-    """)
+    @Query(ArtistOrderQueries.SORT_FOLLOWING_BY_PLAY_COUNT)
     fun sortFollowingByPlayCount(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
     /** Fetch all following artists sorted per [sortBy]/[sortOrder]: [sortBy] picks the artist property ([ArtistSortBy.Name], [ArtistSortBy.DateAdded], etc.), [sortOrder] the A-to-Z / 0-to-9 direction. @param limit stop once results reach this count @return a continuously-updated **SORTED** [Flow] of [Artist]s */
@@ -609,17 +580,7 @@ interface ArtistTable {
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Sort artists in library">
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Artist A
-        JOIN SongArtistMap sam ON sam.artistId = A.id
-        JOIN Song S ON S.id = sam.songId
-        WHERE S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL
-            OR (:includeDeviceGroups AND (A.id GLOB '$DEVICE_ARTIST_PREFIX*' OR A.id LIKE 'local:%') AND S.id LIKE 'local:%')
-        ORDER BY 
-            CASE WHEN A.position = -1 THEN A.ROWID ELSE A.position END ASC
-        LIMIT :limit
-    """)
+    @Query(ArtistOrderQueries.SORT_IN_LIBRARY_BY_POSITION)
     fun sortInLibraryByPosition(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
     fun sortInLibraryByName( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>> =
@@ -627,32 +588,10 @@ interface ArtistTable {
             list.sortedBy( Artist::cleanName )
         }
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Artist A
-        JOIN SongArtistMap sam ON sam.artistId = A.id
-        JOIN Song S ON S.id = sam.songId
-        LEFT JOIN Event E ON E.songId = sam.songId
-        WHERE ((S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL) AND E.id IS NOT NULL)
-            OR (:includeDeviceGroups AND (A.id GLOB '$DEVICE_ARTIST_PREFIX*' OR A.id LIKE 'local:%') AND S.id LIKE 'local:%')
-        GROUP BY A.id
-        ORDER BY COALESCE(SUM(E.playtime), 0) ASC
-        LIMIT :limit
-    """)
+    @Query(ArtistOrderQueries.SORT_IN_LIBRARY_BY_LISTENING_TIME)
     fun sortInLibraryByListeningTime(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Artist A
-        JOIN SongArtistMap sam ON sam.artistId = A.id
-        JOIN Song S ON S.id = sam.songId
-        LEFT JOIN Event E ON E.songId = sam.songId
-        WHERE ((S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL) AND E.id IS NOT NULL)
-            OR (:includeDeviceGroups AND (A.id GLOB '$DEVICE_ARTIST_PREFIX*' OR A.id LIKE 'local:%') AND S.id LIKE 'local:%')
-        GROUP BY A.id
-        ORDER BY COUNT(E.id) ASC
-        LIMIT :limit
-    """)
+    @Query(ArtistOrderQueries.SORT_IN_LIBRARY_BY_PLAY_COUNT)
     fun sortInLibraryByPlayCount(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
     /**
@@ -677,4 +616,3 @@ interface ArtistTable {
     }.map( sortOrder::applyTo ).take( limit )
     //</editor-fold>
 }
-
