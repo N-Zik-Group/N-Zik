@@ -41,7 +41,6 @@ import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.R
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -56,6 +55,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [33], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GlassNowPlayingRowTest {
+    private val glassNowPlayingSourceScenarios by lazy { GlassNowPlayingSourceScenarios(compose) }
+
     @get:Rule val compose = createComposeRule()
 
     @Test @Config(sdk = [32])
@@ -155,73 +156,19 @@ class GlassNowPlayingRowTest {
 
     @Test @Config(sdk = [32])
     fun `transparent native row keeps its container on first sample and late parent updates`() =
-        assertTranslucentRowSource(Color.Transparent, glassRow = false)
+        glassNowPlayingSourceScenarios.assertTranslucentRowSource(Color.Transparent, glassRow = false)
 
     @Test @Config(sdk = [32])
     fun `partially transparent native row composites its fill over its container`() =
-        assertTranslucentRowSource(Color.Blue.copy(alpha = .35f), glassRow = false)
+        glassNowPlayingSourceScenarios.assertTranslucentRowSource(Color.Blue.copy(alpha = .35f), glassRow = false)
 
     @Test @Config(sdk = [32])
     fun `transparent glass row samples its safe container on first sample and late parent updates`() =
-        assertTranslucentRowSource(Color.Transparent, glassRow = true)
+        glassNowPlayingSourceScenarios.assertTranslucentRowSource(Color.Transparent, glassRow = true)
 
     @Test @Config(sdk = [32])
     fun `partially transparent glass row composites its fill over its safe container`() =
-        assertTranslucentRowSource(Color.Blue.copy(alpha = .35f), glassRow = true)
-
-    private fun assertTranslucentRowSource(fill: Color, glassRow: Boolean) {
-        val parentColor = mutableStateOf(Color.Red)
-        val highlight = mutableStateOf<Color?>(if (glassRow) Color.Cyan.copy(alpha = .25f) else null)
-        val containingPage = object : Backdrop {
-            override val isCoordinatesDependent = false
-            override fun DrawScope.drawBackdrop(density: Density, coordinates: LayoutCoordinates?,
-                layerBlock: (GraphicsLayerScope.() -> Unit)?) {
-                error("A translucent row must not sample its containing page")
-            }
-        }
-        compose.setContent {
-            val shape = RoundedCornerShape(12.dp)
-            val safeParent = rememberCanvasBackdrop { drawRect(parentColor.value) }
-            val settings = GlassSettings(quality = GlassQuality.Balanced, film = 0f, rim = 0f,
-                blur = 0f, vibrancy = 0f, depth = 0f, amount = 0f,
-                areaModes = mapOf(GlassArea.NowPlaying to
-                    if (glassRow) GlassAreaMode.GlassOnly else GlassAreaMode.Disabled))
-            CompositionLocalProvider(LocalAppearance provides Appearance(
-                colorPalette = DefaultDarkColorPalette,
-                typography = typographyOf(Color.White, true, false, FontType.Rubik),
-                thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape),
-                LocalGlassBackdrop provides containingPage,
-                LocalGlassContainerBackdrop provides safeParent) {
-                Box(Modifier.size(180.dp, 72.dp).background(parentColor.value)) {
-                    GlassSongRowSurface(fill, highlight.value, shape, settings) { surface ->
-                        Box(Modifier.size(160.dp, 56.dp).testTag("translucent.row").then(surface)) {
-                            // Black makes an empty/semitransparent export observable: the visible
-                            // row behind this consumer must not hide a missing parent in its source.
-                            val rowSource = LocalGlassContainerBackdrop.current
-                            Box(Modifier.align(Alignment.CenterEnd).size(20.dp)
-                                .testTag("translucent.sample").background(Color.Black)
-                                .glassMaterial(settings, shape, ownBackdrop = rowSource))
-                        }
-                    }
-                }
-            }
-        }
-        fun assertSurfaceAndExport() {
-            val base = fill.compositeOver(parentColor.value)
-            val expected = highlight.value?.compositeOver(base) ?: base
-            val row = compose.onNodeWithTag("translucent.row").captureToImage().toPixelMap()
-            val sample = compose.onNodeWithTag("translucent.sample").captureToImage().toPixelMap()
-            assertColor(expected, row[row.width / 4, row.height / 2])
-            assertColor(expected, sample[sample.width / 2, sample.height / 2])
-        }
-        assertSurfaceAndExport()
-        compose.runOnIdle { parentColor.value = Color.Green }
-        assertSurfaceAndExport()
-        compose.runOnIdle { highlight.value = Color.Magenta.copy(alpha = .4f) }
-        assertSurfaceAndExport()
-        compose.runOnIdle { parentColor.value = Color.Yellow }
-        assertSurfaceAndExport()
-    }
+        glassNowPlayingSourceScenarios.assertTranslucentRowSource(Color.Blue.copy(alpha = .35f), glassRow = true)
 
     @Test @Config(sdk = [32])
     fun `explicit badge samples its immediate selected row on first draw and after late color updates`() {
@@ -264,7 +211,7 @@ class GlassNowPlayingRowTest {
             val expected = row[row.width / 4, row.height / 2]
             // This is the transparent gap above the E's middle bar, inside its actual material.
             val actual = badge[badge.width / 2, badge.height * 2 / 5]
-            assertColor(expected, actual)
+            glassNowPlayingSourceScenarios.assertColor(expected, actual)
         }
         assertImmediateRow()
         compose.runOnIdle { loadedColor.complete(Color.Cyan); pageColor.value = Color.Green }
@@ -319,7 +266,7 @@ class GlassNowPlayingRowTest {
         compose.waitForIdle()
         val updated = centre()
         assertNotEquals("theme completion must repaint the mounted row", initial, updated)
-        assertColor(dynamicColorPaletteOf(Color.Cyan, true).favoritesOverlay.compositeOver(Color.Black), updated)
+        glassNowPlayingSourceScenarios.assertColor(dynamicColorPaletteOf(Color.Cyan, true).favoritesOverlay.compositeOver(Color.Black), updated)
     }
 
     @Test fun `mounted row repaints when initial asynchronous artwork completes without navigation`() {
@@ -384,7 +331,7 @@ class GlassNowPlayingRowTest {
         val updated = centre()
         assertNotEquals("artwork published cyan but row still renders ${updated.toArgb().toUInt().toString(16)}",
             initial, updated)
-        assertColor(Color.Cyan, updated)
+        glassNowPlayingSourceScenarios.assertColor(Color.Cyan, updated)
     }
 
     @Test fun `mounted row follows custom hue and artwork colour changes immediately`() {
@@ -414,13 +361,13 @@ class GlassNowPlayingRowTest {
             val pixels = compose.onNodeWithTag("tinted.row").captureToImage().toPixelMap()
             return pixels[pixels.width / 2, pixels.height / 2]
         }
-        assertColor(Color.Blue, centre())
+        glassNowPlayingSourceScenarios.assertColor(Color.Blue, centre())
         compose.runOnIdle { settings.value = settings.value.copy(customColor = Color.Cyan.toArgb()) }
-        assertColor(Color.Cyan, centre())
+        glassNowPlayingSourceScenarios.assertColor(Color.Cyan, centre())
         compose.runOnIdle { settings.value = settings.value.copy(source = GlassTintSource.Artwork) }
-        assertColor(Color.Green, centre())
+        glassNowPlayingSourceScenarios.assertColor(Color.Green, centre())
         compose.runOnIdle { artwork.value = Color.Yellow }
-        assertColor(Color.Yellow, centre())
+        glassNowPlayingSourceScenarios.assertColor(Color.Yellow, centre())
         val strongTint = centre()
         compose.runOnIdle { settings.value = settings.value.copy(tintStrength = 0f) }
         assertNotEquals(strongTint, centre())
@@ -463,9 +410,9 @@ class GlassNowPlayingRowTest {
                 }
                 val beforeGlobalPalette = centre()
                 compose.runOnIdle { nativeHighlight.value = Color.Red.copy(alpha = .4f) }
-                assertColor(beforeGlobalPalette, centre())
+                glassNowPlayingSourceScenarios.assertColor(beforeGlobalPalette, centre())
                 if (strength == 0f) {
-                    assertColor(expectedFilm, centre())
+                    glassNowPlayingSourceScenarios.assertColor(expectedFilm, centre())
                 }
             }
         }
@@ -517,20 +464,13 @@ class GlassNowPlayingRowTest {
             }
             val row = compose.onNodeWithTag("active.row")
             val pixels = row.captureToImage().toPixelMap()
-            assertColor(Color.Magenta, pixels[pixels.width / 2, pixels.height / 2])
+            glassNowPlayingSourceScenarios.assertColor(Color.Magenta, pixels[pixels.width / 2, pixels.height / 2])
             if (!glassEnabled || !rowEnabled) {
-                assertColor(highlight.compositeOver(background), pixels[pixels.width / 4, pixels.height / 2])
+                glassNowPlayingSourceScenarios.assertColor(highlight.compositeOver(background), pixels[pixels.width / 4, pixels.height / 2])
             }
             row.performClick()
             compose.runOnIdle { assertEquals(index + 1, clicks) }
         }
     }
 
-    private fun assertColor(expected: Color, actual: Color) {
-        val colors = "expected #${expected.toArgb().toUInt().toString(16)}, actual #${actual.toArgb().toUInt().toString(16)}"
-        assertEquals("$colors (red)", expected.red, actual.red, .01f)
-        assertEquals("$colors (green)", expected.green, actual.green, .01f)
-        assertEquals("$colors (blue)", expected.blue, actual.blue, .01f)
-        assertEquals("$colors (alpha)", expected.alpha, actual.alpha, .01f)
-    }
 }

@@ -1,37 +1,15 @@
 package app.n_zik.android.components.glass
 
-import androidx.compose.runtime.Composable
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import android.app.Application
-import android.os.Looper
-import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.node.DelegatableNode
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import org.junit.Assert.assertNotSame
-import org.robolectric.Shadows.shadowOf
-import java.util.concurrent.TimeUnit
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -43,12 +21,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performClick
@@ -78,18 +51,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class GlassDialogHostTest {
+    private val glassDialogPointerScenarios by lazy { GlassDialogPointerScenarios(composeRule) }
+
     @get:Rule val composeRule = createComposeRule()
-
-
-    private fun showContent(content: @Composable () -> Unit) {
-        composeRule.setContent {
-            val shape = RoundedCornerShape(12.dp)
-            CompositionLocalProvider(LocalAppearance provides Appearance(
-                colorPalette = DefaultDarkColorPalette, typography = Typography.fallback,
-                thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
-            )) { content() }
-        }
-    }
 
     @Test fun `native sheet scrim respects menu dimming and explicit native overrides`() {
         val glass = GlassSettings(enabled = true, menuDimming = .23f)
@@ -102,102 +66,11 @@ class GlassDialogHostTest {
     }
 
     @Test fun `native dialog tracks its own pointer even with dialog material disabled`() {
-        assertNativeWindowTracksPointer(sheet = false)
+        glassDialogPointerScenarios.assertNativeWindowTracksPointer(sheet = false)
     }
 
     @Test fun `native sheet tracks its own pointer even with menu material disabled`() {
-        assertNativeWindowTracksPointer(sheet = true)
-    }
-
-    @OptIn(ExperimentalMaterial3Api::class)
-    private fun assertNativeWindowTracksPointer(sheet: Boolean) {
-        val settings = GlassSettings(enabled = true, dialogs = false, menus = false)
-        lateinit var node: GlassHighlightNode
-        var activityIndication: IndicationNodeFactory? = null
-        val source = MutableInteractionSource()
-        val interactions = mutableListOf<String>()
-        var bounds = Rect.Zero
-        var sheetState: SheetState? = null
-        composeRule.mainClock.autoAdvance = false
-        showContent {
-            LaunchedEffect(source) {
-                source.interactions.collect { interaction ->
-                    interactions += when (interaction) {
-                        is PressInteraction.Press -> "press(${interaction.pressPosition})"
-                        is PressInteraction.Release -> "release"
-                        is PressInteraction.Cancel -> "cancel"
-                        else -> interaction.toString()
-                    }
-                }
-            }
-            val nativeSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-            sheetState = nativeSheetState
-            val shape = RoundedCornerShape(12.dp)
-            CompositionLocalProvider(
-                LocalGlassPreviewSettings provides settings,
-                LocalAppearance provides Appearance(
-                    colorPalette = ColorPalette.fallback, typography = Typography.fallback,
-                    thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
-                ),
-            ) {
-                GlassRippleProvider(settings) {
-                    activityIndication = LocalIndication.current as IndicationNodeFactory
-                    val content: @androidx.compose.runtime.Composable () -> Unit = {
-                        val supplied = LocalIndication.current as IndicationNodeFactory
-                        assertNotSame("The native window must own a separate tracker", activityIndication, supplied)
-                        val indication = remember(supplied) {
-                            object : IndicationNodeFactory {
-                                override fun equals(other: Any?) = other === this
-                                override fun hashCode() = System.identityHashCode(this)
-                                override fun create(interactionSource: InteractionSource): DelegatableNode =
-                                    supplied.create(interactionSource).also { node = it as GlassHighlightNode }
-                            }
-                        }
-                        Box(Modifier.size(160.dp, 64.dp).testTag("native.row")
-                            .onGloballyPositioned { bounds = it.boundsInWindow() }
-                            .combinedClickable(
-                                interactionSource = source, indication = indication, onClick = {},
-                            ))
-                    }
-                    if (sheet) CustomModalBottomSheet(true, {}, sheetState = nativeSheetState, dragHandle = null) { content() }
-                    else GlassDialogWindow(false, {}, DialogProperties()) { content() }
-                }
-            }
-        }
-        // The sheet launches show() only after its first layout supplies draggable anchors.
-        repeat(3) {
-            composeRule.mainClock.advanceTimeByFrame()
-            composeRule.waitForIdle()
-        }
-        composeRule.mainClock.advanceTimeBy(600)
-        composeRule.waitForIdle()
-        composeRule.mainClock.advanceTimeByFrame()
-        composeRule.waitForIdle()
-        if (sheet) composeRule.runOnIdle {
-            assertEquals("The native sheet must finish entering before pointer injection", SheetValue.Expanded,
-                requireNotNull(sheetState).currentValue)
-        }
-        val row = composeRule.onNodeWithTag("native.row").assertIsDisplayed()
-        row.performTouchInput { down(Offset(20f, 20f)) }
-        shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
-        // Sheet clickables defer PressInteraction inside their scroll container using Compose time.
-        composeRule.mainClock.advanceTimeBy(150)
-        composeRule.waitForIdle()
-        composeRule.runOnIdle {
-            assertTrue("Native row must receive a press: bounds=$bounds interactions=$interactions",
-                interactions.any { it.startsWith("press(") })
-            assertFalse("Native row press cancelled before movement: $interactions", interactions.contains("cancel"))
-        }
-        row.performTouchInput { moveTo(Offset(22f, 20f)) }
-        composeRule.mainClock.advanceTimeByFrame()
-        composeRule.waitForIdle()
-        composeRule.runOnIdle {
-            assertEquals("bounds=$bounds interactions=$interactions pressProgress=${node.highlight?.pressProgress} " +
-                "sheet=${sheetState?.currentValue}/${sheetState?.targetValue}",
-                Offset(2f, 0f), node.highlight?.offset)
-        }
-        row.performTouchInput { up() }
-        composeRule.mainClock.advanceTimeBy(1600)
+        glassDialogPointerScenarios.assertNativeWindowTracksPointer(sheet = true)
     }
 
     @Test fun `secure policy uses native window and leaves activity flags unchanged`() {
@@ -205,7 +78,7 @@ class GlassDialogHostTest {
         var policy by mutableStateOf(androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
         var window: android.view.Window? = null
         var activityWindow: android.view.Window? = null
-        showContent {
+        glassDialogPointerScenarios.showContent {
             val activity = androidx.compose.ui.platform.LocalContext.current as android.app.Activity
             activityWindow = activity.window
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
@@ -261,7 +134,7 @@ class GlassDialogHostTest {
                 ListMenu.Entry("Export cached tracks", icon = {}, onClick = { showDialog = true })
             }
         }
-        showContent {
+        glassDialogPointerScenarios.showContent {
             val root = LocalView.current.rootView
             val backdrop = rememberCanvasBackdrop { drawRect(Color.Black) }
             SideEffect { host.backdrop = backdrop }
@@ -309,7 +182,7 @@ class GlassDialogHostTest {
         var visible by mutableStateOf(true)
         var text by mutableStateOf("")
         var dismissals = 0
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
                 Box {
                     GlassModalContent(host) {
@@ -336,7 +209,7 @@ class GlassDialogHostTest {
         val host = GlassMenuHostState()
         var mounted by mutableStateOf(true)
         var dismissals = 0
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
                 Box {
                     if (mounted) GlassDialogWindow(true, { dismissals++ },
@@ -356,7 +229,7 @@ class GlassDialogHostTest {
     }
 
     @Test fun `missing shared host composes fallback content`() {
-        showContent {
+        glassDialogPointerScenarios.showContent {
             GlassDialogWindow(true, {}, DialogProperties()) { BasicText("Fallback") }
         }
         composeRule.onNodeWithText("Fallback").assertExists()
@@ -368,7 +241,7 @@ class GlassDialogHostTest {
         val value = mutableStateOf("initial")
         val host = GlassMenuHostState()
         var mounts = 0
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host, local provides value.value) {
                 Box {
                     GlassDialogWindow(true, {}, DialogProperties()) {
@@ -394,7 +267,7 @@ class GlassDialogHostTest {
     @Test fun `closing nested dialog reveals retained parent content`() {
         val host = GlassMenuHostState()
         var childVisible by mutableStateOf(true)
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
                 Box {
                     GlassDialogWindow(true, {}, DialogProperties()) {
@@ -420,7 +293,7 @@ class GlassDialogHostTest {
         val host = GlassMenuHostState()
         var visible by mutableStateOf(false)
         var session by mutableStateOf("home")
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
                 Box {
                     GlassModalContent(host, focusSessionKey = session) {
@@ -447,7 +320,7 @@ class GlassDialogHostTest {
         val host = GlassMenuHostState()
         var parentVisible by mutableStateOf(false)
         var childVisible by mutableStateOf(false)
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
                 Box {
                     GlassModalContent(host) {
@@ -478,7 +351,7 @@ class GlassDialogHostTest {
         val host = GlassMenuHostState()
         var childVisible by mutableStateOf(false)
         composeRule.mainClock.autoAdvance = false
-        showContent {
+        glassDialogPointerScenarios.showContent {
             CompositionLocalProvider(LocalGlassMenuHost provides host) {
                 Box {
                     GlassModalContent(host) {

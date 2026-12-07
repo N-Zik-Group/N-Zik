@@ -2180,6 +2180,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(ui): separate menu, lyrics and feature scenarios
   - Move existing menu, dialog, lyrics, Rewind and feature scenarios into cohesive files.
   - Keep their JUnit entry points, fixtures and assertions.
+- test(glass): separate rendering and interaction scenarios
+  - Move Glass scene and interaction scenarios from their JUnit entry-point files.
+  - Keep the Compose rules, fixture ownership and assertions.
 
 Other:
 
