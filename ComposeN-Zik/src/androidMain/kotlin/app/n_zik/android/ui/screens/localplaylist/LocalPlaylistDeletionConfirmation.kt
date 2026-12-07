@@ -1,8 +1,14 @@
 package app.n_zik.android.ui.screens.localplaylist
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -10,19 +16,111 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.playlist.canOfferPlaylistDeleteAction
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
+import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.Dialog
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
+/** Owns the screen's delete toolbar action and its confirmation target. */
+internal class LocalPlaylistDeletionAction private constructor(
+    private val context: Context,
+    private val playlist: Playlist?,
+    private val actionSongs: () -> List<Song>,
+    private val storedSongIds: Set<String>,
+    private val itemSelector: ItemSelector<Song>,
+    private val membershipEditable: State<Boolean>,
+    private val menuState: MenuState,
+    private val coroutineScope: CoroutineScope,
+    private val navController: NavController,
+    visibleState: MutableState<Boolean>,
+    private val target: MutableState<LocalPlaylistDeletionTarget?>,
+) : MenuIcon, Descriptive, Dialog {
+    companion object {
+        @Composable
+        operator fun invoke(
+            playlistId: Long,
+            playlist: Playlist?,
+            storedSongs: List<Song>,
+            actionSongs: () -> List<Song>,
+            itemSelector: ItemSelector<Song>,
+            membershipEditable: State<Boolean>,
+            menuState: MenuState,
+            coroutineScope: CoroutineScope,
+            navController: NavController,
+        ): LocalPlaylistDeletionAction = LocalPlaylistDeletionAction(
+            LocalContext.current,
+            playlist,
+            actionSongs,
+            remember(storedSongs) { storedSongs.mapTo(HashSet(), Song::id) },
+            itemSelector,
+            membershipEditable,
+            menuState,
+            coroutineScope,
+            navController,
+            remember { mutableStateOf(false) },
+            remember(playlistId) { mutableStateOf(null) },
+        )
+    }
+
+    override val iconId: Int = R.drawable.trash
+    override val messageId: Int
+        get() = if (itemSelector.isActive) R.string.playlist_action_remove_songs else R.string.common_action_delete
+    override val menuIconTitle: String
+        @Composable get() = stringResource(messageId)
+    override val dialogTitle: String
+        @Composable get() = stringResource(messageId)
+    override var isActive: Boolean by visibleState
+
+    private fun selectedStoredIds(): List<String> =
+        actionSongs().mapNotNull { song -> song.id.takeIf(storedSongIds::contains) }
+
+    fun toolbarAction(): MenuIcon = itemSelector.guard(this) {
+        val selectionActive = itemSelector.isActive
+        canOfferPlaylistDeleteAction(playlist, selectionActive, selectionActive && selectedStoredIds().isNotEmpty())
+    }
+
+    override fun onShortClick() {
+        val playlist = playlist ?: return
+        val owner = ProfileWorkOwner.capture(context) ?: return
+        val selectionActive = itemSelector.isActive
+        val ids = if (selectionActive) selectedStoredIds() else null
+        if (!canOfferPlaylistDeleteAction(playlist, selectionActive, !ids.isNullOrEmpty())) return
+        target.value = LocalPlaylistDeletionTarget(playlist, ids, owner, itemSelector.captureSelectionCompletion())
+        isActive = true
+    }
+
+    @Composable
+    override fun Render() {
+        AboveMenuDialogPresence(menuState, visible = isActive) {
+            val opening = target.value ?: return@AboveMenuDialogPresence
+            LocalPlaylistDeletionConfirmation(
+                target = opening,
+                membershipEditable = membershipEditable,
+                coroutineScope = coroutineScope,
+                navController = navController,
+                onDismiss = { isActive = false },
+            )
+        }
+    }
+}
+
 @Immutable
-internal data class LocalPlaylistDeletionTarget(
+private data class LocalPlaylistDeletionTarget(
     val playlist: Playlist,
     val songIds: List<String>?,
     val owner: ProfileStorageIdentity,
@@ -30,7 +128,7 @@ internal data class LocalPlaylistDeletionTarget(
 )
 
 @Composable
-internal fun LocalPlaylistDeletionConfirmation(
+private fun LocalPlaylistDeletionConfirmation(
     target: LocalPlaylistDeletionTarget,
     membershipEditable: State<Boolean>,
     coroutineScope: CoroutineScope,

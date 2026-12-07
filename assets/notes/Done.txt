@@ -1922,6 +1922,9 @@ Downloads, cache and storage:
   - Preserve action identifiers used by deferred cleanup and keep storage mutations behind the existing profile safeguards.
 
 Library, collections and playlists:
+- refactor(playlists): isolate local playlist deletion
+  - Keep the delete menu, captured playlist and selected membership IDs beside LocalPlaylistDeletionConfirmation.
+  - Preserve profile and permission checks, selection completion and navigation. Verify cancellation, selected removal and whole-playlist deletion on the Pixel emulator.
 - refactor(library): extract playlist observation and projection
   - Separate playlist observation, search, and projection while keeping grid keys, readiness, selection, and reordering.
 - refactor(database): extract ordered write scheduling

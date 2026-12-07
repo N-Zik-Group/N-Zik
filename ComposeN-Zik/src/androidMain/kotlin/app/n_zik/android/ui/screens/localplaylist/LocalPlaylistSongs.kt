@@ -83,7 +83,6 @@ import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistCoverDialog
@@ -109,7 +108,6 @@ import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.RefreshPlaylistOnOpening
 import app.n_zik.android.components.playlist.Reposition
 import app.n_zik.android.components.playlist.canEditPlaylistMembershipInView
-import app.n_zik.android.components.playlist.canOfferPlaylistDeleteAction
 import app.n_zik.android.components.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.components.playlist.launchSavedPlaylistBookmarkToggle
 import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
@@ -180,8 +178,6 @@ import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.SwipeableQueueItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.Dialog
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Bookmark
 import app.n_zik.android.ui.components.themed.Enqueue
@@ -452,44 +448,17 @@ fun LocalPlaylistSongs(
         offlineModeState = offlineModeState,
         onImportComplete = ::useImportSortIfUnset,
     )
-    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var deleteTarget by remember(playlistId) { mutableStateOf<LocalPlaylistDeletionTarget?>(null) }
-    val mappedSongIds = remember(items) { items.mapTo(HashSet(), Song::id) }
-    fun selectedStoredSongs() = getSongs().filter { it.id in mappedSongIds }
-    val deleteDialog =
-        object : MenuIcon, Descriptive, Dialog {
-            override val iconId: Int = R.drawable.trash
-            override val messageId: Int
-                get() = if (itemSelector.isActive) R.string.playlist_action_remove_songs else R.string.common_action_delete
-            @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-            @get:Composable override val dialogTitle: String get() = stringResource(messageId)
-            override fun onShortClick() {
-                val target = playlist ?: return
-                val owner = ProfileWorkOwner.capture(context) ?: return
-                val selectionActive = itemSelector.isActive
-                val ids = if (selectionActive) selectedStoredSongs().map(Song::id) else null
-                if (!canOfferPlaylistDeleteAction(target, selectionActive, !ids.isNullOrEmpty())) return
-                deleteTarget = LocalPlaylistDeletionTarget(target, ids, owner, itemSelector.captureSelectionCompletion())
-                showDeleteConfirmDialog = true
-            }
-            override var isActive: Boolean
-                get() = showDeleteConfirmDialog
-                set(value) { showDeleteConfirmDialog = value }
-
-            @Composable
-            override fun Render() {
-                AboveMenuDialogPresence(queueMenuState, visible = showDeleteConfirmDialog) {
-                    val target = deleteTarget ?: return@AboveMenuDialogPresence
-                    LocalPlaylistDeletionConfirmation(
-                        target = target,
-                        membershipEditable = membershipEditableState,
-                        coroutineScope = coroutineScope,
-                        navController = navController,
-                        onDismiss = { showDeleteConfirmDialog = false },
-                    )
-                }
-            }
-        }
+    val deleteDialog = LocalPlaylistDeletionAction(
+        playlistId = playlistId,
+        playlist = playlist,
+        storedSongs = items,
+        actionSongs = ::getSongs,
+        itemSelector = itemSelector,
+        membershipEditable = membershipEditableState,
+        menuState = queueMenuState,
+        coroutineScope = coroutineScope,
+        navController = navController,
+    )
     val renumberDialog = Reposition(
         playlistId = playlistId,
         owner = profileOwner,
@@ -889,10 +858,7 @@ fun LocalPlaylistSongs(
                             "rename" -> if (canEditPlaylistMetadata) add(renameDialog)
                             "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) add(renameAuthorDialog)
                             "change_browse_id" -> if (canEditPlaylistMetadata && canChangePlaylistBrowseId(playlist)) add(changeBrowseIdDialog)
-                            "delete" -> if (!forceOnDevice) add(itemSelector.guard(deleteDialog) {
-                                canOfferPlaylistDeleteAction(playlist, itemSelector.isActive,
-                                    itemSelector.isActive && selectedStoredSongs().isNotEmpty())
-                            })
+                            "delete" -> if (!forceOnDevice) add(deleteDialog.toolbarAction())
                             "thumbnail_picker" -> if (!forceOnDevice) add(thumbnailPicker)
                             "reset_thumbnail" -> if (!forceOnDevice) add(resetThumbnail)
                             "update" -> if (!onDeviceOnly && !offlineMode) add(itemSelector.guard(updateSongsDialog) { getSongs().any { !it.isLocal } })
