@@ -1,6 +1,5 @@
 package app.n_zik.android.components.dialog.song
 
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
@@ -219,17 +218,7 @@ class EditLyricsDialog private constructor(
 
         /** Reads a bounded UTF-8 document without relying on a reported content length. */
         internal fun readLyricsFile(input: InputStream): String {
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(8 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                require(count <= LyricsFileCodec.MAX_FILE_BYTES - output.size()) {
-                    "Lyricsfile exceeds the input limit"
-                }
-                output.write(buffer, 0, count)
-            }
-            return output.toByteArray().decodeToString(throwOnInvalidSequence = true)
+            return readBoundedLyricsFile(input)
         }
 
         private fun stagedExportFile(context: Context, fileName: String): File {

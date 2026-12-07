@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -77,25 +76,7 @@ import app.n_zik.android.utils.verticalFadingEdge
 
 /** Builds a clipping path from line bounds without computing glyph outlines. */
 fun getFastPathForRange(layout: TextLayoutResult, startIdx: Int, endIdx: Int): Path {
-    val path = Path()
-    if (startIdx > endIdx || startIdx < 0 || endIdx >= layout.layoutInput.text.length) return path
-
-    val startLine = layout.getLineForOffset(startIdx)
-    val endLine = layout.getLineForOffset(endIdx)
-
-    for (i in startLine..endLine) {
-        val lineStartIdx = layout.getLineStart(i)
-        val lineEndIdx = layout.getLineEnd(i, visibleEnd = true)
-        val clipStartIdx = maxOf(startIdx, lineStartIdx)
-        val clipEndIdx = minOf(endIdx, lineEndIdx - 1)
-
-        if (clipStartIdx <= clipEndIdx) {
-            val startBox = layout.getBoundingBox(clipStartIdx)
-            val endBox = layout.getBoundingBox(clipEndIdx)
-            path.addRect(Rect(startBox.left, startBox.top, endBox.right, endBox.bottom))
-        }
-    }
-    return path
+    return karaokeWordClipPath(layout, startIdx, endIdx)
 }
 
 /** Displays word-timed lyrics and follows the playback position. */

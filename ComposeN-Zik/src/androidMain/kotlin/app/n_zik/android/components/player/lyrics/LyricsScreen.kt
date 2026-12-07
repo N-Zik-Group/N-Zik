@@ -7,8 +7,6 @@ import app.n_zik.android.components.player.coverDimmingAlpha
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.with
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -443,21 +441,10 @@ fun LyricsScreen(
             val noLyricsFound = text == null && allSyncedSourcesChecked
 
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                AnimatedVisibility(
+                LyricsFetchErrorBanner(
                     visible = ((!forceShimmer && isError && text == null) || (invalidLrc && lyricsType != LyricsType.Unsynced)) && !noLyricsFound && !isFetching,
-                    enter = slideInVertically { -it },
-                    exit = slideOutVertically { -it },
-                    modifier = Modifier.align(Alignment.TopCenter)
-                ) {
-                    BasicText(
-                        text = stringResource(R.string.lyrics_fetch_error_message),
-                        style = typography().xs.center.medium.color(PureBlackColorPalette.text),
-                        modifier = Modifier
-                            .background(if (!showlyricsthumbnail) Color.Transparent else Color.Black.copy(0.4f))
-                            .padding(all = 8.dp)
-                            .fillMaxWidth()
-                    )
-                }
+                    showlyricsthumbnail = showlyricsthumbnail,
+                )
 
                 if (text?.isEmpty() == true && !checkedLyricsLrc && !checkedLyricsKugou && !checkedLyricsInnertube) {
                     checkLyrics = !checkLyrics
@@ -755,4 +742,3 @@ fun LyricsScreen(
         })
     }
 }
-

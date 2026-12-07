@@ -5,7 +5,6 @@ import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.animatedMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
@@ -24,10 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.settings.common.CoverDimmingSlider
 import app.n_zik.android.components.player.lyrics.karaokeClipRectsDebugKey
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.Languages
@@ -189,28 +186,11 @@ class LyricsSettingsMenu private constructor(
             )
         }
 
-        // Settings content for list
         @Composable
-        fun dimmingToggle() {
-            ToggleSettingEntry(
-                title = stringResource(R.string.lyrics_cover_dimming_title),
-                icon = R.drawable.images_sharp,
-                isChecked = coverDimmingEnabled,
-                onCheckedChange = { coverDimmingEnabled = it }
-            )
-        }
+        fun dimmingToggle() = LyricsDimmingToggle(coverDimmingEnabled) { coverDimmingEnabled = it }
 
         @Composable
-        fun dimmingSlider() {
-            CoverDimmingSlider(
-                title = stringResource(R.string.lyrics_cover_dimming_opacity),
-                opacity = coverDimmingOpacity,
-                defaultOpacity = defaultLyricsCoverDimmingOpacity,
-                onOpacityChange = { coverDimmingOpacity = it },
-                onSlideComplete = Toaster::done,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        fun dimmingSlider() = LyricsDimmingSlider(coverDimmingOpacity) { coverDimmingOpacity = it }
 
         @Composable
         fun settingsContent() {

@@ -2147,6 +2147,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(player): separate player and Glass responsibilities
   - Extract player window lookup, layout helpers, menu and queue selection, artwork and Glass geometry.
   - Preserve Compose ownership, accessibility and existing player and Glass behavior.
+- refactor(lyrics): separate lyrics rendering and edit helpers
+  - Move lyrics menu, screen, karaoke and edit support into files beside their owners.
+  - Keep existing lyrics timing, rendering and menu entry points.
 
 Other:
 
