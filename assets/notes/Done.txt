@@ -2192,6 +2192,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(innertube): extract library browse requests
   - Move the two library reads to InnertubeLibraryBrowse. Preserve the existing facade, request arguments and response models.
   - Verify the existing 68 Innertube tests.
+- refactor(build): separate native APK verification
+  - Move the existing FFmpeg native-library APK check into its own Gradle script.
+  - Verify Debug, Minified64 and the checked APK entries.
 
 Other:
 
