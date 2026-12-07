@@ -1,0 +1,28 @@
+package app.n_zik.android.ui.screens.history
+
+import androidx.compose.foundation.layout.padding
+import app.n_zik.android.components.glass.glassChipBackground
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import app.n_zik.android.colorPalette
+import app.n_zik.android.thumbnailShape
+import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.ui.components.themed.Title
+
+@Composable
+internal fun HistorySectionTitle(title: String, modifier: Modifier = Modifier, shimmer: Boolean = false) {
+    val shape = thumbnailShape()
+    Title(
+        title = title,
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .then(
+                if (shimmer) Modifier.clip(shape).shimmerEffect().drawWithContent {}.clearAndSetSemantics {}
+                else Modifier.glassChipBackground(color = colorPalette().accent, shape = shape)
+            ),
+    )
+}

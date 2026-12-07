@@ -1,3 +1,6 @@
+@file:JvmName("HomeLibraryKt")
+@file:JvmMultifileClass
+
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.components.ui.screens.home
 
@@ -44,7 +47,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -123,7 +125,6 @@ import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
@@ -174,14 +175,6 @@ import app.n_zik.android.utils.showOnDevicePlaylistsKey
 import app.n_zik.android.utils.showPinnedPlaylistsKey
 import app.n_zik.android.utils.showYtPlaylistsKey
 
-
-internal fun Modifier.playlistSelectionSemantics(isSelected: Boolean?): Modifier =
-    if (isSelected == null) this else semantics { selected = isSelected }
-
-@Composable
-internal fun HomeLibraryPlaylistCount(displayedGrid: List<PlaylistPreview>?) {
-    if (displayedGrid != null) HeaderInfo(displayedGrid.size.toString(), R.drawable.playlist)
-}
 
 @ExperimentalMaterial3Api
 @UnstableApi

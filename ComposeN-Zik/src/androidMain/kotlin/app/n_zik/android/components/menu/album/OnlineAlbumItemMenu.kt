@@ -1,3 +1,6 @@
+@file:JvmName("OnlineAlbumItemMenuKt")
+@file:JvmMultifileClass
+
 package app.n_zik.android.components.menu.album
 
 import app.n_zik.android.components.menu.MenuSectionTitle
@@ -19,13 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.albumPage
 import kotlinx.coroutines.withContext
 
@@ -35,7 +36,6 @@ import app.n_zik.android.components.navigation.LibraryBrowseKind
 import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.storeAlbumSourceMembership
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -74,7 +74,6 @@ import app.n_zik.android.components.dialog.album.ChangeAlbumTitleDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.menu.artistMoreFromTitle
-import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.components.menu.artistSearchMenuAction
 import app.n_zik.android.components.menu.rememberMenuSongMetadata
 import app.n_zik.android.components.menu.resolveMenuSongs
@@ -483,23 +482,3 @@ internal suspend fun Database.storeOnlineAlbumMenuSongs(album: Album, tracks: Li
     tracks.forEach { insertIgnore(it.copy(album = null).asMediaItem) }
     storeAlbumSourceMembership(album.id, tracks.map(Innertube.SongItem::key), complete = false)
 }
-
-internal fun onlineAlbumMenuDisplay(
-    stored: Album,
-    title: String?,
-    thumbnailUrl: String?,
-    year: String?,
-    credits: String?,
-): Album = stored.copy(
-    title = PropUtils.retainIfModified(stored.title, title ?: stored.title),
-    thumbnailUrl = PropUtils.retainIfModified(stored.thumbnailUrl, thumbnailUrl ?: stored.thumbnailUrl),
-    year = year ?: stored.year,
-    authorsText = credits,
-)
-
-internal fun onlineAlbumBookmarkChange(likeState: Boolean?, dislikesEnabled: Boolean): Boolean? =
-    when (likeState) {
-        true -> false
-        false -> if (dislikesEnabled) null else true
-        null -> true
-    }

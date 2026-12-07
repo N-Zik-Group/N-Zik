@@ -99,14 +99,6 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_FAVORITES_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_FAVORITES_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_LIBRARY_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ALBUMS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_LIBRARY_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ALBUMS_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.utils.albumTypeKey
 import app.n_zik.android.utils.autoSyncToolbutton
@@ -123,13 +115,8 @@ import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.homeAlbumsOrderKey
 import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
 import org.json.JSONArray
 import kotlinx.coroutines.launch
-import app.n_zik.android.components.Sort
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.innertube.utils.from
@@ -148,7 +135,6 @@ import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -189,36 +175,7 @@ fun HomeAlbums(
     val search = Search.forHome()
     val itemSelector = ItemSelector<Album>()
 
-    val sortOptionId: (AlbumSortBy) -> String = { option ->
-        // The existing menu preferences use AlbumName outside the on-device view.
-        if (albumType != AlbumsType.OnDevice && option == AlbumSortBy.Title) "AlbumName" else option.name
-    }
-    val sort = when( albumType ) {
-        AlbumsType.Favorites -> Sort(
-            HOME_ALBUMS_FAVORITES_SORT_BY, HOME_ALBUMS_FAVORITES_SORT_ORDER,
-            homeAlbumsFavoritesSortMenuOrderKey, "alb_fav",
-            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsFavoritesSortMenuOrderKey),
-            optionId = sortOptionId,
-        )
-        AlbumsType.OnDevice -> Sort(
-            HOME_ON_DEVICE_ALBUMS_SORT_BY, HOME_ON_DEVICE_ALBUMS_SORT_ORDER,
-            homeAlbumsOnDeviceSortMenuOrderKey, "alb_dev",
-            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsOnDeviceSortMenuOrderKey),
-            optionId = sortOptionId,
-        )
-        AlbumsType.Library -> Sort(
-            HOME_ALBUMS_LIBRARY_SORT_BY, HOME_ALBUMS_LIBRARY_SORT_ORDER,
-            homeAlbumsLibrarySortMenuOrderKey, "alb_lib",
-            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsLibrarySortMenuOrderKey),
-            optionId = sortOptionId,
-        )
-        AlbumsType.Disliked -> Sort(
-            HOME_ALBUMS_DISLIKED_SORT_BY, HOME_ALBUMS_DISLIKED_SORT_ORDER,
-            homeAlbumsDislikedSortMenuOrderKey, "alb_dis",
-            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsDislikedSortMenuOrderKey),
-            optionId = sortOptionId,
-        )
-    }
+    val sort = homeAlbumSort(albumType)
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
 
     val itemSize = ItemSize.init( HOME_ALBUM_ITEM_SIZE )

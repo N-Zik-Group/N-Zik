@@ -255,9 +255,7 @@ fun HomeSongs(
         }
         isLoading = true
 
-        fun List<Song>.sortByDownload(): List<Song> =
-            if (songSort.sortOrder == SortOrder.Ascending) sortedByDescending { it.id in downloadedIds }
-            else sortedBy { it.id in downloadedIds }
+        fun List<Song>.sortByDownload() = homeSongsByDownload(this, songSort.sortOrder, downloadedIds)
 
         val excludeHidden = hiddenSongs.isHiddenExcluded()
         val retrievedSongs = when( builtInPlaylist ) {

@@ -59,7 +59,6 @@ import app.n_zik.android.appTextResources
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.artist.FollowButton
 import app.n_zik.android.components.artist.artistStatisticsText
 import app.n_zik.android.components.dialog.common.DialogPresence
@@ -268,11 +267,7 @@ internal fun ArtistOverview(
         )
     }
     val followAction: @Composable () -> Unit = {
-        if (isPreview || followButton == null) {
-            ArtistFollowButton(likeState = null, onClick = {}, enabled = isPreview && toolbarEnabled)
-        } else {
-            followButton.ToolBarButton()
-        }
+        ArtistOverviewFollowAction(isPreview, followButton, toolbarEnabled)
     }
     val shuffler = object : MenuIcon, Descriptive {
         override val isEnabled: Boolean get() = binder != null && !isGlobalLoading

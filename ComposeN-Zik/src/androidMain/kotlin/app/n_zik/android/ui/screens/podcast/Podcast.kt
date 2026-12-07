@@ -74,7 +74,6 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.toggleCollectionRadio
 import app.n_zik.android.components.ui.CollectionButtonToolbar
@@ -598,16 +597,4 @@ fun Podcast(
             }
         }
     }
-}
-
-@Composable
-private fun DisabledPodcastAction(icon: Int) {
-    HeaderIconButton(
-        icon = icon,
-        color = colorPalette().textDisabled,
-        enabled = false,
-        iconSize = if (icon == R.drawable.search_circle) 24.dp else 20.dp,
-        modifier = Modifier.padding(horizontal = 5.dp),
-        onClick = {},
-    )
 }

@@ -108,14 +108,6 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ARTISTS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ARTISTS_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_ARTIST_ITEM_SIZE
 import app.n_zik.android.utils.artistTypeKey
 import app.n_zik.android.utils.autoSyncToolbutton
@@ -133,10 +125,6 @@ import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.homeArtistsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsDislikedSortMenuOrderKey
 import org.json.JSONArray
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
@@ -146,12 +134,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import app.n_zik.android.components.Sort
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.MODIFIED_PREFIX
@@ -197,28 +183,7 @@ fun HomeArtists(
     val search = Search.forHome()
     val itemSelector = ItemSelector<Artist>()
 
-    val sort = when( artistType ) {
-        ArtistsType.Favorites -> Sort(
-            HOME_ARTISTS_FAVORITES_SORT_BY, HOME_ARTISTS_FAVORITES_SORT_ORDER,
-            homeArtistsFavoritesSortMenuOrderKey, "art_fav",
-            optionIds = HomeArtistsSortSettingsDialog.menuIds(homeArtistsFavoritesSortMenuOrderKey),
-        )
-        ArtistsType.OnDevice -> Sort(
-            HOME_ON_DEVICE_ARTISTS_SORT_BY, HOME_ON_DEVICE_ARTISTS_SORT_ORDER,
-            homeArtistsOnDeviceSortMenuOrderKey, "art_dev",
-            optionIds = HomeArtistsSortSettingsDialog.menuIds(homeArtistsOnDeviceSortMenuOrderKey),
-        )
-        ArtistsType.Library -> Sort(
-            HOME_ARTISTS_LIBRARY_SORT_BY, HOME_ARTISTS_LIBRARY_SORT_ORDER,
-            homeArtistsLibrarySortMenuOrderKey, "art_lib",
-            optionIds = HomeArtistsSortSettingsDialog.menuIds(homeArtistsLibrarySortMenuOrderKey),
-        )
-        ArtistsType.Disliked -> Sort(
-            HOME_ARTISTS_DISLIKED_SORT_BY, HOME_ARTISTS_DISLIKED_SORT_ORDER,
-            homeArtistsDislikedSortMenuOrderKey, "art_dis",
-            optionIds = HomeArtistsSortSettingsDialog.menuIds(homeArtistsDislikedSortMenuOrderKey),
-        )
-    }
+    val sort = homeArtistSort(artistType)
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
 
     val itemSize = ItemSize.init( HOME_ARTIST_ITEM_SIZE )

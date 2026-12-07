@@ -11,7 +11,6 @@ import androidx.compose.ui.draw.clip
 
 import app.n_zik.android.uiRoundnessShape
 
-
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -132,9 +131,7 @@ fun OnlineSearch(
 
     // Record only explicit submissions; fetching suggestions never persists input.
     fun recordOnlineQuery(input: String = textFieldValue.text) {
-        val query = input.trim()
-        if( query.isEmpty() || isHistoryPaused ) return
-        history.value = SearchHistoryStore.record( context.preferences, SearchHistoryStore.PAGE_ONLINE, query )
+        recordOnlineSearchQuery(context, history, isHistoryPaused, input)
     }
 
     val suggestionQuery = textFieldValue.text

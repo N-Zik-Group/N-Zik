@@ -4,30 +4,22 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
 
-import app.n_zik.android.components.glass.glassChipBackground
-
 import androidx.compose.ui.draw.clip
 
 import app.n_zik.android.uiRoundnessShape
 
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -41,10 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -67,8 +57,6 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.components.menu.album.AlbumItemMenu
@@ -78,7 +66,6 @@ import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.components.musicbrainz.insights.RankedInsightsSongPlaceholder
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.settings.common.SettingsEntry
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.ui.styling.overlay
@@ -493,49 +480,3 @@ internal fun RankedStatisticsCard(
         }
     }
 }
-
-@Composable
-private fun StatisticsListeningSummary(title: String?, summary: String?, forceShimmer: Boolean) {
-    val palette = colorPalette()
-    val panel = Modifier.glassChipBackground(color = palette.accent, shape = thumbnailShape())
-    val icon: @Composable () -> Unit = {
-        Image(
-            painter = painterResource(R.drawable.musical_notes),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(palette.onAccent),
-            modifier = Modifier.size(34.dp),
-        )
-    }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
-        if (!forceShimmer && title != null && summary != null) {
-            SettingsEntry(title = title, text = summary, onClick = {}, trailingContent = icon, modifier = panel)
-        } else {
-            val style = typography().xs.semiBold
-            Row(
-                modifier = panel.clip(uiRoundnessShape()).padding(12.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    val titleModifier = Modifier.padding(bottom = 4.dp)
-                    if (title == null) ItemTextPlaceholder(null, style, titleModifier, width = 0.55f)
-                    else if (forceShimmer) MeasuredMetadataPlaceholder(title, style, titleModifier)
-                    else BasicText(title, titleModifier, style = style.copy(color = palette.text))
-
-                    if (summary == null) ItemTextPlaceholder(null, style, width = 0.7f)
-                    else if (forceShimmer) MeasuredMetadataPlaceholder(summary, style)
-                    else BasicText(summary, style = style.copy(color = palette.textSecondary))
-                }
-                icon()
-            }
-        }
-    }
-}
-
-
-
-
-
-
-
-

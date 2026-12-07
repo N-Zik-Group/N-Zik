@@ -1,3 +1,6 @@
+@file:JvmName("OnlinePlaylistItemMenuKt")
+@file:JvmMultifileClass
+
 package app.n_zik.android.components.menu.playlist
 
 import app.n_zik.android.components.menu.MenuSectionTitle
@@ -82,7 +85,6 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
-import app.n_zik.android.components.playlist.seedImportedPlaylistSource
 import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
@@ -642,29 +644,6 @@ internal fun onlinePlaylistMenuTitle(
 internal fun playlistMenuAuthorSubtitle(title: String?, author: String?, missingAuthor: String?): String? {
     val knownAuthor = menuMetadataValue(author) ?: return missingAuthor
     return distinctMenuMetadataSubtitle(title, knownAuthor)
-}
-
-internal suspend fun Database.importOnlinePlaylist(
-    playlist: Playlist,
-    songs: List<Song>,
-    requestAllowed: () -> Boolean = { true },
-): Long {
-    val importSongs = songs.distinctBy(Song::id)
-    require(importSongs.isNotEmpty())
-    var importedId = 0L
-    transaction {
-        if (!requestAllowed()) throw CancellationException("The playlist import scope changed")
-        val playlistId = playlistTable.insert(playlist)
-        check(playlistId > 0) { "Online playlist could not be inserted" }
-        importSongs.forEachIndexed { index, song ->
-            insertIgnore(song.asMediaItem)
-            songPlaylistMapTable.mapAtPosition(song.id, playlistId, index)
-        }
-        seedImportedPlaylistSource(playlist.copy(id = playlistId), importSongs)
-        if (!requestAllowed()) throw CancellationException("The playlist import scope changed")
-        importedId = playlistId
-    }
-    return importedId
 }
 
 private fun warnPlaylistSongsUnavailable(loadFailed: Boolean) {

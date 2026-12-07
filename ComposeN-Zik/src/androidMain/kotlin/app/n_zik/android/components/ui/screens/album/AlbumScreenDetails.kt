@@ -128,7 +128,6 @@ import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.otherLanguageAppAlbumKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.playNextFromSwipe
@@ -227,9 +226,7 @@ fun AlbumDetails(
         enabled = preview == null && !initialSongsLoading && !forceSongPlaceholders,
         actionEnabled = !itemSelector.isActive,
     )
-    fun getMediaItems() = getSongs().map(::albumMediaItem).let {
-        if (itemSelector.isActive) it else smartShuffle.mix(it)
-    }
+    fun getMediaItems() = albumPlaybackSelection(getSongs(), ::albumMediaItem, { itemSelector.isActive }, smartShuffle::mix)
 
     val bookmark = AlbumBookmark(browseId)
     val albumSongIds = remember(items) { items.map(Song::id) }

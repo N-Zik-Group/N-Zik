@@ -30,7 +30,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +42,6 @@ import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.components.LocalMenuBack
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
@@ -65,14 +63,11 @@ import app.n_zik.android.components.ui.screens.home.matchesOnDevicePlaylist
 import app.n_zik.android.components.ui.screens.home.projectDevicePlaylistPreviews
 import app.n_zik.android.components.ui.screens.home.rememberAvailableDevicePlaylistSongCounts
 import app.n_zik.android.core.utils.Toaster
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.openDestination
-import androidx.compose.material3.Icon
 
 internal class PlaylistPickerMutation {
     var isCreating by mutableStateOf(false)
@@ -108,49 +103,11 @@ internal fun reportPlaylistAddResult(result: PlaylistAddResult, localDestination
 }
 
 @Composable
-private fun PlaylistPickerOrigin(playlist: Playlist, onDevice: Boolean) {
-    val browseId = playlist.browseId.orEmpty()
-    val (icon, tint) = when {
-        isYouTubePlaylistPickerEntry(playlist) -> R.drawable.ytmusic to Color.Red.copy(0.75f).compositeOver(Color.White)
-        onDevice -> R.drawable.folder to colorPalette().textSecondary
-        browseId.startsWith("SPOTIFY_IMPORT") -> R.drawable.spotify to Color.Unspecified
-        browseId.startsWith("RIPLAY_IMPORT") -> R.drawable.riplay to Color.Unspecified
-        else -> R.drawable.ic_launcher to Color.Unspecified
-    }
-    Icon(
-        painterResource(icon),
-        contentDescription = stringResource(if (onDevice) R.string.library_on_device_title else R.string.accessibility_origin_indicator),
-        tint = tint,
-        modifier = Modifier.size(18.dp),
-    )
-}
-
-@Composable
-private fun PlaylistPickerLockIcon() {
-    Icon(
-        painter = painterResource(R.drawable.locked),
-        contentDescription = stringResource(R.string.playlist_add_destination_locked),
-        tint = colorPalette().textDisabled,
-        modifier = Modifier.size(18.dp),
-    )
-}
-
-@Composable
 internal fun rememberSongPlaylistIds(songId: String): List<Long> = key(songId) {
     val playlistIds by remember {
         Database.songPlaylistMapTable.mappedTo(songId)
     }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
     playlistIds
-}
-
-@Composable
-private fun SongInPlaylistIcon() {
-    Icon(
-        painter = painterResource(R.drawable.playlist),
-        contentDescription = stringResource(R.string.playlist_contains_song),
-        tint = colorPalette().accent,
-        modifier = Modifier.size(18.dp)
-    )
 }
 
 class PlaylistsMenu private constructor(

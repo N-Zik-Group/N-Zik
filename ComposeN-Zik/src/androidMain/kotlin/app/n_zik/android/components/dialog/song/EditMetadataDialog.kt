@@ -46,12 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
@@ -77,7 +75,6 @@ import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.StagedCoverDialog
 import app.n_zik.android.components.glass.GlassDialogOutlinedButton as OutlinedButton
-import app.n_zik.android.components.glass.GlassTextField as TextField
 import app.n_zik.android.components.glass.glassDialogButtonBackground
 import app.n_zik.android.components.glass.glassDialogButtonBorder
 import app.n_zik.android.components.glass.glassImageRim
@@ -474,20 +471,7 @@ class EditMetadataDialog internal constructor(
         loading: Boolean = false,
         enabled: Boolean = !loading,
         onValueChange: (TextFieldValue) -> Unit,
-    ) {
-        val fieldModifier = Modifier.fillMaxWidth()
-        TextField(
-            value = fieldValue,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            singleLine = true,
-            keyboardOptions = keyboardOption,
-            enabled = enabled,
-            modifier = if (loading) fieldModifier.clip(uiRoundnessShape()).shimmerEffect()
-                .drawWithContent {}.clearAndSetSemantics {} else fieldModifier,
-            colors = InputDialog.defaultTextFieldColors()
-        )
-    }
+    ) = MetadataTextField(label, fieldValue, loading, enabled, keyboardOption, onValueChange)
 
     @Composable
     override fun Buttons() = ButtonRow(

@@ -1,0 +1,54 @@
+@file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
+package app.n_zik.android.components.ui.screens.home
+
+import app.n_zik.android.enums.AlbumSortBy
+import androidx.compose.runtime.Composable
+import app.n_zik.android.enums.AlbumsType
+import app.n_zik.android.utils.Preference.HOME_ALBUMS_FAVORITES_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ALBUMS_FAVORITES_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ALBUMS_LIBRARY_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ALBUMS_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ALBUMS_LIBRARY_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ALBUMS_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_ORDER
+import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog
+
+@Composable
+internal fun homeAlbumSort(albumType: AlbumsType): Sort<AlbumSortBy> {
+    val sortOptionId: (AlbumSortBy) -> String = { option ->
+        // The existing menu preferences use AlbumName outside the on-device view.
+        if (albumType != AlbumsType.OnDevice && option == AlbumSortBy.Title) "AlbumName" else option.name
+    }
+    return when (albumType) {
+        AlbumsType.Favorites -> Sort(
+            HOME_ALBUMS_FAVORITES_SORT_BY, HOME_ALBUMS_FAVORITES_SORT_ORDER,
+            homeAlbumsFavoritesSortMenuOrderKey, "alb_fav",
+            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsFavoritesSortMenuOrderKey),
+            optionId = sortOptionId,
+        )
+        AlbumsType.OnDevice -> Sort(
+            HOME_ON_DEVICE_ALBUMS_SORT_BY, HOME_ON_DEVICE_ALBUMS_SORT_ORDER,
+            homeAlbumsOnDeviceSortMenuOrderKey, "alb_dev",
+            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsOnDeviceSortMenuOrderKey),
+            optionId = sortOptionId,
+        )
+        AlbumsType.Library -> Sort(
+            HOME_ALBUMS_LIBRARY_SORT_BY, HOME_ALBUMS_LIBRARY_SORT_ORDER,
+            homeAlbumsLibrarySortMenuOrderKey, "alb_lib",
+            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsLibrarySortMenuOrderKey),
+            optionId = sortOptionId,
+        )
+        AlbumsType.Disliked -> Sort(
+            HOME_ALBUMS_DISLIKED_SORT_BY, HOME_ALBUMS_DISLIKED_SORT_ORDER,
+            homeAlbumsDislikedSortMenuOrderKey, "alb_dis",
+            optionIds = HomeAlbumsSortSettingsDialog.menuIds(homeAlbumsDislikedSortMenuOrderKey),
+            optionId = sortOptionId,
+        )
+    }
+}

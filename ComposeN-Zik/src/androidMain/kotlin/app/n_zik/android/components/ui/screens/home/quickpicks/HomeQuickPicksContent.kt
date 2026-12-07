@@ -37,7 +37,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -47,7 +46,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import timber.log.Timber
 
 import app.n_zik.android.EXPLICIT_PREFIX
@@ -77,8 +75,6 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.quickPicksSectionOrderKey
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showAlbumsForYouKey
@@ -605,64 +601,3 @@ fun HomeQuickPicksContent(
     }
 
 private val localSectionIds = setOf("my_top", "rewind")
-
-private val defaultQuickPicksSectionOrder = listOf(
-    "tips",
-    "fresh_finds_old_favorites",
-    "mixed_for_you",
-    "forgotten_favorites",
-    "your_daily_discover",
-    "fresh_new_music",
-    "new_releases",
-    "new_albums_artists",
-    "new_albums",
-    "albums_for_you",
-    "related_albums",
-    "my_top",
-    "rewind",
-    "similar_artists",
-    "todays_biggest_hits",
-    "all_hits",
-    "playlists_might_like",
-    "featured_playlists",
-    "trending_community_playlists",
-    "from_the_community",
-    "trending_songs_for_you",
-    "top_music_videos",
-    "cover_and_remixes",
-    "trending_in_shorts",
-    "music_videos_for_you",
-    "live_performances",
-    "moods",
-    "moods_genres",
-    "generic_ytm_sections",
-    "charts"
-)
-
-@Composable
-private fun rememberQuickPicksSectionOrder(): List<String> {
-    val context = LocalContext.current
-    return remember {
-        val prefs = context.preferences
-        val orderSerialized = prefs.getString(quickPicksSectionOrderKey, "") ?: ""
-        if (orderSerialized.isBlank()) {
-            defaultQuickPicksSectionOrder
-        } else {
-            try {
-                val arr = JSONArray(orderSerialized)
-                val list = mutableListOf<String>()
-                for (i in 0 until arr.length()) {
-                    list.add(arr.getString(i))
-                }
-                val validIds = defaultQuickPicksSectionOrder
-                val result = list.filter { it in validIds }.toMutableList()
-                for (id in validIds) {
-                    if (id !in result) result.add(id)
-                }
-                result
-            } catch (_: Exception) {
-                defaultQuickPicksSectionOrder
-            }
-        }
-    }
-}

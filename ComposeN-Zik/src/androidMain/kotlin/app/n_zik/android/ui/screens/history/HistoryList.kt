@@ -7,7 +7,6 @@ import app.n_zik.android.components.navigation.TopOverlayContentPadding
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import androidx.compose.ui.unit.Dp
 
-
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -33,7 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.glass.GlassToolbarRow
 import app.n_zik.android.components.glass.PageButton
-import app.n_zik.android.components.glass.glassChipBackground
 import app.n_zik.android.utils.Preference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,9 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,7 +58,6 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.HistorySortOrder
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
@@ -71,8 +65,6 @@ import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -616,18 +608,4 @@ fun HistoryList(
         }
     }
 }
-}
-
-@Composable
-private fun HistorySectionTitle(title: String, modifier: Modifier = Modifier, shimmer: Boolean = false) {
-    val shape = thumbnailShape()
-    Title(
-        title = title,
-        modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .then(
-                if (shimmer) Modifier.clip(shape).shimmerEffect().drawWithContent {}.clearAndSetSemantics {}
-                else Modifier.glassChipBackground(color = colorPalette().accent, shape = shape)
-            ),
-    )
 }

@@ -1,3 +1,6 @@
+@file:JvmName("PlaylistSongListKt")
+@file:JvmMultifileClass
+
 package app.n_zik.android.ui.screens.playlist
 
 import java.util.Locale
@@ -156,7 +159,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.PlaylistPage
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -859,23 +861,3 @@ internal fun PlaylistSongList(
         }
     }
 }
-
-@Composable
-private fun DisabledPlaylistAction(icon: Int) {
-    HeaderIconButton(
-        icon = icon,
-        color = colorPalette().textDisabled,
-        enabled = false,
-        iconSize = if (icon == R.drawable.search_circle) 24.dp else 20.dp,
-        modifier = Modifier.padding(horizontal = 5.dp),
-        onClick = {},
-    )
-}
-
-internal fun PlaylistPage?.shouldShowEmptyTracks(visibleRows: Int, loading: Boolean): Boolean =
-    this != null && !loading && songsContinuation == null && continuation == null && visibleRows == 0
-
-internal fun PlaylistSwipeAction.withQueueAvailability(available: Boolean): PlaylistSwipeAction =
-    if (!available && (this == PlaylistSwipeAction.PlayNext || this == PlaylistSwipeAction.Enqueue)) {
-        PlaylistSwipeAction.NoAction
-    } else this

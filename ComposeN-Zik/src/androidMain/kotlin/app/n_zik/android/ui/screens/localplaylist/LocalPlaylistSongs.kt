@@ -67,7 +67,6 @@ import sh.calvin.reorderable.ReorderableItem
 import timber.log.Timber
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.player.addNextOffMain
@@ -199,7 +198,6 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.center
@@ -1152,12 +1150,7 @@ fun LocalPlaylistSongs(
 
 
 internal fun localPlaylistListenUrl(browseId: String?): String? {
-    val source = browseId?.removePrefix(MODIFIED_PREFIX) ?: return null
-    return when (playlistLinkKind(source)) {
-        PlaylistLinkKind.YouTubePodcast -> ExternalUris.youtubeMusicPodcast(source)
-        PlaylistLinkKind.YouTubePlaylist -> ExternalUris.youtubePlaylist(source.removePrefix("VL"))
-        PlaylistLinkKind.Local -> null
-    }
+    return localPlaylistSourceLink(browseId)
 }
 
 internal fun defaultPlaylistSongSort(

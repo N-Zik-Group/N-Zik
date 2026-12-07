@@ -193,10 +193,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val recommendationsOnDisplay = remember(builtInPlaylist) { mutableStateOf(emptySet<String>()) }
 
     val itemSelector = ItemSelector<Song>()
-    fun visibleSongs() = itemsOnDisplayState.filter { song ->
-        if (builtInPlaylist == BuiltInPlaylist.OnDevice) song.isLocal
-        else includeDeviceSongs || !song.isLocal
-    }
+    fun visibleSongs() = visibleHomeSongSources(itemsOnDisplayState, builtInPlaylist, includeDeviceSongs)
     fun getSongs() = itemSelector.actionTargets(visibleSongs(), Song::id, Song::id, selectionOrder = true)
     fun getRemoteSongs() = getSongs().filterNot(Song::isLocal)
     val hasEligibleSelection = { getSongs().isNotEmpty() }

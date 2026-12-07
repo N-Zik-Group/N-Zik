@@ -2153,6 +2153,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(integrations): separate Bridge and session helpers
   - Move bounded helpers for Bridge, Listen Together, Discord presence and YouTube Music model handling.
   - Keep active protocol paths, owner lifecycles and unfinished publication work.
+- refactor(library): separate navigation and library presentation
+  - Extract browse, history, metadata, playlists, search and statistics presentation from their owning screens and menus.
+  - Keep existing sorting, filtering, playlist selection and network rules.
 
 Other:
 
