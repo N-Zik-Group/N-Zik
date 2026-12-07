@@ -95,15 +95,6 @@
       ]
     },
     {
-      "title": "Extension: Ktor Brotli",
-      "parent": "Extensions",
-      "page_notes": [
-        {
-          "content": "Support for Brotli decompression in Ktor clients."
-        }
-      ]
-    },
-    {
       "title": "Technology Stack",
       "page_notes": [
         {

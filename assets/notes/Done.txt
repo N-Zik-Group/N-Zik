@@ -2110,6 +2110,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(android): remove verified dead Mobile and Innertube code
   - Remove unused Compose helpers, the unreachable PiP exit path, and redundant pre-API-24 branches in network, audio output, and context helpers.
   - Drop obsolete Innertube search and chart implementations. Preserve the active menu's 11 serialized types and cover their descriptors and JSON round trip.
+- build(network): remove the unused Ktor Brotli adapter
+  - Remove the custom encoder module and the three unused project dependencies. Keep Ktor gzip and deflate in OldTube, Last.fm and LRCLIB.
+  - Preserve MetrolistExtractor's Brotli decoder at the existing resolved 0.1.2 in OldTube and Android with a version constraint. Check the four dependency graphs and the Android Debug DEX classes.
 - refactor(android): remove verified unused Kotlin code
   - Drop six unused timer, loader, restart, drawing, receiver and validation files with their obsolete PiP and settings declarations.
   - Remove the pre-Android 6 audio discovery branch, unused playback and protocol helpers, unused UI state and the discarded Innertube subtitle calculation.

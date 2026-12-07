@@ -28,8 +28,6 @@ include(":lrclib")
 project(":lrclib").projectDir = file("extensions/lrclib")
 include(":musicbrainz")
 project(":musicbrainz").projectDir = file("extensions/musicbrainz")
-include(":ktor-client-brotli")
-project(":ktor-client-brotli").projectDir = file("extensions/ktor-client-brotli")
 include(":lastfm")
 project(":lastfm").projectDir = file("extensions/lastfm")
 // Submodules
