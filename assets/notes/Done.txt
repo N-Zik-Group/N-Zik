@@ -2110,6 +2110,9 @@ Bounded Android extractions and Kotlin cleanup:
 - refactor(android): remove audited unused Mobile code
   - Remove 19 unused Android declarations and four obsolete account or proxy files from the Innertube, Last.fm and LRCLIB extensions.
   - Retain the active account transport, profile proxy, offline provider guards and code covered by the existing tests.
+- refactor(updater): extract the download footer
+  - Move the footer to UpdaterFooter under the existing Scaffold. Reuse its Glass settings and backdrop, keep the APK preparation owner and preserve retry, progress and fallback actions.
+  - Cover transfer states and the captured APK path in a mounted footer test. Verify the Debug GitHub footer on Pixel with OTA disabled.
 - refactor(android): remove verified dead Mobile and Innertube code
   - Remove unused Compose helpers, the unreachable PiP exit path, and redundant pre-API-24 branches in network, audio output, and context helpers.
   - Drop obsolete Innertube search and chart implementations. Preserve the active menu's 11 serialized types and cover their descriptors and JSON round trip.
