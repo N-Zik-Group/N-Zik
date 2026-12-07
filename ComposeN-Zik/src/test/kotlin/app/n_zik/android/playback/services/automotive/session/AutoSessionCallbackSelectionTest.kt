@@ -3,11 +3,9 @@ package app.n_zik.android.playback.services.automotive.session
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import android.app.Application
 import android.content.Context
-import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.session.MediaSession
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -20,7 +18,6 @@ import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.Dependencies
@@ -32,7 +29,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_LUCKY_SHUFFLE
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -42,7 +38,6 @@ import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +46,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.fakeDownload
+import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.onDatabase
+import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.seedDislikedAlbumFixture
+import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.seedRewindPlaylists
+import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.upsertSong
+import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.upsertSongWithLikedAt
 
 /**
  * Test-only application: MainApplication.onCreate() migrates credentials via
@@ -102,36 +103,6 @@ class AutoSessionCallbackSelectionTest {
     fun tearDown() {
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }
         AutoSearchState.clear()
-    }
-
-    /**
-     * The shared [DatabaseInitializer.Instance] has no `allowMainThreadQueries()`,
-     * so every DAO call must run off the main thread (same pattern as
-     * `MediaItemUtilsTest`). runBlocking is forced by the synchronous test API
-     * (AGENTS.md runBlocking exception).
-     */
-    private suspend fun <T> onDatabase(block: suspend () -> T): T = withContext(NzikDispatchers.DATA) { block() }
-
-    private suspend fun upsertSong(id: String, liked: Boolean = false) {
-        onDatabase {
-            // totalPlayTimeMs > 0: `sortAll(excludeHidden = true)` (the lucky-shuffle
-            // fallback) only sees songs that have been played at least once.
-            Database.songTable.upsert(
-                Song(id = id, title = "t-$id", durationText = null, thumbnailUrl = null, likedAt = if (liked) 1L else null, totalPlayTimeMs = 1000)
-            )
-        }
-    }
-
-    private suspend fun upsertSongWithLikedAt(id: String, likedAt: Long?) {
-        onDatabase {
-            Database.songTable.upsert(
-                Song(id = id, title = "t-$id", durationText = null, thumbnailUrl = null, likedAt = likedAt, totalPlayTimeMs = 1000)
-            )
-        }
-    }
-
-    private suspend fun mapSongToPlaylist(songId: String, playlistId: Long) {
-        onDatabase { Database.songPlaylistMapTable.map(songId, playlistId) }
     }
 
     /** Drives the public selection entry point and returns the resolved queue. */
@@ -277,26 +248,6 @@ class AutoSessionCallbackSelectionTest {
 
     // ---------- Rewind sub-group shuffles + selection ----------
 
-    private suspend fun seedRewindPlaylists() {
-        runBlocking {
-            onDatabase {
-                Database.playlistTable.insertIgnore(Playlist(id = 101, name = "rewind-monthly:202609"))
-                Database.playlistTable.insertIgnore(Playlist(id = 102, name = "rewind-yearly:2026"))
-                Database.playlistTable.insertIgnore(Playlist(id = 103, name = "rewind-alltime"))
-                upsertSongWithLikedAt("rw-m-1", null)
-                upsertSongWithLikedAt("rw-m-2", null)
-                upsertSongWithLikedAt("rw-y-1", null)
-                upsertSongWithLikedAt("rw-a-1", null)
-            }
-            mapSongToPlaylist("rw-m-1", 101)
-            mapSongToPlaylist("rw-m-2", 101)
-            mapSongToPlaylist("rw-y-1", 102)
-            // rw-m-1 also belongs to the alltime playlist: the union must deduplicate.
-            mapSongToPlaylist("rw-a-1", 103)
-            mapSongToPlaylist("rw-m-1", 103)
-        }
-    }
-
     @Test
     fun `rewind month shuffle resolves only the monthly playlist songs`() {
         runBlocking { seedRewindPlaylists() }
@@ -407,12 +358,6 @@ class AutoSessionCallbackSelectionTest {
     }
 
     // ---------- Downloaded / OnDevice / Cached: disliked exclusion in the queues ----------
-
-    /** Real [Download] with a given state (same pattern as `MyDownloadHelperPreInitTest`). */
-    private fun fakeDownload(id: String, state: Int): Download {
-        val request = DownloadRequest.Builder(id, Uri.parse("https://music.example.com/stream/$id")).build()
-        return Download(request, state, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
-    }
 
     @Test
     fun `downloaded shuffle never queues a disliked song`() {
@@ -530,17 +475,6 @@ class AutoSessionCallbackSelectionTest {
     }
 
     // ---------- Albums / Artists: triple dislike exclusion in the queues ----------
-
-    private suspend fun seedDislikedAlbumFixture() {
-        onDatabase {
-            upsertSong("alb-ok-1")
-            upsertSong("alb-dis-1")
-            Database.albumTable.insertIgnore(Album(id = "ALB-OK"))
-            Database.albumTable.insertIgnore(Album(id = "ALB-DIS", dislikedAt = 1L))
-            Database.songAlbumMapTable.map("alb-ok-1", "ALB-OK", 0)
-            Database.songAlbumMapTable.map("alb-dis-1", "ALB-DIS", 0)
-        }
-    }
 
     @Test
     fun `albums library shuffle excludes songs of disliked albums`() {

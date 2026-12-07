@@ -2171,6 +2171,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(android): separate data and integration test fixtures
   - Move database, Bridge, Rescue, maintenance and updater fixtures alongside the existing test entry points.
   - Preserve the original assertions and test discovery.
+- test(auto): separate browsing and playback test fixtures
+  - Move Android Auto browse, queue, shuffle and offline test fixtures by responsibility.
+  - Keep the same test runners, inputs and assertions.
 
 Other:
 

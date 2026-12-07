@@ -23,7 +23,6 @@ import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
 import app.n_zik.android.models.Event
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.Preference
@@ -50,7 +49,6 @@ import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueL
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.widget.PlaylistQuickPickSource
 import io.mockk.every
 import io.mockk.coEvery
@@ -62,7 +60,6 @@ import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,6 +70,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.download
+import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.onDatabase
+import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.seed
+import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.song
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -725,26 +726,6 @@ class AutoLibraryPlaylistActionsTest {
         assertEquals(listOf("removed", "kept"), append())
         onDatabase { Database.songPlaylistMapTable.deleteBySongId("removed", 1) }
         assertEquals(listOf("kept"), append())
-    }
-
-    private fun seed(playlist: Playlist, vararg ids: String) = onDatabase {
-        Database.playlistTable.insertIgnore(playlist)
-        ids.forEach { id ->
-            Database.songTable.upsert(song(id))
-            Database.songPlaylistMapTable.map(id, playlist.id)
-        }
-    }
-
-    private fun song(id: String) = Song(id = id, title = id, durationText = null, thumbnailUrl = null)
-
-    private fun download(id: String, state: Int = Download.STATE_COMPLETED) = Download(
-        DownloadRequest.Builder(id, Uri.parse("https://example.test/$id")).build(),
-        state, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
-    )
-
-    // JUnit setup and assertions are synchronous; Room must execute on the data dispatcher.
-    private fun <T> onDatabase(block: suspend () -> T): T = runBlocking {
-        withContext(NzikDispatchers.DATA) { block() }
     }
 
     private fun action(id: String): List<String> = actionItems(id).map { it.mediaId }

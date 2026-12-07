@@ -25,7 +25,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
@@ -51,6 +50,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
+import app.n_zik.android.playback.services.automotive.session.AutoBrowseSnapshotTestFixtures.clearDatabase
+import app.n_zik.android.playback.services.automotive.session.AutoBrowseSnapshotTestFixtures.mapped
 
 /** Exercises emitted browse IDs through the public queue callback without a playback history. */
 @RunWith(RobolectricTestRunner::class)
@@ -84,15 +85,6 @@ class AutoBrowseSnapshotSelectionTest {
         context.preferences.edit().remove(maxSongsInQueueAndroidAutoKey).remove(excludeSongsWithDurationLimitKey).commit()
         tree.clearCache()
         clearDatabase()
-    }
-
-    private fun clearDatabase() {
-        // JUnit setup is synchronous; Room requires its DAO work off the main thread.
-        runBlocking { withContext(NzikDispatchers.DATA) { DatabaseInitializer.Instance.clearAllTables() } }
-    }
-
-    private fun mapped(parent: String, ids: List<String>): List<MediaItem> = ids.map { id ->
-        SessionMediaItemMapper.mapSongToMediaItem(Song.makePlaceholder(id), parent)
     }
 
     private fun select(id: String): MediaSession.MediaItemsWithStartPosition = callback.onSetMediaItems(

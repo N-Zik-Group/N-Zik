@@ -39,7 +39,6 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistsBro
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.utils.getLocalSongs
 import io.mockk.every
 import io.mockk.mockk
@@ -47,7 +46,6 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,6 +55,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.onDatabase
+import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedDislikeContainers
+import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedRewindPlaylists
+import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedSongs
 
 /** Emitter-side pin of the Android Auto Rewind section and Disliked category: the playlists root exposes a "Rewind" folder (gated on showMonthlyPlaylistsKey, count = generated rewind-* playlists) whose sub-groups follow the phone REWIND_PLAYLISTS_FILTER_KEY read-only, each listing only its own type with the localized display name; the songs root exposes a "Disliked" folder whose list is exactly likedAt == -1L, and the other song categories never list a disliked song. */
 @RunWith(RobolectricTestRunner::class)
@@ -112,23 +114,6 @@ class AutoBrowseRewindDislikedSectionsTest {
                 ?: remove(DEVICE_LIBRARY_ENABLED_KEY)
         }.commit()
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }
-    }
-
-    /**
-     * The shared [DatabaseInitializer.Instance] has no `allowMainThreadQueries()`,
-     * so every DAO call must run off the main thread (same pattern as
-     * `AutoBrowseDetailHandlersMediaIdTest`). runBlocking is forced by the
-     * synchronous test API (AGENTS.md runBlocking exception).
-     */
-    private suspend fun <T> onDatabase(block: suspend () -> T): T = withContext(NzikDispatchers.DATA) { block() }
-
-    /** Seeds one monthly, one yearly and one ordinary playlist; returns nothing. */
-    private suspend fun seedRewindPlaylists() {
-        onDatabase {
-            Database.playlistTable.insertIgnore(Playlist(id = 1, name = "rewind-monthly:202609"))
-            Database.playlistTable.insertIgnore(Playlist(id = 2, name = "rewind-yearly:2026"))
-            Database.playlistTable.insertIgnore(Playlist(id = 3, name = "An ordinary playlist"))
-        }
     }
 
     private suspend fun playlistsRoot(): List<androidx.media3.common.MediaItem> =
@@ -248,16 +233,6 @@ class AutoBrowseRewindDislikedSectionsTest {
     }
 
     // ---------- Disliked: root folder + list ----------
-
-    private suspend fun seedSongs() {
-        // totalPlayTimeMs > 0 so the songs pass the "not hidden" filter.
-        onDatabase {
-            Database.songTable.upsert(Song(id = "ok-1", title = "OK 1", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000))
-            Database.songTable.upsert(Song(id = "ok-2", title = "OK 2", durationText = null, thumbnailUrl = null, likedAt = 5L, totalPlayTimeMs = 1000))
-            Database.songTable.upsert(Song(id = "dis-1", title = "Dis 1", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000))
-            Database.songTable.upsert(Song(id = "dis-2", title = "Dis 2", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000))
-        }
-    }
 
     @Test
     fun `disliked folder follows the phone default order in the songs root with its count and phone icon`() {
@@ -439,29 +414,6 @@ class AutoBrowseRewindDislikedSectionsTest {
     }
 
     // ---------- Albums / Artists: container hiding + detail triple filter ----------
-
-    /** Seeds the dislike fixtures shared by the album/artist tests: s-ok (plain), s-dis (disliked song), s-art (by a disliked artist), s-alb (in a disliked album) — all in the normal album LOCAL_ALBUM_OK; s-ok/s-dis/s-alb by the normal artist, s-art by the disliked one. */
-    private suspend fun seedDislikeContainers() {
-        onDatabase {
-            Database.songTable.upsert(Song(id = "s-ok", title = "S OK", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000))
-            Database.songTable.upsert(Song(id = "s-dis", title = "S DIS", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000))
-            Database.songTable.upsert(Song(id = "s-art", title = "S ART", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000))
-            Database.songTable.upsert(Song(id = "s-alb", title = "S ALB", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000))
-            Database.albumTable.insertIgnore(Album(id = "LOCAL_ALBUM_OK", title = "Album OK"))
-            Database.albumTable.insertIgnore(Album(id = "LOCAL_ALBUM_DIS", title = "Album DIS", dislikedAt = 1L))
-            Database.artistTable.insertIgnore(Artist(id = "LOCAL_ARTIST_OK", name = "Artist OK"))
-            Database.artistTable.insertIgnore(Artist(id = "LOCAL_ARTIST_DIS", name = "Artist DIS", dislikedAt = 1L))
-            Database.songAlbumMapTable.map("s-ok", "LOCAL_ALBUM_OK", 0)
-            Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "s-ok", artistId = "LOCAL_ARTIST_OK"))
-            Database.songAlbumMapTable.map("s-dis", "LOCAL_ALBUM_OK", 1)
-            Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "s-dis", artistId = "LOCAL_ARTIST_OK"))
-            Database.songAlbumMapTable.map("s-art", "LOCAL_ALBUM_OK", 2)
-            Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "s-art", artistId = "LOCAL_ARTIST_DIS"))
-            Database.songAlbumMapTable.map("s-alb", "LOCAL_ALBUM_OK", 3)
-            Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "s-alb", artistId = "LOCAL_ARTIST_OK"))
-            Database.songAlbumMapTable.map("s-alb", "LOCAL_ALBUM_DIS", 0)
-        }
-    }
 
     @Test
     fun `albums root hides disliked albums from library and favorites with matching counts`() = runBlocking<Unit> {

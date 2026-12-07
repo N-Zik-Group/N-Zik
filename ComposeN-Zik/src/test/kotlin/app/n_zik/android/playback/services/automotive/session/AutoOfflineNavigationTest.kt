@@ -8,7 +8,6 @@ import android.os.Looper
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionError
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.preferences
@@ -77,6 +76,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
+import app.n_zik.android.playback.services.automotive.session.AutoOfflineNavigationTestFixtures.assertSearch
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -115,13 +115,6 @@ class AutoOfflineNavigationTest {
             shadow.addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         }
         shadowOf(manager).setNetworkCapabilities(checkNotNull(manager.activeNetwork), capabilities)
-    }
-
-    private fun assertSearch(commands: SessionCommands, online: Boolean) {
-        assertEquals(online, commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
-        assertEquals(online, commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT))
-        assertEquals(online, commands.contains(AutoSessionConstants.CommandSearch))
-        assertTrue(commands.contains(AutoSessionConstants.CommandToggleLike))
     }
 
     // JUnit is synchronous; bridge the suspend browse handler without touching playback.
