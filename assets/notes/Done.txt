@@ -2189,6 +2189,9 @@ Bounded Android extractions and Kotlin cleanup:
 - test(settings): separate settings and search test fixtures
   - Move settings page, storage and search support alongside the original test suites.
   - Preserve all 45 SettingsSearchTargetTest cases and their CI filter.
+- refactor(innertube): extract library browse requests
+  - Move the two library reads to InnertubeLibraryBrowse. Preserve the existing facade, request arguments and response models.
+  - Verify the existing 68 Innertube tests.
 
 Other:
 

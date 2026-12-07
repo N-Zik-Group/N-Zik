@@ -6,7 +6,6 @@ import kotlin.concurrent.Volatile
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import kotlinx.serialization.Serializable
 import okhttp3.Authenticator
@@ -569,23 +568,11 @@ object Innertube {
     internal suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
         browseExecution.browseHome(scope, continuation)
 
-    suspend fun library(browseId: String, tabIndex: Int = 0, requireLibraryRenderer: Boolean = false) = runCatching {
-        val response = browse(
-            browseId = browseId,
-            setLogin = true
-        ).body<BrowseResponse>()
+    suspend fun library(browseId: String, tabIndex: Int = 0, requireLibraryRenderer: Boolean = false) =
+        fetchLibrary(browseId, tabIndex, requireLibraryRenderer)
 
-        parseLibraryFirstPage(response, tabIndex, requireLibraryRenderer)
-    }
-
-    suspend fun libraryContinuation(continuation: String, requireLibraryRenderer: Boolean = false) = runCatching {
-        val response = browse(
-            continuation = continuation,
-            setLogin = true
-        ).body<BrowseResponse>()
-
-        parseLibraryContinuationPage(response, requireLibraryRenderer)
-    }
+    suspend fun libraryContinuation(continuation: String, requireLibraryRenderer: Boolean = false) =
+        fetchLibraryContinuation(continuation, requireLibraryRenderer)
 
     suspend fun registerPlayback(
         url: String,
