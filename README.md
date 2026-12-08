@@ -42,6 +42,13 @@
 
 </div>
 
+> [!IMPORTANT]
+> **Maintenance mode**
+>
+> N-Zik is in maintenance mode while I clean up and reorganize the codebase and work through bug fixes. Stable releases are paused during this work.
+>
+> If you want the latest fixes and changes, try a [Dev build](https://github.com/N-Zik-Group/N-Zik/releases?q=DEV+Build&type=prerelease). Dev builds are for testing and use a separate package (`com.nevar.nzik.dev`), so you can install one alongside Stable.
+
 > [!WARNING]
 > <details>
 >   <summary>Using N-Zik to access YouTube Music may violate YouTube's Terms of Service.</summary>
