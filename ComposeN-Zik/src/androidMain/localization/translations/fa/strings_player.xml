@@ -338,8 +338,14 @@
     <string name="player_statistics_media_id_label">Id</string>
     <string name="player_statistics_perceptual_loudness_label">Perceptual Loudness</string>
     <string name="player_statistics_sample_rate_label">Sample Rate</string>
+    <string name="player_statistics_audio_channels_label">Channels</string>
+    <string name="player_statistics_bit_depth_label">Bit depth</string>
+    <string name="player_statistics_bit_depth_value">%1$d-bit</string>
+    <string name="player_statistics_streaming_cache_label">Cached bytes</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s: %2$s</string>
+    <string name="player_statistics_transport_progressive">Progressive</string>
+    <string name="player_statistics_source_label">Source</string>
     <string name="player_statistics_volume_label">Volume</string>
     <string name="player_swap_controls_with_timeline">Swap the controls with the timeline</string>
     <string name="player_swipe_sensitivity">Player Swipe Sensitivity</string>
@@ -430,6 +436,7 @@
     <string name="player_video_pause">Pause</string>
     <string name="player_statistics_kilobits_per_second">%1$d kbps</string>
     <string name="player_statistics_kilohertz">%1$d kHz</string>
+    <string name="player_statistics_fractional_kilohertz">%1$s kHz</string>
     <string name="player_statistics_field_value">%1$s: %2$s</string>
     <string name="audio_output_devices_unavailable">Could not load audio devices.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>

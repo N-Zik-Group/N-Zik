@@ -338,8 +338,14 @@
     <string name="player_statistics_media_id_label">Id</string>
     <string name="player_statistics_perceptual_loudness_label">Видимая погрешность</string>
     <string name="player_statistics_sample_rate_label">Частота выборки</string>
+    <string name="player_statistics_audio_channels_label">Каналы</string>
+    <string name="player_statistics_bit_depth_label">Глубина бита</string>
+    <string name="player_statistics_bit_depth_value">%1$d-бит</string>
+    <string name="player_statistics_streaming_cache_label">Кэшированные байты</string>
     <string name="player_statistics_cache_size_progress">%1$s (%2$s)</string>
     <string name="player_statistics_cache_status">%1$s: %2$s</string>
+    <string name="player_statistics_transport_progressive">Прогрессирующий</string>
+    <string name="player_statistics_source_label">Источник</string>
     <string name="player_statistics_volume_label">Объем</string>
     <string name="player_swap_controls_with_timeline">Поменять местами элементы управления на временной шкале</string>
     <string name="player_swipe_sensitivity">Чувствительность прокрутки игрока</string>
@@ -430,6 +436,7 @@
     <string name="player_video_pause">Пауза</string>
     <string name="player_statistics_kilobits_per_second">%1$d кбит/с</string>
     <string name="player_statistics_kilohertz">%1$d kHz</string>
+    <string name="player_statistics_fractional_kilohertz">%1$s kHz</string>
     <string name="player_statistics_field_value">%1$s: %2$s</string>
     <string name="audio_output_devices_unavailable">Не удалось загрузить аудио устройства.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>

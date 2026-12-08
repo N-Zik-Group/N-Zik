@@ -220,6 +220,9 @@
     <string name="downloads_failed">Lataus epäonnistui</string>
     <string name="downloads_in_progress">%1$d käynnissä</string>
     <string name="downloads_nothing_to_delete">Ei poistettavaa</string>
+    <string name="downloads_offline_batch_completed">Tallennettu kätköstä: %1$d</string>
+    <string name="downloads_offline_batch_partial">Tallennettu kätköstä: %1$d. Ohitettu: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">Yhtään kappaletta ei voitu tallentaa kätköstä valitun latauslaadun mukaan.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Latauksen laatu</string>
     <string name="downloads_quality_format">Latausten Laatu</string>

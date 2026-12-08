@@ -220,6 +220,9 @@
     <string name="downloads_failed">ダウンロードに失敗しました</string>
     <string name="downloads_in_progress">%1$d が進行中です</string>
     <string name="downloads_nothing_to_delete">削除するものがありません</string>
+    <string name="downloads_offline_batch_completed">キャッシュから保存しました: %1$d</string>
+    <string name="downloads_offline_batch_partial">キャッシュから保存しました: %1$d. スキップ: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">選択したダウンロード品質のキャッシュからトラックを保存できませんでした。</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">ダウンロード品質</string>
     <string name="downloads_quality_format">ダウンロード品質</string>

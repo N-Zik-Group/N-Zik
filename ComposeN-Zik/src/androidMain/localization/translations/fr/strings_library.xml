@@ -469,7 +469,7 @@
     <string name="metadata_file_path_unavailable">Impossible de résoudre le chemin d\'accès au fichier</string>
     <string name="metadata_save_failed">Échec de l\'enregistrement des métadonnées</string>
     <string name="recommendations_charts_country_format">%1$s (%2$s)</string>
-    <string name="recommendations_charts_global">Globale</string>
+    <string name="recommendations_charts_global">Mondial</string>
     <string name="playlist_like_all_duration_confirmation_format">Aimer toutes les chansons prendra environ %1$s. Fermer l\'application pour annuler. Voulez-vous continuer ?</string>
     <string name="library_on_device_permission_request_failed">Impossible de demander l\'accès à la musique sur cet appareil.</string>
     <string name="library_on_device_permission_settings_failed">Impossible d\'ouvrir les paramètres d\'autorisation.</string>

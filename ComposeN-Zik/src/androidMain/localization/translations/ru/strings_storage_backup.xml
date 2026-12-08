@@ -220,6 +220,9 @@
     <string name="downloads_failed">Ошибка загрузки</string>
     <string name="downloads_in_progress">%1$d в процессе</string>
     <string name="downloads_nothing_to_delete">Нет данных для удаления</string>
+    <string name="downloads_offline_batch_completed">Сохранено из кэша: %1$d</string>
+    <string name="downloads_offline_batch_partial">Сохранено из кэша: %1$d. Пропущено: %2$d.</string>
+    <string name="downloads_offline_batch_unavailable">Ни один трек не может быть сохранен из кэша при выбранном качестве загрузки.</string>
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Качество загрузки</string>
     <string name="downloads_quality_format">Скачать Качество</string>
