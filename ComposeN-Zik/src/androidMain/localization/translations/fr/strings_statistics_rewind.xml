@@ -214,10 +214,10 @@
     <string name="rewind_settings_monthly_notification">Notification mensuelle de rétrospective</string>
     <string name="rewind_settings_monthly_notification_description">Recevez une notification le 1er du mois vous informant que la rétrospective du mois précédent est disponible.</string>
     <string name="rewind_settings_notification_permission_hint">Activez les notifications pour N-Zik dans les paramètres Android afin de recevoir les alertes de « Rétrospective ».</string>
-    <string name="rewind_settings_notifications">Notifications rétrospectives</string>
+    <string name="rewind_settings_notifications">Notifications de « Rétrospective »</string>
     <string name="rewind_settings_playlists_monthly">Playlist rétrospective du mois</string>
-    <string name="rewind_settings_playlists_monthly_description">Créer la playlist mensuelle « Rétrospective ».</string>
-    <string name="rewind_settings_playlists_monthly_notification">Notification concernant la playlist « Rétrospective mensuelle »</string>
+    <string name="rewind_settings_playlists_monthly_description">Créer la playlist « Rétrospective mensuelle »</string>
+    <string name="rewind_settings_playlists_monthly_notification">Notification concernant la playlist « Rétrospective » mensuelle</string>
     <string name="rewind_settings_playlists_monthly_notification_description">Recevez une notification dès que la playlist « Rétrospective mensuelle » sera disponible.</string>
     <string name="rewind_settings_playlists_title">Playlists rétrospectives</string>
     <string name="rewind_settings_playlists_yearly">Playlist rétrospective de l\'année</string>
