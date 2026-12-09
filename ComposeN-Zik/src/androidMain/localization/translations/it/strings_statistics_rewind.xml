@@ -249,7 +249,7 @@
     <string name="rewind_top_song_kicker">IL TUO CANCELLO #1 • %1$s</string>
     <string name="rewind_top_song_most_played">PIÙ GIOCATO</string>
     <string name="rewind_top_song_teaser">%1$d SONGS.\nONE WINNER.</string>
-    <string name="rewind_top_song_teaser_winner">AND THEN\nTHERE WAS ONE.</string>
+    <string name="rewind_top_song_teaser_winner">E ABBIAMO\nUN VINCITORE.</string>
     <string name="rewind_top_songs_empty_body">La tua top cinque apparirà qui una volta che c\'è abbastanza storia di ascolto.</string>
     <string name="rewind_top_songs_empty_title">NESSUNA CARTA TRACK YET</string>
     <string name="rewind_top_songs_heading">IL TUO TOP 5\nSONG.</string>
