@@ -2200,6 +2200,14 @@ Bounded Android extractions and Kotlin cleanup:
   - Move the existing FFmpeg native-library APK check into its own Gradle script.
   - Verify Debug, Minified64 and the checked APK entries.
 
+Refactor:
+
+- refactor(android): separate Mobile responsibilities and remove verified dead code
+  - Track all 90 reviewed files. Extract 86 blocks from their owners and document the four retained contracts and files still at the 500-line review threshold.
+  - Preserve the player, download and session owners, Room queries, preference keys, UI state reads and existing JUnit entry points. Keep the Gradle test configuration order.
+  - Remove unused Kotlin declarations. Keep the reviewed Room and preference candidates where their removal was not established. Commit DiscordRPC and Next Visualizer locally before updating the Mobile gitlinks.
+  - Assemble Debug and Minified64 and check playback, queue, playlists, Glass and the visualizer on Pixel. The final Debug and 42 focused tests pass after the five BMad review corrections. Earlier test limitations are recorded with baseline evidence.
+
 Other:
 
 Player, queue and audio:
