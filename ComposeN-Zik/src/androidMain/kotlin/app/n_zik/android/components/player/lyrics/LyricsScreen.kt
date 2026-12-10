@@ -340,23 +340,7 @@ fun LyricsScreen(
                 )
             }
 
-            DialogPresence(visible = showProviderDialog) {
-                LyricsProviderDialog(
-                    initialSelection = providerPreferences.mapValues { (mode, preference) ->
-                        LyricsProvider.decode(mode, preference.value)
-                    },
-                    onDismiss = { showProviderDialog = false },
-                    onApply = { selection ->
-                        selection.forEach { (mode, providers) ->
-                            val preference = providerPreferences.getValue(mode)
-                            if (providers != LyricsProvider.decode(mode, preference.value)) {
-                                preference.value = LyricsProvider.encode(providers)
-                            }
-                        }
-                        showProviderDialog = false
-                    },
-                )
-            }
+            LyricsProviderPreferenceDialog(showProviderDialog, providerPreferences) { showProviderDialog = false }
             showOffsetDialog.Render()
             editLyricsDialog.Render()
         }

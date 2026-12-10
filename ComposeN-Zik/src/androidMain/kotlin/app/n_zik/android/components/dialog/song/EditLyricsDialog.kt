@@ -125,7 +125,6 @@ class EditLyricsDialog private constructor(
         private const val EXPORT_STAGING_FOLDER = "lyricsfile-export"
         private const val MAX_STAGED_EXPORTS = 16
         private const val MAX_STAGING_AGE_MS = 24 * 60 * 60 * 1000L
-        private val invalidFilenameCharacters = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
         private val stagingNamePattern = Regex("lyrics-[a-f0-9-]{36}\\.yaml")
         private val exportStagingLock = Any()
         private val ownerSaver = listSaver<ProfileStorageIdentity?, String>(
@@ -489,14 +488,10 @@ class EditLyricsDialog private constructor(
                                 try {
                                     withContext(NzikDispatchers.DATA) {
                                         checkOwner(owner)
-                                        val encoded = LyricsFileCodec.encode(row, title, artist).encodeToByteArray()
-                                        require(encoded.size <= LyricsFileCodec.MAX_FILE_BYTES)
-                                        stageExport(stagedExportFile(context, stagedName), encoded)
+                                        stageExport(stagedExportFile(context, stagedName), encodeLyricsEditorExport(row, title, artist))
                                     }
                                     pendingFileAction = PendingFileAction(mediaId, stagedExportName = stagedName)
-                                    val baseName = title.orEmpty().replace(invalidFilenameCharacters, "_")
-                                        .take(100).trim(' ', '.').ifBlank { "lyrics" }
-                                    exportLauncher.launch("$baseName.lyricsfile.yaml")
+                                    exportLauncher.launch(lyricsEditorExportFileName(title))
                                     pickerLaunched = true
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled

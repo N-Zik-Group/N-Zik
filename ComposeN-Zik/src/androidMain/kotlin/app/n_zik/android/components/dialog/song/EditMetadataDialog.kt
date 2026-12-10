@@ -13,23 +13,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,11 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -66,7 +53,6 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.appTextResources
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.CoverEditTarget
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -74,24 +60,16 @@ import app.n_zik.android.components.dialog.common.FfmpegPreparation
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.StagedCoverDialog
-import app.n_zik.android.components.glass.GlassDialogOutlinedButton as OutlinedButton
-import app.n_zik.android.components.glass.glassDialogButtonBackground
-import app.n_zik.android.components.glass.glassDialogButtonBorder
-import app.n_zik.android.components.glass.glassImageRim
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.renamedSongTitle
-import app.n_zik.android.surfaceColor
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.shimmerEffect
 
 class EditMetadataDialog internal constructor(
     activeState: MutableState<Boolean>,
@@ -409,60 +387,7 @@ class EditMetadataDialog internal constructor(
         enabled: Boolean = true,
         loading: Boolean = !enabled,
         onChangeCover: () -> Unit,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(uiRoundnessShape())
-                .background(surfaceColor(colorPalette().background1))
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            if (coverBytes != null) {
-                ImageCacheFactory.LocalAsyncImage(
-                    model = coverBytes,
-                    contentDescription = stringResource(R.string.metadata_cover_art),
-                    contentScale = ContentScale.Crop,
-                    fallback = null,
-                    shape = null,
-                    modifier = Modifier.size(56.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .glassImageRim(RoundedCornerShape(8.dp)),
-                )
-            } else if (loading) {
-                Spacer(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).shimmerEffect())
-            } else {
-                Canvas(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(surfaceColor(colorPalette().background2))
-                ) {}
-            }
-
-            OutlinedButton(
-                foregroundFilm = surfaceColor(colorPalette().background2),
-                onClick = onChangeCover,
-                enabled = enabled,
-                modifier = Modifier
-                    .weight(1f)
-                    .glassDialogButtonBackground(
-                        backgroundColor = Color.Transparent,
-                        shape = uiRoundnessShape(),
-                        filmColor = surfaceColor(colorPalette().background2)
-                    ),
-                shape = uiRoundnessShape(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = colorPalette().accent
-                ),
-                border = glassDialogButtonBorder(BorderStroke(1.dp, colorPalette().accent)),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Text(stringResource(R.string.metadata_action_change_cover))
-            }
-        }
-    }
+    ) = EditMetadataCoverArt(coverBytes, enabled, loading, onChangeCover)
 
     @Composable
     private fun EditField(

@@ -198,46 +198,12 @@ fun KaraokeLyricsView(
     val screenHeightPx = with(density) { config.screenHeightDp.dp.roundToPx() }
     val vpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
 
-    // Use true line count from the text (with \n)
     val currentText = karaokeLines.getOrNull(primaryActiveIndex)?.text ?: ""
     val translationText = lyricsText.text.rows[primaryActiveIndex] ?: currentText
-    val trueLineCount = translationText.lines().size.coerceIn(1, 5)
-
-    // Map fontSize enum to relative size index (0-4)
-    val fontSizeIndex = when (fontSize) {
-        LyricsFontSize.Light -> 0
-        LyricsFontSize.Medium -> 1
-        LyricsFontSize.Heavy -> 2
-        LyricsFontSize.Large -> 3
-        else -> 4  // Custom
-    }
-    // Base 40 chars at Medium, scale by font size index
-    // Light: 50, Medium: 40, Heavy: 30, Large: 25, Custom: uses customSize
-    val charsPerLine = if (fontSize == LyricsFontSize.Custom) {
-        (40f * 16f / customSize).toInt().coerceAtLeast(10)
-    } else {
-        (50 - fontSizeIndex * 10).coerceAtLeast(10)
-    }
-    val wrappedLines = when {
-        translationText.length > charsPerLine * 2 -> 3
-        translationText.length > charsPerLine -> 2
-        else -> 1
-    }
-    val lineCount = maxOf(trueLineCount, wrappedLines)
-    // Multiplier based on line count (from the logs - this worked)
-    val lineMultiplier = when (lineCount) {
-        1 -> 0.45f
-        2 -> 0.46f
-        3 -> 0.48f
-        4 -> 0.46f
-        else -> 0.44f
-    }
-    var multiplier = if (showlyricsthumbnail) lineMultiplier else 0.42f
-
     val hasBackgroundBelow = karaokeLines.getOrNull(primaryActiveIndex + 1)?.isBackground == true
-    if (hasBackgroundBelow) {
-        multiplier -= if (showlyricsthumbnail) 0.12f else 0.06f
-    }
+    val (multiplier, lineCount) = karaokeLyricCentering(
+        translationText, fontSize, customSize, showlyricsthumbnail, hasBackgroundBelow,
+    )
 
     // Both lyric progress and chorus reveals use the same centering behavior.
     val recenterOnItem: suspend (Int) -> Unit = { targetItem: Int ->

@@ -3,9 +3,6 @@ package app.n_zik.android.components.menu.lyrics
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.animatedMenuItem
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -13,13 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.DialogColorPicker
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
@@ -39,7 +34,6 @@ import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Menu
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.clickOnLyricsTextKey
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey
 import app.n_zik.android.utils.landscapeControlsKey
@@ -260,23 +254,7 @@ class LyricsSettingsMenu private constructor(
                 onValueSelected = { lyricsColor = it }
             )
 
-            // Custom Color
-            AnimatedMenuContent(visible = lyricsColor == LyricsColor.Custom) {
-                ListMenu.Entry(
-                    text = stringResource(R.string.common_color_custom),
-                    onClick = { showColorPicker = true },
-                    icon = {
-                        SettingIcon(R.drawable.droplet)
-                    },
-                    trailingContent = {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(Color(lyricsCustomColor), shape = uiRoundnessShape())
-                        )
-                    }
-                )
-            }
+            LyricsCustomColorListEntry(lyricsColor == LyricsColor.Custom, lyricsCustomColor) { showColorPicker = true }
 
             // Alignment
             AnimatedMenuContent(visible = !(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
@@ -541,22 +519,9 @@ class LyricsSettingsMenu private constructor(
                 )
             }
 
-            // Custom Color
             if (lyricsColor == LyricsColor.Custom) {
                 animatedMenuItem(R.string.common_color_custom) {
-                    GridMenu.Entry(
-                        text = stringResource(R.string.common_color_custom),
-                        onClick = { showColorPicker = true },
-                        icon = { SettingIcon(R.drawable.droplet) },
-                        iconHasOwnBackground = true,
-                        trailingContent = {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .background(Color(lyricsCustomColor), shape = uiRoundnessShape())
-                            )
-                        }
-                    )
+                    LyricsCustomColorGridEntry(lyricsCustomColor) { showColorPicker = true }
                 }
             }
 
