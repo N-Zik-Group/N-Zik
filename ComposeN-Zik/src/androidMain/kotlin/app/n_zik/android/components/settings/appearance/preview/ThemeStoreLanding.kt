@@ -563,44 +563,25 @@ internal fun ThemeStoreLanding(
                     onSeeAll = onSeeAll,
                     onOpenTheme = onOpenTheme,
                 )
-                StoreTab.Following -> {
-                    val term = storeAuthorSearchTerm(followingQuery.text)
-                    val visibleFollows = follows.filterNot { it.githubId == ownCreatorId }
-                    val matching = visibleFollows.filter { author ->
-                        author.login.matchesStoreSearchTerm(term) ||
-                            creatorDisplayNames[author.githubId]?.matchesStoreSearchTerm(term) == true
-                    }.sortedWith(compareBy(creatorNameCollator) { author ->
-                        creatorDisplayNames[author.githubId] ?: author.login
-                    })
-                    if (matching.isEmpty()) {
-                        item(key = "following-search-empty", span = { GridItemSpan(maxLineSpan) }) {
-                            Box(tabContentModifier.fillMaxWidth()) {
-                                if (term.isNotBlank()) {
-                                    SearchEmptyFeedback(followingQuery.text, empty = true, loading = creatorsPending || forceLoadingShimmerPreview())
-                                    SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight))
-                                } else {
-                                    StoreEmptyMessage(R.string.theme_store_no_follows, Modifier.heightIn(min = emptyContentHeight))
-                                }
-                            }
-                        }
-                    } else {
-                        items(matching, key = { "author:${it.githubId}" }, span = { GridItemSpan(maxLineSpan) }) { author ->
-                            val id = author.githubId
-                            Box(tabContentModifier.animateItem().fillMaxWidth()) {
-                                CreatorCard(
-                                    creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
-                                    followed = true,
-                                    official = verifiedIds?.contains(id) == true,
-                                    onFollow = toggleFollow,
-                                    publicationAlerts = publicationAlertsFor(id),
-                                    canSetPublicationAlerts = themes != null,
-                                    onTogglePublicationAlerts = { togglePublicationAlerts(id) },
-                                    fallbackAuthor = author,
-                                ) { onOpenCreator(id) }
-                            }
-                        }
-                    }
-                }
+                StoreTab.Following -> themeStoreFollowing(
+                    query = { followingQuery.text },
+                    follows = follows,
+                    ownCreatorId = ownCreatorId,
+                    creatorDisplayNames = creatorDisplayNames,
+                    creatorNameCollator = creatorNameCollator,
+                    creators = creators,
+                    byAuthor = byAuthor,
+                    catalog = catalog,
+                    creatorsPending = creatorsPending,
+                    verifiedIds = verifiedIds,
+                    modifier = tabContentModifier,
+                    emptyContentHeight = { emptyContentHeight },
+                    toggleFollow = toggleFollow,
+                    publicationAlertsFor = publicationAlertsFor,
+                    canSetPublicationAlerts = { themes != null },
+                    togglePublicationAlerts = ::togglePublicationAlerts,
+                    onOpenCreator = onOpenCreator,
+                )
                 StoreTab.Creator -> item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(tabContentModifier.fillMaxWidth()) {
                         ThemeStoreCreator(onEditCreator, retry, themes, themesPending, creators, creatorsPending, creatorsFailed, downloads.filter { it.imported && it.theme != null }, onOpenCreator, onSubmitTheme, creatorTarget)
