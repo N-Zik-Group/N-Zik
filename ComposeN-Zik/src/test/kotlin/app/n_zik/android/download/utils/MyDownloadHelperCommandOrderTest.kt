@@ -26,13 +26,16 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
@@ -226,6 +229,46 @@ class MyDownloadHelperCommandOrderTest {
                 MyDownloadHelper.releaseDownloadRemoval(item.mediaId, token)
             }
             MyDownloadHelper.syncDownloads(completed, owner, removed = true)
+        }
+    }
+
+    @Test
+    fun `losing the network after a replacement counts and preloads only the submitted title`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val helper = mockk<MyDownloadHelper>(relaxed = true)
+        val owner = mockk<ProfileDownloadCommands>()
+        val quality = DownloadQualityFormat.High
+        val submitted = MediaItem.Builder().setMediaId("submitted").build()
+        val refresh = MyDownloadHelper.QualityRefresh(owner, quality, listOf(submitted.mediaId, "not-submitted"))
+        val attempted = mutableListOf<String>()
+        var online = true
+
+        mockkObject(ProfileDownloadCommands.Companion)
+        mockkStatic(::isNetworkConnected, ::preloadDownloadMetadata)
+        try {
+            every { ProfileDownloadCommands.capture(context) } returns owner
+            every { owner.isPaused(context) } returns false
+            every { helper.downloadQualityFormat } returns quality
+            every { isNetworkConnected(context) } answers { online }
+            coEvery { preloadDownloadMetadata(context, any(), any()) } just Runs
+
+            val result = helper.submitQualityRefresh(context, refresh, scope = this) { songId ->
+                attempted += songId
+                online = false
+                submitted
+            }
+            testScheduler.runCurrent()
+
+            assertEquals(1, result)
+            assertEquals(listOf(submitted.mediaId), attempted)
+            verify(exactly = 1) { helper.startBatchDownload(2) }
+            verify(exactly = 1) { helper.skipBatchCompleted(1) }
+            verify(exactly = 0) { helper.resetBatch() }
+            coVerify(exactly = 1) { preloadDownloadMetadata(context, any(), any()) }
+            coVerify(exactly = 1) { preloadDownloadMetadata(context, submitted, owner) }
+        } finally {
+            unmockkStatic(::isNetworkConnected, ::preloadDownloadMetadata)
+            unmockkObject(ProfileDownloadCommands.Companion)
         }
     }
 

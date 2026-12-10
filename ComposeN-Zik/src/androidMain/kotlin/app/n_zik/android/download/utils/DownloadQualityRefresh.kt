@@ -1,14 +1,26 @@
 package app.n_zik.android.download.utils
 
+import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.isNetworkConnected
 
 private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
 
@@ -44,3 +56,79 @@ internal suspend fun qualityRefreshMediaItem(songId: String): MediaItem =
             .setMediaId(songId)
             .setUri(Uri.parse(ExternalUris.youtubeMusic(songId)))
             .build()
+
+internal suspend fun MyDownloadHelper.captureQualityRefresh(context: Context): MyDownloadHelper.QualityRefresh? =
+    withContext(NzikDispatchers.DATA) {
+        val owner = ProfileDownloadCommands.capture(context) ?: return@withContext null
+        val quality = downloadQualityFormat
+        val targets = qualityRefreshTargets(downloads.value.values, quality, Database.formatTable)
+        if (owner == ProfileDownloadCommands.capture(context) && quality == downloadQualityFormat) {
+            MyDownloadHelper.QualityRefresh(owner, quality, targets)
+        } else null
+    }
+
+/** Returns the number of confirmed requests submitted, or null if a guard fails before submission. */
+internal suspend fun MyDownloadHelper.submitQualityRefresh(
+    context: Context,
+    refresh: MyDownloadHelper.QualityRefresh,
+    scope: CoroutineScope,
+    submitTitle: suspend (String) -> MediaItem?,
+): Int? {
+    if (!isNetworkConnected(context)) {
+        Toaster.noInternet()
+        return null
+    }
+    val (owner, quality, targets) = refresh
+    if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat || owner.isPaused(context)) {
+        Toaster.e(R.string.downloads_failed)
+        return null
+    }
+    if (targets.isEmpty()) return null
+
+    Timber.tag("MyDownloadHelper").i("updateDownloads: re-downloading ${targets.size} downloads with $quality")
+    startBatchDownload(targets.size)
+
+    val submitted = mutableListOf<MediaItem>()
+    try {
+        for (songId in targets) {
+            if (!isNetworkConnected(context)) {
+                if (submitted.isNotEmpty()) break
+                Toaster.noInternet()
+                return null
+            }
+            if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat) {
+                if (submitted.isNotEmpty()) break
+                Toaster.e(R.string.downloads_failed)
+                return null
+            }
+            val mediaItem = try {
+                submitTitle(songId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
+                null
+            }
+            if (mediaItem == null) continue
+            submitted += mediaItem
+        }
+    } finally {
+        if (submitted.isEmpty()) {
+            resetBatch()
+        } else {
+            skipBatchCompleted(targets.size - submitted.size)
+            scope.launch {
+                for (mediaItem in submitted) {
+                    try {
+                        preloadDownloadMetadata(context, mediaItem, owner)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag("MyDownloadHelper").w(error, "Unable to preload re-download metadata")
+                    }
+                }
+            }
+        }
+    }
+    return submitted.size
+}

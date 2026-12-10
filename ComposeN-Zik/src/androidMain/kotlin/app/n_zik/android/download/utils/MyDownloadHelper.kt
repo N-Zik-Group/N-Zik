@@ -1399,80 +1399,18 @@ object MyDownloadHelper {
     )
 
     internal suspend fun prepareQualityRefresh(context: Context): QualityRefresh? =
-        withContext(NzikDispatchers.DATA) {
-            val owner = ProfileDownloadCommands.capture(context) ?: return@withContext null
-            val quality = downloadQualityFormat
-            val targets = qualityRefreshTargets(downloads.value.values, quality, Database.formatTable)
-            if (owner == ProfileDownloadCommands.capture(context) && quality == downloadQualityFormat) {
-                QualityRefresh(owner, quality, targets)
-            } else null
-        }
+        captureQualityRefresh(context)
 
-    /** Returns the number of confirmed requests submitted, or null if a guard fails before submission. */
-    internal suspend fun updateDownloads(context: Context, refresh: QualityRefresh): Int? {
-        if (!isNetworkConnected(context)) {
-            Toaster.noInternet()
-            return null
-        }
-        val (owner, quality, targets) = refresh
-        if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat || owner.isPaused(context)) {
-            Toaster.e(R.string.downloads_failed)
-            return null
-        }
-        if (targets.isEmpty()) return null
-
-        Timber.tag("MyDownloadHelper").i("updateDownloads: re-downloading ${targets.size} downloads with $quality")
-        startBatchDownload(targets.size)
-
-        val submitted = mutableListOf<MediaItem>()
-        try {
-            for (songId in targets) {
-                if (!isNetworkConnected(context)) {
-                    if (submitted.isNotEmpty()) break
-                    Toaster.noInternet()
-                    return null
-                }
-                if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat) {
-                    if (submitted.isNotEmpty()) break
-                    Toaster.e(R.string.downloads_failed)
-                    return null
-                }
-                val mediaItem = try {
-                    withDownloadCommand(owner, songId) {
-                        if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
-                        val item = qualityRefreshMediaItem(songId)
-                        songUrlCache.invalidate(songId)
-                        item.takeIf { prepareAndScheduleDownload(context, item, owner, replacementQuality = quality) }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
-                    null
-                }
-                if (mediaItem == null) continue
-                submitted += mediaItem
-            }
-        } finally {
-            if (submitted.isEmpty()) {
-                resetBatch()
-            } else {
-                skipBatchCompleted(targets.size - submitted.size)
-                coroutineScope.launch {
-                    for (mediaItem in submitted) {
-                        try {
-                            preloadDownloadMetadata(context, mediaItem, owner)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            Timber.tag("MyDownloadHelper").w(error, "Unable to preload re-download metadata")
-                        }
-                    }
-                }
+    internal suspend fun updateDownloads(context: Context, refresh: QualityRefresh): Int? =
+        submitQualityRefresh(context, refresh, coroutineScope) { songId ->
+            val (owner, quality) = refresh
+            withDownloadCommand(owner, songId) {
+                if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
+                val item = qualityRefreshMediaItem(songId)
+                songUrlCache.invalidate(songId)
+                item.takeIf { prepareAndScheduleDownload(context, item, owner, replacementQuality = quality) }
             }
         }
-        return submitted.size
-    }
 
     fun resumeDownloads(context: Context) {
         val target = ProfileDownloadCommands.capture(context) ?: return
