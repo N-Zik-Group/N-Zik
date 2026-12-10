@@ -17,7 +17,6 @@ import androidx.media3.session.MediaSession
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.fadeInEffect
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
@@ -30,7 +29,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.pauseWithFade
 import com.google.common.util.concurrent.ListenableFuture
 import io.mockk.coEvery
 import io.mockk.every
@@ -85,14 +83,17 @@ class AutoRealSessionQueueOwnershipTest {
         private set
     internal lateinit var second: MediaController
         private set
-    private lateinit var transport: MediaController
-    private lateinit var sharedGuard: ListenTogetherGuestGuardPlayer
-    private var guardClock = 1000L
-    private lateinit var observed: ObservedCallback
+    internal lateinit var transport: MediaController
+        private set
+    internal lateinit var sharedGuard: ListenTogetherGuestGuardPlayer
+        private set
+    internal var guardClock = 1000L
+    internal lateinit var observed: ObservedCallback
+        private set
     internal val gate = CompletableDeferred<Unit>()
-    private val entered = CountDownLatch(1)
+    internal val entered = CountDownLatch(1)
     private val sourceFinished = CountDownLatch(1)
-    private var gatedId = "explicit"
+    internal var gatedId = "explicit"
     private var failGatedSelection = false
     internal val searchCounts = mutableListOf<Int>()
     internal val childCounts = mutableListOf<Pair<String, Int>>()
@@ -519,53 +520,8 @@ class AutoRealSessionQueueOwnershipTest {
     @Test fun `Stop during explicit selection and Play retains chosen queue without saved fallback`() =
         assertLatestTransport(stop = true, explicit = true)
 
-    private fun assertLatestTransport(stop: Boolean, explicit: Boolean) {
-        gatedId = if (explicit) "explicit" else "saved"
-        if (explicit) {
-            first.setMediaItems(listOf(capturedExplicit()), 0, 999L)
-            pumpUntil { entered.count == 0L }
-        }
-        second.play()
-        pumpUntil { entered.count == 0L && observed.resumptions.isNotEmpty() }
-        val resume = observed.resumptions.single()
-        if (explicit) assertSame(observed.selection, resume)
-        assertTrue(transport.isCommandAvailable(if (stop) Player.COMMAND_STOP else Player.COMMAND_PLAY_PAUSE))
-        // A separate controller delivers the newer transport command while Play awaits data.
-        if (stop) transport.stop() else transport.pause()
-        pumpUntil { if (stop) "stop" in player.trace else player.trace.any { it.startsWith("play(false)") } }
-        gate.complete(Unit)
-        resume.get(15, TimeUnit.SECONDS)
-        pumpUntil { player.setCalls.size == 1 }
-        assertFalse(player.playWhenReady)
-        assertFalse("Old completion must not prepare after Pause/Stop", "prepare" in player.trace)
-        assertEquals(if (explicit) "explicit" else "saved", player.currentMediaItem?.mediaId)
-        assertEquals(if (explicit) 999L else 456L, player.currentPosition)
-        // Policy invalidation after the data was chosen cannot revive the old Play fallback.
-        callback.invalidatePublication()
-        shadowOf(Looper.getMainLooper()).idle()
-        assertFalse(player.playWhenReady)
-        second.play()
-        pumpUntil { player.playWhenReady }
-        assertEquals(1, player.setCalls.size)
-        assertEquals(if (explicit) "explicit" else "saved", player.currentMediaItem?.mediaId)
-        assertEquals(if (explicit) 999L else 456L, player.currentPosition)
-    }
-
-    @Test fun `new Play after Pause before explicit completion reuses chosen queue and plays`() {
-        first.setMediaItems(listOf(capturedExplicit()), 0, 999L)
-        pumpUntil { entered.count == 0L }
-        second.play()
-        pumpUntil { observed.resumptions.size == 1 }
-        transport.pause()
-        pumpUntil { player.trace.any { it.startsWith("play(false)") } }
-        transport.play()
-        pumpUntil { observed.resumptions.size == 2 }
-        assertSame(observed.selection, observed.resumptions.last())
-        gate.complete(Unit)
-        pumpUntil { player.playWhenReady && player.setCalls.size == 1 }
-        assertEquals("explicit", player.currentMediaItem?.mediaId)
-        assertEquals(999L, player.currentPosition)
-    }
+    @Test fun `new Play after Pause before explicit completion reuses chosen queue and plays`() =
+        reusesPendingExplicitQueue()
 
     @Test fun `shared phone Pause on empty paused player suppresses late saved resumption`() =
         assertSharedTransport(stop = false, explicit = false)
@@ -576,103 +532,17 @@ class AutoRealSessionQueueOwnershipTest {
     @Test fun `phone graceful Pause with fade configured suppresses pending saved resumption and graceful Play prepares`() =
         assertGracefulPauseDuringResumption(duration = 500L)
 
-    private fun assertGracefulPauseDuringResumption(duration: Long) {
-        gatedId = "saved"
-        second.play()
-        pumpUntil { entered.count == 0L && observed.resumptions.isNotEmpty() }
-        assertEquals(0, player.mediaItemCount)
-        assertEquals(Player.STATE_IDLE, player.playbackState)
-        assertFalse(player.isPlaying)
-        assertFalse(player.playWhenReady)
-        // Same modern adapter as Binder.gracefulPause, including the legacy no-audio branch.
-        sharedGuard.pauseWithFade(duration)
-        gate.complete(Unit)
-        observed.resumptions.single().get(15, TimeUnit.SECONDS)
-        pumpUntil { player.setCalls.size == 1 }
-        assertEquals(listOf("[saved] index=0 position=456"), player.setCalls)
-        assertFalse(player.playWhenReady)
-        assertFalse("Late resumption must not prepare", "prepare" in player.trace)
-        // Binder.gracefulPlay uses this actual helper; merely setting playWhenReady would
-        // leave the queued player IDLE and would not prove a usable later phone Play.
-        sharedGuard.fadeInEffect(duration)
-        assertTrue(player.playWhenReady)
-        assertEquals(Player.STATE_READY, player.playbackState)
-        assertEquals(1, player.trace.count { it == "prepare" })
-        assertEquals(1, player.setCalls.size)
-        assertEquals("saved", player.currentMediaItem?.mediaId)
-        assertEquals(456L, player.currentPosition)
-        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
-    }
-
     @Test fun `shared phone Stop preserves explicit queue without late playback`() =
         assertSharedTransport(stop = true, explicit = true)
 
     @Test fun `shared readiness false preserves explicit queue without late playback`() =
         assertSharedTransport(stop = false, explicit = true, readiness = true)
 
-    private fun assertSharedTransport(stop: Boolean, explicit: Boolean, readiness: Boolean = false) {
-        gatedId = if (explicit) "explicit" else "saved"
-        if (explicit) {
-            first.setMediaItems(listOf(capturedExplicit()), 0, 999L)
-            pumpUntil { entered.count == 0L }
-        }
-        second.play()
-        pumpUntil { entered.count == 0L && observed.resumptions.isNotEmpty() }
-        assertEquals(0, player.mediaItemCount)
-        assertFalse(player.playWhenReady)
-        // Exactly the guard exposed by Binder.player and used by the noisy-audio receiver.
-        // SimpleBasePlayer may no-op an already-paused empty queue; intent must still count.
-        if (stop) sharedGuard.stop() else if (readiness) sharedGuard.playWhenReady = false else sharedGuard.pause()
-        gate.complete(Unit)
-        observed.resumptions.single().get(15, TimeUnit.SECONDS)
-        pumpUntil { player.setCalls.size == 1 }
-        assertFalse(player.playWhenReady)
-        assertFalse("Old completion must not prepare after shared transport", "prepare" in player.trace)
-        assertEquals(if (explicit) "explicit" else "saved", player.currentMediaItem?.mediaId)
-        assertEquals(if (explicit) 999L else 456L, player.currentPosition)
-        sharedGuard.play()
-        assertTrue(player.playWhenReady)
-        assertEquals(1, player.setCalls.size)
-    }
+    @Test fun `guest blocked Stop does not veto pending valid Play after unlock`() =
+        blocksGuestStopWithoutVeto()
 
-    @Test fun `guest blocked Stop does not veto pending valid Play after unlock`() {
-        gatedId = "saved"
-        second.play()
-        pumpUntil { entered.count == 0L && observed.resumptions.isNotEmpty() }
-        listenTogetherGuestLock.value = true
-        sharedGuard.stop()
-        assertFalse("stop" in player.trace)
-        listenTogetherGuestLock.value = false
-        gate.complete(Unit)
-        pumpUntil { player.setCalls.size == 1 && player.playWhenReady }
-        assertEquals("saved", player.currentMediaItem?.mediaId)
-    }
-
-    @Test fun `guest blocked helper tail cannot rearm paused pending completion`() {
-        gatedId = "saved"
-        second.play()
-        pumpUntil { entered.count == 0L && observed.resumptions.isNotEmpty() }
-        val guestIntents = mutableListOf<Boolean>()
-        sharedGuard.onGuestPlayPause = { guestIntents += it }
-        listenTogetherGuestLock.value = true
-        sharedGuard.pause()
-        sharedGuard.setMediaItem(item("blocked"))
-        sharedGuard.prepare()
-        sharedGuard.playWhenReady = true
-        sharedGuard.play()
-        assertEquals(listOf(false), guestIntents)
-        listenTogetherGuestLock.value = false
-        gate.complete(Unit)
-        pumpUntil { player.setCalls.size == 1 }
-        assertFalse(player.playWhenReady)
-        assertFalse("prepare" in player.trace)
-        assertEquals("saved", player.currentMediaItem?.mediaId)
-        listenTogetherGuestLock.value = true
-        guardClock += ListenTogetherGuestGuardPlayer.TAIL_WINDOW_MS + 1
-        sharedGuard.play()
-        assertTrue(player.playWhenReady)
-        assertEquals(listOf(false, true), guestIntents)
-    }
+    @Test fun `guest blocked helper tail cannot rearm paused pending completion`() =
+        blocksGuestHelperTail()
 
     private fun guardedSessionPlayer(): Player {
         sharedGuard = ListenTogetherGuestGuardPlayer(player, context, clock = { guardClock }, toastSink = {})

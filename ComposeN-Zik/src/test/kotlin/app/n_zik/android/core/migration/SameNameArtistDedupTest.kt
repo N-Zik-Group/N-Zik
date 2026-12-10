@@ -68,8 +68,10 @@ class SameNameArtistDedupTest {
     private val scenarios
         get() = ArtistDedupSongFallbackScenarios(db, rows)
 
-    private lateinit var db: DatabaseInitializer
-    private lateinit var rows: ArtistDedupTestRows
+    internal lateinit var db: DatabaseInitializer
+        private set
+    internal lateinit var rows: ArtistDedupTestRows
+        private set
 
     @Before
     fun createDb() {
@@ -94,9 +96,9 @@ class SameNameArtistDedupTest {
 
     // ---- fixtures ----
 
-    private fun insertSong(id: String) = rows.insertSong(id)
+    internal fun insertSong(id: String) = rows.insertSong(id)
 
-    private fun insertArtist(
+    internal fun insertArtist(
         id: String,
         name: String,
         thumbnail: String? = null,
@@ -104,10 +106,10 @@ class SameNameArtistDedupTest {
         dislikedAt: Long? = null,
     ) = rows.insertArtist(id, name, thumbnail, bookmarkedAt, dislikedAt)
 
-    private fun insertLink(songId: String, artistId: String) = rows.insertLink(songId, artistId)
-    private fun linksOf(artistId: String): List<SongArtistMap> = rows.linksOf(artistId)
+    internal fun insertLink(songId: String, artistId: String) = rows.insertLink(songId, artistId)
+    internal fun linksOf(artistId: String): List<SongArtistMap> = rows.linksOf(artistId)
 
-    private suspend fun run(
+    internal suspend fun run(
         resolver: ArtistSearchResolver,
         songTruthResolver: SongTruthResolver = FakeSongTruthResolver(emptyMap()),
         online: Boolean = true,
@@ -180,212 +182,52 @@ class SameNameArtistDedupTest {
     // ---- image safety ----
 
     @Test
-    fun identicalStoredImagesAreMergedEvenWhenSearchThumbDiffers() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("ROW_A", "Camellia", thumbnail = "STORED")
-        insertArtist("ROW_B", "Camellia", thumbnail = "STORED")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-
-        // The search thumbnail is a differently cropped photo of the SAME
-        // artist: it must not flag rows that share the stored picture
-
-        // (device false positive, capture 2026-09-26).
-        val result = run(
-            FakeResolver(mapOf("Camellia" to resolved("TRUTH_ID", "Camellia", "SEARCH_THUMB")))
-        )
-
-        assertEquals(2, result.merged)
-        assertEquals(0, result.flagged)
-        assertNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNull(db.artistTable.findByIdDirect("ROW_B"))
-        assertEquals(setOf("s1", "s2"), linksOf("TRUTH_ID").map { it.songId }.toSet())
-    }
+    fun identicalStoredImagesAreMergedEvenWhenSearchThumbDiffers() =
+        identicalStoredImagesAreMergedEvenWhenSearchThumbDiffersScenario()
 
     @Test
-    fun truthRowImageIsTheReference() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("MATCHES_TRUTH", "Getty", thumbnail = "T")
-        insertArtist("DIFFERS_FROM_TRUTH", "Getty", thumbnail = "OTHER")
-        insertArtist("TRUTH_ID", "Getty", thumbnail = "T")
-        insertLink("s1", "MATCHES_TRUTH")
-        insertLink("s2", "DIFFERS_FROM_TRUTH")
-
-        val result = run(
-            FakeResolver(mapOf("Getty" to resolved("TRUTH_ID", "Getty", "SEARCH_THUMB")))
-        )
-
-        // The truth row carries a picture: it is the reference
-        assertEquals(1, result.merged)
-        assertEquals(1, result.flagged)
-        assertNull(db.artistTable.findByIdDirect("MATCHES_TRUTH"))
-        // The homonym suspect stays, with its own link
-        assertNotNull(db.artistTable.findByIdDirect("DIFFERS_FROM_TRUTH"))
-        assertEquals(setOf("s2"), linksOf("DIFFERS_FROM_TRUTH").map { it.songId }.toSet())
-    }
+    fun truthRowImageIsTheReference() =
+        truthRowImageIsTheReferenceScenario()
 
     @Test
-    fun majorityImageMergedMinorityFlagged() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertSong("s3")
-        insertArtist("ROW_A", "Getty", thumbnail = "T")
-        insertArtist("ROW_B", "Getty", thumbnail = "T")
-        insertArtist("ROW_C", "Getty", thumbnail = "OTHER")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-        insertLink("s3", "ROW_C")
-
-        // Truth row is newly created: the strict-majority picture is the reference
-        val result = run(
-            FakeResolver(mapOf("Getty" to resolved("TRUTH_ID", "Getty", "SEARCH_THUMB")))
-        )
-
-        assertEquals(2, result.merged)
-        assertEquals(1, result.flagged)
-        assertNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNull(db.artistTable.findByIdDirect("ROW_B"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_C"))
-    }
+    fun majorityImageMergedMinorityFlagged() =
+        majorityImageMergedMinorityFlaggedScenario()
 
     @Test
-    fun tiedDifferentImagesAreAllFlagged() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("IMG_A", "Getty", thumbnail = "T")
-        insertArtist("IMG_B", "Getty", thumbnail = "OTHER")
-        insertLink("s1", "IMG_A")
-        insertLink("s2", "IMG_B")
-
-        // No truth row, two different pictures, no strict majority: doubt
-        val result = run(
-            FakeResolver(mapOf("Getty" to resolved("TRUTH_ID", "Getty", "SEARCH_THUMB")))
-        )
-
-        assertEquals(0, result.merged)
-        assertEquals(2, result.flagged)
-        assertNotNull(db.artistTable.findByIdDirect("IMG_A"))
-        assertNotNull(db.artistTable.findByIdDirect("IMG_B"))
-        assertEquals(setOf("s1"), linksOf("IMG_A").map { it.songId }.toSet())
-        assertEquals(setOf("s2"), linksOf("IMG_B").map { it.songId }.toSet())
-    }
+    fun tiedDifferentImagesAreAllFlagged() =
+        tiedDifferentImagesAreAllFlaggedScenario()
 
     @Test
-    fun nullImageInConflictingGroupIsFlagged() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertSong("s3")
-        insertArtist("ROW_A", "Ice", thumbnail = "T")
-        insertArtist("ROW_B", "Ice", thumbnail = "OTHER")
-        insertArtist("ROW_C", "Ice")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-        insertLink("s3", "ROW_C")
-
-        // Two different pictures plus one row without any: doubt for everyone
-        val result = run(
-            FakeResolver(mapOf("Ice" to resolved("TRUTH_ID", "Ice", "SEARCH_THUMB")))
-        )
-
-        assertEquals(0, result.merged)
-        assertEquals(3, result.flagged)
-        assertNotNull(db.artistTable.findByIdDirect("ROW_C"))
-        assertEquals(setOf("s3"), linksOf("ROW_C").map { it.songId }.toSet())
-    }
+    fun nullImageInConflictingGroupIsFlagged() =
+        nullImageInConflictingGroupIsFlaggedScenario()
 
     @Test
-    fun rowWithoutImageIsMergedAnyway() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("NO_IMG", "Aoi")
-        insertArtist("TRUTH_ID", "Aoi", thumbnail = "T")
-        insertLink("s1", "NO_IMG")
-        insertLink("s2", "TRUTH_ID")
-
-        // The truth row carries a picture, the row does not: no contradicting
-        // evidence, the row is neutral and merges
-        val result = run(FakeResolver(mapOf("Aoi" to resolved("TRUTH_ID", "Aoi", "T"))))
-
-        assertEquals(1, result.merged)
-        assertEquals(0, result.flagged)
-        assertNull(db.artistTable.findByIdDirect("NO_IMG"))
-    }
+    fun rowWithoutImageIsMergedAnyway() =
+        rowWithoutImageIsMergedAnywayScenario()
 
     // ---- follow / dislike carry-over ----
 
     @Test
-    fun followMovesToTruthRowWhenMergedRowIsFollowed() = runTest {
-        insertSong("s1")
-        insertArtist("FOLLOWED_TOPIC", "Camellia", bookmarkedAt = 1234L)
-        insertArtist("TRUTH_ID", "Camellia")
-        insertLink("s1", "FOLLOWED_TOPIC")
-
-        val result = run(FakeResolver(mapOf("Camellia" to resolved("TRUTH_ID", "Camellia"))))
-
-        assertEquals(1, result.merged)
-        assertEquals(1234L, db.artistTable.findByIdDirect("TRUTH_ID")?.bookmarkedAt)
-    }
+    fun followMovesToTruthRowWhenMergedRowIsFollowed() =
+        followMovesToTruthRowWhenMergedRowIsFollowedScenario()
 
     @Test
-    fun dislikeMovesToTruthRowWhenMergedRowIsDisliked() = runTest {
-        insertSong("s1")
-        insertArtist("DISLIKED_ROW", "Ado", dislikedAt = 5678L)
-        insertArtist("TRUTH_ID", "Ado")
-        insertLink("s1", "DISLIKED_ROW")
-
-        run(FakeResolver(mapOf("Ado" to resolved("TRUTH_ID", "Ado"))))
-
-        assertEquals(5678L, db.artistTable.findByIdDirect("TRUTH_ID")?.dislikedAt)
-    }
+    fun dislikeMovesToTruthRowWhenMergedRowIsDisliked() =
+        dislikeMovesToTruthRowWhenMergedRowIsDislikedScenario()
 
     @Test
-    fun existingFollowOnTruthIsNotClobbered() = runTest {
-        insertSong("s1")
-        insertArtist("TOPIC_A", "Camellia", bookmarkedAt = 111L)
-        insertArtist("TRUTH_ID", "Camellia", bookmarkedAt = 999L)
-        insertLink("s1", "TOPIC_A")
-
-        run(FakeResolver(mapOf("Camellia" to resolved("TRUTH_ID", "Camellia"))))
-
-        assertEquals(999L, db.artistTable.findByIdDirect("TRUTH_ID")?.bookmarkedAt)
-    }
+    fun existingFollowOnTruthIsNotClobbered() =
+        existingFollowOnTruthIsNotClobberedScenario()
 
     // ---- LOCAL_ARTIST_ exclusion ----
 
     @Test
-    fun localArtistRowsAreNeverMerged() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("LOCAL_ARTIST_x1", "uma")
-        insertArtist("TOPIC_A", "uma", thumbnail = "T")
-        insertArtist("TRUTH_ID", "uma", thumbnail = "T")
-        insertLink("s1", "LOCAL_ARTIST_x1")
-        insertLink("s2", "TOPIC_A")
-
-        val result = run(FakeResolver(mapOf("uma" to resolved("TRUTH_ID", "uma", "T"))))
-
-        assertEquals(1, result.merged)
-        assertEquals(1, result.localKept)
-        // The local row keeps its id and its links
-        assertNotNull(db.artistTable.findByIdDirect("LOCAL_ARTIST_x1"))
-        assertEquals(setOf("s1"), linksOf("LOCAL_ARTIST_x1").map { it.songId }.toSet())
-    }
+    fun localArtistRowsAreNeverMerged() =
+        localArtistRowsAreNeverMergedScenario()
 
     @Test
-    fun onlineDuplicateWithLegacyLocalTrackKeepsItsLinks() = runTest {
-        insertSong("local:42")
-        insertArtist("TOPIC_A", "uma", thumbnail = "T")
-        insertArtist("TRUTH_ID", "uma", thumbnail = "T")
-        insertLink("local:42", "TOPIC_A")
-
-        val result = run(FakeResolver(mapOf("uma" to resolved("TRUTH_ID", "uma", "T"))))
-
-        assertEquals(0, result.merged)
-        assertNotNull(db.artistTable.findByIdDirect("TOPIC_A"))
-        assertEquals(setOf("local:42"), linksOf("TOPIC_A").map { it.songId }.toSet())
-    }
+    fun onlineDuplicateWithLegacyLocalTrackKeepsItsLinks() =
+        onlineDuplicateWithLegacyLocalTrackKeepsItsLinksScenario()
 
     @Test
     fun groupOfOnlyLocalRowsIsSkippedWithoutNetwork() = runTest {

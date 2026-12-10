@@ -80,8 +80,8 @@ class PlaylistSourceRefreshTest {
         assertEquals(matched, matched.replaceLocalAddition("remote", "replacement"))
     }
     private val fixture = PlaylistSourceRefreshFixture()
-    private val context get() = fixture.context
-    private val db get() = fixture.db
+    internal val context get() = fixture.context
+    internal val db get() = fixture.db
 
     @Before fun setup() = fixture.setup()
 
@@ -157,9 +157,9 @@ class PlaylistSourceRefreshTest {
         coVerify(exactly = 2) { publisher.append("SE", video) }
     }
 
-    private fun saved(id: String = "PLsource", editable: Boolean = false): Playlist = fixture.saved(id, editable)
+    internal fun saved(id: String = "PLsource", editable: Boolean = false): Playlist = fixture.saved(id, editable)
 
-    private fun ids(playlist: Playlist) = fixture.readPlaylistIds(playlist)
+    internal fun ids(playlist: Playlist) = fixture.readPlaylistIds(playlist)
 
     @Test fun `rewind notification opens only the current generated playlist in its original profile`() = runBlocking {
         val name = RewindPlaylists.yearlyName(2025)
@@ -434,92 +434,14 @@ class PlaylistSourceRefreshTest {
         assertEquals(listOf("initial", "local-edit"), ids(row))
     }
 
-    @Test fun `only the exact confirmed removal is applied and a stale refresh cannot reinsert it`() = runBlocking {
-        every { isYouTubeSyncEnabled() } returns true
-        mockkStatic(::isNetworkConnected)
-        every { isNetworkConnected(context) } returns true
-        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
-        val row = saved(editable = true).copy(isYoutubePlaylist = true)
-        db.playlistTable.update(row)
-        val page = PlaylistSourceTrackFixtures.remotePage(
-            PlaylistSourceTrackFixtures.remoteSong("first", "first-exact"), PlaylistSourceTrackFixtures.remoteSong("first", "first-other"),
-            PlaylistSourceTrackFixtures.remoteSong("second", "second-first"), PlaylistSourceTrackFixtures.remoteSong("second", "second-other"),
-        )
-        val owner = requireNotNull(ProfileWorkOwner.capture(context))
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row, load = {
-            PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("first", "first-exact"), PlaylistSourceTrackFixtures.remoteSong("second"))
-        }) { current, _ -> current })
-        mockkObject(YtMusic)
-        coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(page)
-        coEvery { YtMusic.removePlaylistOccurrence("PLsource", "first", "first-exact") } returns Result.success(Unit)
+    @Test fun `only the exact confirmed removal is applied and a stale refresh cannot reinsert it`() =
+        appliesExactRemoval()
 
-        val result = removeStoredPlaylistSongs(row, listOf("first", "second"), owner)
-        assertEquals(PlaylistRemovalResult(1, 1), result)
-        coVerify(exactly = 1) { YtMusic.removePlaylistOccurrence(any(), any(), any()) }
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row, load = { page }) { current, _ -> current })
-        assertEquals(listOf("second"), ids(row))
-        val updated = PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("first", "first-other"), PlaylistSourceTrackFixtures.remoteSong("second", "second-first"))
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row, load = { updated }) { current, _ -> current })
-        assertEquals(listOf("second", "first"), ids(row))
-        assertEquals("first-other", db.songPlaylistMapTable.findById("first", row.id).first()?.setVideoId)
-    }
+    @Test fun `relink and reset invalidate only the changed playlists source occurrences`() =
+        invalidatesRelinkedOccurrences()
 
-    @Test fun `relink and reset invalidate only the changed playlists source occurrences`() = runBlocking {
-        every { isYouTubeSyncEnabled() } returns true
-        mockkStatic(::isNetworkConnected)
-        every { isNetworkConnected(context) } returns true
-        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
-        val row = saved(editable = true).copy(isYoutubePlaylist = true)
-        db.playlistTable.update(row)
-        val other = saved("PLother", editable = true)
-        val owner = requireNotNull(ProfileWorkOwner.capture(context))
-        val originalPage = PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("track", "original-occurrence"))
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
-            load = { originalPage }) { current, _ -> current })
-        db.songPlaylistMapTable.mapAtPosition("track", other.id, 7, "other-occurrence")
-
-        assertTrue(changeStoredPlaylistBrowseId(row.id, "PLreplacement"))
-        val relinked = requireNotNull(db.playlistTable.findById(row.id).first())
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLreplacement", "account", requested = relinked,
-            load = { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("track", "replacement-occurrence")) }) { current, _ -> current })
-        val relinkedMapping = requireNotNull(db.songPlaylistMapTable.findById("track", row.id).first())
-        assertEquals("replacement-occurrence", relinkedMapping.setVideoId)
-
-        assertTrue(changeStoredPlaylistBrowseId(row.id, row.browseId))
-        assertEquals(relinkedMapping.copy(setVideoId = null), db.songPlaylistMapTable.findById("track", row.id).first())
-        assertEquals("other-occurrence", db.songPlaylistMapTable.findById("track", other.id).first()?.setVideoId)
-
-        mockkObject(YtMusic)
-        coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(originalPage)
-        coEvery { YtMusic.removePlaylistOccurrence("PLsource", "track", "original-occurrence") } returns Result.success(Unit)
-        assertEquals(PlaylistRemovalResult(1, 0), removeStoredPlaylistSongs(row, listOf("track"), owner))
-        coVerify(exactly = 1) { YtMusic.removePlaylistOccurrence("PLsource", "track", "original-occurrence") }
-    }
-
-    @Test fun `an inherited stale occurrence fails safely until the source is refreshed`() = runBlocking {
-        every { isYouTubeSyncEnabled() } returns true
-        mockkStatic(::isNetworkConnected)
-        every { isNetworkConnected(context) } returns true
-        context.preferences.edit().putBoolean(syncPushPlaylistKey, true).commit()
-        val row = saved(editable = true).copy(isYoutubePlaylist = true)
-        db.playlistTable.update(row)
-        val owner = requireNotNull(ProfileWorkOwner.capture(context))
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
-            load = { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("track", "stale-occurrence")) }) { current, _ -> current })
-        val currentPage = PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("track", "current-occurrence"))
-        mockkObject(YtMusic)
-        coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(currentPage)
-
-        assertEquals(PlaylistRemovalResult(0, 1), removeStoredPlaylistSongs(row, listOf("track"), owner))
-        assertEquals(listOf("track"), ids(row))
-        coVerify(exactly = 0) { YtMusic.removePlaylistOccurrence(any(), any(), any()) }
-
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
-            load = { currentPage }) { current, _ -> current })
-        coEvery { YtMusic.removePlaylistOccurrence("PLsource", "track", "current-occurrence") } returns Result.success(Unit)
-        assertEquals(PlaylistRemovalResult(1, 0), removeStoredPlaylistSongs(row, listOf("track"), owner))
-        coVerify(exactly = 1) { YtMusic.removePlaylistOccurrence("PLsource", "track", "current-occurrence") }
-    }
+    @Test fun `an inherited stale occurrence fails safely until the source is refreshed`() =
+        rejectsStaleOccurrence()
 
     @Test fun `only a verified empty source may remove the last remote song`() = runBlocking {
         val row = saved(editable = false).copy(isYoutubePlaylist = true)
@@ -547,53 +469,11 @@ class PlaylistSourceRefreshTest {
         assertEquals(listOf("local", "remote-keep", "remote-new"), ids(row))
     }
 
-    @Test fun `concurrent refreshes fetch and publish a playlist in request order`() = runBlocking {
-        val row = saved()
-        val firstFetchStarted = CompletableDeferred<Unit>()
-        val finishFirstFetch = CompletableDeferred<Unit>()
-        val secondFetchStarted = CompletableDeferred<Unit>()
-        val first = async {
-            refreshPlaylistSource(row) {
-                firstFetchStarted.complete(Unit)
-                finishFirstFetch.await()
-                listOf(PlaylistSourceTrackFixtures.media("first"))
-            }
-        }
-        firstFetchStarted.await()
-        val second = async {
-            refreshPlaylistSource(row) {
-                secondFetchStarted.complete(Unit)
-                listOf(PlaylistSourceTrackFixtures.media("second"))
-            }
-        }
-        val overlappingFetch = try {
-            withTimeoutOrNull(300) { secondFetchStarted.await() } != null
-        } finally {
-            finishFirstFetch.complete(Unit)
-        }
+    @Test fun `concurrent refreshes fetch and publish a playlist in request order`() =
+        publishesInRequestOrder()
 
-        assertFalse(overlappingFetch)
-        assertTrue(first.await())
-        assertTrue(second.await())
-        assertEquals(listOf("second"), ids(row))
-    }
-
-    @Test fun `null empty and failed source preserve snapshot and source race refuses replacement`() = runBlocking {
-        val row = saved("MPSPopaque")
-        Database.mapIgnore(row, PlaylistSourceTrackFixtures.media("old"))
-        assertFalse(refreshPlaylistSource(row) { null })
-        assertFalse(refreshPlaylistSource(row) { emptyList() })
-        try {
-            refreshPlaylistSource(row) { error("network failed") }
-        } catch (_: IllegalStateException) { }
-        assertEquals(listOf("old"), ids(row))
-        assertFalse(refreshPlaylistSource(row) { exactId ->
-            assertEquals("MPSPopaque", exactId)
-            db.playlistTable.update(row.copy(browseId = "MPSPchanged"))
-            listOf(PlaylistSourceTrackFixtures.media("new"))
-        })
-        assertEquals(listOf("old"), ids(row))
-    }
+    @Test fun `null empty and failed source preserve snapshot and source race refuses replacement`() =
+        preservesSnapshotOnSourceFailure()
 
     @Test fun `stored membership guard rejects stale editable target while direct order remains mutable`() = runBlocking<Unit> {
         val editable = saved(editable = true)

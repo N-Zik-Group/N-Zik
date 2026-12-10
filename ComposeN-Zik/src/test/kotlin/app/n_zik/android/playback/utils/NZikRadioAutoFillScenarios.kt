@@ -137,7 +137,7 @@ internal fun NZikRadioTest.retriesAfterEmptyFetch() {
     verify(exactly = 1) { Toaster.e(R.string.radio_fetch_empty_queue_preserved_message) }
 }
 
-/** Implicit empty-fetch silence ("Silent fetch (No toast)"): an `autoFillQueue()` whose fetch comes back empty must NOT show `state_radio_fetch_error`, deleting the `if (isExplicit)` gate in `traceEmptyFetch` makes this test red. */
+/** Implicit empty-fetch silence ("Silent fetch (No toast)"): an `autoFillQueue()` whose fetch comes back empty must NOT show `state_radio_fetch_error`, deleting the `if (isExplicit)` gate in `traceEmptyRadioFetch` makes this test red. */
 
 internal fun NZikRadioTest.silentEmptyFetch() {
     setupState(autoFillEnabled = true, discoverEnabled = false)

@@ -22,20 +22,15 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -63,19 +58,14 @@ import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnostics
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.crossfadeGaplessKey
-import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Format
-import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.close
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.events
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.open
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.stubPreparedMarkerReads
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.underlyingPlayer
 
 /** Exercises audio-session ownership through the real crossfade swap and captured listeners. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -394,178 +384,24 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
-    fun `cleanup recovers failed session swaps before stopping or releasing outgoing`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 42)
-        prepareHandoff(outgoing, incoming)
-        val session = field("mediaSession").get(service) as MediaLibrarySession
-        var sessionPlayer: Player = SessionArtworkPlayer(outgoing.player)
-        var attempts = 0
-        every { session.player } answers { sessionPlayer }
-        every { session.player = any() } answers {
-            attempts++
-            if (attempts <= 2) throw IllegalStateException("Session swap rejected")
-            sessionPlayer = firstArg()
-            Unit
-        }
-        every { outgoing.player.stop() } answers {
-            assertSame(incoming.player, underlyingPlayer(session.player))
-            Unit
-        }
-        every { outgoing.player.release() } answers {
-            assertSame(incoming.player, underlyingPlayer(session.player))
-            Unit
-        }
-
-        startPreparedCrossfade()
-        scheduler.runCurrent()
-        assertEquals(2, attempts)
-        assertSame(outgoing.player, underlyingPlayer(session.player))
-        verify(exactly = 0) { outgoing.player.stop() }
-        verify(exactly = 0) { outgoing.player.release() }
-
-        invoke("cleanupCrossfade")
-        scheduler.runCurrent()
-
-        assertEquals(3, attempts)
-        assertSame(incoming.player, underlyingPlayer(session.player))
-        verify(exactly = 1) { outgoing.player.stop() }
-        verify(exactly = 1) { outgoing.player.release() }
-        verify(exactly = 0) { incoming.player.release() }
-    }
+    fun `cleanup recovers failed session swaps before stopping or releasing outgoing`() =
+        recoversBeforeRelease()
 
     @Test
-    fun `failed cleanup recovers through the production scheduled retry without another fade`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 42)
-        prepareHandoff(outgoing, incoming)
-        val session = field("mediaSession").get(service) as MediaLibrarySession
-        var sessionPlayer: Player = SessionArtworkPlayer(outgoing.player)
-        var rejectSwap = true
-        var attempts = 0
-        every { session.player } answers { sessionPlayer }
-        every { session.player = any() } answers {
-            attempts++
-            if (rejectSwap) throw IllegalStateException("Session swap rejected")
-            sessionPlayer = firstArg()
-            Unit
-        }
-
-        startPreparedCrossfade()
-        scheduler.runCurrent()
-        invoke("cleanupCrossfade")
-        scheduler.runCurrent()
-
-        assertEquals(3, attempts)
-        assertSame(outgoing.player, underlyingPlayer(session.player))
-        verify(exactly = 0) { outgoing.player.stop() }
-        verify(exactly = 0) { outgoing.player.release() }
-
-        every { outgoing.player.stop() } answers {
-            assertSame(incoming.player, underlyingPlayer(session.player))
-            Unit
-        }
-        every { outgoing.player.release() } answers {
-            assertSame(incoming.player, underlyingPlayer(session.player))
-            Unit
-        }
-        rejectSwap = false
-        scheduler.advanceTimeBy(249L)
-        scheduler.runCurrent()
-        assertEquals(3, attempts)
-        scheduler.advanceTimeBy(1L)
-        scheduler.runCurrent()
-
-        assertEquals(4, attempts)
-        assertNull(field("pendingSessionPlayerRelease").get(service))
-        assertNull(field("sessionRebindRecoveryJob").get(service))
-
-        assertSame(incoming.player, underlyingPlayer(session.player))
-        verify(exactly = 1) { outgoing.player.stop() }
-        verify(exactly = 1) { outgoing.player.release() }
-        verify(exactly = 0) { incoming.player.release() }
-    }
+    fun `failed cleanup recovers through the production scheduled retry without another fade`() =
+        recoversOnScheduledRetry()
 
     @Test
-    fun `recovery attempts are bounded while a permanently rejected session target stays alive`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 42)
-        prepareHandoff(outgoing, incoming)
-        val session = field("mediaSession").get(service) as MediaLibrarySession
-        every { session.player = any() } throws IllegalStateException("Session unavailable")
-        startPreparedCrossfade()
-        scheduler.advanceTimeBy(20_000L)
-        scheduler.runCurrent()
-        verify(exactly = 8) { session.player = any() } // Two initial, one cleanup, five delayed.
-        verify(exactly = 0) { outgoing.player.stop() }
-        verify(exactly = 0) { outgoing.player.release() }
-        assertSame(outgoing.player, field("pendingSessionPlayerRelease").get(service))
-        assertNull(field("sessionRebindRecoveryJob").get(service))
-    }
+    fun `recovery attempts are bounded while a permanently rejected session target stays alive`() =
+        boundsRecoveryAttempts()
 
     @Test
-    fun `recovery binds the live primary rather than a target superseded during backoff`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 42)
-        val replacement = Target("C", 43)
-        prepareHandoff(outgoing, incoming)
-        val session = field("mediaSession").get(service) as MediaLibrarySession
-        var attempts = 0
-        var sessionPlayer: Player = SessionArtworkPlayer(outgoing.player)
-        every { session.player } answers { sessionPlayer }
-        every { session.player = any() } answers {
-            if (++attempts <= 3) throw IllegalStateException("Temporary failure")
-            sessionPlayer = firstArg()
-            Unit
-        }
-        startPreparedCrossfade()
-        invoke("cancelCrossfadeAndReset")
-        scheduler.runCurrent()
-        service.player = replacement.player
-        scheduler.advanceTimeBy(250L)
-        scheduler.runCurrent()
-        assertSame(replacement.player, underlyingPlayer(session.player))
-        verify(exactly = 1) { outgoing.player.release() }
-        verify(exactly = 0) { incoming.player.release() }
-        verify(exactly = 0) { replacement.player.release() }
-    }
+    fun `recovery binds the live primary rather than a target superseded during backoff`() =
+        rebindsTheLivePrimary()
 
     @Test
-    fun `destruction detaches session cancels recovery and releases both raw players exactly once`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 42)
-        prepareHandoff(outgoing, incoming)
-        val session = field("mediaSession").get(service) as MediaLibrarySession
-        every { session.player = any() } throws IllegalStateException("Session unavailable")
-        var detached = false
-        every { session.release() } answers { detached = true; Unit }
-        listOf(outgoing, incoming).forEach { target ->
-            every { target.player.stop() } answers { assertTrue(detached); Unit }
-            every { target.player.release() } answers { assertTrue(detached); Unit }
-        }
-        startPreparedCrossfade()
-        scheduler.advanceTimeBy(3000L)
-        scheduler.runCurrent()
-        val recovery = field("sessionRebindRecoveryJob").get(service) as Job
-        assertTrue(recovery.isActive)
-        assertSame(outgoing.player, field("pendingSessionPlayerRelease").get(service))
-
-        // Production can reach crossfade recovery only after playback initialization starts.
-        field("playbackInitializationStarted").setBoolean(service, true)
-        service.onDestroy()
-        scheduler.advanceTimeBy(20_000L)
-        scheduler.runCurrent()
-        service.onDestroy() // Repeated lifecycle delivery must not release a raw player twice.
-
-        assertTrue(recovery.isCancelled)
-        assertNull(field("sessionRebindRecoveryJob").get(service))
-        assertNull(field("pendingSessionPlayerRelease").get(service))
-        assertNull(field("crossfadeJob").get(service))
-        verify(exactly = 3) { session.player = any() }
-        verify(exactly = 1) { session.release() }
-        verify(exactly = 1) { outgoing.player.release() }
-        verify(exactly = 1) { incoming.player.release() }
-    }
+    fun `destruction detaches session cancels recovery and releases both raw players exactly once`() =
+        destroysDuringRecovery()
 
     @Test
     fun `terminal incoming end disposes fade without restarting playback`() = assertTerminalCleanup(Player.STATE_ENDED)
@@ -763,200 +599,24 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
-    fun `parental policy recreates a later remote source while the allowed prepared crossfade still hands off`() {
-        val outgoing = Target("aaaaaaaaaaa", 41)
-        val allowed = Target("bbbbbbbbbbb", 42)
-        val blocked = Target("ccccccccccc", 43)
-        stubPreparedMarkerReads(Song.makePlaceholder(allowed.id).copy(title = "Allowed"))
-        val items = listOf(outgoing, allowed, blocked).map { target ->
-            MediaItem.Builder().setMediaId(target.id).setUri(target.id).setCustomCacheKey(target.id).build().also {
-                every { target.player.currentMediaItem } returns it
-            }
-        }
-        configureScheduledCrossfade(outgoing, allowed, blocked)
-        every { service["createCrossfadeExoPlayer"]() } returns allowed.player
-        every { allowed.player.currentTimeline } returns Timeline.EMPTY
-        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
-
-        fun timeline(blockedWindow: Any): Timeline = mockk {
-            val uids = listOf("outgoing-period", "allowed-period", blockedWindow)
-            every { windowCount } returns items.size
-            every { getNextWindowIndex(any(), any(), any()) } answers { (firstArg<Int>() + 1) % items.size }
-            every { getWindow(any(), any()) } answers {
-                val index = firstArg<Int>()
-                secondArg<Timeline.Window>().apply {
-                    uid = uids[index]
-                    mediaItem = items[index]
-                    isPlaceholder = false
-                }
-            }
-        }
-
-        var currentTimeline = timeline("old-blocked-period")
-        every { outgoing.player.currentTimeline } answers { currentTimeline }
-        every { outgoing.player.removeMediaItems(2, 3) } answers {
-            currentTimeline = timeline("without-blocked-period")
-        }
-        every { outgoing.player.addMediaItems(2, listOf(items.last())) } answers {
-            currentTimeline = timeline("new-blocked-period")
-        }
-        field("committedPlaybackMarkers").set(service, mapOf(
-            outgoing.id to CommittedExplicitMarker.Unmarked,
-            allowed.id to CommittedExplicitMarker.Unmarked,
-            blocked.id to CommittedExplicitMarker.Explicit,
-        ))
-
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        assertSame(allowed.player, field("secondaryPlayer").get(service))
-
-        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
-        service.onSharedPreferenceChanged(service.preferences, parentalControlEnabledKey)
-        verify(exactly = 1) { outgoing.player.removeMediaItems(2, 3) }
-        verify(exactly = 1) { outgoing.player.addMediaItems(2, listOf(items.last())) }
-        assertSame(allowed.player, field("secondaryPlayer").get(service))
-
-        currentTimeline = timeline("new-blocked-period")
-        service.onTimelineChanged(currentTimeline, Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
-        scheduler.advanceTimeBy(2_000L)
-        scheduler.runCurrent()
-
-        assertSame(allowed.player, service.player)
-        verify(exactly = 1) { allowed.player.prepare() }
-        verify(exactly = 0) { allowed.player.release() }
-    }
+    fun `parental policy recreates a later remote source while the allowed prepared crossfade still hands off`() =
+        recreatesForbiddenRemoteSource()
 
     @Test
-    fun `a newly enabled parental policy refuses a prepared source with a provisional explicit marker`() {
-        val outgoing = Target("aaaaaaaaaaa", 41)
-        val incoming = Target("bbbbbbbbbbb", 42)
-        stubPreparedMarkerReads(Song.makePlaceholder(incoming.id).copy(title = "modified:Legacy rename"))
-        val marked = MediaItem.Builder().setMediaId(incoming.id).setUri(incoming.id).setCustomCacheKey(incoming.id)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("e:Explicit radio recommendation").build())
-            .build()
-        every { incoming.player.currentMediaItem } returns marked
-        configureScheduledCrossfade(outgoing, incoming)
-        every { service["createCrossfadeExoPlayer"]() } returns incoming.player
-        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
-        field("committedPlaybackMarkers").set(service, mapOf(incoming.id to CommittedExplicitMarker.Unmarked))
-
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        assertSame(incoming.player, field("secondaryPlayer").get(service))
-
-        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
-        scheduler.advanceTimeBy(2_000L)
-        scheduler.runCurrent()
-
-        assertSame(outgoing.player, service.player)
-        assertNull(field("secondaryPlayer").get(service))
-        verify(exactly = 1) { incoming.player.release() }
-        verify(exactly = 0) { incoming.player.play() }
-    }
+    fun `a newly enabled parental policy refuses a prepared source with a provisional explicit marker`() =
+        refusesProvisionallyMarkedSource()
 
     @Test
-    fun `a committed marker missing from the observer prevents prepared playback`() {
-        val outgoing = Target("aaaaaaaaaaa", 41)
-        val incoming = Target("bbbbbbbbbbb", 42)
-        val item = MediaItem.Builder().setMediaId(incoming.id).setUri(incoming.id).setCustomCacheKey(incoming.id)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Ordinary title").build())
-            .build()
-        every { incoming.player.currentMediaItem } returns item
-        configureScheduledCrossfade(outgoing, incoming)
-        every { service["createCrossfadeExoPlayer"]() } returns incoming.player
-        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
-        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
-        field("committedPlaybackMarkers").set(service, mapOf(incoming.id to CommittedExplicitMarker.Unmarked))
-        stubPreparedMarkerReads(Song.makePlaceholder(incoming.id).copy(title = "modified:e:New mark"))
-
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        assertSame(incoming.player, field("secondaryPlayer").get(service))
-        scheduler.advanceTimeBy(2_000L)
-        scheduler.runCurrent()
-
-        assertSame(outgoing.player, service.player)
-        assertNull(field("secondaryPlayer").get(service))
-        verify(exactly = 0) { incoming.player.play() }
-    }
+    fun `a committed marker missing from the observer prevents prepared playback`() =
+        refusesMarkerMissingFromObserver()
 
     @Test
-    fun `failed marker validation releases the matching preload and the next fade can complete`() {
-        val outgoing = Target("aaaaaaaaaaa", 41)
-        val failed = Target("bbbbbbbbbbb", 42)
-        val replacement = Target(failed.id, 43)
-        val item = MediaItem.Builder().setMediaId(failed.id).setUri(failed.id).setCustomCacheKey(failed.id)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Ordinary title").build()).build()
-        every { failed.player.currentMediaItem } returns item
-        every { replacement.player.currentMediaItem } returns item
-        configureScheduledCrossfade(outgoing, failed)
-        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
-        stubPreparedMarkerReads()
-        val songs = Database.songTable
-        coEvery { songs.findByIdsDirect(listOf(failed.id)) } throws IllegalStateException("Room unavailable")
-        every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(failed.player, replacement.player)
-        var start = scheduler.currentTime
-        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime - start }
-
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        scheduler.advanceTimeBy(2_000L)
-        scheduler.runCurrent()
-
-        assertSame(outgoing.player, service.player)
-        assertNull(field("secondaryPlayer").get(service))
-        verify(exactly = 1) { failed.player.release() }
-        verify(exactly = 0) { failed.player.play() }
-
-        coEvery { songs.findByIdsDirect(listOf(failed.id)) } returns listOf(Song.makePlaceholder(failed.id).copy(title = "Allowed"))
-        start = scheduler.currentTime
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        scheduler.advanceTimeBy(2_000L)
-        scheduler.runCurrent()
-
-        assertSame(replacement.player, service.player)
-        verify(exactly = 0) { replacement.player.release() }
-    }
+    fun `failed marker validation releases the matching preload and the next fade can complete`() =
+        releasesFailedPreload()
 
     @Test
-    fun `a canceled marker read cannot release the replacement preload`() {
-        val outgoing = Target("aaaaaaaaaaa", 41)
-        val retired = Target("bbbbbbbbbbb", 42)
-        val replacement = Target(retired.id, 43)
-        val item = MediaItem.Builder().setMediaId(retired.id).setUri(retired.id).setCustomCacheKey(retired.id).build()
-        every { retired.player.currentMediaItem } returns item
-        every { replacement.player.currentMediaItem } returns item
-        configureScheduledCrossfade(outgoing, retired)
-        service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
-        stubPreparedMarkerReads()
-        val markers = CompletableDeferred<List<Song>>()
-        val songs = Database.songTable
-        coEvery { songs.findByIdsDirect(listOf(retired.id)) } coAnswers {
-            withContext(NonCancellable) { markers.await() }
-        }
-        every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(retired.player, replacement.player)
-        var start = scheduler.currentTime
-        every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime - start }
-
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        scheduler.advanceTimeBy(2_000L)
-        scheduler.runCurrent()
-        assertSame(retired.player, field("secondaryPlayer").get(service))
-
-        start = scheduler.currentTime
-        invoke("scheduleCrossfade")
-        scheduler.runCurrent()
-        markers.completeExceptionally(IllegalStateException("Delayed Room failure"))
-        scheduler.runCurrent()
-
-        assertSame(outgoing.player, service.player)
-        assertSame(replacement.player, field("secondaryPlayer").get(service))
-        verify(exactly = 1) { retired.player.release() }
-        verify(exactly = 0) { replacement.player.release() }
-        invoke("discardCrossfadePreparation")
-    }
+    fun `a canceled marker read cannot release the replacement preload`() =
+        retainsReplacementAfterCancel()
 
     @Test
     fun `service speed callback releases a preload whose queue target changed`() {
@@ -1088,7 +748,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         verify(exactly = 0) { service.onMediaItemTransition(any(), any()) }
     }
 
-    private fun configureScheduledCrossfade(outgoing: Target, vararg upcoming: Target) {
+    internal fun configureScheduledCrossfade(outgoing: Target, vararg upcoming: Target) {
         mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         service.player = outgoing.player
@@ -1184,7 +844,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
             .apply { isAccessible = true }.invoke(service, duration)
     }
 
-    private fun invoke(name: String) = PlayerServiceModern::class.java.getDeclaredMethod(name).apply {
+    internal fun invoke(name: String) = PlayerServiceModern::class.java.getDeclaredMethod(name).apply {
         isAccessible = true
     }.invoke(service)
 }

@@ -295,78 +295,23 @@ class LastFmScrobbleManagerTest {
     @Nested
     inner class PauseResume {
 
-        @Test
-        fun `pause freezes the remaining delay and resume completes the scrobble`() {
-            withManager { manager ->
-                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                advanceTimeBy(10_000L)
-                virtualNow += 10_000L
-                manager.onPlayingStateChanged(isPlaying = false, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-
-                advanceTimeBy(30_000L)
-                runCurrent()
-                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
-
-                virtualNow += 10_000L
-                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                advanceTimeBy(20_000L)
-                runCurrent()
-
-                coVerify(exactly = 1) { LastFm.scrobble("Artist", "Title", 1000L, "Album", 60L) }
-                coVerify(exactly = 1) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
-            }
-        }
+        private val lastFmPauseResumeScenarios = LastFmPauseResumeScenarios(::withManager, { virtualNow += it })
 
         @Test
-        fun `resume after full delay does not scrobble again`() {
-            withManager { manager ->
-                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                advanceTimeBy(30_000L)
-                runCurrent()
-                coVerify(exactly = 1) { LastFm.scrobble(any(), any(), any(), any(), any()) }
-
-                manager.onPlayingStateChanged(isPlaying = false, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                advanceTimeBy(60_000L)
-                runCurrent()
-
-                coVerify(exactly = 1) { LastFm.scrobble(any(), any(), any(), any(), any()) }
-            }
-        }
+        fun `pause freezes the remaining delay and resume completes the scrobble`() =
+            lastFmPauseResumeScenarios.`pause freezes the remaining delay and resume completes the scrobble`()
 
         @Test
-        fun `resuming with no remaining time does not scrobble`() {
-            withManager { manager ->
-                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                virtualNow += 30_000L
-                manager.onPlayingStateChanged(isPlaying = false, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-
-                advanceTimeBy(60_000L)
-                runCurrent()
-
-                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
-            }
-        }
+        fun `resume after full delay does not scrobble again`() =
+            lastFmPauseResumeScenarios.`resume after full delay does not scrobble again`()
 
         @Test
-        fun `resume with unknown duration keeps the known one so the scrobble still fires`() {
-            withManager { manager ->
-                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
-                advanceTimeBy(10_000L)
-                virtualNow += 10_000L
-                manager.onPlayingStateChanged(isPlaying = false, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+        fun `resuming with no remaining time does not scrobble`() =
+            lastFmPauseResumeScenarios.`resuming with no remaining time does not scrobble`()
 
-                // Stream still loading after a recovery seek: the resume callback
-                // carries C.TIME_UNSET (-1); the tracked duration must be kept.
-                virtualNow += 10_000L
-                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), -1L)
-                advanceTimeBy(20_000L)
-                runCurrent()
-
-                coVerify(exactly = 1) { LastFm.scrobble("Artist", "Title", 1000L, "Album", 60L) }
-            }
-        }
+        @Test
+        fun `resume with unknown duration keeps the known one so the scrobble still fires`() =
+            lastFmPauseResumeScenarios.`resume with unknown duration keeps the known one so the scrobble still fires`()
     }
 
     @Nested
