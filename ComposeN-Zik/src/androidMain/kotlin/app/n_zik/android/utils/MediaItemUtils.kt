@@ -138,20 +138,6 @@ internal fun readMediaItemArtistLinks(
     return MediaItemArtistLinks(entries, complete)
 }
 
-@Composable
-fun MediaItem.artistIdsWithFallback(initialArtists: List<Info> = emptyList()): List<Info> {
-    val preferences = LocalContext.current.preferences
-    val songId = mediaId.substringAfterLast('/')
-    val dbArtists by remember(mediaId) {
-        Database.artistTable.findBySongId(songId)
-            .map { artists -> artists.map { Info(it.id, it.name) } }
-    }.collectAsStateWithLifecycle(initialValue = initialArtists, context = NzikDispatchers.DATA)
-    return alignInfosToDisplayOrder(
-        artistLinksWithStoredFallback(dbArtists) { preferences.trackBrowseIdOrigin(songId, it) },
-        artistTextOrNull(),
-    )
-}
-
 internal fun MediaItem.artistLinksWithStoredFallback(
     storedArtists: List<Info>,
     originalId: (String) -> String?,

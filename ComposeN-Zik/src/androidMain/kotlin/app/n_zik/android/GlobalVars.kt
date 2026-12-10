@@ -23,8 +23,6 @@ import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showSearchTabKey
-import app.n_zik.android.utils.showStatsInNavbarKey
 import app.n_zik.android.utils.ytAccountNameKey
 import app.n_zik.android.utils.ytAccountThumbnailKey
 import app.n_zik.android.components.menu.straightBottomMenuShape
@@ -98,12 +96,6 @@ fun searchBubbleShape(): Shape {
 
 @Composable
 fun topUiRoundnessShape(): Shape = straightBottomMenuShape(LocalAppearance.current.uiRoundnessShape)
-
-@Composable
-fun showSearchIconInNav() = rememberPreference( showSearchTabKey, false ).value
-
-@Composable
-fun showStatsIconInNav() = rememberPreference( showStatsInNavbarKey, false ).value
 
 @Composable
 fun binder() = LocalPlayerServiceBinder.current?.service

@@ -199,7 +199,6 @@ internal class BridgeServerCore(
     /** Device holding the active session (contract §6.2), `null` when none. */
     val activeDevice: StateFlow<ActiveDevice?> = _activeDevice.asStateFlow()
 
-    val isStopping: Boolean get() = stopping.get()
     val sessionCount: Int get() = sessions.size
 
     fun install(application: Application) = with(application) {

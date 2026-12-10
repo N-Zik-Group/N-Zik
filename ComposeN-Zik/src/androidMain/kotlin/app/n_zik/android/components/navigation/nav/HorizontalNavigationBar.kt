@@ -64,8 +64,6 @@ import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavigationBarType
-import app.n_zik.android.showSearchIconInNav
-import app.n_zik.android.showStatsIconInNav
 import app.n_zik.android.ui.components.themed.Button
 import app.n_zik.android.ui.components.themed.TextIconButton
 import app.n_zik.android.ui.styling.Dimensions

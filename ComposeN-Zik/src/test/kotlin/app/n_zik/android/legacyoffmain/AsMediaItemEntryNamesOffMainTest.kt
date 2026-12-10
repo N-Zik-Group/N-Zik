@@ -21,10 +21,10 @@ import org.robolectric.annotation.Config
  * conjunctions — the previous `parseArtists()` split fed "Bigflo, OLi" to the
  * player even though the stored row correctly held "Bigflo & Oli".
  *
- * The extras "artistNames" list must also stay whole-name-per-entry so the
- * name -> id zip consumed by `insertIgnore` (mapping) and
- * `artistIdsWithFallback` (player artist buttons) stays aligned: one entry,
- * one name, one browseId.
+ * The "artistNames" extra contains whole display names, including unlinked artists.
+ * "artistLinkedNames" is positionally aligned with "artistIds" for Room and the
+ * player artist buttons. Older media items without "artistLinkedNames" fall back
+ * to "artistNames" when resolving those links.
  *
  * Robolectric + JUnit 4: `asMediaItem` builds a `Bundle` (`bundleOf`), which
  * only works on a Robolectric JVM.
