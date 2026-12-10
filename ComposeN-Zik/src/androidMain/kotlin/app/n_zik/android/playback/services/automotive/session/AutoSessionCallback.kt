@@ -24,7 +24,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.Job
@@ -43,25 +42,21 @@ import app.n_zik.android.utils.importYTMLikedSongs
 import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoSearchCategories
-import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
 import app.n_zik.android.playback.services.automotive.browse.showsUnavailableLibraryTracks
+import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisitRefresh
 import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
@@ -80,7 +75,7 @@ class AutoSessionCallback(
     private var observationJob: Job? = null
     private val savedPlaylistObserver = AutoSavedPlaylistObserver(scope, database, activeProfile = { getActiveProfile(context) })
     private val playlistVisits = AutoPlaylistVisits<MediaSession.ControllerInfo>()
-    private val openingPlaylistRefreshes = mutableSetOf<Pair<String, Long>>()
+    private val playlistVisitRefresh = AutoPlaylistVisitRefresh(context, database, scope)
     private val selectionRequestLock = Any()
     private var deferredStartupRestore: (() -> Unit)? = null
     private val startupHandler = Handler(Looper.getMainLooper())
@@ -164,39 +159,6 @@ class AutoSessionCallback(
         publishAutoSavedPlaylistChildren(session, profile, context, autoBrowseTree, browsedParents)
     }
 
-    private fun refreshPlaylistOnVisit(
-        playlistId: Long,
-        profile: String,
-        epoch: Long,
-    ) {
-        val owner = boundProcessStorageIdentity()?.takeIf { it.id == profile } ?: return
-        val key = profile to playlistId
-        val canRefresh = {
-            accessEpoch.get() == epoch && accessPolicy().online && ProfileWorkOwner.isBound(context, owner)
-        }
-        if (!synchronized(openingPlaylistRefreshes) { openingPlaylistRefreshes.add(key) }) return
-        scope.launch(NzikDispatchers.DATA) {
-            try {
-                if (!canRefresh()) return@launch
-                val playlist = database.playlistTable.findById(playlistId).first() ?: return@launch
-                if (playlist.isEditable && podcastSourceBrowseId(playlist.browseId) != null) {
-                    repairEditablePodcastOrigins(playlist, repairAllowed = canRefresh)
-                    return@launch
-                }
-                val preferences = PlaylistRefreshPreferences(context)
-                refreshPlaylistSource(playlist, refreshAllowed = {
-                    canRefresh() && preferences.get(playlist)
-                })
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("AutoSessionCallback").w(error, "Unable to refresh the opened playlist")
-            } finally {
-                synchronized(openingPlaylistRefreshes) { openingPlaylistRefreshes.remove(key) }
-            }
-        }
-    }
-
     /** Synchronous ownership invalidation also catches rapid profile or offline round trips. */
     internal fun invalidatePublication() = invalidatePublication(networkChange = false)
 
@@ -274,7 +236,9 @@ class AutoSessionCallback(
                 savedPlaylistObserver.recordBrowse(profile, parentId)
                 // Saved rows render independently of the network refresh.
                 if (playlistId != null && playlistVisits.contains(browser, parentId)) {
-                    refreshPlaylistOnVisit(playlistId, profile, epoch)
+                    playlistVisitRefresh.refresh(playlistId, profile) {
+                        accessEpoch.get() == epoch && accessPolicy().online
+                    }
                 }
             }
             result

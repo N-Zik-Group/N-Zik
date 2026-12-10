@@ -1,12 +1,27 @@
 package app.n_zik.android.playback.services.automotive.browse
 
+import android.content.Context
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+import app.n_zik.android.components.playlist.refreshPlaylistSource
+import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SavedPlaylistSongMetadata
+import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 
 internal fun isAutoSavedPlaylistParent(parentId: String): Boolean =
     parentId == PlayerServiceModern.ROOT || parentId == PlayerServiceModern.PLAYLIST ||
@@ -68,5 +83,47 @@ internal class AutoPlaylistVisits<Browser> {
     @Synchronized
     fun leave(browser: Browser) {
         subscriptions.keys.removeAll { it.first == browser }
+    }
+}
+
+/** Coalesces concurrent refreshes for the same playlist in the same profile. */
+internal class AutoPlaylistVisitRefresh(
+    private val context: Context,
+    private val database: Database,
+    private val scope: CoroutineScope,
+) {
+    private val openingPlaylistRefreshes = mutableSetOf<Pair<String, Long>>()
+
+    fun refresh(
+        playlistId: Long,
+        profile: String,
+        hasCurrentAccess: () -> Boolean,
+    ) {
+        val owner = boundProcessStorageIdentity()?.takeIf { it.id == profile } ?: return
+        val key = profile to playlistId
+        val canRefresh = {
+            hasCurrentAccess() && ProfileWorkOwner.isBound(context, owner)
+        }
+        if (!synchronized(openingPlaylistRefreshes) { openingPlaylistRefreshes.add(key) }) return
+        scope.launch(NzikDispatchers.DATA) {
+            try {
+                if (!canRefresh()) return@launch
+                val playlist = database.playlistTable.findById(playlistId).first() ?: return@launch
+                if (playlist.isEditable && podcastSourceBrowseId(playlist.browseId) != null) {
+                    repairEditablePodcastOrigins(playlist, repairAllowed = canRefresh)
+                    return@launch
+                }
+                val preferences = PlaylistRefreshPreferences(context)
+                refreshPlaylistSource(playlist, refreshAllowed = {
+                    canRefresh() && preferences.get(playlist)
+                })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("AutoSessionCallback").w(error, "Unable to refresh the opened playlist")
+            } finally {
+                synchronized(openingPlaylistRefreshes) { openingPlaylistRefreshes.remove(key) }
+            }
+        }
     }
 }
