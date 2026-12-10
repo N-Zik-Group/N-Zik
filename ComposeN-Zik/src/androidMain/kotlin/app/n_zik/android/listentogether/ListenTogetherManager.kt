@@ -1111,30 +1111,8 @@ class ListenTogetherManager(
                     isSyncing = true
                     ListenTogetherPlayerBridge.allowInternalSync = true
                     try {
-                        val mediaItem = ListenTogetherPlayerBridge.trackToMediaItem(track)
-                        ListenTogetherPlayerBridge.setMediaItemsForSync(listOf(mediaItem), 0, 0L)
-                        ListenTogetherPlayerBridge.seekTo(0L)
-
-                        // Wait for player to be ready - up to 2 seconds (40 * 50ms)
-                        var waitCount = 0
-                        while (waitCount < 40) {
-                            // Check generation again while waiting
-                            if (currentTrackGeneration != generation) {
-                                Timber
-                                    .tag(
-                                        TAG,
-                                    ).d("Generation changed while waiting for player ready - aborting sync for ${track.id}")
-                                return@launch
-                            }
-                            val player = ListenTogetherPlayerBridge.player
-                            if (player == null) return@launch
-                            if (player.playbackState == Player.STATE_READY) {
-                                Timber.tag(TAG).d("Player ready after ${waitCount * 50}ms")
-                                break
-                            }
-                            delay(50)
-                            waitCount++
-                        }
+                        val preparation = prepareGuestTrack(track, TAG) { currentTrackGeneration == generation }
+                        if (preparation == GuestTrackPreparation.Abandoned) return@launch
 
                         // Do NOT seek here; defer the exact seek until after the server signals buffer-complete
                         // Ensure paused state before signaling ready

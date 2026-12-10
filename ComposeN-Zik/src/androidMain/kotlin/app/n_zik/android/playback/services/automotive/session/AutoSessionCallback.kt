@@ -6,7 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
@@ -369,21 +368,8 @@ class AutoSessionCallback(
                 ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
             return scope.future(NzikDispatchers.DATA) {
                 playbackReady?.await()
-                try {
-                    val changed = database.awaitWriteBatch {
-                        val stillOwned = synchronized(selectionRequestLock) { currentContainers[controller] === target }
-                        if (!stillOwned || !ProfileWorkOwner.isBound(context, target.owner) ||
-                            Database.FILE_NAME != Database.fileNameForProfile(target.owner.id)
-                        ) return@awaitWriteBatch 0
-                        if (action == AutoSessionConstants.ACTION_DISLIKE_ALBUM) albumTable.toggleDislike(target.id)
-                        else artistTable.toggleDislike(target.id)
-                    }
-                    SessionResult(if (changed > 0) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    Timber.tag("AutoSessionCallback").w(error, "Could not change container dislike")
-                    SessionResult(SessionError.ERROR_UNKNOWN)
+                toggleAutoContainerDislike(database, context, target.owner, target.id, action) {
+                    synchronized(selectionRequestLock) { currentContainers[controller] === target }
                 }
             }
         }
@@ -398,27 +384,11 @@ class AutoSessionCallback(
                 val owner = ProfileWorkOwner.capture(context)
                 val type = autoBrowseTree.dislikedContainerType(controller, mediaId)
                 if (owner == null || type == null) return@future SessionResult(SessionError.ERROR_BAD_VALUE)
-                try {
-                    val changed = database.awaitWriteBatch {
-                        if (accessEpoch.get() != epoch || !ProfileWorkOwner.isBound(context, owner)) return@awaitWriteBatch 0
-                        val id = mediaId.substringAfter('/', "")
-                        when (type) {
-                            MediaMetadata.MEDIA_TYPE_ALBUM -> albumTable.removeDislike(id)
-                            MediaMetadata.MEDIA_TYPE_ARTIST -> artistTable.removeDislike(id)
-                            else -> 0
-                        }
-                    }
-                    if (changed == 0) return@future SessionResult(SessionError.ERROR_BAD_VALUE)
-                    if (ProfileWorkOwner.isBound(context, owner)) {
-                        val parents = synchronized(browsedParents) { browsedParents.keys.toList() }
-                        parents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
-                    }
-                    SessionResult(SessionResult.RESULT_SUCCESS)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    Timber.tag("AutoSessionCallback").w(error, "Could not remove container dislike")
-                    SessionResult(SessionError.ERROR_UNKNOWN)
+                removeAutoContainerDislike(
+                    database, context, owner, mediaId, type, isCurrentEpoch = { accessEpoch.get() == epoch },
+                ) {
+                    val parents = synchronized(browsedParents) { browsedParents.keys.toList() }
+                    parents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
                 }
             }
         }

@@ -698,26 +698,14 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.USER_JOINED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? UserJoinedPayload ?: return
-                        _roomState.value =
-                            _roomState.value?.copy(
-                                users = _roomState.value!!.users + UserInfo(payload.userId, payload.username, false),
-                            )
-                        _pendingJoinRequests.value = _pendingJoinRequests.value.filter { it.userId != payload.userId }
-
-                        roomNotifications.cancelJoinRequest(payload.userId)
-
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_joined, payload.username)
-                        emitEvent(ListenTogetherEvent.UserJoined(payload.userId, payload.username))
+                        _roomState.memberJoined(
+                            payload, _pendingJoinRequests, roomNotifications::cancelJoinRequest, eventLog, ::emitEvent,
+                        )
                     }
 
                     MessageTypes.USER_LEFT -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? UserLeftPayload ?: return
-                        _roomState.value =
-                            _roomState.value?.copy(
-                                users = _roomState.value!!.users.filter { it.userId != payload.userId },
-                            )
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_left, payload.username)
-                        emitEvent(ListenTogetherEvent.UserLeft(payload.userId, payload.username))
+                        _roomState.memberLeft(payload, eventLog, ::emitEvent)
                     }
 
                     MessageTypes.HOST_CHANGED -> {
@@ -909,30 +897,12 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.USER_RECONNECTED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? UserReconnectedPayload ?: return
-                        // Mark user as connected in the room state
-                        _roomState.value =
-                            _roomState.value?.copy(
-                                users =
-                                    _roomState.value!!.users.map { user ->
-                                        if (user.userId == payload.userId) user.copy(isConnected = true) else user
-                                    },
-                            )
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_reconnected, payload.username)
-                        emitEvent(ListenTogetherEvent.UserReconnected(payload.userId, payload.username))
+                        _roomState.memberReconnected(payload, eventLog, ::emitEvent)
                     }
 
                     MessageTypes.USER_DISCONNECTED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? UserDisconnectedPayload ?: return
-                        // Mark user as disconnected in the room state
-                        _roomState.value =
-                            _roomState.value?.copy(
-                                users =
-                                    _roomState.value!!.users.map { user ->
-                                        if (user.userId == payload.userId) user.copy(isConnected = false) else user
-                                    },
-                            )
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_temporarily_disconnected, payload.username)
-                        emitEvent(ListenTogetherEvent.UserDisconnected(payload.userId, payload.username))
+                        _roomState.memberDisconnected(payload, eventLog, ::emitEvent)
                     }
 
                     else -> {

@@ -20,10 +20,7 @@ import app.n_zik.android.bridge.pairing.PairedDeviceStore
 import app.n_zik.android.bridge.pairing.PairingCodeManager
 import app.n_zik.android.bridge.pairing.PairingRateLimiter
 import app.n_zik.android.bridge.pairing.RateLimitResult
-import app.n_zik.android.bridge.state.BridgeServerMessage
 import app.n_zik.android.bridge.state.BridgeStateHub
-import app.n_zik.android.bridge.state.PongMessage
-import app.n_zik.android.bridge.state.encodeServerMessage
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -54,25 +51,14 @@ import io.ktor.util.AttributeKey
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
-import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import timber.log.Timber
@@ -80,12 +66,6 @@ import timber.log.Timber
 internal const val BRIDGE_SERVER_TAG = "BridgeServer"
 private val DeviceIdKey = AttributeKey<String>("BridgeDeviceId")
 private const val MAX_VALIDATE_BODY_BYTES = 4_096L
-
-/** Outgoing frames buffered per session; beyond that a message is dropped (see [BridgeServerCore]). */
-private const val OUTGOING_BUFFER = 64
-
-/** How long a closing session may take to flush its queued frames before its last frame. */
-private const val FLUSH_TIMEOUT_MS = 500L
 
 /**
  * Engine-independent part of the bridge server: routes, authentication gate, pairing
@@ -185,7 +165,7 @@ internal class BridgeServerCore(
     }
 
     /** Open WebSocket sessions and their state stream (which knows the device id). */
-    private val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, SessionStream>()
+    private val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, BridgeSessionStream>()
 
     /** Guards [activeClaim] and the fields of every [SessionClaim]. */
     private val claimLock = Any()
@@ -363,7 +343,7 @@ internal class BridgeServerCore(
     }
 
     /** Silences the state stream first, so the close is the last frame the session receives. */
-    private suspend fun closeSession(entry: Pair<DefaultWebSocketServerSession, SessionStream>, reason: CloseReason) {
+    private suspend fun closeSession(entry: Pair<DefaultWebSocketServerSession, BridgeSessionStream>, reason: CloseReason) {
         val (session, stream) = entry
         sessions.remove(session)
         runCatching {
@@ -377,7 +357,7 @@ internal class BridgeServerCore(
     /** One take of the active session by a device, from its pre-upgrade check to its end. */
     private class SessionClaim(val device: ActiveDevice) {
         /** The session once upgraded and registered; guarded by [claimLock]. */
-        var session: Pair<DefaultWebSocketServerSession, SessionStream>? = null
+        var session: Pair<DefaultWebSocketServerSession, BridgeSessionStream>? = null
 
         /** Why the claim was taken away, for a session registering afterwards; guarded by [claimLock]. */
         var endedBy: CloseReason? = null
@@ -392,7 +372,7 @@ internal class BridgeServerCore(
         /** [replaced]: the same device's previous session, to close with `4000`. */
         class Claimed(
             val claim: SessionClaim,
-            val replaced: Pair<DefaultWebSocketServerSession, SessionStream>?,
+            val replaced: Pair<DefaultWebSocketServerSession, BridgeSessionStream>?,
         ) : ClaimResult
     }
 
@@ -417,7 +397,7 @@ internal class BridgeServerCore(
     }
 
     /** Binds the upgraded session to [claim]; the close reason instead when the claim was taken away meanwhile. */
-    private fun attachSession(claim: SessionClaim, session: Pair<DefaultWebSocketServerSession, SessionStream>): CloseReason? =
+    private fun attachSession(claim: SessionClaim, session: Pair<DefaultWebSocketServerSession, BridgeSessionStream>): CloseReason? =
         synchronized(claimLock) {
             if (activeClaim === claim) {
                 claim.session = session
@@ -566,7 +546,7 @@ internal class BridgeServerCore(
     }
 
     private suspend fun handleSession(session: DefaultWebSocketServerSession, claim: SessionClaim, authorizationHeader: String?) {
-        val stream = SessionStream(session, claim.device.deviceId)
+        val stream = BridgeSessionStream(session, claim.device.deviceId, stateHub, heartbeatIntervalMs, clock)
         sessions[session] = stream
         // A revocation, kick or replacement between the pre-upgrade check and this
         // registration did not see the session: it is closed the way it would have been
@@ -604,66 +584,6 @@ internal class BridgeServerCore(
             releaseClaim(claim)
             withContext(NonCancellable) { stream.detach() }
             Timber.tag(BRIDGE_SERVER_TAG).i("Bridge session closed (${sessions.size} active)")
-        }
-    }
-
-    /** State stream of one WebSocket session: the hub subscription (snapshot then deltas), the heartbeat and the pongs, all funnelled through one non-blocking outgoing channel drained by a single writer, so frames leave in the order they were queued. */
-    private inner class SessionStream(private val session: DefaultWebSocketServerSession, val deviceId: String) {
-        private val lock = Any()
-        private val outgoing = Channel<String>(OUTGOING_BUFFER)
-        private var detached = false
-        private var subscription: BridgeStateHub.Subscription? = null
-        private var writer: Job? = null
-        private var heartbeat: Job? = null
-
-        fun open() {
-            synchronized(lock) {
-                if (detached) return
-                writer = session.launch {
-                    for (text in outgoing) session.send(Frame.Text(text))
-                }
-                val sub = stateHub.subscribe(::enqueue)
-                subscription = sub
-                heartbeat = session.launch {
-                    while (isActive) {
-                        delay(heartbeatIntervalMs)
-                        sub.sendHeartbeat()
-                    }
-                }
-            }
-        }
-
-        private fun enqueue(message: BridgeServerMessage) {
-            if (outgoing.trySend(encodeServerMessage(message)).isFailure && !outgoing.isClosedForSend) {
-                Timber.tag(BRIDGE_SERVER_TAG).w("Outgoing buffer full, dropping a ${message::class.simpleName}")
-            }
-        }
-
-        /** Contract §7.8: `ping` → immediate `pong`, `requestSnapshot` → `snapshot`, anything else ignored. */
-        fun handleClientFrame(frame: Frame) {
-            val receivedAt = clock()
-            val text = (frame as? Frame.Text)?.readText() ?: return
-            val message = runCatching { BridgeJson.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return
-            when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
-                BridgeContract.TYPE_PING -> {
-                    val clientTimeMs = (message["clientTimeMs"] as? JsonPrimitive)?.longOrNull ?: return
-                    enqueue(PongMessage(clientTimeMs, serverReceiveTimeMs = receivedAt, serverSendTimeMs = clock()))
-                }
-                BridgeContract.TYPE_REQUEST_SNAPSHOT -> synchronized(lock) { subscription }?.sendSnapshot()
-            }
-        }
-
-        /** Stops every state message for good and flushes what is already queued, so that a closing frame sent afterwards (`serverStopped`, `4003`, `4008`) is the last one. */
-        suspend fun detach() {
-            val pendingWriter = synchronized(lock) {
-                if (detached) return
-                detached = true
-                subscription?.cancel()
-                heartbeat?.cancel()
-                outgoing.close()
-                writer
-            } ?: return
-            if (withTimeoutOrNull(FLUSH_TIMEOUT_MS) { pendingWriter.join() } == null) pendingWriter.cancelAndJoin()
         }
     }
 

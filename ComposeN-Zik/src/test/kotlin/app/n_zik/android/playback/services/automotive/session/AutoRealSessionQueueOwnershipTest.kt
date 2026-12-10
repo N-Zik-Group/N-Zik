@@ -282,45 +282,6 @@ class AutoRealSessionQueueOwnershipTest {
     @Test fun `newer selection supersedes an in flight stored duration lookup`() =
         assertDurationLookupOwnership(invalidateAccess = false)
 
-    private fun assertDurationLookupOwnership(invalidateAccess: Boolean) {
-        val songs = mockk<SongTable>()
-        every { Database.songTable } returns songs
-        val lookupEntered = CountDownLatch(1)
-        val lookupRelease = CountDownLatch(1)
-        val lookupFinished = CountDownLatch(1)
-        coEvery { songs.findByIdsDirect(listOf("duration-pending")) } coAnswers {
-            lookupEntered.countDown()
-            try {
-                assertTrue(lookupRelease.await(15, TimeUnit.SECONDS))
-                listOf(Song("duration-pending", "Pending", durationText = "3:35", thumbnailUrl = null))
-            } finally {
-                lookupFinished.countDown()
-            }
-        }
-        val stale = browseTree().selectionStore.capture("album/duration", listOf(item("duration-pending"))).single()
-        try {
-            first.setMediaItem(stale)
-            pumpUntil { lookupEntered.count == 0L }
-            val oldSelection = requireNotNull(observed.selection)
-            if (invalidateAccess) callback.invalidateAccess(session) else {
-                val known = item("replacement-duration").buildUpon().setMediaMetadata(
-                    item("replacement-duration").mediaMetadata.buildUpon().setDurationMs(180_000L).build()).build()
-                second.setMediaItem(browseTree().selectionStore.capture("album/new", listOf(known)).single())
-                pumpUntil { player.setCalls.size == 1 }
-            }
-            assertTrue(oldSelection.isCancelled)
-            lookupRelease.countDown()
-            assertTrue(lookupFinished.await(15, TimeUnit.SECONDS))
-            shadowOf(Looper.getMainLooper()).idle()
-            if (invalidateAccess) assertTrue(player.setCalls.isEmpty()) else {
-                assertEquals("replacement-duration", player.currentMediaItem?.mediaId)
-                assertEquals(1, player.setCalls.size)
-            }
-        } finally {
-            lookupRelease.countDown()
-        }
-    }
-
     @Test fun `access invalidation cancels pending request metadata before real queue publication`() {
         val songs = mockk<SongTable>()
         every { Database.songTable } returns songs
