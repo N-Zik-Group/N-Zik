@@ -59,8 +59,6 @@ class ListenTogetherClient internal constructor(
             private const val TAG = "ListenTogether"
             private val DEFAULT_SERVER_URL = ListenTogetherServers.defaultServerUrl
             private const val MAX_RECONNECT_ATTEMPTS = 15 // Increased from 5 to 15
-            private const val INITIAL_RECONNECT_DELAY_MS = 1000L // Start at 1 second
-            private const val MAX_RECONNECT_DELAY_MS = 120000L // Cap at 2 minutes
             private const val PING_INTERVAL_MS = 25000L
             private const val INITIAL_PING_INTERVAL_MS = 250L
             private const val SESSION_GRACE_PERIOD_MS = 10 * 60 * 1000L // 10 minutes
@@ -330,15 +328,6 @@ class ListenTogetherClient internal constructor(
         private fun getServerUrl(): HttpUrl? {
             val configuredUrl = DataStoreUtils.getString(context, PREF_SERVER_URL, DEFAULT_SERVER_URL)
             return ListenTogetherServers.connectionUrl(configuredUrl)
-        }
-
-        /** Calculate exponential backoff delay with jitter */
-        private fun calculateBackoffDelay(attempt: Int): Long {
-            val exponentialDelay = INITIAL_RECONNECT_DELAY_MS * (2 shl (minOf(attempt - 1, 4)))
-            val cappedDelay = minOf(exponentialDelay, MAX_RECONNECT_DELAY_MS)
-            // Add 0-20% jitter to prevent thundering herd
-            val jitter = (cappedDelay * 0.2 * Math.random()).toLong()
-            return cappedDelay + jitter
         }
 
         fun clearLogs() = eventLog.clearLogs()
@@ -617,7 +606,7 @@ class ListenTogetherClient internal constructor(
                 reconnectAttempts++
                 _connectionState.value = ConnectionState.RECONNECTING
 
-                val delayMs = calculateBackoffDelay(reconnectAttempts)
+                val delayMs = listenTogetherReconnectDelay(reconnectAttempts)
                 val delaySeconds = delayMs / 1000
 
                 eventLog.log(

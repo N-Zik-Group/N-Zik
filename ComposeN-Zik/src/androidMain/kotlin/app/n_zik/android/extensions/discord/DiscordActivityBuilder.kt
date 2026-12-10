@@ -2,6 +2,7 @@ package app.n_zik.android.extensions.discord
 
 import com.metrolist.music.discordrpc.entities.Button
 import com.metrolist.music.discordrpc.entities.Timestamps
+import com.metrolist.music.discordrpc.ActivityType
 
 /**
  * Media info needed to render a presence line (title/artist/album/song id).
@@ -272,4 +273,11 @@ object DiscordActivityBuilder {
     private fun getLargeImageFallback(): String {
         return "https://raw.githubusercontent.com/N-Zik-Group/N-Zik/main/assets/discord/fallback_album.png?v=2"
     }
+}
+
+internal fun resolveActivityType(settings: DiscordAdvancedSettings): ActivityType = when (settings.activityType) {
+    0 -> ActivityType.PLAYING
+    3 -> ActivityType.WATCHING
+    5 -> ActivityType.COMPETING
+    else -> ActivityType.LISTENING
 }

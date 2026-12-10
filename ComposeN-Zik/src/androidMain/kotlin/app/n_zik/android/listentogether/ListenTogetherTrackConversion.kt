@@ -62,3 +62,9 @@ internal fun Timeline.Window.toListenTogetherTrackInfo(): TrackInfo {
         thumbnail = metadata.artworkUri?.toString().orEmpty(),
     )
 }
+
+internal fun hasListenTogetherMarker(item: MediaItem?): Boolean =
+    item?.mediaMetadata?.extras?.getBoolean(ListenTogetherPlayerBridge.LISTEN_TOGETHER_EXTRA, false) == true
+
+internal fun markedListenTogetherVideoId(item: MediaItem?): String? =
+    item?.takeIf(::hasListenTogetherMarker)?.let { listenTogetherRawVideoId(it.mediaId) }

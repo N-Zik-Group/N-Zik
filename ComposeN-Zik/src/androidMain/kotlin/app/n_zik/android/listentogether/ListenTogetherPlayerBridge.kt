@@ -419,8 +419,7 @@ object ListenTogetherPlayerBridge {
      * (e.g. a literal "Titre"), title-as-album, comma-joined channel bylines —
      * which would pollute the library with garbage Artist/Album rows if written.
      */
-    fun isListenTogetherItem(item: MediaItem?): Boolean =
-        item?.mediaMetadata?.extras?.getBoolean(LISTEN_TOGETHER_EXTRA, false) == true
+    fun isListenTogetherItem(item: MediaItem?): Boolean = hasListenTogetherMarker(item)
 
     /** Decision for the local-DB history write in the player service's `onPlaybackStatsReady`: the app-wide pause switch always wins; Listen Together items are recorded only when the user enabled the LT history option (their metadata belongs to the host app, so at most a browseId-only placeholder Song row is written for the Event foreign key). */
     fun shouldRecordLocalHistory(
@@ -484,8 +483,7 @@ object ListenTogetherPlayerBridge {
      * Video id to cache as the current Listen Together video for [item]: the (prefix-stripped)
      * video id when [item] is a Listen Together item, null otherwise. Pure — safe from any thread.
      */
-    internal fun listenTogetherVideoIdOf(item: MediaItem?): String? =
-        item?.takeIf { isListenTogetherItem(it) }?.let { listenTogetherRawVideoId(it.mediaId) }
+    internal fun listenTogetherVideoIdOf(item: MediaItem?): String? = markedListenTogetherVideoId(item)
 
     /** Upcoming queue (timeline windows after the current item) as proto [TrackInfo] list. */
     fun refreshUpcomingQueue() {

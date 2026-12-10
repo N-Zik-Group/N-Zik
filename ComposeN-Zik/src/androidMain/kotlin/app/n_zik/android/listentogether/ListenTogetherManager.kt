@@ -513,18 +513,6 @@ class ListenTogetherManager(
     }
 
     /**
-     * True when the host attached a [PlaybackActionPayload.trackId] and the local player
-     * is not on that item (or has no item). Prevents PLAY/PAUSE/SEEK from adjusting the wrong song.
-     */
-    private fun guestNeedsTrackReconcile(
-        actionTrackId: String?,
-        localMediaId: String?,
-    ): Boolean {
-        val expected = actionTrackId?.takeIf { it.isNotEmpty() } ?: return false
-        return localMediaId == null || localMediaId != expected
-    }
-
-    /**
      * Reload guest playback from [roomState] when it matches [expectedTrackId], else ask the server.
      */
     private fun reconcileGuestToHostTrack(

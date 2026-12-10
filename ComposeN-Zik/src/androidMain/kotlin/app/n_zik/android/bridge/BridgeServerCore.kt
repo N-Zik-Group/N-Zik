@@ -322,7 +322,7 @@ internal class BridgeServerCore(
                 // serverStopped must stay the last message: silence the state stream first
                 stream.detach()
                 if (code != null) {
-                    val frame = ServerStoppedFrame(code = code, message = stopMessage(code))
+                    val frame = serverStoppedFrame(code)
                     session.send(Frame.Text(BridgeJson.encodeToString(ServerStoppedFrame.serializer(), frame)))
                     session.close(CloseReason(BridgeContract.CLOSE_SERVER_STOPPED, BridgeContract.CLOSE_REASON_SERVER_STOPPED))
                 } else {
@@ -699,12 +699,6 @@ internal class BridgeServerCore(
     private sealed interface AuthOutcome {
         data class Success(val deviceId: String) : AuthOutcome
         data class Failure(val error: ErrorResponse) : AuthOutcome
-    }
-
-    private fun stopMessage(code: BridgeStopCode): String = when (code) {
-        BridgeStopCode.STOP_USER -> "Server stopped from the phone"
-        BridgeStopCode.AUTO_STOP -> "Server stopped automatically"
-        BridgeStopCode.TIMEOUT -> "Android background time limit reached"
     }
 }
 

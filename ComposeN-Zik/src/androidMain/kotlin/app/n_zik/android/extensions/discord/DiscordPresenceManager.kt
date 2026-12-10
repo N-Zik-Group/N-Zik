@@ -7,7 +7,6 @@ import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import com.metrolist.music.discordrpc.DiscordRpc
 import com.metrolist.music.discordrpc.DiscordRpcConnection
-import com.metrolist.music.discordrpc.ActivityType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -416,16 +415,6 @@ class DiscordPresenceManager(
         }.onFailure {
             Timber.tag(tag).w("Error setting Discord activity: ${it.message}")
         }
-    }
-
-    /**
-     * Item 6: selected activity type (default = listening = current behavior).
-     */
-    private fun resolveActivityType(settings: DiscordAdvancedSettings): ActivityType = when (settings.activityType) {
-        0 -> ActivityType.PLAYING
-        3 -> ActivityType.WATCHING
-        5 -> ActivityType.COMPETING
-        else -> ActivityType.LISTENING
     }
 
     private fun speedOrOne(speed: Float): Float = if (speed > 0f) speed else 1f
