@@ -475,17 +475,16 @@ class AutoSessionCallback(
         if (!accessPolicy().allowsCommand(customCommand.customAction)) {
             return SessionResult(SessionError.ERROR_NOT_SUPPORTED)
         }
-        when (customCommand.customAction) {
-            AutoSessionConstants.ACTION_TOGGLE_LIKE -> toggleLike()
-            AutoSessionConstants.ACTION_TOGGLE_DOWNLOAD -> toggleDownload()
-            AutoSessionConstants.ACTION_TOGGLE_SHUFFLE -> toggleShuffle()
-            AutoSessionConstants.ACTION_TOGGLE_REPEAT_MODE -> toggleRepeat()
-            AutoSessionConstants.ACTION_START_RADIO -> startRadio()
-            AutoSessionConstants.ACTION_SEARCH -> actionSearch()
-            // Issue #866 (gh-866): discover command button - routed through the service so the
-            // central NZikRadio.toggleDiscover() guest guard + radio/auto-fill precheck apply.
-            AutoSessionConstants.ACTION_TOGGLE_DISCOVER -> toggleDiscover()
-        }
+        dispatchAutoPlaybackCommand(
+            action = customCommand.customAction,
+            toggleLike = { toggleLike() },
+            toggleDownload = { toggleDownload() },
+            toggleShuffle = { toggleShuffle() },
+            toggleRepeat = { toggleRepeat() },
+            startRadio = { startRadio() },
+            actionSearch = { actionSearch() },
+            toggleDiscover = { toggleDiscover() },
+        )
         return SessionResult(SessionResult.RESULT_SUCCESS)
     }
 

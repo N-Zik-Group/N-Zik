@@ -1,0 +1,16 @@
+package app.n_zik.android.download.utils
+
+import android.content.res.Resources
+import android.widget.Toast
+
+import app.n_zik.android.R
+import app.n_zik.android.utils.ToastRelay
+
+internal fun showStaleDownloadStartupWarning(resources: Resources, count: Int) {
+    ToastRelay.warningWithResourceIdentity(
+        resources.getQuantityString(R.plurals.downloads_stale_startup_removed_count, count, count),
+        R.string.downloads_stale_startup_removed,
+        count,
+        duration = Toast.LENGTH_LONG,
+    )
+}

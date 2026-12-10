@@ -258,43 +258,12 @@ class LyricsSettingsMenu private constructor(
 
             // Alignment
             AnimatedMenuContent(visible = !(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
-                EnumSettingEntry(
-                    title = stringResource(R.string.lyrics_alignment_label),
-                    icon = R.drawable.text,
-                    selectedValue = lyricsAlignment,
-                    values = LyricsAlignment.entries.toList(),
-                    valueText = { value ->
-                        when (value) {
-                            LyricsAlignment.Left -> stringResource(R.string.lyrics_alignment_left_label)
-                            LyricsAlignment.Center -> stringResource(R.string.lyrics_alignment_center_label)
-                            LyricsAlignment.Right -> stringResource(R.string.lyrics_alignment_right_label)
-                        }
-                    },
-                    onValueSelected = { lyricsAlignment = it }
-                )
+                LyricsAlignmentEntry(lyricsAlignment) { lyricsAlignment = it }
             }
 
             // Outline
             AnimatedMenuContent(visible = !lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced)) {
-                EnumSettingEntry(
-                    title = stringResource(R.string.lyrics_text_outline_label),
-                    icon = R.drawable.horizontal_bold_line,
-                    selectedValue = lyricsOutline,
-                    values = LyricsOutline.entries.filter {
-                        it != LyricsOutline.Glow || renderedType != LyricsType.Unsynced
-                    },
-                    valueText = { value ->
-                        when (value) {
-                            LyricsOutline.None -> stringResource(R.string.common_option_none)
-                            LyricsOutline.Thememode -> stringResource(R.string.common_color_source_theme)
-                            LyricsOutline.White -> stringResource(R.string.lyrics_color_white)
-                            LyricsOutline.Black -> stringResource(R.string.common_color_black)
-                            LyricsOutline.Rainbow -> stringResource(R.string.lyrics_style_fluid_rainbow_label)
-                            LyricsOutline.Glow -> stringResource(R.string.lyrics_text_glow_label)
-                        }
-                    },
-                    onValueSelected = { lyricsOutline = it }
-                )
+                LyricsOutlineEntry(lyricsOutline, renderedType) { lyricsOutline = it }
             }
 
             // Highlight
@@ -528,45 +497,14 @@ class LyricsSettingsMenu private constructor(
             // Alignment
             if (!(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
                 animatedMenuItem(R.string.lyrics_alignment_label) {
-                    EnumSettingEntry(
-                        title = stringResource(R.string.lyrics_alignment_label),
-                        icon = R.drawable.text,
-                        selectedValue = lyricsAlignment,
-                        values = LyricsAlignment.entries.toList(),
-                        valueText = { value ->
-                            when (value) {
-                                LyricsAlignment.Left -> stringResource(R.string.lyrics_alignment_left_label)
-                                LyricsAlignment.Center -> stringResource(R.string.lyrics_alignment_center_label)
-                                LyricsAlignment.Right -> stringResource(R.string.lyrics_alignment_right_label)
-                            }
-                        },
-                        onValueSelected = { lyricsAlignment = it }
-                    )
+                    LyricsAlignmentEntry(lyricsAlignment) { lyricsAlignment = it }
                 }
             }
 
             // Outline
             if (!lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced)) {
                 animatedMenuItem(R.string.lyrics_text_outline_label) {
-                    EnumSettingEntry(
-                        title = stringResource(R.string.lyrics_text_outline_label),
-                        icon = R.drawable.horizontal_bold_line,
-                        selectedValue = lyricsOutline,
-                        values = LyricsOutline.entries.filter {
-                            it != LyricsOutline.Glow || renderedType != LyricsType.Unsynced
-                        },
-                        valueText = { value ->
-                            when (value) {
-                                LyricsOutline.None -> stringResource(R.string.common_option_none)
-                                LyricsOutline.Thememode -> stringResource(R.string.common_color_source_theme)
-                                LyricsOutline.White -> stringResource(R.string.lyrics_color_white)
-                                LyricsOutline.Black -> stringResource(R.string.common_color_black)
-                                LyricsOutline.Rainbow -> stringResource(R.string.lyrics_style_fluid_rainbow_label)
-                                LyricsOutline.Glow -> stringResource(R.string.lyrics_text_glow_label)
-                            }
-                        },
-                        onValueSelected = { lyricsOutline = it }
-                    )
+                    LyricsOutlineEntry(lyricsOutline, renderedType) { lyricsOutline = it }
                 }
             }
 

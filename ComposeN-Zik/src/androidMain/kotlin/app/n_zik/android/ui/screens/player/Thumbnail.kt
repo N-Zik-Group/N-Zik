@@ -13,7 +13,6 @@ import app.n_zik.android.components.glass.rememberOverlayTransition
 import app.n_zik.android.components.player.coverOverlayNeedsArtwork
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.rememberGlassRawPressFeedback
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
@@ -34,9 +33,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.PressGestureScope
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,29 +43,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.media3.common.PlaybackParameters
-import kotlinx.coroutines.coroutineScope
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.utils.DEFAULT_HOLD_TO_SPEED_UP_RATE
-import app.n_zik.android.utils.HOLD_TO_SPEED_UP_RATE_RANGE
-import app.n_zik.android.utils.holdToSpeedUpKey
-import app.n_zik.android.utils.holdToSpeedUpRateKey
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -114,7 +99,6 @@ import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import app.n_zik.android.components.player.lyrics.LyricsScreen
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.rememberUpdatedState
@@ -304,86 +288,15 @@ internal fun Thumbnail(
 
         val thumbnailType by rememberPreference(thumbnailTypeKey, ThumbnailType.Modern)
         val cropVideoThumbnails by rememberPreference(cropVideoThumbnailsKey, true)
-        val holdToSpeedUp by rememberPreference(holdToSpeedUpKey, false)
-        val savedBoostRate by rememberPreference(holdToSpeedUpRateKey, DEFAULT_HOLD_TO_SPEED_UP_RATE)
-        val holdToSpeedUpRate = savedBoostRate.takeIf { it in HOLD_TO_SPEED_UP_RATE_RANGE }
-            ?: DEFAULT_HOLD_TO_SPEED_UP_RATE
-        val listenTogetherGuestLock by app.n_zik.android.listentogether.listenTogetherGuestLock
-        val haptic = LocalHapticFeedback.current
-
-        var isHoldingToSpeedUp by remember { mutableStateOf(false) }
-        var originalPlaybackSpeed by remember { mutableFloatStateOf(1f) }
-
-        val startSpeedBoost = remember(player, listenTogetherGuestLock, holdToSpeedUpRate, context) {
-            boost@{
-                if (listenTogetherGuestLock) {
-                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-                } else if (player.isPlaying) {
-                    val playbackParameters = player.playbackParameters
-                    if (playbackParameters.speed >= holdToSpeedUpRate) return@boost
-                    originalPlaybackSpeed = playbackParameters.speed
-                    player.playbackParameters = PlaybackParameters(holdToSpeedUpRate, playbackParameters.pitch)
-                    isHoldingToSpeedUp = true
-                    try {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    } catch (_: Exception) {}
-                }
-            }
-        }
-
-        val stopSpeedBoost = remember(player) {
-            {
-                if (isHoldingToSpeedUp) {
-                    isHoldingToSpeedUp = false
-                    player.playbackParameters = PlaybackParameters(originalPlaybackSpeed, player.playbackParameters.pitch)
-                }
-            }
-        }
-
-        DisposableEffect(player) {
-            onDispose {
-                stopSpeedBoost()
-            }
-        }
-
-        val coverPressFeedback = rememberGlassRawPressFeedback()
-
-        val handleArtworkPress: suspend PressGestureScope.(Offset) -> Unit = { offset ->
-            val pressScope = this
-            coroutineScope {
-                launch { coverPressFeedback.onPress(pressScope, offset) }
-                try {
-                    tryAwaitRelease()
-                } finally {
-                    stopSpeedBoost()
-                }
-            }
-        }
-
-        val handleArtworkLongPress = {
-            if (holdToSpeedUp && player.isPlaying && !listenTogetherGuestLock) {
-                startSpeedBoost()
-            } else if (listenTogetherGuestLock) {
-                ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-            } else {
-                onShowStatsForNerds(true)
-            }
-        }
-
-        val handleArtworkTap = if (thumbnailTapEnabledKey) {
-            {
-                if (!isHoldingToSpeedUp) {
-                    onShowLyrics(true)
-                    onShowEqualizer(false)
-                }
-            }
-        } else null
-
-        val handleArtworkDoubleTap = {
-            if (!isHoldingToSpeedUp) {
-                onDoubleTap()
-            }
-        }
+        val artworkGestures = rememberThumbnailArtworkGestures(
+            context = context,
+            player = player,
+            thumbnailTapEnabled = thumbnailTapEnabledKey,
+            onShowLyrics = onShowLyrics,
+            onShowEqualizer = onShowEqualizer,
+            onShowStatsForNerds = onShowStatsForNerds,
+            onDoubleTap = onDoubleTap,
+        )
 
         val lyricsVisible = isCurrentWindow && showlyricsthumbnail && isShowingLyrics && error == null
         val visualizerVisible = isCurrentWindow && showvisthumbnail && isShowingVisualizer
@@ -435,16 +348,7 @@ internal fun Thumbnail(
                                 rotationActive = rotationActive && isCurrentWindow,
                                 modifier = Modifier
                                     .glassImageRim(CircleShape)
-                                    .then(coverPressFeedback.modifier())
-                                    .pointerInput(thumbnailTapEnabledKey, holdToSpeedUp, holdToSpeedUpRate, listenTogetherGuestLock, player.isPlaying) {
-                                        detectTapGestures(
-                                            onPress = handleArtworkPress,
-                                            onLongPress = { handleArtworkLongPress() },
-                                            onTap = handleArtworkTap?.let { tap -> { tap() } },
-                                            onDoubleTap = { handleArtworkDoubleTap() }
-                                        )
-
-                                    },
+                                    .then(artworkGestures.coverModifier()),
                                 type = coverThumbnailAnimation
                             )
                         else
@@ -453,16 +357,7 @@ internal fun Thumbnail(
                                 contentDescription = null,
                                 contentScale = if (cropVideoThumbnails) ContentScale.Crop else ContentScale.Fit,
                                 modifier = Modifier
-                                    .then(coverPressFeedback.modifier())
-                                    .pointerInput(thumbnailTapEnabledKey, holdToSpeedUp, holdToSpeedUpRate, listenTogetherGuestLock, player.isPlaying) {
-                                        detectTapGestures(
-                                            onPress = handleArtworkPress,
-                                            onLongPress = { handleArtworkLongPress() },
-                                            onTap = handleArtworkTap?.let { tap -> { tap() } },
-                                            onDoubleTap = { handleArtworkDoubleTap() }
-                                        )
-
-                                    }
+                                    .then(artworkGestures.coverModifier())
                                     .fillMaxSize()
                                     .clip(thumbnailShape())
                                     .glassImageRim(thumbnailShape())
@@ -506,7 +401,7 @@ internal fun Thumbnail(
                     onDismiss = { onShowStatsForNerds(false) }
                 )
 
-                PlayerSpeedBoostBadge(visible = isHoldingToSpeedUp, rate = holdToSpeedUpRate)
+                PlayerSpeedBoostBadge(visible = artworkGestures.speedBoostActive.value, rate = artworkGestures.speedBoostRate)
                 if (visualizerFade.hasOverlayContent) {
                     CompositionLocalProvider(LocalGlassOverlayArtworkBackdrop provides overlayArtworkBackdrop) {
                         OverlayFade(visualizerVisible, durationMillis = 500, state = visualizerFade) {

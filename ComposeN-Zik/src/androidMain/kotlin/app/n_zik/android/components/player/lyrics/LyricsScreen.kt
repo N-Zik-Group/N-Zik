@@ -61,7 +61,6 @@ import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.enums.lyrics.LyricsBackground
@@ -82,7 +81,6 @@ import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.GlassOverlayControls
 import app.n_zik.android.components.glass.OverlayFade
 import app.n_zik.android.utils.lyricsTypeKey
-import app.n_zik.android.components.dialog.common.LyricsSizeDialog
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.Dimensions
@@ -332,13 +330,12 @@ fun LyricsScreen(
         CompositionLocalProvider(
             LocalRequireNativeDialogWindow provides (menuState.isDisplayed && !menuSharesActivityWindow),
         ) {
-            DialogPresence(visible = showLyricsSizeDialog) {
-                LyricsSizeDialog(
-                    onDismiss = { showLyricsSizeDialog = false },
-                    sizeValue = { lyricsSize = it },
-                    sizeValueL = { lyricsSizeL = it },
-                )
-            }
+            LyricsSizeDialogPresence(
+                visible = showLyricsSizeDialog,
+                onDismiss = { showLyricsSizeDialog = false },
+                onSizeChanged = { lyricsSize = it },
+                onLandscapeSizeChanged = { lyricsSizeL = it },
+            )
 
             LyricsProviderPreferenceDialog(showProviderDialog, providerPreferences) { showProviderDialog = false }
             showOffsetDialog.Render()

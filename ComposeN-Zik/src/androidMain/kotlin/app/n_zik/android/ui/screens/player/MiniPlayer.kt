@@ -16,7 +16,6 @@ import app.n_zik.android.uiRoundnessShape
 import androidx.compose.animation.core.LinearEasing
 import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
 import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
-import app.n_zik.android.components.ui.ToolbarGlyph
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -50,7 +49,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,7 +56,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,7 +70,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.n_zik.android.utils.rememberPreference
 import androidx.compose.ui.layout.layout
@@ -86,15 +82,12 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
@@ -131,9 +124,6 @@ import app.n_zik.android.core.utils.Toaster
 import androidx.compose.runtime.LaunchedEffect
 import app.n_zik.android.components.player.MiniPlayerSwipeAction
 import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
-import app.n_zik.android.components.player.miniPlayerPlayPauseGlyphColor
-import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
-import app.n_zik.android.components.player.playButtonNativeColor
 import app.n_zik.android.components.player.SwipeActionLatch
 import app.n_zik.android.components.player.WithDoubledTouchSlop
 import app.n_zik.android.components.player.rememberMiniPlayerSheetGestureState
@@ -544,111 +534,75 @@ fun MiniPlayer(
                 modifier = Modifier.miniFoldSize(width = { 2.dp * (1f - foldProgress()) })
             )
 
-            MiniPlayerActionRow(
-                horizontalArrangement = controlsSpacing,
+            MiniPlayerActionRail(
+                activeButtons = activeButtons,
+                controlsSpacing = controlsSpacing,
                 modifier = Modifier
                     .miniFoldSize(height = contentHeight)
-                    .conditional(showSongInfo) { reserveMiniPlayerSongInfo() }
-            ) {
-                for (button in activeButtons) key(button) {
-                    if (button == MiniPlayerButton.PlayPause) {
-                        GlassMiniPlayerPlayPauseButton(
-                            onClick = {
-                                if (shouldBePlaying) {
-                                    binder?.gracefulPause()
-                                } else {
-                                    binder?.gracefulPlay()
-                                }
-                                if (effectRotationEnabled) isRotated = !isRotated
-                            },
-                            backgroundColor = playButtonNativeColor(
-                                colorPaletteName, colorPalette().background2, colorPaletteMode,
-                                blackCoverage = LocalNativeSurfaceMix.current?.transportBlack,
-                            ),
-                            contentDescription = stringResource(
-                                if (shouldBePlaying) R.string.player_notification_pause else R.string.player_action_play,
-                            ),
-                            settings = glass,
-                        ) {
-                            if (isBuffering && shouldBePlaying) {
-                                CircularWavyProgressIndicator(
-                                    color = colorPalette().accent,
-                                    trackColor = colorPalette().text,
-                                    modifier = Modifier
-                                        .rotate(rotationAngle)
-                                        .align(Alignment.Center)
-                                        .size(24.dp),
-                                    stroke = Stroke(width = with(LocalDensity.current) { 2.dp.toPx() }),
-                                    trackStroke = Stroke(width = with(LocalDensity.current) { 2.dp.toPx() })
-                                )
-                            } else {
-                                ToolbarGlyph(
-                                    painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
-                                    contentDescription = null,
-                                    tint = miniPlayerPlayPauseGlyphColor(glass, controlsColorTextState.value),
-                                    modifier = Modifier
-                                        .rotate(rotationAngle)
-                                        .align(Alignment.Center)
-                                        .size(24.dp)
-                                )
+                    .conditional(showSongInfo) { reserveMiniPlayerSongInfo() },
+                shouldBePlaying = shouldBePlaying,
+                isBuffering = isBuffering,
+                colorPaletteName = colorPaletteName,
+                colorPaletteMode = colorPaletteMode,
+                glass = glass,
+                rotationAngle = rotationAngle,
+                likeState = likeState,
+                controlsColorTextState = controlsColorTextState,
+                onTogglePlayback = {
+                    if (shouldBePlaying) {
+                        binder?.gracefulPause()
+                    } else {
+                        binder?.gracefulPlay()
+                    }
+                    if (effectRotationEnabled) isRotated = !isRotated
+                },
+                onLikeClick = ::toggleLike,
+                onAudioOutputClick = {
+                    when {
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                            menuState.display {
+                                AudioDeviceMenu(onDismiss = menuState::hide)
                             }
                         }
-                    } else {
-                        MiniPlayerSlotButton(
-                            button = button,
-                            likeState = likeState,
-                            controlsColorTextState = controlsColorTextState,
-                            rotationAngle = rotationAngle,
-                            onLikeClick = ::toggleLike,
-                            onAudioOutputClick = {
-                                when {
-                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                                        menuState.display {
-                                            AudioDeviceMenu(onDismiss = menuState::hide)
-                                        }
-                                    }
-                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-                                        val intent = Intent("android.settings.panel.action.MEDIA_OUTPUT").apply {
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                        kotlin.runCatching {
-                                            context.startActivity(intent)
-                                        }.onFailure { e ->
-                                            Timber.tag("MiniPlayer").w(e, "MEDIA_OUTPUT panel not available, trying broadcast fallback")
-                                            val broadcastIntent = Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG").apply {
-                                                setPackage("com.android.systemui")
-                                                putExtra("package_name", context.packageName)
-                                            }
-                                            @Suppress("DEPRECATION")
-                                            val receivers = context.packageManager.queryBroadcastReceivers(broadcastIntent, 0)
-                                            if (receivers.isNotEmpty()) {
-                                                context.sendBroadcast(broadcastIntent)
-                                            } else {
-                                                Timber.tag("MiniPlayer").w("No broadcast receiver found for LAUNCH_MEDIA_OUTPUT_DIALOG")
-                                                Toaster.w(R.string.audio_output_not_supported)
-                                            }
-                                        }
-                                    }
-                                    else -> {
-                                        Toaster.w(R.string.audio_output_android_10_required_message)
-                                    }
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                            val intent = Intent("android.settings.panel.action.MEDIA_OUTPUT").apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            kotlin.runCatching {
+                                context.startActivity(intent)
+                            }.onFailure { e ->
+                                Timber.tag("MiniPlayer").w(e, "MEDIA_OUTPUT panel not available, trying broadcast fallback")
+                                val broadcastIntent = Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG").apply {
+                                    setPackage("com.android.systemui")
+                                    putExtra("package_name", context.packageName)
                                 }
-                            },
-                            onShowPlayer = showPlayer,
-                            mediaItem = mediaItem,
-                            context = context,
-                            player = player,
-                            binder = binder,
-                            effectRotationEnabled = effectRotationEnabled,
-                            isRotated = isRotated,
-                            onRotatedChange = { isRotated = it },
-                            pendingAction = pendingMiniPlayerAction,
-                            navController = navController,
-                            onClosePlayer = hidePlayer
-                        )
+                                @Suppress("DEPRECATION")
+                                val receivers = context.packageManager.queryBroadcastReceivers(broadcastIntent, 0)
+                                if (receivers.isNotEmpty()) {
+                                    context.sendBroadcast(broadcastIntent)
+                                } else {
+                                    Timber.tag("MiniPlayer").w("No broadcast receiver found for LAUNCH_MEDIA_OUTPUT_DIALOG")
+                                    Toaster.w(R.string.audio_output_not_supported)
+                                }
+                            }
+                        }
+                        else -> {
+                            Toaster.w(R.string.audio_output_android_10_required_message)
+                        }
                     }
-                }
-            }
+                },
+                showPlayer = showPlayer,
+                mediaItem = mediaItem,
+                context = context,
+                player = player,
+                binder = binder,
+                effectRotationEnabled = effectRotationEnabled,
+                isRotated = isRotated,
+                onRotatedChange = { isRotated = it },
+                pendingAction = pendingMiniPlayerAction,
+                navController = navController,
+                hidePlayer = hidePlayer,
+            )
 
             Spacer(
                 modifier = Modifier.miniFoldSize(width = { 2.dp * (1f - foldProgress()) })

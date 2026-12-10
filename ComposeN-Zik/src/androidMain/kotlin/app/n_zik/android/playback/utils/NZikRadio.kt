@@ -348,7 +348,7 @@ class NZikRadio(
             } ?: return@launchRadioRequest
             if (!ownsRadioRequest(request, profile)) return@launchRadioRequest
             if (mediaItems.isEmpty()) {
-                traceEmptyFetch(videoId, playlistId, isExplicit, source, "the Innertube fetch came back empty")
+                traceEmptyRadioFetch(context, videoId, playlistId, isExplicit, source, "the Innertube fetch came back empty")
                 return@launchRadioRequest
             }
 
@@ -401,47 +401,7 @@ class NZikRadio(
                 allBlocked -> "parental control removed every song"
                 else -> null
             }
-            if (reason != null) traceEmptyFetch(videoId, playlistId, isExplicit, source, reason)
-        }
-    }
-
-    /**
-     * Trace policy for an empty radio fetch (issue #880), shared by the pre-filter empty fetch
-     * and the list emptied by the discover/dislike filters: a `Timber.tag("NZikRadio")` log
-     * (fetch identity + path-aware radio-state claim), the queue left intact, and a toast ONLY
-     * for an explicit start — implicit paths (quick picks, search) and [autoFillQueue] stay
-     * silent so a repeated empty playlist doesn't spam a toast. A5a (offline audit, 2026-10-22):
-     * the explicit-start toast is "No Connection" while offline, else `state_radio_fetch_error`;
-     * an offline fetch is skipped up front in [fetchAndInject] (F4), so this offline branch only
-     * covers a network drop mid-fetch (the fetch started online; the player may not have
-     * errored yet). Auto-fill can retry when a later transition reaches the final track,
-     * provided AutoFill is enabled or the radio is still ON. The toast hops to the UI
-     * dispatcher (Toaster is @MainThread; the fetch runs on the DATA pool).
-     */
-    private suspend fun traceEmptyFetch(videoId: String, playlistId: String?, isExplicit: Boolean, source: String, reason: String) {
-        val radioOutcome = when (source) {
-            "explicit start" ->
-                "radio stays ON; auto-fill can retry on the final track"
-            "auto-fill" ->
-                "silent fetch (no toast), radio unchanged; auto-fill can retry on the final track"
-            else ->
-                "silent fetch (no toast), the implicit start stopped the radio first; a retry on the final track needs AutoFill enabled"
-        }
-        Timber.tag("NZikRadio").e(
-            "Radio fetch is empty (videoId=%s, playlistId=%s, source=%s): %s — queue left intact, %s",
-            videoId,
-            playlistId,
-            source,
-            reason,
-            radioOutcome
-        )
-        if (isExplicit) {
-            // A5a (offline audit, 2026-10-22): offline -> "No Connection" (a network problem, not
-            // a radio fetch problem). Toaster is @MainThread, so the toast hops to the UI dispatcher.
-            withContext(NzikDispatchers.UI) {
-                if (isRadioFetchNetworkFailure(context)) Toaster.noInternet()
-                else Toaster.e(R.string.radio_fetch_empty_queue_preserved_message)
-            }
+            if (reason != null) traceEmptyRadioFetch(context, videoId, playlistId, isExplicit, source, reason)
         }
     }
 

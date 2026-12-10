@@ -86,7 +86,6 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.player.slide.landscapeCarouselDrag
 import app.n_zik.android.components.player.slide.flingBehaviorFor
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -193,7 +192,6 @@ import app.n_zik.android.components.glass.LocalGlassArtworkTint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -270,10 +268,8 @@ import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.noblurKey
 import app.n_zik.android.utils.playAtIndex
-import app.n_zik.android.utils.playNext
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.playPreviousIfAvailable
-import app.n_zik.android.utils.playPrevious
 import app.n_zik.android.utils.playbackStateState
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.components.player.rememberPlayerLandscapeArtworkSize
@@ -1094,7 +1090,7 @@ fun Player(
     var containerModifier = Modifier
         .padding(bottom = 0.dp)
     var playerForegroundClip: Modifier = Modifier
-    var deltaX by remember { mutableStateOf(0f) }
+    val deltaX = remember { mutableStateOf(0f) }
 
 
     var circleOffsetY by remember {mutableStateOf(0f)}
@@ -1187,39 +1183,13 @@ fun Player(
                             showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
                     }
                 )
-                .pointerInput(Unit) {
-                    try {
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { _, dragAmount ->
-                                try {
-                                    deltaX += dragAmount
-                                } catch (e: IllegalStateException) {
-                                    // View may have been detached during drag
-                                }
-                            },
-                            onDragStart = {
-                                deltaX = 0f
-                            },
-                            onDragEnd = {
-                                try {
-                                    // Guest in a Listen Together room: the skip op reaches the central guard, which no-ops it
-                                    // and shows the throttled toast (spec-listen-together-guest-lock-hardening)
-                                    if (!disablePlayerHorizontalSwipe && playerType == PlayerType.Essential) {
-                                        if (deltaX > playerSwipeSensitivity.threshold) {
-                                            player.playPrevious()
-                                        } else if (deltaX < -playerSwipeSensitivity.threshold) {
-                                            player.playNext()
-                                        }
-                                    }
-                                } catch (e: IllegalStateException) {
-                                    // View may have been detached
-                                }
-                            }
-                        )
-                    } catch (e: IllegalStateException) {
-                        // View may have been detached before gesture detection
-                    }
-                }
+                .playerTrackSwipe(
+                    player = player,
+                    dragOffset = deltaX,
+                    swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
+                    threshold = { playerSwipeSensitivity.threshold },
+                    tolerateDetachedSurface = true,
+                )
 
         } else if (playerBackgroundColors == PlayerBackgroundColors.ColorPalette){
             val palette = displayedSwatches
@@ -1331,7 +1301,7 @@ fun Player(
     )
 
     val thumbnailContent: @Composable () -> Unit = {
-        var deltaX by remember { mutableStateOf(0f) }
+        val deltaX = remember { mutableStateOf(0f) }
 
         PlayerPortraitThumbnailFrame(
             enabled = !isLandscape && playerCoverArtworkVisible(showthumbnail, isShowingLyrics,
@@ -1375,30 +1345,12 @@ fun Player(
                     if (effectRotationEnabled) isRotated = !isRotated
                 },
                 modifier = Modifier
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { _, dragAmount ->
-                                deltaX += dragAmount
-                            },
-                            onDragStart = {
-                                deltaX = 0f
-                            },
-                            onDragEnd = {
-                                // Guest in a Listen Together room: the skip op reaches the central guard, which no-ops it
-                                // and shows the throttled toast (spec-listen-together-guest-lock-hardening)
-                                if (!disablePlayerHorizontalSwipe && playerType == PlayerType.Essential) {
-                                    if (deltaX > playerSwipeSensitivity.threshold) {
-                                        player.playPrevious()
-                                    } else if (deltaX < -playerSwipeSensitivity.threshold) {
-                                        player.playNext()
-                                    }
-
-                                }
-
-                            }
-
-                        )
-                    }
+                    .playerTrackSwipe(
+                        player = player,
+                        dragOffset = deltaX,
+                        swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
+                        threshold = { playerSwipeSensitivity.threshold },
+                    )
                     .padding(all = playerThumbnailPadding(if (isLandscape) thumbnailSizeLDp else thumbnailSizeDp, isLandscape))
                     .then(
                         if (playerType == PlayerType.Essential) Modifier.thumbnailpause(shouldBePlaying)
@@ -1817,30 +1769,12 @@ fun Player(
                                     active = landscapeStandaloneVisualizer, settings = glassSettings,
                                     fadeDurationMillis = 500, transitionState = landscapeModernVisualizerState,
                                     modifier = Modifier
-                                        .pointerInput(Unit) {
-                                            detectHorizontalDragGestures(
-                                                onHorizontalDrag = { _, dragAmount ->
-                                                    deltaX += dragAmount
-                                                },
-                                                onDragStart = {
-                                                    deltaX = 0f
-                                                },
-                                                onDragEnd = {
-                                                    // Guest in a Listen Together room: the skip op reaches the central guard, which no-ops it
-                                                    // and shows the throttled toast (spec-listen-together-guest-lock-hardening)
-                                                    if (!disablePlayerHorizontalSwipe && playerType == PlayerType.Essential) {
-                                                        if (deltaX > playerSwipeSensitivity.threshold) {
-                                                            player.playPrevious()
-                                                        } else if (deltaX < -playerSwipeSensitivity.threshold) {
-                                                            player.playNext()
-                                                        }
-
-                                                    }
-
-                                                }
-
-                                            )
-                                        }
+                                        .playerTrackSwipe(
+                                            player = player,
+                                            dragOffset = deltaX,
+                                            swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
+                                            threshold = { playerSwipeSensitivity.threshold },
+                                        )
                                 ) {
                                     NextVisualizer(
                                         isDisplayed = landscapeStandaloneVisualizer, onCover = false, fadeHosted = true
@@ -1855,30 +1789,12 @@ fun Player(
                             fadeDurationMillis = 500, transitionState = landscapeEssentialVisualizerState,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .pointerInput(Unit) {
-                                    detectHorizontalDragGestures(
-                                        onHorizontalDrag = { _, dragAmount ->
-                                            deltaX += dragAmount
-                                        },
-                                        onDragStart = {
-                                            deltaX = 0f
-                                        },
-                                        onDragEnd = {
-                                            // Guest in a Listen Together room: the skip op reaches the central guard, which no-ops it
-                                            // and shows the throttled toast (spec-listen-together-guest-lock-hardening)
-                                            if (!disablePlayerHorizontalSwipe && playerType == PlayerType.Essential) {
-                                                if (deltaX > playerSwipeSensitivity.threshold) {
-                                                    player.playPrevious()
-                                                } else if (deltaX < -playerSwipeSensitivity.threshold) {
-                                                    player.playNext()
-                                                }
-
-                                            }
-
-                                        }
-
-                                    )
-                                }
+                                .playerTrackSwipe(
+                                    player = player,
+                                    dragOffset = deltaX,
+                                    swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
+                                    threshold = { playerSwipeSensitivity.threshold },
+                                )
                         ) {
                             NextVisualizer(
                                     isDisplayed = landscapeStandaloneVisualizer, onCover = false, fadeHosted = true
@@ -1907,30 +1823,12 @@ fun Player(
                                 clickLyricsText = clickLyricsText,
                                 onCover = false,
                                 modifier = Modifier
-                                    .pointerInput(Unit) {
-                                        detectHorizontalDragGestures(
-                                            onHorizontalDrag = { _, dragAmount ->
-                                                deltaX += dragAmount
-                                            },
-                                            onDragStart = {
-                                                deltaX = 0f
-                                            },
-                                            onDragEnd = {
-                                                // Guest in a Listen Together room: the skip op reaches the central guard, which no-ops it
-                                                // and shows the throttled toast (spec-listen-together-guest-lock-hardening)
-                                                if (!disablePlayerHorizontalSwipe) {
-                                                    if (deltaX > playerSwipeSensitivity.threshold) {
-                                                        player.playPrevious()
-                                                    } else if (deltaX < -playerSwipeSensitivity.threshold) {
-                                                        player.playNext()
-                                                    }
-
-                                                }
-
-                                            }
-
-                                        )
-                                    }
+                                    .playerTrackSwipe(
+                                        player = player,
+                                        dragOffset = deltaX,
+                                        swipeEnabled = { !disablePlayerHorizontalSwipe },
+                                        threshold = { playerSwipeSensitivity.threshold },
+                                    )
                             )
                         }
                     }
@@ -2255,30 +2153,12 @@ fun Player(
                       }
 
                    val standaloneOverlayModifier = Modifier
-                            .pointerInput(Unit) {
-                                detectHorizontalDragGestures(
-                                    onHorizontalDrag = { _, dragAmount ->
-                                        deltaX += dragAmount
-                                    },
-                                    onDragStart = {
-                                        deltaX = 0f
-                                    },
-                                    onDragEnd = {
-                                        // Guest in a Listen Together room: the skip op reaches the central guard, which no-ops it
-                                        // and shows the throttled toast (spec-listen-together-guest-lock-hardening)
-                                        if (!disablePlayerHorizontalSwipe) {
-                                            if (deltaX > playerSwipeSensitivity.threshold) {
-                                                player.playPrevious()
-                                            } else if (deltaX < -playerSwipeSensitivity.threshold){
-                                                player.playNext()
-                                            }
-
-                                        }
-
-                                    }
-
-                                )
-                            }
+                            .playerTrackSwipe(
+                                player = player,
+                                dragOffset = deltaX,
+                                swipeEnabled = { !disablePlayerHorizontalSwipe },
+                                threshold = { playerSwipeSensitivity.threshold },
+                            )
                    GlassOverlayHost(
                         active = isShowingStandaloneLyrics,
                         settings = glassSettings,

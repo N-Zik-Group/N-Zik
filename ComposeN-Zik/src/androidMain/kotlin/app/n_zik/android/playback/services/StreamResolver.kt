@@ -17,7 +17,6 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.hasYouTubeAuthCookie
 import app.n_zik.innertube.models.PlayerResponse
 import com.metrolist.innertubex.extraction.ContentHints
-import io.ktor.client.call.body
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -30,10 +29,8 @@ import timber.log.Timber
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.security.potoken.PoTokenGenerator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
@@ -60,9 +57,7 @@ internal const val RESOLUTION_SLOW_THRESHOLD_MS = 10_000L
 /** Shared process-lifetime scope for stream work and catalogue enrichment. */
 internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.PLAYBACK)
 
-// PoTokenGenerator for metadata-only requests (playerResponseForMetadata).
-// Stream playback uses InnerTubeXPlayer's own PoTokenGenerator instance.
-private val poTokenGenerator = PoTokenGenerator()
+private val metadataPlayerResponseTransport = MetadataPlayerResponseTransport()
 
 private val webRemixFailedIds = Collections.synchronizedSet(mutableSetOf<String>())
 
@@ -409,39 +404,11 @@ fun clearStreamCaches() {
     Timber.tag(STREAM_RESOLVER_TAG).d("Stream URL, playback metadata and client failure caches cleared")
 }
 
-/**
- * Player response intended for metadata / playback-tracking retrieval.
- * Stream URLs of this response might not work — don't use them for playback.
- * Used for getting videoDetails, playbackTracking, audioConfig without resolving streams.
- */
+/** Fetches metadata and playback tracking without resolving playable streams. */
 suspend fun playerResponseForMetadata(
     videoId: String,
     playlistId: String? = null,
-): Result<PlayerResponse> {
-    Timber.tag(STREAM_RESOLVER_TAG).d("Fetching metadata player response for videoId: $videoId")
-
-    val signatureTimestamp: Int? = null
-
-    val sessionId = Store.getIosVisitorData() ?: Innertube.DEFAULT_VISITOR_DATA
-    val poToken = runCatching {
-        poTokenGenerator.getWebClientPoToken(videoId, sessionId)
-    }.getOrNull()
-
-    return Innertube.player(
-        videoId = videoId,
-        playlistId = playlistId,
-        signatureTimestamp = signatureTimestamp,
-        poToken = poToken?.playerRequestPoToken,
-    ).let { httpResponse ->
-        runCatching {
-            httpResponse.body<PlayerResponse>()
-        }.onSuccess {
-            Timber.tag(STREAM_RESOLVER_TAG).d("Successfully fetched metadata player response")
-        }.onFailure {
-            Timber.tag(STREAM_RESOLVER_TAG).e(it, "Failed to fetch metadata player response")
-        }
-    }
-}
+): Result<PlayerResponse> = metadataPlayerResponseTransport.fetch(videoId, playlistId)
 
 /**
  * S5 (offline gate, 2026-10-22): true when [videoId] is a network-only stream id

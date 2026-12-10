@@ -96,7 +96,6 @@ import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
@@ -147,7 +146,6 @@ import app.n_zik.android.playback.utils.BitmapProvider
 import app.n_zik.android.playback.utils.NZikRadio
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.MyDownloadService
-import app.n_zik.android.playback.utils.SessionBitmapLoader
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.imageQualityFormatKey
@@ -801,23 +799,8 @@ class PlayerServiceModern : MediaLibraryService(),
         )
     }
 
-    private fun buildLibrarySession(sessionPlayer: Player): MediaLibrarySession {
-        val openPlayerSessionActivity = PendingIntent.getActivity(
-            this,
-            OpenPlayerSessionActivityRequestCode,
-            Intent(this, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_OPEN_PLAYER_TOKEN, openPlayerToken),
-            FLAG_ACTIVITY_NEW_TASK or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        return MediaLibrarySession.Builder(this, sessionPlayer, mediaLibrarySessionCallback)
-            .setCommandButtonsForMediaItems(listOf(AutoSessionConstants.removeContainerDislikeButton(this)))
-            .setBitmapLoader(
-                SessionBitmapLoader(this, coroutineScope, 250 * resources.displayMetrics.density.toInt())
-            )
-            .setPeriodicPositionUpdateEnabled(false)
-            .setSessionActivity(openPlayerSessionActivity)
-            .build()
-    }
+    private fun buildLibrarySession(sessionPlayer: Player): MediaLibrarySession =
+        createPlaybackLibrarySession(this, sessionPlayer, mediaLibrarySessionCallback, coroutineScope, openPlayerToken)
 
     /** Creates (or tears down) the LastFM scrobble manager based on the current settings: toggle ON + session key + API keys all required. */
     private fun maybeSetupLastFmScrobbleManager() {
