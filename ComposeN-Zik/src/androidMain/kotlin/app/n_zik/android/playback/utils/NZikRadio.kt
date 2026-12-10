@@ -483,14 +483,7 @@ class NZikRadio(
         }
 
         val extendedShuffleOrder = if (extendShuffleOrder && player.shuffleModeEnabled) {
-            val timeline = player.currentTimeline
-            val order = IntArray(endIndex + items.size) { it }
-            var next = timeline.getFirstWindowIndex(true)
-            repeat(endIndex) { slot ->
-                order[slot] = next
-                next = timeline.getNextWindowIndex(next, Player.REPEAT_MODE_OFF, true)
-            }
-            order
+            extendedRadioShuffleOrder(player.currentTimeline, endIndex, items.size)
         } else null
 
         player.addMediaItems(items)

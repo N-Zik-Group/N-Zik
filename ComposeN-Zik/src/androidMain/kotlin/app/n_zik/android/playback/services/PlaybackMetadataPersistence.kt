@@ -11,6 +11,11 @@ import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isGenericReleaseChannel
+import androidx.media3.common.Player
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal suspend fun persistCurrentPlaybackMetadata(item: MediaItem) {
     // Seed metadata before the resolver can insert a placeholder for its foreign keys.
@@ -49,4 +54,22 @@ internal suspend fun backfillStoredPlaybackDuration(
     val song = songs.findByIdDirect(id) ?: return
     if ((song.durationText?.let(::durationTextToMillis) ?: 0L) > 0L) return
     songs.updateDurationIfUnchanged(id, song.durationText, formatAsDuration(durationMs))
+}
+
+internal fun persistMissingPlaybackDuration(
+    context: Context,
+    player: Player,
+    scope: CoroutineScope,
+) {
+    val item = player.currentMediaItem ?: return
+    if (item.isLocal || ListenTogetherPlayerBridge.isListenTogetherItem(item) || player.isCurrentMediaItemLive) return
+    val declaredDuration = item.mediaMetadata.extras?.getString("durationText")
+    if (declaredDuration != null && durationTextToMillis(declaredDuration) > 0) return
+    val durationMs = player.duration
+    if (durationMs < 1000) return
+    val id = item.sessionArtistTrackId()
+    val profile = getActiveProfile(context)
+    scope.launch(NzikDispatchers.DATA) {
+        backfillStoredPlaybackDuration(context, profile, id, durationMs)
+    }
 }

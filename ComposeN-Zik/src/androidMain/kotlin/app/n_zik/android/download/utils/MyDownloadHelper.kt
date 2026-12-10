@@ -204,13 +204,10 @@ object MyDownloadHelper {
     /** Defers the stale-download toast until the app window has focus. */
     internal val pendingStaleStartupCount = MutableStateFlow(0)
 
-    // Batch download tracking for "download all" progress notification
-    var batchTotal = 0
-        private set
-    var batchCompleted = 0
-        private set
-    var isBatchActive = false
-        private set
+    private val batchProgress = BatchDownloadProgress()
+    val batchTotal: Int get() = batchProgress.batchTotal
+    val batchCompleted: Int get() = batchProgress.batchCompleted
+    val isBatchActive: Boolean get() = batchProgress.isBatchActive
 
     fun isSongDownloaded(songId: String): Boolean {
         return downloads.value.values.any {
@@ -219,32 +216,16 @@ object MyDownloadHelper {
     }
 
     @Synchronized
-    fun startBatchDownload(total: Int) {
-        batchTotal = total
-        batchCompleted = 0
-        isBatchActive = true
-        Timber.tag("MyDownloadHelper").d("startBatchDownload: total=$total")
-    }
+    fun startBatchDownload(total: Int) = batchProgress.startBatchDownload(total)
 
     @Synchronized
-    fun incrementBatchCompleted() {
-        if (!isBatchActive) return
-        batchCompleted += 1
-    }
+    fun incrementBatchCompleted() = batchProgress.incrementBatchCompleted()
 
     @Synchronized
-    fun skipBatchCompleted(count: Int) {
-        if (!isBatchActive) return
-        batchCompleted += count
-        Timber.tag("MyDownloadHelper").d("skipBatchCompleted: skipped=$count, completed=$batchCompleted")
-    }
+    fun skipBatchCompleted(count: Int) = batchProgress.skipBatchCompleted(count)
 
     @Synchronized
-    fun resetBatch() {
-        batchTotal = 0
-        batchCompleted = 0
-        isBatchActive = false
-    }
+    fun resetBatch() = batchProgress.resetBatch()
 
     fun getDownload(songId: String): Flow<Download?> {
         return downloads.map { it[songId] }

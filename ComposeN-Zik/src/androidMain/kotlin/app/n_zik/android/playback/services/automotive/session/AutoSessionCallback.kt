@@ -637,21 +637,13 @@ class AutoSessionCallback(
 
     /** Called under the publication lock, for the browser that received this detail. */
     private fun noteCurrentContainer(browser: MediaSession.ControllerInfo, parentId: String, profile: String) {
-        val parts = parentId.split('/', limit = 3)
-        val action = when (parts.first()) {
-            PlayerServiceModern.ALBUM, AutoSessionConstants.ID_ALBUMS_ONDEVICE ->
-                AutoSessionConstants.ACTION_DISLIKE_ALBUM.takeIf { parts.size == 2 }
-            PlayerServiceModern.ARTIST -> AutoSessionConstants.ACTION_DISLIKE_ARTIST
-            AutoSessionConstants.ID_ARTISTS_ONDEVICE -> AutoSessionConstants.ACTION_DISLIKE_ARTIST.takeIf { parts.size == 2 }
-            else -> null
-        }
-        val id = parts.getOrNull(1)?.takeIf(String::isNotBlank)
-        if (action == null || id == null) {
+        val target = parseAutoFavoriteContainer(parentId)
+        if (target == null) {
             currentContainers.remove(browser)
             return
         }
         val owner = ProfileWorkOwner.capture(context)?.takeIf { it.id == profile } ?: return
-        currentContainers[browser] = CurrentContainer(action, id, owner)
+        currentContainers[browser] = CurrentContainer(target.action, target.id, owner)
     }
 
     @OptIn(UnstableApi::class)

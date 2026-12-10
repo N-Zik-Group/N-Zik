@@ -151,7 +151,6 @@ import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.playback.utils.SessionBitmapLoader
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.imageQualityFormatKey
 import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
@@ -1571,7 +1570,7 @@ class PlayerServiceModern : MediaLibraryService(),
                 Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
             )
         ) {
-            persistMissingPlaybackDuration(player)
+            persistMissingPlaybackDuration(this, player, coroutineScope)
         }
         if (events.containsAny(
                 Player.EVENT_IS_PLAYING_CHANGED,
@@ -1585,20 +1584,6 @@ class PlayerServiceModern : MediaLibraryService(),
         ) {
             updateWidgets()
             refreshMedley()
-        }
-    }
-
-    private fun persistMissingPlaybackDuration(player: Player) {
-        val item = player.currentMediaItem ?: return
-        if (item.isLocal || ListenTogetherPlayerBridge.isListenTogetherItem(item) || player.isCurrentMediaItemLive) return
-        val declaredDuration = item.mediaMetadata.extras?.getString("durationText")
-        if (declaredDuration != null && durationTextToMillis(declaredDuration) > 0) return
-        val durationMs = player.duration
-        if (durationMs < 1000) return
-        val id = item.sessionArtistTrackId()
-        val profile = getActiveProfile(this)
-        coroutineScope.launch(NzikDispatchers.DATA) {
-            backfillStoredPlaybackDuration(this@PlayerServiceModern, profile, id, durationMs)
         }
     }
 

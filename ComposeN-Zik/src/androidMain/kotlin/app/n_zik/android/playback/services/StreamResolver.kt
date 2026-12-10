@@ -112,14 +112,8 @@ fun getFailedClientNames(videoId: String): Set<String> {
     }
 }
 
-internal suspend fun upsertSongInfo(videoId: String, preferredAlbumId: String? = null): Album? {
-    if (videoId == justInserted) return null
-    return enrichPlaybackCatalogue(videoId, preferredAlbumId)
-}
-
-/** Skips catalogue enrichment for the last song format saved by a completed download. */
-@set:Synchronized
-private var justInserted: String = ""
+internal suspend fun upsertSongInfo(videoId: String, preferredAlbumId: String? = null): Album? =
+    enrichPlaybackCatalogueUnlessJustDownloaded(videoId, preferredAlbumId)
 
 @NonBlocking
 internal suspend fun upsertSongFormat(
@@ -131,17 +125,9 @@ internal suspend fun upsertSongFormat(
     downloadQuality: String? = null,
     isCurrent: () -> Boolean = { true },
 ) {
-    try {
-        val formatToSave = completedDownloadFormat(
-            videoId, format, perceptualLoudnessDb, playbackUrl, audioConfigLoudnessDb, downloadQuality,
-        )
-        saveFormatSafe(formatToSave, isCurrent, createPlaceholder = true, fromCompletedDownload = true)
-        justInserted = videoId
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Timber.tag(STREAM_RESOLVER_TAG).w(error, "Unable to save song format")
-    }
+    publishCompletedDownloadFormat(
+        videoId, format, perceptualLoudnessDb, playbackUrl, audioConfigLoudnessDb, downloadQuality, isCurrent,
+    )
 }
 
 /**
