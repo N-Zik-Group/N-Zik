@@ -7,7 +7,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,19 +21,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.enums.MusicAnimationType
 import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.nowPlayingIndicatorKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.shouldBePlaying
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)

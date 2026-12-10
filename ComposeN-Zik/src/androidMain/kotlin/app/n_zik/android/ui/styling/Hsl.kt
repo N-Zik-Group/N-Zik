@@ -1,6 +1,5 @@
 package app.n_zik.android.ui.styling
 
-import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
@@ -8,11 +7,6 @@ import androidx.core.graphics.ColorUtils
 @Suppress("NOTHING_TO_INLINE")
 @JvmInline
 value class Hsl(@PublishedApi internal val raw: FloatArray) {
-    object Saver : androidx.compose.runtime.saveable.Saver<Hsl, FloatArray> {
-        override fun restore(value: FloatArray) = value.hsl
-        override fun SaverScope.save(value: Hsl) = value.raw
-    }
-
     init {
         assert(raw.size == 3) { "Invalid Hsl value! Expected size: 3, actual size: ${raw.size}" }
     }

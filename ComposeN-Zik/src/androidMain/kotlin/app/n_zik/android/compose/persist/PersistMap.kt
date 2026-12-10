@@ -1,6 +1,5 @@
 package app.n_zik.android.compose.persist
 
-import android.util.Log
 import androidx.compose.runtime.compositionLocalOf
 
 typealias PersistMap = HashMap<String, Any?>

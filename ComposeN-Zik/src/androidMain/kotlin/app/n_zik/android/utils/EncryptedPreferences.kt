@@ -51,25 +51,10 @@ const val ytCookieExpiredKey = "ytCookieExpired"
 
 // Proxy password encrypted key (migrated from regular preferences)
 const val proxyPasswordEncryptedKey = "proxyPasswordEncrypted"
-const val proxyPasswordMigratedKey = "proxyPasswordMigrated"
 
 fun clearEncryptedPreferencesCache() {
     cachedEncryptedPreferences = null
 }
-
-inline fun <reified T : Enum<T>> EncryptedSharedPreferences.getEnum(
-    key: String,
-    defaultValue: T
-): T =
-    getString(key, null)?.let {
-        try {
-            enumValueOf<T>(it)
-        } catch (e: IllegalArgumentException) {
-            null
-        }
-    } ?: defaultValue
-
-
 
 val Context.encryptedPreferences: SharedPreferences
     get() = encryptedPreferencesForProfile(getActiveProfile(applicationContext))
@@ -108,34 +93,12 @@ fun rememberEncryptedPreference(key: String, defaultValue: Int): MutableState<In
     }
 }
 
-
-
-@Composable
-fun rememberEncryptedPreference(key: String, defaultValue: Float): MutableState<Float> {
-    val context = LocalContext.current
-    return remember {
-        mutableStateEncryptedPreferenceOf(context.encryptedPreferences.getFloat(key, defaultValue)) {
-            context.encryptedPreferences.edit { putFloat(key, it) }
-        }
-    }
-}
-
 @Composable
 fun rememberEncryptedPreference(key: String, defaultValue: String): MutableState<String> {
     val context = LocalContext.current
     return remember {
         mutableStateEncryptedPreferenceOf(context.encryptedPreferences.getString(key, null) ?: defaultValue) {
             context.encryptedPreferences.edit { putString(key, it) }
-        }
-    }
-}
-
-@Composable
-inline fun <reified T : Enum<T>> rememberEncryptedPreference(key: String, defaultValue: T): MutableState<T> {
-    val context = LocalContext.current
-    return remember {
-        mutableStateEncryptedPreferenceOf(context.encryptedPreferences.getEnum(key, defaultValue)) {
-            context.encryptedPreferences.edit { putEnum(key, it) }
         }
     }
 }

@@ -42,7 +42,6 @@ import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getDislikedIcon
-import app.n_zik.android.R
 
 @Composable
 fun VideoItem(

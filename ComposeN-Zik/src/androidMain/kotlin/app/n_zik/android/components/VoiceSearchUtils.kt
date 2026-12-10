@@ -14,7 +14,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
-import app.n_zik.android.R
 import timber.log.Timber
 import java.util.Locale
 

@@ -17,8 +17,6 @@ import app.n_zik.android.components.glass.GlassToolbarLoading
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.isRecommendationEnabledKey
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
 
 internal fun showSmartShuffleResult(addedCount: Int) {

@@ -4,13 +4,10 @@ import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,17 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.utils.plus
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.secondary
 import app.n_zik.android.R
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
-import app.n_zik.android.typography
 import timber.log.Timber
 
 @ExperimentalAnimationApi

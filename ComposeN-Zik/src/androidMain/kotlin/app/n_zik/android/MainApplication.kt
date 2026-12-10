@@ -61,7 +61,6 @@ import app.n_zik.android.modules.ModuleDownloadCancelReceiver
 import app.n_zik.android.modules.ModuleUpdateStatus
 import app.n_zik.android.musicbrainz.MBCircuitBreakerPersistence
 import app.n_zik.android.musicbrainz.MBLogger
-import app.n_zik.android.musicbrainz.MBNetwork
 import app.n_zik.android.musicbrainz.MusicBrainz
 import app.n_zik.android.playback.services.InnerTubeXPlayer
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
@@ -71,7 +70,6 @@ import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.mbCircuitFailuresKey
 import app.n_zik.android.utils.mbCircuitOpenUntilKey
 import app.n_zik.android.utils.preferences

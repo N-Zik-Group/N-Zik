@@ -37,11 +37,6 @@ object YouTubeSync {
     }
 
     @UnstableApi
-    suspend fun toggleSongLikeState(context: Context, mediaItem: MediaItem) {
-        updateFavorite(context, mediaItem, FavoriteAction.Toggle)
-    }
-
-    @UnstableApi
     internal fun launchFavoriteUpdate(context: Context, items: List<MediaItem>, action: FavoriteAction) {
         val app = context.applicationContext
         val owner = ProfileWorkOwner.capture(app) ?: return
