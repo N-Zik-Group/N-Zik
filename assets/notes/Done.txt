@@ -2213,6 +2213,11 @@ Refactor:
   - Preserve the existing playback and storage contracts and JUnit entry points. Remove confirmed unused Kotlin declarations, the unused Innertube wrapper, and unused imports.
   - Assemble Debug and pass 94 focused tests after the quick review. On Pixel, verify playback, queue, lyrics, and landscape. Record the remaining swipe and local playlist write checks and the interrupted Minified64 run in the review plan.
 
+- refactor(android): close the audited Mobile cleanup and extractions
+  - Move playlist-visit refresh in Android Auto, batch download quality refresh, and incoming room moderation to their domain helpers. Split crossfade test scenarios while retaining their JUnit entry points.
+  - Remove the 31 audited constants, getters and unused scope, the unobserved Listen Together buffering list, and an unused lyrics preference observer. Preserve active settings, buffering events, resource files, and serialized fields.
+  - Build Debug and verify playback, lyrics, a playlist menu, and a two-track download quality renewal on Pixel. Pass 55 focused tests after review, including partial renewal, invalidated Auto access, and incoming room moderation. Record the pre-existing settings test timeout.
+
 Other:
 
 Player, queue and audio:
