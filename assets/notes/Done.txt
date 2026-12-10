@@ -2218,6 +2218,13 @@ Refactor:
   - Remove the 31 audited constants, getters and unused scope, the unobserved Listen Together buffering list, and an unused lyrics preference observer. Preserve active settings, buffering events, resource files, and serialized fields.
   - Build Debug and verify playback, lyrics, a playlist menu, and a two-track download quality renewal on Pixel. Pass 55 focused tests after review, including partial renewal, invalidated Auto access, and incoming room moderation. Record the pre-existing settings test timeout.
 
+- refactor(android): complete the remaining Mobile decomposition
+  - Record the 56 reviewed owners, with 49 extractions and seven owners retained. Preserve Media3 handoff, playlist action order, preference keys, Room schemas and JUnit entry points.
+  - Move carousel artwork and retry handling, playlist and library presentation, saved navigation and profile documents, Android Auto commands, Bridge streaming, and Listen Together preparation into their owning components.
+  - Move incoming WebSocket frame handling inside DiscordRPC. Remove verified unused Kotlin imports and declarations, unused Room queries and inactive Innertube comments.
+  - Preserve the carousel's Media3 reads when Compose recomposes the page. Assemble Debug and pass 58 Mobile and 10 DiscordRPC focused tests. Verify track, artwork and palette transitions in portrait and landscape on Pixel.
+  - Record the pre-existing Android Auto and Rewind assertions and the session-only MockK 1.14.12 diagnostic in the review plan.
+
 Other:
 
 Player, queue and audio:
