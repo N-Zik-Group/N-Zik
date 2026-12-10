@@ -216,12 +216,17 @@ jobs:
     permissions:
       contents: write  
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: Download signed APK
         uses: actions/download-artifact@v8.0.2
         with:
           name: signed-apk
 
       - name: Upload built APK to pre-release
+        id: release
         uses: softprops/action-gh-release@v3
         with:
           files: '*.apk'
@@ -298,6 +303,14 @@ jobs:
             
           token: ${{ secrets.GITHUB_TOKEN }}
           generate_release_notes: true
+
+      - name: Append the common YouTube usage warning
+        uses: actions/github-script@v9
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        with:
+          script: |
+            await require('./.github/scripts/release_warning.cjs')({ github, repo: context.repo, releaseId: process.env.RELEASE_ID });
 
   cleanup-old-dev-releases:
     needs: [upload-to-release]

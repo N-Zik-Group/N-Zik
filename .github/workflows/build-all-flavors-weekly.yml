@@ -248,6 +248,7 @@ jobs:
         with:
           name: signed-apks
       - name: Upload built APK to release
+        id: release
         uses: softprops/action-gh-release@v3
         with:
           files: '*.apk'
@@ -329,6 +330,14 @@ jobs:
 
           token: ${{ secrets.GITHUB_TOKEN }}
           generate_release_notes: true
+
+      - name: Append the common YouTube usage warning
+        uses: actions/github-script@v9
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        with:
+          script: |
+            await require('./.github/scripts/release_warning.cjs')({ github, repo: context.repo, releaseId: process.env.RELEASE_ID });
           
   close-issues: 
     needs: [upload-to-release, versioning]
