@@ -13,7 +13,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.close
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
+import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.open
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.underlyingPlayer
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -188,4 +190,56 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.destroysDuringRecovery
     verify(exactly = 1) { session.release() }
     verify(exactly = 1) { outgoing.player.release() }
     verify(exactly = 1) { incoming.player.release() }
+}
+
+internal fun PlayerServiceModernCrossfadeAudioSessionTest.swapsPerPlayerSessions() {
+    val primary = this.Target("A", 41)
+    val preloaded = this.Target("B", 42)
+    prepareHandoff(primary, preloaded)
+
+    startPreparedCrossfade()
+
+    assertSame(preloaded.player, service.player)
+    assertTrue(field("isCrossfading").getBoolean(service))
+    verify(exactly = 0) { primary.player.stop() }
+    verify(exactly = 0) { primary.player.release() }
+    assertSessions(open(41), close(41), open(42))
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun PlayerServiceModernCrossfadeAudioSessionTest.completesWithOutgoingSessionClosed() =
+    assertOutgoingSessionClosedBeforeRelease {
+        scheduler.advanceTimeBy(3001L)
+        scheduler.runCurrent()
+    }
+
+internal fun PlayerServiceModernCrossfadeAudioSessionTest.cancelsWithOutgoingSessionClosed() =
+    assertOutgoingSessionClosedBeforeRelease { invoke("cancelCrossfadeAndReset") }
+
+private fun PlayerServiceModernCrossfadeAudioSessionTest.assertOutgoingSessionClosedBeforeRelease(finishCrossfade: () -> Unit) {
+    val outgoing = this.Target("A", 41)
+    val incoming = this.Target("B", 42)
+    prepareHandoff(outgoing, incoming)
+    startPreparedCrossfade()
+    val handoffSessions = listOf(open(41), close(41), open(42))
+    assertEquals(handoffSessions, sessionHistory())
+
+    val sessionsAtDisposal = mutableListOf<List<Pair<String?, Int>>>()
+    every { outgoing.player.stop() } answers {
+        sessionsAtDisposal.add(sessionHistory())
+        Unit
+    }
+    every { outgoing.player.release() } answers {
+        sessionsAtDisposal.add(sessionHistory())
+        Unit
+    }
+
+    finishCrossfade()
+
+    val cleanupSessions = handoffSessions + close(41)
+    assertEquals(listOf(cleanupSessions, cleanupSessions), sessionsAtDisposal)
+    assertEquals(cleanupSessions, sessionHistory())
+    verify(exactly = 1) { outgoing.player.stop() }
+    verify(exactly = 1) { outgoing.player.release() }
+    verify(exactly = 0) { incoming.player.release() }
 }
