@@ -59,20 +59,6 @@ interface ArtistTable {
     fun allInLibrary( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>>
 
     /**
-     * @return all songs of following artists
-     */
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM SongArtistMap sam
-        JOIN Artist A ON A.id = sam.artistId
-        JOIN Song S ON S.id = sam.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-        ORDER BY S.ROWID
-        LIMIT :limit
-    """)
-    fun allSongsInFollowing( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
-
-    /**
      * @return all songs of artists in library (not just followed)
      */
     @Query("""
@@ -153,13 +139,6 @@ interface ArtistTable {
      */
     @Query("SELECT DISTINCT * FROM Artist WHERE mbId = :mbId LIMIT 1")
     suspend fun getByMbId( mbId: String ): Artist?
-
-    /**
-     * @param channelId of a YouTube channel
-     * @return [Artist] that has [Artist.youtubeChannelId] matches [channelId]
-     */
-    @Query("SELECT DISTINCT * FROM Artist WHERE youtubeChannelId = :channelId LIMIT 1")
-    suspend fun getByYoutubeChannelId( channelId: String ): Artist?
 
     /**
      * @return followed or in-library artists that still have no MusicBrainz metadata
@@ -350,18 +329,7 @@ interface ArtistTable {
      * Toggles [Artist.bookmarkedAt]: not followed → current time (millis),
      * followed → NULL. Returns the number of rows updated.
      */
-    @Query("""
-        UPDATE Artist
-        SET bookmarkedAt = CASE
-            WHEN bookmarkedAt IS NULL THEN strftime('%s', 'now') * 1000
-            ELSE NULL
-        END,
-        lastFetch = CASE
-            WHEN bookmarkedAt IS NULL THEN NULL
-            ELSE lastFetch
-        END
-        WHERE id = :artistId
-    """)
+    @Query(TOGGLE_ARTIST_FOLLOW)
     suspend fun toggleFollow( artistId: String ): Int
 
     /**
@@ -373,18 +341,7 @@ interface ArtistTable {
      * @param artistId artist identifier to update
      * @param followState target state: true = followed, false = disliked, null = neutral
      */
-    @Query("""
-        UPDATE Artist
-        SET bookmarkedAt = CASE
-            WHEN :followState = 1 THEN strftime('%s', 'now') * 1000
-            ELSE NULL
-        END,
-        dislikedAt = CASE
-            WHEN :followState = 0 THEN strftime('%s', 'now') * 1000
-            ELSE NULL
-        END
-        WHERE id = :artistId
-    """)
+    @Query(SET_ARTIST_FOLLOW_STATE)
     suspend fun followState( artistId: String, followState: Boolean? ): Int
 
     /**
@@ -396,21 +353,7 @@ interface ArtistTable {
      * @param artistId of artist to be updated
      * @return number of rows affected
      */
-    @Query("""
-        UPDATE Artist
-        SET
-            bookmarkedAt = CASE
-                WHEN dislikedAt IS NULL AND bookmarkedAt IS NULL THEN strftime('%s', 'now') * 1000
-                WHEN dislikedAt IS NULL THEN NULL
-                ELSE NULL
-            END,
-            dislikedAt = CASE
-                WHEN dislikedAt IS NULL AND bookmarkedAt IS NOT NULL THEN strftime('%s', 'now') * 1000
-                WHEN dislikedAt IS NOT NULL THEN NULL
-                ELSE NULL
-            END
-        WHERE id = :artistId
-    """)
+    @Query(ROTATE_ARTIST_LIKE_STATE)
     suspend fun rotateLikeState( artistId: String ): Int
 
     /**
@@ -426,41 +369,16 @@ interface ArtistTable {
     @Query("UPDATE Artist SET lastFetch = NULL WHERE id = :artistId")
     suspend fun resetFetchTtl( artistId: String ): Int
 
-    @Query("""
-        UPDATE Artist
-        SET bookmarkedAt = CASE
-                WHEN bookmarkedAt IS NULL THEN strftime('%s', 'now') * 1000
-                ELSE NULL
-            END,
-            dislikedAt = NULL
-        WHERE id = :artistId
-    """)
+    @Query(TOGGLE_ARTIST_BOOKMARK)
     suspend fun toggleBookmark( artistId: String ): Int
 
     /**
      * @return like state of artist: true = followed, false = disliked, null = neutral
      */
-    @Query("""
-        SELECT CASE
-            WHEN dislikedAt IS NOT NULL THEN 0
-            WHEN bookmarkedAt IS NOT NULL THEN 1
-            ELSE NULL
-        END
-        FROM Artist
-        WHERE id = :artistId
-    """)
+    @Query(ARTIST_LIKE_STATE)
     fun likeState( artistId: String ): Flow<Boolean?>
 
-    @Query("""
-        SELECT id as artistId,
-            CASE
-                WHEN dislikedAt IS NOT NULL THEN 0
-                WHEN bookmarkedAt IS NOT NULL THEN 1
-                ELSE NULL
-            END as bookmarkState
-        FROM Artist
-        WHERE id IN (:artistIds)
-    """)
+    @Query(ARTIST_BOOKMARK_STATES)
     fun getBookmarkStatesForArtists( artistIds: List<String> ): Flow<List<ArtistBookmarkState>>
 
     /**

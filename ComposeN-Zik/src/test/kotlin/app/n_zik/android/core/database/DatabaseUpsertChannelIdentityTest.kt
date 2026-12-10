@@ -11,7 +11,6 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
-import io.mockk.verify
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.models.NavigationEndpoint

@@ -158,9 +158,6 @@ interface SongPlaylistMapTable {
     """)
     fun isMapped( songId: String ): Flow<Boolean>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM SongPlaylistMap WHERE songId = :songId)")
-    suspend fun isMappedSync( songId: String ): Boolean
-
     /**
      * Batch variant of [isMapped]: checks a whole list of songs with a single query.
      *
@@ -421,9 +418,6 @@ interface SongPlaylistMapTable {
 
     @Query("SELECT * FROM SongPlaylistMap WHERE songId = :songId")
     suspend fun getAllForSong(songId: String): List<SongPlaylistMap>
-
-    @Query("SELECT DISTINCT songId FROM SongPlaylistMap")
-    fun allMappedSongIds(): Flow<List<String>>
 
     /** Synchronous mirror of [sortSongsByPosition] for the PC bridge: only mapped songs that exist, in playlist order. */
     @Query("""

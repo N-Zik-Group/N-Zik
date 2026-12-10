@@ -62,20 +62,6 @@ interface AlbumTable {
     fun allInLibrary( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
 
     /**
-     * @return all songs of bookmarked albums
-     */
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM SongAlbumMap sam
-        JOIN Album A ON A.id = sam.albumId
-        JOIN Song S ON S.id = sam.songId
-        WHERE A.bookmarkedAt IS NOT NULL
-        ORDER BY S.ROWID
-        LIMIT :limit
-    """)
-    fun allSongsInBookmarked( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
-
-    /**
      * @return all songs of albums in library (not just bookmarked)
      */
     @Query("""
@@ -134,13 +120,6 @@ interface AlbumTable {
      */
     @Query("SELECT DISTINCT * FROM Album WHERE mbId = :mbId LIMIT 1")
     suspend fun getByMbId( mbId: String ): Album?
-
-    /**
-     * @param albumId of a YouTube album
-     * @return [Album] that has [Album.youtubeAlbumId] matches [albumId]
-     */
-    @Query("SELECT DISTINCT * FROM Album WHERE youtubeAlbumId = :albumId LIMIT 1")
-    suspend fun getByYoutubeAlbumId( albumId: String ): Album?
 
     /**
      * @return bookmarked or in-library albums that still have no MusicBrainz metadata
@@ -255,35 +234,14 @@ interface AlbumTable {
      * @return whether [Album] with id [albumId] is bookmarked,
      * if album doesn't exist, return default value - `false`
      */
-    @Query("""
-        SELECT 
-            CASE
-                WHEN bookmarkedAt IS NOT NULL THEN 1   
-                ELSE 0
-            END
-        FROM Album
-        WHERE id = :albumId 
-    """)
+    @Query(IS_ALBUM_BOOKMARKED)
     fun isBookmarked( albumId: String ): Flow<Boolean>
 
     /**
      * Toggles [Album.bookmarkedAt]: not bookmarked → current time (millis),
      * bookmarked → NULL. Returns the number of rows updated.
      */
-    @Query("""
-        UPDATE Album
-        SET bookmarkedAt = 
-            CASE 
-                WHEN bookmarkedAt IS NULL THEN strftime('%s', 'now') * 1000
-                ELSE NULL
-            END,
-            lastFetch = 
-            CASE 
-                WHEN bookmarkedAt IS NULL THEN NULL
-                ELSE lastFetch
-            END
-        WHERE id = :albumId
-    """)
+    @Query(TOGGLE_ALBUM_BOOKMARK)
     suspend fun toggleBookmark( albumId: String ): Int
 
     /**
@@ -295,25 +253,7 @@ interface AlbumTable {
      * @param albumId album identifier to update its [Album.bookmarkedAt]
      * @param bookmarked target bookmark state
      */
-    @Query("""
-        UPDATE Album
-        SET bookmarkedAt = 
-            CASE 
-                WHEN :bookmarked = 1 THEN strftime('%s', 'now') * 1000
-                ELSE NULL
-            END,
-            dislikedAt = 
-            CASE 
-                WHEN :bookmarked = 1 THEN NULL
-                ELSE dislikedAt
-            END,
-            lastFetch = 
-            CASE 
-                WHEN :bookmarked = 1 AND bookmarkedAt IS NULL THEN NULL
-                ELSE lastFetch
-            END
-        WHERE id = :albumId
-    """)
+    @Query(SET_ALBUM_BOOKMARK_STATE)
     suspend fun bookmarkState( albumId: String, bookmarked: Boolean ): Int
 
     /**
@@ -326,20 +266,7 @@ interface AlbumTable {
      * @param bookmarked target bookmark state
      * @param disliked target dislike state
      */
-    @Query("""
-        UPDATE Album
-        SET bookmarkedAt =
-            CASE
-                WHEN :bookmarked = 1 THEN strftime('%s', 'now') * 1000
-                ELSE NULL
-            END,
-            dislikedAt =
-            CASE
-                WHEN :disliked = 1 THEN strftime('%s', 'now') * 1000
-                ELSE NULL
-            END
-        WHERE id = :albumId
-    """)
+    @Query(SET_ALBUM_LIKE_STATE)
     suspend fun likeState( albumId: String, bookmarked: Boolean, disliked: Boolean ): Int
 
     /**
@@ -351,25 +278,7 @@ interface AlbumTable {
      * @param albumId of album to be updated
      * @return number of rows affected
      */
-    @Query("""
-        UPDATE Album
-        SET
-            bookmarkedAt = CASE
-                WHEN dislikedAt IS NULL AND bookmarkedAt IS NULL THEN strftime('%s', 'now') * 1000
-                WHEN dislikedAt IS NULL THEN NULL
-                ELSE NULL
-            END,
-            dislikedAt = CASE
-                WHEN dislikedAt IS NULL AND bookmarkedAt IS NOT NULL THEN strftime('%s', 'now') * 1000
-                WHEN dislikedAt IS NOT NULL THEN NULL
-                ELSE NULL
-            END,
-            lastFetch = CASE
-                WHEN dislikedAt IS NULL AND bookmarkedAt IS NULL THEN NULL
-                ELSE lastFetch
-            END
-        WHERE id = :albumId
-    """)
+    @Query(ROTATE_ALBUM_LIKE_STATE)
     suspend fun rotateLikeState( albumId: String ): Int
 
     /**
@@ -388,27 +297,10 @@ interface AlbumTable {
     /**
      * @return like state of album: true = bookmarked, false = disliked, null = neutral
      */
-    @Query("""
-        SELECT CASE
-            WHEN dislikedAt IS NOT NULL THEN 0
-            WHEN bookmarkedAt IS NOT NULL THEN 1
-            ELSE NULL
-        END
-        FROM Album
-        WHERE id = :albumId
-    """)
+    @Query(ALBUM_LIKE_STATE)
     fun likeState( albumId: String ): Flow<Boolean?>
 
-    @Query("""
-        SELECT id as albumId,
-            CASE
-                WHEN dislikedAt IS NOT NULL THEN 0
-                WHEN bookmarkedAt IS NOT NULL THEN 1
-                ELSE NULL
-            END as bookmarkState
-        FROM Album
-        WHERE id IN (:albumIds)
-    """)
+    @Query(ALBUM_BOOKMARK_STATES)
     fun getBookmarkStatesForAlbums( albumIds: List<String> ): Flow<List<AlbumBookmarkState>>
 
     /**

@@ -14,7 +14,6 @@ import app.n_zik.android.PINNED_PREFIX
 
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
@@ -49,34 +48,6 @@ interface PlaylistTable {
         LIMIT :limit
     """)
     fun allSongs( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
-
-    /**
-     * @return list of songs that were mapped to at least 1 **pinned** playlist
-     */
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM SongPlaylistMap spm
-        JOIN Song S ON S.id = spm.songId
-        JOIN Playlist P ON P.id = spm.playlistId
-        WHERE P.name LIKE '$PINNED_PREFIX%' COLLATE NOCASE
-        ORDER BY S.ROWID
-        LIMIT :limit
-    """)
-    fun allPinnedSongs( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
-
-    /**
-     * @return list of songs that belong YouTube private playlist
-     */
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM SongPlaylistMap spm
-        JOIN Song S ON S.id = spm.songId
-        JOIN Playlist P ON P.id = spm.playlistId
-        WHERE P.isYoutubePlaylist
-        ORDER BY S.ROWID
-        LIMIT :limit
-    """)
-    fun allYTPlaylistSongs( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     /**
      * @return all playlists from this table with number of songs they carry
@@ -200,9 +171,6 @@ interface PlaylistTable {
         WHERE name = :playlistName
     """)
     fun exists( playlistName: String ): Flow<Boolean>
-
-    @Query("SELECT COUNT(*) > 0 FROM Playlist WHERE name = :playlistName")
-    suspend fun existsDirect( playlistName: String ): Boolean
 
     /**
      * Toggles the [PINNED_PREFIX] on [Playlist.name]: unpinned → prefixed,
@@ -355,8 +323,5 @@ interface PlaylistTable {
         PlaylistSortBy.Custom       -> sortPreviewsByPosition( limit )
     }.map( sortOrder::applyTo ).take( limit )
     //</editor-fold>
-
-    @Query("SELECT id FROM Playlist WHERE browseId = 'SPOTIFY_IMPORT' OR browseId = 'RIPLAY_IMPORT' OR browseId LIKE '%_HOMESONGS'")
-    fun importPlaylistIds(): Flow<List<Long>>
 }
 

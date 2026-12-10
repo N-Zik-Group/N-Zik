@@ -1,6 +1,5 @@
 package app.n_zik.android.core.database
 
-import android.database.SQLException
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy

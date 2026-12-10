@@ -1,7 +1,6 @@
 package app.n_zik.android.core.database
 
 
-import android.database.SQLException
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -286,22 +285,6 @@ interface EventTable : RewindEventSource {
     /** Return the number of library songs listened to at least once: the distinct songs of the Song table owning at least one playback event (orphan events for songs removed from the library do not count). */
     @Query("SELECT COUNT(DISTINCT E.songId) FROM Event E JOIN Song S ON S.id = E.songId")
     suspend fun countListenedSongs(): Int
-
-    /**
-     * Total playtime of [songIds] over [from, to] in one query.
-     *
-     * @return sum of playtime in ms for the specified songs
-     */
-    @Query("SELECT IFNULL(SUM(E.playtime), 0) FROM Event E WHERE E.songId IN (:songIds) AND E.timestamp BETWEEN :from AND :to")
-    fun getSongsTotalPlayTimeBetween(songIds: List<String>, from: Long, to: Long = System.currentTimeMillis()): Flow<Long>
-
-    /**
-     * Sum of playtime of [songId] over [from, to].
-     *
-     * @return sum of playtime in ms
-     */
-    @Query("SELECT IFNULL(SUM(E.playtime), 0) FROM Event E WHERE E.songId = :songId AND E.timestamp BETWEEN :from AND :to")
-    fun getSongPlayTimeBetween(songId: String, from: Long, to: Long = System.currentTimeMillis()): Flow<Long>
 
     @Query("SELECT COUNT(*) FROM Event E WHERE E.songId = :songId")
     fun getPlayCount(songId: String): Flow<Int>

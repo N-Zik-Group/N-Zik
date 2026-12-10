@@ -12,7 +12,6 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.room.Transaction
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
@@ -188,19 +187,6 @@ interface SongTable {
     """)
     fun findAllTitleArtistContainsLiteral(searchTerm: String): Flow<List<Song>>
 
-    /** Case-insensitive match of [artistName] against [Song.artistsText], with [MODIFIED_PREFIX] stripped before comparison. */
-    @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
-        WHERE trim(
-            CASE 
-                WHEN artistsText LIKE '$MODIFIED_PREFIX%' THEN SUBSTR(artistsText, LENGTH('$MODIFIED_PREFIX') + 1)
-                ELSE artistsText
-            END
-        ) COLLATE NOCASE = trim(:artistName) COLLATE NOCASE
-    """)
-    fun findAllByArtist( artistName: String ): Flow<List<Song>>
-
     /** Inserts [song], silently skipping it when the row already exists (onConflict IGNORE). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore( song: Song )
@@ -235,108 +221,46 @@ interface SongTable {
     fun exists( songId: String ): Flow<Boolean>
 
     /** Whether [Song.likedAt] is set for [songId]; `false` when the row doesn't exist. */
-    @Query("""
-        SELECT COALESCE(
-            (
-                SELECT likedAt IS NOT NULL AND likedAt > 0
-                FROM Song 
-                WHERE id = :songId
-            )
-            , 0
-        ) 
-    """)
+    @Query(IS_SONG_LIKED)
     fun isLiked( songId: String ): Flow<Boolean>
 
-    @Query("SELECT COALESCE(likedAt IS NOT NULL AND likedAt > 0, 0) FROM Song WHERE id = :songId")
+    @Query(IS_SONG_LIKED_DIRECT)
     suspend fun isLikedDirect( songId: String ): Boolean
 
-    @Query("SELECT id FROM Song WHERE id IN (:songIds) AND likedAt > 0")
+    @Query(FIND_LIKED_SONG_IDS)
     suspend fun findLikedIdsDirect( songIds: List<String> ): List<String>
 
     /** Like tri-state of [songId]: `true` = liked, `false` = disliked, `null` = unset (neutral). */
-    @Query("""
-        SELECT 
-            CASE 
-                WHEN likedAt > 0 THEN 1
-                WHEN likedAt = -1 THEN 0
-                ELSE NULL 
-            END 
-        FROM Song 
-        WHERE id = :songId
-    """)
+    @Query(SONG_LIKE_STATE)
     fun likeState( songId: String ): Flow<Boolean?>
 
     /** Like states of [songIds] in one query (the rows convert to a Map). */
-    @Query("""
-        SELECT id as songId,
-            CASE 
-                WHEN likedAt > 0 THEN 1
-                WHEN likedAt = -1 THEN 0
-                ELSE NULL 
-            END as likeState
-        FROM Song 
-        WHERE id IN (:songIds)
-    """)
+    @Query(SONG_LIKE_STATES)
     fun getLikeStatesForSongs( songIds: List<String> ): Flow<List<SongLikeState>>
 
     /**
      * Rotates [Song.likedAt]: neutral (NULL) → liked (timestamp) → disliked (-1)
      * → neutral (NULL). Returns the number of rows affected.
      */
-    @Query("""
-        UPDATE Song  
-        SET likedAt = 
-            CASE  
-                WHEN likedAt IS NULL THEN strftime('%s', 'now') * 1000
-                WHEN likedAt > 0 THEN -1
-                ELSE NULL
-            END  
-        WHERE id = :songId
-    """)
+    @Query(ROTATE_SONG_LIKE_STATE)
     suspend fun rotateLikeState( songId: String ): Int
 
-    @Query("UPDATE Song SET likedAt = NULL WHERE likedAt = -1")
+    @Query(CLEAR_ALL_DISLIKED_SONGS)
     suspend fun clearAllDisliked(): Int
 
     /**
      * Toggles dislike: neutral (NULL) or liked (timestamp) → disliked (-1),
      * disliked (-1) → neutral (NULL). Returns the number of rows affected.
      */
-    @Query("""
-        UPDATE Song
-        SET likedAt = 
-            CASE
-                WHEN likedAt = -1 THEN NULL
-                WHEN likedAt IS NULL THEN -1
-                ELSE -1
-            END
-        WHERE id = :songId
-    """)
+    @Query(TOGGLE_SONG_DISLIKE)
     suspend fun toggleDislike( songId: String ): Int
 
     /** Toggles like: liked (non-null) → `null`, not liked → current time. Returns the number of rows affected. */
-    @Query("""
-        UPDATE Song
-        SET likedAt = 
-            CASE 
-                WHEN likedAt IS NOT NULL THEN NULL
-                ELSE strftime('%s', 'now') * 1000
-            END
-        WHERE id = :songId
-    """)
+    @Query(TOGGLE_SONG_LIKE)
     suspend fun toggleLike( songId: String ): Int
 
     /** Sets [Song.likedAt] from [likeState] (`true` = like, `false` = dislike, `null` = neutral). */
-    @Query("""
-        UPDATE Song
-        SET likedAt = 
-            CASE
-                WHEN :likeState = 0 THEN -1
-                WHEN :likeState = 1 THEN strftime('%s', 'now') * 1000 
-                ELSE :likeState 
-            END
-        WHERE id = :songId
-    """)
+    @Query(SET_SONG_LIKE_STATE)
     suspend fun likeState( songId: String, likeState: Boolean? ): Int
 
     /**
@@ -346,7 +270,7 @@ interface SongTable {
      * @param likedAt timestamp to set (in milliseconds)
      * @return number of rows affected
      */
-    @Query("UPDATE Song SET likedAt = :likedAt WHERE id = :songId")
+    @Query(SET_SONG_LIKED_AT)
     suspend fun likeState( songId: String, likedAt: Long ): Int
 
     /**
@@ -355,7 +279,7 @@ interface SongTable {
      * @param songId of song to query
      * @return the raw likedAt value (Long?)
      */
-    @Query("SELECT likedAt FROM Song WHERE id = :songId")
+    @Query(SONG_LIKED_AT)
     suspend fun getLikedAt(songId: String): Long?
 
     /**
