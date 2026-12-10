@@ -3,6 +3,7 @@ package app.n_zik.android.extensions.discord
 import com.metrolist.music.discordrpc.entities.Button
 import com.metrolist.music.discordrpc.entities.Timestamps
 import com.metrolist.music.discordrpc.ActivityType
+import com.metrolist.music.discordrpc.DiscordRpc
 
 /**
  * Media info needed to render a presence line (title/artist/album/song id).
@@ -26,6 +27,18 @@ data class DiscordPresenceContent(
     val state: String,
     val details: String,
     val buttons: List<Button>,
+)
+
+internal data class DiscordActivityRequest(
+    val applicationId: String,
+    val name: String,
+    val details: String?,
+    val state: String?,
+    val type: ActivityType,
+    val visuals: DiscordPresenceVisuals,
+    val buttons: List<Button>,
+    val status: String,
+    val since: Long,
 )
 
 internal data class DiscordPresenceVisuals(
@@ -202,6 +215,22 @@ object DiscordActivityBuilder {
         }
         return if (info.isLocal) buttons.filterNot { it.url.startsWith(URL_YOUTUBE_WATCH) } else buttons
     }
+
+    internal fun buildActivityRequest(
+        content: DiscordPresenceContent,
+        settings: DiscordAdvancedSettings,
+        visuals: DiscordPresenceVisuals,
+    ): DiscordActivityRequest = DiscordActivityRequest(
+        applicationId = DiscordRpc.APPLICATION_ID,
+        name = content.name,
+        details = content.details.takeIf { it.isNotBlank() },
+        state = content.state.takeIf { it.isNotBlank() },
+        type = resolveActivityType(settings),
+        visuals = visuals,
+        buttons = content.buttons,
+        status = DISCORD_STATUS_ONLINE,
+        since = 0L,
+    )
 
     internal fun buildVisuals(
         rawUri: String?,

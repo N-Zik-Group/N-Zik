@@ -1,5 +1,7 @@
 package app.n_zik.android.listentogether
 
+import androidx.media3.common.Player
+
 internal fun recordsListenTogetherHistory(
     isListenTogetherItem: Boolean,
     pauseListenHistory: Boolean,
@@ -12,3 +14,6 @@ internal fun permitsListenTogetherMetadata(
     listenTogetherHistoryEnabled: Boolean,
 ): Boolean =
     !isListenTogether || listenTogetherHistoryEnabled
+
+internal fun shouldPrepareSyncedPlayer(playbackState: Int, mediaItemCount: Int): Boolean =
+    playbackState == Player.STATE_IDLE && mediaItemCount > 0

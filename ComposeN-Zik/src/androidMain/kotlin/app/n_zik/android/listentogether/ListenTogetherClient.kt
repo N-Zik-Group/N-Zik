@@ -59,8 +59,6 @@ class ListenTogetherClient internal constructor(
             private const val TAG = "ListenTogether"
             private val DEFAULT_SERVER_URL = ListenTogetherServers.defaultServerUrl
             private const val MAX_RECONNECT_ATTEMPTS = 15 // Increased from 5 to 15
-            private const val PING_INTERVAL_MS = 25000L
-            private const val INITIAL_PING_INTERVAL_MS = 250L
             private const val SESSION_GRACE_PERIOD_MS = 10 * 60 * 1000L // 10 minutes
 
             // Preference keys (SharedPreferences via DataStoreUtils)
@@ -515,33 +513,13 @@ class ListenTogetherClient internal constructor(
 
         private fun startPingJob() {
             pingJob?.cancel()
-            pingJob =
-                scope.launch {
-                    repeat(3) {
-                        sendTimeSyncPing()
-                        delay(INITIAL_PING_INTERVAL_MS)
-                    }
-                    while (true) {
-                        // Refresh the WakeLock on every ping cycle so it never expires while the
-                        // connection is active. Without this, the 10-minute timeout can lapse during
-//
-                        // long sessions with the screen off, allowing the CPU to throttle and
-                        // causing the WebSocket to degrade, resulting in choppy audio.
-                        wakeLock.acquire()
-                        sendTimeSyncPing()
-                        delay(PING_INTERVAL_MS)
-                    }
-                }
+            pingJob = scope.launch {
+                runListenTogetherClockPings(::sendTimeSyncPing, wakeLock::acquire)
+            }
         }
 
         private fun sendTimeSyncPing() {
-            sendMessage(
-                MessageTypes.PING,
-                PingPayload(
-                    clientTime = SystemClock.elapsedRealtime(),
-                    sequence = pingSequence.incrementAndGet(),
-                ),
-            )
+            sendMessage(MessageTypes.PING, listenTogetherClockPing(pingSequence::incrementAndGet))
         }
 
         internal fun serverTimeNow(): Long? = serverClock.now()

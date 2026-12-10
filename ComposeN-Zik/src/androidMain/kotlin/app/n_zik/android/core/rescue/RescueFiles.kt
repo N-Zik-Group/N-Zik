@@ -21,15 +21,10 @@ import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
-import app.n_zik.android.core.backup.SettingsArchiveCredentials
-import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.proxyPasswordKey
 
 /** Owns Rescue file operations that run without Room and serializes mutations with app startup. */
 object RescueFiles {
@@ -144,22 +139,10 @@ object RescueFiles {
 
     // Export settings (CSV)
 
-    /**
-     * Outcome of a settings export/import.
-     *
-     * @property encryptedSkipped true when encrypted credentials were requested (export) or
-     *   present in the file (import) but the encrypted store could not be opened, so only the
-     *   regular settings were processed. The UI must warn the user.
-     */
+    /** Reports when encrypted credentials could not be processed and the UI should warn the user. */
     data class SettingsOutcome(val encryptedSkipped: Boolean)
 
-    /**
-     * Exports settings to a CSV file at the given SAF URI.
-     *
-     * @param encryptedPrefsResult the Result of opening EncryptedSharedPreferences; if null
-     *   or failure, encrypted credentials are skipped and [SettingsOutcome.encryptedSkipped]
-     *   is set.
-     */
+    /** Exports profile settings to CSV and reports skipped encrypted credentials. */
     fun exportSettings(
         context: Context,
         uri: Uri,
@@ -170,43 +153,10 @@ object RescueFiles {
         includeProxy: Boolean = false, includeGitHub: Boolean = false,
         profile: String = rescueTargetProfile(),
         expectedGeneration: String? = null,
-    ): Result<SettingsOutcome> = runCatching {
-        fun snapshot(): Pair<List<Triple<String, String, Any>>, Boolean> {
-            val prefs = profileDataPrefs(context, profile)
-            val entries = SettingsPreferencesBridge.export(context, prefs, profile)
-            val includeEncrypted = includeYtb || includeDiscord || includeLastfm || includeProxy || includeGitHub
-            val encPrefs = encryptedPrefsResult?.getOrNull()
-            if (includeEncrypted && encPrefs != null) {
-                entries.addAll(
-                    SettingsArchiveCredentials.buildCredentialExport(
-                        encPrefs.all,
-                        includeYtb,
-                        includeDiscord,
-                        includeLastfm,
-                        includeProxy,
-                        includeGitHub,
-                        legacyProxyPassword = if (includeProxy) prefs.all[proxyPasswordKey] as? String else null,
-                    ),
-                )
-            } else if (includeEncrypted) {
-                Timber.tag(TAG).w("Cannot access encrypted preferences; exporting without credentials")
-            }
-            return entries to (includeEncrypted && encPrefs == null)
-        }
-        val (entries, encryptedSkipped) = if (expectedGeneration == null) snapshot()
-        else DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            check(profileStorageIdentity(context, profile)?.generation == expectedGeneration) { "Export profile changed" }
-            snapshot()
-        }
-
-        Timber.tag(TAG).d("Exporting %d settings entries", entries.size)
-        context.contentResolver.openOutputStream(uri)?.use { outStream ->
-            writeSettingsCsv(outStream, entries)
-            Timber.tag(TAG).i("Settings exported: %d entries", entries.size)
-        } ?: error("Failed to open output stream for settings export")
-
-        SettingsOutcome(encryptedSkipped)
-    }
+    ): Result<SettingsOutcome> = RescueSettingsArchive.exportSettings(
+        context, uri, encryptedPrefsResult, includeYtb, includeDiscord, includeLastfm,
+        includeProxy, includeGitHub, profile, expectedGeneration,
+    )
 
     internal fun writeSettingsCsv(outStream: OutputStream, entries: List<Triple<String, String, Any>>) =
         RescueSettingsCsv.write(outStream, entries)
@@ -216,62 +166,16 @@ object RescueFiles {
 
     // Import settings (CSV)
 
-    /**
-     * Imports settings from a CSV file.
-     *
-     * Normal keys go to `"preferences"` SharedPreferences.
-     * Keys recognized as encrypted credentials go to [encryptedPrefsResult] if available;
-     * otherwise they are skipped and [SettingsOutcome.encryptedSkipped] is set.
-     */
+    /** Imports CSV settings, routing credential keys exclusively to encrypted preferences. */
     fun importSettings(
         context: Context,
         uri: Uri,
         encryptedPrefsResult: Result<SharedPreferences>? = null,
         profile: String = rescueTargetProfile(),
         openEncryptedPreferences: () -> Result<SharedPreferences>? = { encryptedPrefsResult },
-    ): Result<SettingsOutcome> = runCatching {
-        val target = checkNotNull(profileStorageIdentity(context, profile))
-        val rows = context.contentResolver.openInputStream(uri)?.use { inStream ->
-            readSettingsCsv(inStream)
-        } ?: error("Failed to open input stream for settings import")
-
-        if (rows.isEmpty()) throw ActionUnavailableException(R.string.recovery_settings_file_empty)
-
-        DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            checkSettingsCurrent()
-            if (profileStorageIdentity(context, profile) != target) {
-                throw ActionUnavailableException(R.string.recovery_profile_changed_during_import)
-            }
-            val editor = profileDataPrefs(context, profile).edit()
-            val encEditor = openEncryptedPreferences()?.getOrNull()?.edit()
-            val glass = SettingsPreferencesBridge.readGlass(rows)
-            val hasToolbarDefaults = SettingsPreferencesBridge.stageToolbarDefaults(rows, editor)
-            val stats = applySettingRows(rows, editor, encEditor) { key, value ->
-                SettingsPreferencesBridge.stageStorageRow(context, target, editor, key, value)
-            }
-            if (!hasImportableSettings(rows, stats, hasSnapshots = glass != null || hasToolbarDefaults)) {
-                if (stats.encryptedSkipped > 0) {
-                    return@withProfileStorageMutation SettingsOutcome(encryptedSkipped = true)
-                }
-                throw ActionUnavailableException(R.string.recovery_no_importable_settings)
-            }
-
-            val glassEditor = glass?.let { SettingsPreferencesBridge.glassEditor(context, profile, it) }
-            check(editor.commit()) { "Could not save the settings" }
-            check(encEditor?.commit() ?: true) { "Could not save the credentials" }
-            check(glassEditor?.commit() ?: true) { "Could not save the Glass settings" }
-            if (encEditor != null) {
-                rows.lastOrNull { it.second == "githubBackupIdentity" && it.first.equals("string", ignoreCase = true) }?.third?.let { identity ->
-                    app.n_zik.android.components.settings.accounts.GitHubAccount.restoreIdentity(context, identity, profile)
-                }
-            }
-            Timber.tag(TAG).i(
-                "Settings imported: %d entries (%d encrypted keys skipped)",
-                stats.imported, stats.encryptedSkipped
-            )
-            SettingsOutcome(stats.encryptedSkipped > 0)
-        }
-    }
+    ): Result<SettingsOutcome> = RescueSettingsArchive.importSettings(
+        context, uri, profile, openEncryptedPreferences, ::checkSettingsCurrent,
+    )
 
     /** Counters returned by [applySettingRows]. */
     internal data class SettingsImportStats(val imported: Int, val encryptedSkipped: Int)
@@ -283,11 +187,7 @@ object RescueFiles {
     ): Boolean =
         RescueSettingRows.hasImportableSettings(rows, stats, hasSnapshots)
 
-    /**
-     * Stages [rows] into the editors: credential keys go to [encryptedEditor], everything else to
-     * [plainEditor]. Credential keys are skipped (never written to plain preferences) when
-     * [encryptedEditor] is null. Nothing is committed here.
-     */
+    /** Stages settings without committing. Credential keys require an [encryptedEditor]. */
     internal fun applySettingRows(
         rows: List<Triple<String, String, String>>,
         plainEditor: SharedPreferences.Editor,

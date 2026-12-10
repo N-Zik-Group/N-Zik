@@ -21,21 +21,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * Playback bridge for the Listen Together feature (Metrolist port — no [PlayerConnection]
- * equivalent exists in N-Zik).
- *
- * Wraps the shared [PlayerServiceModern] through its own `bindService` (the service `onBind`
- * returns the same binder the UI uses) and exposes the small surface the sync manager needs:
- * dynamic [Player] access (the service swaps the ExoPlayer on crossfade, `player` is never
- * cached); playback control for sync operations (play/pause/seek/queue manipulation);
- * player-listener registration that survives crossfade player swaps (re-attached when
- * [PlayerServiceModern.playerUpdateTrigger] increments); upcoming-queue snapshots and track
- * conversions (proto [TrackInfo] <-> [MediaItem]).
- *
- * Guests never change playback: the manager only drives this bridge with host commands, and
- * the user-facing controls are disabled via [listenTogetherGuestLock].
- */
-/**
  * Guest lock shared with the player UI (MiniPlayer / player controls): `true` while the
  * current user is a guest in a Listen Together room. The [ListenTogetherManager] updates it;
  * legacy player UI files read it via `by` delegation to disable skip/queue/shuffle.
@@ -51,6 +36,10 @@ val listenTogetherGuestLock = mutableStateOf(false)
 fun isGuestLockedForPlayback(isInRoom: Boolean, isHost: Boolean): Boolean =
     isInRoom && !isHost
 
+/**
+ * Resolves the active player through [PlayerServiceModern] on each access and reattaches listeners on crossfade swaps.
+ * Host commands drive guest playback, while [listenTogetherGuestLock] guards guest controls.
+ */
 object ListenTogetherPlayerBridge {
 
     private const val TAG = "LTPlayerBridge"
@@ -248,22 +237,8 @@ object ListenTogetherPlayerBridge {
     }
 
     /**
-     * Sync the player queue to the host state, starting playback from [startIndex] at
-     * [startPositionMs].
-     *
-     * Prefers an in-place update over a full timeline replace: `setMediaItems` stops the
-     * player (IDLE) and drops the loaded stream; on a guest the host re-broadcasts the whole
-     * queue on every track change, so a full replace made the player sheet visibly
-     * close/reopen on each host track change (user-reported). Instead the target is located
-     * in the loaded queue (or appended), the player seeks to it, and the queue is realigned
-     * around it — the playback session and the media item survive the sync.
-     *
-     * Mutation order is a Media3 constraint (bug 2026-09-26, "timeline cassée"): a seek to
-     * another window is applied *after* this call returns, and removing a window the player
-     * is transitioning through (or the item it is playing) cancels that transition — the
-     * player was left IDLE with a dead timeline. So the target is sought first, then only
-     * items *after* it are adjusted, and the played head is trimmed only once the transition
-     * has completed ([scheduleHeadTrim]).
+     * Seeks to the host target, updates the tail, then defers trimming the head until Media3 completes the transition.
+     * The in-place update keeps the active media session and stream alive.
      */
     @UnstableApi
     fun setMediaItemsForSync(mediaItems: List<MediaItem>, startIndex: Int = 0, startPositionMs: Long = 0L) {
@@ -421,42 +396,22 @@ object ListenTogetherPlayerBridge {
      */
     fun isListenTogetherItem(item: MediaItem?): Boolean = hasListenTogetherMarker(item)
 
-    /** Decision for the local-DB history write in the player service's `onPlaybackStatsReady`: the app-wide pause switch always wins; Listen Together items are recorded only when the user enabled the LT history option (their metadata belongs to the host app, so at most a browseId-only placeholder Song row is written for the Event foreign key). */
+    /** Applies the app history pause to regular and Listen Together playback. */
     fun shouldRecordLocalHistory(
         isListenTogetherItem: Boolean,
         pauseListenHistory: Boolean,
         listenTogetherHistoryEnabled: Boolean,
     ): Boolean = recordsListenTogetherHistory(isListenTogetherItem, pauseListenHistory, listenTogetherHistoryEnabled)
 
-    /**
-     * Decision for the stream library-metadata flow
-     * (`StreamResolver.upsertSongInfo`: check the track against YouTube, then
-     * upsert the verified data).
-     *
-     * Regular streams always run the flow. Listen Together streams only run it
-     * when the user enabled the "Local history" option for LT — with the option
-     * off, LT streams stay fully library-agnostic (no Song/Artist/Album rows
-     * created by playback), mirroring [shouldRecordLocalHistory].
-     */
+    /** Allows verified YouTube metadata only when the Listen Together history setting permits it. */
     fun shouldRunStreamInfoUpsert(
         isListenTogether: Boolean,
         listenTogetherHistoryEnabled: Boolean,
     ): Boolean = permitsListenTogetherMetadata(isListenTogether, listenTogetherHistoryEnabled)
 
-    /**
-     * Decision for [Player.prepare] after a queue sync / before playback.
-     *
-     * Media3 never moves an IDLE player out of IDLE automatically (verified against the
-     * media3 1.10.1 sources: `setMediaSourcesInternal` masks the state — "never move out
-     * of IDLE automatically" — and `BasePlayer.play()` only calls setPlayWhenReady). After
-     * a process restart the guest's first Listen Together sync loaded the host queue but
-     * never prepared the player, so it stayed IDLE forever and "did nothing"
-     * (user-reported, 2026-09-26). [Player.prepare] is a no-op when the player is not IDLE
-     * (its public guard), and the ENDED state self-recovers from the sync seek (seeking
-     * while ENDED forces BUFFERING), so the guard is only needed for IDLE with items.
-     */
+    /** Media3 needs an explicit [Player.prepare] when queue sync leaves it idle with items. */
     fun shouldPreparePlayerAfterSync(playbackState: Int, mediaItemCount: Int): Boolean =
-        playbackState == Player.STATE_IDLE && mediaItemCount > 0
+        shouldPrepareSyncedPlayer(playbackState, mediaItemCount)
 
     /**
      * True when the item currently loaded for [videoId] is a Listen Together item.

@@ -904,15 +904,7 @@ class ListenTogetherManager(
         }
         val localTrackId = localTrackId()
         if (!forceFullState && currentTrack != null && localTrackId == currentTrack.id && bufferingTrackId == null) {
-            handlePlaybackSync(
-                PlaybackActionPayload(
-                    action = if (state.isPlaying) PlaybackActions.PLAY else PlaybackActions.PAUSE,
-                    trackId = currentTrack.id,
-                    position = state.position,
-                    serverTime = state.lastUpdate,
-                    revision = state.revision,
-                ),
-            )
+            handlePlaybackSync(state.toPlaybackAction(currentTrack.id))
             applyHostVolumeIfNeeded(state.volume)
             return
         }

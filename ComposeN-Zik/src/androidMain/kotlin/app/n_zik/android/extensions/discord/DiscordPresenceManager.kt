@@ -5,7 +5,6 @@ import androidx.media3.common.MediaItem
 import app.n_zik.android.core.network.utils.isNetworkAvailable
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
-import com.metrolist.music.discordrpc.DiscordRpc
 import com.metrolist.music.discordrpc.DiscordRpcConnection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -397,21 +396,24 @@ class DiscordPresenceManager(
         )
 
         runCatching {
-            rpc?.setActivity(
-                applicationId = DiscordRpc.APPLICATION_ID,
-                name = content.name,
-                details = content.details.takeIf { it.isNotBlank() },
-                state = content.state.takeIf { it.isNotBlank() },
-                type = resolveActivityType(settings),
-                timestamps = visuals.timestamps,
-                largeImage = visuals.largeImage,
-                smallImage = visuals.smallImage,
-                largeText = visuals.largeText,
-                smallText = visuals.smallText,
-                buttons = content.buttons,
-                status = DISCORD_STATUS_ONLINE,
-                since = 0L
-            )
+            rpc?.let { connection ->
+                val request = DiscordActivityBuilder.buildActivityRequest(content, settings, visuals)
+                connection.setActivity(
+                    applicationId = request.applicationId,
+                    name = request.name,
+                    details = request.details,
+                    state = request.state,
+                    type = request.type,
+                    timestamps = request.visuals.timestamps,
+                    largeImage = request.visuals.largeImage,
+                    smallImage = request.visuals.smallImage,
+                    largeText = request.visuals.largeText,
+                    smallText = request.visuals.smallText,
+                    buttons = request.buttons,
+                    status = request.status,
+                    since = request.since,
+                )
+            }
         }.onFailure {
             Timber.tag(tag).w("Error setting Discord activity: ${it.message}")
         }

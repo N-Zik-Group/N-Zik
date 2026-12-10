@@ -78,7 +78,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import timber.log.Timber
 
 internal const val BRIDGE_SERVER_TAG = "BridgeServer"
-private const val BEARER_PREFIX = "Bearer "
 private val DeviceIdKey = AttributeKey<String>("BridgeDeviceId")
 private const val MAX_VALIDATE_BODY_BYTES = 4_096L
 
@@ -682,24 +681,8 @@ internal class BridgeServerCore(
     fun authorizationFailure(authorizationHeader: String?): ErrorResponse? =
         (authenticate(authorizationHeader) as? AuthOutcome.Failure)?.error
 
-    private fun authenticate(authorizationHeader: String?): AuthOutcome {
-        val token = authorizationHeader
-            ?.takeIf { it.startsWith(BEARER_PREFIX) }
-            ?.removePrefix(BEARER_PREFIX)
-            ?.trim()
-        if (token.isNullOrEmpty()) {
-            return AuthOutcome.Failure(ErrorResponse(BridgeErrorCode.UNAUTHORIZED, "Missing or malformed Bearer token"))
-        }
-        return when (val result = authenticator.authenticate(token)) {
-            is AuthResult.Accepted -> AuthOutcome.Success(result.deviceId)
-            AuthResult.Revoked -> AuthOutcome.Failure(ErrorResponse(BridgeErrorCode.DEVICE_REVOKED, "Unknown or revoked device"))
-        }
-    }
-
-    private sealed interface AuthOutcome {
-        data class Success(val deviceId: String) : AuthOutcome
-        data class Failure(val error: ErrorResponse) : AuthOutcome
-    }
+    private fun authenticate(authorizationHeader: String?): AuthOutcome =
+        authenticator.authenticateBridgeHeader(authorizationHeader)
 }
 
 /** Route groups of the commands of contract §9: `player` and `queue` below `/api/v1`. */

@@ -20,7 +20,6 @@ import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImagePainter.State
-import coil3.decode.DataSource
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
@@ -290,43 +289,10 @@ object ImageCacheFactory {
         onUrlChanged: (String?) -> Unit,
         retryMissingVideo: Boolean,
         profile: String?,
-    ): ImageRequest {
-        val owner = profile ?: getActiveProfile(appContext())
-        val requestedUrl = currentUrl()
-        val data = artworkRequestData(requestedUrl, owner)
-        val cacheKey = requestCacheKey(requestedUrl, decision.quality, owner, data)
-        return ImageRequest.Builder(appContext())
-            .data(data)
-            .diskCacheKey(cacheKey)
-            .memoryCacheKey(cacheKey)
-            .listener(
-                onSuccess = { _, result ->
-                    if (getActiveProfile(appContext()) != owner) return@listener
-                    if (result.dataSource != DataSource.MEMORY_CACHE) {
-                        requestedUrl?.let(PlaylistThumbnailStore::save)
-                    }
-                    if (originalUrl != null && decision.useNetwork) {
-                        cacheMetadataStore.save(originalUrl, decision.quality)
-                    }
-                },
-                onError = { _, result ->
-                    if (getActiveProfile(appContext()) != owner) return@listener
-                    val url = currentUrl()
-                    val id = url?.learnablePlaylistArtworkId()
-                    if (url != null && url != originalUrl && id != null) {
-                        clearCacheForKey(url, decision.quality, invalidateColors = false)
-                        PlaylistThumbnailStore.clear(id)
-                        onUrlChanged(originalUrl)
-                        return@listener
-                    }
-                    if (retryMissingVideo && result.throwable.message?.contains("404") == true &&
-                        url?.contains("i.ytimg.com/vi/") == true) {
-                        url.getNextYouTubeFallback()?.let(onUrlChanged)
-                    }
-                },
-            )
-            .build()
-    }
+    ): ImageRequest = buildArtworkThumbnailRequest(
+        originalUrl, decision, currentUrl, onUrlChanged, retryMissingVideo, profile,
+        saveMetadata = { url, quality -> cacheMetadataStore.save(url, quality) },
+    )
 
     internal fun painterArtworkRequest(
         requestedData: String?,
@@ -337,38 +303,10 @@ object ImageCacheFactory {
         decodeScope: PlayerArtworkDecodeScope?,
         isCurrentRequest: () -> Boolean,
         onFallback: (String) -> Unit,
-    ): ImageRequest = ImageRequest.Builder(appContext())
-            .data(requestedData)
-            .diskCacheKey(cacheKey)
-            .memoryCacheKey(cacheKey)
-            .apply {
-                if (decodeScope != null) {
-                    extras[PlayerArtworkDecodeScope.extra] = decodeScope
-                }
-            }
-            .listener(
-                onSuccess = { _, result ->
-                    if (!isCurrentRequest()) return@listener
-                    if (result.dataSource != DataSource.MEMORY_CACHE) {
-                        attemptedUrl?.let(PlaylistThumbnailStore::save)
-                    }
-                    if (validUrl != null && decision.useNetwork) {
-                        cacheMetadataStore.save(validUrl, decision.quality)
-                    }
-                },
-                onError = { _, result ->
-                    if (!isCurrentRequest()) return@listener
-                    val next = nextPainterArtwork(attemptedUrl, validUrl, result)
-                    if (next != null) {
-                        if (next == validUrl) {
-                            clearCacheForKey(attemptedUrl, decision.quality, invalidateColors = false)
-                            attemptedUrl?.learnablePlaylistArtworkId()?.let(PlaylistThumbnailStore::clear)
-                        }
-                        onFallback(next)
-                    }
-                }
-            )
-            .build()
+    ): ImageRequest = buildPainterArtworkRequest(
+        requestedData, cacheKey, decision, validUrl, attemptedUrl, decodeScope, isCurrentRequest, onFallback,
+        saveMetadata = { url, quality -> cacheMetadataStore.save(url, quality) },
+    )
 
     @Composable
     fun Thumbnail(
