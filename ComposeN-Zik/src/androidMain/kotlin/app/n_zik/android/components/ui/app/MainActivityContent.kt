@@ -134,6 +134,7 @@ import app.n_zik.android.components.player.miniPlayerTopPaddingPx
 import app.n_zik.android.components.player.resolvePlayerSheetMediaPresence
 import app.n_zik.android.components.player.shouldComposePlayerSheet
 import app.n_zik.android.components.player.showMiniplayerIfDismissed
+import app.n_zik.android.components.player.miniPlayerBottomPadding
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
@@ -459,24 +460,10 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
         scaffoldScroll.TrackSideNavigationHeader(hasSideNavBarVisible)
         val appHeaderHeight = if (hasSideNavBarVisible) 0.dp else APP_HEADER_HEIGHT
         val playerPos by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
-        val targetPlayerPadBottom = when {
-            playerPos != PlayerPosition.Bottom -> 5.dp
-            hasNavBar && isFloatingNavBar -> {
-                val barHeight = when {
-                    glassNavigation -> GlassNavigationBarHeight
-                    isIconOnlyNav -> Dimensions.floatingNavBarIconOnlyHeight
-                    else -> Dimensions.floatingNavBarHeight
-                }
-                barHeight + navBarBottomPad + navigationPlayerGap
-            }
-            hasNavBar && classicDock -> {
-                val barHeight = if (glassNavigation) GlassNavigationBarHeight else Dimensions.standardNavBarHeight
-                barHeight + navBarBottomPad + navigationPlayerGap
-            }
-            isLandscape -> landscapeMiniPlayerBottomPadding(bottomDp)
-            isFloatingNavBar -> navBarBottomPad
-            else -> navBarBottomPad + 5.dp
-        }
+        val targetPlayerPadBottom = miniPlayerBottomPadding(
+            playerPos, hasNavBar, isFloatingNavBar, classicDock, glassNavigation,
+            isIconOnlyNav, isLandscape, navBarBottomPad, navigationPlayerGap, bottomDp,
+        )
         // CustomBottomSheet animates the complete anchor, including top/bottom switches.
         val playerPadBottom = rememberUpdatedState(targetPlayerPadBottom)
 

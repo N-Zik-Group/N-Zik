@@ -138,6 +138,7 @@ import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.setDefaultPalette
 import app.n_zik.android.utils.shouldRecreateActivity
+import app.n_zik.android.widget.saveWidgetPalette
 
 @UnstableApi
 class MainActivity :
@@ -854,17 +855,7 @@ class MainActivity :
 
     }
 
-    internal fun savePaletteForWidget(palette: ColorPalette) {
-        preferences.edit()
-            .putInt("widget_palette_accent", palette.accent.toArgb())
-            .putInt("widget_palette_background1", palette.background1.toArgb())
-            .putInt("widget_palette_background2", palette.background2.toArgb())
-            .putInt("widget_palette_text", palette.text.toArgb())
-            .putInt("widget_palette_textSecondary", palette.textSecondary.toArgb())
-            .putBoolean("widget_palette_isDark", palette.isDark)
-            .putLong("widget_palette_timestamp", System.currentTimeMillis())
-            .apply()
-    }
+    internal fun savePaletteForWidget(palette: ColorPalette) = saveWidgetPalette(preferences, palette)
 
     private val systemBars = ActivitySystemBars(
         currentWindow = { window },

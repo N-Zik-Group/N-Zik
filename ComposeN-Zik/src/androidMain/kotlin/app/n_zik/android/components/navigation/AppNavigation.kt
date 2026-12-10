@@ -55,16 +55,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -94,7 +91,6 @@ import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.components.ui.screens.easter.EasterScreen
 import app.n_zik.android.easter.EasterEgg
-import app.n_zik.android.components.glass.CustomModalBottomSheet
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.components.ui.screens.home.HomeScreen
 import app.n_zik.android.extensions.discord.DiscordUiState
@@ -122,7 +118,6 @@ import app.n_zik.android.utils.disableNavigationBackStackKey
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.remember
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import app.n_zik.android.LocalTopBarOffset
@@ -214,21 +209,13 @@ fun AppNavigation(
 
     @Composable
     fun modalBottomSheetPage(content: @Composable () -> Unit) {
-        var showSheet by rememberSaveable { mutableStateOf(true) }
-        
-        CustomModalBottomSheet(
-            showSheet = showSheet,
-            onDismissRequest = {
+        NavigationSheetDestination(
+            onDismiss = {
                 if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED)
                     navController.popBackStack()
             },
-            containerColor = Color.Transparent,
-            modifier = Modifier.statusBarsPadding(),
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-            shape = uiRoundnessShape()
-        ) {
-            content()
-        }
+            content = content,
+        )
     }
 
     // Clearing homeScreenTabIndex in opening app.

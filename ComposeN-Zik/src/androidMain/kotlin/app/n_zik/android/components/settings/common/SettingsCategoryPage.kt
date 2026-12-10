@@ -74,7 +74,6 @@ import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
-import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.data.isStorageCleanupSearchTarget
@@ -455,28 +454,24 @@ fun SettingsCategoryPage(
                         .onGloballyPositioned { listTopPx = it.positionInWindow().y },
                 ) {
                     item(key = "header", contentType = "header") {
-                        Column {
-                            settingsSearchTitle(searchFocus, category.labelRes, category.iconRes)
-                            settingsSearchDescription(searchFocus) {
-                                SettingsPageDescription(stringResource(category.descriptionRes))
-                            }
-                            if (categoryId != "about") {
-                                search.SearchBar(
-                                    this,
-                                    barPadding = searchFocus.barPadding,
-                                    placeholderRes = R.string.settings_global_search_hint,
-                                    onSearch = { recordQuery() },
-                                )
-                                SearchHistorySection(
-                                    visible = search.isFocused && filterSettingsSearchHistory(history.value, search.inputValue).isNotEmpty(),
-                                    queries = filterSettingsSearchHistory(history.value, search.inputValue),
-                                    allQueries = history.value,
-                                    onQueryClick = { search.input = TextFieldValue(it); recordQuery(it); search.isFocused = false },
-                                    onQueryDelete = { history.value = SearchHistoryStore.delete(context.preferences, historyPage, it) },
-                                    onQueryDeleteAll = { history.value = SearchHistoryStore.deleteAll(context.preferences, historyPage) },
-                                )
-                            }
-                        }
+                        SettingsCategoryHeader(
+                            category = category,
+                            search = search,
+                            searchFocus = searchFocus,
+                            history = history,
+                            onSearch = { recordQuery() },
+                            onQueryClick = {
+                                search.input = TextFieldValue(it)
+                                recordQuery(it)
+                                search.isFocused = false
+                            },
+                            onQueryDelete = {
+                                history.value = SearchHistoryStore.delete(context.preferences, historyPage, it)
+                            },
+                            onQueryDeleteAll = {
+                                history.value = SearchHistoryStore.deleteAll(context.preferences, historyPage)
+                            },
+                        )
                     }
                     if (showInterfaceShortcuts) {
                         item(key = "interface-shortcuts", contentType = "card") {

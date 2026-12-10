@@ -556,18 +556,10 @@ fun clearPreference(context: Context, key: String): Unit {
 const val faceNameSourceKey = "faceNameSource"
 const val faceAvatarSourceKey = "faceAvatarSource"
 
-/** Face name source of the active profile ("profil" default). */
-val Context.faceNameSource: String
-    get() = preferences.getString(faceNameSourceKey, FACE_SOURCE_PROFILE) ?: FACE_SOURCE_PROFILE
+val Context.faceNameSource: String get() = preferences.readFaceSource(faceNameSourceKey)
 
-/** Face avatar source of the active profile ("profil" default). */
-val Context.faceAvatarSource: String
-    get() = preferences.getString(faceAvatarSourceKey, FACE_SOURCE_PROFILE) ?: FACE_SOURCE_PROFILE
+val Context.faceAvatarSource: String get() = preferences.readFaceSource(faceAvatarSourceKey)
 
-fun Context.saveFaceNameSource(source: String) {
-    preferences.edit { putString(faceNameSourceKey, source) }
-}
+fun Context.saveFaceNameSource(source: String) = preferences.writeFaceSource(faceNameSourceKey, source)
 
-fun Context.saveFaceAvatarSource(source: String) {
-    preferences.edit { putString(faceAvatarSourceKey, source) }
-}
+fun Context.saveFaceAvatarSource(source: String) = preferences.writeFaceSource(faceAvatarSourceKey, source)
