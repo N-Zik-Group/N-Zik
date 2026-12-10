@@ -68,7 +68,6 @@ import app.n_zik.android.components.player.playerTransportGeometryHost
 import app.n_zik.android.components.player.canSkipStandalonePlayerCover
 import app.n_zik.android.components.player.rememberGlassPlayerBackground
 
-import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.appRunningInBackground
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
@@ -241,7 +240,6 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
 import app.n_zik.android.components.menu.player.PlayerMenu
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
-import app.n_zik.android.components.dialog.common.ThumbnailOffsetDialog
 import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
 import app.n_zik.android.components.player.rememberPlayerDecorationsActive
 import app.n_zik.android.ui.styling.favoritesOverlay
@@ -534,18 +532,16 @@ fun Player(
     LaunchedEffect(thumbnailControls.available) {
         if (!thumbnailControls.available) showThumbnailOffsetDialog = false
     }
-    DialogPresence(visible = showThumbnailOffsetDialog && thumbnailControls.available) {
-
-        ThumbnailOffsetDialog(
-            controls = thumbnailControls,
-            onDismiss = { showThumbnailOffsetDialog = false},
-            spacingValue = { thumbnailSpacing = it },
-            spacingValueL = { thumbnailSpacingL = it },
-            fadeValue = { thumbnailFade = it },
-            fadeValueEx = { thumbnailFadeEx = it },
-            imageCoverSizeValue = { imageCoverSize = it }
-        )
-    }
+    PlayerThumbnailOffsetDialog(
+        visible = showThumbnailOffsetDialog && thumbnailControls.available,
+        controls = thumbnailControls,
+        onDismiss = { showThumbnailOffsetDialog = false },
+        spacingValue = { thumbnailSpacing = it },
+        spacingValueL = { thumbnailSpacingL = it },
+        fadeValue = { thumbnailFade = it },
+        fadeValueEx = { thumbnailFadeEx = it },
+        imageCoverSizeValue = { imageCoverSize = it },
+    )
 
     val mediaItemsState = remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     remember(playerUpdateTrigger) {

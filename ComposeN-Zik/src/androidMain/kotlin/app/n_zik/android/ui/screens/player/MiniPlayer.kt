@@ -34,12 +34,10 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdr
 import app.n_zik.android.components.glass.LocalGlassMenuHost
 import app.n_zik.android.components.glass.glassMiniPlayerBackground
 import app.n_zik.android.components.glass.glassMiniPlayerBodyVisibility
-import app.n_zik.android.components.glass.miniPlayerSwipeBackgroundColor
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
 import app.n_zik.android.components.glass.LocalEmbeddedQueueMini
 import app.n_zik.android.components.glass.rememberMiniPlayerControlBackdrop
 import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.glassSwipeActionBackground
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.glass.rememberGlassSettings
 import androidx.compose.foundation.combinedClickable
@@ -49,7 +47,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -57,7 +54,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -78,7 +74,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.n_zik.android.utils.rememberPreference
 import androidx.compose.ui.layout.layout
@@ -92,7 +87,6 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -470,61 +464,8 @@ fun MiniPlayer(
         gesturesEnabled = !swipeActionLatch.isFired && sheetGestureState.isAtRest,
         state = dismissState,
         backgroundContent = {
-            /*
-            val color by animateColorAsState(
-                targetValue = when (dismissState.targetValue) {
-                    SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primaryContainer
-                    SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.primaryContainer
-                    SwipeToDismissBoxValue.Settled -> Color.Transparent
-                },
-                label = stringResource(R.string.common_debug_background)
-            )
-             */
-
             val offset = try { dismissState.requireOffset() } catch (e: Exception) { 0f }
-            val isSwipeRevealed = offset.isFinite() && offset != 0f
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .glassSwipeActionBackground(
-                        originalColor = miniPlayerSwipeBackgroundColor(glass, isSwipeRevealed,
-                            surfaceColor(colorPalette().background1)),
-                        shape = shape,
-                        isRevealed = isSwipeRevealed,
-                        settings = glass,
-                        area = GlassArea.MiniPlayer,
-                        backdrop = glassBackdrop,
-                    )
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = when {
-                    offset > 0 -> Arrangement.Start
-                    offset < 0 -> Arrangement.End
-                    else -> Arrangement.Center
-                },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val icon = when {
-                    offset > 0 -> {
-                        if (miniPlayerType == MiniPlayerType.Modern)
-                            ImageVector.vectorResource(R.drawable.play_skip_back)
-                        else when(likeState) {
-                            false -> ImageVector.vectorResource(R.drawable.heart_dislike)
-                            null -> ImageVector.vectorResource(R.drawable.heart_outline)
-                            else -> ImageVector.vectorResource(R.drawable.heart)
-                        }
-                    }
-
-                    offset < 0 -> ImageVector.vectorResource(R.drawable.play_skip_forward)
-                    else -> null
-                }
-                if (icon != null)
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = colorPalette().iconButtonPlayer,
-                    )
-            }
+            MiniPlayerSwipeBackground(offset, miniPlayerType, likeState, glass, shape, glassBackdrop)
         }
     ) {
         val colorPalette = colorPalette()

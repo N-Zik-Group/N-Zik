@@ -100,9 +100,6 @@ import app.n_zik.android.components.tab.Radio
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.extensions.audiobar.utils.WaveformResult
-import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
 import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
@@ -279,35 +276,9 @@ class PlayerItemMenu private constructor(
         }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
         val isDownloadInProgressState = rememberUpdatedState(isDownloadInProgress)
 
-        // Refresh Audio Waves
-        val refreshAudioWavesButton = remember(binder, audioMediaId) {
-            object : MenuIcon, Descriptive, Clickable {
-                override val iconId: Int = R.drawable.playing_indicator
-                override val messageId: Int = R.string.audio_waveform_action_refresh
-                @get:Composable
-                override val menuIconTitle: String get() = stringResource(R.string.audio_waveform_action_refresh)
-
-                override val isEnabled: Boolean
-                    get() = canRefreshPlayerWaveform(downloadStateMediaState.value, isDownloadInProgressState.value)
-
-                override fun onShortClick() {
-                    if (!isEnabled) return
-                    Toaster.i(R.string.audio_waveform_updating_message)
-
-                    val caches = listOfNotNull(binder.cache, binder.downloadCache)
-                    val durationHintMs = binder.player.waveformDurationHint(audioMediaId)
-                    WaveformExtractor.requestUpdateWaveform(appContext(), audioMediaId, caches, durationHintMs) { result ->
-                        when (result) {
-                            is WaveformResult.Success -> Toaster.s(R.string.audio_waveform_updated_message)
-                            is WaveformResult.NotReady -> Toaster.i(R.string.audio_waveform_waiting_for_download_message)
-                            is WaveformResult.NoCache, is WaveformResult.Failed -> Toaster.e(R.string.audio_waveform_update_failed_message)
-                        }
-                    }
-                    menuState.hide()
-                }
-                override fun onLongClick() {}
-            }
-        }
+        val refreshAudioWavesButton = rememberPlayerWaveformRefreshAction(
+            binder, audioMediaId, downloadStateMediaState, isDownloadInProgressState, menuState,
+        )
 
         // Sleep Timer
         val sleepTimerButton = remember {

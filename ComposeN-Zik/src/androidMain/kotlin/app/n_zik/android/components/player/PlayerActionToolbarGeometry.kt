@@ -1,5 +1,8 @@
 package app.n_zik.android.components.player
 
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,7 +18,6 @@ import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.usesGlassContour
 import app.n_zik.android.components.glass.usesGlassMaterial
-import kotlin.math.roundToInt
 
 /** Reserve each action's touch width while its visible glyph retains its native size. */
 internal fun playerBottomActionSpacing(
@@ -115,4 +117,26 @@ internal fun Modifier.playerVisibleToolbarBounds(settings: GlassSettings, backgr
             Rect(it.left, it.top + inset, it.right, it.bottom - inset)
         }
     }
+}
+
+internal fun Density.playerActionTouchCanvasWidth(
+    index: Int,
+    bounds: Map<Int, Rect>,
+    actions: List<PlayerActionSlot>,
+    horizontalOverflow: Boolean,
+    requested: Dp,
+    nativeSize: Dp,
+): Int {
+    val own = bounds[index].takeUnless { horizontalOverflow }
+    fun availableWidth(neighborIndex: Int): Float {
+        val neighbor = bounds[neighborIndex]
+        if (own == null || neighbor == null) return Float.POSITIVE_INFINITY
+        val distance = abs(own.center.x - neighbor.center.x)
+        return if (actions.getOrNull(neighborIndex)?.spansTwoCells == true) {
+            (distance - neighbor.width / 2) * 2
+        } else distance
+    }
+    return minOf(requested.toPx(), availableWidth(index - 1), availableWidth(index + 1))
+        .coerceAtLeast(nativeSize.toPx())
+        .roundToInt()
 }

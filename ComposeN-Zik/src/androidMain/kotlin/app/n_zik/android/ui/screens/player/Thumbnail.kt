@@ -72,7 +72,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.media3.common.MediaItem
@@ -80,21 +80,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
 import app.n_zik.android.components.glass.glassImageRim
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.enums.ThumbnailType
-import app.n_zik.android.playback.exceptions.LoginRequiredException
-import app.n_zik.android.playback.exceptions.NoInternetException
-import app.n_zik.android.playback.exceptions.PlayableFormatNonSupported
-import app.n_zik.android.playback.exceptions.PlayableFormatNotFoundException
-import app.n_zik.android.playback.exceptions.TimeoutException
-import app.n_zik.android.playback.exceptions.UnknownException
-import app.n_zik.android.playback.exceptions.UnplayableException
-import app.n_zik.android.playback.exceptions.VideoIdMismatchException
 import app.n_zik.android.playback.services.isDnsFailure
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isRawConnectionFailure
@@ -121,14 +112,10 @@ import app.n_zik.android.utils.cropVideoThumbnailsKey
 
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
-import java.net.UnknownHostException
-import java.nio.channels.UnresolvedAddressException
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.n_zik.android.components.player.lyrics.LyricsScreen
-import app.n_zik.android.playback.exceptions.ExplicitContentException
-import androidx.media3.datasource.HttpDataSource
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -183,24 +170,7 @@ internal fun Thumbnail(
         mutableStateOf<PlaybackException?>(player.playerError)
     }
 
-    val localMusicFileNotFoundError = stringResource(R.string.player_error_local_file_not_found)
-    val networkerror = stringResource(R.string.downloads_error_network)
-    val notfindplayableaudioformaterror =
-        stringResource(R.string.player_error_no_playable_format)
-    val originalvideodeletederror =
-        stringResource(R.string.player_error_source_deleted)
-    val songnotplayabledueserverrestrictionerror =
-        stringResource(R.string.downloads_error_server_restriction)
-    val videoidmismatcherror =
-        stringResource(R.string.player_error_video_id_mismatch)
-    val unknownplaybackerror =
-        stringResource(R.string.player_error_unknown)
-
-    val unknownerror = stringResource(R.string.common_error_unknown)
-    val nointerneterror = stringResource(R.string.common_error_no_internet)
-    val timeouterror = stringResource(R.string.common_error_connection_timeout)
-    val explicterror = stringResource(R.string.parental_control_is_enabled)
-    val formatUnsupported = stringResource(R.string.player_error_unsupported_format)
+    val resources = LocalResources.current
 
 
 
@@ -546,52 +516,19 @@ internal fun Thumbnail(
                 }
 
                 LaunchedEffect(error) {
-                    val currentError = error
-                    if (currentError != null) {
-                        // S5/A3/F5a (offline gate, 2026-10-22): the service gate toasts the offline marker,
-                        // DNS failures (even while the monitor reads "online") and offline raw connection failures — skip the duplicate.
-                        if (isStreamResolutionOffline(currentError) ||
-                            isDnsFailure(currentError) ||
-                            (currentWindow.mediaItem.isLocal == false &&
-                                isRawConnectionFailure(currentError) &&
-                                !isNetworkConnected(context))
-                        ) return@LaunchedEffect
-                        Timber.tag("Thumbnail").e("Playback error: ${error?.cause?.cause}")
-                        
-                        var httpCode: Int? = null
-                        var currentCause: Throwable? = error?.cause
-                        while (currentCause != null) {
-                            if (currentCause is HttpDataSource.InvalidResponseCodeException) {
-                                httpCode = currentCause.responseCode
-                                break
-                            }
-                            currentCause = currentCause.cause
-                        }
+                    val currentError = error ?: return@LaunchedEffect
+                    // The service already presents failures that indicate unavailable connectivity.
+                    if (isStreamResolutionOffline(currentError) ||
+                        isDnsFailure(currentError) ||
+                        (!currentWindow.mediaItem.isLocal &&
+                            isRawConnectionFailure(currentError) &&
+                            !isNetworkConnected(context))
+                    ) return@LaunchedEffect
 
-                        val specificErrorString = if (currentWindow.mediaItem.isLocal)
-                            localMusicFileNotFoundError
-                        else if (httpCode == 403)
-                            songnotplayabledueserverrestrictionerror
-                        else when (error?.cause?.cause) {
-                            is UnresolvedAddressException, is UnknownHostException -> networkerror
-                            is PlayableFormatNotFoundException -> notfindplayableaudioformaterror
-                            is UnplayableException -> originalvideodeletederror
-                            is LoginRequiredException -> songnotplayabledueserverrestrictionerror
-                            is VideoIdMismatchException -> videoidmismatcherror
-                            is PlayableFormatNonSupported -> formatUnsupported
-                            is NoInternetException -> nointerneterror
-                            is TimeoutException -> timeouterror
-                            is ExplicitContentException -> explicterror
-                            is UnknownException -> unknownerror
-                            else -> unknownplaybackerror
-                        }
-                        
-                        if (error?.cause?.cause is ExplicitContentException) {
-                            Toaster.w(specificErrorString)
-                        } else {
-                            Toaster.e(specificErrorString)
-                        }
-                    }
+                    Timber.tag("Thumbnail").e("Playback error: ${currentError.cause?.cause}")
+                    val notice = thumbnailPlaybackErrorNotice(currentError, currentWindow.mediaItem.isLocal)
+                    val message = resources.getString(notice.message)
+                    if (notice.warning) Toaster.w(message) else Toaster.e(message)
                 }
             }
         }

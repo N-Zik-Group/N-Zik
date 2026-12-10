@@ -15,12 +15,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -358,14 +356,7 @@ internal class DrawBackdropNode(
     /** Alpha belongs outside the processed layer, leaving capture/effect geometry stable. */
     private fun DrawScope.drawOpticalLayer() {
         val opticalAlpha = (opticsAlphaProvider?.invoke() ?: opticsAlpha).coerceIn(0f, 1f)
-        if (opticalAlpha <= 0f) return
-        if (opticalAlpha >= 1f) {
-            drawBackdropLayer()
-            return
-        }
-        val canvas = drawContext.canvas
-        canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = opticalAlpha })
-        try { drawBackdropLayer() } finally { canvas.restore() }
+        drawWithOpticalLayerOpacity(opticalAlpha) { drawBackdropLayer() }
     }
 
     override fun ContentDrawScope.draw() {

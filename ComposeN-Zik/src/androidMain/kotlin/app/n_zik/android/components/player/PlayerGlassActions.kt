@@ -100,7 +100,6 @@ import app.n_zik.android.components.glass.usesGlassContour
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.uiRoundnessShape
-import kotlin.math.roundToInt
 
 /** A slot is added only after the original visibility and offline conditions pass. */
 class PlayerActionSlot(
@@ -484,17 +483,9 @@ internal fun PlayerActionCell(
         Box(Modifier.testTag("player.actionSlot.$index").then(if (style.isTopAction || style.horizontalOverflow) Modifier
             else Modifier.playerReflowPlacement(placementMotion, style.settings, followLayout = style.followLayout))) {
         Box(Modifier.layout { measurable, constraints ->
-            val own = style.bounds[index].takeUnless { style.horizontalOverflow }
-            fun availableWidth(neighborIndex: Int): Float {
-                val neighbor = style.bounds[neighborIndex]
-                if (own == null || neighbor == null) return Float.POSITIVE_INFINITY
-                val distance = kotlin.math.abs(own.center.x - neighbor.center.x)
-                return if (style.actions.getOrNull(neighborIndex)?.spansTwoCells == true) {
-                    (distance - neighbor.width / 2) * 2
-                } else distance
-            }
-            val width = minOf(requested.toPx(), availableWidth(index - 1), availableWidth(index + 1))
-                .coerceAtLeast(nativeSize.toPx()).roundToInt()
+            val width = playerActionTouchCanvasWidth(
+                index, style.bounds, style.actions, style.horizontalOverflow, requested, nativeSize,
+            )
             val slot = if (style.isTopAction) GlassActionCellHeight.roundToPx() else nativeSize.roundToPx()
             val canvas = measurable.measure(Constraints.fixed(width, requested.roundToPx()))
             val slotWidth = slot.coerceIn(constraints.minWidth, constraints.maxWidth)
