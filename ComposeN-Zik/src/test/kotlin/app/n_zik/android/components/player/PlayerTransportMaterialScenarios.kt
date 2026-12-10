@@ -1,43 +1,53 @@
 package app.n_zik.android.components.player
 
-import android.os.Looper
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import org.robolectric.Shadows.shadowOf
-import java.util.concurrent.TimeUnit
-import org.junit.Assert.assertTrue
+import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
-import app.n_zik.android.R
+import io.mockk.verify
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassAreaMode
+import app.n_zik.android.components.glass.GlassContextArea
+import app.n_zik.android.components.glass.GlassQuality
+import app.n_zik.android.components.glass.GlassScope
+import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.LocalGlassBackdrop
+import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.LocalNeutralForegroundOverride
+import app.n_zik.android.components.glass.SurfaceForegroundContent
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.glass.contrastAgainst
+import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.glassFilmColor
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.components.glass.glassFilmColor
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential
 import app.n_zik.android.ui.screens.player.components.controls.ControlsModern
 import app.n_zik.android.ui.styling.Appearance
@@ -45,28 +55,9 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassContextArea
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
-import app.n_zik.android.components.glass.LocalNeutralForegroundOverride
-import app.n_zik.android.components.glass.SurfaceForegroundContent
-import app.n_zik.android.components.glass.contrastAgainst
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.playback.services.PlayerServiceModern
-import io.mockk.verify
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import android.content.SharedPreferences
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -76,6 +67,10 @@ internal class PlayerTransportMaterialScenarios(
     private val binder: PlayerServiceModern.Binder,
     private val preferences: SharedPreferences,
 ) {
+
+    private val playerTransportFilmScenarios by lazy {
+        PlayerTransportFilmScenarios(compose, player, preferences, this)
+    }
 
     fun `native ribbed press keeps artwork and ripple inside the actual silhouette`() {
         preferences.edit().putBoolean(glassEnabledKey, false).commit()
@@ -433,79 +428,14 @@ internal class PlayerTransportMaterialScenarios(
         }
     }
 
-    fun `small transport draws one bounded highlight and keeps its native hit slot fixed`() {
-        preferences.edit().putBoolean(glassEnabledKey, true).commit()
-        val source = MutableInteractionSource()
-        var clicks = 0
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            AppearanceProvider {
-                Box(Modifier.size(80.dp).background(Color.Black).testTag("feedback.host"), contentAlignment = Alignment.Center) {
-                    PlayerTransportSmallControl("feedback", interactionSource = source, settings = GlassSettings(
-                        film = 0f, rim = 0f, blur = 0f, tintStrength = 0f)) {
-                        PlayerTransportIconButton({ clicks++ }, app.n_zik.android.R.drawable.play,
-                            Color.Transparent, source, Modifier.size(26.dp).testTag("feedback.icon"))
-                    }
-                }
-            }
-        }
-        val icon = compose.onNodeWithTag("feedback.icon")
-        val originalBounds = icon.fetchSemanticsNode().boundsInRoot
-        icon.performTouchInput { down(center) }
-        shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
-        compose.mainClock.advanceTimeBy(300)
-        assertEquals(originalBounds, icon.fetchSemanticsNode().boundsInRoot)
-        val pixels = compose.onNodeWithTag("feedback.host").captureToImage().toPixelMap()
-        val center = pixels[pixels.width / 2, pixels.height / 2]
-        assertTrue("One highlight paints once across surface and glyph", center.red > .15f && center.red < .30f)
-        assertEquals("Highlight cannot cover the surrounding touch space", Color.Black,
-            pixels[2, pixels.height / 2])
-        assertEquals("Rounded pane corners stay outside the highlight", Color.Black,
-            pixels[pixels.width / 2 - 24, pixels.height / 2 - 24])
-        icon.performTouchInput { up() }
-        compose.mainClock.advanceTimeBy(1500)
-        compose.runOnIdle { assertEquals(1, clicks) }
-        compose.onAllNodes(hasClickAction())[0].performTouchInput { click(Offset(1f, this.center.y)) }
-        compose.mainClock.advanceTimeBy(1500)
-        compose.runOnIdle { assertEquals("The enlarged canvas edge is actionable", 2, clicks) }
-    }
+    fun `small transport draws one bounded highlight and keeps its native hit slot fixed`() =
+        playerTransportFilmScenarios.`small transport draws one bounded highlight and keeps its native hit slot fixed`()
 
-    fun `small transport controls keep the contour envelope in contour only mode`() {
-        compose.setContent {
-            AppearanceProvider {
-                Box(Modifier.size(70.dp).background(Color.Black), contentAlignment = Alignment.Center) {
-                    PlayerTransportSmallControl("contour", settings = GlassSettings(
-                        areaModes = mapOf(GlassArea.ActionButtons to GlassAreaMode.ContourOnly))) {
-                        Box(Modifier.size(26.dp).testTag("contour.slot"))
-                    }
-                }
-            }
-        }
-        compose.onNodeWithTag("player.transport.contour.material")
-            .assertWidthIsEqualTo(46.dp).assertHeightIsEqualTo(46.dp)
-        compose.onNodeWithTag("contour.slot").assertWidthIsEqualTo(26.dp).assertHeightIsEqualTo(26.dp)
-    }
+    fun `small transport controls keep the contour envelope in contour only mode`() =
+        playerTransportFilmScenarios.`small transport controls keep the contour envelope in contour only mode`()
 
-    fun `small surface has one uniform film across glyph slot and overdraw`() {
-        compose.setContent {
-            AppearanceProvider {
-                Box(Modifier.size(70.dp).background(Color.Black), contentAlignment = Alignment.Center) {
-                    PlayerTransportSmallControl("fixture", settings = GlassSettings(
-                        film = .5f, rim = 0f, tintStrength = 0f, blur = 0f)) {
-                        Box(Modifier.size(26.dp))
-                    }
-                }
-            }
-        }
-        val material = compose.onNodeWithTag("player.transport.fixture.material")
-            .assertWidthIsEqualTo(46.dp).assertHeightIsEqualTo(46.dp)
-        val pixels = material.captureToImage().toPixelMap()
-        val center = pixels[pixels.width / 2, pixels.height / 2]
-        val overdraw = pixels[4, pixels.height / 2]
-        assertEquals(center.red, overdraw.red, .02f)
-        assertEquals(center.green, overdraw.green, .02f)
-        assertEquals(center.blue, overdraw.blue, .02f)
-    }
+    fun `small surface has one uniform film across glyph slot and overdraw`() =
+        playerTransportFilmScenarios.`small surface has one uniform film across glyph slot and overdraw`()
 
     @Composable fun AppearanceProvider(palette: ColorPalette = DefaultDarkColorPalette,
         content: @Composable () -> Unit) {

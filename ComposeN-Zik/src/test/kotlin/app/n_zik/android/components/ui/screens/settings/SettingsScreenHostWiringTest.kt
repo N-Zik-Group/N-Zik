@@ -1,35 +1,19 @@
 package app.n_zik.android.components.ui.screens.settings
 
-import androidx.compose.foundation.layout.WindowInsets
-import app.n_zik.android.LocalPlayerAwareWindowInsets
+import java.time.Duration
+
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
-import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import app.n_zik.android.core.navigation.rememberAppBackAction
-import app.n_zik.android.core.navigation.ScreenTransitions
-import app.n_zik.android.enums.TransitionEffect
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -38,28 +22,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
-import app.n_zik.android.core.navigation.SettingsBackNavigation
-import app.n_zik.android.components.settings.common.hasAutoUpdate
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.updater.services.Updater
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -76,34 +41,32 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.time.Duration
 
-/**
- * Wiring tests for the settings host (spec-settings-global-page, rows
- * ENTRY_DEFAULT, ENTRY_DEEPLINK, NAV_ITEM, UPDATE_ITEM, SEARCH_GLOBAL,
- * SUBPAGE_BACK, SUBPAGE_TRANSITION): entering without deep-link params shows
- * the global page; tapping an item opens the matching category (its own
- * navigation destination, so the standard screen transition plays and back
- * returns to the global page); tapping Update navigates to the existing
- * updater route on the app-level NavHost; a deep link (tab + focus) opens the
- * tab directly, bypassing the global page, but back still returns to the
- * global page first (the tab is pushed on top of it); tapping a card search
- * result opens its category and brings the card into view.
- *
- * The host is composed on a FROZEN clock and pumped by hand: the global
- * page's Update row trailing text is an infinite marquee, which would keep
- * the real clock from ever settling (same harness as
- * SettingsGlobalPageWiringTest). The debug build ships with IS_AUTOUPDATE=false,
- * so [hasAutoUpdate] is stubbed to true.
- *
- * JUnit 4 + [RobolectricTestRunner] through the project's junit-vintage-engine
- * on the JUnit 5 platform (`createComposeRule()` only works with JUnit 4),
- * with the plain [Application] so the app's heavy init is skipped (same
- * harness as [app.n_zik.android.legacyoffmain.ui.screens.settings.BurgerMenuFocusScrollTest]).
- */
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.GlassQuality
+import app.n_zik.android.components.glass.GlassStore
+import app.n_zik.android.components.settings.common.hasAutoUpdate
+import app.n_zik.android.core.navigation.SettingsBackNavigation
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.updater.services.Updater
+import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.setActiveProfile
+
+/** Freezes the Compose clock so the update row marquee cannot prevent idling. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class SettingsScreenHostWiringTest {
+
+    private val settingsPredictiveBackScenarios by lazy {
+        SettingsPredictiveBackScenarios(composeRule, context, navController, testActivity, appearance, settingsScreenHostFixture)
+    }
 
     private val settingsScreenHostFixture by lazy {
         SettingsScreenHostFixture(
@@ -124,10 +87,7 @@ class SettingsScreenHostWiringTest {
     private val navController = mockk<NavController>()
     private val backNavigation = SettingsBackNavigation { "settings" }
 
-    /**
-     * The Compose test activity: the 1.12.1 [ComposeContentTestRule] interface
-     * no longer exposes it, but the rule implementation still does.
-     */
+    // The test-rule interface does not expose the activity.
     private val testActivity: ComponentActivity
         get() = (composeRule as AndroidComposeTestRule<*, *>).activity
 
@@ -338,183 +298,16 @@ class SettingsScreenHostWiringTest {
     }
 
     @Test
-    fun predictiveBackPreviewsGlobalAndCancellationKeepsTheCategory() {
-        settingsScreenHostFixture.showHost()
-        composeRule.onNodeWithTag("settings_global_category_playback").performClick()
-        settingsScreenHostFixture.pumpUntil("category settled", 30_000) { settingsScreenHostFixture.categoryIsComposed() && settingsScreenHostFixture.globalPageIsGone() }
-        val dispatcher = testActivity.onBackPressedDispatcher
-        composeRule.runOnIdle {
-            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-            dispatcher.dispatchOnBackProgressed(BackEventCompat(100f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
-        }
-        repeat(5) { composeRule.mainClock.advanceTimeByFrame(); composeRule.waitForIdle() }
-        assertTrue("Predictive back composes the previous page before commit", settingsScreenHostFixture.globalPageIsComposed())
-        assertTrue(settingsScreenHostFixture.categoryIsComposed())
-        composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
-        settingsScreenHostFixture.pumpUntil("cancel preserves category", 30_000) { settingsScreenHostFixture.categoryIsComposed() && settingsScreenHostFixture.globalPageIsGone() }
-        verify(exactly = 0) { navController.popBackStack(NavRoutes.home.name, false) }
-        composeRule.runOnIdle {
-            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-            dispatcher.dispatchOnBackProgressed(BackEventCompat(150f, 0f, 0.7f, BackEventCompat.EDGE_LEFT))
-        }
-        repeat(5) { composeRule.mainClock.advanceTimeByFrame(); composeRule.waitForIdle() }
-        composeRule.runOnIdle { dispatcher.onBackPressed() }
-        settingsScreenHostFixture.pumpUntil("commit returns global", 30_000) { settingsScreenHostFixture.globalPageIsComposed() && !settingsScreenHostFixture.categoryIsComposed() }
-        verify(exactly = 0) { navController.popBackStack(NavRoutes.home.name, false) }
-    }
+    fun predictiveBackPreviewsGlobalAndCancellationKeepsTheCategory() =
+        settingsPredictiveBackScenarios.predictiveBackPreviewsGlobalAndCancellationKeepsTheCategory()
 
     @Test
-    fun focusedCategorySearchConsumesPredictiveBackBeforeNestedNavigation() {
-        settingsScreenHostFixture.showHost()
-        composeRule.onNodeWithTag("settings_global_category_playback").performClick()
-        settingsScreenHostFixture.pumpUntil("Playback category settled", 30_000) { settingsScreenHostFixture.categoryIsComposed() && settingsScreenHostFixture.globalPageIsGone() }
-
-        val searchField = composeRule.onNode(hasSetTextAction())
-        searchField.assertIsNotFocused()
-        composeRule.onNodeWithTag("unified_search_bar").performClick()
-        val query = context.getString(R.string.settings_queue_management_title)
-        searchField.performTextInput(query)
-        settingsScreenHostFixture.pumpUntil("category search focused", 30_000) {
-            runCatching { searchField.assertIsFocused() }.isSuccess
-        }
-        val dispatcher = testActivity.onBackPressedDispatcher
-        fun progressSearchBack() {
-            composeRule.runOnIdle {
-                dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-                dispatcher.dispatchOnBackProgressed(BackEventCompat(100f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
-            }
-            repeat(5) {
-                composeRule.mainClock.advanceTimeByFrame()
-                composeRule.waitForIdle()
-                assertTrue("Search owns the gesture without previewing Global", settingsScreenHostFixture.globalPageIsGone())
-                assertTrue("Playback remains during search dismissal", settingsScreenHostFixture.categoryIsComposed())
-                searchField.assertIsFocused()
-            }
-        }
-
-        progressSearchBack()
-        composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
-        settingsScreenHostFixture.pumpUntil("cancel keeps focused category search", 30_000) {
-            settingsScreenHostFixture.categoryIsComposed() && settingsScreenHostFixture.globalPageIsGone() &&
-                runCatching { searchField.assertIsFocused() }.isSuccess
-        }
-        searchField.assertTextEquals(query)
-        verify(exactly = 0) { navController.popBackStack(NavRoutes.home.name, false) }
-
-        progressSearchBack()
-        composeRule.runOnIdle { dispatcher.onBackPressed() }
-        settingsScreenHostFixture.pumpUntil("commit only unfocuses category search", 30_000) {
-            settingsScreenHostFixture.categoryIsComposed() && settingsScreenHostFixture.globalPageIsGone() &&
-                runCatching { searchField.assertIsNotFocused() }.isSuccess
-        }
-        composeRule.onNodeWithTag("unified_search_bar").assertIsDisplayed()
-        searchField.assertTextEquals(query)
-        verify(exactly = 0) { navController.popBackStack(NavRoutes.home.name, false) }
-
-        composeRule.runOnIdle { dispatcher.onBackPressed() }
-        settingsScreenHostFixture.pumpUntil("next Back returns to Global", 30_000) {
-            settingsScreenHostFixture.globalPageIsComposed() && !settingsScreenHostFixture.categoryIsComposed()
-        }
-        verify(exactly = 0) { navController.popBackStack(NavRoutes.home.name, false) }
-    }
+    fun focusedCategorySearchConsumesPredictiveBackBeforeNestedNavigation() =
+        settingsPredictiveBackScenarios.focusedCategorySearchConsumesPredictiveBackBeforeNestedNavigation()
 
     @Test
-    fun realParentHostPreviewsPreviousRouteAndKeepsItsStackOnCancelledRootBack() {
-        lateinit var outer: NavHostController
-        lateinit var router: SettingsBackNavigation
-        lateinit var toolbarBack: () -> Unit
-        var nestedObservedInParent = false
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            outer = rememberNavController()
-            val entry by outer.currentBackStackEntryAsState()
-            router = remember { SettingsBackNavigation { entry?.destination?.route } }
-            // Observe production state in the parent composition, as AppNavigation does.
-            nestedObservedInParent = router.hasNestedBackStack
-            val transitions = remember { ScreenTransitions(TransitionEffect.Fade) }
-            CompositionLocalProvider(
-                LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
-                LocalAppearance provides appearance,
-                LocalSettingsBackNavigation provides router,
-            ) {
-                toolbarBack = rememberAppBackAction(outer)
-                NavHost(
-                    outer,
-                    startDestination = "home",
-                    enterTransition = transitions.enterTransition,
-                    exitTransition = transitions.exitTransition,
-                    popEnterTransition = transitions.popEnterTransition,
-                    popExitTransition = transitions.popExitTransition,
-                ) {
-                    composable("home") { Text("Home", Modifier.testTag("outer_home")) }
-                    composable("previous") { Text("Previous", Modifier.testTag("outer_previous")) }
-                    composable("settings") { SettingsScreen(navController = outer) }
-                }
-            }
-        }
-        settingsScreenHostFixture.pumpUntil("outer home", 30_000) { outer.currentDestination?.route == "home" }
-        composeRule.runOnIdle { outer.navigate("previous") }
-        repeat(30) { composeRule.mainClock.advanceTimeByFrame(); composeRule.waitForIdle() }
-        composeRule.runOnIdle { outer.navigate("settings") }
-        settingsScreenHostFixture.pumpUntil("Settings root settled", 30_000) {
-            settingsScreenHostFixture.globalPageIsComposed() && composeRule.onAllNodesWithTag("outer_previous").fetchSemanticsNodes().isEmpty()
-        }
-        assertTrue(!nestedObservedInParent)
-        composeRule.onNodeWithTag("settings_global_category_playback").performClick()
-        settingsScreenHostFixture.pumpUntil("parent observes nested stack", 30_000) {
-            nestedObservedInParent && settingsScreenHostFixture.categoryIsComposed() && settingsScreenHostFixture.globalPageIsGone()
-        }
-        composeRule.runOnIdle { toolbarBack() }
-        repeat(5) { composeRule.mainClock.advanceTimeByFrame(); composeRule.waitForIdle() }
-        assertTrue("Toolbar pop retains outgoing category during its inverse fade", settingsScreenHostFixture.categoryIsComposed())
-        assertTrue("Toolbar pop animates the hub back in", settingsScreenHostFixture.globalPageIsComposed())
-        settingsScreenHostFixture.pumpUntil("nested pop keeps Settings outer entry", 30_000) {
-            !nestedObservedInParent && settingsScreenHostFixture.globalPageIsComposed() && !settingsScreenHostFixture.categoryIsComposed()
-        }
-        assertTrue(outer.currentDestination?.route == "settings")
-        val dispatcher = testActivity.onBackPressedDispatcher
-        fun progressRootBack() {
-            composeRule.runOnIdle {
-                dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-                dispatcher.dispatchOnBackProgressed(BackEventCompat(100f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
-            }
-            repeat(5) { composeRule.mainClock.advanceTimeByFrame(); composeRule.waitForIdle() }
-        }
-        progressRootBack()
-        composeRule.onNodeWithTag("outer_previous").fetchSemanticsNode()
-        assertTrue(settingsScreenHostFixture.globalPageIsComposed())
-        assertTrue(outer.currentDestination?.route == "settings")
-        composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
-        settingsScreenHostFixture.pumpUntil("root cancellation preserves Settings", 30_000) {
-            settingsScreenHostFixture.globalPageIsComposed() && composeRule.onAllNodesWithTag("outer_previous").fetchSemanticsNodes().isEmpty()
-        }
-        assertTrue(outer.currentDestination?.route == "settings")
-        progressRootBack()
-        composeRule.runOnIdle { dispatcher.onBackPressed() }
-        settingsScreenHostFixture.pumpUntil("root gesture commits to actual prior route", 30_000) {
-            outer.currentDestination?.route == "previous" && settingsScreenHostFixture.globalPageIsGone()
-        }
-        composeRule.onNodeWithTag("outer_previous").fetchSemanticsNode()
-        assertTrue(!router.isActive)
-        assertTrue(!nestedObservedInParent)
-        assertTrue(outer.previousBackStackEntry?.destination?.route == "home")
-
-        composeRule.runOnIdle { outer.navigate("settings") }
-        settingsScreenHostFixture.pumpUntil("Settings settled for toolbar root back", 30_000) {
-            settingsScreenHostFixture.globalPageIsComposed() && composeRule.onAllNodesWithTag("outer_previous").fetchSemanticsNodes().isEmpty()
-        }
-        composeRule.runOnIdle { toolbarBack() }
-        repeat(5) { composeRule.mainClock.advanceTimeByFrame(); composeRule.waitForIdle() }
-        assertTrue("Toolbar root pop retains outgoing Settings during fade", settingsScreenHostFixture.globalPageIsComposed())
-        composeRule.onNodeWithTag("outer_previous").fetchSemanticsNode()
-        settingsScreenHostFixture.pumpUntil("toolbar matches Android root target", 30_000) {
-            outer.currentDestination?.route == "previous" && settingsScreenHostFixture.globalPageIsGone()
-        }
-        composeRule.runOnIdle { toolbarBack() }
-        settingsScreenHostFixture.pumpUntil("toolbar returns Home", 30_000) { outer.currentDestination?.route == "home" }
-        composeRule.runOnIdle { toolbarBack() }
-        assertTrue("Outgoing toolbar cannot exit Home on a second tap", outer.currentDestination?.route == "home")
-    }
+    fun realParentHostPreviewsPreviousRouteAndKeepsItsStackOnCancelledRootBack() =
+        settingsPredictiveBackScenarios.realParentHostPreviewsPreviousRouteAndKeepsItsStackOnCancelledRootBack()
 
     @Test
     fun backFromTheGlobalPageReturnsHome() {

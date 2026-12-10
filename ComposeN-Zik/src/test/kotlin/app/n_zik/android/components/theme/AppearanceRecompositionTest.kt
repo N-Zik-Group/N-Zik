@@ -1,8 +1,6 @@
 package app.n_zik.android.components.theme
 
 import android.app.Application
-import android.os.Looper
-import java.time.Duration
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -24,33 +21,37 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.player.PaletteFade
-import app.n_zik.android.components.player.LocalPlayerArtworkPaint
-import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget
-import app.n_zik.android.components.player.PlayerArtworkPaint
-import app.n_zik.android.components.glass.GlassArtworkTint
-import app.n_zik.android.components.glass.LocalGlassArtworkTint
-import app.n_zik.android.components.navigation.nav.navigationTabInk
-import app.n_zik.android.typography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.GlassArtworkTint
+import app.n_zik.android.components.glass.LocalGlassArtworkTint
+import app.n_zik.android.components.navigation.nav.navigationTabInk
+import app.n_zik.android.components.player.LocalPlayerArtworkPaint
+import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget
+import app.n_zik.android.components.player.PaletteFade
+import app.n_zik.android.components.player.PlayerArtworkPaint
+import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 @OptIn(ExperimentalMaterial3Api::class)
 class AppearanceRecompositionTest {
+
+    private val appearancePaletteTransitionScenarios by lazy {
+        AppearancePaletteTransitionScenarios(composeRule, red, blue, green, appearanceAnimationAssertions)
+    }
     private val appearanceAnimationAssertions by lazy { AppearanceAnimationAssertions(red, blue, green) }
 
     @get:Rule val composeRule = createComposeRule()
@@ -79,7 +80,7 @@ class AppearanceRecompositionTest {
             fadeFrom.value = red
             target.value = blue
         }
-        advanceFrames(160)
+        composeRule.advanceAppearanceFrames(160)
         composeRule.runOnIdle {
             assertTrue(samples.any { (text, _, _) -> text != red.colorPalette.text && text != blue.colorPalette.text })
             assertTrue(samples.all { (text, tint, selectedInk) -> text == tint && text == selectedInk })
@@ -101,9 +102,9 @@ class AppearanceRecompositionTest {
             }
         }
         composeRule.runOnIdle { fadeFrom.value = red; target.value = blue }
-        advanceFrames(80)
+        composeRule.advanceAppearanceFrames(80)
         composeRule.runOnIdle { targetTint.value = carriedTint }
-        advanceFrames(100)
+        composeRule.advanceAppearanceFrames(100)
         composeRule.runOnIdle {
             assertTrue(samples.isNotEmpty())
             assertTrue(samples.all { it == carriedTint })
@@ -134,20 +135,20 @@ class AppearanceRecompositionTest {
                 }
             }
         }
-        advanceFrames(96)
+        composeRule.advanceAppearanceFrames(96)
         composeRule.runOnIdle { moving.value = true; target.value = green }
-        advanceFrames(160)
+        composeRule.advanceAppearanceFrames(160)
         composeRule.runOnIdle {
             assertEquals(red.colorPalette.text to red.colorPalette.text, samples.last())
             artworkPalette.value = blue.colorPalette
         }
-        advanceFrames(180)
+        composeRule.advanceAppearanceFrames(180)
         composeRule.runOnIdle {
             assertTrue(samples.any { (text, _) -> text != red.colorPalette.text && text != blue.colorPalette.text })
             assertTrue(samples.all { (text, paint) -> text == paint })
             moving.value = false
         }
-        advanceFrames(220)
+        composeRule.advanceAppearanceFrames(220)
         composeRule.runOnIdle { assertEquals(blue.colorPalette.text to blue.colorPalette.text, samples.last()) }
     }
 
@@ -169,8 +170,8 @@ class AppearanceRecompositionTest {
                 fadeFrom.value = null
             }) {
                 SideEffect { contentCount++ }
-                UnrelatedChild { unrelatedCount++ }
-                PaletteReader { colors += it }
+                UnrelatedAppearanceChild { unrelatedCount++ }
+                ReadAppearancePalette { colors += it }
                 Box(Modifier.size(16.dp).testTag("root-background").appearanceBackground())
                 AppearanceMenuSheet(
                     showSheet = false,
@@ -185,23 +186,23 @@ class AppearanceRecompositionTest {
             fadeFrom.value = red
             target.value = blue
         }
-        advanceFrames(16)
+        composeRule.advanceAppearanceFrames(16)
         assertRenderedColor("root-background", red.colorPalette.background0)
-        advanceFrames(32)
+        composeRule.advanceAppearanceFrames(32)
         var stableContentCount = 0
         var stableUnrelatedCount = 0
         composeRule.runOnIdle {
             stableContentCount = contentCount
             stableUnrelatedCount = unrelatedCount
         }
-        advanceFrames(96)
+        composeRule.advanceAppearanceFrames(96)
         composeRule.runOnIdle {
             appearanceAnimationAssertions.assertIntermediate(colors.last(), red, blue)
             assertEquals(stableContentCount, contentCount)
             assertEquals(stableUnrelatedCount, unrelatedCount)
         }
         assertRenderedColor("root-background", colors.last().colorPalette.background0)
-        advanceFrames(400)
+        composeRule.advanceAppearanceFrames(400)
         composeRule.runOnIdle {
             assertEquals(blue, colors.last())
             assertEquals(stableContentCount to stableUnrelatedCount, completionCounts.last())
@@ -215,12 +216,12 @@ class AppearanceRecompositionTest {
             fadeFrom.value = blue
             target.value = green
         }
-        advanceFrames(48)
+        composeRule.advanceAppearanceFrames(48)
         composeRule.runOnIdle {
             stableContentCount = contentCount
             stableUnrelatedCount = unrelatedCount
         }
-        advanceFrames(400)
+        composeRule.advanceAppearanceFrames(400)
         composeRule.runOnIdle {
             assertEquals(green, colors.last())
             assertEquals(2, completed)
@@ -230,7 +231,7 @@ class AppearanceRecompositionTest {
             stableUnrelatedCount = unrelatedCount
         }
         assertRenderedColor("root-background", green.colorPalette.background0)
-        advanceFrames(96)
+        composeRule.advanceAppearanceFrames(96)
         composeRule.runOnIdle {
             assertEquals(stableContentCount, contentCount)
             assertEquals(stableUnrelatedCount, unrelatedCount)
@@ -256,16 +257,16 @@ class AppearanceRecompositionTest {
                 }
             }
         }
-        advanceFrames(600)
+        composeRule.advanceAppearanceFrames(600)
         composeRule.onNodeWithTag("menu-content").assertIsDisplayed()
         composeRule.runOnIdle {
             fadeFrom.value = red
             target.value = blue
         }
-        advanceFrames(400)
+        composeRule.advanceAppearanceFrames(400)
         composeRule.onNodeWithTag("menu-content").assertIsDisplayed()
         composeRule.runOnIdle { showMenu.value = false }
-        advanceFrames(600)
+        composeRule.advanceAppearanceFrames(600)
         composeRule.onNodeWithTag("menu-content").assertDoesNotExist()
     }
 
@@ -280,27 +281,27 @@ class AppearanceRecompositionTest {
             CompositionLocalProvider(LocalAppearance provides target.value) {
                 PaletteFade(durationMillis = 320) {
                     SideEffect { contentCount++ }
-                    UnrelatedChild { unrelatedCount++ }
-                    PaletteReader { colors += it }
+                    UnrelatedAppearanceChild { unrelatedCount++ }
+                    ReadAppearancePalette { colors += it }
                 }
             }
         }
-        advanceFrames(32)
+        composeRule.advanceAppearanceFrames(32)
         composeRule.runOnIdle { target.value = blue }
-        advanceFrames(48)
+        composeRule.advanceAppearanceFrames(48)
         var stableContentCount = 0
         var stableUnrelatedCount = 0
         composeRule.runOnIdle {
             stableContentCount = contentCount
             stableUnrelatedCount = unrelatedCount
         }
-        advanceFrames(96)
+        composeRule.advanceAppearanceFrames(96)
         composeRule.runOnIdle {
             appearanceAnimationAssertions.assertIntermediate(colors.last(), red, blue)
             assertEquals(stableContentCount, contentCount)
             assertEquals(stableUnrelatedCount, unrelatedCount)
         }
-        advanceFrames(400)
+        composeRule.advanceAppearanceFrames(400)
         composeRule.runOnIdle {
             assertEquals(blue, colors.last())
             assertEquals(stableContentCount, contentCount)
@@ -309,190 +310,20 @@ class AppearanceRecompositionTest {
     }
 
     @Test
-    fun `player palette waits for artwork motion and fades to the latest target`() {
-        val target = mutableStateOf(red)
-        val artworkInMotion = mutableStateOf(false)
-        val displayed = mutableListOf<Appearance>()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            CompositionLocalProvider(LocalAppearance provides target.value) {
-                PaletteFade(durationMillis = 320, artworkInMotion = artworkInMotion) {
-                    PaletteReader { displayed += it }
-                }
-            }
-        }
-        advanceFrames(32)
-        composeRule.runOnIdle {
-            artworkInMotion.value = true
-            target.value = blue
-        }
-        advanceFrames(400)
-        composeRule.runOnIdle {
-            assertEquals(red, displayed.last())
-            artworkInMotion.value = false
-        }
-        advanceFrames(180)
-        composeRule.runOnIdle { appearanceAnimationAssertions.assertIntermediate(displayed.last(), red, blue) }
-        advanceFrames(400)
-        composeRule.runOnIdle { assertEquals(blue, displayed.last()) }
-    }
+    fun `player palette waits for artwork motion and fades to the latest target`() =
+        appearancePaletteTransitionScenarios.`player palette waits for artwork motion and fades to the latest target`()
 
     @Test
-    fun `nested scoped fade keeps a stable target during global frames`() {
-        val target = mutableStateOf(red)
-        val fadeFrom = mutableStateOf<Appearance?>(null)
-        val globalColors = mutableListOf<Appearance>()
-        val scopedColors = mutableListOf<Appearance>()
-        var unrelatedCount = 0
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            ProvideAnimatedAppearance(target.value, fadeFrom.value, 320, {}) {
-                PaletteReader { globalColors += it }
-                PaletteFade(durationMillis = 320) {
-                    UnrelatedChild { unrelatedCount++ }
-                    PaletteReader { scopedColors += it }
-                }
-            }
-        }
-        advanceFrames(32)
-        composeRule.runOnIdle {
-            fadeFrom.value = red
-            target.value = blue
-        }
-        advanceFrames(48)
-        var stableCount = 0
-        composeRule.runOnIdle { stableCount = unrelatedCount }
-        repeat(3) {
-            advanceFrames(32)
-            composeRule.runOnIdle {
-                appearanceAnimationAssertions.assertIntermediate(globalColors.last(), red, blue)
-                appearanceAnimationAssertions.assertPaletteColorsNear(globalColors.last(), scopedColors.last())
-                assertEquals(stableCount, unrelatedCount)
-            }
-        }
-        var origin: Appearance? = null
-        composeRule.runOnIdle {
-            origin = scopedColors.last()
-            globalColors.clear()
-            scopedColors.clear()
-            target.value = green
-        }
-        advanceFrames(16)
-        composeRule.runOnIdle {
-            appearanceAnimationAssertions.assertRetargetContinuity(requireNotNull(origin), globalColors.first(), blue)
-            appearanceAnimationAssertions.assertRetargetContinuity(requireNotNull(origin), scopedColors.first(), blue)
-            appearanceAnimationAssertions.assertPaletteColorsNear(globalColors.first(), scopedColors.first())
-            stableCount = unrelatedCount
-        }
-        repeat(9) {
-            advanceFrames(32)
-            composeRule.runOnIdle {
-                appearanceAnimationAssertions.assertPaletteColorsNear(globalColors.last(), scopedColors.last())
-                assertEquals(stableCount, unrelatedCount)
-            }
-        }
-        advanceFrames(48)
-        composeRule.runOnIdle {
-            assertEquals(green, globalColors.last())
-            assertEquals(green, scopedColors.last())
-            assertEquals(stableCount, unrelatedCount)
-        }
-    }
+    fun `nested scoped fade keeps a stable target during global frames`() =
+        appearancePaletteTransitionScenarios.`nested scoped fade keeps a stable target during global frames`()
 
     @Test
-    fun `immediate application replaces the displayed palette and next fade starts there`() {
-        val target = mutableStateOf(red)
-        val fadeFrom = mutableStateOf<Appearance?>(null)
-        val colors = mutableListOf<Appearance>()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            ProvideAnimatedAppearance(target.value, fadeFrom.value, 320, {}) {
-                PaletteReader { colors += it }
-            }
-        }
-        advanceFrames(32)
-        composeRule.runOnIdle {
-            fadeFrom.value = red
-            target.value = blue
-        }
-        advanceFrames(112)
-        composeRule.runOnIdle { appearanceAnimationAssertions.assertIntermediate(colors.last(), red, blue) }
-        composeRule.runOnIdle {
-            fadeFrom.value = null
-            target.value = green
-        }
-        advanceFrames(16)
-        composeRule.runOnIdle {
-            assertEquals(green, colors.last())
-            fadeFrom.value = green
-            target.value = red
-        }
-        advanceFrames(16)
-        composeRule.runOnIdle { assertEquals(green, colors.last()) }
-        advanceFrames(400)
-        composeRule.runOnIdle { assertEquals(red, colors.last()) }
-    }
+    fun `immediate application replaces the displayed palette and next fade starts there`() =
+        appearancePaletteTransitionScenarios.`immediate application replaces the displayed palette and next fade starts there`()
 
     @Test
-    fun `rapid retarget keeps the currently displayed origin and compatibility callback`() {
-        val target = mutableStateOf(red)
-        val fadeFrom = mutableStateOf<Appearance?>(null)
-        val colors = mutableListOf<Appearance>()
-        var completed = 0
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            AnimatedAppearance(target.value, fadeFrom.value, 320, { completed++ }) {
-                SideEffect { colors += it }
-            }
-        }
-        advanceFrames(32)
-        composeRule.runOnIdle {
-            fadeFrom.value = red
-            target.value = blue
-        }
-        advanceFrames(112)
-        var origin: Appearance? = null
-        composeRule.runOnIdle {
-            origin = colors.last()
-            appearanceAnimationAssertions.assertIntermediate(requireNotNull(origin), red, blue)
-            colors.clear()
-            target.value = green
-        }
-        advanceFrames(16)
-        composeRule.runOnIdle {
-            appearanceAnimationAssertions.assertRetargetContinuity(requireNotNull(origin), colors.first(), blue)
-        }
-        advanceFrames(400)
-        composeRule.runOnIdle {
-            assertEquals(green, colors.last())
-            assertEquals(1, completed)
-        }
-    }
-
-    @Composable
-    private fun PaletteReader(onRead: (Appearance) -> Unit) {
-        val appearance = LocalAppearance.current
-        val helperPalette = colorPalette()
-        val helperTypography = typography()
-        SideEffect {
-            assertEquals(appearance.colorPalette, helperPalette)
-            assertEquals(appearance.typography, helperTypography)
-            onRead(appearance)
-        }
-    }
-
-    @Composable
-    private fun UnrelatedChild(onCompose: () -> Unit) {
-        SideEffect(onCompose)
-    }
-
-    private fun advanceFrames(durationMillis: Long) {
-        repeat(((durationMillis + 15) / 16).toInt()) {
-            composeRule.mainClock.advanceTimeByFrame()
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
-            composeRule.waitForIdle()
-        }
-    }
+    fun `rapid retarget keeps the currently displayed origin and compatibility callback`() =
+        appearancePaletteTransitionScenarios.`rapid retarget keeps the currently displayed origin and compatibility callback`()
 
     private fun assertRenderedColor(tag: String, expected: Color) {
         val pixels = composeRule.onNodeWithTag(tag).captureToImage().toPixelMap()

@@ -1,71 +1,41 @@
 package app.n_zik.android.components.settings
 
-import androidx.compose.foundation.layout.WindowInsets
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.performScrollToKey
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.components.settings.common.LocalSettingsSearchMessage
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
 import android.app.Application
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import app.n_zik.android.components.settings.common.OrganizedSettingsCategories
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.lastUpdateCheckKey
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsGlobalPage
-import app.n_zik.android.components.settings.common.SettingsPageItem
-import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.components.settings.common.parentCard
-import app.n_zik.android.components.settings.common.hasAutoUpdate
-import app.n_zik.android.components.settings.common.isUpdaterSettingsItem
-import app.n_zik.android.components.settings.common.searchSettingsPageItems
-import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
-import app.n_zik.android.updater.models.GithubRelease
-import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -80,14 +50,45 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
+import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.settings.common.LocalSettingsSearchMessage
+import app.n_zik.android.components.settings.common.OrganizedSettingsCategories
+import app.n_zik.android.components.settings.common.SettingsGlobalPage
+import app.n_zik.android.components.settings.common.SettingsPageItem
+import app.n_zik.android.components.settings.common.hasAutoUpdate
+import app.n_zik.android.components.settings.common.parentCard
+import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.updater.services.Updater
+import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.setActiveProfile
 
 /** The thematic hub keeps update gating, search callbacks and navigation state. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class SettingsGlobalPageWiringTest {
+
+    private val settingsGlobalUpdaterScenarios by lazy {
+        SettingsGlobalUpdaterScenarios(
+            composeRule, context, appearance, messages, settingsGlobalResultsFixture,
+            showGlobalPage = { showGlobalPage() }, selectedItem = { selectedItem },
+            onItemSelected = { selectedItem = it }, onCardSelected = { tab, focus -> selectedCard = tab to focus },
+        )
+    }
 
     private val settingsGlobalResultsFixture by lazy { SettingsGlobalResultsFixture(composeRule) }
 
@@ -127,10 +128,7 @@ class SettingsGlobalPageWiringTest {
         unmockkAll()
     }
 
-    /**
-     * Composes the page on a frozen clock and pumps until [ready]. The default
-     * marker is "both group cards are composed" (first + last row present).
-     */
+    // A frozen clock prevents the update marquee from blocking Compose idling.
     private fun showGlobalPage(ready: () -> Boolean = { settingsGlobalResultsFixture.pageIsComposed() }) {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
@@ -314,110 +312,24 @@ class SettingsGlobalPageWiringTest {
     }
 
     @Test
-    fun theUpdateRowShowsTheUnknownStatusAndNeverCheckedWhenNothingIsKnown() {
-        showGlobalPage()
-
-        composeRule.onNodeWithTag("settings_global_update").assertIsEnabled()
-        composeRule
-            .onNodeWithTag("settings_global_update_status", useUnmergedTree = true)
-            .assertTextEquals(
-                "${context.getString(R.string.audio_quality_format_unknown)} \u00B7 " +
-                    context.getString(R.string.updates_never_checked)
-            )
-    }
+    fun theUpdateRowShowsTheUnknownStatusAndNeverCheckedWhenNothingIsKnown() =
+        settingsGlobalUpdaterScenarios.theUpdateRowShowsTheUnknownStatusAndNeverCheckedWhenNothingIsKnown()
 
     @Test
-    fun theUpdateRowShowsUpToDateAndTheLastCheckDateWhenAStoredCheckIsNotNewer() {
-        val lastCheck = 1_700_000_000_000L
-        context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-            .edit()
-            .putLong(lastUpdateCheckKey, lastCheck)
-            .apply()
-        Updater.githubRelease = GithubRelease(1u, tagName = "v1.0.0", name = "", body = "", builds = emptyList())
-
-        showGlobalPage()
-
-        // Same formatting the About tab's removed update block used.
-        val expected = "${context.getString(R.string.updates_up_to_date)} \u00B7 " +
-            context.getString(
-                R.string.updates_last_check_format,
-                SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(lastCheck))
-            )
-        composeRule
-            .onNodeWithTag("settings_global_update_status", useUnmergedTree = true)
-            .assertTextEquals(expected)
-    }
+    fun theUpdateRowShowsUpToDateAndTheLastCheckDateWhenAStoredCheckIsNotNewer() =
+        settingsGlobalUpdaterScenarios.theUpdateRowShowsUpToDateAndTheLastCheckDateWhenAStoredCheckIsNotNewer()
 
     @Test
-    fun theUpdateRowShowsUpdateAvailableWhenAStoredCheckIsNewer() {
-        val lastCheck = 1_700_000_000_000L
-        context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-            .edit()
-            .putLong(lastUpdateCheckKey, lastCheck)
-            .apply()
-        Updater.githubRelease = GithubRelease(2u, tagName = "v9.0.0", name = "", body = "", builds = emptyList())
-
-        showGlobalPage()
-
-        val expected = "${context.getString(R.string.updates_available)} \u00B7 " +
-            context.getString(
-                R.string.updates_last_check_format,
-                SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(lastCheck))
-            )
-        composeRule
-            .onNodeWithTag("settings_global_update_status", useUnmergedTree = true)
-            .assertTextEquals(expected)
-    }
+    fun theUpdateRowShowsUpdateAvailableWhenAStoredCheckIsNewer() =
+        settingsGlobalUpdaterScenarios.theUpdateRowShowsUpdateAvailableWhenAStoredCheckIsNewer()
 
     @Test
-    fun theUpdateRowOpensReleaseNotesWithTheUnsupportedBuildExplanation() {
-        every { hasAutoUpdate() } returns false
-
-        // The explanation is an infinite marquee: compose on a frozen
-        // clock and pump until it is composed (see the class KDoc).
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            CompositionLocalProvider(LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0), LocalAppearance provides appearance, LocalSettingsSearchMessage provides { messages += it }) {
-                SettingsGlobalPage(
-                    onItemSelected = { selectedItem = it },
-                    onCardSelected = { tab, focus -> selectedCard = tab to focus },
-                )
-            }
-        }
-
-        val blockedMessage = composeRule.onNodeWithTag("settings_global_update_blocked_message", useUnmergedTree = true)
-        settingsGlobalResultsFixture.pumpUntil("the blocked explanation is composed", 30_000) {
-            runCatching { blockedMessage.fetchSemanticsNode().boundsInRoot.height > 0f }.getOrDefault(false)
-        }
-
-        composeRule.onNodeWithTag("settings_global_update").assertIsEnabled().performClick()
-        settingsGlobalResultsFixture.settle()
-        assertEquals(NavRoutes.updater.name, selectedItem?.route)
-        assertTrue(
-            "the blocked explanation must be shown on the right of the row",
-            blockedMessage.fetchSemanticsNode().boundsInRoot.height > 0f
-        )
-        assertTrue(
-            "the status + last-check trailing must not be shown in the blocked state",
-            composeRule
-                .onAllNodesWithTag("settings_global_update_status", useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .isEmpty()
-        )
-    }
+    fun theUpdateRowOpensReleaseNotesWithTheUnsupportedBuildExplanation() =
+        settingsGlobalUpdaterScenarios.theUpdateRowOpensReleaseNotesWithTheUnsupportedBuildExplanation()
 
     @Test
-    fun tappingTheUpdateItemReportsTheUpdaterRoute() {
-        showGlobalPage()
-
-        composeRule.onNodeWithTag("settings_global_update").performClick()
-        settingsGlobalResultsFixture.settle()
-
-        val item = selectedItem
-        assertEquals(NavRoutes.updater.name, item?.route)
-        assertEquals(null, item?.tab)
-        assertEquals(R.string.common_action_update, item?.labelRes)
-    }
+    fun tappingTheUpdateItemReportsTheUpdaterRoute() =
+        settingsGlobalUpdaterScenarios.tappingTheUpdateItemReportsTheUpdaterRoute()
 
     @Test
     fun tappingACategoryItemReportsItsStableCategory() {
@@ -477,83 +389,20 @@ class SettingsGlobalPageWiringTest {
     }
 
     @Test
-    fun theSearchOpensTheUpdaterFromTheAutomaticCheckLabel() {
-        showGlobalPage()
-
-        composeRule.onNodeWithTag("settings_global_search")
-            .performTextInput(context.getString(R.string.updates_automatic_check_title))
-        settingsGlobalResultsFixture.settle()
-        composeRule.onNodeWithTag("settings_global_list")
-            .performScrollToKey("item_${R.string.updates_automatic_check_title}")
-        settingsGlobalResultsFixture.settle()
-
-        val result = composeRule.onNodeWithTag("settings_global_result_update")
-        settingsGlobalResultsFixture.pumpUntil("the Update item result is composed", 30_000) {
-            runCatching { result.fetchSemanticsNode() }.isSuccess
-        }
-        assertTrue(
-            "the default item list must disappear with a non-blank query",
-            composeRule.onAllNodesWithTag("settings_global_category_youtube").fetchSemanticsNodes().isEmpty()
-        )
-
-        result.performClick()
-        settingsGlobalResultsFixture.settle()
-
-        assertEquals("${NavRoutes.updater.name}?settingsTarget=automatic-check", selectedItem?.route)
-    }
+    fun theSearchOpensTheUpdaterFromTheAutomaticCheckLabel() =
+        settingsGlobalUpdaterScenarios.theSearchOpensTheUpdaterFromTheAutomaticCheckLabel()
 
     @Test
-    fun betaUpdateLabelFindsTheUpdaterOnlyWhenAvailable() {
-        val query = context.getString(R.string.updates_beta_enabled_label)
-        assertEquals("${NavRoutes.updater.name}?settingsTarget=beta-updates", searchSettingsPageItems(context, query).single().route)
-        every { hasAutoUpdate() } returns false
-        assertTrue(searchSettingsPageItems(context, query).isEmpty())
-        listOf(R.string.updates_automatic_check_title, R.string.updates_action_download_current_version).forEach { label ->
-            assertTrue(searchSettingsPageItems(context, context.getString(label)).none { it.isUpdaterSettingsItem() })
-        }
-        val notesTitle = context.getString(R.string.updates_changelog_title, "123")
-        assertTrue(searchSettingsPageItems(context, notesTitle.substringBefore("123").trim()).any { it.isUpdaterSettingsItem() })
-        val changelog = context.getString(R.string.updates_changelog_search_label)
-        val changelogResult = searchSettingsPageItems(context, changelog).single { it.isUpdaterSettingsItem() }
-        assertEquals(R.string.updates_changelog_search_label, changelogResult.labelRes)
-        assertEquals("${NavRoutes.updater.name}?settingsTarget=changelog", changelogResult.route)
-        val translation = context.getString(R.string.common_translation_title)
-        val updaterTranslation = searchSettingsPageItems(context, translation).single { it.isUpdaterSettingsItem() }
-        assertEquals("${NavRoutes.updater.name}?settingsTarget=translation", updaterTranslation.route)
-        val clearCache = context.getString(R.string.recovery_clear_cache)
-        assertTrue(searchSettingsPageItems(context, clearCache).none { it.isUpdaterSettingsItem() })
-    }
+    fun betaUpdateLabelFindsTheUpdaterOnlyWhenAvailable() =
+        settingsGlobalUpdaterScenarios.betaUpdateLabelFindsTheUpdaterOnlyWhenAvailable()
 
     @Test
-    fun theSearchFindsTranslationAndRedownloadInUpdaterOptions() {
-        mapOf(
-            R.string.common_translation_title to "translation",
-            R.string.updates_action_download_current_version to "download-current-version",
-        ).forEach { (label, target) ->
-            val text = context.getString(label)
-            listOf(text, text.dropLast(2)).forEach { query ->
-                val result = searchSettingsPageItems(context, query).single { it.labelRes == label }
-                assertEquals("${NavRoutes.updater.name}?settingsTarget=$target", result.route)
-            }
-        }
-    }
+    fun theSearchFindsTranslationAndRedownloadInUpdaterOptions() =
+        settingsGlobalUpdaterScenarios.theSearchFindsTranslationAndRedownloadInUpdaterOptions()
 
     @Test
-    fun updaterOptionSearchAcceptsDisplayedStatesAndDisambiguatesCache() {
-        val automatic = context.getString(R.string.updates_automatic_check_title)
-        val update = context.getString(R.string.common_action_update)
-        listOf(R.string.common_state_on, R.string.updates_check_mode_ask, R.string.common_state_off).forEach { state ->
-            val value = context.getString(state)
-            listOf(value, "$automatic $value", "$update $value").forEach { query ->
-                val result = searchSettingsPageItems(context, query).single { it.isUpdaterSettingsItem() }
-                assertEquals("${NavRoutes.updater.name}?settingsTarget=automatic-check", result.route)
-            }
-        }
-        val clearCache = context.getString(R.string.recovery_clear_cache)
-        val result = searchSettingsPageItems(context, "$update $clearCache").single { it.isUpdaterSettingsItem() }
-        assertEquals("${NavRoutes.updater.name}?settingsTarget=clear-cache", result.route)
-        assertTrue(searchSettingsEntries(context, clearCache).any { it.id.startsWith("data.") })
-    }
+    fun updaterOptionSearchAcceptsDisplayedStatesAndDisambiguatesCache() =
+        settingsGlobalUpdaterScenarios.updaterOptionSearchAcceptsDisplayedStatesAndDisambiguatesCache()
 
     @Test
     fun theSearchOpensTheThemeStoreCreatorDestination() {
@@ -573,19 +422,8 @@ class SettingsGlobalPageWiringTest {
     }
 
     @Test
-    fun theSearchOpensUpdateWithoutAutoUpdateOrADebugPreference() {
-        every { hasAutoUpdate() } returns false
-        showGlobalPage()
-        composeRule.onNodeWithTag("settings_global_search").performTextInput("update")
-        settingsGlobalResultsFixture.settle()
-        settingsGlobalResultsFixture.scrollToGlobalNode("settings_global_result_update")
-
-        val result = composeRule.onNodeWithTag("settings_global_result_update")
-        result.assertIsEnabled().performClick()
-        settingsGlobalResultsFixture.settle()
-        assertEquals(NavRoutes.updater.name, selectedItem?.route)
-        composeRule.onNodeWithTag("settings_global_update_blocked_message", useUnmergedTree = true).assertExists()
-    }
+    fun theSearchOpensUpdateWithoutAutoUpdateOrADebugPreference() =
+        settingsGlobalUpdaterScenarios.theSearchOpensUpdateWithoutAutoUpdateOrADebugPreference()
 
     @Test
     fun returningFromADestinationRestoresTheGlobalQuery() {

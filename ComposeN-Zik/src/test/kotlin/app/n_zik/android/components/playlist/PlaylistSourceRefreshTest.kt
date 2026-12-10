@@ -1,48 +1,5 @@
 package app.n_zik.android.components.playlist
 
-import android.app.Application
-import androidx.compose.foundation.layout.size
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.editStoredPlaylistMembership
-import app.n_zik.android.core.database.findMusicBookmarkByBrowseId
-import app.n_zik.android.core.database.findMusicBookmarkRows
-import app.n_zik.android.core.database.canEditStoredPlaylistMembership
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.intents.RewindPlaylistNotificationTarget
-import app.n_zik.android.intents.resolveRewindPlaylistNotification
-import app.n_zik.android.components.image.PosixAtomicFileShadow
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
-import app.n_zik.android.utils.playlist.importSongsToPlaylist
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.syncPushPlaylistKey
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.playlistYouTubeAccount
-import app.n_zik.android.utils.publishIfPlaylistStillLocal
-import app.n_zik.android.utils.pushYTMSavedEpisodes
-import app.n_zik.android.utils.SyncDetailCapture
-import app.n_zik.android.utils.SyncStatusDetail
-import app.n_zik.android.enums.PlaylistSongSortBy
-import io.mockk.every
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.mockkStatic
-import io.mockk.Runs
-import io.mockk.just
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.requests.PlaylistContinuationPage
-import app.n_zik.innertube.requests.PlaylistPage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -50,6 +7,16 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+
+import android.app.Application
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,11 +28,47 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.R
+import app.n_zik.android.components.image.PosixAtomicFileShadow
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.canEditStoredPlaylistMembership
+import app.n_zik.android.core.database.editStoredPlaylistMembership
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.intents.RewindPlaylistNotificationTarget
+import app.n_zik.android.intents.resolveRewindPlaylistNotification
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.SyncDetailCapture
+import app.n_zik.android.utils.SyncStatusDetail
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
+import app.n_zik.android.utils.playlist.importSongsToPlaylist
+import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.publishIfPlaylistStillLocal
+import app.n_zik.android.utils.pushYTMSavedEpisodes
+import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.requests.PlaylistPage
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])
 // JUnit entrypoints synchronously bridge Room's suspend transaction API.
 @androidx.media3.common.util.UnstableApi
 class PlaylistSourceRefreshTest {
+
+    private val playlistAccountMirrorScenarios by lazy {
+        PlaylistAccountMirrorScenarios(fixture)
+    }
     @Test fun `matching a local import transfers its protection to the matched video`() {
         val prior = PlaylistSourceSnapshot(
             songIds = setOf("remote", "matched"),
@@ -154,10 +157,9 @@ class PlaylistSourceRefreshTest {
         coVerify(exactly = 2) { publisher.append("SE", video) }
     }
 
-    private fun saved(id: String = "PLsource", editable: Boolean = false): Playlist =
-        fixture.saved(id, editable)
+    private fun saved(id: String = "PLsource", editable: Boolean = false): Playlist = fixture.saved(id, editable)
 
-    private fun ids(playlist: Playlist) = runBlocking { db.songPlaylistMapTable.songsByPositionDirect(playlist.id).map { it.id } }
+    private fun ids(playlist: Playlist) = fixture.readPlaylistIds(playlist)
 
     @Test fun `rewind notification opens only the current generated playlist in its original profile`() = runBlocking {
         val name = RewindPlaylists.yearlyName(2025)
@@ -339,166 +341,25 @@ class PlaylistSourceRefreshTest {
         assertEquals(listOf("local", "remote-keep", "remote-new"), ids(row))
     }
 
-    @Test fun `account sync stages the mirror and never adopts either local copy of the same source`() = runBlocking {
-        val first = saved("PLsource", editable = true)
-        val second = saved("VLPLsource", editable = true)
-        val legacyBookmark = saved("VLPLsource", editable = true).copy(isYoutubePlaylist = true)
-        db.playlistTable.update(legacyBookmark)
-        Database.mapIgnore(legacyBookmark, PlaylistSourceTrackFixtures.media("legacy-bookmark"))
-        Database.mapIgnore(first, PlaylistSourceTrackFixtures.media("first"))
-        Database.mapIgnore(second, PlaylistSourceTrackFixtures.media("second"))
-        val owner = requireNotNull(ProfileWorkOwner.capture(context))
+    @Test fun `account sync stages the mirror and never adopts either local copy of the same source`() =
+        playlistAccountMirrorScenarios.`account sync stages the mirror and never adopts either local copy of the same source`()
 
-        val incomplete = PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("partial"), continuation = "next")
-        assertFalse(refreshYouTubePlaylistMirror(context, owner, "VLPLsource", "account", load = { incomplete }) { row, _ ->
-            row.copy(name = "Remote", isEditable = true)
-        })
-        assertEquals(setOf(first.id, second.id, legacyBookmark.id), db.playlistTable.getAll().map(Playlist::id).toSet())
-        assertEquals(listOf("first"), ids(first))
-        assertEquals(listOf("second"), ids(second))
+    @Test fun `automatic library sync discovers new mirrors and respects their switch before and after loading`() =
+        playlistAccountMirrorScenarios.`automatic library sync discovers new mirrors and respects their switch before and after loading`()
 
-        val complete = PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("published", "occurrence"))
-        assertTrue(refreshYouTubePlaylistMirror(context, owner, "VLPLsource", "account", load = { complete }) { row, _ ->
-            row.copy(name = "Remote", isEditable = true)
-        })
-        val mirror = requireNotNull(db.playlistSourceStateTable.findMirror("account", "PLsource"))
-        assertEquals(listOf("published"), ids(mirror))
-        assertEquals("occurrence", db.songPlaylistMapTable.findById("published", mirror.id).first()?.setVideoId)
-        assertEquals(listOf("first"), ids(first))
-        assertEquals(listOf("second"), ids(second))
-        assertEquals(listOf("legacy-bookmark"), ids(legacyBookmark))
-        assertNull(db.playlistSourceStateTable.find(legacyBookmark.id))
-    }
+    @Test fun `verified mirror survives bookmark changes and reserves its original identity during relink`() =
+        playlistAccountMirrorScenarios.`verified mirror survives bookmark changes and reserves its original identity during relink`()
 
-    @Test fun `automatic library sync discovers new mirrors and respects their switch before and after loading`() = runBlocking {
-        val owner = requireNotNull(ProfileWorkOwner.capture(context))
-        suspend fun sync(automatic: Boolean, load: suspend () -> PlaylistPage) = syncYouTubePlaylistMirror(
-            context, owner, "VLPLsource", "account", load = { load() }, automatic = automatic,
-        ) { row, _ -> row.copy(name = "Mirror", isEditable = true) }
+    @Test fun `online bookmark retains the active mirror and leaves another account and legacy copies intact`() =
+        playlistAccountMirrorScenarios.`online bookmark retains the active mirror and leaves another account and legacy copies intact`()
 
-        assertEquals(PlaylistMirrorSyncResult.Refreshed, sync(automatic = true) { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("first")) })
-        val mirror = requireNotNull(db.playlistSourceStateTable.findMirror("account", "PLsource"))
-        assertFalse(mirror.isAutoSync)
-        assertEquals(PlaylistMirrorSyncResult.Skipped, sync(automatic = true) { error("Mirror should not be loaded") })
-        assertEquals(listOf("first"), ids(mirror))
-
-        assertEquals(PlaylistMirrorSyncResult.Refreshed, sync(automatic = false) { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("manual")) })
-        assertEquals(listOf("manual"), ids(mirror))
-
-        db.playlistTable.toggleAutoSync(mirror.id)
-        assertEquals(PlaylistMirrorSyncResult.Refreshed, sync(automatic = true) { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("enabled")) })
-        assertEquals(listOf("enabled"), ids(mirror))
-
-        assertEquals(PlaylistMirrorSyncResult.Skipped, sync(automatic = true) {
-            db.playlistTable.toggleAutoSync(mirror.id)
-            PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("disabled-during-load"))
-        })
-        assertEquals(listOf("enabled"), ids(mirror))
-        assertFalse(requireNotNull(db.playlistSourceStateTable.findMirror("account", "PLsource")).isAutoSync)
-    }
-
-    @Test fun `verified mirror survives bookmark changes and reserves its original identity during relink`() = runBlocking {
-        val owner = requireNotNull(ProfileWorkOwner.capture(context))
-        suspend fun sync(accountKey: String, songId: String) = refreshYouTubePlaylistMirror(
-            context, owner, "VLPLsource", accountKey, load = { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong(songId)) },
-        ) { row, _ -> row.copy(name = "Mirror", isEditable = true) }
-
-        assertTrue(sync("first-account", "before-bookmark"))
-        val mirror = requireNotNull(db.playlistSourceStateTable.findMirror("first-account", "PLsource"))
-        db.playlistTable.update(mirror.copy(isYoutubePlaylist = false))
-        assertTrue(sync("first-account", "after-bookmark"))
-        val unbookmarked = requireNotNull(db.playlistSourceStateTable.findMirror("first-account", "PLsource"))
-        assertEquals(mirror.id, unbookmarked.id)
-        assertFalse(unbookmarked.isYoutubePlaylist)
-        assertEquals(listOf("after-bookmark"), ids(unbookmarked))
-
-        assertTrue(changeStoredPlaylistBrowseId(mirror.id, "PLother"))
-        assertTrue(sync("first-account", "unwanted"))
-        assertEquals(listOf("after-bookmark"), ids(unbookmarked))
-        assertEquals(mirror.id, db.playlistSourceStateTable.findMirror("first-account", "PLsource")?.id)
-        assertTrue(sync("second-account", "other-account-song"))
-        val otherMirror = requireNotNull(db.playlistSourceStateTable.findMirror("second-account", "PLsource"))
-        assertEquals(listOf("other-account-song"), ids(otherMirror))
-        assertEquals(2, db.playlistTable.getAll().size)
-
-        assertTrue(changeStoredPlaylistBrowseId(mirror.id, "VLPLsource"))
-        assertTrue(sync("first-account", "resumed"))
-        assertEquals(listOf("after-bookmark", "resumed"), ids(unbookmarked))
-    }
-
-    @Test fun `online bookmark retains the active mirror and leaves another account and legacy copies intact`() = runBlocking {
-        val firstSession = YouTubeSession("SAPISID=first", null, "first-account", "0")
-        val secondSession = YouTubeSession("SAPISID=second", null, "second-account", "0")
-        val firstAccount = requireNotNull(verifiedPlaylistMirrorAccountKey(firstSession))
-        val secondAccount = requireNotNull(verifiedPlaylistMirrorAccountKey(secondSession))
-        mockkObject(Innertube)
-        var active = firstSession
-        every { Innertube.youtubeSessionSnapshot() } answers { active }
-        val foreign = saved("VLPLsource").copy(isYoutubePlaylist = true)
-        val owned = saved("PLsource").copy(isYoutubePlaylist = true)
-        val copy = saved("VLPLsource", editable = true).copy(isYoutubePlaylist = true)
-        val unrelatedMirror = saved("VLPLsource").copy(isYoutubePlaylist = true)
-        db.playlistTable.update(foreign)
-        db.playlistTable.update(owned)
-        db.playlistTable.update(copy)
-        db.playlistTable.update(unrelatedMirror)
-        Database.transaction {
-            bindCreatedYouTubePlaylistMirror(foreign, secondAccount)
-            bindCreatedYouTubePlaylistMirror(owned, firstAccount)
-            bindCreatedYouTubePlaylistMirror(unrelatedMirror.copy(browseId = "VLPLother"), firstAccount)
-        }
-        Database.mapIgnore(foreign, PlaylistSourceTrackFixtures.media("foreign"))
-        Database.mapIgnore(owned, PlaylistSourceTrackFixtures.media("owned"))
-        Database.mapIgnore(copy, PlaylistSourceTrackFixtures.media("legacy"))
-        Database.mapIgnore(unrelatedMirror, PlaylistSourceTrackFixtures.media("relinked"))
-
-        val request = requireNotNull(PlaylistBookmarkRequest.capture(context))
-        val candidates = db.playlistTable.findMusicBookmarkRows("VLPLsource", firstAccount).first()
-        assertEquals(listOf(owned.id, copy.id), candidates.map { it.playlist.id })
-        val draft = Playlist(name = "Source", browseId = "VLPLsource")
-        assertEquals(owned.copy(isYoutubePlaylist = false), toggleOnlinePlaylistBookmark(request, draft, true)?.playlist)
-        assertNull(db.playlistTable.findMusicBookmarkByBrowseId("VLPLsource", firstAccount).first())
-        assertEquals(owned, toggleOnlinePlaylistBookmark(request, draft, false)?.playlist)
-
-        active = secondSession
-        assertNull(toggleOnlinePlaylistBookmark(request, draft, true))
-        assertEquals(foreign, db.playlistTable.findMusicBookmarkByBrowseId("VLPLsource", secondAccount).first())
-        assertEquals(copy, db.playlistTable.findById(copy.id).first())
-        assertEquals(unrelatedMirror, db.playlistTable.findById(unrelatedMirror.id).first())
-        assertEquals(listOf("foreign"), ids(foreign))
-        assertEquals(listOf("owned"), ids(owned))
-        assertEquals(listOf("legacy"), ids(copy))
-        assertEquals(listOf("relinked"), ids(unrelatedMirror))
-        assertEquals(4, db.playlistTable.getAll().size)
-    }
-
-    @Test fun `unbookmark and rebookmark reuse a legacy read only row without claiming it`() = runBlocking {
-        val row = saved().copy(isYoutubePlaylist = true)
-        db.playlistTable.update(row)
-        Database.mapIgnore(row, PlaylistSourceTrackFixtures.media("original"))
-        val request = requireNotNull(PlaylistBookmarkRequest.capture(context))
-        val draft = Playlist(name = "Source", browseId = "VLPLsource")
-
-        assertEquals(row.copy(isYoutubePlaylist = false), toggleOnlinePlaylistBookmark(request, draft, true)?.playlist)
-        assertNull(db.playlistTable.findMusicBookmarkByBrowseId("PLsource").first())
-        assertEquals(row, toggleOnlinePlaylistBookmark(request, draft, false)?.playlist)
-        assertEquals(listOf(row), db.playlistTable.getAll())
-        assertEquals(listOf("original"), ids(row))
-        assertNull(db.playlistSourceStateTable.find(row.id))
-    }
+    @Test fun `unbookmark and rebookmark reuse a legacy read only row without claiming it`() =
+        playlistAccountMirrorScenarios.`unbookmark and rebookmark reuse a legacy read only row without claiming it`()
 
     @Test
     // The synchronous JUnit entry waits for the bookmark transaction.
-    fun `a bookmark of loaded tracks saves the membership in source order`() = runBlocking {
-        val request = requireNotNull(PlaylistBookmarkRequest.capture(context))
-        val draft = Playlist(name = "Source", browseId = "VLPLnewsource")
-        val bookmark = requireNotNull(toggleOnlinePlaylistBookmark(
-            request, draft, wasBookmarked = false,
-            completeTracks = listOf(PlaylistSourceTrackFixtures.media("second"), PlaylistSourceTrackFixtures.media("first")),
-        ))
-
-        assertEquals(listOf("second", "first"), ids(bookmark.playlist))
-    }
+    fun `a bookmark of loaded tracks saves the membership in source order`() =
+        playlistAccountMirrorScenarios.`a bookmark of loaded tracks saves the membership in source order`()
 
     @Test fun `matching legacy provenance is imported once and foreign legacy provenance is ignored`() = runBlocking {
         val owner = requireNotNull(ProfileWorkOwner.capture(context))
