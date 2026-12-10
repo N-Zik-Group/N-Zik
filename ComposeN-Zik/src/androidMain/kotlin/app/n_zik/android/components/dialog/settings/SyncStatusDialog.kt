@@ -32,7 +32,6 @@ import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.SyncStatusDetail
-import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.syncStatus
 
 internal fun syncItemStateLabel(state: String): Int = when (state) {

@@ -47,9 +47,7 @@ import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -297,53 +295,29 @@ fun RescueScreen() {
         }
     }
 
-    @Composable
-    fun archiveLabel(archive: ProtectedProfileHistory.Archive): String = when (archive.kind) {
-        ProtectedProfileHistory.Kind.MEDIA -> stringResource(
-            R.string.recovery_legacy_archive_audio, checkNotNull(archive.media).sourceLocation.text,
-        )
-        ProtectedProfileHistory.Kind.IMAGES -> stringResource(R.string.recovery_legacy_archive_images)
-        ProtectedProfileHistory.Kind.WAVEFORMS -> stringResource(R.string.storage_breakdown_waveforms)
-    }
-
-    DialogPresence(target = legacyRecoveryTarget) { target ->
-        val archives = fileState.protectedHistoryArchives
-        val first = archives.firstOrNull() ?: return@DialogPresence
-        ValueSelectorDialog(
-            title = stringResource(R.string.recovery_legacy_media),
-            selectedValue = first,
-            values = archives,
-            valueText = { archive ->
-                stringResource(R.string.recovery_legacy_media_source, archiveLabel(archive), archive.id.take(12))
-            },
-            onValueSelected = { archive ->
-                legacyRecoveryTarget = null
-                legacyRecovery = archive to target
-            },
-            onDismiss = { legacyRecoveryTarget = null },
-        )
-    }
-
-    DialogPresence(target = legacyRecovery) { (archive, target) ->
-        val label = profileOptions.firstOrNull { it.id == target.id }?.label ?: target.id
-        ConfirmationDialog(
-            title = stringResource(R.string.recovery_legacy_media),
-            text = stringResource(R.string.recovery_legacy_media_confirmation, archiveLabel(archive), archive.id.take(12), label),
-            confirmText = stringResource(R.string.recovery_legacy_media_action),
-            onDismiss = { legacyRecovery = null },
-            onConfirm = {
-                legacyRecovery = null
-                guardWrite {
-                    scope.launch {
-                        val result = withContext(NzikDispatchers.DATA) {
-                            RescueFiles.recoverProtectedProfileHistory(context, archive, target)
-                        }
-                        showResult(result)
+    RescueLegacyArchiveDialogs(
+        selectionTarget = legacyRecoveryTarget,
+        recovery = legacyRecovery,
+        archives = fileState.protectedHistoryArchives,
+        targetLabel = { target -> profileOptions.firstOrNull { it.id == target.id }?.label ?: target.id },
+        onSelect = { archive, target ->
+            legacyRecoveryTarget = null
+            legacyRecovery = archive to target
+        },
+        onDismissSelection = { legacyRecoveryTarget = null },
+        onConfirmRecovery = { archive, target ->
+            legacyRecovery = null
+            guardWrite {
+                scope.launch {
+                    val result = withContext(NzikDispatchers.DATA) {
+                        RescueFiles.recoverProtectedProfileHistory(context, archive, target)
                     }
+                    showResult(result)
                 }
-            },
-        )
-    }
+            }
+        },
+        onDismissRecovery = { legacyRecovery = null },
+    )
 
     val documents = rememberRescueDocumentActions(
         context = context,

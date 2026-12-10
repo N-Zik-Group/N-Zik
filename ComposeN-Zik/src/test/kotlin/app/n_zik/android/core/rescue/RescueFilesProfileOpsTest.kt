@@ -459,55 +459,16 @@ class RescueFilesProfileOpsTest {
     private fun seedRegenerableCaches() = profileFiles.seedRegenerableCaches(tmp, context)
 
     @Test
-    fun resetPurgesEveryOwnedNetworkCacheAndArtworkMetadataWithoutRestoringThem() {
-        val (selected, retained) = seedRegenerableCaches()
-        seedProfileFiles("work", "data_work.db")
-
-        assertEquals(1, RescueFiles.resetProfiles(context, listOf("work")).getOrThrow())
-        assertTrue(selected.none(File::exists))
-        assertTrue(retained.all(File::isFile))
-        assertEquals(1, RescueFiles.restoreProfiles(context, listOf("work")).getOrThrow())
-        assertTrue(selected.none(File::exists))
-        assertTrue(retained.all(File::isFile))
-        assertEquals("db", File(databasesDir, "data_work.db").readText())
-    }
+    fun resetPurgesEveryOwnedNetworkCacheAndArtworkMetadataWithoutRestoringThem() =
+        resetPurgesEveryOwnedNetworkCacheAndArtworkMetadataWithoutRestoringThemScenario(::seedRegenerableCaches)
 
     @Test
-    fun deletionPurgesEveryOwnedNetworkCacheAndArtworkMetadata() {
-        val (selected, retained) = seedRegenerableCaches()
-
-        assertEquals(1, RescueFiles.deleteProfiles(context, listOf("work")).getOrThrow())
-        assertTrue(selected.none(File::exists))
-        assertTrue(retained.all(File::isFile))
-        assertEquals("home", File(filesDir, "Profiles_names.txt").readText().trim())
-    }
+    fun deletionPurgesEveryOwnedNetworkCacheAndArtworkMetadata() =
+        deletionPurgesEveryOwnedNetworkCacheAndArtworkMetadataScenario(::seedRegenerableCaches)
 
     @Test
-    fun resetAndRestoreSwapOnlyTheSelectedProfilesPlaylistCovers() {
-        filesDir.resolve("Profiles_names.txt").writeText("work\n")
-        seedProfileFiles("work", "data_work.db")
-        val work = filesDir.resolve("playlist-thumbnails/work/playlist_7").apply {
-            parentFile?.mkdirs()
-            writeText("work cover")
-        }
-        val base = filesDir.resolve("playlist-thumbnails/default/playlist_7").apply {
-            parentFile?.mkdirs()
-            writeText("base cover")
-        }
-        val legacy = filesDir.resolve("thumbnail/playlist_7").apply {
-            parentFile?.mkdirs()
-            writeText("legacy cover")
-        }
-        RescueFiles.resetProfiles(context, listOf("work")).getOrThrow()
-        assertFalse(work.exists())
-        assertEquals("base cover", base.readText())
-        assertEquals("legacy cover", legacy.readText())
-
-        RescueFiles.restoreProfiles(context, listOf("work")).getOrThrow()
-        assertEquals("work cover", work.readText())
-        assertEquals("base cover", base.readText())
-        assertEquals("legacy cover", legacy.readText())
-    }
+    fun resetAndRestoreSwapOnlyTheSelectedProfilesPlaylistCovers() =
+        resetAndRestoreSwapOnlyTheSelectedProfilesPlaylistCoversScenario()
 
     @Test
     fun resetProfilesBacksUpTheDataBeforeWiping() =

@@ -246,14 +246,7 @@ fun SettingsCategoryPage(
         ordered.filter { it in selected }.map { tab to it }
     }
     val latestRows by rememberUpdatedState(rows)
-    val resetScopes = when {
-        isSearching -> emptyList()
-        categoryId == "downloads" -> listOf(DOWNLOAD_RESET_SCOPE)
-        categoryId == "rewind" -> listOf(REWIND_RESET_SCOPE)
-        categoryId == "system" -> cards.filter { it.titleRes == R.string.settings_reset }.map { it.tab } +
-            listOf(DOWNLOAD_RESET_SCOPE, LISTEN_TOGETHER_RESET_SCOPE, PLAYBACK_RESET_SCOPE, PRIVACY_RESET_SCOPE, REWIND_RESET_SCOPE)
-        else -> emptyList()
-    }
+    val resetScopes = settingsCategoryResetScopes(categoryId, isSearching, cards)
     SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && interfacePageMatches.isEmpty())
     LaunchedEffect(target, parentTarget, lifecycle) {
         if (target.isBlank() || searchTargetHandled || isSearching) return@LaunchedEffect
@@ -494,29 +487,19 @@ fun SettingsCategoryPage(
                         },
                     )
                     settingsCategoryCardItems(rows, groupTitles, slots, searchFocus)
-                    if (resetScopes.isNotEmpty()) {
-                        item(key = "reset", contentType = "reset") {
-                            Column(Modifier.animateItem().settingsSearchContentVisibility(searchFocus.contentAlpha)) {
-                                SettingsResetCard(
-                                    resetScopes,
-                                    target,
-                                    onRestartRequired = requestPlayerRestart,
-                                    allowAllSettings = categoryId == "system",
-                                    dataResetAction = dataReset,
-                                ) { tab ->
-                                    CompositionLocalProvider(
-                                        LocalSettingsCardSlots provides null,
-                                        LocalSettingsResetScope provides SettingsCategories.first { it.tab == tab }.labelRes,
-                                    ) {
-                                        SettingsSourceContent(
-                                            tab, contentSearch, navController, setOf(R.string.settings_reset),
-                                            { title -> Modifier.settingsSearchTarget(settingsCardTargetId(context, tab, title)) },
-                                            searchTarget = "",
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    settingsCategoryResetItem(
+                        resetScopes = resetScopes,
+                        target = target,
+                        searchFocus = searchFocus,
+                        requestPlayerRestart = requestPlayerRestart,
+                        allowAllSettings = categoryId == "system",
+                        dataReset = dataReset,
+                    ) { tab ->
+                        SettingsSourceContent(
+                            tab, contentSearch, navController, setOf(R.string.settings_reset),
+                            { title -> Modifier.settingsSearchTarget(settingsCardTargetId(context, tab, title)) },
+                            searchTarget = "",
+                        )
                     }
                 }
                 Box(Modifier.testTag("settings.category.footer").onSizeChanged {

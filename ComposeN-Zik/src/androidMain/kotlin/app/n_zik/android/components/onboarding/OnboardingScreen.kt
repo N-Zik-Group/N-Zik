@@ -2,8 +2,6 @@ package app.n_zik.android.components.onboarding
 
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
 
 import android.Manifest
 import android.app.Activity

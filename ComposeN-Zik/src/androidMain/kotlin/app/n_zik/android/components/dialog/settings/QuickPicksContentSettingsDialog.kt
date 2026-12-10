@@ -1,17 +1,13 @@
 package app.n_zik.android.components.dialog.settings
 
 import app.n_zik.android.utils.preferences
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
@@ -48,7 +44,6 @@ import app.n_zik.android.utils.showMusicVideosForYouKey
 import app.n_zik.android.utils.showLivePerformancesKey
 import app.n_zik.android.utils.showMoodsKey
 import app.n_zik.android.utils.showGenericYtmSectionsKey
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
 import androidx.compose.ui.platform.LocalContext

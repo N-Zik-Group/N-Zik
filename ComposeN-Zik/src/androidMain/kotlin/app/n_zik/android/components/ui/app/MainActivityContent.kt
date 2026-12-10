@@ -51,10 +51,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -99,36 +97,26 @@ import app.n_zik.android.components.settings.common.LocalSettingsFooterHeight
 import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
 import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
 import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
-import app.n_zik.android.components.settings.common.SettingsFooterMiniPlayerGap
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.AppNavigation
-import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
-import app.n_zik.android.components.navigation.dock.classicDockGeometry
-import app.n_zik.android.components.navigation.dock.floatingDockGeometry
 import app.n_zik.android.components.navigation.dock.floatingMiniStandaloneInset
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.components.navigation.nav.GlassNavigationPlayerGap
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
 import app.n_zik.android.components.onboarding.OnboardingFlow
-import app.n_zik.android.components.player.APP_HEADER_HEIGHT
 import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
-import app.n_zik.android.components.player.NativeMiniPlayerNavigationGap
 import app.n_zik.android.components.player.MiniPlayerQueueOverlay
 import app.n_zik.android.components.player.PaletteFade
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.player.landscapeMiniPlayerBottomPadding
-import app.n_zik.android.components.player.miniPlayerSideInset
 import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
-import app.n_zik.android.components.player.miniPlayerTopInset
 import app.n_zik.android.components.player.miniPlayerTopPaddingPx
 import app.n_zik.android.components.player.resolvePlayerSheetMediaPresence
 import app.n_zik.android.components.player.shouldComposePlayerSheet
 import app.n_zik.android.components.player.showMiniplayerIfDismissed
-import app.n_zik.android.components.player.miniPlayerBottomPadding
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
@@ -448,96 +436,38 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
         val playerGlassSettings = rememberGlassSettings()
         val glassNavigation = playerGlassSettings.usesGlassMaterial(GlassArea.Nav)
-        val navigationPlayerGap = if (glassNavigation) GlassNavigationPlayerGap else NativeMiniPlayerNavigationGap
         val hasSideNavBarVisible = sideNavigationOwnsHeader(dockNavigationPosition)
         scaffoldScroll.TrackSideNavigationHeader(hasSideNavBarVisible)
-        val appHeaderHeight = if (hasSideNavBarVisible) 0.dp else APP_HEADER_HEIGHT
         val playerPos by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
-        val targetPlayerPadBottom = miniPlayerBottomPadding(
-            playerPos, hasNavBar, isFloatingNavBar, classicDock, glassNavigation,
-            isIconOnlyNav, isLandscape, navBarBottomPad, navigationPlayerGap, bottomDp,
+        val playerLayout = rememberMainActivityPlayerLayout(
+            density, safeDrawingInsets, maxWidth, playerPos, hasNavBar, hasSideNavBarVisible,
+            areBarsHidden, isFloatingNavBar, isIconOnlyNav, isLandscape, navBarBottomPad, topNavBarPx,
+            bottomDp, glassNavigation, classicDock, topDock, floatingDock,
+            settingsFooterHeight = playerEntry?.id?.let { settingsFooterHeights[it] },
+            dockProgress = { floatingDockProgress.value },
         )
-        // CustomBottomSheet animates the complete anchor, including top/bottom switches.
-        val playerPadBottom = rememberUpdatedState(targetPlayerPadBottom)
-
-        // Top anchor: the mini-player sits under the app header (and the top nav bar).
-        // The provider is read at draw time so the scroll-hide offset moves it without
-        // recomposing this screen on every frame.
         val isTopPlayer = playerPos == PlayerPosition.Top
-        val settingsFooterHeight = playerEntry?.id?.let { settingsFooterHeights[it] }
-        val settingsFooterClearance = if (!isTopPlayer && settingsFooterHeight != null) {
-            with(density) { settingsFooterHeight.toDp() } + SettingsFooterMiniPlayerGap
-        } else 0.dp
-        val dockExpandedNavHeight = FloatingDockDimensions.expandedHeight.dp
-        val dockSafeWidth = maxWidth - with(density) {
-            (safeDrawingInsets.getLeft(density, LayoutDirection.Ltr) +
-                safeDrawingInsets.getRight(density, LayoutDirection.Ltr)).toDp()
-        }
-        val dockExpandedMiniHeight = FloatingDockDimensions.expandedMiniHeight.dp
-        val classicNavHeight = if (glassNavigation) GlassNavigationBarHeight else Dimensions.navigationBarHeight - 10.dp
-        val dockGeometry = {
-            if (classicDock || topDock) classicDockGeometry(dockSafeWidth.value,
-                if (topDock) with(density) { topNavBarPx.toDp().value } else classicNavHeight.value,
-                dockExpandedMiniHeight.value, floatingDock.hasAttachedMini, floatingDockProgress.value,
-                expandedGap = if (glassNavigation) GlassNavigationPlayerGap.value else FloatingDockDimensions.componentGap)
-            else floatingDockGeometry(dockSafeWidth.value, dockExpandedNavHeight.value,
-                dockExpandedMiniHeight.value, floatingDock.hasBottomMini, floatingDockProgress.value,
-                hasSearch = false)
-        }
-        val statusBarTopPx = safeDrawingInsets.getTop(density)
-        val targetPlayerTopInsetPx = with(density) {
-            miniPlayerTopInset(
-                statusBarTop = statusBarTopPx.toDp(),
-                barsHidden = areBarsHidden,
-                hasTopNavBar = NavigationBarPosition.Top.isCurrent() && hasNavBar,
-                headerHeight = appHeaderHeight,
-                topNavBarHeight = topNavBarPx.toDp(),
-                gap = if (hasSideNavBarVisible) 0.dp else app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP,
-            ).toPx()
-        }
-        val playerTopInsetPx = rememberUpdatedState(targetPlayerTopInsetPx)
-        val collapsedPlayerHeight = Dimensions.collapsedPlayer
-        // Side system bars (status bar at the left, nav bar at the right in landscape,
-        // cutout) and a navigation rail on a side: the collapsed mini-player narrows to
-        // stay clear of them. Both are put away with the other bars on the bar-less
-        // landscape screens.
-        val railWidth = if (areBarsHidden) 0.dp else Dimensions.navigationRailWidth
-        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val leftSafeInset = with(density) { safeDrawingInsets.getLeft(density, LayoutDirection.Ltr).toDp() }
-        val rightSafeInset = with(density) { safeDrawingInsets.getRight(density, LayoutDirection.Ltr).toDp() }
-        val playerSafeStartInset = if (isRtl) rightSafeInset else leftSafeInset
-        val playerSafeEndInset = if (isRtl) leftSafeInset else rightSafeInset
-        val playerStartInset = miniPlayerSideInset(
-            railWidth = if ((if (isRtl) NavigationBarPosition.Right else NavigationBarPosition.Left).isCurrent()) railWidth else 0.dp,
-            safeInset = playerSafeStartInset,
-        )
-        val playerEndInset = miniPlayerSideInset(
-            railWidth = if ((if (isRtl) NavigationBarPosition.Left else NavigationBarPosition.Right).isCurrent()) railWidth else 0.dp,
-            safeInset = playerSafeEndInset,
-        )
-        // Only the header leaves; the top navigation row remains below the status bar.
-        val headerHideRangePx = with(density) { appHeaderHeight.toPx() }
         val retainTopMiniBelowNavigation = !areBarsHidden && NavigationBarPosition.Top.isCurrent() && hasNavBar
         val basePlayerTopPadding: (() -> Dp)? = if (isTopPlayer) {
             {
                 with(density) {
                     if (retainTopMiniBelowNavigation && floatingDock.hasAttachedMini) {
                         miniPlayerTopDockPaddingPx(
-                            insetPx = playerTopInsetPx.value,
+                            insetPx = playerLayout.topInsetPx.value,
                             scrollOffsetPx = topBarOffsetState.value,
-                            headerHeightPx = headerHideRangePx,
+                            headerHeightPx = playerLayout.headerHideRangePx,
                             navHeightPx = topNavBarPx.toFloat(),
-                            miniHeightPx = dockGeometry().miniHeight.dp.toPx(),
+                            miniHeightPx = playerLayout.dockGeometry().miniHeight.dp.toPx(),
                             gapPx = MINI_PLAYER_TOP_GAP.toPx(),
                             fold = floatingDockProgress.value * dockPresence.value,
                         ).toDp()
                     } else miniPlayerTopPaddingPx(
-                        insetPx = playerTopInsetPx.value,
+                        insetPx = playerLayout.topInsetPx.value,
                         scrollOffsetPx = topBarOffsetState.value,
-                        hideRangePx = headerHideRangePx,
-                        collapsedHeightPx = collapsedPlayerHeight.toPx(),
-                        retainedTopInsetPx = (playerTopInsetPx.value - headerHideRangePx)
-                            .coerceAtLeast(statusBarTopPx.toFloat()),
+                        hideRangePx = playerLayout.headerHideRangePx,
+                        collapsedHeightPx = playerLayout.collapsedHeight.toPx(),
+                        retainedTopInsetPx = (playerLayout.topInsetPx.value - playerLayout.headerHideRangePx)
+                            .coerceAtLeast(playerLayout.statusBarTopPx.toFloat()),
                         barsHidden = areBarsHidden,
                     ).toDp()
                 }
@@ -555,7 +485,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     retainTopMiniBelowNavigation, areBarsHidden,
                 )
             ) {
-                { dockGeometry().miniHeight.dp }
+                { playerLayout.dockGeometry().miniHeight.dp }
             } else null
         )
         // Read the fold clock where the header uses the height, outside the root composition.
@@ -584,7 +514,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             playerEntry?.id, playerPos, dockNavigationPosition, isLandscape,
             areBarsHidden, hasNavBar, glassNavigation,
             playerGlassSettings.usesGlassMaterial(GlassArea.MiniPlayer), maxWidth, maxHeight,
-            targetPlayerPadBottom, targetPlayerTopInsetPx,
+            playerLayout.targetBottomPadding, playerLayout.targetTopInsetPx,
             homeMiniPlacementKey.takeIf {
                 isHomeDestination && isTopPlayer && !retainTopMiniBelowNavigation && !areBarsHidden
             },
@@ -811,7 +741,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                                     },
                                     bottomPadding = {
                                         val dockPadding = if (floatingDockEnabled && !topDock && !isTopPlayer) {
-                                            val dockOffset = dockGeometry().miniBottomOffset.dp
+                                            val dockOffset = playerLayout.dockGeometry().miniBottomOffset.dp
                                             if (isLandscape) {
                                                 landscapeMiniPlayerBottomPadding(
                                                     bottomDp,
@@ -821,8 +751,8 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                                             } else {
                                                 navBarBottomPad + dockOffset * dockPresence.value
                                             }
-                                        } else playerPadBottom.value
-                                        maxOf(dockPadding, settingsFooterClearance) + with(density) {
+                                        } else playerLayout.bottomPadding.value
+                                        maxOf(dockPadding, playerLayout.settingsFooterClearance) + with(density) {
                                             if (isTopPlayer) 0.dp else bottomNavigationImeLift().toDp()
                                         }
                                     },
@@ -833,24 +763,24 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                                             if (isTopPlayer) 0.dp else bottomBarOffsetState.value.roundToInt().toDp()
                                         }
                                     },
-                                    collapsedStartInset = playerStartInset,
-                                    collapsedEndInset = playerEndInset,
+                                    collapsedStartInset = playerLayout.startInset,
+                                    collapsedEndInset = playerLayout.endInset,
                                     collapsedContentHeight = Dimensions.collapsedPlayer,
-                                    collapsedHeightProvider = { dockGeometry().miniHeight.dp },
+                                    collapsedHeightProvider = { playerLayout.dockGeometry().miniHeight.dp },
                                     collapsedStartInsetProvider = {
-                                        maxOf(playerStartInset, playerSafeStartInset -
+                                        maxOf(playerLayout.startInset, playerLayout.safeStartInset -
                                             16.dp * (1f - floatingDockProgress.value)) +
-                                            floatingMiniStandaloneInset(dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
+                                            floatingMiniStandaloneInset(playerLayout.dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
                                                 if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else standalone +
-                                                    (dockGeometry().miniSideInset.dp - standalone) * dockPresence.value
+                                                    (playerLayout.dockGeometry().miniSideInset.dp - standalone) * dockPresence.value
                                             }
                                     },
                                     collapsedEndInsetProvider = {
-                                        maxOf(playerEndInset, playerSafeEndInset -
+                                        maxOf(playerLayout.endInset, playerLayout.safeEndInset -
                                             16.dp * (1f - floatingDockProgress.value)) +
-                                            floatingMiniStandaloneInset(dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
+                                            floatingMiniStandaloneInset(playerLayout.dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
                                                 if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else standalone +
-                                                    (dockGeometry().miniEndInset.dp - standalone) * dockPresence.value
+                                                    (playerLayout.dockGeometry().miniEndInset.dp - standalone) * dockPresence.value
                                             }
                                     },
                                     collapsedHorizontalPaddingProvider = { 16.dp * (1f - floatingDockProgress.value) },

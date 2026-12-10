@@ -2,6 +2,7 @@ package app.n_zik.android.intents
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -184,4 +185,45 @@ internal fun DeliverLibraryUri(
             if (isStillPending(uri, delivery)) onDelivered()
         }
     }
+}
+
+private const val DEFERRED_LAUNCH_INTENTS = "libraryStartup.deferredLaunchIntents"
+private const val WAITING_COLD_LAUNCH = "libraryStartup.waitingColdLaunch"
+private const val AWAITING_DEFERRED_NAVIGATION = "libraryStartup.awaitingDeferredNavigation"
+private const val LIBRARY_INTENT_DELIVERY = "libraryStartup.intentDelivery"
+private const val PENDING_LIBRARY_NAVIGATION = "libraryStartup.pendingNavigation"
+
+internal data class SavedLibraryNavigation(
+    val deferredLaunchIntents: List<Intent>,
+    val waitingColdLaunch: Boolean,
+    val awaitingDeferredNavigation: Boolean,
+    val libraryIntentDelivery: Long,
+    val navigation: Bundle?,
+)
+
+@Suppress("DEPRECATION")
+internal fun readSavedLibraryNavigation(state: Bundle?): SavedLibraryNavigation =
+    SavedLibraryNavigation(
+        deferredLaunchIntents = state?.getParcelableArrayList<Intent>(DEFERRED_LAUNCH_INTENTS).orEmpty(),
+        waitingColdLaunch = state?.getBoolean(WAITING_COLD_LAUNCH) == true,
+        awaitingDeferredNavigation = state?.getBoolean(AWAITING_DEFERRED_NAVIGATION) == true,
+        libraryIntentDelivery = state?.getLong(LIBRARY_INTENT_DELIVERY) ?: 0L,
+        navigation = state?.getBundle(PENDING_LIBRARY_NAVIGATION),
+    )
+
+internal fun writeSavedLibraryNavigation(
+    outState: Bundle,
+    navigation: Bundle?,
+    deferredLaunchIntents: DeferredLibraryIntents,
+    waitingColdLaunch: Boolean?,
+    awaitingDeferredNavigation: Boolean,
+    libraryIntentDelivery: Long,
+) {
+    if (navigation != null) outState.putBundle(PENDING_LIBRARY_NAVIGATION, navigation)
+    if (deferredLaunchIntents.hasPending) {
+        outState.putParcelableArrayList(DEFERRED_LAUNCH_INTENTS, deferredLaunchIntents.snapshot())
+    }
+    if (waitingColdLaunch != null) outState.putBoolean(WAITING_COLD_LAUNCH, waitingColdLaunch)
+    if (awaitingDeferredNavigation) outState.putBoolean(AWAITING_DEFERRED_NAVIGATION, true)
+    outState.putLong(LIBRARY_INTENT_DELIVERY, libraryIntentDelivery)
 }

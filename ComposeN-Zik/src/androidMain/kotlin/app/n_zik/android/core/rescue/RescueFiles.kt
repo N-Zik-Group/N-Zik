@@ -205,13 +205,8 @@ object RescueFiles {
      * [uri] as a single .txt file. Errors when there is nothing to archive (no list file,
      * no face, no renamed base: a fresh install).
      */
-    fun exportProfileState(context: Context, uri: Uri): Result<Unit> = runCatching {
-        if (!ProfileStateArchive.hasState(context)) {
-            throw ActionUnavailableException(R.string.recovery_no_profile_state)
-        }
-        ProfileStateArchive.writeDocument(context, uri)
-        Timber.tag(TAG).i("Profile state exported")
-    }
+    fun exportProfileState(context: Context, uri: Uri): Result<Unit> =
+        RescueProfileStateDocuments.export(context, uri)
 
     /**
      * Imports the combined profile state archive from the document at [uri]: the list is
@@ -221,23 +216,15 @@ object RescueFiles {
      * number of faces and names actually written (a base-only archive restores 0 profiles,
      * its face and/or name); errors when the file carries no valid profile at all.
      */
-    fun importProfileState(context: Context, uri: Uri): Result<ProfileStateArchive.ApplyResult> = runCatching {
-        val archive = readProfileState(context, uri)
-        val applied = runRescueMutation(context) { ProfileStateArchive.apply(context, archive) }.getOrThrow()
-        Timber.tag(TAG).i(
-            "Profile state imported: %d profiles, %d faces, %d names",
-            applied.profiles, applied.faces, applied.names
-        )
-        applied
-    }
+    fun importProfileState(context: Context, uri: Uri): Result<ProfileStateArchive.ApplyResult> =
+        RescueProfileStateDocuments.importArchive(context, uri) { apply -> runRescueMutation(context, apply) }
 
     internal fun readProfileState(context: Context, uri: Uri): ProfileStateArchive.Archive =
-        ProfileStateArchive.readDocument(context, uri)
-            ?: error("Failed to open input stream for profile state import")
+        RescueProfileStateDocuments.readProfileState(context, uri)
 
     /** Previews the archive's import targets, including the base profile only if it was renamed. */
     internal fun readProfileStateEntries(context: Context, uri: Uri): List<Pair<String, String>> =
-        runCatching { ProfileStateArchive.readDocumentEntries(context, uri) }.getOrDefault(emptyList())
+        RescueProfileStateDocuments.readProfileStateEntries(context, uri)
 
     /** Deletes non-base profiles after taking the Rescue mutation lock. */
     internal fun deleteProfiles(context: Context, ids: List<String>): Result<Int> =

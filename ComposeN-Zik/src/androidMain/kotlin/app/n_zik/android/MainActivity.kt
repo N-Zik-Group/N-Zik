@@ -94,6 +94,8 @@ import app.n_zik.android.intents.DeferredLibraryIntents
 import app.n_zik.android.intents.DeliverLibraryUri
 import app.n_zik.android.intents.DrainDeferredLibraryIntents
 import app.n_zik.android.intents.PendingLibraryNavigation
+import app.n_zik.android.intents.readSavedLibraryNavigation
+import app.n_zik.android.intents.writeSavedLibraryNavigation
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.intents.consumeOpenPlayerExtras
 import app.n_zik.android.intents.consumeProfileShortcutExtra
@@ -466,13 +468,12 @@ class MainActivity :
         super.onCreate(savedInstanceState)
         forceLoadingShimmer = BuildConfig.DEBUG && intent.getBooleanExtra("nzik_debug_force_shimmer", false)
         val startup = (application as? MainApplication)?.libraryStartup
-        @Suppress("DEPRECATION")
-        val savedLaunchIntents = savedInstanceState?.getParcelableArrayList<Intent>(DEFERRED_LAUNCH_INTENTS)
-        savedLaunchIntents?.forEach(deferredLaunchIntents::offer)
-        waitingColdLaunch = savedInstanceState?.getBoolean(WAITING_COLD_LAUNCH) == true
-        awaitingDeferredNavigation = savedInstanceState?.getBoolean(AWAITING_DEFERRED_NAVIGATION) == true
-        libraryIntentDelivery = savedInstanceState?.getLong(LIBRARY_INTENT_DELIVERY) ?: 0L
-        savedLibraryNavigation = savedInstanceState?.getBundle(PENDING_LIBRARY_NAVIGATION)
+        val savedNavigation = readSavedLibraryNavigation(savedInstanceState)
+        savedNavigation.deferredLaunchIntents.forEach(deferredLaunchIntents::offer)
+        waitingColdLaunch = savedNavigation.waitingColdLaunch
+        awaitingDeferredNavigation = savedNavigation.awaitingDeferredNavigation
+        libraryIntentDelivery = savedNavigation.libraryIntentDelivery
+        savedLibraryNavigation = savedNavigation.navigation
         if (startup == null || startup.state.value == LibraryStartupState.Ready) {
             startLibraryUi(savedInstanceState)
             return
@@ -696,15 +697,12 @@ class MainActivity :
                 openUpdater = openUpdaterShortcut,
             ).toBundle()
         } else savedLibraryNavigation
-        if (navigation != null) outState.putBundle(PENDING_LIBRARY_NAVIGATION, navigation)
-        if (deferredLaunchIntents.hasPending) {
-            outState.putParcelableArrayList(DEFERRED_LAUNCH_INTENTS, deferredLaunchIntents.snapshot())
-        }
-        if (!libraryUiStarted) {
-            outState.putBoolean(WAITING_COLD_LAUNCH, waitingColdLaunch)
-        }
-        if (awaitingDeferredNavigation) outState.putBoolean(AWAITING_DEFERRED_NAVIGATION, true)
-        outState.putLong(LIBRARY_INTENT_DELIVERY, libraryIntentDelivery)
+        writeSavedLibraryNavigation(
+            outState, navigation, deferredLaunchIntents,
+            waitingColdLaunch = if (libraryUiStarted) null else waitingColdLaunch,
+            awaitingDeferredNavigation = awaitingDeferredNavigation,
+            libraryIntentDelivery = libraryIntentDelivery,
+        )
         super.onSaveInstanceState(outState)
     }
 
@@ -914,11 +912,6 @@ class MainActivity :
 
 }
 
-private const val DEFERRED_LAUNCH_INTENTS = "libraryStartup.deferredLaunchIntents"
-private const val WAITING_COLD_LAUNCH = "libraryStartup.waitingColdLaunch"
-private const val AWAITING_DEFERRED_NAVIGATION = "libraryStartup.awaitingDeferredNavigation"
-private const val LIBRARY_INTENT_DELIVERY = "libraryStartup.intentDelivery"
-private const val PENDING_LIBRARY_NAVIGATION = "libraryStartup.pendingNavigation"
 
 // Player rendering observes this flag to resume decorations when the activity returns.
 var appRunningInBackground: Boolean by mutableStateOf(false)

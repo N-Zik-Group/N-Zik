@@ -442,23 +442,16 @@ internal fun ThemeStoreLanding(
             if (section?.downloaded == true ||
                 (section == null && (shownTab == StoreTab.Downloaded || shownTab == StoreTab.Following))
             ) {
-                item(key = "store-tab-search", span = { GridItemSpan(maxLineSpan) }) {
-                    val downloaded = section?.downloaded == true || shownTab == StoreTab.Downloaded
-                    Column(tabContentModifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        UnifiedSearchBar(
-                            input = if (downloaded) downloadQuery else followingQuery,
-                            onInputChanged = { if (downloaded) downloadQuery = it else followingQuery = it },
-                            placeholderRes = if (downloaded) R.string.theme_store_search_downloaded else R.string.theme_store_search_following,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClear = { if (downloaded) downloadQuery = TextFieldValue() else followingQuery = TextFieldValue() },
-                            textFieldTestTag = if (downloaded) "themeStoreDownloadedSearch" else "themeStoreFollowingSearch",
-                        )
-                        if (downloaded) {
-                            StoreTagFilters(downloadedTags, effectiveDownloadedTag, selectedDownloadedTags, { downloadedTag = it }) {
-                                downloadedAdvancedTags = it
-                                downloadedTag = null
-                            }
-                        }
+                val downloaded = section?.downloaded == true || shownTab == StoreTab.Downloaded
+                themeStoreLibrarySearch(
+                    downloaded = downloaded,
+                    query = { if (downloaded) downloadQuery else followingQuery },
+                    onQueryChange = { if (downloaded) downloadQuery = it else followingQuery = it },
+                    tabContentModifier = tabContentModifier,
+                ) {
+                    StoreTagFilters(downloadedTags, effectiveDownloadedTag, selectedDownloadedTags, { downloadedTag = it }) {
+                        downloadedAdvancedTags = it
+                        downloadedTag = null
                     }
                 }
             }

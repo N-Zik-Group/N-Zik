@@ -83,7 +83,6 @@ import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.utils.useSystemFontKey
 import app.n_zik.android.widget.NZikWidgetManager
-import app.n_zik.innertube.Innertube
 
 internal fun MainActivity.mainActivityPreferenceChanges(
     coroutineScope: CoroutineScope,

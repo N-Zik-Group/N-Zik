@@ -8,18 +8,13 @@ import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
@@ -61,7 +56,6 @@ import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.currentVisualizerKey
 import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey
 import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.utils.enableQuickPicksPageKey
@@ -80,8 +74,6 @@ import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.showvisthumbnailKey
 import app.n_zik.android.utils.skipSilenceKey
 import app.n_zik.android.utils.thumbnailpauseKey
-import app.n_zik.android.utils.visualizerEnabledKey
-import app.n_zik.android.utils.visualizerLineThicknessKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
@@ -356,41 +348,14 @@ class SettingsSearchTargetTest {
         )
     }
 
-    @Test fun visualizerThicknessSearchCanEditHighValuesSavedByThePlayerMenu() {
-        context.preferences.edit().putBoolean(visualizerEnabledKey, true)
-            .putFloat(visualizerLineThicknessKey, 15f).commit()
-        val target = "appearance.player_behavior_and_visuals.visualizer_line_thickness"
-        settingsSearchTargetHarness.show("player", target, parent = "")
-        settingsSearchTargetHarness.pumpUntil("visualizer thickness is highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
-        val slider = composeRule.onNode(
-            hasAnyAncestor(hasTestTag("settings.target.$target")) and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress),
-            useUnmergedTree = true,
-        )
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
-        assertEquals(20f, context.preferences.getFloat(visualizerLineThicknessKey, 0f), 0f)
-    }
+    @Test fun visualizerThicknessSearchCanEditHighValuesSavedByThePlayerMenu() =
+        visualizerThicknessSearchCanEditHighValuesSavedByThePlayerMenuScenario(context, composeRule, settingsSearchTargetHarness)
 
-    @Test fun visualizerThicknessSearchDisablesItForPresetsWithoutLineThickness() {
-        context.preferences.edit()
-            .putBoolean(visualizerEnabledKey, true)
-            .putInt(currentVisualizerKey, 2)
-            .commit()
-        val target = "appearance.player_behavior_and_visuals.visualizer_line_thickness"
-        settingsSearchTargetHarness.show("player", target, parent = "")
-        settingsSearchTargetHarness.pumpUntil("visualizer thickness is highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
-        composeRule.onNodeWithText(context.getString(R.string.visualizer_line_thickness)).assertIsNotEnabled()
-    }
+    @Test fun visualizerThicknessSearchDisablesItForPresetsWithoutLineThickness() =
+        visualizerThicknessSearchDisablesItForPresetsWithoutLineThicknessScenario(context, composeRule, settingsSearchTargetHarness)
 
-    @Test fun `search for custom visualizer color highlights the visible source choice`() {
-        context.preferences.edit().putBoolean(visualizerEnabledKey, true).commit()
-        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
-            category = "player",
-            target = "appearance.player_behavior_and_visuals.color_custom",
-            prerequisite = "appearance.player_behavior_and_visuals.visualizer_white_color_option",
-            requiredLabel = R.string.visualizer_color_source,
-            requiredChoices = listOf(R.string.common_color_custom),
-        )
-    }
+    @Test fun `search for custom visualizer color highlights the visible source choice`() =
+        customVisualizerColorHighlightsSourceChoice(context, settingsSearchTargetHarness)
 
     @Test fun `search highlights the clear history button without opening confirmation or changing the journal`() {
         assertTrue(PermissionUsageJournal.record(

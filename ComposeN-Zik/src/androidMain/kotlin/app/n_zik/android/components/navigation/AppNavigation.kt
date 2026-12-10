@@ -113,12 +113,9 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.remember
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.uiRoundnessShape
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.activity.OnBackPressedCallback
 import androidx.compose.animation.core.spring
 
 fun NavHostController.navigateClean(route: String, context: Context) {
@@ -246,34 +243,8 @@ fun AppNavigation(
         route == NavRoutes.rewind.name || route.startsWith("${NavRoutes.rewind.name}?")
     } ?: false
 
-    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    val backCallback = remember(navController, settingsBackNavigation) {
-        object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                if (!settingsBackNavigation.handleBack()) {
-                    navController.popBackStack(NavRoutes.home.name, inclusive = false)
-                }
-            }
-        }
-    }
-    
     val interceptBackToHome = disableBackStack && !isHome && !settingsBackNavigation.hasNestedBackStack
-    backCallback.isEnabled = interceptBackToHome
-
-    LaunchedEffect(currentEntry, interceptBackToHome) {
-        if (interceptBackToHome) {
-            backCallback.remove()
-            backDispatcher?.addCallback(lifecycleOwner, backCallback)
-        } else {
-            backCallback.remove()
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, backDispatcher) {
-        onDispose { backCallback.remove() }
-    }
+    AppBackToHomeEffect(navController, settingsBackNavigation, currentEntry, interceptBackToHome)
 
     // Phone in landscape on the Songs/Album/Artist/Library tabs: the app header is hidden until
     // the toggle button slides it in (and it slides out again on the next tap or scroll)
