@@ -816,7 +816,6 @@ fun Player(
         else m3eSaturate(swatch, lightTheme).m3eDarkenBy(lightTheme)
 
     val view = LocalView.current
-    val globalIsDark = color.isDark
     
     fun getWindow() = findPlayerWindow(view.context)
 

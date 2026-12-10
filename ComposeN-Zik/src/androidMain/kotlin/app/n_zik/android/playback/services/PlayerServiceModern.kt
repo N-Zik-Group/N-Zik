@@ -131,7 +131,6 @@ import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileDataDirNames
-import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.extensions.lastfm.LastFmScrobbleManager
@@ -229,16 +228,7 @@ internal data class MediaCacheLocation(
     val indexDbName: String,
 )
 
-/**
- * The (cache dir, index DB name) of the ACTIVE profile's streaming media cache
- * (spec-profile-data-separation): the profile's own suffixed folder + suffixed index
- * when the media cache is separate, the base folder + base index when it is shared
- * (governed by the BASE profile's settings — see [mediaCacheDir]); [MediaCacheLocation.dir]
- * is null when the (effective) media cache is Disabled — the caller then uses a
- * process-local temp dir named [MediaCacheLocation.tempDirName] that deletes itself
- * after close. Extracted from [PlayerServiceModern.onCreate] so the resolution is
- * unit-testable.
- */
+/** Resolves the active profile cache. Separate storage uses a suffixed folder and index. Shared storage uses the base profile [app.n_zik.android.core.profiles.mediaCacheDir] and index. When disabled, the caller uses a process-local [MediaCacheLocation.tempDirName] that deletes itself after close. */
 internal fun mediaCacheLocation(context: Context): MediaCacheLocation {
     return resolvePlaybackMediaCacheLocation(context)
 }

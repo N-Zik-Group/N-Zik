@@ -618,13 +618,6 @@ object Innertube {
         playlistId: String,
     ) = mutations.removePlaylistThumbnail(playlistId)
 
-    suspend fun deletePrivatelyOwnedEntity(
-        entityId: String,
-    ) = innerTubeX.deletePrivatelyOwnedEntity(
-        client = YouTubeClient.WEB_REMIX,
-        entityId = entityId,
-    )
-
     suspend fun player(
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
         videoId: String,

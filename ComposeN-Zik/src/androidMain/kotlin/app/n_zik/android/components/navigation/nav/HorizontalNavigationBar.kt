@@ -57,8 +57,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import app.n_zik.android.core.navigation.currentSearchShortcutRoute
-import app.n_zik.android.core.navigation.shouldShowSearchShortcut
 import app.n_zik.android.colorPalette
 import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.enums.NavRoutes

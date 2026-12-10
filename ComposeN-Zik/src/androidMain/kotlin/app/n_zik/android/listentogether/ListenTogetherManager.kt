@@ -6,7 +6,6 @@
 package app.n_zik.android.listentogether
 
 import android.content.Context
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Job
@@ -1087,7 +1086,7 @@ class ListenTogetherManager(
         }
     }
 
-    /** Load a single track for guest sync without a queue (fallback path): builds the [MediaItem] through the existing stream pipeline, loads it, waits for STATE_READY, pauses, stores the pending sync and signals buffer-ready to the server. */
+    /** Prepares the fallback guest [androidx.media3.common.MediaItem], waits for STATE_READY, then pauses and stores pending sync before signaling readiness. */
     @UnstableApi
     private fun syncToTrack(
         track: TrackInfo,

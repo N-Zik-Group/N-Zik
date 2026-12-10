@@ -248,7 +248,6 @@ fun AppNavigation(
         keepHeaderSurface = keepHeaderSurface,
     )
     val drawSharedHeader = sharedHomeGlass != null && keepHeaderSurface
-    val isSettings = currentEntry?.destination?.route?.startsWith(NavRoutes.settings.name) == true
     val isRewind = currentEntry?.destination?.route?.let { route ->
         route == NavRoutes.rewind.name || route.startsWith("${NavRoutes.rewind.name}?")
     } ?: false

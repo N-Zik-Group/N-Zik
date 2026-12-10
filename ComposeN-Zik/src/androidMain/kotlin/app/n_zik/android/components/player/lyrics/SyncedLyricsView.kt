@@ -220,7 +220,6 @@ fun SyncedLyricsView(
     val config = LocalConfiguration.current
     val screenHeightPx = with(density) { config.screenHeightDp.dp.roundToPx() }
     val vpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-    val effectiveVpH = if (vpH > 0) vpH else screenHeightPx
 
     val currentText = syncedSentences
         .getOrNull(synchronizedLyrics.index)?.text ?: ""
@@ -253,7 +252,6 @@ fun SyncedLyricsView(
         else -> 0.35f
     }
     val multiplier = if (showlyricsthumbnail) lineMultiplier else 0.42f
-    val fixedCenter = (effectiveVpH * multiplier).toInt()
 
     LaunchedEffect(synchronizedLyrics, density, isAutoScrollEnabled, vpH) {
         // Position is read on UI and passed by value; the scan runs on MEDIA (issue #606).
